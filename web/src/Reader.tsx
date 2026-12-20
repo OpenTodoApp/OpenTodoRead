@@ -268,7 +268,7 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
       </NavItem>
       {labels.length > 0 && (
         <div className="mt-3 flex flex-col gap-0.5">
-          <h2 className="px-2 py-1 text-xs font-semibold tracking-wide text-soft uppercase">{words.labels}</h2>
+          <h2 className="px-2 py-1 text-xs font-semibold tracking-wide text-muted uppercase">{words.labels}</h2>
           {labels.map((l) => (
             <NavItem
               key={l.label}
@@ -283,11 +283,11 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
       )}
       {talked.length > 0 && (
         <div className="mt-3 flex flex-col gap-0.5">
-          <h2 className="px-2 py-1 text-xs font-semibold tracking-wide text-soft uppercase">{words.talkedAbout}</h2>
+          <h2 className="px-2 py-1 text-xs font-semibold tracking-wide text-muted uppercase">{words.talkedAbout}</h2>
           {talked.map((e) => (
             <NavItem key={e.id} active={place.entity?.id === e.id} onClick={() => setPlace({ show: 'all', entity: e })}>
               <span className="truncate">{e.name}</span>
-              <span className="text-xs text-soft tabular-nums">{e.count}</span>
+              <span className="text-xs text-muted tabular-nums">{e.count}</span>
             </NavItem>
           ))}
         </div>
@@ -298,7 +298,7 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
             <NavItem
               active={place.folder === folder && !place.source}
               onClick={() => setPlace({ show: 'unread', folder })}
-              className="text-xs font-semibold tracking-wide text-soft uppercase"
+              className="text-xs font-semibold tracking-wide text-muted uppercase"
             >
               <span>{folder}</span>
             </NavItem>
@@ -309,10 +309,7 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
               active={place.source === s.id}
               onClick={() => setPlace({ show: 'unread', source: s.id })}
             >
-              <span
-                className={`truncate ${s.error ? 'text-on-orange' : ''}`}
-                title={s.error ? words.sourceError : s.url}
-              >
+              <span className={`truncate ${s.error ? 'text-danger' : ''}`} title={s.error ? words.sourceError : s.url}>
                 {s.name}
               </span>
               <Count n={s.unread} />
@@ -321,10 +318,10 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
         </div>
       ))}
       <div className="mt-4 flex flex-col items-start gap-1">
-        <Button kind="plain" onClick={() => setAdding(true)}>
+        <Button variant="link" onClick={() => setAdding(true)}>
           + {words.addSource}
         </Button>
-        <Button kind="plain" onClick={() => setSettings(true)}>
+        <Button variant="link" onClick={() => setSettings(true)}>
           {words.settings}
         </Button>
       </div>
@@ -334,12 +331,12 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
   return (
     <div className="flex min-h-dvh flex-col lg:h-dvh">
       {demo && (
-        <p role="status" className="bg-yellow px-4 py-1.5 text-center text-sm text-on-yellow">
+        <p role="status" className="bg-warning-soft px-4 py-1.5 text-center text-sm text-on-warning-soft">
           {words.demo}
         </p>
       )}
       <div className="mx-auto flex w-full max-w-[90rem] flex-1 lg:min-h-0">
-        <aside className="hidden w-64 shrink-0 flex-col gap-6 overflow-y-auto border-r border-line px-4 py-5 lg:flex">
+        <aside className="hidden w-64 shrink-0 flex-col gap-6 overflow-y-auto border-r border-default px-4 py-5 lg:flex">
           <div className="flex items-center gap-2 px-2">
             <Logo />
             <span className="font-semibold tracking-tight">{words.name}</span>
@@ -348,27 +345,27 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
         </aside>
 
         <section
-          className={`flex w-full flex-col border-r border-line lg:min-h-0 lg:w-[26rem] lg:shrink-0 ${open ? 'hidden lg:flex' : 'flex'}`}
+          className={`flex w-full flex-col border-r border-default lg:min-h-0 lg:w-[26rem] lg:shrink-0 ${open ? 'hidden lg:flex' : 'flex'}`}
           aria-label={title}
         >
-          <header className="flex items-center gap-2 border-b border-line px-4 py-3">
+          <header className="flex items-center gap-2 border-b border-default px-4 py-3">
             <details ref={menuRef} className="relative lg:hidden">
               <summary className="flex cursor-pointer list-none items-center gap-2" aria-label={words.sources}>
                 <Logo size={24} />
               </summary>
-              <div className="absolute top-9 left-0 z-10 w-72 rounded-card border border-line bg-card p-3 shadow-lg">
+              <div className="absolute top-9 left-0 z-10 w-72 rounded-card border border-default bg-surface p-3 shadow-lg">
                 {nav}
               </div>
             </details>
             <h1 className="flex-1 truncate text-lg font-semibold">{title}</h1>
-            <div role="group" className="flex rounded-lg bg-well p-0.5 text-sm">
+            <div role="group" className="flex rounded-control bg-sunken p-0.5 text-sm">
               {(['unread', 'all'] as const).map((s) =>
                 place.show === 'saved' ? null : (
                   <button
                     key={s}
                     type="button"
                     aria-pressed={place.show === s}
-                    className={`cursor-pointer rounded-md px-2 py-1 ${place.show === s ? 'bg-card shadow-sm' : 'text-soft'}`}
+                    className={`cursor-pointer rounded-md px-2 py-1 ${place.show === s ? 'bg-surface shadow-sm' : 'text-muted'}`}
                     onClick={() => setPlace({ ...place, show: s })}
                   >
                     {s === 'unread' ? words.unread : words.all}
@@ -377,7 +374,7 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
               )}
             </div>
           </header>
-          <div role="search" className="flex gap-2 border-b border-line px-4 py-2">
+          <div role="search" className="flex gap-2 border-b border-default px-4 py-2">
             <input
               ref={searchRef}
               type="search"
@@ -387,10 +384,10 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
               placeholder={words.searchHint}
               aria-label={words.search}
               maxLength={200}
-              className="w-full rounded-lg bg-well px-3 py-1.5 text-[15px] outline-none placeholder:text-soft focus:ring-2 focus:ring-link/40"
+              className="w-full rounded-control bg-sunken px-3 py-1.5 text-[15px] outline-none placeholder:text-muted focus:ring-2 focus:ring-focus/40"
             />
             {aiReady && typed.trim() && (
-              <Button kind="act" title={words.askHint} disabled={asking} onClick={() => void ask()}>
+              <Button variant="primary" title={words.askHint} disabled={asking} onClick={() => void ask()}>
                 {words.ask}
               </Button>
             )}
@@ -399,16 +396,16 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
             <section
               aria-label={words.answer}
               aria-busy={asking}
-              className="border-b border-line bg-tint px-4 py-3 text-[15px]"
+              className="border-b border-default bg-accent-soft px-4 py-3 text-[15px]"
             >
               {asking ? (
-                <p className="text-soft">{words.thinking}</p>
+                <p className="text-muted">{words.thinking}</p>
               ) : (
                 answer && (
                   <>
                     <div className="mb-1 flex items-start justify-between gap-2">
-                      <h2 className="text-sm font-semibold text-soft">{answer.question}</h2>
-                      <Button kind="plain" onClick={() => setAnswer(null)}>
+                      <h2 className="text-sm font-semibold text-muted">{answer.question}</h2>
+                      <Button variant="link" onClick={() => setAnswer(null)}>
                         {words.close}
                       </Button>
                     </div>
@@ -419,12 +416,12 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
                           <li key={c.n}>
                             <button
                               type="button"
-                              className="cursor-pointer text-left text-link hover:underline"
+                              className="cursor-pointer text-left text-accent hover:underline"
                               onClick={() => void openCited(c)}
                             >
                               [{c.n}] {c.title}
                             </button>{' '}
-                            <span className="text-soft">· {c.source}</span>
+                            <span className="text-muted">· {c.source}</span>
                           </li>
                         ))}
                       </ol>
@@ -435,10 +432,10 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
             </section>
           )}
           {suggestions[0] && !place.q && (
-            <div role="status" className="flex flex-col gap-2 border-b border-line bg-tint px-4 py-3 text-sm">
+            <div role="status" className="flex flex-col gap-2 border-b border-default bg-accent-soft px-4 py-3 text-sm">
               <p>{words.suggestion(suggestions[0].word, suggestions[0].source, suggestions[0].skipped)}</p>
               <div className="flex gap-2">
-                <Button kind="act" onClick={() => void adopt(suggestions[0])}>
+                <Button variant="primary" onClick={() => void adopt(suggestions[0])}>
                   {words.makeRule}
                 </Button>
                 <Button onClick={() => decline(suggestions[0])}>{words.notNow}</Button>
@@ -446,10 +443,10 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
             </div>
           )}
           {currentSource?.error && (
-            <div className="border-b border-line bg-orange px-4 py-2 text-sm text-on-orange">
+            <div className="border-b border-default bg-warning-soft px-4 py-2 text-sm text-danger">
               {words.sourceError}: {currentSource.error}{' '}
               <Button
-                kind="plain"
+                variant="link"
                 onClick={() =>
                   api.refreshSource(currentSource.id).then(
                     (r) => setSources(r.sources),
@@ -469,28 +466,28 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
                   type="button"
                   onClick={() => void show(item)}
                   aria-current={open?.id === item.id}
-                  className={`flex w-full cursor-pointer flex-col gap-1 border-b border-line px-4 py-3 text-left hover:bg-well ${
-                    open?.id === item.id ? 'bg-tint' : ''
+                  className={`flex w-full cursor-pointer flex-col gap-1 border-b border-default px-4 py-3 text-left hover:bg-hover ${
+                    open?.id === item.id ? 'bg-accent-soft' : ''
                   }`}
                 >
-                  <span className="flex items-center gap-2 text-xs text-soft">
+                  <span className="flex items-center gap-2 text-xs text-muted">
                     <span className="truncate">{item.source}</span>
                     <span aria-hidden>·</span>
                     <time dateTime={item.published}>{when(item.published, lang)}</time>
-                    {item.saved && <span className="ml-auto text-link">{words.unsave}</span>}
+                    {item.saved && <span className="ml-auto text-accent">{words.unsave}</span>}
                   </span>
-                  <span className={`leading-snug ${item.read ? 'text-soft' : 'font-semibold'}`}>{item.title}</span>
+                  <span className={`leading-snug ${item.read ? 'text-muted' : 'font-semibold'}`}>{item.title}</span>
                   {item.labels.length > 0 && (
                     <span className="flex flex-wrap gap-1">
                       {item.labels.map((l) => (
-                        <span key={l} className="rounded-md border border-line px-1.5 text-xs text-soft">
+                        <span key={l} className="rounded-md border border-default px-1.5 text-xs text-muted">
                           {l}
                         </span>
                       ))}
                     </span>
                   )}
                   {item.summary && item.summary !== item.title && (
-                    <span className="line-clamp-2 text-sm text-soft">{item.summary}</span>
+                    <span className="line-clamp-2 text-sm text-muted">{item.summary}</span>
                   )}
                 </button>
               </li>
@@ -518,13 +515,13 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
               }
             >
               {sources.length === 0 && (
-                <Button kind="act" onClick={() => setAdding(true)}>
+                <Button variant="primary" onClick={() => setAdding(true)}>
                   {words.addSource}
                 </Button>
               )}
             </Empty>
           )}
-          <footer className="flex items-center gap-2 border-t border-line px-4 py-2 text-sm">
+          <footer className="flex items-center gap-2 border-t border-default px-4 py-2 text-sm">
             {next && <Button onClick={() => void more()}>{words.more}</Button>}
             {place.show === 'unread' && !place.label && !place.q && items.length > 0 && (
               <Button className="ml-auto" onClick={() => void markAll()}>
@@ -548,7 +545,7 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
               onLabel={setLabel}
             />
           ) : (
-            <p className="hidden p-10 text-sm text-soft lg:block">{words.keys}</p>
+            <p className="hidden p-10 text-sm text-muted lg:block">{words.keys}</p>
           )}
         </article>
       </div>
@@ -600,8 +597,8 @@ function NavItem({
       type="button"
       aria-current={active}
       onClick={onClick}
-      className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-well ${
-        active ? 'bg-tint font-medium' : ''
+      className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-control px-2 py-1.5 text-left hover:bg-hover ${
+        active ? 'bg-accent-soft font-medium' : ''
       } ${className}`}
     >
       {children}
@@ -610,14 +607,14 @@ function NavItem({
 }
 
 function Count({ n }: { n: number }) {
-  return n > 0 ? <span className="text-xs text-soft tabular-nums">{n}</span> : null
+  return n > 0 ? <span className="text-xs text-muted tabular-nums">{n}</span> : null
 }
 
 function Empty({ title, body, children }: { title: string; body: string; children?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-start gap-2 px-6 py-10">
       <h2 className="font-semibold">{title}</h2>
-      <p className="max-w-[40ch] text-soft">{body}</p>
+      <p className="max-w-[40ch] text-muted">{body}</p>
       {children}
     </div>
   )
@@ -672,8 +669,8 @@ function Article({
   const audio = item.enclosureUrl && item.enclosureType?.startsWith('audio/')
   return (
     <div ref={top} className="h-full overflow-y-auto">
-      <div className="sticky top-0 flex items-center gap-2 border-b border-line bg-page/95 px-4 py-2 backdrop-blur">
-        <Button kind="plain" className="lg:hidden" onClick={onBack}>
+      <div className="sticky top-0 flex items-center gap-2 border-b border-default bg-canvas/95 px-4 py-2 backdrop-blur">
+        <Button variant="link" className="lg:hidden" onClick={onBack}>
           ← {words.back}
         </Button>
         <div className="ml-auto flex gap-2">
@@ -691,7 +688,7 @@ function Article({
         </div>
       </div>
       <div className="mx-auto max-w-[42rem] px-5 py-8">
-        <p className="text-sm text-soft">
+        <p className="text-sm text-muted">
           {item.source}
           {item.author ? ` · ${item.author}` : ''} ·{' '}
           <time dateTime={item.published}>
@@ -708,7 +705,7 @@ function Article({
                   type="button"
                   title={words[e.kind]}
                   onClick={() => onAbout(e)}
-                  className="cursor-pointer rounded-md border border-line px-2 py-0.5 text-soft hover:bg-well hover:text-ink"
+                  className="cursor-pointer rounded-md border border-default px-2 py-0.5 text-muted hover:bg-hover hover:text-strong"
                 >
                   {e.kind === 'topic' ? `#${e.name}` : e.name}
                 </button>
@@ -723,7 +720,7 @@ function Article({
               type="button"
               aria-label={words.removeLabel(l)}
               onClick={() => onLabel(item.id, l, false)}
-              className="cursor-pointer rounded-md bg-well px-2 py-0.5 hover:bg-line"
+              className="cursor-pointer rounded-md bg-sunken px-2 py-0.5 hover:bg-hover"
             >
               {l} <span aria-hidden>×</span>
             </button>
@@ -735,7 +732,7 @@ function Article({
             aria-label={words.newLabel}
             list="labels"
             maxLength={40}
-            className="w-28 rounded-md bg-transparent px-2 py-0.5 outline-none placeholder:text-soft focus:bg-well"
+            className="w-28 rounded-md bg-transparent px-2 py-0.5 outline-none placeholder:text-muted focus:bg-sunken"
           />
           <datalist id="labels">
             {labels.map((l) => (
@@ -747,7 +744,7 @@ function Article({
         {summary?.id === item.id && (
           <section
             aria-label={words.summarise}
-            className="mt-5 rounded-card bg-tint px-4 py-3 text-[15px] whitespace-pre-line"
+            className="mt-5 rounded-card bg-accent-soft px-4 py-3 text-[15px] whitespace-pre-line"
           >
             {summary.text}
           </section>
@@ -760,7 +757,7 @@ function Article({
         {/* Sanitised by the server (internal/content); the content policy blocks any script besides. */}
         <div className="article mt-6" dangerouslySetInnerHTML={{ __html: item.content ?? `<p>${item.summary}</p>` }} />
         <p className="mt-10">
-          <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-link underline">
+          <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-accent underline">
             {words.openOriginal} ↗
           </a>
         </p>
@@ -798,7 +795,7 @@ function AddSource({
   }
   return (
     <Dialog title={words.addSource} onClose={onClose} words={words}>
-      <p className="text-soft">{words.addSourceBody}</p>
+      <p className="text-muted">{words.addSourceBody}</p>
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <Field
           label={words.address}
@@ -824,7 +821,7 @@ function AddSource({
         <Problem>{problem}</Problem>
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>{words.cancel}</Button>
-          <Button kind="act" type="submit" disabled={busy}>
+          <Button variant="primary" type="submit" disabled={busy}>
             {busy ? words.adding : words.add}
           </Button>
         </div>
@@ -854,12 +851,12 @@ export function Dialog({
       ref={ref}
       onClose={onClose}
       aria-label={title}
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-card border border-line bg-card p-0 text-ink backdrop:bg-black/40"
+      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-card border border-default bg-surface p-0 text-default backdrop:bg-scrim"
     >
       <div className="flex flex-col gap-4 p-6">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <Button kind="plain" onClick={onClose}>
+          <Button variant="link" onClick={onClose}>
             {words.close}
           </Button>
         </div>
@@ -882,7 +879,7 @@ function Answer({ text, sources, onOpen }: { text: string; sources: Cited[]; onO
             key={i}
             type="button"
             title={c.title}
-            className="cursor-pointer text-link hover:underline"
+            className="cursor-pointer text-accent hover:underline"
             onClick={() => onOpen(c)}
           >
             {part}

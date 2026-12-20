@@ -1,0 +1,48 @@
+# Design system
+
+Read looks like OpenTodo because it uses OpenTodo's design system: its tokens, its type and its way of choosing a
+design. The rules are OpenTodo's [design system](https://github.com/OpenTodoApp/OpenTodo/blob/main/docs/design-system.md);
+this page says what Read has of it.
+
+## Tokens
+
+`web/src/index.css` holds OpenTodo's `--ot-*` values (OKLCH, light and dark) and maps them to the same utilities.
+Choose a token by meaning: `bg-canvas` for the window and sidebar, `bg-surface` for content, `bg-sunken` for wells,
+`bg-hover` and `bg-selected` for state; `text-strong`, `text-default`, `text-muted`, `text-faint` to make text quieter
+one step at a time; `border-default`, `border-soft`, `border-input`; `bg-accent` only for the one action, links and
+focus. A source or a label takes a palette hue with `data-hue` and `bg-hue-soft text-hue`. Type steps are `text-hint`,
+`text-meta`, `text-body`, `text-prose`, `text-h3`, `text-title`, `text-h2`, `text-h1`, `text-display`; an article's
+text is the system serif.
+
+`npm test` fails on a raw colour or a palette class in a screen, and when the two dark blocks differ.
+
+## Primitives
+
+`web/src/ui`: `Button` (primary, secondary, ghost, link, danger; sm, md, lg), `Field`, `Chip`, `Kbd`, `Problem`,
+`Icon` (a Lucide subset, ISC, in `icons.ts`; copy more from OpenTodo's `web/src/ui/icons/lucide.ts`).
+
+## Workbench
+
+`make storybook` opens it on http://localhost:6006: foundations, primitives and proposals, light, dark or side by side,
+with an accessibility panel. It is never part of the app.
+
+## Proposing a design
+
+A new screen, or a new layout for one, is drawn first in `web/src/proposals/<change>.stories.tsx`, titled
+`Proposals/<change>`, one story per alternative, with the primitives and fixture data. `make proposal-shots
+NAME=<change>` writes each at 1280 and 390 px, light and dark, to `shots/proposals/<change>/`. The maintainer chooses;
+then it is built, and the proposal file goes when the change is archived.
+
+## Gates
+
+CI checks every story that is not a proposal, as OpenTodo does:
+
+- **Accessibility.** axe-core on every story, light and dark; a serious or critical violation fails. The tags and
+  impacts, shared with the workbench's panel, are in `web/.storybook/a11y-rules.json`.
+- **Visual regression.** Every story at 1280 and 390 px, light and dark, compared with its baseline in
+  `web/src/ui/__screenshots__`. Baselines are made only in the pinned Playwright image (`.playwright-version`), because
+  fonts render differently elsewhere: `make ui-baselines` rewrites them after a wanted change, and the failing job's
+  `ui-check-report` artifact carries the new images too.
+- **Tokens.** `web/src/ui/tokens.test.ts` refuses raw colours and palette classes outside `index.css`.
+
+`make ui-check` runs the first two locally (Docker).

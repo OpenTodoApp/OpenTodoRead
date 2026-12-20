@@ -22,5 +22,7 @@ OpenTodo does. The product plan is PLAN.md.
 - `make check` is what CI runs (web, server, specs). `make image` builds and starts the image read-only.
 - Migrations in `internal/store` are only added at the end, never changed once released.
 - A change a person sees: look at it at 390 and 1280 px, light and dark, and attach the shots to the pull request.
+  Use the tokens and primitives (`docs/design-system.md`); a new screen or layout starts as a proposal in the
+  workbench (`web/src/proposals/`, `make proposal-shots`), chosen by the maintainer before it is built.
 - Changelog: a line under "Unreleased" in `CHANGELOG.md`, written for the people who use or run it.
 - Pull request titles follow Conventional Commits (`feat(sources): import OPML`).

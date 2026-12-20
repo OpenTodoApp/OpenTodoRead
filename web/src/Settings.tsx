@@ -79,14 +79,14 @@ export function Settings({
     <Dialog title={words.settings} words={words} onClose={onClose}>
       <Problem>{problem}</Problem>
       {note && (
-        <p role="status" className="rounded-lg bg-green px-3 py-2 text-sm text-on-green">
+        <p role="status" className="rounded-control bg-success-soft px-3 py-2 text-sm text-on-success-soft">
           {note}
         </p>
       )}
 
       <section className="flex flex-col gap-2">
         <h3 className="font-semibold">{words.you}</h3>
-        <p className="text-soft">
+        <p className="text-muted">
           {me.name}
           {!me.demo && ` · ${me.email}`}
         </p>
@@ -95,12 +95,12 @@ export function Settings({
         </div>
       </section>
 
-      <section className="flex flex-col gap-2 border-t border-line pt-4">
+      <section className="flex flex-col gap-2 border-t border-default pt-4">
         <h3 className="font-semibold">{words.importExport}</h3>
-        {!demo && <p className="text-sm text-soft">{words.importBody}</p>}
+        {!demo && <p className="text-sm text-muted">{words.importBody}</p>}
         <div className="flex flex-wrap gap-2">
           {!demo && (
-            <label className="cursor-pointer rounded-lg bg-well px-3 py-1.5 hover:bg-line">
+            <label className="cursor-pointer rounded-control bg-sunken px-3 py-1.5 hover:bg-hover">
               {words.importFile}
               <input
                 type="file"
@@ -110,7 +110,7 @@ export function Settings({
               />
             </label>
           )}
-          <a href="/api/v1/opml" download className="rounded-lg bg-well px-3 py-1.5 hover:bg-line">
+          <a href="/api/v1/opml" download className="rounded-control bg-sunken px-3 py-1.5 hover:bg-hover">
             {words.exportFile}
           </a>
         </div>
@@ -123,20 +123,20 @@ export function Settings({
       {!demo && <Tokens words={words} onFail={fail} />}
 
       {owner && !demo && (
-        <section className="flex flex-col gap-2 border-t border-line pt-4">
+        <section className="flex flex-col gap-2 border-t border-default pt-4">
           <h3 className="font-semibold">{words.people}</h3>
-          <p className="text-sm text-soft">{words.peopleBody}</p>
+          <p className="text-sm text-muted">{words.peopleBody}</p>
           <ul className="flex flex-col gap-1">
             {people.map((p) => (
               <li key={p.id} className="flex items-center justify-between gap-2">
                 <span>
-                  {p.name} <span className="text-sm text-soft">{p.email}</span>
+                  {p.name} <span className="text-sm text-muted">{p.email}</span>
                 </span>
                 {p.role === 'owner' ? (
-                  <span className="text-sm text-soft">{words.owner}</span>
+                  <span className="text-sm text-muted">{words.owner}</span>
                 ) : (
                   <Button
-                    kind="plain"
+                    variant="link"
                     onClick={() =>
                       api.removePerson(p.id).then(() => setPeople((list) => list.filter((x) => x.id !== p.id)), fail)
                     }
@@ -156,7 +156,7 @@ export function Settings({
               <input
                 readOnly
                 value={link}
-                className="mt-1 w-full rounded-lg bg-well px-2 py-1 font-mono text-xs"
+                className="mt-1 w-full rounded-control bg-sunken px-2 py-1 font-mono text-xs"
                 onFocus={(e) => e.target.select()}
               />
             </p>
@@ -165,7 +165,7 @@ export function Settings({
       )}
 
       {!demo && (
-        <form className="flex flex-col gap-3 border-t border-line pt-4" onSubmit={changePassword}>
+        <form className="flex flex-col gap-3 border-t border-default pt-4" onSubmit={changePassword}>
           <h3 className="font-semibold">{words.changePassword}</h3>
           <Field
             label={words.oldPassword}
@@ -277,26 +277,26 @@ function Rules({
     }
   }
 
-  const select = 'rounded-lg bg-well px-2 py-1.5'
+  const select = 'rounded-control bg-sunken px-2 py-1.5'
   return (
-    <section className="flex flex-col gap-3 border-t border-line pt-4">
+    <section className="flex flex-col gap-3 border-t border-default pt-4">
       <h3 className="font-semibold">{words.rules}</h3>
-      <p className="text-sm text-soft">{words.rulesBody}</p>
+      <p className="text-sm text-muted">{words.rulesBody}</p>
       {rules.length === 0 ? (
-        <p className="text-sm text-soft">{words.noRules}</p>
+        <p className="text-sm text-muted">{words.noRules}</p>
       ) : (
         <ul className="flex flex-col gap-1">
           {rules.map((r) => (
             <li key={r.id} className="flex items-center justify-between gap-2">
               <span className="min-w-0">
                 <span className="font-medium">{r.words.join(', ')}</span>{' '}
-                <span className="text-sm text-soft">
+                <span className="text-sm text-muted">
                   · {fields[r.field]} · {sourceName(r.sourceId)} → {actions[r.action]}
                   {r.label ? ` “${r.label}”` : ''} · {words.hits(r.hits)}
                 </span>
               </span>
               <Button
-                kind="plain"
+                variant="link"
                 onClick={() =>
                   api.deleteRule(r.id).then(() => setRules((all) => all.filter((x) => x.id !== r.id)), onFail)
                 }
@@ -431,9 +431,9 @@ function AI({
   const name = (p: string) => providers.find((x) => x.id === p)?.name ?? p
   if (!owner)
     return (
-      <section className="flex flex-col gap-2 border-t border-line pt-4">
+      <section className="flex flex-col gap-2 border-t border-default pt-4">
         <h3 className="font-semibold">{words.ai}</h3>
-        <p className="text-sm text-soft">
+        <p className="text-sm text-muted">
           {config?.provider === 'demo'
             ? words.aiDemo
             : config?.ready
@@ -461,13 +461,13 @@ function AI({
   const needsAddress = provider === 'compatible' || provider === 'ollama'
   const sameProvider = config?.provider === provider
   return (
-    <form className="flex flex-col gap-3 border-t border-line pt-4" onSubmit={save}>
+    <form className="flex flex-col gap-3 border-t border-default pt-4" onSubmit={save}>
       <h3 className="font-semibold">{words.ai}</h3>
-      <p className="text-sm text-soft">{words.aiBody}</p>
+      <p className="text-sm text-muted">{words.aiBody}</p>
       <label className="flex flex-col gap-1">
         <span className="text-sm font-medium">{words.provider}</span>
         <select
-          className="rounded-lg bg-well px-2 py-2"
+          className="rounded-control bg-sunken px-2 py-2"
           value={provider}
           onChange={(e) => {
             const p = e.target.value as Provider
@@ -511,7 +511,7 @@ function AI({
         <span>{words.tagNew}</span>
       </label>
       <div className="flex gap-2">
-        <Button kind="act" type="submit" disabled={busy}>
+        <Button variant="primary" type="submit" disabled={busy}>
           {busy ? '…' : `${words.saveAI} · ${words.testAI}`}
         </Button>
         {config?.ready && (
@@ -558,21 +558,21 @@ function Tokens({ words, onFail }: { words: Words; onFail: (e: unknown) => void 
   }
 
   const day = (iso: string) => new Date(iso).toLocaleDateString(lang, { day: 'numeric', month: 'short' })
-  const copyable = 'w-full rounded-lg bg-well px-2 py-1 font-mono text-xs'
+  const copyable = 'w-full rounded-control bg-sunken px-2 py-1 font-mono text-xs'
   return (
-    <section className="flex flex-col gap-3 border-t border-line pt-4">
+    <section className="flex flex-col gap-3 border-t border-default pt-4">
       <h3 className="font-semibold">{words.tokens}</h3>
-      <p className="text-sm text-soft">{words.tokensBody}</p>
+      <p className="text-sm text-muted">{words.tokensBody}</p>
       {tokens.length > 0 && (
         <ul className="flex flex-col gap-1">
           {tokens.map((t) => (
             <li key={t.id} className="flex items-center justify-between gap-2">
               <span>
                 {t.name}{' '}
-                <span className="text-sm text-soft">· {t.used ? words.lastUsed(day(t.used)) : words.neverUsed}</span>
+                <span className="text-sm text-muted">· {t.used ? words.lastUsed(day(t.used)) : words.neverUsed}</span>
               </span>
               <Button
-                kind="plain"
+                variant="link"
                 onClick={() =>
                   api.deleteToken(t.id).then(() => setTokens((list) => list.filter((x) => x.id !== t.id)), onFail)
                 }
@@ -584,7 +584,7 @@ function Tokens({ words, onFail }: { words: Words; onFail: (e: unknown) => void 
         </ul>
       )}
       {made && (
-        <div className="flex flex-col gap-1 rounded-lg bg-green px-3 py-2 text-sm text-on-green">
+        <div className="flex flex-col gap-1 rounded-control bg-success-soft px-3 py-2 text-sm text-on-success-soft">
           <p className="font-medium">{words.tokenOnce}</p>
           <input
             readOnly

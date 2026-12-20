@@ -1,0 +1,22 @@
+// One screenshot per workbench story, theme and width, compared with its baseline.
+import { join } from "node:path";
+import { expect, test } from "@playwright/test";
+import { stories, visual } from "./serve.mjs";
+
+const root =
+  process.env.STORYBOOK_DIR ?? join(__dirname, "../../web/storybook-static");
+
+for (const story of stories(root).filter(visual))
+  for (const width of [1280, 390])
+    for (const theme of ["light", "dark"])
+      test(`${story.id} ${theme} ${width}`, async ({ page }) => {
+        await page.setViewportSize({ width, height: width > 1000 ? 800 : 844 });
+        await page.goto(
+          `/iframe.html?id=${story.id}&viewMode=story&globals=theme:${theme}`,
+        );
+        await page.locator("#storybook-root > *").first().waitFor();
+        await page.evaluate(() => document.fonts.ready);
+        await expect(page.locator("#storybook-root")).toHaveScreenshot(
+          `${story.id}--${theme}-${width}.png`,
+        );
+      });

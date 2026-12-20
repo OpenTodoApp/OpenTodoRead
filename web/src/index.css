@@ -1,153 +1,576 @@
 @import 'tailwindcss';
 
-/* Dark as the device says, unless this device was told otherwise. For :root only. */
-@custom-variant night {
-  @media (prefers-color-scheme: dark) {
-    &:not([data-look='light']) {
-      @slot;
-    }
-  }
-  &[data-look='dark'] {
-    @slot;
-  }
-}
-
+/* OpenTodo's design tokens (OpenTodo web/src/index.css and docs/design-system.md), so that Read is one family with it:
+   raw values in --ot-* properties, light on :root, dark under the system preference and under [data-theme="dark"]
+   (the workbench and any subtree). The two dark blocks stay identical (src/ui/tokens.test.ts). `@theme inline` maps
+   them to the same semantic utilities as OpenTodo: bg-canvas, bg-surface, text-muted, border-input, rounded-card …
+   Choose a token by what the colour means; never a raw colour in a screen (src/ui/tokens.test.ts). */
 @font-face {
-  font-family: 'Read Inter';
+  font-family: 'OpenTodo Inter';
   src: url('./assets/fonts/InterVariable-latin.woff2') format('woff2');
   font-weight: 100 900;
+  font-style: normal;
   font-display: swap;
 }
 
-/* OpenTodo's own colours (its web/src/index.css), as in OpenTodoFamily, so that the apps look related. */
-:root {
-  color-scheme: light dark;
-  &[data-look='light'] {
-    color-scheme: light;
+@custom-variant dark {
+  &:where([data-theme='dark'], [data-theme='dark'] *) {
+    @slot;
   }
-  &[data-look='dark'] {
-    color-scheme: dark;
-  }
-  --page: #eef0f2;
-  --card: #ffffff;
-  --well: #e7e9ec;
-  --tint: #d8eee4;
-  --line: #dee0e3;
-  --edge: #7c8799;
-  --ink: #17191c;
-  --soft: #5c6169;
-  --act: #047857;
-  --on-act: #ffffff;
-  --link: #047857;
-  --ring: #3f8c6e;
-  --red: #ffe4e1;
-  --on-red: #821212;
-  --orange: #ffe9e1;
-  --on-orange: #8b3104;
-  --yellow: #fbebe0;
-  --on-yellow: #7c4000;
-  --lime: #e5ecdf;
-  --on-lime: #2a4705;
-  --green: #e3f2e5;
-  --on-green: #025c25;
-  --teal: #e2f0ee;
-  --on-teal: #04564f;
-  --cyan: #e2f0f4;
-  --on-cyan: #035469;
-  --blue: #dfebff;
-  --on-blue: #11388c;
-  --indigo: #e2e7ff;
-  --on-indigo: #2b2688;
-  --violet: #eae6ff;
-  --on-violet: #471e8d;
-  --pink: #ffe4eb;
-  --on-pink: #821344;
-  --slate: #e8eaee;
-  --on-slate: #384250;
-}
-:root {
-  @variant night {
-    --page: #0d0e10;
-    --card: #141518;
-    --well: #25272c;
-    --tint: #12352a;
-    --line: #232529;
-    --edge: #7a818d;
-    --ink: #ecedef;
-    --soft: #a3a7ae;
-    --act: #047857;
-    --on-act: #ffffff;
-    --link: #34d399;
-    --ring: #34d399;
-    --red: #392323;
-    --on-red: #fe9390;
-    --orange: #39281d;
-    --on-orange: #feab6f;
-    --yellow: #382f1d;
-    --on-yellow: #fcce6b;
-    --lime: #29361f;
-    --on-lime: #b7ed73;
-    --green: #1e3527;
-    --on-green: #7fe69d;
-    --teal: #1b3331;
-    --on-teal: #72decd;
-    --cyan: #1b3339;
-    --on-cyan: #70ddf2;
-    --blue: #1e2b3b;
-    --on-blue: #84bafd;
-    --indigo: #23273b;
-    --on-indigo: #9aa6fc;
-    --violet: #2a263b;
-    --on-violet: #b9a5fd;
-    --pink: #39232f;
-    --on-pink: #fa93c6;
-    --slate: #272a2f;
-    --on-slate: #abb7c7;
+  @media (prefers-color-scheme: dark) {
+    &:where(:not([data-theme='light'], [data-theme='light'] *)) {
+      @slot;
+    }
   }
 }
 
 @theme inline {
-  --font-sans: 'Read Inter', ui-sans-serif, system-ui, sans-serif;
-  /* Long reading, later: a serif from the system, no download. */
+  --font-sans:
+    'OpenTodo Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* Reading: a serif from the system, no download. */
   --font-serif: ui-serif, 'Iowan Old Style', 'Charter', Georgia, serif;
-  --color-page: var(--page);
-  --color-card: var(--card);
-  --color-well: var(--well);
-  --color-tint: var(--tint);
-  --color-line: var(--line);
-  --color-edge: var(--edge);
-  --color-ink: var(--ink);
-  --color-soft: var(--soft);
-  --color-act: var(--act);
-  --color-on-act: var(--on-act);
-  --color-link: var(--link);
-  --color-ring: var(--ring);
-  --color-yellow: var(--yellow);
-  --color-on-yellow: var(--on-yellow);
-  --color-red: var(--red);
-  --color-on-red: var(--on-red);
-  --color-orange: var(--orange);
-  --color-on-orange: var(--on-orange);
-  --color-green: var(--green);
-  --color-on-green: var(--on-green);
-  --radius-card: 1rem;
-  --text-title: 1.75rem;
-  --text-title--line-height: 1.25;
+  --color-canvas: var(--ot-canvas);
+  --color-surface: var(--ot-surface);
+  --color-raised: var(--ot-raised);
+  --color-pop: var(--ot-pop);
+  --color-hover: var(--ot-hover);
+  --color-selected: var(--ot-selected);
+  --color-selected-row: var(--ot-selected-row);
+  --color-sunken: var(--ot-sunken);
+  --color-accent: var(--ot-accent);
+  --color-accent-hover: var(--ot-accent-hover);
+  --color-accent-soft: var(--ot-accent-soft);
+  --color-focus: var(--ot-focus);
+  --color-success: var(--ot-success);
+  --color-success-soft: var(--ot-success-soft);
+  --color-warning: var(--ot-warning);
+  --color-warning-soft: var(--ot-warning-soft);
+  --color-danger: var(--ot-danger);
+  --color-danger-soft: var(--ot-danger-soft);
+  --color-info: var(--ot-info);
+  --color-info-soft: var(--ot-info-soft);
+  --color-muted: var(--ot-muted);
+  --color-faint: var(--ot-faint);
+  --color-on-accent: var(--ot-on-accent);
+  --text-color-strong: var(--ot-text-strong);
+  --text-color-default: var(--ot-text);
+  --text-color-accent: var(--ot-accent-text);
+  --text-color-on-accent-soft: var(--ot-accent-soft-text);
+  --text-color-on-success-soft: var(--ot-success-soft-text);
+  --text-color-on-warning-soft: var(--ot-warning-soft-text);
+  --text-color-on-danger-soft: var(--ot-danger-soft-text);
+  --text-color-on-info-soft: var(--ot-info-soft-text);
+  --color-scrim: var(--ot-scrim);
+  --color-highlight: var(--ot-highlight);
+  --text-color-on-highlight: var(--ot-highlight-text);
+  --color-hue-solid: var(--hue-solid);
+  --color-hue-soft: var(--hue-soft);
+  --text-color-hue: var(--hue-text);
+  --border-color-default: var(--ot-border);
+  --border-color-soft: var(--ot-border-soft);
+  --border-color-input: var(--ot-border-input);
+  --border-color-strong: var(--ot-line-strong);
+  --text-hint: var(--ot-text-hint);
+  --text-hint--line-height: 1rem;
+  --text-hint--font-weight: 500;
+  --text-meta: var(--ot-text-meta);
+  --text-meta--line-height: 1.125rem;
+  --text-body: var(--ot-text-list);
+  --text-body--line-height: 1.25rem;
+  --text-prose: var(--ot-text-prose);
+  --text-prose--line-height: 1.5rem;
+  --text-h3: var(--ot-text-h3);
+  --text-h3--line-height: 1.25rem;
+  --text-h3--font-weight: 600;
+  --text-title: 1rem;
+  --text-title--line-height: 1.5rem;
+  --text-title--font-weight: 600;
+  --text-title--letter-spacing: -0.005em;
+  --text-h2: 1.25rem;
+  --text-h2--line-height: 1.75rem;
+  --text-h2--font-weight: 600;
+  --text-h2--letter-spacing: -0.01em;
+  --text-h1: 1.375rem;
+  --text-h1--line-height: 1.75rem;
+  --text-h1--font-weight: 600;
+  --text-h1--letter-spacing: -0.015em;
+  --text-display: 1.75rem;
+  --text-display--line-height: 2.125rem;
+  --text-display--font-weight: 650;
+  --text-display--letter-spacing: -0.025em;
+  --radius-chip: 6px;
+  --radius-control: 7px;
+  --radius-card: 8px;
+  --radius-surface: 10px;
+  --radius-popover: 12px;
+  --shadow-1: 0 0 #0000;
+  --shadow-2: 0 1px 2px var(--ot-shadow-near), 0 4px 12px -2px var(--ot-shadow-far);
+  --shadow-3: 0 2px 6px var(--ot-shadow-near), 0 12px 32px -4px var(--ot-shadow-far);
+  --ease-calm: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+  --z-index-raised: 10;
+  --z-index-sticky: 20;
+  --z-index-panel: 30;
+  --z-index-bar: 40;
+  --z-index-overlay: 50;
+  --z-index-tooltip: 70;
+}
+
+:root,
+[data-theme='light'] {
+  /* Calma "Luce" (calm-mobile D7): a near-white canvas and ink text. */
+  --ot-canvas: oklch(0.9789 0.0029 264.54);
+  --ot-surface: oklch(1 0 0);
+  --ot-raised: oklch(0.9757 0 0);
+  --ot-sunken: oklch(0.97 0.0029 264.54);
+  /* The tone scale (tokens-v2 D6): to make text quieter, step down one tone. */
+  --ot-text-strong: oklch(0.1767 0.0114 260.64);
+  /* Precision (precision-tokens D1): popovers, hover, the selected nav item and row, the strong hairline. */
+  --ot-pop: oklch(1 0 0);
+  --ot-hover: oklch(0.9787 0 0);
+  --ot-selected: oklch(0.9333 0.0046 258.33);
+  --ot-selected-row: oklch(0.9632 0.0034 247.86);
+  --ot-line-strong: oklch(0.878 0.0064 255.48);
+  /* The shadow ink of the elevations (floating-surfaces D2). */
+  --ot-shadow-near: oklch(0.2126 0.03 265 / 0.06);
+  --ot-shadow-far: oklch(0.2126 0.03 265 / 0.14);
+  color-scheme: light;
+  --ot-text: oklch(0.1767 0.0114 260.64);
+  --ot-muted: oklch(0.491 0.0142 259.82);
+  --ot-faint: oklch(0.5145 0.0133 260.64);
+  /* Edges: a container, a softer divider, a control. */
+  --ot-border: oklch(0.905 0.0046 258.33);
+  --ot-border-soft: oklch(0.915 0.0046 258.33);
+  --ot-border-input: oklch(0.62 0.03 262);
+  /* Accent (tokens-v2 D4): derived from the theme's three values, emerald by default. */
+  --ot-accent: var(--ot-al-accent, oklch(0.5081 0.1049 165.61));
+  --ot-accent-hover: color-mix(in oklch, var(--ot-accent) var(--ot-mix-accent-hover), oklch(0 0 0));
+  --ot-on-accent: var(--ot-a-on-accent, oklch(1 0 0));
+  --ot-accent-text: var(--ot-accent);
+  --ot-accent-soft: color-mix(in oklab, var(--ot-accent) var(--ot-mix-accent-soft-light), var(--ot-surface));
+  --ot-sidebar: var(--ot-canvas);
+  --ot-accent-soft-text: color-mix(in oklch, var(--ot-accent) var(--ot-mix-accent-soft-text-light), oklch(0 0 0));
+  --ot-focus: color-mix(in oklch, var(--ot-accent) var(--ot-mix-accent-focus-light), oklch(1 0 0));
+  --ot-p1: oklch(0.5771 0.2152 27.33);
+  --ot-p2: oklch(0.6461 0.1943 41.12);
+  --ot-p3: oklch(0.5461 0.2152 262.88);
+  --ot-p4: oklch(0.5544 0.0407 257.42);
+  --ot-p1-soft: oklch(0.9705 0.0129 17.38);
+  --ot-p2-soft: oklch(0.9796 0.0158 73.68);
+  --ot-p3-soft: oklch(0.9705 0.0142 254.6);
+  --ot-p4-soft: oklch(0.9842 0.0034 247.86);
+  --ot-success: oklch(0.5081 0.1049 165.61);
+  --ot-success-soft: oklch(0.9793 0.0207 166.11);
+  --ot-success-soft-text: oklch(0.4318 0.0865 166.91);
+  --ot-warning: oklch(0.4921 0.1095 66.01);
+  --ot-warning-soft: oklch(0.9869 0.0214 95.28);
+  --ot-warning-soft-text: oklch(0.4732 0.1247 46.2);
+  --ot-danger: oklch(0.5283 0.1796 27.4);
+  --ot-danger-soft: oklch(0.9705 0.0129 17.38);
+  --ot-danger-soft-text: oklch(0.4437 0.1613 26.9);
+  --ot-info: oklch(0.5071 0.162 260.46);
+  --ot-info-soft: oklch(0.9771 0.0125 236.62);
+  --ot-info-soft-text: oklch(0.4434 0.1 240.79);
+  --ot-scrim: oklch(0.1288 0.0406 264.7 / 0.35);
+  --ot-highlight: oklch(0.9243 0.1151 95.75);
+  --ot-highlight-text: oklch(0.2077 0.0398 265.75);
+  /* Palette (tokens-v2 D5): one solid per hue; the soft step is mixed into the surface, the text step toward black. */
+  --ot-hue-red-solid: oklch(0.5771 0.2152 27.33);
+  --ot-hue-red-soft: color-mix(in oklab, var(--ot-hue-red-solid) var(--ot-mix-hue-soft-light), var(--ot-surface));
+  --ot-hue-red-text: color-mix(in oklch, var(--ot-hue-red-solid) var(--ot-mix-hue-text-light), oklch(0 0 0));
+  --ot-hue-orange-solid: oklch(0.6461 0.1943 41.12);
+  --ot-hue-orange-soft: color-mix(in oklab, var(--ot-hue-orange-solid) var(--ot-mix-hue-soft-light), var(--ot-surface));
+  --ot-hue-orange-text: color-mix(in oklch, var(--ot-hue-orange-solid) var(--ot-mix-hue-text-light), oklch(0 0 0));
+  --ot-hue-yellow-solid: oklch(0.645 0.1574 58.32);
+  --ot-hue-yellow-soft: color-mix(in oklab, var(--ot-hue-yellow-solid) var(--ot-mix-hue-soft-light), var(--ot-surface));
+  --ot-hue-yellow-text: color-mix(in oklch, var(--ot-hue-yellow-solid) var(--ot-mix-hue-text-light), oklch(0 0 0));
+  --ot-hue-lime-solid: oklch(0.5322 0.1405 131.59);
+  --ot-hue-lime-soft: color-mix(in oklab, var(--ot-hue-lime-solid) var(--ot-mix-hue-soft-light), var(--ot-surface));
+  --ot-hue-lime-text: color-mix(in oklch, var(--ot-hue-lime-solid) var(--ot-mix-hue-text-light), oklch(0 0 0));
+  --ot-hue-green-solid: oklch(0.61 0.1699 149.21);
+  --ot-hue-green-soft: color-mix(in oklab, var(--ot-hue-green-solid) var(--ot-mix-hue-soft-light), var(--ot-surface));
+  --ot-hue-green-text: color-mix(in oklch, var(--ot-hue-green-solid) var(--ot-mix-hue-text-light), oklch(0 0 0));
+  --ot-hue-teal-solid: oklch(0.6002 0.1038 184.7);
+  --ot-hue-teal-soft: color-mix(in oklab, var(--ot-hue-teal-solid) var(--ot-mix-hue-soft-light), var(--ot-surface));
+  --ot-hue-teal-text: color-mix(in oklch, var(--ot-hue-teal-solid) var(--ot-mix-hue-text-light), oklch(0 0 0));
+  --ot-hue-cyan-solid: oklch(0.6089 0.1109 221.72);
+  --ot-hue-cyan-soft: color-mix(in oklab, var(--ot-hue-cyan-solid) var(--ot-mix-hue-soft-light), var(--ot-surface));
+  --ot-hue-cyan-text: color-mix(in oklch, var(--ot-hue-cyan-solid) var(--ot-mix-hue-text-light), oklch(0 0 0));
+  --ot-hue-blue-solid: oklch(0.5461 0.2152 262.88);
+  --ot-hue-blue-soft: color-mix(in oklab, var(--ot-hue-blue-solid) var(--ot-mix-hue-soft-light), var(--ot-surface));
+  --ot-hue-blue-text: color-mix(in oklch, var(--ot-hue-blue-solid) var(--ot-mix-hue-text-light), oklch(0 0 0));
+  --ot-hue-indigo-solid: oklch(0.5106 0.2301 276.97);
+  --ot-hue-indigo-soft: color-mix(in oklab, var(--ot-hue-indigo-solid) var(--ot-mix-hue-soft-light), var(--ot-surface));
+  --ot-hue-indigo-text: color-mix(in oklch, var(--ot-hue-indigo-solid) var(--ot-mix-hue-text-light), oklch(0 0 0));
+  --ot-hue-violet-solid: oklch(0.5413 0.2466 293.01);
+  --ot-hue-violet-soft: color-mix(in oklab, var(--ot-hue-violet-solid) var(--ot-mix-hue-soft-light), var(--ot-surface));
+  --ot-hue-violet-text: color-mix(in oklch, var(--ot-hue-violet-solid) var(--ot-mix-hue-text-light), oklch(0 0 0));
+  --ot-hue-pink-solid: oklch(0.5916 0.218 0.58);
+  --ot-hue-pink-soft: color-mix(in oklab, var(--ot-hue-pink-solid) var(--ot-mix-hue-soft-light), var(--ot-surface));
+  --ot-hue-pink-text: color-mix(in oklch, var(--ot-hue-pink-solid) var(--ot-mix-hue-text-light), oklch(0 0 0));
+  --ot-hue-slate-solid: oklch(0.5544 0.0407 257.42);
+  --ot-hue-slate-soft: color-mix(in oklab, var(--ot-hue-slate-solid) var(--ot-mix-hue-soft-light), var(--ot-surface));
+  --ot-hue-slate-text: color-mix(in oklch, var(--ot-hue-slate-solid) var(--ot-mix-hue-text-light), oklch(0 0 0));
+}
+:root {
+  --duration-ui: 120ms;
+  --duration-emphasis: 250ms;
+  /* The moment (tokens-v2 D9, motion-v2 D1): the one longer duration, for the completion
+     sequence, list reflow and overlay entrances. Nothing lasts longer. */
+  --duration-moment: 400ms;
+  --size-row: 36px;
+  --ot-text-list: 0.8125rem;
+  /* The list size as the root resolves it (OpenTodo's or a theme's), for the touch-field rule,
+     which redefines --ot-text-list on fields and cannot read its own value (text-size D4). */
+  --ot-field-list: var(--ot-text-list);
+  /* The weight of task titles in rows and on cards; a theme may raise it (theme-title-weight). */
+  --ot-title-weight: 400;
+  --ot-text-hint: 0.71875rem;
+  --ot-text-meta: 0.78125rem;
+  --ot-text-prose: 0.9375rem;
+  --ot-text-h3: 0.875rem;
+  /* Derivation ratios (tokens-v2 D4, D5): every accent and hue step is one of these
+     mixes, so a theme or a hue is declared once. The contrast check reads them back.
+     Soft steps mix into the surface in OKLab (a tinted dark surface would turn the
+     hue in OKLCH); steps toward black or white mix in OKLCH, which keeps the hue. */
+  --ot-mix-accent-hover: 86%;
+  --ot-mix-accent-soft-light: 10%;
+  --ot-mix-accent-soft-text-light: 80%;
+  --ot-mix-accent-focus-light: 85%;
+  --ot-mix-accent-soft-dark: 14%;
+  --ot-mix-accent-soft-text-dark: 80%;
+  --ot-mix-hue-soft-light: 14%;
+  --ot-mix-hue-text-light: 68%;
+  --ot-mix-hue-soft-dark: 22%;
+  --ot-mix-hue-text-dark: 78%;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --ot-canvas: oklch(0.1635 0.034 269.55);
+    --ot-surface: oklch(0.1959 0.036 269.55);
+    --ot-raised: oklch(0.2184 0.038 269.55);
+    --ot-sunken: oklch(0.1824 0.035 269.55);
+    --ot-text-strong: oklch(0.9576 0.0087 264.52);
+    /* Precision (precision-tokens D1): popovers, hover, the selected nav item and row, the strong hairline. */
+    --ot-pop: oklch(0.2271 0.038 269.55);
+    --ot-hover: oklch(0.2141 0.037 269.55);
+    --ot-selected: oklch(0.2728 0.042 269.55);
+    --ot-selected-row: oklch(0.2389 0.04 269.55);
+    --ot-line-strong: oklch(0.3335 0.0495 269.5);
+    --ot-shadow-near: oklch(0 0 0 / 0.32);
+    --ot-shadow-far: oklch(0 0 0 / 0.48);
+    color-scheme: dark;
+    --ot-text: oklch(0.9576 0.0087 264.52);
+    --ot-muted: oklch(0.7413 0.0302 268.27);
+    --ot-faint: oklch(0.6696 0.0328 267.07);
+    --ot-border: oklch(0.2928 0.0437 268.95);
+    --ot-border-soft: oklch(0.2703 0.0374 269.55);
+    --ot-border-input: oklch(0.6 0.02 269.55);
+    /* Accent (tokens-v2 D4): buttons keep the light accent (or the theme's dark override); text, focus and soft steps use the bright accent. */
+    --ot-accent: var(--ot-ad-accent, var(--ot-al-accent, oklch(0.5081 0.1049 165.61)));
+    --ot-accent-hover: color-mix(in oklch, var(--ot-accent) var(--ot-mix-accent-hover), oklch(0 0 0));
+    --ot-on-accent: var(--ot-a-on-accent, oklch(1 0 0));
+    --ot-accent-text: var(--ot-ad-accent-text, oklch(0.7834 0.1521 161.93));
+    --ot-accent-soft: color-mix(in oklab, var(--ot-accent-text) var(--ot-mix-accent-soft-dark), var(--ot-surface));
+    --ot-sidebar: var(--ot-canvas);
+    --ot-accent-soft-text: color-mix(in oklch, var(--ot-accent-text) var(--ot-mix-accent-soft-text-dark), oklch(1 0 0));
+    --ot-focus: var(--ot-accent-text);
+    --ot-p1: oklch(0.7106 0.1661 22.22);
+    --ot-p2: oklch(0.7576 0.159 55.93);
+    --ot-p3: oklch(0.7137 0.1434 254.62);
+    --ot-p4: oklch(0.5544 0.0407 257.42);
+    --ot-p1-soft: oklch(0.2575 0.0886 26.04 / 0.4);
+    --ot-p2-soft: oklch(0.2659 0.0762 36.26 / 0.4);
+    --ot-p3-soft: oklch(0.2823 0.0874 267.94 / 0.4);
+    --ot-p4-soft: oklch(0.2795 0.0368 260.03 / 0.4);
+    --ot-success: oklch(0.7729 0.1535 163.22);
+    --ot-success-soft: oklch(0.2621 0.0487 172.55);
+    --ot-success-soft-text: oklch(0.8452 0.1299 164.98);
+    --ot-warning: oklch(0.7665 0.1303 73.04);
+    --ot-warning-soft: oklch(0.2791 0.0742 45.64);
+    --ot-warning-soft-text: oklch(0.879 0.1534 91.61);
+    --ot-danger: oklch(0.6986 0.1576 23.81);
+    --ot-danger-soft: oklch(0.2575 0.0886 26.04);
+    --ot-danger-soft-text: oklch(0.8077 0.1035 19.57);
+    --ot-info: oklch(0.6988 0.133 259.53);
+    --ot-info-soft: oklch(0.2935 0.0632 243.16);
+    --ot-info-soft-text: oklch(0.8276 0.1013 230.32);
+    --ot-scrim: oklch(0 0 0 / 0.55);
+    --ot-highlight: oklch(0.4762 0.1034 61.91);
+    --ot-highlight-text: oklch(0.9619 0.058 95.62);
+    /* Palette (tokens-v2 D5): one solid per hue; the soft step is mixed into the canvas, the text step toward white. */
+    --ot-hue-red-solid: oklch(0.7106 0.1661 22.22);
+    --ot-hue-red-soft: color-mix(in oklab, var(--ot-hue-red-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+    --ot-hue-red-text: color-mix(in oklch, var(--ot-hue-red-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+    --ot-hue-orange-solid: oklch(0.7576 0.159 55.93);
+    --ot-hue-orange-soft: color-mix(in oklab, var(--ot-hue-orange-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+    --ot-hue-orange-text: color-mix(in oklch, var(--ot-hue-orange-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+    --ot-hue-yellow-solid: oklch(0.8369 0.1644 84.43);
+    --ot-hue-yellow-soft: color-mix(in oklab, var(--ot-hue-yellow-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+    --ot-hue-yellow-text: color-mix(in oklch, var(--ot-hue-yellow-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+    --ot-hue-lime-solid: oklch(0.8493 0.2073 128.85);
+    --ot-hue-lime-soft: color-mix(in oklab, var(--ot-hue-lime-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+    --ot-hue-lime-text: color-mix(in oklch, var(--ot-hue-lime-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+    --ot-hue-green-solid: oklch(0.8003 0.1821 151.71);
+    --ot-hue-green-soft: color-mix(in oklab, var(--ot-hue-green-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+    --ot-hue-green-text: color-mix(in oklch, var(--ot-hue-green-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+    --ot-hue-teal-solid: oklch(0.7845 0.1325 181.91);
+    --ot-hue-teal-soft: color-mix(in oklab, var(--ot-hue-teal-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+    --ot-hue-teal-text: color-mix(in oklch, var(--ot-hue-teal-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+    --ot-hue-cyan-solid: oklch(0.7971 0.1339 211.53);
+    --ot-hue-cyan-soft: color-mix(in oklab, var(--ot-hue-cyan-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+    --ot-hue-cyan-text: color-mix(in oklch, var(--ot-hue-cyan-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+    --ot-hue-blue-solid: oklch(0.7137 0.1434 254.62);
+    --ot-hue-blue-soft: color-mix(in oklab, var(--ot-hue-blue-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+    --ot-hue-blue-text: color-mix(in oklch, var(--ot-hue-blue-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+    --ot-hue-indigo-solid: oklch(0.6801 0.1583 276.93);
+    --ot-hue-indigo-soft: color-mix(in oklab, var(--ot-hue-indigo-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+    --ot-hue-indigo-text: color-mix(in oklch, var(--ot-hue-indigo-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+    --ot-hue-violet-solid: oklch(0.709 0.1592 293.54);
+    --ot-hue-violet-soft: color-mix(in oklab, var(--ot-hue-violet-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+    --ot-hue-violet-text: color-mix(in oklch, var(--ot-hue-violet-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+    --ot-hue-pink-solid: oklch(0.7253 0.1752 349.76);
+    --ot-hue-pink-soft: color-mix(in oklab, var(--ot-hue-pink-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+    --ot-hue-pink-text: color-mix(in oklch, var(--ot-hue-pink-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+    --ot-hue-slate-solid: oklch(0.7107 0.0351 256.79);
+    --ot-hue-slate-soft: color-mix(in oklab, var(--ot-hue-slate-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+    --ot-hue-slate-text: color-mix(in oklch, var(--ot-hue-slate-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+  }
+}
+:root[data-theme='dark'],
+[data-theme='dark'] {
+  /* Calma "Notte" (calm-mobile D7): night blue surfaces, cool grey text, a brighter emerald. */
+  --ot-canvas: oklch(0.1635 0.034 269.55);
+  --ot-surface: oklch(0.1959 0.036 269.55);
+  --ot-raised: oklch(0.2184 0.038 269.55);
+  --ot-sunken: oklch(0.1824 0.035 269.55);
+  --ot-text-strong: oklch(0.9576 0.0087 264.52);
+  /* Precision (precision-tokens D1): popovers, hover, the selected nav item and row, the strong hairline. */
+  --ot-pop: oklch(0.2271 0.038 269.55);
+  --ot-hover: oklch(0.2141 0.037 269.55);
+  --ot-selected: oklch(0.2728 0.042 269.55);
+  --ot-selected-row: oklch(0.2389 0.04 269.55);
+  --ot-line-strong: oklch(0.3335 0.0495 269.5);
+  --ot-shadow-near: oklch(0 0 0 / 0.32);
+  --ot-shadow-far: oklch(0 0 0 / 0.48);
+  color-scheme: dark;
+  --ot-text: oklch(0.9576 0.0087 264.52);
+  --ot-muted: oklch(0.7413 0.0302 268.27);
+  --ot-faint: oklch(0.6696 0.0328 267.07);
+  --ot-border: oklch(0.2928 0.0437 268.95);
+  --ot-border-soft: oklch(0.2703 0.0374 269.55);
+  --ot-border-input: oklch(0.6 0.02 269.55);
+  /* Accent (tokens-v2 D4): buttons keep the light accent (or the theme's dark override); text, focus and soft steps use the bright accent. */
+  --ot-accent: var(--ot-ad-accent, var(--ot-al-accent, oklch(0.5081 0.1049 165.61)));
+  --ot-accent-hover: color-mix(in oklch, var(--ot-accent) var(--ot-mix-accent-hover), oklch(0 0 0));
+  --ot-on-accent: var(--ot-a-on-accent, oklch(1 0 0));
+  --ot-accent-text: var(--ot-ad-accent-text, oklch(0.7834 0.1521 161.93));
+  --ot-accent-soft: color-mix(in oklab, var(--ot-accent-text) var(--ot-mix-accent-soft-dark), var(--ot-surface));
+  --ot-sidebar: var(--ot-canvas);
+  --ot-accent-soft-text: color-mix(in oklch, var(--ot-accent-text) var(--ot-mix-accent-soft-text-dark), oklch(1 0 0));
+  --ot-focus: var(--ot-accent-text);
+  --ot-p1: oklch(0.7106 0.1661 22.22);
+  --ot-p2: oklch(0.7576 0.159 55.93);
+  --ot-p3: oklch(0.7137 0.1434 254.62);
+  --ot-p4: oklch(0.5544 0.0407 257.42);
+  --ot-p1-soft: oklch(0.2575 0.0886 26.04 / 0.4);
+  --ot-p2-soft: oklch(0.2659 0.0762 36.26 / 0.4);
+  --ot-p3-soft: oklch(0.2823 0.0874 267.94 / 0.4);
+  --ot-p4-soft: oklch(0.2795 0.0368 260.03 / 0.4);
+  --ot-success: oklch(0.7729 0.1535 163.22);
+  --ot-success-soft: oklch(0.2621 0.0487 172.55);
+  --ot-success-soft-text: oklch(0.8452 0.1299 164.98);
+  --ot-warning: oklch(0.7665 0.1303 73.04);
+  --ot-warning-soft: oklch(0.2791 0.0742 45.64);
+  --ot-warning-soft-text: oklch(0.879 0.1534 91.61);
+  --ot-danger: oklch(0.6986 0.1576 23.81);
+  --ot-danger-soft: oklch(0.2575 0.0886 26.04);
+  --ot-danger-soft-text: oklch(0.8077 0.1035 19.57);
+  --ot-info: oklch(0.6988 0.133 259.53);
+  --ot-info-soft: oklch(0.2935 0.0632 243.16);
+  --ot-info-soft-text: oklch(0.8276 0.1013 230.32);
+  --ot-scrim: oklch(0 0 0 / 0.55);
+  --ot-highlight: oklch(0.4762 0.1034 61.91);
+  --ot-highlight-text: oklch(0.9619 0.058 95.62);
+  /* Palette (tokens-v2 D5): one solid per hue; the soft step is mixed into the canvas, the text step toward white. */
+  --ot-hue-red-solid: oklch(0.7106 0.1661 22.22);
+  --ot-hue-red-soft: color-mix(in oklab, var(--ot-hue-red-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+  --ot-hue-red-text: color-mix(in oklch, var(--ot-hue-red-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+  --ot-hue-orange-solid: oklch(0.7576 0.159 55.93);
+  --ot-hue-orange-soft: color-mix(in oklab, var(--ot-hue-orange-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+  --ot-hue-orange-text: color-mix(in oklch, var(--ot-hue-orange-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+  --ot-hue-yellow-solid: oklch(0.8369 0.1644 84.43);
+  --ot-hue-yellow-soft: color-mix(in oklab, var(--ot-hue-yellow-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+  --ot-hue-yellow-text: color-mix(in oklch, var(--ot-hue-yellow-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+  --ot-hue-lime-solid: oklch(0.8493 0.2073 128.85);
+  --ot-hue-lime-soft: color-mix(in oklab, var(--ot-hue-lime-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+  --ot-hue-lime-text: color-mix(in oklch, var(--ot-hue-lime-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+  --ot-hue-green-solid: oklch(0.8003 0.1821 151.71);
+  --ot-hue-green-soft: color-mix(in oklab, var(--ot-hue-green-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+  --ot-hue-green-text: color-mix(in oklch, var(--ot-hue-green-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+  --ot-hue-teal-solid: oklch(0.7845 0.1325 181.91);
+  --ot-hue-teal-soft: color-mix(in oklab, var(--ot-hue-teal-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+  --ot-hue-teal-text: color-mix(in oklch, var(--ot-hue-teal-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+  --ot-hue-cyan-solid: oklch(0.7971 0.1339 211.53);
+  --ot-hue-cyan-soft: color-mix(in oklab, var(--ot-hue-cyan-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+  --ot-hue-cyan-text: color-mix(in oklch, var(--ot-hue-cyan-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+  --ot-hue-blue-solid: oklch(0.7137 0.1434 254.62);
+  --ot-hue-blue-soft: color-mix(in oklab, var(--ot-hue-blue-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+  --ot-hue-blue-text: color-mix(in oklch, var(--ot-hue-blue-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+  --ot-hue-indigo-solid: oklch(0.6801 0.1583 276.93);
+  --ot-hue-indigo-soft: color-mix(in oklab, var(--ot-hue-indigo-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+  --ot-hue-indigo-text: color-mix(in oklch, var(--ot-hue-indigo-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+  --ot-hue-violet-solid: oklch(0.709 0.1592 293.54);
+  --ot-hue-violet-soft: color-mix(in oklab, var(--ot-hue-violet-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+  --ot-hue-violet-text: color-mix(in oklch, var(--ot-hue-violet-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+  --ot-hue-pink-solid: oklch(0.7253 0.1752 349.76);
+  --ot-hue-pink-soft: color-mix(in oklab, var(--ot-hue-pink-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+  --ot-hue-pink-text: color-mix(in oklch, var(--ot-hue-pink-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+  --ot-hue-slate-solid: oklch(0.7107 0.0351 256.79);
+  --ot-hue-slate-soft: color-mix(in oklab, var(--ot-hue-slate-solid) var(--ot-mix-hue-soft-dark), var(--ot-canvas));
+  --ot-hue-slate-text: color-mix(in oklch, var(--ot-hue-slate-solid) var(--ot-mix-hue-text-dark), oklch(1 0 0));
+}
+
+@media (pointer: coarse) {
+  :root {
+    --size-row: 44px;
+  }
+}
+/* A palette hue for a label or a source: data-hue="teal" sets the three steps the hue utilities read. */
+[data-hue='red'] {
+  --hue-solid: var(--ot-hue-red-solid);
+  --hue-soft: var(--ot-hue-red-soft);
+  --hue-text: var(--ot-hue-red-text);
+}
+[data-hue='orange'] {
+  --hue-solid: var(--ot-hue-orange-solid);
+  --hue-soft: var(--ot-hue-orange-soft);
+  --hue-text: var(--ot-hue-orange-text);
+}
+[data-hue='yellow'] {
+  --hue-solid: var(--ot-hue-yellow-solid);
+  --hue-soft: var(--ot-hue-yellow-soft);
+  --hue-text: var(--ot-hue-yellow-text);
+}
+[data-hue='lime'] {
+  --hue-solid: var(--ot-hue-lime-solid);
+  --hue-soft: var(--ot-hue-lime-soft);
+  --hue-text: var(--ot-hue-lime-text);
+}
+[data-hue='green'] {
+  --hue-solid: var(--ot-hue-green-solid);
+  --hue-soft: var(--ot-hue-green-soft);
+  --hue-text: var(--ot-hue-green-text);
+}
+[data-hue='teal'] {
+  --hue-solid: var(--ot-hue-teal-solid);
+  --hue-soft: var(--ot-hue-teal-soft);
+  --hue-text: var(--ot-hue-teal-text);
+}
+[data-hue='cyan'] {
+  --hue-solid: var(--ot-hue-cyan-solid);
+  --hue-soft: var(--ot-hue-cyan-soft);
+  --hue-text: var(--ot-hue-cyan-text);
+}
+[data-hue='blue'] {
+  --hue-solid: var(--ot-hue-blue-solid);
+  --hue-soft: var(--ot-hue-blue-soft);
+  --hue-text: var(--ot-hue-blue-text);
+}
+[data-hue='indigo'] {
+  --hue-solid: var(--ot-hue-indigo-solid);
+  --hue-soft: var(--ot-hue-indigo-soft);
+  --hue-text: var(--ot-hue-indigo-text);
+}
+[data-hue='violet'] {
+  --hue-solid: var(--ot-hue-violet-solid);
+  --hue-soft: var(--ot-hue-violet-soft);
+  --hue-text: var(--ot-hue-violet-text);
+}
+[data-hue='pink'] {
+  --hue-solid: var(--ot-hue-pink-solid);
+  --hue-soft: var(--ot-hue-pink-soft);
+  --hue-text: var(--ot-hue-pink-text);
+}
+[data-hue='slate'] {
+  --hue-solid: var(--ot-hue-slate-solid);
+  --hue-soft: var(--ot-hue-slate-soft);
+  --hue-text: var(--ot-hue-slate-text);
 }
 
 @layer base {
   html {
-    background: var(--page);
-    color: var(--ink);
-    font-size: 16px;
+    font-optical-sizing: auto;
     -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
   body {
-    min-height: 100dvh;
+    @apply min-h-dvh bg-canvas text-default antialiased;
   }
-  :focus-visible {
-    outline: 2px solid var(--ring);
+  /* One focus ring: whatever has no ring of its own draws the token ring. */
+  :where(:focus-visible) {
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
+  }
+  /* Everything clickable shows the hand; a utility can still choose another cursor. */
+  :where(button:not(:disabled), [role='button'], [role='tab'], [role='option'], summary, label[for], a[href]) {
+    cursor: pointer;
+  }
+  @media (pointer: coarse) {
+    *,
+    *::before,
+    *::after {
+      touch-action: manipulation;
+    }
+  }
+}
+
+/* The primitives' classes (src/ui), as in OpenTodo. */
+@layer components {
+  .ui-btn {
+    @apply relative inline-flex max-w-full items-center justify-center gap-2 rounded-control text-center font-medium transition duration-(--duration-ui) ease-calm disabled:cursor-not-allowed disabled:opacity-50 aria-busy:cursor-progress;
+  }
+  .ui-btn--sm {
+    @apply min-h-8 px-2.5 py-1 text-meta;
+  }
+  .ui-btn--md {
+    @apply min-h-9 px-3 py-1.5 text-body;
+  }
+  .ui-btn--lg {
+    @apply min-h-11 px-4 py-2 text-body;
+  }
+  .ui-btn--icon.ui-btn--sm {
+    @apply h-8 w-8 p-0;
+  }
+  .ui-btn--icon.ui-btn--md {
+    @apply h-9 w-9 p-0;
+  }
+  .ui-btn--primary {
+    @apply bg-accent text-on-accent hover:bg-accent-hover active:translate-y-px;
+  }
+  .ui-btn--primary:disabled {
+    @apply translate-y-0 bg-selected text-muted;
+  }
+  .ui-btn--secondary {
+    @apply border border-default bg-surface text-default hover:bg-hover active:bg-selected;
+  }
+  .ui-btn--ghost {
+    @apply text-muted hover:bg-hover hover:text-default active:bg-selected;
+  }
+  .ui-btn--ghost[aria-pressed='true'] {
+    @apply bg-selected text-strong;
+  }
+  .ui-btn--link {
+    @apply px-0 text-accent underline-offset-2 hover:underline;
+  }
+  .ui-btn--danger {
+    @apply text-danger hover:bg-danger-soft;
+  }
+  .ui-input {
+    @apply w-full min-w-0 rounded-control border border-input bg-surface px-3 py-2 text-body text-default placeholder:text-faint focus:border-focus focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/30;
+  }
+  .ui-kbd {
+    @apply rounded-chip border border-default bg-sunken px-1.5 py-0.5 font-mono text-hint whitespace-nowrap text-muted;
   }
 }
 
@@ -178,7 +601,7 @@
     font-size: 1.1em;
   }
   & a {
-    color: var(--link);
+    color: var(--ot-accent-text);
     text-decoration: underline;
     text-underline-offset: 2px;
   }
@@ -192,13 +615,13 @@
   & figcaption {
     font-family: var(--font-sans);
     font-size: 0.8em;
-    color: var(--soft);
+    color: var(--ot-muted);
     margin-top: 0.4em;
   }
   & blockquote {
-    border-left: 3px solid var(--line);
+    border-left: 3px solid var(--ot-border);
     padding-left: 1em;
-    color: var(--soft);
+    color: var(--ot-muted);
   }
   & ul {
     list-style: disc;
@@ -210,7 +633,7 @@
   }
   & pre {
     font-size: 0.8em;
-    background: var(--well);
+    background: var(--ot-sunken);
     padding: 0.8em 1em;
     border-radius: 0.5rem;
     overflow-x: auto;
@@ -219,7 +642,7 @@
     font-size: 0.85em;
   }
   & :not(pre) > code {
-    background: var(--well);
+    background: var(--ot-sunken);
     padding: 0.1em 0.3em;
     border-radius: 0.25rem;
   }
@@ -231,10 +654,10 @@
   }
   & td,
   & th {
-    border: 1px solid var(--line);
+    border: 1px solid var(--ot-border);
     padding: 0.3em 0.6em;
   }
   & hr {
-    border-color: var(--line);
+    border-color: var(--ot-border);
   }
 }
