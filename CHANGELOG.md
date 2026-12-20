@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **AI with your key.** The owner chooses Anthropic, OpenAI, Gemini, Ollama or any OpenAI-compatible server in
+  Settings. Then: **ask** a question about what you follow and get a short answer that cites its articles; a
+  **summary** of an article in a few points, kept for everyone who reads it; **rules written in a sentence** ("mark
+  read what talks about crypto"), shown for you to check before they are added. Without an AI, nothing changes.
 - **Search** every article you follow, read or not, by words in the title or the text, without caring about case or
   accents. Press `/` to search.
 - **Labels** of your own on articles, listed in the menu with what is unread under each.

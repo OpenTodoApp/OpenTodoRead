@@ -8,6 +8,11 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+// jsdom does not scroll.
+Element.prototype.scrollTo = () => {}
+Element.prototype.scrollIntoView = () => {}
+window.scrollTo = () => {}
+
 const me = { id: 'u1', email: 'a@b.c', name: 'Ada', role: 'owner' as const }
 
 /** A server that answers the reader's calls and remembers the ones it was sent. */
@@ -26,6 +31,28 @@ function server() {
           : [{ key: 's1 sponsor', sourceId: 's1', source: 'Go', word: 'sponsor', skipped: 6 }],
       })
     if (url.startsWith('/api/v1/rules')) return json({ rule: {}, applied: 0 })
+    if (url === '/api/v1/ai')
+      return json({ provider: 'ollama', baseUrl: '', model: 'llama3.2', hasKey: false, ready: true })
+    if (url === '/api/v1/ask')
+      return json({
+        answer: 'Go 2 is out [1].',
+        sources: [{ n: 1, id: 1, title: 'Go 2', source: 'Go', url: 'https://go.dev' }],
+      })
+    if (url === '/api/v1/items/1')
+      return json({
+        item: {
+          id: 1,
+          sourceId: 's1',
+          source: 'Go',
+          url: '',
+          title: 'Go 2',
+          summary: '',
+          published: '2026-12-20T10:00:00Z',
+          read: true,
+          saved: false,
+          labels: [],
+        },
+      })
     if (url.startsWith('/api/v1/items'))
       return json({
         items: [
@@ -72,5 +99,19 @@ describe('Reader', () => {
     render(<Reader words={en} me={me} demo={false} onOut={() => {}} />)
     expect((await screen.findAllByRole('heading', { name: en.labels })).length).toBeGreaterThan(0)
     expect((await screen.findAllByText('later')).length).toBeGreaterThan(1)
+  })
+
+  it('asks the AI and opens what the answer cites', async () => {
+    const calls = server()
+    render(<Reader words={en} me={me} demo={false} onOut={() => {}} />)
+    fireEvent.change(await screen.findByRole('searchbox', { name: en.search }), { target: { value: 'is Go 2 out?' } })
+    fireEvent.click(await screen.findByRole('button', { name: en.ask }))
+    expect(await screen.findByText('Go 2 is out')).toBeTruthy()
+    expect(JSON.parse(calls.find((c) => c.url === '/api/v1/ask')!.body!)).toEqual({
+      question: 'is Go 2 out?',
+      lang: 'en',
+    })
+    fireEvent.click(screen.getByRole('button', { name: '[1]' }))
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items/1')).toBe(true))
   })
 })

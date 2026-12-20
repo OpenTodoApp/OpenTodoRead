@@ -1,5 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
-import { api, Refusal, type Item, type LabelCount, type Person, type Show, type Source, type Suggestion } from './api'
+import {
+  api,
+  Refusal,
+  type Cited,
+  type Item,
+  type LabelCount,
+  type Person,
+  type Show,
+  type Source,
+  type Suggestion,
+} from './api'
 import type { Words } from './i18n/words'
 import { Settings } from './Settings'
 import { Button, Field, Logo, Problem } from './ui'
@@ -28,6 +38,9 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
   const [labels, setLabels] = useState<LabelCount[]>([])
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [typed, setTyped] = useState('')
+  const [aiReady, setAIReady] = useState(false)
+  const [answer, setAnswer] = useState<{ question: string; text: string; sources: Cited[] } | null>(null)
+  const [asking, setAsking] = useState(false)
   const listRef = useRef<HTMLUListElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const menuRef = useRef<HTMLDetailsElement>(null)
@@ -74,6 +87,37 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
     void load(place)
   }, [place, load])
 
+  const loadAI = useCallback(() => {
+    api.ai().then(
+      (c) => setAIReady(c.ready),
+      () => setAIReady(false),
+    )
+  }, [])
+  useEffect(loadAI, [loadAI])
+
+  async function ask() {
+    const question = typed.trim()
+    if (!question || asking) return
+    setAsking(true)
+    setProblem('')
+    try {
+      const r = await api.ask(question, lang)
+      setAnswer({ question, text: r.answer, sources: r.sources })
+    } catch (e) {
+      setProblem(e instanceof Refusal && e.message ? e.message : words.offline)
+    } finally {
+      setAsking(false)
+    }
+  }
+
+  async function openCited(c: Cited) {
+    try {
+      void show((await api.item(c.id)).item)
+    } catch {
+      setProblem(words.offline)
+    }
+  }
+
   function setPlace(p: Place) {
     setPlaceOnly(p)
     setOpen(null)
@@ -89,7 +133,6 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
       setPlaceOnly((p) =>
         q ? { ...p, show: p.show === 'saved' ? 'saved' : 'all', q } : { ...p, show: 'unread', q: undefined },
       )
-      setOpen(null)
     }, 250)
     return () => clearTimeout(t)
   }, [typed, place.q])
@@ -316,7 +359,7 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
               )}
             </div>
           </header>
-          <div role="search" className="border-b border-line px-4 py-2">
+          <div role="search" className="flex gap-2 border-b border-line px-4 py-2">
             <input
               ref={searchRef}
               type="search"
@@ -328,7 +371,51 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
               maxLength={200}
               className="w-full rounded-lg bg-well px-3 py-1.5 text-[15px] outline-none placeholder:text-soft focus:ring-2 focus:ring-link/40"
             />
+            {aiReady && typed.trim() && (
+              <Button kind="act" title={words.askHint} disabled={asking} onClick={() => void ask()}>
+                {words.ask}
+              </Button>
+            )}
           </div>
+          {(asking || answer) && (
+            <section
+              aria-label={words.answer}
+              aria-busy={asking}
+              className="border-b border-line bg-tint px-4 py-3 text-[15px]"
+            >
+              {asking ? (
+                <p className="text-soft">{words.thinking}</p>
+              ) : (
+                answer && (
+                  <>
+                    <div className="mb-1 flex items-start justify-between gap-2">
+                      <h2 className="text-sm font-semibold text-soft">{answer.question}</h2>
+                      <Button kind="plain" onClick={() => setAnswer(null)}>
+                        {words.close}
+                      </Button>
+                    </div>
+                    <Answer text={answer.text} sources={answer.sources} onOpen={(c) => void openCited(c)} />
+                    {answer.sources.length > 0 && (
+                      <ol className="mt-2 flex flex-col gap-0.5 text-sm">
+                        {answer.sources.map((c) => (
+                          <li key={c.n}>
+                            <button
+                              type="button"
+                              className="cursor-pointer text-left text-link hover:underline"
+                              onClick={() => void openCited(c)}
+                            >
+                              [{c.n}] {c.title}
+                            </button>{' '}
+                            <span className="text-soft">· {c.source}</span>
+                          </li>
+                        ))}
+                      </ol>
+                    )}
+                  </>
+                )
+              )}
+            </section>
+          )}
           {suggestions[0] && !place.q && (
             <div role="status" className="flex flex-col gap-2 border-b border-line bg-tint px-4 py-3 text-sm">
               <p>{words.suggestion(suggestions[0].word, suggestions[0].source, suggestions[0].skipped)}</p>
@@ -391,7 +478,7 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
               </li>
             ))}
           </ul>
-          {loaded && items.length === 0 && (
+          {loaded && items.length === 0 && !answer && !asking && (
             <Empty
               title={
                 sources.length === 0
@@ -436,6 +523,7 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
               item={open}
               lang={lang}
               labels={labels.map((l) => l.label)}
+              ai={aiReady}
               onBack={() => setOpen(null)}
               onPatch={patch}
               onLabel={setLabel}
@@ -463,8 +551,10 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
           me={me}
           demo={demo}
           sources={sources}
+          ai={aiReady}
           onClose={() => {
             setSettings(false)
+            loadAI()
             void loadSources()
             void load(place)
           }}
@@ -519,6 +609,7 @@ function Article({
   item,
   lang,
   labels,
+  ai,
   onBack,
   onPatch,
   onLabel,
@@ -527,12 +618,27 @@ function Article({
   item: Item
   lang: string
   labels: string[]
+  ai: boolean
   onBack: () => void
   onPatch: (id: number, s: Partial<Pick<Item, 'read' | 'saved'>>) => void
   onLabel: (id: number, label: string, on: boolean) => void
 }) {
   const top = useRef<HTMLDivElement>(null)
   const [label, setLabel] = useState('')
+  const [summary, setSummary] = useState<{ id: number; text: string } | null>(null)
+  const [summing, setSumming] = useState(false)
+  const [failed, setFailed] = useState('')
+  async function summarise() {
+    setSumming(true)
+    setFailed('')
+    try {
+      setSummary({ id: item.id, text: (await api.summary(item.id, lang)).summary })
+    } catch (e) {
+      setFailed(e instanceof Refusal && e.message ? e.message : words.offline)
+    } finally {
+      setSumming(false)
+    }
+  }
   function addLabel(e: FormEvent) {
     e.preventDefault()
     const l = label.trim()
@@ -550,6 +656,11 @@ function Article({
           ← {words.back}
         </Button>
         <div className="ml-auto flex gap-2">
+          {ai && (
+            <Button disabled={summing} aria-pressed={summary?.id === item.id} onClick={() => void summarise()}>
+              {summing ? words.summarising : words.summarise}
+            </Button>
+          )}
           <Button onClick={() => onPatch(item.id, { read: !item.read })}>
             {item.read ? words.markUnread : words.markRead}
           </Button>
@@ -595,6 +706,15 @@ function Article({
             ))}
           </datalist>
         </form>
+        <Problem>{failed}</Problem>
+        {summary?.id === item.id && (
+          <section
+            aria-label={words.summarise}
+            className="mt-5 rounded-card bg-tint px-4 py-3 text-[15px] whitespace-pre-line"
+          >
+            {summary.text}
+          </section>
+        )}
         {audio && (
           <audio controls preload="none" className="mt-6 w-full" src={item.enclosureUrl}>
             {words.listen}
@@ -709,5 +829,31 @@ export function Dialog({
         {children}
       </div>
     </dialog>
+  )
+}
+
+/** An answer with its [n] citations as buttons that open the article. */
+function Answer({ text, sources, onOpen }: { text: string; sources: Cited[]; onOpen: (c: Cited) => void }) {
+  const parts = text.split(/(\[\d{1,2}\])/)
+  return (
+    <p className="whitespace-pre-line">
+      {parts.map((part, i) => {
+        const n = /^\[(\d{1,2})\]$/.exec(part)?.[1]
+        const c = n ? sources.find((x) => x.n === Number(n)) : undefined
+        return c ? (
+          <button
+            key={i}
+            type="button"
+            title={c.title}
+            className="cursor-pointer text-link hover:underline"
+            onClick={() => onOpen(c)}
+          >
+            {part}
+          </button>
+        ) : (
+          <span key={i}>{part}</span>
+        )
+      })}
+    </p>
   )
 }

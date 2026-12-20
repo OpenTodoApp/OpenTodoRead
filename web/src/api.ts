@@ -1,7 +1,7 @@
 /** The server's API, as the app uses it. Every call is same-origin; the cookie signs in. */
 
 export type Person = { id: string; email: string; name: string; role: 'owner' | 'member'; demo?: boolean }
-export type Status = { version: string; demo: boolean; setup: boolean; me?: Person }
+export type Status = { version: string; demo: boolean; setup: boolean; me?: Person; ai?: boolean }
 export type Source = {
   id: string
   url: string
@@ -47,6 +47,12 @@ export type Rule = {
 /** A rule the reader proposes, from what is skipped: a word of a source that is never opened. */
 export type Suggestion = { key: string; sourceId: string; source: string; word: string; skipped: number }
 export type LabelCount = { label: string; unread: number }
+
+export type Provider = 'anthropic' | 'openai' | 'gemini' | 'ollama' | 'compatible'
+/** The AI the owner set up. The key is never sent back: hasKey says whether one is saved. */
+export type AIConfig = { provider: Provider | ''; baseUrl: string; model: string; hasKey: boolean; ready: boolean }
+/** An article an answer cites, by its number in the answer. */
+export type Cited = { n: number; id: number; title: string; source: string; url: string }
 
 /** A refusal of the server: a code for the app and a sentence for the person. */
 export class Refusal extends Error {
@@ -118,5 +124,14 @@ export const api = {
   deleteRule: (id: string) => call<void>('DELETE', `/api/v1/rules/${encodeURIComponent(id)}`),
   suggestions: () => call<{ suggestions: Suggestion[] }>('GET', '/api/v1/suggestions'),
   dismiss: (key: string) => call<void>('POST', '/api/v1/suggestions/dismiss', { key }),
+  ai: () => call<AIConfig>('GET', '/api/v1/ai'),
+  setAI: (c: { provider: Provider; baseUrl: string; model: string; key: string }) =>
+    call<AIConfig>('PUT', '/api/v1/ai', c),
+  deleteAI: () => call<void>('DELETE', '/api/v1/ai'),
+  testAI: () => call<{ answer: string; model: string }>('POST', '/api/v1/ai/test'),
+  ask: (question: string, lang: string) =>
+    call<{ answer: string; sources: Cited[] }>('POST', '/api/v1/ask', { question, lang }),
+  summary: (id: number, lang: string) => call<{ summary: string }>('POST', `/api/v1/items/${id}/summary`, { lang }),
+  draftRule: (text: string) => call<{ rule: Omit<Rule, 'id' | 'hits'> }>('POST', '/api/v1/rules/draft', { text }),
   importOPML: (xml: string) => call<{ added: number; skipped: number }>('POST', '/api/v1/opml', undefined, xml),
 }

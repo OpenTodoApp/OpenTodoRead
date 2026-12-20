@@ -1,5 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, Refusal, type Person, type Rule, type RuleAction, type RuleField, type Source } from './api'
+import {
+  api,
+  Refusal,
+  type AIConfig,
+  type Person,
+  type Provider,
+  type Rule,
+  type RuleAction,
+  type RuleField,
+  type Source,
+} from './api'
 import type { Words } from './i18n/words'
 import { Dialog } from './Reader'
 import { Button, Field, Problem } from './ui'
@@ -9,6 +19,7 @@ export function Settings({
   me,
   demo,
   sources,
+  ai,
   onClose,
   onOut,
 }: {
@@ -16,6 +27,7 @@ export function Settings({
   me: Person
   demo: boolean
   sources: Source[]
+  ai: boolean
   onClose: () => void
   onOut: () => void
 }) {
@@ -103,7 +115,9 @@ export function Settings({
         </div>
       </section>
 
-      <Rules words={words} sources={sources} onNote={setNote} onFail={fail} />
+      <AI words={words} owner={owner && !demo} onNote={setNote} onFail={fail} />
+
+      <Rules words={words} sources={sources} ai={ai} onNote={setNote} onFail={fail} />
 
       {owner && !demo && (
         <section className="flex flex-col gap-2 border-t border-line pt-4">
@@ -180,11 +194,13 @@ export function Settings({
 function Rules({
   words,
   sources,
+  ai,
   onNote,
   onFail,
 }: {
   words: Words
   sources: Source[]
+  ai: boolean
   onNote: (s: string) => void
   onFail: (e: unknown) => void
 }) {
@@ -194,6 +210,26 @@ function Rules({
   const [sourceId, setSourceId] = useState('')
   const [action, setAction] = useState<RuleAction>('read')
   const [label, setLabel] = useState('')
+  const [sentence, setSentence] = useState('')
+  const [drafting, setDrafting] = useState(false)
+
+  async function draft(e: FormEvent) {
+    e.preventDefault()
+    setDrafting(true)
+    try {
+      const r = (await api.draftRule(sentence)).rule
+      setText(r.words.join(', '))
+      setField(r.field)
+      setSourceId(r.sourceId)
+      setAction(r.action)
+      setLabel(r.label ?? '')
+      onNote(words.drafted)
+    } catch (err) {
+      onFail(err)
+    } finally {
+      setDrafting(false)
+    }
+  }
 
   useEffect(() => {
     api.rules().then(
@@ -268,6 +304,25 @@ function Rules({
           ))}
         </ul>
       )}
+      {ai && (
+        <form className="flex flex-col gap-2" onSubmit={draft}>
+          <div>
+            <Field
+              label={words.ruleSentence}
+              hint={words.ruleSentenceHint}
+              value={sentence}
+              onChange={(e) => setSentence(e.target.value)}
+              maxLength={500}
+              required
+            />
+          </div>
+          <div>
+            <Button type="submit" disabled={drafting}>
+              {drafting ? '…' : words.draft}
+            </Button>
+          </div>
+        </form>
+      )}
       <form className="flex flex-col gap-3" onSubmit={add}>
         <Field
           label={words.ruleWords}
@@ -325,5 +380,140 @@ function Rules({
         </div>
       </form>
     </section>
+  )
+}
+
+const providers: { id: Provider; name: string; model: string }[] = [
+  { id: 'anthropic', name: 'Anthropic', model: 'claude-opus-5-5' },
+  { id: 'openai', name: 'OpenAI', model: '' },
+  { id: 'gemini', name: 'Google Gemini', model: '' },
+  { id: 'ollama', name: 'Ollama', model: 'llama3.2' },
+  { id: 'compatible', name: 'OpenAI-compatible', model: '' },
+]
+
+function AI({
+  words,
+  owner,
+  onNote,
+  onFail,
+}: {
+  words: Words
+  owner: boolean
+  onNote: (s: string) => void
+  onFail: (e: unknown) => void
+}) {
+  const [config, setConfig] = useState<AIConfig | null>(null)
+  const [provider, setProvider] = useState<Provider>('anthropic')
+  const [model, setModel] = useState('')
+  const [baseUrl, setBaseUrl] = useState('')
+  const [key, setKey] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    api.ai().then(
+      (c) => {
+        setConfig(c)
+        if (c.provider) {
+          setProvider(c.provider)
+          setModel(c.model)
+          setBaseUrl(c.baseUrl)
+        }
+      },
+      () => {},
+    )
+  }, [])
+
+  const name = (p: string) => providers.find((x) => x.id === p)?.name ?? p
+  if (!owner)
+    return (
+      <section className="flex flex-col gap-2 border-t border-line pt-4">
+        <h3 className="font-semibold">{words.ai}</h3>
+        <p className="text-sm text-soft">
+          {config?.ready ? words.aiMember(name(config.provider), config.model) : words.aiNone}
+        </p>
+      </section>
+    )
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    setBusy(true)
+    try {
+      setConfig(await api.setAI({ provider, baseUrl, model, key }))
+      setKey('')
+      const r = await api.testAI()
+      onNote(words.aiWorks(r.model))
+    } catch (err) {
+      onFail(err)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const needsAddress = provider === 'compatible' || provider === 'ollama'
+  const sameProvider = config?.provider === provider
+  return (
+    <form className="flex flex-col gap-3 border-t border-line pt-4" onSubmit={save}>
+      <h3 className="font-semibold">{words.ai}</h3>
+      <p className="text-sm text-soft">{words.aiBody}</p>
+      <label className="flex flex-col gap-1">
+        <span className="text-sm font-medium">{words.provider}</span>
+        <select
+          className="rounded-lg bg-well px-2 py-2"
+          value={provider}
+          onChange={(e) => {
+            const p = e.target.value as Provider
+            setProvider(p)
+            setModel(p === config?.provider ? config.model : (providers.find((x) => x.id === p)?.model ?? ''))
+            setBaseUrl(p === config?.provider ? config.baseUrl : '')
+          }}
+        >
+          {providers.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+      </label>
+      <Field label={words.model} value={model} onChange={(e) => setModel(e.target.value)} required maxLength={200} />
+      {needsAddress && (
+        <Field
+          label={words.baseUrl}
+          hint={words.baseUrlHint}
+          value={baseUrl}
+          onChange={(e) => setBaseUrl(e.target.value)}
+          placeholder={provider === 'ollama' ? 'http://localhost:11434/v1' : 'https://…/v1'}
+          inputMode="url"
+          required={provider === 'compatible'}
+        />
+      )}
+      {provider !== 'ollama' && (
+        <Field
+          label={words.apiKey}
+          hint={sameProvider && config?.hasKey ? words.keySaved : undefined}
+          type="password"
+          autoComplete="off"
+          value={key}
+          onChange={(e) => setKey(e.target.value)}
+          required={!(sameProvider && config?.hasKey) && provider !== 'compatible'}
+        />
+      )}
+      <div className="flex gap-2">
+        <Button kind="act" type="submit" disabled={busy}>
+          {busy ? '…' : `${words.saveAI} · ${words.testAI}`}
+        </Button>
+        {config?.ready && (
+          <Button
+            onClick={() =>
+              api.deleteAI().then(() => {
+                setConfig({ provider: '', baseUrl: '', model: '', hasKey: false, ready: false })
+                setKey('')
+              }, onFail)
+            }
+          >
+            {words.turnOff}
+          </Button>
+        )}
+      </div>
+    </form>
   )
 }

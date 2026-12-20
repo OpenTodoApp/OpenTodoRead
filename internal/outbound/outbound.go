@@ -179,3 +179,26 @@ func (c *Client) Get(ctx context.Context, r Request) (*Answer, error) {
 	}
 	return a, nil
 }
+
+// ForModel is the client for the AI provider the owner configured. The owner chose the address, so it may be on
+// the local network (Ollama at home); answers can take minutes.
+func ForModel(userAgent string) *http.Client {
+	c := New(userAgent, true)
+	h := *c.http
+	h.Timeout = 5 * time.Minute
+	t := h.Transport.(*http.Transport).Clone()
+	t.ResponseHeaderTimeout = 5 * time.Minute
+	h.Transport = agent{t, userAgent}
+	return &h
+}
+
+type agent struct {
+	next      http.RoundTripper
+	userAgent string
+}
+
+func (a agent) RoundTrip(r *http.Request) (*http.Response, error) {
+	r = r.Clone(r.Context())
+	r.Header.Set("User-Agent", a.userAgent)
+	return a.next.RoundTrip(r)
+}

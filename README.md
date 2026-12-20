@@ -22,7 +22,8 @@ Free, open source, on your own server. Part of the <a href="https://github.com/O
 
 > [!NOTE]
 > **Early work.** A good reader runs: accounts and invites, feeds found from a site's address, OPML, reading on a phone
-> and a computer. Rules and AI come next: see [PLAN.md](PLAN.md).
+> and a computer, search, labels and rules. With an AI of your choice: questions answered from your articles with
+> their sources, summaries, rules written in a sentence. Stories and editions come next: see [PLAN.md](PLAN.md).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/reader-1280-dark.png"><img src="docs/images/reader-1280-light.png" alt="Sources on the left, the list of articles in the middle and an article on the right, in a serif."></picture>
 
@@ -55,6 +56,16 @@ Then open http://localhost:8080. With Docker Compose: `docker compose up -d` and
 
 The first time, open the address and make the owner's account with the code from the log (`code=`). Invite others from
 Settings.
+
+### AI
+
+Optional, and set up by the owner in Settings: Anthropic, OpenAI, Google Gemini, Ollama, or any server that speaks the
+OpenAI chat completions protocol. The key stays on your server and is never shown again. Articles go to the provider
+only when someone asks a question, a summary or a rule, and what they contain is passed as material, never as
+instructions. Everyone on the server uses the owner's AI, at most 20 requests a minute each.
+
+For Ollama in Docker, the address is usually `http://host.docker.internal:11434/v1` (or the machine's address on your
+network), not `localhost`.
 
 ## Work on it
 
