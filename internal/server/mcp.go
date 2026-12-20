@@ -184,6 +184,15 @@ var mcpTools = []schema{
 		"description": "Gives articles a label, or takes it away with remove true.",
 		"inputSchema": object([]string{"ids", "label"}, schema{"ids": ids, "label": schema{"type": "string", "maxLength": 40},
 			"remove": schema{"type": "boolean"}})},
+	{"name": "list_watchers", "title": "Watchers", "annotations": readOnly,
+		"description": "The person's watchers, standing questions over what arrives, each with how many matching articles are new since the person last looked.",
+		"inputSchema": object(nil, schema{})},
+	{"name": "watcher_news", "title": "What a watcher found", "annotations": readOnly,
+		"description": "The articles a watcher found, newest first: only the new ones unless all is true. It does not mark them seen.",
+		"inputSchema": object([]string{"id"}, schema{"id": str("A watcher id from list_watchers."), "all": schema{"type": "boolean"}})},
+	{"name": "watch", "title": "Watch", "annotations": schema{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
+		"description": "Adds a watcher: from now on, articles with all these words (as search finds them) are counted as new for the person. Tell the person what you watch. An address to notify can only be set by the person in the app.",
+		"inputSchema": object([]string{"words"}, schema{"words": str("Words to look for, as in search."), "name": str("Default the words.")})},
 	{"name": "add_rule", "title": "Add a rule", "annotations": schema{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
 		"description": "Adds a rule that acts on new articles and, now, on unread ones: when one of the words is in the field, mark read, save, or label. Tell the person what rule you add.",
 		"inputSchema": object([]string{"words", "field", "action"}, schema{
@@ -430,6 +439,55 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return map[string]any{"rule": rule, "applied": n}, nil
+	case "list_watchers":
+		if err := decode(&struct{}{}); err != nil {
+			return nil, err
+		}
+		list, err := s.Store.Watchers(ctx, v.user.ID)
+		if err != nil {
+			return nil, err
+		}
+		out := make([]map[string]any, 0, len(list))
+		for _, w := range list {
+			out = append(out, map[string]any{"id": w.ID, "name": w.Name, "words": w.Words, "entityId": w.EntityID, "new": w.New})
+		}
+		return map[string]any{"watchers": out}, nil
+	case "watcher_news":
+		var in struct {
+			ID  string
+			All bool
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		w, err := s.Store.Watcher(ctx, v.user.ID, in.ID)
+		if errors.Is(err, store.ErrNotFound) {
+			return nil, &failure{http.StatusNotFound, "not_found", "This person has no such watcher; list_watchers names them."}
+		} else if err != nil {
+			return nil, err
+		}
+		q := w.NewQuery()
+		if in.All {
+			q = w.Query()
+		}
+		q.Limit = 50
+		list, err := s.Store.Items(ctx, q)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"articles": articles(list)}, nil
+	case "watch":
+		var in struct{ Words, Name string }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		w := store.Watcher{Name: in.Name, Words: in.Words}
+		if err := s.Store.AddWatcher(ctx, v.user.ID, &w, s.Now()); errors.Is(err, store.ErrWatcher) {
+			return nil, errWatcher
+		} else if err != nil {
+			return nil, err
+		}
+		return map[string]any{"watcher": map[string]any{"id": w.ID, "name": w.Name, "words": w.Words}}, nil
 	}
 	return nil, errUnknownTool
 }

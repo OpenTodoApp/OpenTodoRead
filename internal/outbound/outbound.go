@@ -3,6 +3,7 @@
 package outbound
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -109,6 +111,46 @@ func CheckURL(u *url.URL) error {
 		return fmt.Errorf("%w: only http and https addresses", ErrRefused)
 	}
 	return nil
+}
+
+// Check refuses an address this client could not reach: not http or https, a user name, or (unless the local
+// network is allowed) a private or local address written as such. A name is checked again when it is resolved.
+func (c *Client) Check(u *url.URL) error {
+	if err := CheckURL(u); err != nil {
+		return err
+	}
+	if c.allowPrivate {
+		return nil
+	}
+	host := u.Hostname()
+	if ip, err := netip.ParseAddr(host); (err == nil && !Public(ip)) || host == "localhost" || strings.HasSuffix(host, ".localhost") {
+		return fmt.Errorf("%w: %s", ErrRefused, host)
+	}
+	return nil
+}
+
+// Post sends body to address, with the same rules as Get, and returns the status. The answer is read and dropped.
+func (c *Client) Post(ctx context.Context, address, contentType string, body []byte) (int, error) {
+	u, err := url.Parse(address)
+	if err != nil {
+		return 0, fmt.Errorf("not an address: %w", err)
+	}
+	if err := CheckURL(u); err != nil {
+		return 0, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, u.String(), bytes.NewReader(body))
+	if err != nil {
+		return 0, err
+	}
+	req.Header.Set("User-Agent", c.userAgent)
+	req.Header.Set("Content-Type", contentType)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+	return resp.StatusCode, nil
 }
 
 // Request is what to fetch.

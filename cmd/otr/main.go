@@ -41,6 +41,9 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr save ID…  [-undo]    save, or unsave
   otr add URL              follow a site or a feed
   otr edition [-done]      today's edition: the news most sources cover first; -done marks it read
+  otr watch                your watchers, with how many articles are new
+  otr watch WORDS          watch for articles with these words from now on
+  otr watch -news ID       what a watcher found since you last looked, then marks it seen
   otr ask QUESTION         an answer from what you follow, with its sources (needs the AI set up)
   otr mcp                  the settings for an MCP client, such as Claude
 
@@ -168,6 +171,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	undo := fs.Bool("undo", false, "")
 	unread := fs.Bool("unread", false, "")
 	done := fs.Bool("done", false, "")
+	news := fs.String("news", "", "")
 	// Flags may come after the words, as people type them.
 	var words []string
 	for {
@@ -427,6 +431,56 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(out, "\nAnd %d more: otr list.\n", e.More)
 		}
 		return nil
+	case "watch":
+		switch {
+		case *news != "":
+			path := "/api/v1/items?show=all&new=1&watcher=" + url.QueryEscape(*news)
+			var r struct{ Items []article }
+			if err := c.call(ctx, "GET", path, nil, &r); err != nil {
+				return err
+			}
+			if err := c.call(ctx, "POST", "/api/v1/watchers/"+url.PathEscape(*news)+"/seen", nil, nil); err != nil {
+				return err
+			}
+			if *asJSON {
+				return json.NewEncoder(out).Encode(r)
+			}
+			t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+			for _, a := range r.Items {
+				fmt.Fprintf(t, "%d\t%s\t%s\n", a.ID, a.Source, a.Title)
+			}
+			if len(r.Items) == 0 {
+				fmt.Fprintln(t, "Nothing new.")
+			}
+			return t.Flush()
+		case len(words) > 0:
+			var r struct{ Watcher struct{ ID, Name string } }
+			if err := c.call(ctx, "POST", "/api/v1/watchers", map[string]string{"words": strings.Join(words, " ")}, &r); err != nil {
+				return err
+			}
+			if *asJSON {
+				return json.NewEncoder(out).Encode(r)
+			}
+			fmt.Fprintf(out, "Watching %q (%s).\n", r.Watcher.Name, r.Watcher.ID)
+			return nil
+		}
+		if *asJSON {
+			return raw("GET", "/api/v1/watchers", nil)
+		}
+		var r struct {
+			Watchers []struct {
+				ID, Name string
+				New      int
+			}
+		}
+		if err := c.call(ctx, "GET", "/api/v1/watchers", nil, &r); err != nil {
+			return err
+		}
+		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		for _, w := range r.Watchers {
+			fmt.Fprintf(t, "%s\t%d new\t%s\n", w.ID, w.New, w.Name)
+		}
+		return t.Flush()
 	case "ask":
 		if len(words) == 0 {
 			return errors.New(`otr ask "a question"`)

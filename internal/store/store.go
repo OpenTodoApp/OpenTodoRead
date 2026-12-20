@@ -176,6 +176,19 @@ var migrations = []string{
 	 ) STRICT;
 	 CREATE INDEX story_items_story ON story_items(story_id);
 	 ALTER TABLE users ADD COLUMN edition_at INTEGER NOT NULL DEFAULT 0; -- when the person last finished an edition`,
+	`CREATE TABLE watchers ( -- a person's standing questions over what arrives
+	   id TEXT PRIMARY KEY,
+	   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   name TEXT NOT NULL,
+	   words TEXT NOT NULL DEFAULT '', -- as search finds them
+	   entity_id INTEGER NOT NULL DEFAULT 0,
+	   hook TEXT NOT NULL DEFAULT '', -- an address told of new matches
+	   created_at INTEGER NOT NULL,
+	   seen_id INTEGER NOT NULL, -- the newest item when the person last looked: what came after is new
+	   told_id INTEGER NOT NULL, -- the newest item the hook was told of
+	   told_at INTEGER NOT NULL -- when the hook was last told
+	 ) STRICT;
+	 CREATE INDEX watchers_user ON watchers(user_id);`,
 }
 
 const databaseFile = "read.db"

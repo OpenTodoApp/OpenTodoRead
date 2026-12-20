@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Watchers.** Keep a question open: Read counts the new articles with some words, or about someone or something, and
+  can tell an address of yours (ntfy, a chat bot, a script) when they arrive. In the API, MCP and `otr watch`; the
+  screens come next.
 - **Your sources in the settings.** Settings › Sources lists every source with its folder and how its last fetch went:
   fetch it now, rename it, move it to a folder or unfollow it.
 - **A sidebar as in OpenTodo.** On a computer the logo, the views, what is talked about, your sources in their folders,

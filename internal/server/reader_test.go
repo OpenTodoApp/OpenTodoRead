@@ -204,6 +204,8 @@ func TestDemo(t *testing.T) {
 	b.must(403, "POST", "/api/v1/sources", map[string]string{"url": "https://example.com/feed"})
 	b.must(403, "POST", "/api/v1/opml", "<opml/>")
 	b.must(403, "POST", "/api/v1/password", map[string]string{"old": "", "new": "a long password"})
+	b.must(403, "POST", "/api/v1/watchers", map[string]string{"words": "go", "hook": "https://ntfy.sh/x"})
+	b.must(201, "POST", "/api/v1/watchers", map[string]string{"words": "go"})
 	if s := newServer(t, "http://localhost:8080", false); true {
 		(&browser{t: t, s: s}).must(404, "POST", "/api/v1/demo", nil)
 	}

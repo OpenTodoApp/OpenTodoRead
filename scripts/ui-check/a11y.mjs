@@ -31,10 +31,18 @@ for (const story of stories(root))
     await page.addScriptTag({ content: AXE });
     const found = await page.evaluate(
       async ({ tags, impacts }) => {
-        const r = await globalThis.axe.run("#storybook-root", {
-          runOnly: { type: "tag", values: tags },
-          resultTypes: ["violations"],
-        });
+        // The story's own a11y panel may be running axe already: wait for it to finish.
+        let r;
+        for (let tries = 0; !r; tries++)
+          try {
+            r = await globalThis.axe.run("#storybook-root", {
+              runOnly: { type: "tag", values: tags },
+              resultTypes: ["violations"],
+            });
+          } catch (e) {
+            if (tries > 50 || !String(e).includes("already running")) throw e;
+            await new Promise((done) => setTimeout(done, 100));
+          }
         return r.violations
           .filter((v) => impacts.includes(v.impact))
           .map(

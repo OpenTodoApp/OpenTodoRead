@@ -103,6 +103,7 @@ type Query struct {
 	Entity   int64     // only items about this entity
 	Search   string    // words to find in the title, author or text
 	Fetched  time.Time // only items fetched since then
+	After    int64     // only items stored after this one (by id)
 	// Before lists items older than this one (published, then id), for the next page.
 	BeforeTime time.Time
 	BeforeID   int64
@@ -130,10 +131,10 @@ func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	return &it, err
 }
 
-// Items lists items, newest first. Content is left out: a list shows the summary.
-func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
+// where is the filter of q, after the joins of itemsFrom, with its arguments.
+func (q Query) where() (string, []any) {
 	var where []string
-	args := []any{q.UserID, q.UserID, q.UserID} // labels, subscriptions, states
+	args := []any{q.UserID, q.UserID} // subscriptions, states
 	// What a person follows, and what they saved from a source they no longer follow.
 	where = append(where, "(sub.user_id IS NOT NULL OR coalesce(st.saved_at, 0) > 0)")
 	if q.SourceID != "" {
@@ -166,20 +167,30 @@ func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 		where = append(where, "i.fetched_at >= ?")
 		args = append(args, q.Fetched.Unix())
 	}
+	if q.After != 0 {
+		where = append(where, "i.id > ?")
+		args = append(args, q.After)
+	}
 	if !q.BeforeTime.IsZero() {
 		where = append(where, "(i.published < ? OR (i.published = ? AND i.id < ?))")
 		args = append(args, q.BeforeTime.Unix(), q.BeforeTime.Unix(), q.BeforeID)
 	}
+	return `FROM items i JOIN sources s ON s.id = i.source_id
+		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
+		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = ?
+		WHERE ` + strings.Join(where, " AND "), args
+}
+
+// Items lists items, newest first. Content is left out: a list shows the summary.
+func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
+	from, args := q.where()
 	limit := q.Limit
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
-	args = append(args, limit)
-	rows, err := s.db.QueryContext(ctx, "SELECT "+strings.Replace(itemColumns, "i.content", "''", 1)+`
-		FROM items i JOIN sources s ON s.id = i.source_id
-		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
-		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = ?
-		WHERE `+strings.Join(where, " AND ")+` ORDER BY i.published DESC, i.id DESC LIMIT ?`, args...)
+	args = append(append([]any{q.UserID}, args...), limit) // labels first, as itemColumns asks
+	rows, err := s.db.QueryContext(ctx, "SELECT "+strings.Replace(itemColumns, "i.content", "''", 1)+" "+from+
+		" ORDER BY i.published DESC, i.id DESC LIMIT ?", args...)
 	if err != nil {
 		return nil, err
 	}
@@ -193,6 +204,14 @@ func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 		all = append(all, *it)
 	}
 	return all, rows.Err()
+}
+
+// CountItems counts what Items would list, without a limit.
+func (s *Store) CountItems(ctx context.Context, q Query) (int, error) {
+	from, args := q.where()
+	var n int
+	err := s.db.QueryRowContext(ctx, "SELECT count(*) "+from, args...).Scan(&n)
+	return n, err
 }
 
 // matchQuery turns what a person typed into an FTS5 query: every word must be there, the last one may be the start
