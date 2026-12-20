@@ -138,4 +138,3 @@ jobs:
         with:
           name: ui-check-report
           path: web/test-results/ui-visual
-
