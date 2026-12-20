@@ -5,6 +5,7 @@
 //	otr list                 unread articles
 //	otr read 42              one article as text
 //	otr mark 42 43           mark read
+//	otr edition              the edition: stories first
 //	otr ask "what was said about SQLite?"
 package main
 
@@ -39,6 +40,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr mark ID…  [-unread]  mark read, or unread
   otr save ID…  [-undo]    save, or unsave
   otr add URL              follow a site or a feed
+  otr edition [-done]      today's edition: the news most sources cover first; -done marks it read
   otr ask QUESTION         an answer from what you follow, with its sources (needs the AI set up)
   otr mcp                  the settings for an MCP client, such as Claude
 
@@ -165,6 +167,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	n := fs.Int("n", 20, "")
 	undo := fs.Bool("undo", false, "")
 	unread := fs.Bool("unread", false, "")
+	done := fs.Bool("done", false, "")
 	// Flags may come after the words, as people type them.
 	var words []string
 	for {
@@ -373,6 +376,56 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 		fmt.Fprintf(out, "Following %s (%s), id %s.\n", r.Source.Name, r.Source.URL, r.Source.ID)
+		return nil
+	case "edition":
+		if *asJSON && !*done {
+			return raw("GET", "/api/v1/edition", nil)
+		}
+		var e struct {
+			Stories []struct {
+				Lead    article
+				Also    []article
+				Sources int
+			}
+			More int
+		}
+		if err := c.call(ctx, "GET", "/api/v1/edition", nil, &e); err != nil {
+			return err
+		}
+		if *done {
+			var ids []int64
+			for _, st := range e.Stories {
+				ids = append(ids, st.Lead.ID)
+				for _, a := range st.Also {
+					ids = append(ids, a.ID)
+				}
+			}
+			if err := c.call(ctx, "POST", "/api/v1/edition/done", map[string]any{"ids": ids}, nil); err != nil {
+				return err
+			}
+			if !*asJSON {
+				fmt.Fprintf(out, "Edition done: %d articles read.\n", len(ids))
+			}
+			return nil
+		}
+		if len(e.Stories) == 0 {
+			fmt.Fprintln(out, "Nothing new since the last edition.")
+			return nil
+		}
+		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		for _, st := range e.Stories {
+			also := ""
+			if st.Sources > 1 {
+				also = fmt.Sprintf("  (%d sources)", st.Sources)
+			}
+			fmt.Fprintf(t, "%d\t%s\t%s%s\n", st.Lead.ID, st.Lead.Source, st.Lead.Title, also)
+		}
+		if err := t.Flush(); err != nil {
+			return err
+		}
+		if e.More > 0 {
+			fmt.Fprintf(out, "\nAnd %d more: otr list.\n", e.More)
+		}
 		return nil
 	case "ask":
 		if len(words) == 0 {

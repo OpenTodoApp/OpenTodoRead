@@ -30,6 +30,7 @@ type vectors struct {
 }
 
 type vectorEntry struct {
+	source    string
 	published time.Time
 	vec       []float32
 }
@@ -108,12 +109,54 @@ func (s *Server) vectorPass(ctx context.Context) (int, error) {
 		}
 		s.vecs.mu.Lock()
 		for i, it := range batch {
-			s.vecs.byID[it.ID] = vectorEntry{published: it.Published, vec: vecs[i]}
+			s.vecs.byID[it.ID] = vectorEntry{source: it.SourceID, published: it.Published, vec: vecs[i]}
 		}
 		s.vecs.mu.Unlock()
+		for _, it := range batch {
+			if err := s.cluster(ctx, it.ID, e.Same()); err != nil {
+				return done, err
+			}
+		}
 		done += len(batch)
 	}
+	if done > 0 {
+		return done, s.Store.ForgetStories(ctx)
+	}
 	return done, nil
+}
+
+// storyHours is how far apart two articles on the same news can be published.
+const storyHours = 48
+
+// cluster puts an article in the story of the closest article of another source published near it, when the two are
+// on the same news.
+func (s *Server) cluster(ctx context.Context, id int64, same float32) error {
+	s.vecs.mu.RLock()
+	me, ok := s.vecs.byID[id]
+	var best int64
+	bestScore := same
+	if ok {
+		for other, v := range s.vecs.byID {
+			if other == id || v.source == me.source || absHours(v.published.Sub(me.published)) > storyHours {
+				continue
+			}
+			if d := embed.Dot(me.vec, v.vec); d >= bestScore {
+				best, bestScore = other, d
+			}
+		}
+	}
+	s.vecs.mu.RUnlock()
+	if best == 0 {
+		return nil
+	}
+	return s.Store.JoinStory(ctx, id, best, s.Now())
+}
+
+func absHours(d time.Duration) float64 {
+	if d < 0 {
+		d = -d
+	}
+	return d.Hours()
 }
 
 // loadVectors reads the vectors of model from the store when the copy in memory is of another model, and forgets
@@ -131,7 +174,7 @@ func (s *Server) loadVectors(ctx context.Context, model string, since time.Time)
 	}
 	byID := map[int64]vectorEntry{}
 	err := s.Store.Vectors(ctx, model, since, 0, func(v store.Vector) {
-		byID[v.ItemID] = vectorEntry{published: v.Published, vec: embed.Decode(v.Vec)}
+		byID[v.ItemID] = vectorEntry{source: v.SourceID, published: v.Published, vec: embed.Decode(v.Vec)}
 	})
 	if err != nil {
 		return err

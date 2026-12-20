@@ -162,6 +162,9 @@ var mcpTools = []schema{
 	{"name": "similar_articles", "title": "Similar articles", "annotations": readOnly,
 		"description": "Up to five articles of the last 30 days that say much the same as one, most similar first: the same news from other sources, or the same subject.",
 		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer"}})},
+	{"name": "get_edition", "title": "Today's edition", "annotations": readOnly,
+		"description": "What arrived unread since the person last finished an edition, as stories: the news most sources cover first, each with its lead article and the same news from other sources. It does not mark anything read.",
+		"inputSchema": object(nil, schema{})},
 	{"name": "list_labels", "title": "Labels", "annotations": readOnly,
 		"description": "The person's labels and how many of their articles are unread.",
 		"inputSchema": object(nil, schema{})},
@@ -276,6 +279,24 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return map[string]any{"articles": articles(list)}, nil
+	case "get_edition":
+		if err := decode(&struct{}{}); err != nil {
+			return nil, err
+		}
+		e, err := s.edition(ctx, v.user.ID)
+		if err != nil {
+			return nil, err
+		}
+		out := make([]map[string]any, 0, len(e.Stories))
+		for _, g := range e.Stories {
+			also := make([]map[string]any, 0, len(g.Also))
+			for _, a := range g.Also {
+				also = append(also, map[string]any{"id": a.ID, "title": a.Title, "source": a.SourceName})
+			}
+			out = append(out, map[string]any{"lead": map[string]any{"id": g.Lead.ID, "title": g.Lead.Title, "source": g.Lead.SourceName,
+				"summary": g.Lead.Summary, "published": g.Lead.Published}, "sources": g.Sources, "alsoIn": also})
+		}
+		return map[string]any{"since": e.Since, "stories": out, "more": e.More}, nil
 	case "read_article":
 		var in struct{ ID int64 }
 		if err := decode(&in); err != nil {

@@ -166,6 +166,16 @@ var migrations = []string{
 	   model TEXT NOT NULL,
 	   vec BLOB NOT NULL -- little-endian float32
 	 ) STRICT;`,
+	`CREATE TABLE stories ( -- articles of different sources on the same news, the same for everyone
+	   id INTEGER PRIMARY KEY,
+	   created_at INTEGER NOT NULL
+	 ) STRICT;
+	 CREATE TABLE story_items (
+	   item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+	   story_id INTEGER NOT NULL REFERENCES stories(id) ON DELETE CASCADE
+	 ) STRICT;
+	 CREATE INDEX story_items_story ON story_items(story_id);
+	 ALTER TABLE users ADD COLUMN edition_at INTEGER NOT NULL DEFAULT 0; -- when the person last finished an edition`,
 }
 
 const databaseFile = "read.db"

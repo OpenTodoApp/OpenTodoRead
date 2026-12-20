@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Stories and the edition.** The same news from different sources becomes one story, without any AI. The edition is
+  what arrived since you last finished one, the news most sources cover first, at most 15 entries; finishing it marks
+  it read, and the next one starts from there. For now through the API, MCP (`get_edition`) and `otr edition`; the
+  screens come next.
 - **Similar articles.** Under every article, up to five from the last 30 days that say much the same: the same news
   from another source, or the same subject. It works without any AI; with an embedding model (Ollama's
   `nomic-embed-text`, for instance) it goes by meaning, and questions to the AI find articles in other words too.
