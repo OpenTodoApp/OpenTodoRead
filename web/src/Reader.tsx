@@ -7,7 +7,6 @@ import {
   type EntityCount,
   type Item,
   type LabelCount,
-  type Person,
   type Source,
   type Suggestion,
 } from './api'
@@ -22,12 +21,12 @@ import { ListHeader } from './reader/ListHeader'
 import { Pills } from './reader/Pills'
 import { plain, type Place } from './reader/place'
 import { SourcesMenu } from './reader/SourcesMenu'
-import { Settings } from './Settings'
+import { go } from './settings/route'
 import { Button, Field, Problem } from './ui'
 
 /** The reader, as "Quiete" (the design the maintainer chose): two columns as in Notes. The list, its search and its
  * pills on the canvas; the article on a quiet page in large type. Sources, labels and settings are behind the menu. */
-export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; demo: boolean; onOut: () => void }) {
+export function Reader({ words, demo, onOut }: { words: Words; demo: boolean; onOut: () => void }) {
   const lang = document.documentElement.lang || 'en'
   const [sources, setSources] = useState<Source[]>([])
   const [place, setPlaceOnly] = useState<Place>({ show: 'unread' })
@@ -36,7 +35,6 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
   const [open, setOpen] = useState<Item | null>(null)
   const [menu, setMenu] = useState(false)
   const [adding, setAdding] = useState(false)
-  const [settings, setSettings] = useState(false)
   const [loaded, setLoaded] = useState(false)
   const [problem, setProblem] = useState('')
   const [labels, setLabels] = useState<LabelCount[]>([])
@@ -269,7 +267,7 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
   // j and k move, m marks read, s saves, v opens the original: as in most readers.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      const busy = adding || settings || menu
+      const busy = adding || menu
       if (e.key === '/' && !(e.target instanceof HTMLInputElement) && !busy) {
         e.preventDefault()
         searchRef.current?.focus()
@@ -491,10 +489,7 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
               setMenu(false)
               setAdding(true)
             }}
-            onSettings={() => {
-              setMenu(false)
-              setSettings(true)
-            }}
+            onSettings={() => go({ view: 'settings' })}
           />
         </Drawer>
       )}
@@ -508,22 +503,6 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
             void loadSources()
             setPlace({ show: 'unread', source: s.id })
           }}
-        />
-      )}
-      {settings && (
-        <Settings
-          words={words}
-          me={me}
-          demo={demo}
-          sources={sources}
-          ai={aiReady}
-          onClose={() => {
-            setSettings(false)
-            loadAI()
-            void loadSources()
-            void load(place)
-          }}
-          onOut={onOut}
         />
       )}
     </div>

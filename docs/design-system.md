@@ -31,6 +31,13 @@ The edition is "Rassegna" (proposal B of `Proposals/edition`, chosen on 2026-12-
 the stories numbered, the first large, sources as dots in their hues, and an end. On a wide screen it is the page
 beside the list when no article is open; on a phone a pill opens it.
 
+## Settings
+
+As OpenTodo's (its `SettingsView`, `SettingsSection` and `SettingRow`): a page per section at `/settings/<section>`,
+the list as a pane on the left from 1024 px, sections flat with their rows between hairlines. A setting that applies at
+once is a `Switch`; a choice in a form is a `Select` or an input in a row. One file per section in
+`web/src/settings/`.
+
 ## Workbench
 
 `make storybook` opens it on http://localhost:6006: foundations, primitives and proposals, light, dark or side by side,
