@@ -30,8 +30,19 @@ function server(sources: unknown[] = []) {
     if (url === '/api/v1/rules')
       return json({ rules: [{ id: 'r1', sourceId: '', field: 'title', words: ['sponsor'], action: 'read', hits: 3 }] })
     if (url === '/api/v1/sources') return json({ sources })
+    if (url === '/api/v1/ai/try') return json({ chat: { ok: true, model: 'claude-opus-5-5', answer: 'OK' } })
+    if (url === '/api/v1/ai' && init.method === 'PUT')
+      return json({ ...JSON.parse(String(init.body)), hasKey: true, ready: true, embed: 'words' })
     if (url === '/api/v1/ai')
-      return json({ provider: '', baseUrl: '', model: '', hasKey: false, ready: false, tag: false, embed: 'words' })
+      return json({
+        provider: 'anthropic',
+        baseUrl: 'https://api.anthropic.com',
+        model: 'claude-opus-5-5',
+        hasKey: true,
+        ready: true,
+        tag: false,
+        embed: 'words',
+      })
     if (url === '/api/v1/people') return json({ people: [owner] })
     return json({})
   })
@@ -80,5 +91,25 @@ describe('Settings', () => {
     fireEvent.click(screen.getByRole('button', { name: en.unfollow }))
     fireEvent.click(screen.getByRole('button', { name: en.unfollowSure }))
     await waitFor(() => expect(calls).toContain('DELETE /api/v1/sources/s1'))
+  })
+  it('tries the AI on screen and keeps the saved key unless it is replaced', async () => {
+    const calls = server()
+    history.replaceState(null, '', '/settings/ai')
+    render(<App words={en} load={status} />)
+    const key = await screen.findByPlaceholderText(en.keyStored)
+    expect((key as HTMLInputElement).value).toBe('')
+    // Nothing changed: no save bar; trying sends no key, so the saved one is tried.
+    expect(screen.queryByRole('region', { name: en.unsaved })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.testAI }))
+    expect(await screen.findByText(en.aiWorks('claude-opus-5-5'))).toBeTruthy()
+    expect(calls.find((c) => c.startsWith('POST /api/v1/ai/try'))).not.toContain('"key"')
+    // A change shows the bar; the result of another value goes.
+    fireEvent.change(screen.getByDisplayValue('claude-opus-5-5'), { target: { value: 'claude-haiku-5-5' } })
+    expect(screen.queryByText(en.aiWorks('claude-opus-5-5'))).toBeNull()
+    fireEvent.click(await screen.findByRole('button', { name: en.saveAI }))
+    await waitFor(() => expect(calls.some((c) => c.startsWith('PUT /api/v1/ai'))).toBe(true))
+    expect(calls.find((c) => c.startsWith('PUT /api/v1/ai'))).not.toContain('"key"')
+    // Saved, it is tried at once.
+    await waitFor(() => expect(calls.filter((c) => c.startsWith('POST /api/v1/ai/try')).length).toBe(2))
   })
 })

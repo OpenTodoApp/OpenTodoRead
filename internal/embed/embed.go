@@ -127,7 +127,7 @@ func (r *Remote) Embed(ctx context.Context, texts []string) ([][]float32, error)
 		return nil, err
 	}
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("the embedding model answered %d", resp.StatusCode)
+		return nil, fmt.Errorf("embedding model answered %d", resp.StatusCode)
 	}
 	var out struct {
 		Data []struct {

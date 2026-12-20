@@ -19,6 +19,7 @@ text is the system serif.
 ## Primitives
 
 `web/src/ui`: `Button` (primary, secondary, ghost, link, danger; sm, md, lg), `Field`, `Chip`, `Kbd`, `Problem`,
+`Notice` (one line of status: info, success, warning, danger), `SaveBar` with `useDraft`,
 `Icon` (a Lucide subset, ISC, in `icons.ts`; copy more from OpenTodo's `web/src/ui/icons/lucide.ts`).
 
 ## The reader
@@ -40,8 +41,11 @@ beside the list when no article is open; on a phone a pill opens it.
 
 As OpenTodo's (its `SettingsView`, `SettingsSection` and `SettingRow`): a page per section at `/settings/<section>`,
 the list as a pane on the left from 1024 px, sections flat with their rows between hairlines. A setting that applies at
-once is a `Switch`; a choice in a form is a `Select` or an input in a row. One file per section in
-`web/src/settings/`.
+once is a `Switch`; a choice in a form is a `Select` or an input in a row. Fields that belong together keep a draft
+(`useDraft`) and save from the `SaveBar`, which shows only while something changed. A saved secret is never shown: its
+field says it is saved, typing replaces it, a button removes it. Something that can be checked (a model, an address) has
+a button beside it that tries the values on screen and answers in a `Notice` right there, not after a reload. One file
+per section in `web/src/settings/`.
 
 ## Workbench
 

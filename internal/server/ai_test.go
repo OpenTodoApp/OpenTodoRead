@@ -170,3 +170,55 @@ func TestAIOnTheDemo(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestTryAndKeys(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	model, calls, _ := fakeModel(t)
+	b := &browser{t: t, s: s}
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "A", "password": "a long password"})
+	base := map[string]any{"provider": "compatible", "baseUrl": model.URL + "/v1", "model": "tiny"}
+	with := func(more map[string]any) map[string]any {
+		out := map[string]any{}
+		for k, v := range base {
+			out[k] = v
+		}
+		for k, v := range more {
+			out[k] = v
+		}
+		return out
+	}
+
+	// Trying does not save, and says what each model did.
+	got := b.must(200, "POST", "/api/v1/ai/try", with(map[string]any{"key": "sk-test", "embedModel": "vec", "embedUrl": model.URL + "/v1/", "embedKey": "sk-test"}))
+	if c := got["chat"].(map[string]any); c["ok"] != true || c["answer"] != "OK" {
+		t.Fatalf("chat %v", got)
+	}
+	if e := got["embed"].(map[string]any); e["ok"] != true || e["dims"] != float64(2) {
+		t.Fatalf("embed %v", got)
+	}
+	if cfg := b.must(200, "GET", "/api/v1/ai", nil); cfg["ready"] != false {
+		t.Fatalf("tried, not saved: %v", cfg)
+	}
+	if got := b.must(200, "POST", "/api/v1/ai/try", with(map[string]any{"key": "sk-wrong"})); got["chat"].(map[string]any)["ok"] != false ||
+		got["chat"].(map[string]any)["why"] != "key" || got["embed"] != nil {
+		t.Fatalf("a wrong key %v", got)
+	}
+	if f := b.must(400, "POST", "/api/v1/ai/try", map[string]any{"provider": "openai", "model": "m"}); f["error"].(map[string]any)["message"] != "A key is needed." {
+		t.Fatalf("what is missing is said: %v", f)
+	}
+
+	// Saved with an address ending in a slash, the embedding key stays when the page saves again without it.
+	b.must(200, "PUT", "/api/v1/ai", with(map[string]any{"key": "sk-test", "embedModel": "vec", "embedUrl": model.URL + "/v1/", "embedKey": "sk-test"}))
+	cfg := b.must(200, "PUT", "/api/v1/ai", with(map[string]any{"model": "tiny2", "embedModel": "vec", "embedUrl": model.URL + "/v1/"}))
+	if cfg["hasKey"] != true || cfg["hasEmbedKey"] != true {
+		t.Fatalf("keys kept: %v", cfg)
+	}
+	n := calls.Load()
+	if got := b.must(200, "POST", "/api/v1/ai/try", with(map[string]any{"embedModel": "vec", "embedUrl": model.URL + "/v1"})); got["embed"].(map[string]any)["ok"] != true || calls.Load() != n+1 {
+		t.Fatalf("the saved keys are tried: %v", got)
+	}
+	// An empty key removes the saved one.
+	if cfg := b.must(200, "PUT", "/api/v1/ai", with(map[string]any{"embedModel": "vec", "embedUrl": model.URL + "/v1", "embedKey": ""})); cfg["hasEmbedKey"] == true || cfg["hasKey"] != true {
+		t.Fatalf("embedding key removed: %v", cfg)
+	}
+}
