@@ -1,0 +1,43 @@
+# Packages and conventions
+
+The long form of `AGENTS.md`: where things live and how they are written. When a rule is missing here, do what
+OpenTodo does (`docs/contributing/packages.md` in its repository).
+
+## Server (Go)
+
+| Package | What it does |
+| --- | --- |
+| `cmd/opentodoread` | The server: one binary, one SQLite file, the web app embedded. Variables start with `OTR_`; none is required. |
+| `cmd/otr` | The command line: sources, articles, the edition, marking and saving, with a personal token. |
+| `internal/server` | Every route, with its policy (`signedIn`, `ownerOnly`, `public("reason")`, `.demoDenied()`, `.humansOnly()`); the MCP server at `/mcp`; the demo (`demo.go`). |
+| `internal/store` | Everything Read knows, in SQLite with FTS5. Migrations are appended, never changed once released. |
+| `internal/fetch` | Keeps sources up to date, politely: conditional requests, longer waits after failures. |
+| `internal/feed` | RSS, Atom and JSON Feed into one shape; finds the feeds a page names. |
+| `internal/content` | Makes a source's HTML safe to show (allow-list). |
+| `internal/outbound` | The only way out to another server: refuses private and local addresses unless `OTR_ALLOW_PRIVATE`. |
+| `internal/opml` | OPML in and out. |
+| `internal/words` | Splits text into the words search, rules and vectors share. |
+| `internal/embed` | Vectors: hashed words without a model, or an embedding model the owner configured. |
+| `internal/ai` | The model the owner configured (BYOK); the pretend model of the demo. Fetched text is always data. |
+
+## Web app (React, TypeScript)
+
+| Path | What it holds |
+| --- | --- |
+| `web/src/ui/` | Tokens and primitives, ported from OpenTodo's code (`Button`, `Field`, `Select`, `Switch`, `SettingsSection`, `SidebarItem`…), exported by `index.ts`. A screen never hand-makes one. |
+| `web/src/reader/` | The reader's pieces (sidebar, list header, rows, article, edition). They only draw what they are given. |
+| `web/src/Reader.tsx` | The reader's state and its calls to the server. |
+| `web/src/settings/` | The settings page, one file per section, at `/settings/<section>`. |
+| `web/src/proposals/` | Design proposals for the maintainer to choose, on the fixed data of `api-fixtures.ts`. |
+| `web/src/i18n/words.ts` | Every word a person reads, in English and Italian. |
+| `web/src/api.ts` | The HTTP API's types and calls. |
+
+## Conventions
+
+- **Go:** errors returned, not logged and returned; context first; time from `Server.Now`; table tests next to the code.
+- **TypeScript:** no `any`; a component's props are typed where it is declared; state in the screen, drawing in the
+  pieces; tests with Testing Library in what a person sees (roles and names).
+- **Design:** tokens only (the token test fails on a raw colour); icons from `web/src/ui/icons.ts` (copied from
+  OpenTodo's set), never emoji; every new piece has its story, every story passes axe and has visual baselines.
+- **Words:** plain and short, the person's language, no taglines or helper text a layout could make unneeded.
+- **Data:** dates are stored in UTC and shown in the person's language and zone.

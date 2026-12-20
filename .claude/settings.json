@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(make check)",
+      "Bash(make specs)",
+      "Bash(make web)",
+      "Bash(make server)",
+      "Bash(git grep *)",
+      "Bash(go vet *)",
+      "Bash(gofmt -l *)"
+    ]
+  }
+}
