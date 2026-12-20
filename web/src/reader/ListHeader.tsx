@@ -1,8 +1,8 @@
 import type { ReactNode, RefObject } from 'react'
 import type { Words } from '../i18n/words'
-import { Button, Icon } from '../ui'
+import { Button, Icon, Logo } from '../ui'
 
-/** The top of the list: the menu, what is shown and how much is unread, the search that also asks the AI, and the
+/** The top of the list: the logo that opens the sidebar on a phone, what is shown and how much is unread, the search that also asks the AI, and the
  * pills (children). */
 export function ListHeader({
   words,
@@ -35,15 +35,16 @@ export function ListHeader({
   return (
     <header className="flex flex-col gap-3 px-4 pt-4 pb-3">
       <div className="flex items-center gap-2">
+        {/* On a phone the logo opens the sidebar; on a computer the sidebar is always there. */}
         <Button
           variant="ghost"
           size="sm"
-          className="ui-btn--icon -ml-2"
+          className="ui-btn--icon -ml-2 lg:hidden"
           aria-label={words.menu}
           aria-haspopup="dialog"
           onClick={onMenu}
         >
-          <Icon name="menu" />
+          <Logo size={22} />
         </Button>
         <h1 className="min-w-0 truncate text-h1 text-strong">{title}</h1>
         {count > 0 && <span className="mt-1 text-meta text-muted tabular-nums">{count}</span>}

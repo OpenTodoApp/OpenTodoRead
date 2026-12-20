@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **A sidebar as in OpenTodo.** On a computer the logo, the views, what is talked about, your sources in their folders,
+  labels and your account are always in a sidebar. On a phone, tap the logo to open it.
 - **Settings as in OpenTodo.** The settings are a page, not a dialog: the sections listed on the left (You, Reading,
   AI and agents, Server, About), each at its own address, with flat sections and rows. On a phone, the list and each
   section are pages of their own.

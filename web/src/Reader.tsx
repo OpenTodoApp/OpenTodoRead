@@ -7,6 +7,7 @@ import {
   type EntityCount,
   type Item,
   type LabelCount,
+  type Person,
   type Source,
   type Suggestion,
 } from './api'
@@ -20,13 +21,26 @@ import { ItemRow } from './reader/ItemRow'
 import { ListHeader } from './reader/ListHeader'
 import { Pills } from './reader/Pills'
 import { plain, type Place } from './reader/place'
-import { SourcesMenu } from './reader/SourcesMenu'
+import { Sidebar } from './reader/Sidebar'
 import { go } from './settings/route'
 import { Button, Field, Problem } from './ui'
 
-/** The reader, as "Quiete" (the design the maintainer chose): two columns as in Notes. The list, its search and its
- * pills on the canvas; the article on a quiet page in large type. Sources, labels and settings are behind the menu. */
-export function Reader({ words, demo, onOut }: { words: Words; demo: boolean; onOut: () => void }) {
+/** The reader: OpenTodo's sidebar (design A), then the list as "Quiete" (search and, on a phone, pills on the canvas),
+ * then the article on a quiet page in large type, or the edition when no article is open. On a phone the sidebar is a
+ * drawer that the logo opens. */
+export function Reader({
+  words,
+  me,
+  version,
+  demo,
+  onOut,
+}: {
+  words: Words
+  me: Person
+  version?: string
+  demo: boolean
+  onOut: () => void
+}) {
   const lang = document.documentElement.lang || 'en'
   const [sources, setSources] = useState<Source[]>([])
   const [place, setPlaceOnly] = useState<Place>({ show: 'unread' })
@@ -220,6 +234,7 @@ export function Reader({ words, demo, onOut }: { words: Words; demo: boolean; on
 
   function showEdition() {
     setOpen(null)
+    setMenu(false)
     setReading(true)
     window.scrollTo({ top: 0 })
   }
@@ -308,6 +323,31 @@ export function Reader({ words, demo, onOut }: { words: Words; demo: boolean; on
         : 0
   const canMarkAll = place.show === 'unread' && !place.label && !place.entity && !place.q && items.length > 0
 
+  const sidebar = (onClose?: () => void) => (
+    <Sidebar
+      words={words}
+      me={me}
+      version={version}
+      place={place}
+      sources={sources}
+      labels={labels}
+      talked={talked}
+      edition={edition ? reading : undefined}
+      onPlace={setPlace}
+      onEdition={edition ? showEdition : undefined}
+      onSearch={() => {
+        setMenu(false)
+        searchRef.current?.focus()
+      }}
+      onAdd={() => {
+        setMenu(false)
+        setAdding(true)
+      }}
+      onSettings={(section) => go({ view: 'settings', section })}
+      onClose={onClose}
+    />
+  )
+
   return (
     <div className="flex min-h-dvh flex-col bg-canvas lg:h-dvh">
       {demo && (
@@ -316,6 +356,7 @@ export function Reader({ words, demo, onOut }: { words: Words; demo: boolean; on
         </p>
       )}
       <div className="flex w-full flex-1 lg:min-h-0">
+        <aside className="hidden w-60 shrink-0 border-r border-default lg:block lg:min-h-0">{sidebar()}</aside>
         <section
           aria-label={title}
           className={`w-full flex-col lg:flex lg:min-h-0 lg:w-[400px] lg:shrink-0 lg:border-r lg:border-default ${open || reading ? 'hidden' : 'flex'}`}
@@ -479,18 +520,7 @@ export function Reader({ words, demo, onOut }: { words: Words; demo: boolean; on
       </div>
       {menu && (
         <Drawer words={words} onClose={() => setMenu(false)}>
-          <SourcesMenu
-            words={words}
-            place={place}
-            sources={sources}
-            labels={labels}
-            onPlace={setPlace}
-            onAdd={() => {
-              setMenu(false)
-              setAdding(true)
-            }}
-            onSettings={() => go({ view: 'settings' })}
-          />
+          {sidebar(() => setMenu(false))}
         </Drawer>
       )}
       {adding && (

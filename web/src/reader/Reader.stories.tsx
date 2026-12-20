@@ -7,7 +7,7 @@ import { EditionView } from './EditionView'
 import { ItemRow } from './ItemRow'
 import { ListHeader } from './ListHeader'
 import { Pills } from './Pills'
-import { SourcesMenu } from './SourcesMenu'
+import { Sidebar as AppSidebar } from './Sidebar'
 
 // The reader as "Quiete", the design the maintainer chose (Proposals/Reader look, C), piece by piece.
 const meta: Meta = { title: 'Reader/Quiete', parameters: { layout: 'fullscreen' } }
@@ -63,15 +63,22 @@ export const Article: StoryObj = {
   ),
 }
 
-export const Menu: StoryObj = {
+// The sidebar, as OpenTodo's (Proposals/shell, A): on a computer it is always there; on a phone it is the drawer.
+export const Sidebar: StoryObj = {
   render: () => (
-    <div className="w-80 px-3 py-4">
-      <SourcesMenu
+    <div className="h-dvh w-60 border-r border-default bg-canvas">
+      <AppSidebar
         words={words}
-        place={{ show: 'unread', source: 's4' }}
+        me={{ id: 'u1', email: 'ada@example.com', name: 'Ada', role: 'owner' }}
+        version="0.4.0"
+        place={{ show: 'unread', source: sources[0].id }}
         sources={sources}
         labels={labels}
+        talked={talked.slice(0, 4)}
+        edition={false}
         onPlace={nothing}
+        onEdition={nothing}
+        onSearch={nothing}
         onAdd={nothing}
         onSettings={nothing}
       />
