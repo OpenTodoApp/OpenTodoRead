@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { it as words } from '../i18n/words'
-import { article, edition, items, labels, NOW, similar, sources, talked } from '../proposals/api-fixtures'
+import { article, edition, items, labels, NOW, similar, sources, talked, watchers } from '../proposals/api-fixtures'
 import { AnswerPanel } from './AnswerPanel'
 import { ArticleView } from './ArticleView'
 import { EditionView } from './EditionView'
@@ -8,6 +8,7 @@ import { ItemRow } from './ItemRow'
 import { ListHeader } from './ListHeader'
 import { Pills } from './Pills'
 import { Sidebar as AppSidebar } from './Sidebar'
+import { WatcherDialog } from './WatcherDialog'
 
 // The reader as "Quiete", the design the maintainer chose (Proposals/Reader look, C), piece by piece.
 const meta: Meta = { title: 'Reader/Quiete', parameters: { layout: 'fullscreen' } }
@@ -38,6 +39,70 @@ export const List: StoryObj = {
         ))}
       </ul>
     </section>
+  ),
+}
+
+// A watcher (Proposals/watchers, A): what it found, newest first, and the gear that edits it.
+export const Watcher: StoryObj = {
+  render: () => (
+    <section className="w-full max-w-[400px]">
+      <ListHeader
+        words={words}
+        title={watchers[0].name}
+        count={0}
+        typed=""
+        canAsk={false}
+        asking={false}
+        onTyped={nothing}
+        onAsk={nothing}
+        onMenu={nothing}
+        onEdit={{ label: words.editWatcher, run: nothing }}
+      >
+        {null}
+      </ListHeader>
+      <ul className="px-2 pb-4">
+        {items.slice(0, 4).map((it) => (
+          <ItemRow key={it.id} item={it} words={words} lang="it" active={false} now={NOW} onOpen={nothing} />
+        ))}
+      </ul>
+    </section>
+  ),
+}
+
+// A search becomes a watcher: "Osserva" keeps the words.
+export const Watch: StoryObj = {
+  render: () => (
+    <section className="w-full max-w-[400px]">
+      <ListHeader
+        words={words}
+        title={words.everything}
+        count={0}
+        typed="sqlite-vec"
+        canAsk
+        asking={false}
+        onTyped={nothing}
+        onAsk={nothing}
+        onMenu={nothing}
+        onWatch={nothing}
+      >
+        {null}
+      </ListHeader>
+    </section>
+  ),
+}
+
+export const WatcherEdit: StoryObj = {
+  render: () => (
+    <div className="h-dvh bg-canvas">
+      <WatcherDialog
+        words={words}
+        watcher={watchers[1]}
+        demo={false}
+        onClose={nothing}
+        onSaved={nothing}
+        onRemoved={nothing}
+      />
+    </div>
   ),
 }
 
@@ -75,8 +140,10 @@ export const Sidebar: StoryObj = {
         sources={sources}
         labels={labels}
         talked={talked.slice(0, 4)}
+        watchers={watchers}
         edition={false}
         onPlace={nothing}
+        onNewWatcher={nothing}
         onEdition={nothing}
         onSearch={nothing}
         onAdd={nothing}

@@ -298,6 +298,22 @@ export const en = {
   exportFile: 'Export OPML',
   imported: (n: number) => `${n} sources added.`,
   close: 'Close',
+  // Watchers
+  watchers: 'Watchers',
+  newWatcher: 'New watcher',
+  editWatcher: 'Edit watcher',
+  watch: 'Watch',
+  watchHint: 'Count the new articles with these words',
+  watcherName: 'Name',
+  watcherNameHint: 'Optional: the words, if empty.',
+  watcherWords: 'Words to look for',
+  watcherWordsHint: 'As in search: every word must be there.',
+  watcherHook: 'Address to tell',
+  watcherHookHint:
+    'Optional. An https address (ntfy, a chat bot, a script) is sent the new articles, at most every 5 minutes.',
+  watcherNew: (n: number) => (n === 1 ? '1 new' : `${n} new`),
+  watcherNothing: 'Nothing found yet',
+  watcherNothingBody: 'New articles with these words will show here, and be counted in the sidebar.',
 }
 
 export type Words = typeof en
@@ -593,6 +609,22 @@ export const it: Words = {
   exportFile: 'Esporta OPML',
   imported: (n: number) => `${n} fonti aggiunte.`,
   close: 'Chiudi',
+  // Watchers
+  watchers: 'Osservatori',
+  newWatcher: 'Nuovo osservatore',
+  editWatcher: 'Modifica l’osservatore',
+  watch: 'Osserva',
+  watchHint: 'Conta i nuovi articoli con queste parole',
+  watcherName: 'Nome',
+  watcherNameHint: 'Facoltativo: se vuoto, le parole.',
+  watcherWords: 'Parole da cercare',
+  watcherWordsHint: 'Come nella ricerca: ci devono essere tutte.',
+  watcherHook: 'Indirizzo da avvisare',
+  watcherHookHint:
+    'Facoltativo. A un indirizzo https (ntfy, un bot, uno script) arrivano i nuovi articoli, al massimo ogni 5 minuti.',
+  watcherNew: (n: number) => (n === 1 ? '1 nuovo' : `${n} nuovi`),
+  watcherNothing: 'Ancora niente',
+  watcherNothingBody: 'I nuovi articoli con queste parole compaiono qui, e sono contati nella barra.',
 }
 
 /** The language of the device, when the app speaks it; else English. */

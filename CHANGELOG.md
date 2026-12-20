@@ -19,8 +19,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   saved or not, and says why it failed (the key, the model, a limit, an address). Changes wait in a save bar; a saved key
   shows as saved and stays until you replace or remove it. Fixes the embedding key that disappeared on save.
 - **Watchers.** Keep a question open: Read counts the new articles with some words, or about someone or something, and
-  can tell an address of yours (ntfy, a chat bot, a script) when they arrive. In the API, MCP and `otr watch`; the
-  screens come next.
+  can tell an address of yours (ntfy, a chat bot, a script) when they arrive. They sit in the sidebar with their new
+  articles; "Watch" beside the search keeps a search as one. Also in the API, MCP and `otr watch`.
 - **Your sources in the settings.** Settings › Sources lists every source with its folder and how its last fetch went:
   fetch it now, rename it, move it to a folder or unfollow it.
 - **A sidebar as in OpenTodo.** On a computer the logo, the views, what is talked about, your sources in their folders,

@@ -10,6 +10,7 @@ import {
   type Person,
   type Source,
   type Suggestion,
+  type Watcher,
 } from './api'
 import type { Words } from './i18n/words'
 import { AnswerPanel } from './reader/AnswerPanel'
@@ -22,6 +23,7 @@ import { ListHeader } from './reader/ListHeader'
 import { Pills } from './reader/Pills'
 import { plain, type Place } from './reader/place'
 import { Sidebar } from './reader/Sidebar'
+import { WatcherDialog } from './reader/WatcherDialog'
 import { go } from './settings/route'
 import { Button, Field, Problem } from './ui'
 
@@ -57,6 +59,9 @@ export function Reader({
   const [problem, setProblem] = useState('')
   const [labels, setLabels] = useState<LabelCount[]>([])
   const [talked, setTalked] = useState<EntityCount[]>([])
+  const [watchers, setWatchers] = useState<Watcher[]>([])
+  // The watcher dialog: a new watcher, or the one to change.
+  const [editing, setEditing] = useState<{ watcher?: Watcher } | null>(null)
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [typed, setTyped] = useState('')
   const [aiReady, setAIReady] = useState(false)
@@ -77,8 +82,15 @@ export function Reader({
 
   const loadSources = useCallback(async () => {
     try {
-      const [s, l, g, e] = await Promise.all([api.sources(), api.labels(), api.suggestions(), api.entities()])
+      const [s, l, g, e, w] = await Promise.all([
+        api.sources(),
+        api.labels(),
+        api.suggestions(),
+        api.entities(),
+        api.watchers(),
+      ])
       setSources(s.sources)
+      setWatchers(w.watchers)
       setLabels(l.labels)
       setSuggestions(g.suggestions)
       setTalked(e.entities.slice(0, 8))
@@ -95,6 +107,12 @@ export function Reader({
         setItems(r.items)
         setNext(r.next)
         setProblem('')
+        // Looking at a watcher: what it found is no longer new.
+        const w = p.watcher
+        if (w?.new) {
+          await api.seeWatcher(w.id)
+          setWatchers((list) => list.map((x) => (x.id === w.id ? { ...x, new: 0 } : x)))
+        }
       } catch (e) {
         if (e instanceof Refusal && e.status === 401) onOut()
         else setProblem(e instanceof Refusal && e.message ? e.message : words.offline)
@@ -195,6 +213,29 @@ export function Reader({
     }, 250)
     return () => clearTimeout(t)
   }, [typed, place.q])
+
+  // A watcher is born from a search: it keeps the words searched.
+  async function watch() {
+    try {
+      const { watcher } = await api.addWatcher({ name: '', words: typed.trim() })
+      setWatchers((list) => [...list, watcher])
+      setPlace({ show: 'all', watcher })
+    } catch (err) {
+      setProblem(err instanceof Refusal && err.message ? err.message : words.offline)
+    }
+  }
+
+  function watcherSaved(w: Watcher) {
+    setEditing(null)
+    setWatchers((list) => (list.some((x) => x.id === w.id) ? list.map((x) => (x.id === w.id ? w : x)) : [...list, w]))
+    setPlace({ show: 'all', watcher: w })
+  }
+
+  function watcherRemoved(id: string) {
+    setEditing(null)
+    setWatchers((list) => list.filter((x) => x.id !== id))
+    setPlace({ show: 'unread' })
+  }
 
   async function adopt(g: Suggestion) {
     setSuggestions((list) => list.filter((x) => x.key !== g.key))
@@ -388,6 +429,7 @@ export function Reader({
     place.folder ??
     place.label ??
     place.entity?.name ??
+    place.watcher?.name ??
     (place.show === 'saved'
       ? words.saved
       : place.show === 'all'
@@ -413,8 +455,13 @@ export function Reader({
       sources={sources}
       labels={labels}
       talked={talked}
+      watchers={watchers}
       edition={edition ? reading : undefined}
       onPlace={setPlace}
+      onNewWatcher={() => {
+        setMenu(false)
+        setEditing({})
+      }}
       onEdition={edition ? showEdition : undefined}
       onSearch={() => {
         setMenu(false)
@@ -454,6 +501,12 @@ export function Reader({
             onAsk={() => void ask()}
             onMenu={() => setMenu(true)}
             onMarkAll={canMarkAll ? () => void markAll() : undefined}
+            onWatch={place.watcher ? undefined : () => void watch()}
+            onEdit={
+              place.watcher
+                ? { label: words.editWatcher, run: () => setEditing({ watcher: place.watcher }) }
+                : undefined
+            }
           >
             <Pills
               place={place}
@@ -542,24 +595,28 @@ export function Reader({
               title={
                 sources.length === 0
                   ? words.noSources
-                  : place.q
-                    ? words.noResults
-                    : place.show === 'saved'
-                      ? words.nothingSaved
-                      : place.show === 'later'
-                        ? words.nothingLater
-                        : words.nothingUnread
+                  : place.watcher
+                    ? words.watcherNothing
+                    : place.q
+                      ? words.noResults
+                      : place.show === 'saved'
+                        ? words.nothingSaved
+                        : place.show === 'later'
+                          ? words.nothingLater
+                          : words.nothingUnread
               }
               body={
                 sources.length === 0
                   ? words.noSourcesBody
-                  : place.q
-                    ? words.noResultsBody
-                    : place.show === 'saved'
-                      ? words.nothingSavedBody
-                      : place.show === 'later'
-                        ? words.nothingLaterBody
-                        : words.nothingUnreadBody
+                  : place.watcher
+                    ? words.watcherNothingBody
+                    : place.q
+                      ? words.noResultsBody
+                      : place.show === 'saved'
+                        ? words.nothingSavedBody
+                        : place.show === 'later'
+                          ? words.nothingLaterBody
+                          : words.nothingUnreadBody
               }
             >
               {sources.length === 0 && (
@@ -625,6 +682,16 @@ export function Reader({
         <Drawer words={words} onClose={() => setMenu(false)}>
           {sidebar(() => setMenu(false))}
         </Drawer>
+      )}
+      {editing && (
+        <WatcherDialog
+          words={words}
+          watcher={editing.watcher}
+          demo={demo}
+          onClose={() => setEditing(null)}
+          onSaved={watcherSaved}
+          onRemoved={() => editing.watcher && watcherRemoved(editing.watcher.id)}
+        />
       )}
       {adding && (
         <AddSource
