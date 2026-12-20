@@ -94,6 +94,12 @@ export function Sidebar({
             onClick={() => onPlace({ show: 'unread' })}
           />
           <SidebarItem
+            icon="clock"
+            label={words.later}
+            active={at('later')}
+            onClick={() => onPlace({ show: 'later' })}
+          />
+          <SidebarItem
             icon="star"
             label={words.saved}
             active={at('saved')}

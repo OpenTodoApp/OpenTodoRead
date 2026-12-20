@@ -48,6 +48,8 @@ type itemView struct {
 	EnclosureType string   `json:"enclosureType,omitempty"`
 	Minutes       int      `json:"minutes,omitempty"`
 	Labels        []string `json:"labels"`
+	// Later is when a put-off article comes back among the unread, or "someday" when the person has time.
+	Later string `json:"later,omitempty"`
 	// Entities are who and what the article is about; only an article read on its own has them.
 	Entities []store.Entity `json:"entities,omitempty"`
 }
@@ -62,12 +64,22 @@ func itemOf(it *store.Item) itemView {
 	if it.Content != "" {
 		// Reading time at 230 words a minute, counted roughly from the HTML.
 		v.Minutes = max(1, len(strings.Fields(it.Content))/230)
+	} else if it.Size > 0 {
+		// In a list, from the length alone: about seven characters of HTML a word.
+		v.Minutes = max(1, it.Size/7/230)
+	}
+	switch {
+	case it.LaterAt.IsZero():
+	case it.LaterUntil.IsZero():
+		v.Later = "someday"
+	default:
+		v.Later = it.LaterUntil.UTC().Format(time.RFC3339)
 	}
 	return v
 }
 
-func query(r *http.Request, v *visitor) (store.Query, error) {
-	q := store.Query{UserID: v.user.ID, SourceID: r.URL.Query().Get("source"), Folder: r.URL.Query().Get("folder"),
+func query(r *http.Request, v *visitor, now time.Time) (store.Query, error) {
+	q := store.Query{UserID: v.user.ID, Now: now, SourceID: r.URL.Query().Get("source"), Folder: r.URL.Query().Get("folder"),
 		Label: r.URL.Query().Get("label"), Search: r.URL.Query().Get("q")}
 	if len(q.Search) > 200 {
 		return q, errUnclear
@@ -84,6 +96,8 @@ func query(r *http.Request, v *visitor) (store.Query, error) {
 		q.Unread = true
 	case "saved":
 		q.Saved = true
+	case "later":
+		q.Later = true
 	case "all":
 	default:
 		return q, errUnclear
@@ -108,7 +122,7 @@ func query(r *http.Request, v *visitor) (store.Query, error) {
 }
 
 func (s *Server) items(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	q, err := query(r, v)
+	q, err := query(r, v, s.Now())
 	if err != nil {
 		return err
 	}
@@ -200,6 +214,24 @@ func (s *Server) similarItems(w http.ResponseWriter, r *http.Request, v *visitor
 	return nil
 }
 
+var errLater = &failure{http.StatusBadRequest, "later", "later is a time within a year, \"someday\", or empty."}
+
+// laterOf reads when to bring back an article put off: a time within a year, "someday", or "" for now. It answers
+// when it was put off (zero: taken back) and until when (zero: until there is time).
+func laterOf(later string, now time.Time) (at, until time.Time, err error) {
+	switch later {
+	case "":
+		return at, until, nil
+	case "someday":
+		return now, until, nil
+	}
+	t, perr := time.Parse(time.RFC3339, later)
+	if perr != nil || !t.After(now) || t.After(now.AddDate(1, 0, 0)) {
+		return at, until, errLater
+	}
+	return now, t, nil
+}
+
 func (s *Server) setItem(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	id, err := itemID(r)
 	if err != nil {
@@ -208,11 +240,22 @@ func (s *Server) setItem(w http.ResponseWriter, r *http.Request, v *visitor) err
 	var in struct {
 		Read  *bool `json:"read"`
 		Saved *bool `json:"saved"`
+		// Later is a time to bring it back, "someday" for when there is time, or "" to take it back now.
+		Later *string `json:"later"`
 	}
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	if err := s.Store.SetState(r.Context(), v.user.ID, id, in.Read, in.Saved, s.Now()); errors.Is(err, store.ErrNotFound) {
+	now := s.Now()
+	err = s.Store.SetState(r.Context(), v.user.ID, id, in.Read, in.Saved, now)
+	if err == nil && in.Later != nil {
+		at, until, lerr := laterOf(*in.Later, now)
+		if lerr != nil {
+			return lerr
+		}
+		err = s.Store.SetLater(r.Context(), v.user.ID, id, at, until)
+	}
+	if errors.Is(err, store.ErrNotFound) {
 		return errNotFound
 	} else if err != nil {
 		return err

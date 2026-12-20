@@ -47,6 +47,9 @@ export function Reader({
   const [items, setItems] = useState<Item[]>([])
   const [next, setNext] = useState<string | undefined>()
   const [open, setOpen] = useState<Item | null>(null)
+  // The row open in place, to decide before reading; and the last decision, which can be undone for a while.
+  const [peek, setPeek] = useState<number | null>(null)
+  const [undo, setUndo] = useState<{ text: string; run: () => void } | null>(null)
   const [menu, setMenu] = useState(false)
   const [adding, setAdding] = useState(false)
   const [loaded, setLoaded] = useState(false)
@@ -254,7 +257,53 @@ export function Reader({
     }
   }
 
+  /** A decision takes the article out of the list it no longer belongs to, and can be undone for a while. */
+  function decided(item: Item, text: string, change: Partial<Item>, back: () => void) {
+    const leaves = (place.show === 'unread' && (change.read || change.later)) || (place.show === 'later' && change.read)
+    const at = items.findIndex((i) => i.id === item.id)
+    if (leaves) setItems((list) => list.filter((i) => i.id !== item.id))
+    else setItems((list) => list.map((i) => (i.id === item.id ? { ...i, ...change } : i)))
+    const after = items[at + 1]
+    setPeek(leaves && after ? after.id : null)
+    setUndo({
+      text,
+      run: () => {
+        back()
+        if (leaves) setItems((list) => [...list.slice(0, at), item, ...list.slice(at)])
+        else setItems((list) => list.map((i) => (i.id === item.id ? item : i)))
+        setPeek(item.id)
+        setUndo(null)
+      },
+    })
+  }
+
+  function later(item: Item, until: string) {
+    const text =
+      until === 'someday'
+        ? words.laterSomeday
+        : words.laterUntil(
+            new Date(until).toLocaleString(lang, { weekday: 'long', hour: '2-digit', minute: '2-digit' }),
+          )
+    decided(item, text, { later: until }, () =>
+      api.setItem(item.id, { later: item.later ?? '' }).catch(() => setProblem(words.offline)),
+    )
+    api.setItem(item.id, { later: until }).catch(() => setProblem(words.offline))
+  }
+
+  function skip(item: Item) {
+    if (item.read) return
+    decided(item, words.skipped, { read: true }, () => patch(item.id, { read: false }))
+    patch(item.id, { read: true })
+  }
+
+  useEffect(() => {
+    if (!undo) return
+    const t = setTimeout(() => setUndo(null), 6000)
+    return () => clearTimeout(t)
+  }, [undo])
+
   async function show(item: Item) {
+    setPeek(null)
     setOpen(item)
     window.scrollTo({ top: 0 }) // on a phone the article replaces the list
     if (!item.read) patch(item.id, { read: true })
@@ -289,7 +338,21 @@ export function Reader({
         return
       }
       if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey || busy) return
-      const at = open ? items.findIndex((i) => i.id === open.id) : -1
+      if (!open) {
+        // Deciding in the list: j and k move the open row, Enter reads it, d puts it off, x skips it.
+        const at = items.findIndex((i) => i.id === peek)
+        const it = items[at]
+        if (e.key === 'j' && at < items.length - 1) setPeek(items[at + 1].id)
+        else if (e.key === 'k' && at > 0) setPeek(items[at - 1].id)
+        else if (e.key === 'Enter' && it && !(e.target instanceof HTMLButtonElement)) void show(it)
+        else if (e.key === 'd' && it) later(it, 'someday')
+        else if (e.key === 'x' && it) skip(it)
+        else if (e.key === 'Escape' && it) setPeek(null)
+        else return
+        e.preventDefault()
+        return
+      }
+      const at = items.findIndex((i) => i.id === open.id)
       if (e.key === 'j' && at < items.length - 1) void show(items[at + 1])
       else if (e.key === 'k' && at > 0) void show(items[at - 1])
       else if (e.key === 'm' && open) patch(open.id, { read: !open.read })
@@ -304,8 +367,9 @@ export function Reader({
   })
 
   useEffect(() => {
-    if (open) listRef.current?.querySelector(`[data-id="${open.id}"]`)?.scrollIntoView({ block: 'nearest' })
-  }, [open])
+    const id = open?.id ?? peek
+    if (id) listRef.current?.querySelector(`[data-id="${id}"]`)?.scrollIntoView?.({ block: 'nearest' })
+  }, [open, peek])
 
   const currentSource = place.source ? sources.find((s) => s.id === place.source) : undefined
   const title =
@@ -313,7 +377,13 @@ export function Reader({
     place.folder ??
     place.label ??
     place.entity?.name ??
-    (place.show === 'saved' ? words.saved : place.show === 'all' ? words.everything : words.unread)
+    (place.show === 'saved'
+      ? words.saved
+      : place.show === 'all'
+        ? words.everything
+        : place.show === 'later'
+          ? words.later
+          : words.unread)
   const count = currentSource
     ? currentSource.unread
     : place.folder
@@ -438,6 +508,14 @@ export function Reader({
                 lang={lang}
                 active={open?.id === item.id}
                 onOpen={(it) => void show(it)}
+                decide={{
+                  peeked: peek === item.id && !open,
+                  collections: labels.map((l) => l.label),
+                  onPeek: (it) => setPeek((p) => (p === it.id ? null : it.id)),
+                  onLater: later,
+                  onCollect: (it, c) => setLabel(it.id, c, true),
+                  onSkip: skip,
+                }}
               />
             ))}
             {next && (
@@ -457,7 +535,9 @@ export function Reader({
                     ? words.noResults
                     : place.show === 'saved'
                       ? words.nothingSaved
-                      : words.nothingUnread
+                      : place.show === 'later'
+                        ? words.nothingLater
+                        : words.nothingUnread
               }
               body={
                 sources.length === 0
@@ -466,7 +546,9 @@ export function Reader({
                     ? words.noResultsBody
                     : place.show === 'saved'
                       ? words.nothingSavedBody
-                      : words.nothingUnreadBody
+                      : place.show === 'later'
+                        ? words.nothingLaterBody
+                        : words.nothingUnreadBody
               }
             >
               {sources.length === 0 && (
@@ -518,6 +600,16 @@ export function Reader({
           )}
         </article>
       </div>
+      {undo && (
+        <div className="fixed inset-x-4 bottom-4 z-overlay mx-auto flex max-w-sm items-center gap-3 rounded-control border border-default bg-surface px-3 py-2 text-body shadow-2">
+          <p role="status" className="min-w-0 flex-1">
+            {undo.text}
+          </p>
+          <Button variant="ghost" size="sm" onClick={undo.run}>
+            {words.undo}
+          </Button>
+        </div>
+      )}
       {menu && (
         <Drawer words={words} onClose={() => setMenu(false)}>
           {sidebar(() => setMenu(false))}

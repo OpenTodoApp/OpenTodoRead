@@ -19,6 +19,11 @@ type Item struct {
 	Published                            time.Time
 	Read, Saved                          bool
 	Labels                               []string
+	// LaterAt is when the person put it off to read later (zero: not put off), LaterUntil when it comes back among
+	// the unread (zero: when they have time).
+	LaterAt, LaterUntil time.Time
+	// Size is the length of its content, to tell the reading time in a list without the content.
+	Size int
 }
 
 // NewItem is an item as a fetch found it, already sanitised. Text is its plain text, for search and rules.
@@ -97,8 +102,10 @@ type Query struct {
 	UserID   string
 	SourceID string // empty for every source followed
 	Folder   string // only sources in this folder
-	Unread   bool
+	Unread   bool   // unread, and not put off until later
 	Saved    bool
+	Later    bool      // put off to read later, and unread
+	Now      time.Time // for what was put off until a time
 	Label    string    // only items with this label
 	Entity   int64     // only items about this entity
 	Search   string    // words to find in the title, author or text
@@ -112,14 +119,15 @@ type Query struct {
 
 const itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), i.url, i.title, i.author, i.content, i.summary,
 	i.enclosure_url, i.enclosure_type, i.published, coalesce(st.read_at, 0) > 0, coalesce(st.saved_at, 0) > 0,
-	coalesce((SELECT json_group_array(label) FROM (SELECT label FROM item_labels WHERE user_id = ? AND item_id = i.id ORDER BY label)), '[]')`
+	coalesce((SELECT json_group_array(label) FROM (SELECT label FROM item_labels WHERE user_id = ? AND item_id = i.id ORDER BY label)), '[]'),
+	coalesce(st.later_at, 0), coalesce(st.later_until, 0), length(i.content)`
 
 func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	var it Item
-	var published int64
+	var published, laterAt, laterUntil int64
 	var labels string
 	err := row.Scan(&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
-		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &it.Saved, &labels)
+		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &it.Saved, &labels, &laterAt, &laterUntil, &it.Size)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -127,6 +135,12 @@ func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 		return nil, err
 	}
 	it.Published = time.Unix(published, 0)
+	if laterAt > 0 {
+		it.LaterAt = time.Unix(laterAt, 0)
+	}
+	if laterUntil > 0 {
+		it.LaterUntil = time.Unix(laterUntil, 0)
+	}
 	err = json.Unmarshal([]byte(labels), &it.Labels)
 	return &it, err
 }
@@ -146,7 +160,12 @@ func (q Query) where() (string, []any) {
 		args = append(args, q.Folder)
 	}
 	if q.Unread {
-		where = append(where, "coalesce(st.read_at, 0) = 0")
+		where = append(where, `coalesce(st.read_at, 0) = 0
+			AND NOT (coalesce(st.later_at, 0) > 0 AND (coalesce(st.later_until, 0) = 0 OR st.later_until > ?))`)
+		args = append(args, q.Now.Unix())
+	}
+	if q.Later {
+		where = append(where, "coalesce(st.read_at, 0) = 0 AND coalesce(st.later_at, 0) > 0")
 	}
 	if q.Saved {
 		where = append(where, "coalesce(st.saved_at, 0) > 0")
@@ -257,10 +276,28 @@ func (s *Store) SetState(ctx context.Context, userID string, id int64, read, sav
 	return err
 }
 
+// SetLater puts an item off to read later, until a time or, with until zero, until the person has time. A zero at
+// takes it back.
+func (s *Store) SetLater(ctx context.Context, userID string, id int64, at, until time.Time) error {
+	if _, err := s.Item(ctx, userID, id); err != nil {
+		return err
+	}
+	unix := func(t time.Time) int64 {
+		if t.IsZero() {
+			return 0
+		}
+		return t.Unix()
+	}
+	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (user_id, item_id, later_at, later_until) VALUES (?, ?, ?, ?)
+		ON CONFLICT DO UPDATE SET later_at = excluded.later_at, later_until = excluded.later_until`,
+		userID, id, unix(at), unix(until))
+	return err
+}
+
 // MarkAllRead marks read every item that q lists (without its limit) up to and including the newest one shown.
 func (s *Store) MarkAllRead(ctx context.Context, q Query, upTo int64, now time.Time) (int64, error) {
 	var where []string
-	args := []any{now.Unix(), q.UserID, q.UserID, q.UserID, upTo}
+	args := []any{now.Unix(), q.UserID, q.UserID, q.UserID, upTo, now.Unix()}
 	if q.SourceID != "" {
 		where = append(where, "i.source_id = ?")
 		args = append(args, q.SourceID)
@@ -276,7 +313,8 @@ func (s *Store) MarkAllRead(ctx context.Context, q Query, upTo int64, now time.T
 	res, err := s.db.ExecContext(ctx, `INSERT INTO item_states (user_id, item_id, read_at)
 		SELECT sub.user_id, i.id, ? FROM items i JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
 		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = ?
-		WHERE sub.user_id = ? AND coalesce(st.read_at, 0) = 0 AND i.id <= ?`+extra+`
+		WHERE sub.user_id = ? AND coalesce(st.read_at, 0) = 0 AND i.id <= ?
+		AND NOT (coalesce(st.later_at, 0) > 0 AND (coalesce(st.later_until, 0) = 0 OR st.later_until > ?))`+extra+`
 		ON CONFLICT DO UPDATE SET read_at = excluded.read_at`, args...)
 	if err != nil {
 		return 0, err

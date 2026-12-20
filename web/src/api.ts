@@ -33,13 +33,15 @@ export type Item = {
   enclosureType?: string
   minutes?: number
   labels: string[]
+  /** Put off to read later: when it comes back among the unread, or "someday" when there is time. */
+  later?: string
   /** Who and what the article is about, found by the AI; only on an article read on its own. */
   entities?: Entity[]
 }
 export type EntityKind = 'person' | 'org' | 'place' | 'topic'
 export type Entity = { id: number; kind: EntityKind; name: string }
 export type EntityCount = Entity & { count: number }
-export type Show = 'unread' | 'saved' | 'all'
+export type Show = 'unread' | 'saved' | 'all' | 'later'
 
 export type RuleField = 'title' | 'text' | 'author' | 'any'
 export type RuleAction = 'read' | 'save' | 'label'
@@ -170,7 +172,7 @@ export const api = {
     return call<{ items: Item[]; next?: string }>('GET', `/api/v1/items?${q}`)
   },
   item: (id: number) => call<{ item: Item }>('GET', `/api/v1/items/${id}`),
-  setItem: (id: number, state: { read?: boolean; saved?: boolean }) =>
+  setItem: (id: number, state: { read?: boolean; saved?: boolean; later?: string }) =>
     call<void>('PATCH', `/api/v1/items/${id}`, state),
   markRead: (p: { source?: string; folder?: string; upTo: number }) =>
     call<{ marked: number }>('POST', '/api/v1/items/read', p),

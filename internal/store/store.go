@@ -191,6 +191,8 @@ var migrations = []string{
 	 CREATE INDEX watchers_user ON watchers(user_id);`,
 	`ALTER TABLE users ADD COLUMN fetch_every INTEGER NOT NULL DEFAULT 0; -- seconds between fetches of their sources; 0 is DefaultEvery
 	 ALTER TABLE subscriptions ADD COLUMN every INTEGER NOT NULL DEFAULT 0; -- seconds for this source; 0 is the person's`,
+	`ALTER TABLE item_states ADD COLUMN later_at INTEGER NOT NULL DEFAULT 0; -- put off to read later, when
+	 ALTER TABLE item_states ADD COLUMN later_until INTEGER NOT NULL DEFAULT 0; -- back among the unread then; 0 when there is time`,
 }
 
 const databaseFile = "read.db"
