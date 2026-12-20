@@ -11,9 +11,7 @@ import (
 	"time"
 	"unicode"
 
-	"golang.org/x/text/runes"
-	"golang.org/x/text/transform"
-	"golang.org/x/text/unicode/norm"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/words"
 )
 
 // Rule says what happens to a person's new items: when one of Words is in Field of an item of SourceID (or of any
@@ -57,14 +55,7 @@ func (r *Rule) Check() error {
 }
 
 // fold is text without case or accents, so that "Café" matches "cafe".
-func fold(s string) string {
-	t := transform.Chain(norm.NFD, runes.Remove(runes.In(unicode.Mn)), norm.NFC)
-	out, _, err := transform.String(t, strings.ToLower(s))
-	if err != nil {
-		return strings.ToLower(s)
-	}
-	return out
-}
+func fold(s string) string { return words.Fold(s) }
 
 // Matches says whether the rule applies to an item.
 func (r *Rule) Matches(sourceID, title, text, author string) bool {
@@ -272,16 +263,8 @@ type Suggestion struct {
 // SuggestAfter is how many items with the same word, skipped and never opened, make a suggestion.
 const SuggestAfter = 5
 
-var stopwords = map[string]bool{}
-
-func init() {
-	for _, w := range strings.Fields(`about after again also among being before between could every first from have here into
-		just like more most much never only other over same should some still such than that their them then there these they this
-		those through under very what when where which while will with would your della delle dello degli come anche sono nella
-		nelle negli questo questa quello quella perché quando dove tutto tutti tutte ancora molto dopo prima senza sulla sulle`) {
-		stopwords[w] = true
-	}
-}
+// stopwords say nothing about what a text is about.
+var stopwords = words.Stop
 
 // Suggestions looks at the last 30 days of a person's reading.
 func (s *Store) Suggestions(ctx context.Context, userID string, now time.Time) ([]Suggestion, error) {

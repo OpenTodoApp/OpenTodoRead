@@ -16,8 +16,27 @@ func fakeModel(t *testing.T) (*httptest.Server, *atomic.Int32, *atomic.Value) {
 	var calls atomic.Int32
 	var last atomic.Value // the last request's body
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/v1/chat/completions" || r.Header.Get("Authorization") != "Bearer sk-test" {
+		if r.Header.Get("Authorization") != "Bearer sk-test" {
 			http.Error(w, "no", http.StatusUnauthorized)
+			return
+		}
+		if r.URL.Path == "/v1/embeddings" {
+			// Two directions: articles that name SQLite, and the others.
+			var in struct{ Input []string }
+			_ = json.NewDecoder(r.Body).Decode(&in)
+			var data []map[string]any
+			for i, text := range in.Input {
+				vec := []float32{0, 1}
+				if strings.Contains(text, "SQLite") {
+					vec = []float32{1, 0}
+				}
+				data = append(data, map[string]any{"index": i, "embedding": vec})
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"data": data})
+			return
+		}
+		if r.URL.Path != "/v1/chat/completions" {
+			http.Error(w, "no", http.StatusNotFound)
 			return
 		}
 		calls.Add(1)

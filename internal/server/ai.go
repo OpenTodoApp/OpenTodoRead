@@ -99,6 +99,10 @@ type aiView struct {
 	HasKey   bool   `json:"hasKey"`
 	Ready    bool   `json:"ready"`
 	Tag      bool   `json:"tag"`
+	// Embed names what makes the vectors of articles: the model, or "words" when the server makes them itself.
+	Embed       string `json:"embed"`
+	EmbedURL    string `json:"embedUrl,omitempty"`
+	HasEmbedKey bool   `json:"hasEmbedKey,omitempty"`
 }
 
 func (s *Server) aiConfig(w http.ResponseWriter, r *http.Request, v *visitor) error {
@@ -106,9 +110,9 @@ func (s *Server) aiConfig(w http.ResponseWriter, r *http.Request, v *visitor) er
 	if err != nil {
 		return err
 	}
-	view := aiView{Provider: c.Provider, Model: c.Model, Ready: ok, Tag: ok && c.Tag}
+	view := aiView{Provider: c.Provider, Model: c.Model, Ready: ok, Tag: ok && c.Tag, Embed: embedName(c, ok)}
 	if v.user.Owner() {
-		view.BaseURL, view.HasKey = c.BaseURL, c.Key != ""
+		view.BaseURL, view.HasKey, view.EmbedURL, view.HasEmbedKey = c.BaseURL, c.Key != "", c.EmbedURL, c.EmbedKey != ""
 	}
 	s.answer(w, http.StatusOK, view)
 	return nil
@@ -127,6 +131,9 @@ func (s *Server) setAIConfig(w http.ResponseWriter, r *http.Request, _ *visitor)
 	if strings.TrimSpace(in.Key) == "" && in.Provider == old.Provider {
 		in.Key = old.Key
 	}
+	if strings.TrimSpace(in.EmbedKey) == "" && strings.TrimSpace(in.EmbedURL) == old.EmbedURL {
+		in.EmbedKey = old.EmbedKey
+	}
 	if err := in.Check(); err != nil {
 		return errAIConfig
 	}
@@ -137,15 +144,26 @@ func (s *Server) setAIConfig(w http.ResponseWriter, r *http.Request, _ *visitor)
 	if err := s.Store.SetSetting(r.Context(), aiSetting, raw); err != nil {
 		return err
 	}
-	s.answer(w, http.StatusOK, aiView{Provider: in.Provider, BaseURL: in.BaseURL, Model: in.Model, HasKey: in.Key != "", Ready: true, Tag: in.Tag})
+	s.answer(w, http.StatusOK, aiView{Provider: in.Provider, BaseURL: in.BaseURL, Model: in.Model, HasKey: in.Key != "", Ready: true, Tag: in.Tag,
+		Embed: embedName(in, true), EmbedURL: in.EmbedURL, HasEmbedKey: in.EmbedKey != ""})
 	s.wakeTagger()
+	s.wakeVectors()
 	return nil
+}
+
+// embedName is the embedding model of c, or "words" when the server makes vectors itself.
+func embedName(c ai.Config, ok bool) string {
+	if !ok || c.EmbedModel == "" {
+		return "words"
+	}
+	return c.EmbedModel
 }
 
 func (s *Server) deleteAIConfig(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	if err := s.Store.DeleteSetting(r.Context(), aiSetting); err != nil {
 		return err
 	}
+	s.wakeVectors()
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }
@@ -192,16 +210,16 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	if in.Question == "" || len([]rune(in.Question)) > 500 {
 		return errQuestion
 	}
-	found, err := s.Store.Related(r.Context(), v.user.ID, in.Question, 12)
+	m, _, err := s.model(r.Context(), v)
+	if err != nil {
+		return err
+	}
+	found, err := s.material(r.Context(), v.user.ID, in.Question, 12)
 	if err != nil {
 		return err
 	}
 	if len(found) == 0 {
 		return errNoMatter
-	}
-	m, _, err := s.model(r.Context(), v)
-	if err != nil {
-		return err
 	}
 	var data strings.Builder
 	sources := make([]source, len(found))

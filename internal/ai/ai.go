@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"strings"
 
+	"github.com/OpenTodoApp/OpenTodoRead/internal/embed"
 	"github.com/anthropics/anthropic-sdk-go/v2"
 	"github.com/anthropics/anthropic-sdk-go/v2/option"
 )
@@ -44,6 +45,19 @@ type Config struct {
 	Key      string `json:"key,omitempty"`
 	// Tag says to read new articles for the people, organisations, places and topics they are about.
 	Tag bool `json:"tag"`
+	// EmbedModel names the model that makes the vectors of articles; empty, the server makes them from their words.
+	// It answers at EmbedURL with EmbedKey, or, when EmbedURL is empty, at the chat provider's address with its key.
+	EmbedModel string `json:"embedModel,omitempty"`
+	EmbedURL   string `json:"embedUrl,omitempty"`
+	EmbedKey   string `json:"embedKey,omitempty"`
+}
+
+// EmbedConfig is where the embedding model answers.
+func (c Config) EmbedConfig() embed.Config {
+	if strings.TrimSpace(c.EmbedURL) != "" {
+		return embed.Config{URL: c.EmbedURL, Model: c.EmbedModel, Key: c.EmbedKey}
+	}
+	return embed.Config{URL: c.BaseURL, Model: c.EmbedModel, Key: c.Key}
 }
 
 // ErrConfig says that the configuration is not complete.
@@ -73,6 +87,17 @@ func (c *Config) Check() error {
 		return fmt.Errorf("%w: a model is needed", ErrConfig)
 	case c.Key == "" && c.Provider != Ollama && c.Provider != Compatible:
 		return fmt.Errorf("%w: a key is needed", ErrConfig)
+	}
+	c.EmbedModel, c.EmbedURL, c.EmbedKey = strings.TrimSpace(c.EmbedModel), strings.TrimRight(strings.TrimSpace(c.EmbedURL), "/"), strings.TrimSpace(c.EmbedKey)
+	switch {
+	case c.EmbedModel == "":
+		c.EmbedURL, c.EmbedKey = "", ""
+	case c.EmbedURL == "" && c.Provider == Anthropic:
+		return fmt.Errorf("%w: Anthropic has no embedding model; give the address of one", ErrConfig)
+	default:
+		if _, err := embed.NewRemote(c.EmbedConfig(), nil); err != nil {
+			return fmt.Errorf("%w: the embedding model needs an http or https address", ErrConfig)
+		}
 	}
 	return nil
 }

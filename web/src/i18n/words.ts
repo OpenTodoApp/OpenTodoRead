@@ -115,6 +115,12 @@ export const en = {
   model: 'Model',
   baseUrl: 'Address',
   baseUrlHint: 'Ollama on another machine, or any server with /chat/completions.',
+  embedModel: 'Embedding model',
+  embedHint:
+    'For similar articles and questions in other words. Empty, Read compares the words of articles, with no model.',
+  embedUrl: 'Embedding address',
+  embedUrlHint: 'Empty, the address and key above. Anthropic has no embedding model: give one, such as Ollama’s.',
+  similar: 'Similar',
   apiKey: 'Key',
   keySaved: 'Saved. Leave empty to keep it.',
   saveAI: 'Save',
@@ -275,6 +281,13 @@ export const it: Words = {
   model: 'Modello',
   baseUrl: 'Indirizzo',
   baseUrlHint: 'Ollama su un’altra macchina, o un server qualsiasi con /chat/completions.',
+  embedModel: 'Modello di embedding',
+  embedHint:
+    'Per gli articoli simili e le domande con altre parole. Vuoto, Read confronta le parole degli articoli, senza modello.',
+  embedUrl: 'Indirizzo per l’embedding',
+  embedUrlHint:
+    'Vuoto, indirizzo e chiave qui sopra. Anthropic non ha un modello di embedding: indicane uno, come quello di Ollama.',
+  similar: 'Simili',
   apiKey: 'Chiave',
   keySaved: 'Salvata. Lascia vuoto per tenerla.',
   saveAI: 'Salva',

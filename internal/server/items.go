@@ -15,6 +15,7 @@ func (s *Server) itemRoutes() {
 	s.handle("GET /api/v1/items", signedIn, s.items)
 	s.handle("GET /api/v1/items/{id}", signedIn, s.item)
 	s.handle("PATCH /api/v1/items/{id}", signedIn, s.setItem)
+	s.handle("GET /api/v1/items/{id}/similar", signedIn, s.similarItems)
 	s.handle("POST /api/v1/items/read", signedIn, s.markRead)
 	s.handle("GET /api/v1/image", signedIn, s.image)
 	s.handle("PUT /api/v1/items/{id}/labels/{label}", signedIn, s.label(true))
@@ -158,6 +159,30 @@ func (s *Server) item(w http.ResponseWriter, r *http.Request, v *visitor) error 
 		return err
 	}
 	s.answer(w, http.StatusOK, map[string]any{"item": view})
+	return nil
+}
+
+// similarItems lists up to five articles that say much the same as one.
+func (s *Server) similarItems(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	id, err := itemID(r)
+	if err != nil {
+		return err
+	}
+	if _, err := s.Store.Item(r.Context(), v.user.ID, id); errors.Is(err, store.ErrNotFound) {
+		return errNotFound
+	} else if err != nil {
+		return err
+	}
+	found, err := s.similar(r.Context(), v.user.ID, id, 5)
+	if err != nil {
+		return err
+	}
+	views := make([]itemView, len(found))
+	for i := range found {
+		views[i] = itemOf(&found[i])
+		views[i].Content = ""
+	}
+	s.answer(w, http.StatusOK, map[string]any{"items": views})
 	return nil
 }
 

@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Similar articles.** Under every article, up to five from the last 30 days that say much the same: the same news
+  from another source, or the same subject. It works without any AI; with an embedding model (Ollama's
+  `nomic-embed-text`, for instance) it goes by meaning, and questions to the AI find articles in other words too.
 - **OpenTodo's colours and type.** Read now uses OpenTodo's design tokens, so the two apps look like one family in
   light and dark. The layout is the same for now; a new one is being chosen.
 - **A pretend AI on the demo.** On demo-read.open-todo.app, questions, summaries, rules in a sentence and "Talked

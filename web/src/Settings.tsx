@@ -411,6 +411,9 @@ function AI({
   const [baseUrl, setBaseUrl] = useState('')
   const [key, setKey] = useState('')
   const [tag, setTag] = useState(false)
+  const [embedModel, setEmbedModel] = useState('')
+  const [embedUrl, setEmbedUrl] = useState('')
+  const [embedKey, setEmbedKey] = useState('')
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -422,6 +425,8 @@ function AI({
           setModel(c.model)
           setBaseUrl(c.baseUrl)
           setTag(c.tag)
+          setEmbedModel(c.embed === 'words' ? '' : c.embed)
+          setEmbedUrl(c.embedUrl ?? '')
         }
       },
       () => {},
@@ -447,8 +452,9 @@ function AI({
     e.preventDefault()
     setBusy(true)
     try {
-      setConfig(await api.setAI({ provider, baseUrl, model, key, tag }))
+      setConfig(await api.setAI({ provider, baseUrl, model, key, tag, embedModel, embedUrl, embedKey }))
       setKey('')
+      setEmbedKey('')
       const r = await api.testAI()
       onNote(words.aiWorks(r.model))
     } catch (err) {
@@ -506,6 +512,37 @@ function AI({
           required={!(sameProvider && config?.hasKey) && provider !== 'compatible'}
         />
       )}
+      <Field
+        label={words.embedModel}
+        hint={words.embedHint}
+        value={embedModel}
+        onChange={(e) => setEmbedModel(e.target.value)}
+        placeholder={provider === 'ollama' || provider === 'anthropic' ? 'nomic-embed-text' : 'text-embedding-3-small'}
+        maxLength={200}
+      />
+      {embedModel.trim() !== '' && (
+        <>
+          <Field
+            label={words.embedUrl}
+            hint={words.embedUrlHint}
+            value={embedUrl}
+            onChange={(e) => setEmbedUrl(e.target.value)}
+            placeholder="http://localhost:11434/v1"
+            inputMode="url"
+            required={provider === 'anthropic'}
+          />
+          {embedUrl.trim() !== '' && (
+            <Field
+              label={words.apiKey}
+              hint={config?.hasEmbedKey && embedUrl === config.embedUrl ? words.keySaved : undefined}
+              type="password"
+              autoComplete="off"
+              value={embedKey}
+              onChange={(e) => setEmbedKey(e.target.value)}
+            />
+          )}
+        </>
+      )}
       <label className="flex items-start gap-2 text-sm">
         <input type="checkbox" className="mt-0.5" checked={tag} onChange={(e) => setTag(e.target.checked)} />
         <span>{words.tagNew}</span>
@@ -518,7 +555,15 @@ function AI({
           <Button
             onClick={() =>
               api.deleteAI().then(() => {
-                setConfig({ provider: '', baseUrl: '', model: '', hasKey: false, ready: false, tag: false })
+                setConfig({
+                  provider: '',
+                  baseUrl: '',
+                  model: '',
+                  hasKey: false,
+                  ready: false,
+                  tag: false,
+                  embed: 'words',
+                })
                 setKey('')
               }, onFail)
             }
