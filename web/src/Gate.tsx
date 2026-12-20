@@ -26,9 +26,9 @@ function Frame({
         <span className="text-xl font-semibold tracking-tight">{words.name}</span>
       </div>
       <p className="font-serif text-2xl leading-snug">{words.lead}</p>
-      <section className="flex flex-col gap-4 rounded-card border border-line bg-card p-6">
+      <section className="flex flex-col gap-4 rounded-card border border-default bg-surface p-6">
         <h1 className="text-lg font-semibold">{title}</h1>
-        {body && <p className="text-soft">{body}</p>}
+        {body && <p className="text-muted">{body}</p>}
         {children}
       </section>
     </main>
@@ -80,7 +80,7 @@ export function Gate({
     return (
       <Frame words={words} title={words.tryDemo} body={words.demoBody}>
         <Problem>{problem}</Problem>
-        <Button kind="act" disabled={busy} onClick={() => run(null, api.demo)}>
+        <Button variant="primary" disabled={busy} onClick={() => run(null, api.demo)}>
           {words.tryDemo}
         </Button>
       </Frame>
@@ -130,7 +130,7 @@ export function Gate({
           />
           {account}
           <Problem>{problem}</Problem>
-          <Button kind="act" type="submit" disabled={busy}>
+          <Button variant="primary" type="submit" disabled={busy}>
             {words.create}
           </Button>
         </form>
@@ -147,7 +147,7 @@ export function Gate({
           <form className="flex flex-col gap-4" onSubmit={(e) => run(e, () => api.join(invite, name, email, password))}>
             {account}
             <Problem>{problem}</Problem>
-            <Button kind="act" type="submit" disabled={busy || inviteOk !== true}>
+            <Button variant="primary" type="submit" disabled={busy || inviteOk !== true}>
               {words.join}
             </Button>
           </form>
@@ -176,7 +176,7 @@ export function Gate({
           required
         />
         <Problem>{problem}</Problem>
-        <Button kind="act" type="submit" disabled={busy}>
+        <Button variant="primary" type="submit" disabled={busy}>
           {words.signIn}
         </Button>
       </form>

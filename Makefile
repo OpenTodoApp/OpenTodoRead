@@ -1,5 +1,5 @@
 # What CI runs, in the same order. `make check` before every pull request.
-.PHONY: check web server specs image run
+.PHONY: check web server specs image run storybook proposal-shots
 
 check: web server specs
 
@@ -20,3 +20,12 @@ image:
 run:
 	cd web && npm run build
 	OTR_DATA_DIR=.data OTR_PUBLIC_URL=http://localhost:8080 go run ./cmd/opentodoread
+
+# The design workbench (primitives, foundations, proposals) on http://localhost:6006.
+storybook:
+	cd web && npm run storybook
+
+# Shots of a design proposal for the maintainer to choose: make proposal-shots NAME=reader-look
+proposal-shots:
+	cd web && STORYBOOK_DISABLE_TELEMETRY=1 npm run build-storybook
+	node scripts/proposal-shots.mjs $(NAME)

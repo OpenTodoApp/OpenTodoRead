@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **OpenTodo's colours and type.** Read now uses OpenTodo's design tokens, so the two apps look like one family in
+  light and dark. The layout is the same for now; a new one is being chosen.
 - **A pretend AI on the demo.** On demo-read.open-todo.app, questions, summaries, rules in a sentence and "Talked
   about" work with a built-in pretend model that answers with the articles' own sentences, so visitors can try them
   without anyone's key. Your own server uses the AI you choose, or none.

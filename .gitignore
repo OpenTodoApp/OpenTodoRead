@@ -8,3 +8,5 @@ web/playwright-report/
 *.db
 *.db-*
 .data/
+web/storybook-static/
+shots/
