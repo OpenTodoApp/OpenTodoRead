@@ -12,6 +12,9 @@ import (
 	"testing/fstest"
 	"time"
 
+	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/fetch"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
@@ -28,7 +31,12 @@ func newServer(t *testing.T, public string, demo bool) *Server {
 		"assets/app-1.js": {Data: []byte("1")},
 		".hidden":         {Data: []byte("no")},
 	}
-	return New(Config{PublicURL: u, Demo: demo, Version: "test", Store: st, App: app, Log: slog.New(slog.DiscardHandler), Now: time.Now})
+	log := slog.New(slog.DiscardHandler)
+	client := outbound.New("test", true) // the test feeds are on this machine
+	signer := content.Signer{Key: []byte("test")}
+	f := &fetch.Fetcher{Store: st, Client: client, Signer: signer, Log: log, Now: time.Now}
+	return New(Config{PublicURL: u, Demo: demo, Version: "test", SetupCode: "ABCD-EFGH-JKMN", Store: st, Fetcher: f, Client: client,
+		Signer: signer, App: app, Log: log, Now: time.Now})
 }
 
 func do(s *Server, method, target, origin string) *httptest.ResponseRecorder {
@@ -65,8 +73,9 @@ func TestHealthAndStatus(t *testing.T) {
 	var got struct {
 		Version string
 		Demo    bool
+		Setup   bool
 	}
-	if err := json.NewDecoder(w.Body).Decode(&got); err != nil || got.Version != "test" || !got.Demo {
+	if err := json.NewDecoder(w.Body).Decode(&got); err != nil || got.Version != "test" || !got.Demo || got.Setup {
 		t.Fatalf("status %d %+v %v", w.Code, got, err)
 	}
 	if w.Header().Get("Cache-Control") != "no-store" || w.Header().Get("Strict-Transport-Security") == "" {

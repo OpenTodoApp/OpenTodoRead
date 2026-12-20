@@ -1,0 +1,181 @@
+// Package outbound is the only way OpenTodo Read reaches another server. It refuses private, local and special
+// addresses (unless the owner allows the local network), limits time and size, and checks every redirect.
+package outbound
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"net/netip"
+	"net/url"
+	"syscall"
+	"time"
+)
+
+// ErrRefused says that the address is one this server may not reach.
+var ErrRefused = errors.New("this address is not allowed")
+
+// ErrTooLarge says that the answer is longer than the limit.
+var ErrTooLarge = errors.New("the answer is too large")
+
+// Client fetches with the rules above. The zero value is not usable: use New.
+type Client struct {
+	http      *http.Client
+	userAgent string
+	// AllowPrivate lets requests reach the local network and this machine, for sources at home.
+	allowPrivate bool
+}
+
+// New makes a client. userAgent names the app to the servers it asks.
+func New(userAgent string, allowPrivate bool) *Client {
+	c := &Client{userAgent: userAgent, allowPrivate: allowPrivate}
+	dialer := &net.Dialer{Timeout: 10 * time.Second, Control: c.control}
+	transport := &http.Transport{
+		Proxy:                 nil, // a proxy would hide the address actually reached
+		DialContext:           dialer.DialContext,
+		ForceAttemptHTTP2:     true,
+		MaxIdleConns:          32,
+		IdleConnTimeout:       60 * time.Second,
+		TLSHandshakeTimeout:   10 * time.Second,
+		ResponseHeaderTimeout: 20 * time.Second,
+	}
+	c.http = &http.Client{
+		Transport: transport,
+		Timeout:   45 * time.Second,
+		CheckRedirect: func(r *http.Request, via []*http.Request) error {
+			if len(via) >= 5 {
+				return errors.New("too many redirects")
+			}
+			return CheckURL(r.URL)
+		},
+	}
+	return c
+}
+
+// control runs after the name is resolved, just before connecting: the address checked is the one used.
+func (c *Client) control(_, address string, _ syscall.RawConn) error {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		return err
+	}
+	ip, err := netip.ParseAddr(host)
+	if err != nil {
+		return ErrRefused
+	}
+	if !c.allowPrivate && !Public(ip) {
+		return fmt.Errorf("%w: %s", ErrRefused, ip)
+	}
+	return nil
+}
+
+// Public says whether ip is an ordinary address on the internet.
+func Public(ip netip.Addr) bool {
+	ip = ip.Unmap()
+	switch {
+	case !ip.IsValid(), ip.IsLoopback(), ip.IsPrivate(), ip.IsLinkLocalUnicast(), ip.IsLinkLocalMulticast(),
+		ip.IsInterfaceLocalMulticast(), ip.IsMulticast(), ip.IsUnspecified():
+		return false
+	}
+	for _, p := range special {
+		if p.Contains(ip) {
+			return false
+		}
+	}
+	return true
+}
+
+var special = []netip.Prefix{
+	netip.MustParsePrefix("0.0.0.0/8"),
+	netip.MustParsePrefix("100.64.0.0/10"), // shared address space (carrier NAT)
+	netip.MustParsePrefix("192.0.0.0/24"),
+	netip.MustParsePrefix("192.0.2.0/24"),
+	netip.MustParsePrefix("198.18.0.0/15"),
+	netip.MustParsePrefix("198.51.100.0/24"),
+	netip.MustParsePrefix("203.0.113.0/24"),
+	netip.MustParsePrefix("240.0.0.0/4"),
+	netip.MustParsePrefix("64:ff9b::/96"), // NAT64 can reach any IPv4 address
+	netip.MustParsePrefix("64:ff9b:1::/48"),
+	netip.MustParsePrefix("2001:db8::/32"),
+	netip.MustParsePrefix("2002::/16"), // 6to4 embeds an IPv4 address
+	netip.MustParsePrefix("fc00::/7"),
+}
+
+// CheckURL refuses what is not http or https, or carries a user name.
+func CheckURL(u *url.URL) error {
+	if (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
+		return fmt.Errorf("%w: only http and https addresses", ErrRefused)
+	}
+	return nil
+}
+
+// Request is what to fetch.
+type Request struct {
+	URL string
+	// ETag and LastModified make the request conditional.
+	ETag, LastModified string
+	Accept             string
+	// Limit is the most bytes read; 0 means 8 MB.
+	Limit int64
+}
+
+// Answer is what came back.
+type Answer struct {
+	Status             int
+	URL                *url.URL // after redirects
+	ContentType        string
+	ETag, LastModified string
+	Body               []byte
+}
+
+// Get fetches r.URL. A 304 has no body.
+func (c *Client) Get(ctx context.Context, r Request) (*Answer, error) {
+	u, err := url.Parse(r.URL)
+	if err != nil {
+		return nil, fmt.Errorf("not an address: %w", err)
+	}
+	if err := CheckURL(u); err != nil {
+		return nil, err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("User-Agent", c.userAgent)
+	if r.Accept != "" {
+		req.Header.Set("Accept", r.Accept)
+	}
+	if r.ETag != "" {
+		req.Header.Set("If-None-Match", r.ETag)
+	}
+	if r.LastModified != "" {
+		req.Header.Set("If-Modified-Since", r.LastModified)
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	limit := r.Limit
+	if limit <= 0 {
+		limit = 8 << 20
+	}
+	a := &Answer{Status: resp.StatusCode, URL: resp.Request.URL, ContentType: resp.Header.Get("Content-Type"),
+		ETag: resp.Header.Get("ETag"), LastModified: resp.Header.Get("Last-Modified")}
+	if resp.StatusCode == http.StatusNotModified {
+		return a, nil
+	}
+	if resp.ContentLength > limit {
+		return nil, ErrTooLarge
+	}
+	a.Body, err = io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(a.Body)) > limit {
+		return nil, ErrTooLarge
+	}
+	return a, nil
+}

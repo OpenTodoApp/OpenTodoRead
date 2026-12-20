@@ -25,6 +25,78 @@ var ErrNotFound = errors.New("not found")
 // migrations run in order, once each. Add to the end; never change one that was released.
 var migrations = []string{
 	`CREATE TABLE settings (name TEXT PRIMARY KEY, value BLOB NOT NULL) STRICT;`,
+	`CREATE TABLE users (
+	   id TEXT PRIMARY KEY,
+	   email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+	   name TEXT NOT NULL,
+	   password TEXT NOT NULL, -- argon2id, encoded; empty for a demo visitor, who cannot sign in with one
+	   role TEXT NOT NULL CHECK (role IN ('owner', 'member')),
+	   created_at INTEGER NOT NULL,
+	   demo_until INTEGER NOT NULL DEFAULT 0 -- a demo visitor and everything theirs goes after this second
+	 ) STRICT;
+	 CREATE TABLE sessions (
+	   hash BLOB PRIMARY KEY, -- sha256 of the cookie's secret
+	   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   device TEXT NOT NULL,
+	   created_at INTEGER NOT NULL,
+	   used_at INTEGER NOT NULL
+	 ) STRICT;
+	 CREATE INDEX sessions_user ON sessions(user_id);
+	 CREATE TABLE invites (
+	   hash BLOB PRIMARY KEY,
+	   made_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   created_at INTEGER NOT NULL,
+	   until INTEGER NOT NULL
+	 ) STRICT;
+	 CREATE TABLE sources (
+	   id TEXT PRIMARY KEY,
+	   url TEXT NOT NULL UNIQUE, -- the feed, fetched once for everyone who follows it
+	   title TEXT NOT NULL,
+	   site_url TEXT NOT NULL,
+	   etag TEXT NOT NULL DEFAULT '',
+	   last_modified TEXT NOT NULL DEFAULT '',
+	   every INTEGER NOT NULL, -- seconds between fetches
+	   next_fetch INTEGER NOT NULL,
+	   last_fetch INTEGER NOT NULL DEFAULT 0,
+	   failures INTEGER NOT NULL DEFAULT 0,
+	   last_error TEXT NOT NULL DEFAULT '',
+	   created_at INTEGER NOT NULL
+	 ) STRICT;
+	 CREATE INDEX sources_next ON sources(next_fetch);
+	 CREATE TABLE subscriptions (
+	   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   source_id TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+	   title TEXT NOT NULL DEFAULT '', -- the person's own name for it, or empty
+	   folder TEXT NOT NULL DEFAULT '',
+	   created_at INTEGER NOT NULL,
+	   PRIMARY KEY (user_id, source_id)
+	 ) STRICT;
+	 CREATE INDEX subscriptions_source ON subscriptions(source_id);
+	 CREATE TABLE items (
+	   id INTEGER PRIMARY KEY,
+	   source_id TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+	   guid TEXT NOT NULL,
+	   url TEXT NOT NULL,
+	   title TEXT NOT NULL,
+	   author TEXT NOT NULL,
+	   content TEXT NOT NULL, -- sanitised HTML, safe to show
+	   summary TEXT NOT NULL, -- plain text, the start of the content
+	   published INTEGER NOT NULL, -- seconds; when the feed gives none, when it was first seen
+	   fetched_at INTEGER NOT NULL,
+	   enclosure_url TEXT NOT NULL DEFAULT '',
+	   enclosure_type TEXT NOT NULL DEFAULT '',
+	   UNIQUE (source_id, guid)
+	 ) STRICT;
+	 CREATE INDEX items_source_published ON items(source_id, published);
+	 CREATE INDEX items_published ON items(published);
+	 CREATE TABLE item_states (
+	   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+	   read_at INTEGER NOT NULL DEFAULT 0,
+	   saved_at INTEGER NOT NULL DEFAULT 0,
+	   PRIMARY KEY (user_id, item_id)
+	 ) STRICT, WITHOUT ROWID;
+	 CREATE INDEX item_states_saved ON item_states(user_id, saved_at) WHERE saved_at > 0;`,
 }
 
 const databaseFile = "read.db"
@@ -118,4 +190,18 @@ func (s *Store) Setting(ctx context.Context, name string) (value []byte, err err
 func (s *Store) SetSetting(ctx context.Context, name string, value []byte) error {
 	_, err := s.db.ExecContext(ctx, "INSERT INTO settings VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value", name, value)
 	return err
+}
+
+// Key returns the random key stored under name, making it the first time.
+func (s *Store) Key(ctx context.Context, name string) ([]byte, error) {
+	key, err := s.Setting(ctx, name)
+	if errors.Is(err, ErrNotFound) {
+		key = []byte(Secret())
+		_, err = s.db.ExecContext(ctx, "INSERT INTO settings VALUES (?, ?) ON CONFLICT DO NOTHING", name, key)
+		if err != nil {
+			return nil, err
+		}
+		return s.Setting(ctx, name)
+	}
+	return key, err
 }

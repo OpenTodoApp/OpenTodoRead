@@ -10,9 +10,9 @@ import (
 )
 
 type settings struct {
-	publicURL     *url.URL
-	dataDir, addr string
-	demo          bool
+	publicURL                *url.URL
+	dataDir, addr, setupCode string
+	demo, allowPrivate       bool
 }
 
 // readSettings reads the OTR_ variables through getenv and names every one that is wrong. None is required.
@@ -34,12 +34,22 @@ func readSettings(getenv func(string) string) (settings, error) {
 	} else {
 		s.publicURL = u
 	}
-	if d := getenv("OTR_DEMO"); d != "" {
+	flag := func(name string) bool {
+		d := getenv(name)
+		if d == "" {
+			return false
+		}
 		on, err := strconv.ParseBool(d)
 		if err != nil {
-			errs = append(errs, fmt.Errorf("OTR_DEMO must be true or false, not %q", d))
+			errs = append(errs, fmt.Errorf("%s must be true or false, not %q", name, d))
 		}
-		s.demo = on
+		return on
+	}
+	s.demo = flag("OTR_DEMO")
+	s.allowPrivate = flag("OTR_ALLOW_PRIVATE")
+	s.setupCode = strings.TrimSpace(getenv("OTR_SETUP_CODE"))
+	if n := len(strings.NewReplacer("-", "", " ", "").Replace(s.setupCode)); n > 0 && n < 12 {
+		errs = append(errs, errors.New("OTR_SETUP_CODE must have 12 characters or more, besides - and spaces; leave it out to get one in the log"))
 	}
 	return s, errors.Join(errs...)
 }

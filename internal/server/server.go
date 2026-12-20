@@ -13,6 +13,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/fetch"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
@@ -23,9 +26,14 @@ type Config struct {
 	// Demo says that this is the public demo: a banner, and what could be abused is off.
 	Demo    bool
 	Version string
-	Store   *store.Store
-	App     fs.FS
-	Log     *slog.Logger
+	// SetupCode lets the first person make the owner's account; it is in the log.
+	SetupCode string
+	Store     *store.Store
+	Fetcher   *fetch.Fetcher
+	Client    *outbound.Client
+	Signer    content.Signer
+	App       fs.FS
+	Log       *slog.Logger
 	// Now is the clock; nothing else here asks for the time.
 	Now func() time.Time
 }
@@ -35,6 +43,7 @@ type Server struct {
 	Config
 	mux    *http.ServeMux
 	routes []route
+	limit  limiter
 }
 
 type route struct {
@@ -44,25 +53,47 @@ type route struct {
 
 // policy says who may call a route. The zero value is not a policy, so that one cannot be forgotten.
 // Every route is signed in unless public names why it is not (OpenTodo's rule, internal/httpapi/policy.go there).
-type policy struct{ kind, reason string }
+type policy struct {
+	kind, reason string
+	// owner limits the route to the owner; notInDemo closes it on the public demo.
+	owner, notInDemo bool
+}
 
-var signedIn = policy{kind: "signed in"}
+var (
+	signedIn  = policy{kind: "signed in"}
+	ownerOnly = policy{kind: "signed in", owner: true}
+)
+
+// demoDenied closes a route on the public demo, where it could be abused.
+func (p policy) demoDenied() policy { p.notInDemo = true; return p }
 
 // public opens a route to anyone. The reason is for the reader.
-func public(reason string) policy { return policy{"public", reason} }
+func public(reason string) policy { return policy{kind: "public", reason: reason} }
 
-type handler func(w http.ResponseWriter, r *http.Request) error
+// visitor is who asks; nil on a public route without a sign-in.
+type visitor struct {
+	user    *store.User
+	session []byte
+}
 
-// maxBody is far more than any request of this version needs.
-const maxBody = 64 << 10
+type handler func(w http.ResponseWriter, r *http.Request, v *visitor) error
+
+// maxBody is far more than any request needs, but an OPML file.
+const (
+	maxBody = 64 << 10
+	maxOPML = 2 << 20
+)
 
 // New makes the server.
 func New(c Config) *Server {
-	s := &Server{Config: c, mux: http.NewServeMux()}
+	s := &Server{Config: c, mux: http.NewServeMux(), limit: limiter{every: time.Minute, most: 10}}
 	s.handle("GET /healthz", public("the container's health check"), s.health)
-	s.handle("GET /api/v1/status", public("the app asks what this server is before anyone signs in"), s.status)
-	s.handle("/api/", signedIn, func(http.ResponseWriter, *http.Request) error { return errNotFound })
+	s.handle("GET /api/v1/status", public("the app asks what this server is and who is signed in before anything else"), s.status)
+	s.handle("/api/", signedIn, func(http.ResponseWriter, *http.Request, *visitor) error { return errNotFound })
 	s.handle("/", public("the app's files hold no data"), s.app)
+	s.accountRoutes()
+	s.sourceRoutes()
+	s.itemRoutes()
 	return s
 }
 
@@ -72,11 +103,18 @@ func (s *Server) handle(pattern string, p policy, h handler) {
 	}
 	s.routes = append(s.routes, route{pattern, p})
 	s.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
-		var err error
-		if p.kind == signedIn.kind {
-			err = errSignedOut // there are no accounts yet
-		} else {
-			err = h(w, r)
+		v, err := s.visitor(r)
+		switch {
+		case err != nil:
+		case p.notInDemo && s.Demo:
+			err = errDemo
+		case v == nil && p.kind == signedIn.kind:
+			err = errSignedOut
+		case p.owner && !v.user.Owner():
+			err = errOwner
+		}
+		if err == nil {
+			err = h(w, r, v)
 		}
 		if err != nil {
 			s.fail(w, r, err)
@@ -114,7 +152,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			s.fail(w, r, errOrigin)
 			return
 		}
-		r.Body = http.MaxBytesReader(w, r.Body, maxBody)
+		limit := int64(maxBody)
+		if r.URL.Path == "/api/v1/opml" {
+			limit = maxOPML
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 	}
 	s.mux.ServeHTTP(w, r)
 }
@@ -133,6 +175,10 @@ func (f *failure) Error() string { return f.Code }
 
 var (
 	errSignedOut = &failure{http.StatusUnauthorized, "signed_out", "Sign in first."}
+	errOwner     = &failure{http.StatusForbidden, "owner_only", "Only the owner of this server can do this."}
+	errDemo      = &failure{http.StatusForbidden, "demo", "This is switched off on the public demo."}
+	errUnclear   = &failure{http.StatusBadRequest, "unclear", "The request could not be read."}
+	errSlowDown  = &failure{http.StatusTooManyRequests, "slow_down", "Too many attempts. Wait a minute."}
 	errNotFound  = &failure{http.StatusNotFound, "not_found", "There is no such thing here."}
 	errOrigin    = &failure{http.StatusForbidden, "wrong_address", "Open the app at its own address, or set OTR_PUBLIC_URL to this one."}
 	errTooLarge  = &failure{http.StatusRequestEntityTooLarge, "too_large", "That is too much at once."}
@@ -165,7 +211,19 @@ func (s *Server) answer(w http.ResponseWriter, status int, body any) {
 	}
 }
 
-func (s *Server) health(w http.ResponseWriter, r *http.Request) error {
+// read decodes the request's body into what, refusing fields it does not know.
+func read(r *http.Request, what any) error {
+	d := json.NewDecoder(r.Body)
+	d.DisallowUnknownFields()
+	err := d.Decode(what)
+	var large *http.MaxBytesError
+	if err != nil && !errors.As(err, &large) {
+		return errUnclear
+	}
+	return err
+}
+
+func (s *Server) health(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	if err := s.Store.Ping(r.Context()); err != nil {
 		s.Log.Error("health", "error", err)
 		return errDown
@@ -174,13 +232,8 @@ func (s *Server) health(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-func (s *Server) status(w http.ResponseWriter, _ *http.Request) error {
-	s.answer(w, http.StatusOK, map[string]any{"version": s.Version, "demo": s.Demo})
-	return nil
-}
-
 // app serves the built files. Those in assets/ carry their content in their name and can be kept for ever.
-func (s *Server) app(w http.ResponseWriter, r *http.Request) error {
+func (s *Server) app(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		return errNotFound
 	}

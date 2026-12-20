@@ -3,6 +3,7 @@ package main
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -13,6 +14,9 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/fetch"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/server"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 	"github.com/OpenTodoApp/OpenTodoRead/web"
@@ -57,7 +61,19 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	}
 	defer func() { _ = st.Close() }()
 
-	app := server.New(server.Config{PublicURL: set.publicURL, Demo: set.demo, Version: version, Store: st, App: web.App(), Log: log, Now: time.Now})
+	key, err := st.Key(ctx, "image_key")
+	if err != nil {
+		return err
+	}
+	signer := content.Signer{Key: key}
+	client := outbound.New("OpenTodoRead/"+version+" (+https://github.com/OpenTodoApp/OpenTodoRead)", set.allowPrivate)
+	fetcher := &fetch.Fetcher{Store: st, Client: client, Signer: signer, Log: log, Now: time.Now}
+	code := set.setupCode
+	if code == "" {
+		code = setupCode()
+	}
+	app := server.New(server.Config{PublicURL: set.publicURL, Demo: set.demo, Version: version, SetupCode: code, Store: st,
+		Fetcher: fetcher, Client: client, Signer: signer, App: web.App(), Log: log, Now: time.Now})
 	srv := &http.Server{
 		Handler:           app,
 		ReadHeaderTimeout: 10 * time.Second,
@@ -71,6 +87,13 @@ func serve(ctx context.Context, getenv func(string) string) error {
 		return err
 	}
 	log.Info("ready", "address", set.publicURL.String(), "listening", listener.Addr().String(), "demo", set.demo)
+	if has, err := st.HasUsers(ctx); err != nil {
+		return err
+	} else if !has && !set.demo {
+		log.Warn("open the address and make the owner's account with this code", "code", code)
+	}
+	go fetcher.Run(ctx)
+	go app.Run(ctx)
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(listener) }()
 	select {
@@ -81,6 +104,21 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	grace, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	return srv.Shutdown(grace)
+}
+
+// setupCode is 12 letters and digits that are hard to mix up, in three groups.
+func setupCode() string {
+	const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+	b := make([]byte, 12)
+	_, _ = rand.Read(b)
+	var out []byte
+	for i, c := range b {
+		if i > 0 && i%4 == 0 {
+			out = append(out, '-')
+		}
+		out = append(out, alphabet[int(c)%len(alphabet)])
+	}
+	return string(out)
 }
 
 // healthcheck asks the server in the same container whether it is up; the image has no shell and no curl.
