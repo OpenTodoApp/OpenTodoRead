@@ -1,0 +1,276 @@
+import { useState, type ReactNode } from 'react'
+import { Refusal, type Person } from '../api'
+import type { Words } from '../i18n/words'
+import { Button, Icon, Problem } from '../ui'
+import { About } from './About'
+import { Account } from './Account'
+import { AI } from './AI'
+import { People } from './People'
+import { go, useWide } from './route'
+import { Rules } from './Rules'
+import { about, find, groups, type Section } from './sections'
+import { Sources } from './Sources'
+import { Tokens } from './Tokens'
+import type { PageProps } from './page'
+
+/**
+ * The settings, laid out as OpenTodo's (its web/src/app/SettingsView.tsx): a page, not a dialog. From 1024 px the
+ * section list is a pane on the left and the section a page beside it, under a breadcrumb; below, the list is a page
+ * of its own and each section another, with a way back.
+ */
+export function SettingsView({
+  words,
+  me,
+  demo,
+  version,
+  section,
+  onOut,
+}: {
+  words: Words
+  me: Person
+  demo: boolean
+  version: string
+  section?: string
+  onOut: () => void
+}) {
+  const wide = useWide()
+  const first = groups(words, me, demo)[0].sections[0]
+  const shown = find(words, me, demo, section) ?? (wide ? first : undefined)
+  const [note, setNote] = useState('')
+  const [problem, setProblem] = useState('')
+  const props: PageProps = {
+    words,
+    me,
+    demo,
+    onNote: (n) => {
+      setProblem('')
+      setNote(n)
+    },
+    onFail: (e) => {
+      setNote('')
+      setProblem(e instanceof Refusal && e.message ? e.message : words.offline)
+    },
+  }
+  const toReader = () => go({ view: 'reader' })
+
+  if (!shown)
+    return (
+      <div className="min-h-dvh bg-canvas">
+        <div className="mx-auto max-w-[45rem] px-4 pb-16">
+          <Bar>
+            <Button variant="ghost" size="sm" className="-ml-2" onClick={toReader}>
+              <Icon name="arrow-left" /> {words.backToReading}
+            </Button>
+          </Bar>
+          <h1 className="mt-2 mb-6 text-h1 text-strong">{words.settings}</h1>
+          <SettingsList words={words} me={me} demo={demo} version={version} />
+        </div>
+      </div>
+    )
+
+  return (
+    <div className="min-h-dvh bg-canvas">
+      <div className="px-4 lg:px-6">
+        <Bar>
+          {wide ? (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="ui-btn--icon -ml-2"
+                aria-label={words.backToReading}
+                onClick={toReader}
+              >
+                <Icon name="arrow-left" />
+              </Button>
+              <nav
+                aria-label={words.settings}
+                className="flex min-w-0 items-center gap-1 text-h3 font-normal text-muted"
+              >
+                <a
+                  href="/settings"
+                  className="shrink-0 rounded-control hover:text-default"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    go({ view: 'settings', section: first.id })
+                  }}
+                >
+                  {words.settings}
+                </a>
+                <Icon name="chevron-right" size="xs" />
+                <span className="truncate text-strong">{shown.label}</span>
+              </nav>
+            </>
+          ) : (
+            <Button variant="ghost" size="sm" className="-ml-2" onClick={() => go({ view: 'settings' })}>
+              <Icon name="arrow-left" /> {words.settings}
+            </Button>
+          )}
+        </Bar>
+      </div>
+      <div className="lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:border-t lg:border-soft">
+        {wide && (
+          <aside
+            aria-label={words.settings}
+            className="sticky top-0 max-h-dvh min-h-[calc(100dvh-3.5rem)] self-start overflow-y-auto border-e border-soft py-5 ps-6 pe-4"
+          >
+            <SettingsList words={words} me={me} demo={demo} version={version} current={shown.id} compact />
+          </aside>
+        )}
+        <main className="min-w-0 space-y-8 px-4 pt-4 pb-16 lg:max-w-[49rem] lg:ps-8 lg:pt-6">
+          <div>
+            <h1 className="text-h1 text-strong">{shown.label}</h1>
+            <p className="mt-2 max-w-[72ch] text-body text-muted">{shown.lead ?? shown.line}</p>
+          </div>
+          <Problem>{problem}</Problem>
+          {note && (
+            <p role="status" className="rounded-card bg-success-soft px-4 py-2.5 text-meta text-on-success-soft">
+              {note}
+            </p>
+          )}
+          <Page id={shown.id} props={props} version={version} onOut={onOut} />
+        </main>
+      </div>
+    </div>
+  )
+}
+
+function Bar({ children }: { children: ReactNode }) {
+  return <div className="flex h-14 items-center gap-2">{children}</div>
+}
+
+function Page({
+  id,
+  props,
+  version,
+  onOut,
+}: {
+  id: Section['id']
+  props: PageProps
+  version: string
+  onOut: () => void
+}) {
+  switch (id) {
+    case 'account':
+      return <Account {...props} onOut={onOut} />
+    case 'sources':
+      return <Sources {...props} />
+    case 'rules':
+      return <Rules {...props} />
+    case 'ai':
+      return <AI {...props} />
+    case 'tokens':
+      return <Tokens {...props} />
+    case 'people':
+      return <People {...props} />
+    case 'about':
+      return <About {...props} version={version} />
+  }
+}
+
+/** The section list, as OpenTodo's SettingsList: the groups as labelled lists, About apart at the end. `compact` is
+ * the pane beside a section; otherwise each section is a row with its icon, its line and a chevron. */
+export function SettingsList({
+  words,
+  me,
+  demo,
+  version,
+  current,
+  compact,
+}: {
+  words: Words
+  me: Person
+  demo: boolean
+  version: string
+  current?: string
+  compact?: boolean
+}) {
+  const open = (s: Section) => (e: React.MouseEvent) => {
+    e.preventDefault()
+    go({ view: 'settings', section: s.id })
+  }
+  const last = about(words)
+  return (
+    <div className={compact ? 'space-y-4' : 'space-y-6'}>
+      <nav aria-label={words.settingsSections} className={compact ? 'space-y-4' : 'space-y-6'}>
+        {groups(words, me, demo).map((g) => (
+          <section key={g.id} aria-labelledby={`group-${g.id}`}>
+            <h2
+              id={`group-${g.id}`}
+              className={
+                compact
+                  ? 'px-2 pb-1 text-hint text-faint'
+                  : 'mb-2 px-1 text-hint font-semibold tracking-wide text-faint uppercase'
+              }
+            >
+              {g.label}
+            </h2>
+            <ul
+              className={
+                compact
+                  ? 'space-y-0.5'
+                  : 'divide-y divide-default overflow-hidden rounded-card border border-default bg-surface'
+              }
+            >
+              {g.sections.map((s) => {
+                const on = s.id === current
+                return (
+                  <li key={s.id}>
+                    <a
+                      href={`/settings/${s.id}`}
+                      aria-current={on ? 'page' : undefined}
+                      onClick={open(s)}
+                      className={
+                        compact
+                          ? `flex min-h-[1.875rem] items-center gap-2.5 rounded-control px-2 text-body ${on ? 'bg-selected font-medium text-strong' : 'text-default hover:bg-hover'}`
+                          : 'flex min-h-14 items-center gap-3 px-4 py-3 hover:bg-sunken'
+                      }
+                    >
+                      {compact ? (
+                        <span className={on ? 'text-strong' : 'text-muted'}>
+                          <Icon name={s.icon} />
+                        </span>
+                      ) : (
+                        <span className="flex size-9 shrink-0 items-center justify-center rounded-control bg-accent-soft text-on-accent-soft">
+                          <Icon name={s.icon} size="md" />
+                        </span>
+                      )}
+                      <span className="min-w-0 flex-1">
+                        <span className={`block font-medium ${compact ? 'truncate' : 'text-strong'}`}>{s.label}</span>
+                        {!compact && <span className="block text-meta text-muted">{s.line}</span>}
+                      </span>
+                      {!compact && (
+                        <span className="text-faint">
+                          <Icon name="chevron-right" />
+                        </span>
+                      )}
+                    </a>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ))}
+      </nav>
+      {compact ? (
+        <a
+          href="/settings/about"
+          aria-current={current === 'about' ? 'page' : undefined}
+          onClick={open(last)}
+          className={`flex min-h-[1.875rem] items-center gap-2.5 rounded-control px-2 text-meta ${current === 'about' ? 'bg-selected font-medium text-strong' : 'text-muted hover:bg-hover'}`}
+        >
+          <Icon name="heart" />
+          {last.label}
+        </a>
+      ) : (
+        <p className="text-meta text-faint">
+          {words.licenceLine}{' '}
+          <a className="underline" href="/settings/about" onClick={open(last)}>
+            {last.label}
+          </a>
+          {version && ` · ${version}`}
+        </p>
+      )}
+    </div>
+  )
+}

@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Settings as in OpenTodo.** The settings are a page, not a dialog: the sections listed on the left (You, Reading,
+  AI and agents, Server, About), each at its own address, with flat sections and rows. On a phone, the list and each
+  section are pages of their own.
 - **Stories and the edition.** The same news from different sources becomes one story, without any AI. The edition is
   what arrived since you last finished one, the news most sources cover first, at most 15 entries; finishing it marks
   it read, and the next one starts from there. In the reader it is the page beside the list (on a phone, the Edition

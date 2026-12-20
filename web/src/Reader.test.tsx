@@ -13,8 +13,6 @@ Element.prototype.scrollTo = () => {}
 Element.prototype.scrollIntoView = () => {}
 window.scrollTo = () => {}
 
-const me = { id: 'u1', email: 'a@b.c', name: 'Ada', role: 'owner' as const }
-
 /** A server that answers the reader's calls and remembers the ones it was sent. */
 function server() {
   const calls: { method: string; url: string; body?: string }[] = []
@@ -103,7 +101,7 @@ function server() {
 describe('Reader', () => {
   it('turns a suggestion into a rule', async () => {
     const calls = server()
-    render(<Reader words={en} me={me} demo={false} onOut={() => {}} />)
+    render(<Reader words={en} demo={false} onOut={() => {}} />)
     expect(await screen.findByText(en.suggestion('sponsor', 'Go', 6))).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.makeRule }))
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url === '/api/v1/rules')).toBe(true))
@@ -114,14 +112,14 @@ describe('Reader', () => {
 
   it('searches every article once the typing stops', async () => {
     const calls = server()
-    render(<Reader words={en} me={me} demo={false} onOut={() => {}} />)
+    render(<Reader words={en} demo={false} onOut={() => {}} />)
     fireEvent.change(await screen.findByRole('searchbox', { name: en.search }), { target: { value: 'gopher' } })
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=all&q=gopher')).toBe(true))
   })
 
   it('shows labels on articles, and lists them in the menu', async () => {
     const calls = server()
-    render(<Reader words={en} me={me} demo={false} onOut={() => {}} />)
+    render(<Reader words={en} demo={false} onOut={() => {}} />)
     expect(await screen.findByText('later')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.menu }))
     const menu = await screen.findByRole('navigation', { name: en.sources })
@@ -133,7 +131,7 @@ describe('Reader', () => {
 
   it('asks the AI and opens what the answer cites', async () => {
     const calls = server()
-    render(<Reader words={en} me={me} demo={false} onOut={() => {}} />)
+    render(<Reader words={en} demo={false} onOut={() => {}} />)
     fireEvent.change(await screen.findByRole('searchbox', { name: en.search }), { target: { value: 'is Go 2 out?' } })
     fireEvent.click(await screen.findByRole('button', { name: en.ask }))
     expect(await screen.findByText('Go 2 is out')).toBeTruthy()
@@ -147,7 +145,7 @@ describe('Reader', () => {
 
   it('lists what is talked about, and finds the articles about it', async () => {
     const calls = server()
-    render(<Reader words={en} me={me} demo={false} onOut={() => {}} />)
+    render(<Reader words={en} demo={false} onOut={() => {}} />)
     const pills = await screen.findByRole('navigation', { name: en.show })
     fireEvent.click(await within(pills).findByRole('button', { name: 'Google' }))
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=all&entity=7')).toBe(true))
@@ -160,7 +158,7 @@ describe('Reader', () => {
 
   it('reads the edition, a news with its sources, and finishes it', async () => {
     const calls = server()
-    render(<Reader words={en} me={me} demo={false} onOut={() => {}} />)
+    render(<Reader words={en} demo={false} onOut={() => {}} />)
     const pills = await screen.findByRole('navigation', { name: en.show })
     fireEvent.click(await within(pills).findByRole('button', { name: en.edition }))
     expect(within(pills).getByRole('button', { name: en.edition }).getAttribute('aria-pressed')).toBe('true')

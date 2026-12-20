@@ -121,4 +121,13 @@ func TestAppFiles(t *testing.T) {
 	if w := do(s, "GET", "/assets/app-1.js", ""); !strings.Contains(w.Header().Get("Cache-Control"), "immutable") {
 		t.Fatalf("asset cache: %v", w.Header())
 	}
+	// The settings' addresses are the app's page; anything else unknown is not found.
+	for _, p := range []string{"/settings", "/settings/rules"} {
+		if w := do(s, "GET", p, ""); w.Code != 200 || !strings.Contains(w.Body.String(), "OpenTodo Read") {
+			t.Fatalf("%s: %d", p, w.Code)
+		}
+	}
+	if w := do(s, "GET", "/nothing", ""); w.Code != 404 {
+		t.Fatalf("unknown: %d", w.Code)
+	}
 }
