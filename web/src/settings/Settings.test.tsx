@@ -11,14 +11,25 @@ afterEach(() => {
 
 const owner = { id: 'u1', email: 'a@b.c', name: 'Ada', role: 'owner' as const }
 
-function server() {
+const go = {
+  id: 's1',
+  url: 'https://go.dev/blog/feed.atom',
+  name: 'Go',
+  title: 'Go',
+  siteUrl: 'https://go.dev',
+  folder: 'Tech',
+  unread: 3,
+  lastFetch: '2026-12-20T10:00:00Z',
+}
+
+function server(sources: unknown[] = []) {
   const calls: string[] = []
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
-    calls.push(`${init.method ?? 'GET'} ${url}`)
+    calls.push(`${init.method ?? 'GET'} ${url}${init.body ? ` ${String(init.body)}` : ''}`)
     const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 })
     if (url === '/api/v1/rules')
       return json({ rules: [{ id: 'r1', sourceId: '', field: 'title', words: ['sponsor'], action: 'read', hits: 3 }] })
-    if (url === '/api/v1/sources') return json({ sources: [] })
+    if (url === '/api/v1/sources') return json({ sources })
     if (url === '/api/v1/ai')
       return json({ provider: '', baseUrl: '', model: '', hasKey: false, ready: false, tag: false, embed: 'words' })
     if (url === '/api/v1/people') return json({ people: [owner] })
@@ -54,5 +65,20 @@ describe('Settings', () => {
     render(<App words={en} load={async () => ({ ...(await status()), me: { ...owner, role: 'member' as const } })} />)
     await screen.findByRole('navigation', { name: en.settingsSections })
     expect(screen.queryByRole('heading', { name: en.groupServer })).toBeNull()
+  })
+
+  it('lists the sources, to move one to a folder or unfollow it', async () => {
+    const calls = server([go])
+    history.replaceState(null, '', '/settings/sources')
+    render(<App words={en} load={status} />)
+    expect(await screen.findByText('Go')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: `${en.rename}: Go` }))
+    fireEvent.change(screen.getByLabelText(en.folder), { target: { value: 'Languages' } })
+    fireEvent.click(screen.getByRole('button', { name: en.save }))
+    await waitFor(() => expect(calls).toContain('PATCH /api/v1/sources/s1 {"name":"Go","folder":"Languages"}'))
+    fireEvent.click(await screen.findByRole('button', { name: `${en.rename}: Go` }))
+    fireEvent.click(screen.getByRole('button', { name: en.unfollow }))
+    fireEvent.click(screen.getByRole('button', { name: en.unfollowSure }))
+    await waitFor(() => expect(calls).toContain('DELETE /api/v1/sources/s1'))
   })
 })

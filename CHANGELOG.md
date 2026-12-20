@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Your sources in the settings.** Settings › Sources lists every source with its folder and how its last fetch went:
+  fetch it now, rename it, move it to a folder or unfollow it.
 - **A sidebar as in OpenTodo.** On a computer the logo, the views, what is talked about, your sources in their folders,
   labels and your account are always in a sidebar. On a phone, tap the logo to open it.
 - **Settings as in OpenTodo.** The settings are a page, not a dialog: the sections listed on the left (You, Reading,
