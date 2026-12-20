@@ -1,0 +1,100 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import { it as words } from '../i18n/words'
+import { article, items, labels, NOW, similar, sources, talked } from '../proposals/api-fixtures'
+import { AnswerPanel } from './AnswerPanel'
+import { ArticleView } from './ArticleView'
+import { ItemRow } from './ItemRow'
+import { ListHeader } from './ListHeader'
+import { Pills } from './Pills'
+import { SourcesMenu } from './SourcesMenu'
+
+// The reader as "Quiete", the design the maintainer chose (Proposals/Reader look, C), piece by piece.
+const meta: Meta = { title: 'Reader/Quiete', parameters: { layout: 'fullscreen' } }
+export default meta
+
+const nothing = () => {}
+
+export const List: StoryObj = {
+  render: () => (
+    <section className="w-full max-w-[400px]">
+      <ListHeader
+        words={words}
+        title={words.unread}
+        count={30}
+        typed=""
+        canAsk
+        asking={false}
+        onTyped={nothing}
+        onAsk={nothing}
+        onMenu={nothing}
+        onMarkAll={nothing}
+      >
+        <Pills place={{ show: 'unread' }} talked={talked} words={words} onPlace={nothing} />
+      </ListHeader>
+      <ul className="px-2 pb-4">
+        {items.map((it, i) => (
+          <ItemRow key={it.id} item={it} words={words} lang="it" active={i === 1} now={NOW} onOpen={nothing} />
+        ))}
+      </ul>
+    </section>
+  ),
+}
+
+export const Article: StoryObj = {
+  render: () => (
+    <article className="bg-surface">
+      <ArticleView
+        words={words}
+        item={article}
+        lang="it"
+        labels={labels.map((l) => l.label)}
+        ai
+        summary={'• Regole più strette per scuole, ospedali e tribunali.\n• In vigore dal 2028.'}
+        similar={similar}
+        onSummarise={nothing}
+        onAbout={nothing}
+        onOpen={nothing}
+        onBack={nothing}
+        onPatch={nothing}
+        onLabel={nothing}
+      />
+    </article>
+  ),
+}
+
+export const Menu: StoryObj = {
+  render: () => (
+    <div className="w-80 px-3 py-4">
+      <SourcesMenu
+        words={words}
+        place={{ show: 'unread', source: 's4' }}
+        sources={sources}
+        labels={labels}
+        onPlace={nothing}
+        onAdd={nothing}
+        onSettings={nothing}
+      />
+    </div>
+  ),
+}
+
+export const Answer: StoryObj = {
+  render: () => (
+    <div className="max-w-[400px] py-2">
+      <AnswerPanel
+        words={words}
+        asking={false}
+        answer={{
+          question: 'Cosa ha deciso l’Unione Europea sull’intelligenza artificiale?',
+          text: 'Ha approvato regole più strette per i sistemi usati da scuole, ospedali e tribunali [1], in vigore dal 2028 [2].',
+          sources: [
+            { n: 1, id: 1, title: items[0].title, source: items[0].source, url: '' },
+            { n: 2, id: 5, title: items[4].title, source: items[4].source, url: '' },
+          ],
+        }}
+        onOpen={nothing}
+        onClose={nothing}
+      />
+    </div>
+  ),
+}

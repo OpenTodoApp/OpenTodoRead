@@ -21,6 +21,12 @@ text is the system serif.
 `web/src/ui`: `Button` (primary, secondary, ghost, link, danger; sm, md, lg), `Field`, `Chip`, `Kbd`, `Problem`,
 `Icon` (a Lucide subset, ISC, in `icons.ts`; copy more from OpenTodo's `web/src/ui/icons/lucide.ts`).
 
+## The reader
+
+The reader is "Quiete" (proposal C, chosen on 2026-12-20): two columns as in Notes, sources behind the menu, pills above
+the list, the article in large type. `web/src/Reader.tsx` holds the state; the pieces in `web/src/reader/` only draw
+what they are given, each with a story in `Reader/Quiete` on the fixed data of `web/src/proposals/api-fixtures.ts`.
+
 ## Workbench
 
 `make storybook` opens it on http://localhost:6006: foundations, primitives and proposals, light, dark or side by side,
