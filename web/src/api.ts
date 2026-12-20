@@ -54,6 +54,9 @@ export type AIConfig = { provider: Provider | ''; baseUrl: string; model: string
 /** An article an answer cites, by its number in the answer. */
 export type Cited = { n: number; id: number; title: string; source: string; url: string }
 
+/** A token for a script, the CLI or an agent. Its secret is shown once, when it is made. */
+export type Token = { id: string; name: string; created: string; used?: string }
+
 /** A refusal of the server: a code for the app and a sentence for the person. */
 export class Refusal extends Error {
   readonly status: number
@@ -133,5 +136,8 @@ export const api = {
     call<{ answer: string; sources: Cited[] }>('POST', '/api/v1/ask', { question, lang }),
   summary: (id: number, lang: string) => call<{ summary: string }>('POST', `/api/v1/items/${id}/summary`, { lang }),
   draftRule: (text: string) => call<{ rule: Omit<Rule, 'id' | 'hits'> }>('POST', '/api/v1/rules/draft', { text }),
+  tokens: () => call<{ tokens: Token[] }>('GET', '/api/v1/tokens'),
+  addToken: (name: string) => call<{ token: Token; secret: string }>('POST', '/api/v1/tokens', { name }),
+  deleteToken: (id: string) => call<void>('DELETE', `/api/v1/tokens/${encodeURIComponent(id)}`),
   importOPML: (xml: string) => call<{ added: number; skipped: number }>('POST', '/api/v1/opml', undefined, xml),
 }

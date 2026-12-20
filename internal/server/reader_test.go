@@ -16,6 +16,8 @@ type browser struct {
 	t      *testing.T
 	s      *Server
 	cookie string
+	// token, when set, signs in like a script: a bearer token, no cookie and no Origin.
+	token string
 }
 
 func (b *browser) call(method, target string, body any) (*httptest.ResponseRecorder, map[string]any) {
@@ -31,9 +33,14 @@ func (b *browser) call(method, target string, body any) (*httptest.ResponseRecor
 		reader = strings.NewReader(string(j))
 	}
 	r := httptest.NewRequest(method, target, reader)
-	r.Header.Set("Origin", origin(b.s.PublicURL))
-	if b.cookie != "" {
-		r.Header.Set("Cookie", b.cookie)
+	switch {
+	case b.token != "":
+		r.Header.Set("Authorization", "Bearer "+b.token)
+	default:
+		r.Header.Set("Origin", origin(b.s.PublicURL))
+		if b.cookie != "" {
+			r.Header.Set("Cookie", b.cookie)
+		}
 	}
 	w := httptest.NewRecorder()
 	b.s.ServeHTTP(w, r)

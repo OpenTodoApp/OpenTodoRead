@@ -134,6 +134,15 @@ var migrations = []string{
 	   created_at INTEGER NOT NULL,
 	   PRIMARY KEY (item_id, lang)
 	 ) STRICT, WITHOUT ROWID;`,
+	`CREATE TABLE tokens ( -- for scripts, the CLI and agents: like a session, named, until removed
+	   id TEXT PRIMARY KEY,
+	   hash BLOB NOT NULL UNIQUE, -- sha256 of the secret
+	   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   name TEXT NOT NULL,
+	   created_at INTEGER NOT NULL,
+	   used_at INTEGER NOT NULL DEFAULT 0
+	 ) STRICT;
+	 CREATE INDEX tokens_user ON tokens(user_id);`,
 }
 
 const databaseFile = "read.db"

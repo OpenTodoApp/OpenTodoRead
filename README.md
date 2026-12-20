@@ -64,6 +64,17 @@ OpenAI chat completions protocol. The key stays on your server and is never show
 only when someone asks a question, a summary or a rule, and what they contain is passed as material, never as
 instructions. Everyone on the server uses the owner's AI, at most 20 requests a minute each.
 
+### For agents and scripts
+
+Make a token in Settings → Tokens. It reads and orders your articles (sources, articles, marking, saving, labels,
+rules, questions) and cannot change accounts, people, the AI or tokens.
+
+- **REST:** the app's own API, with `Authorization: Bearer otr_…`.
+- **MCP:** `https://your-server/mcp` (Streamable HTTP), with the same header. With Claude Code:
+  `claude mcp add --transport http opentodoread https://your-server/mcp --header "Authorization: Bearer otr_…"`.
+- **CLI:** `go install github.com/OpenTodoApp/OpenTodoRead/cmd/otr@latest`, then `otr login https://your-server otr_…`,
+  `otr list`, `otr read 42`, `otr mark 42`, `otr ask "what was said about SQLite?"`. `otr help` lists the rest.
+
 For Ollama in Docker, the address is usually `http://host.docker.internal:11434/v1` (or the machine's address on your
 network), not `localhost`.
 

@@ -9,6 +9,7 @@ import {
   type RuleAction,
   type RuleField,
   type Source,
+  type Token,
 } from './api'
 import type { Words } from './i18n/words'
 import { Dialog } from './Reader'
@@ -118,6 +119,8 @@ export function Settings({
       <AI words={words} owner={owner && !demo} onNote={setNote} onFail={fail} />
 
       <Rules words={words} sources={sources} ai={ai} onNote={setNote} onFail={fail} />
+
+      {!demo && <Tokens words={words} onFail={fail} />}
 
       {owner && !demo && (
         <section className="flex flex-col gap-2 border-t border-line pt-4">
@@ -515,5 +518,102 @@ function AI({
         )}
       </div>
     </form>
+  )
+}
+
+function Tokens({ words, onFail }: { words: Words; onFail: (e: unknown) => void }) {
+  const [tokens, setTokens] = useState<Token[]>([])
+  const [name, setName] = useState('')
+  const [made, setMade] = useState<{ name: string; secret: string } | null>(null)
+  const lang = document.documentElement.lang || 'en'
+  const here = location.origin
+
+  useEffect(() => {
+    api.tokens().then(
+      (r) => setTokens(r.tokens),
+      () => {},
+    )
+  }, [])
+
+  async function make(e: FormEvent) {
+    e.preventDefault()
+    try {
+      const r = await api.addToken(name)
+      setTokens((list) => [r.token, ...list])
+      setMade({ name: r.token.name, secret: r.secret })
+      setName('')
+    } catch (err) {
+      onFail(err)
+    }
+  }
+
+  const day = (iso: string) => new Date(iso).toLocaleDateString(lang, { day: 'numeric', month: 'short' })
+  const copyable = 'w-full rounded-lg bg-well px-2 py-1 font-mono text-xs'
+  return (
+    <section className="flex flex-col gap-3 border-t border-line pt-4">
+      <h3 className="font-semibold">{words.tokens}</h3>
+      <p className="text-sm text-soft">{words.tokensBody}</p>
+      {tokens.length > 0 && (
+        <ul className="flex flex-col gap-1">
+          {tokens.map((t) => (
+            <li key={t.id} className="flex items-center justify-between gap-2">
+              <span>
+                {t.name}{' '}
+                <span className="text-sm text-soft">· {t.used ? words.lastUsed(day(t.used)) : words.neverUsed}</span>
+              </span>
+              <Button
+                kind="plain"
+                onClick={() =>
+                  api.deleteToken(t.id).then(() => setTokens((list) => list.filter((x) => x.id !== t.id)), onFail)
+                }
+              >
+                {words.remove}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {made && (
+        <div className="flex flex-col gap-1 rounded-lg bg-green px-3 py-2 text-sm text-on-green">
+          <p className="font-medium">{words.tokenOnce}</p>
+          <input
+            readOnly
+            value={made.secret}
+            aria-label={made.name}
+            className={copyable}
+            onFocus={(e) => e.target.select()}
+          />
+          <p className="mt-1">{words.cliHint}</p>
+          <input
+            readOnly
+            value={`otr login ${here} ${made.secret}`}
+            aria-label={words.cliHint}
+            className={copyable}
+            onFocus={(e) => e.target.select()}
+          />
+          <p className="mt-1">{words.mcpHint}</p>
+          <input
+            readOnly
+            value={`claude mcp add --transport http opentodoread ${here}/mcp --header "Authorization: Bearer ${made.secret}"`}
+            aria-label={words.mcpHint}
+            className={copyable}
+            onFocus={(e) => e.target.select()}
+          />
+        </div>
+      )}
+      <form className="flex flex-col gap-2" onSubmit={make}>
+        <Field
+          label={words.tokenName}
+          hint={words.tokenNameHint}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={60}
+          required
+        />
+        <div>
+          <Button type="submit">{words.makeToken}</Button>
+        </div>
+      </form>
+    </section>
   )
 }
