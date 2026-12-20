@@ -20,6 +20,7 @@ const go = {
   folder: 'Tech',
   unread: 3,
   lastFetch: '2026-12-20T10:00:00Z',
+  every: 0,
 }
 
 function server(sources: unknown[] = []) {
@@ -32,6 +33,10 @@ function server(sources: unknown[] = []) {
     if (url === '/api/v1/rules')
       return json({ rules: [{ id: 'r1', sourceId: '', field: 'title', words: ['sponsor'], action: 'read', hits: 3 }] })
     if (url === '/api/v1/sources') return json({ sources })
+    if (url === '/api/v1/fetching')
+      return json({ every: init.method === 'PUT' ? 60 : 30, choices: [15, 30, 60, 180, 360, 720, 1440] })
+    if (url === '/api/v1/sources/refresh') return json({ due: 4 })
+    if (url.endsWith('/every')) return json({ sources })
     if (url === '/api/v1/labels') return json({ labels: [{ label: 'later', unread: 1 }] })
     if (url === '/api/v1/suggestions')
       return json({ suggestions: [{ key: 'k', sourceId: 's1', source: 'Go', word: 'webinar', skipped: 5 }] })
@@ -93,12 +98,28 @@ describe('Settings', () => {
     expect(await screen.findByText('Go')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: `${en.rename}: Go` }))
     fireEvent.change(screen.getByLabelText(en.folder), { target: { value: 'Languages' } })
+    // How often: the default is named in the first choice.
+    const often = screen.getAllByLabelText(en.fetchEvery).find((e) => e.closest('form'))!
+    expect(often.textContent).toContain(en.everyDefault(en.every(30)))
+    fireEvent.change(often, { target: { value: '15' } })
     fireEvent.click(screen.getByRole('button', { name: en.save }))
     await waitFor(() => expect(calls).toContain('PATCH /api/v1/sources/s1 {"name":"Go","folder":"Languages"}'))
+    await waitFor(() => expect(calls).toContain('PUT /api/v1/sources/s1/every {"every":15}'))
     fireEvent.click(await screen.findByRole('button', { name: `${en.rename}: Go` }))
     fireEvent.click(screen.getByRole('button', { name: en.unfollow }))
     fireEvent.click(screen.getByRole('button', { name: en.unfollowSure }))
     await waitFor(() => expect(calls).toContain('DELETE /api/v1/sources/s1'))
+  })
+
+  it('chooses how often sources are fetched, and fetches them all now', async () => {
+    const calls = server([go])
+    history.replaceState(null, '', '/settings/sources')
+    render(<App words={en} load={status} />)
+    const often = await screen.findByRole('combobox', { name: en.fetchEvery })
+    fireEvent.change(often, { target: { value: '60' } })
+    await waitFor(() => expect(calls).toContain('PUT /api/v1/fetching {"every":60}'))
+    fireEvent.click(screen.getByRole('button', { name: en.fetchAllButton }))
+    expect(await screen.findByText(en.fetchingAll(4))).toBeTruthy()
   })
   it('tries the AI on screen and keeps the saved key unless it is replaced', async () => {
     const calls = server()

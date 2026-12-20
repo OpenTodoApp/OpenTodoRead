@@ -108,7 +108,9 @@ func (f *Fetcher) Keep(ctx context.Context, sourceID string, parsed *feed.Feed, 
 func (f *Fetcher) One(ctx context.Context, src store.Source) error {
 	now := f.Now()
 	src.LastFetch = now
-	if src.Every <= 0 {
+	if every, err := f.Store.WantedEvery(ctx, src.ID); err == nil {
+		src.Every = every
+	} else if src.Every <= 0 {
 		src.Every = store.DefaultEvery
 	}
 	err := f.fetch(ctx, &src)

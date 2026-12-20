@@ -48,6 +48,7 @@ export const sources: Source[] = named.map((s, i) => ({
   siteUrl: '',
   folder: s.folder,
   unread: s.unread,
+  every: 0,
   error: i === 5 ? 'the address answered 404' : undefined,
 }))
 

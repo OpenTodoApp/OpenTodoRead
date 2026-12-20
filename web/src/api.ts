@@ -11,8 +11,12 @@ export type Source = {
   folder: string
   unread: number
   lastFetch?: string
+  nextFetch?: string
+  /** Minutes the person chose for this source; 0 follows their default. */
+  every: number
   error?: string
 }
+export type Fetching = { every: number; choices: number[] }
 export type Item = {
   id: number
   sourceId: string
@@ -140,6 +144,11 @@ export const api = {
   renameSource: (id: string, name: string, folder: string) =>
     call<void>('PATCH', `/api/v1/sources/${encodeURIComponent(id)}`, { name, folder }),
   removeSource: (id: string) => call<void>('DELETE', `/api/v1/sources/${encodeURIComponent(id)}`),
+  fetching: () => call<Fetching>('GET', '/api/v1/fetching'),
+  setFetching: (every: number) => call<Fetching>('PUT', '/api/v1/fetching', { every }),
+  chooseEvery: (id: string, every: number) =>
+    call<{ sources: Source[] }>('PUT', `/api/v1/sources/${encodeURIComponent(id)}/every`, { every }),
+  refreshAll: () => call<{ due: number }>('POST', '/api/v1/sources/refresh'),
   refreshSource: (id: string) =>
     call<{ sources: Source[] }>('POST', `/api/v1/sources/${encodeURIComponent(id)}/refresh`),
   items: (p: {

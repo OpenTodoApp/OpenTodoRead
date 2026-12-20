@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
+	"slices"
 	"strings"
 	"time"
 )
@@ -24,10 +26,25 @@ type Subscription struct {
 	// Name is the person's own name for it, or the source's title.
 	Name, Folder string
 	Unread       int
+	// Chosen is how often the person wants this source fetched; 0 follows their default.
+	Chosen time.Duration
 }
 
-// DefaultEvery is how often a new source is fetched.
+// DefaultEvery is how often a source is fetched when nobody chose otherwise.
 const DefaultEvery = 30 * time.Minute
+
+// Everies are the choices a person has for how often sources are fetched.
+var Everies = []time.Duration{15 * time.Minute, 30 * time.Minute, time.Hour, 3 * time.Hour, 6 * time.Hour, 12 * time.Hour, 24 * time.Hour}
+
+// ValidEvery says whether d is one of Everies, or 0 for the default.
+func ValidEvery(d time.Duration) bool {
+	return d == 0 || slices.Contains(Everies, d)
+}
+
+// wanted is, for a subscription sub of the user u, how many seconds they want between fetches.
+const wanted = `coalesce(nullif(sub.every, 0), nullif(u.fetch_every, 0), %d)`
+
+func wantedSQL() string { return fmt.Sprintf(wanted, int64(DefaultEvery/time.Second)) }
 
 const sourceColumns = "s.id, s.url, s.title, s.site_url, s.etag, s.last_modified, s.every, s.next_fetch, s.last_fetch, s.failures, s.last_error"
 
@@ -104,9 +121,77 @@ func (s *Store) RenameSubscription(ctx context.Context, userID, sourceID, name, 
 	return nil
 }
 
+// WantedEvery is how often a source should be fetched: the most often any of its followers wants it.
+func (s *Store) WantedEvery(ctx context.Context, sourceID string) (time.Duration, error) {
+	var n sql.NullInt64
+	err := s.db.QueryRowContext(ctx, "SELECT min("+wantedSQL()+`) FROM subscriptions sub JOIN users u ON u.id = sub.user_id
+		WHERE sub.source_id = ?`, sourceID).Scan(&n)
+	if err != nil || !n.Valid {
+		return DefaultEvery, err
+	}
+	return time.Duration(n.Int64) * time.Second, nil
+}
+
+// FetchEvery is how often userID wants their sources fetched; 0 is DefaultEvery.
+func (s *Store) FetchEvery(ctx context.Context, userID string) (time.Duration, error) {
+	var n int64
+	err := s.db.QueryRowContext(ctx, "SELECT fetch_every FROM users WHERE id = ?", userID).Scan(&n)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, ErrNotFound
+	}
+	return time.Duration(n) * time.Second, err
+}
+
+// SetFetchEvery sets how often userID wants their sources fetched, and brings forward the sources now due by it.
+func (s *Store) SetFetchEvery(ctx context.Context, userID string, every time.Duration) error {
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, "UPDATE users SET fetch_every = ? WHERE id = ?", int64(every/time.Second), userID); err != nil {
+			return err
+		}
+		return bringForward(ctx, tx, "sub.user_id = ?", userID)
+	})
+}
+
+// ChooseEvery sets how often userID wants sourceID fetched (0 follows their default).
+func (s *Store) ChooseEvery(ctx context.Context, userID, sourceID string, every time.Duration) error {
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, "UPDATE subscriptions SET every = ? WHERE user_id = ? AND source_id = ?",
+			int64(every/time.Second), userID, sourceID)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return ErrNotFound
+		}
+		return bringForward(ctx, tx, "sub.user_id = ? AND sub.source_id = ?", userID, sourceID)
+	})
+}
+
+// bringForward makes the sources of the subscriptions in where due no later than their last fetch and what their
+// follower now wants. A source fetched less often is left to its turn: its next fetch reschedules it.
+func bringForward(ctx context.Context, tx *sql.Tx, where string, args ...any) error {
+	_, err := tx.ExecContext(ctx, `UPDATE sources SET next_fetch = min(next_fetch, last_fetch + (SELECT min(`+wantedSQL()+`)
+		FROM subscriptions sub JOIN users u ON u.id = sub.user_id WHERE sub.source_id = sources.id))
+		WHERE last_fetch > 0 AND id IN (SELECT sub.source_id FROM subscriptions sub WHERE `+where+`)`, args...)
+	return err
+}
+
+// FetchAllNow asks for every source userID follows to be fetched at the next look, but not those fetched in the last
+// minute.
+func (s *Store) FetchAllNow(ctx context.Context, userID string, now time.Time) (int, error) {
+	res, err := s.db.ExecContext(ctx, `UPDATE sources SET next_fetch = ? WHERE last_fetch < ? AND next_fetch > ?
+		AND id IN (SELECT source_id FROM subscriptions WHERE user_id = ?)`, now.Unix(), now.Add(-time.Minute).Unix(), now.Unix(), userID)
+	if err != nil {
+		return 0, err
+	}
+	n, _ := res.RowsAffected()
+	return int(n), nil
+}
+
 // Subscriptions lists what userID follows, by folder and name, with how many items are unread.
 func (s *Store) Subscriptions(ctx context.Context, userID string) ([]Subscription, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT "+sourceColumns+`, sub.title, sub.folder,
+	var chosen int64
+	rows, err := s.db.QueryContext(ctx, "SELECT "+sourceColumns+`, sub.title, sub.folder, sub.every,
 		(SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = sub.user_id
 		 WHERE i.source_id = s.id AND coalesce(st.read_at, 0) = 0)
 		FROM subscriptions sub JOIN sources s ON s.id = sub.source_id WHERE sub.user_id = ?
@@ -118,11 +203,11 @@ func (s *Store) Subscriptions(ctx context.Context, userID string) ([]Subscriptio
 	var all []Subscription
 	for rows.Next() {
 		var sub Subscription
-		src, err := scanSource(rows, &sub.Name, &sub.Folder, &sub.Unread)
+		src, err := scanSource(rows, &sub.Name, &sub.Folder, &chosen, &sub.Unread)
 		if err != nil {
 			return nil, err
 		}
-		sub.Source = *src
+		sub.Source, sub.Chosen = *src, time.Duration(chosen)*time.Second
 		if sub.Name == "" {
 			sub.Name = src.Title
 		}

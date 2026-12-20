@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Choose how often sources are fetched.** From every 15 minutes to once a day, for all your sources or one, and
+  "Fetch all now". The sources list shows when each one is fetched next.
 - **A rule builder.** Build a rule from words, where, source and action, and see what it would have taken in the
   last 30 days before saving it. Rules can be changed, and the page no longer uses the AI.
 - **AI settings that say whether they work.** "Try" beside the model and the embedding model tries what is on screen,
