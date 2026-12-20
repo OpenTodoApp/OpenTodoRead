@@ -3,6 +3,7 @@ import {
   api,
   Refusal,
   type Cited,
+  type Edition,
   type EntityCount,
   type Item,
   type LabelCount,
@@ -15,6 +16,7 @@ import { AnswerPanel } from './reader/AnswerPanel'
 import { ArticleView } from './reader/ArticleView'
 import { Dialog } from './reader/Dialog'
 import { Drawer } from './reader/Drawer'
+import { EditionView } from './reader/EditionView'
 import { ItemRow } from './reader/ItemRow'
 import { ListHeader } from './reader/ListHeader'
 import { Pills } from './reader/Pills'
@@ -48,6 +50,11 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
   const [summing, setSumming] = useState(false)
   const [articleProblem, setArticleProblem] = useState('')
   const [similar, setSimilar] = useState<{ id: number; items: Item[] }>({ id: 0, items: [] })
+  // The edition: on a wide screen it is the page when no article is open; on a phone, the pill opens it.
+  const [edition, setEdition] = useState<Edition | null>(null)
+  const [reading, setReading] = useState(false)
+  const [finished, setFinished] = useState(false)
+  const [finishing, setFinishing] = useState(false)
   const listRef = useRef<HTMLUListElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const pageRef = useRef<HTMLDivElement>(null)
@@ -59,6 +66,7 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
       setLabels(l.labels)
       setSuggestions(g.suggestions)
       setTalked(e.entities.slice(0, 8))
+      setEdition(await api.edition())
     } catch (e) {
       if (e instanceof Refusal && e.status === 401) onOut()
     }
@@ -154,6 +162,7 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
 
   function setPlace(p: Place) {
     setPlaceOnly(p)
+    setReading(false)
     setOpen(null)
     setMenu(false)
     if (!p.q) setTyped('')
@@ -209,6 +218,27 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
       )
     }
     api.setItem(id, state).catch(() => setProblem(words.offline))
+  }
+
+  function showEdition() {
+    setOpen(null)
+    setReading(true)
+    window.scrollTo({ top: 0 })
+  }
+
+  async function finishEdition() {
+    if (!edition || finishing) return
+    setFinishing(true)
+    try {
+      const { stories: news } = edition
+      await api.finishEdition(news.flatMap((s) => [s.lead.id, ...s.also.map((a) => a.id)]))
+      setFinished(true)
+      await Promise.all([loadSources(), load(place)])
+    } catch {
+      setProblem(words.offline)
+    } finally {
+      setFinishing(false)
+    }
   }
 
   async function show(item: Item) {
@@ -290,7 +320,7 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
       <div className="flex w-full flex-1 lg:min-h-0">
         <section
           aria-label={title}
-          className={`w-full flex-col lg:flex lg:min-h-0 lg:w-[400px] lg:shrink-0 lg:border-r lg:border-default ${open ? 'hidden' : 'flex'}`}
+          className={`w-full flex-col lg:flex lg:min-h-0 lg:w-[400px] lg:shrink-0 lg:border-r lg:border-default ${open || reading ? 'hidden' : 'flex'}`}
         >
           <ListHeader
             words={words}
@@ -305,7 +335,14 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
             onMenu={() => setMenu(true)}
             onMarkAll={canMarkAll ? () => void markAll() : undefined}
           >
-            <Pills place={place} talked={talked} words={words} onPlace={setPlace} />
+            <Pills
+              place={place}
+              talked={talked}
+              words={words}
+              edition={reading}
+              onPlace={setPlace}
+              onEdition={edition ? showEdition : undefined}
+            />
           </ListHeader>
           {(asking || answer) && (
             <AnswerPanel
@@ -405,7 +442,7 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
         <article
           ref={pageRef}
           aria-label={open?.title}
-          className={`min-w-0 flex-1 overflow-y-auto bg-surface lg:block lg:min-h-0 ${open ? 'block' : 'hidden'}`}
+          className={`min-w-0 flex-1 overflow-y-auto bg-surface lg:block lg:min-h-0 ${open || reading ? 'block' : 'hidden'}`}
         >
           {open ? (
             <ArticleView
@@ -424,6 +461,18 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
               onBack={() => setOpen(null)}
               onPatch={patch}
               onLabel={setLabel}
+              backWide={edition !== null}
+            />
+          ) : edition ? (
+            <EditionView
+              words={words}
+              lang={lang}
+              edition={edition}
+              finished={finished}
+              busy={finishing}
+              onOpen={(it) => void show(it)}
+              onBack={() => setReading(false)}
+              onFinish={() => void finishEdition()}
             />
           ) : (
             <p className="flex h-full items-center justify-center p-10 text-meta text-faint">{words.keys}</p>

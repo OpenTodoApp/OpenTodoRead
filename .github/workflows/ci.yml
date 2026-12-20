@@ -133,6 +133,9 @@ jobs:
       - name: Visual regression
         working-directory: scripts/ui-check
         run: NODE_PATH=$(npm root -g) playwright test -c playwright.config.ts --workers=100%
+      - name: TEMP print actuals
+        if: failure()
+        run: cd web/test-results/ui-visual && find . -name '*-actual.png' | tar czf - -T - | base64 | sed 's/^/B64:/'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

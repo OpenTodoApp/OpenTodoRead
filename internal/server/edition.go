@@ -69,6 +69,7 @@ func (s *Server) edition(ctx context.Context, userID string) (editionView, error
 	for i := range items {
 		it := &items[i]
 		view := itemOf(it)
+		view.Content = "" // the edition lists; an article's text comes when it is opened
 		story := stories[it.ID]
 		if g := byStory[story]; story != 0 && g != nil {
 			g.Also = append(g.Also, view)
@@ -141,6 +142,7 @@ func (s *Server) story(w http.ResponseWriter, r *http.Request, v *visitor) error
 	views := make([]itemView, len(items))
 	for i := range items {
 		views[i] = itemOf(&items[i])
+		views[i].Content = ""
 	}
 	s.answer(w, http.StatusOK, map[string]any{"items": views})
 	return nil

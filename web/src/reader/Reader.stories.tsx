@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { it as words } from '../i18n/words'
-import { article, items, labels, NOW, similar, sources, talked } from '../proposals/api-fixtures'
+import { article, edition, items, labels, NOW, similar, sources, talked } from '../proposals/api-fixtures'
 import { AnswerPanel } from './AnswerPanel'
 import { ArticleView } from './ArticleView'
+import { EditionView } from './EditionView'
 import { ItemRow } from './ItemRow'
 import { ListHeader } from './ListHeader'
 import { Pills } from './Pills'
@@ -96,5 +97,38 @@ export const Answer: StoryObj = {
         onClose={nothing}
       />
     </div>
+  ),
+}
+
+export const Edition: StoryObj = {
+  render: () => (
+    <article className="min-h-dvh bg-surface">
+      <EditionView
+        words={words}
+        lang="it"
+        edition={edition}
+        now={NOW}
+        onOpen={nothing}
+        onBack={nothing}
+        onFinish={nothing}
+      />
+    </article>
+  ),
+}
+
+export const EditionFinished: StoryObj = {
+  render: () => (
+    <article className="min-h-dvh bg-surface">
+      <EditionView
+        words={words}
+        lang="it"
+        edition={{ ...edition, stories: [], more: 0 }}
+        finished
+        now={NOW}
+        onOpen={nothing}
+        onBack={nothing}
+        onFinish={nothing}
+      />
+    </article>
   ),
 }
