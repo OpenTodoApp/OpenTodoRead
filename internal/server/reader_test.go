@@ -1,0 +1,203 @@
+package server
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
+)
+
+// browser keeps a cookie between requests, as a browser does.
+type browser struct {
+	t      *testing.T
+	s      *Server
+	cookie string
+}
+
+func (b *browser) call(method, target string, body any) (*httptest.ResponseRecorder, map[string]any) {
+	b.t.Helper()
+	var reader *strings.Reader
+	switch v := body.(type) {
+	case nil:
+		reader = strings.NewReader("")
+	case string:
+		reader = strings.NewReader(v)
+	default:
+		j, _ := json.Marshal(v)
+		reader = strings.NewReader(string(j))
+	}
+	r := httptest.NewRequest(method, target, reader)
+	r.Header.Set("Origin", origin(b.s.PublicURL))
+	if b.cookie != "" {
+		r.Header.Set("Cookie", b.cookie)
+	}
+	w := httptest.NewRecorder()
+	b.s.ServeHTTP(w, r)
+	for _, c := range w.Result().Cookies() {
+		b.cookie = c.Name + "=" + c.Value
+	}
+	out := map[string]any{}
+	_ = json.Unmarshal(w.Body.Bytes(), &out)
+	return w, out
+}
+
+func (b *browser) must(status int, method, target string, body any) map[string]any {
+	b.t.Helper()
+	w, out := b.call(method, target, body)
+	if w.Code != status {
+		b.t.Fatalf("%s %s: %d, want %d: %s", method, target, w.Code, status, w.Body)
+	}
+	return out
+}
+
+func feedServer(t *testing.T) *httptest.Server {
+	var srv *httptest.Server
+	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/":
+			_, _ = fmt.Fprint(w, `<html><head><title>Site</title><link rel="alternate" type="application/rss+xml" href="/feed.xml"></head></html>`)
+		case "/feed.xml":
+			w.Header().Set("Content-Type", "application/rss+xml")
+			_, _ = fmt.Fprint(w, strings.ReplaceAll(`<rss version="2.0"><channel><title>Test feed</title><link>http://site/</link>
+<item><title>One</title><guid>1</guid><link>http://site/1</link><description>&lt;p&gt;First &lt;img src="/a.png"&gt;&lt;/p&gt;</description><pubDate>Fri, 18 Dec 2026 10:00:00 +0000</pubDate></item>
+<item><title>Two</title><guid>2</guid><link>http://site/2</link><description>Second</description><pubDate>Sat, 19 Dec 2026 10:00:00 +0000</pubDate></item>
+</channel></rss>`, "http://site", srv.URL))
+		case "/a.png":
+			w.Header().Set("Content-Type", "image/png")
+			_, _ = w.Write([]byte("\x89PNG\r\n\x1a\n"))
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
+func TestReader(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	feeds := feedServer(t)
+	owner := &browser{t: t, s: s}
+
+	if out := owner.must(200, "GET", "/api/v1/status", nil); out["setup"] != true {
+		t.Fatalf("status %v", out)
+	}
+	owner.must(403, "POST", "/api/v1/setup", map[string]string{"code": "nope", "email": "ada@example.com", "name": "Ada", "password": "a long password"})
+	owner.must(400, "POST", "/api/v1/setup", map[string]string{"code": "abcd efgh jkmn", "email": "ada", "name": "Ada", "password": "a long password"})
+	owner.must(200, "POST", "/api/v1/setup", map[string]string{"code": "abcd efgh jkmn", "email": "ada@example.com", "name": "Ada", "password": "a long password"})
+	owner.must(409, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "bo@example.com", "name": "Bo", "password": "a long password"})
+	if out := owner.must(200, "GET", "/api/v1/status", nil); out["setup"] != false || out["me"].(map[string]any)["role"] != "owner" {
+		t.Fatalf("status %v", out)
+	}
+
+	// From the site's address: the feed it names is found.
+	out := owner.must(201, "POST", "/api/v1/sources", map[string]string{"url": feeds.URL + "/", "folder": "Tech"})
+	src := out["source"].(map[string]any)
+	if src["name"] != "Test feed" || src["unread"].(float64) != 2 || src["folder"] != "Tech" || src["url"] != feeds.URL+"/feed.xml" {
+		t.Fatalf("source %v", src)
+	}
+	owner.must(422, "POST", "/api/v1/sources", map[string]string{"url": feeds.URL + "/nothing"})
+
+	items := owner.must(200, "GET", "/api/v1/items", nil)["items"].([]any)
+	if len(items) != 2 || items[0].(map[string]any)["title"] != "Two" {
+		t.Fatalf("items %v", items)
+	}
+	first := items[1].(map[string]any)
+	id := fmt.Sprint(first["id"])
+	full := owner.must(200, "GET", "/api/v1/items/"+id, nil)["item"].(map[string]any)
+	content := full["content"].(string)
+	if !strings.Contains(content, "/api/v1/image?u=") {
+		t.Fatalf("content %q", content)
+	}
+	// The image comes through this server, only with its signature.
+	start := strings.Index(content, `src="`) + 5
+	path := strings.ReplaceAll(content[start:start+strings.Index(content[start:], `"`)], "&amp;", "&")
+	if w, _ := owner.call("GET", path, nil); w.Code != 200 || w.Header().Get("Content-Type") != "image/png" {
+		t.Fatalf("image %d %v", w.Code, w.Header())
+	}
+	owner.must(404, "GET", path+"x", nil)
+
+	owner.must(204, "PATCH", "/api/v1/items/"+id, map[string]bool{"read": true, "saved": true})
+	if n := len(owner.must(200, "GET", "/api/v1/items", nil)["items"].([]any)); n != 1 {
+		t.Fatalf("unread %d", n)
+	}
+	if n := len(owner.must(200, "GET", "/api/v1/items?show=saved", nil)["items"].([]any)); n != 1 {
+		t.Fatalf("saved %d", n)
+	}
+	owner.must(200, "POST", "/api/v1/items/read", map[string]any{"upTo": 1 << 40})
+	if n := len(owner.must(200, "GET", "/api/v1/items", nil)["items"].([]any)); n != 0 {
+		t.Fatalf("unread after all read %d", n)
+	}
+	if n := len(owner.must(200, "GET", "/api/v1/items?show=all&limit=1", nil)["items"].([]any)); n != 1 {
+		t.Fatalf("page %d", n)
+	}
+
+	// OPML out and in.
+	w, _ := owner.call("GET", "/api/v1/opml", nil)
+	if w.Code != 200 || !strings.Contains(w.Body.String(), `xmlUrl="`+feeds.URL+`/feed.xml"`) {
+		t.Fatalf("opml %d %s", w.Code, w.Body)
+	}
+	imported := owner.must(200, "POST", "/api/v1/opml", `<opml version="2.0"><body><outline text="News"><outline text="X" xmlUrl="https://x.example/feed"/></outline>
+<outline text="bad" xmlUrl="file:///etc/passwd"/></body></opml>`)
+	if imported["added"].(float64) != 1 || imported["skipped"].(float64) != 1 {
+		t.Fatalf("import %v", imported)
+	}
+
+	// An invited person sees only what they follow.
+	link := owner.must(201, "POST", "/api/v1/invites", nil)["link"].(string)
+	secret := link[strings.LastIndex(link, "/")+1:]
+	bo := &browser{t: t, s: s}
+	bo.must(204, "GET", "/api/v1/invites/"+secret, nil)
+	bo.must(200, "POST", "/api/v1/join", map[string]string{"invite": secret, "email": "bo@example.com", "name": "Bo", "password": "another long one"})
+	bo.must(404, "GET", "/api/v1/invites/"+secret, nil)
+	bo.must(404, "GET", "/api/v1/items/"+id, nil)
+	bo.must(403, "POST", "/api/v1/invites", nil)
+	bo.must(403, "GET", "/api/v1/people", nil)
+	if n := len(owner.must(200, "GET", "/api/v1/people", nil)["people"].([]any)); n != 2 {
+		t.Fatalf("people %d", n)
+	}
+	bo.must(204, "POST", "/api/v1/signout", nil)
+	bo.must(401, "GET", "/api/v1/items", nil)
+	bo.must(401, "POST", "/api/v1/signin", map[string]string{"email": "bo@example.com", "password": "wrong password"})
+	bo.must(200, "POST", "/api/v1/signin", map[string]string{"email": "BO@example.com", "password": "another long one"})
+
+	// Unfollowing keeps what was saved.
+	owner.must(204, "DELETE", "/api/v1/sources/"+src["id"].(string), nil)
+	if n := len(owner.must(200, "GET", "/api/v1/items?show=saved", nil)["items"].([]any)); n != 1 {
+		t.Fatalf("saved after unfollow %d", n)
+	}
+}
+
+func TestPrivateAddressesAreRefused(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	s.Fetcher.Client = outbound.New("test", false)
+	b := &browser{t: t, s: s}
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "A", "password": "a long password"})
+	_, out := b.call("POST", "/api/v1/sources", map[string]string{"url": "http://127.0.0.1:9/feed"})
+	if out["error"].(map[string]any)["code"] != "private_address" {
+		t.Fatalf("%v", out)
+	}
+}
+
+func TestDemo(t *testing.T) {
+	s := newServer(t, "https://demo-read.open-todo.app", true)
+	b := &browser{t: t, s: s}
+	b.must(403, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "A", "password": "a long password"})
+	b.must(403, "POST", "/api/v1/signin", map[string]string{"email": "a@example.com", "password": "x"})
+	me := b.must(200, "POST", "/api/v1/demo", nil)["me"].(map[string]any)
+	if me["demo"] != true {
+		t.Fatalf("%v", me)
+	}
+	if n := len(b.must(200, "GET", "/api/v1/sources", nil)["sources"].([]any)); n != len(DemoSources) {
+		t.Fatalf("sources %d", n)
+	}
+	b.must(403, "POST", "/api/v1/sources", map[string]string{"url": "https://example.com/feed"})
+	b.must(403, "POST", "/api/v1/opml", "<opml/>")
+	b.must(403, "POST", "/api/v1/password", map[string]string{"old": "", "new": "a long password"})
+	if s := newServer(t, "http://localhost:8080", false); true {
+		(&browser{t: t, s: s}).must(404, "POST", "/api/v1/demo", nil)
+	}
+}

@@ -1,0 +1,66 @@
+package server
+
+import (
+	"net"
+	"net/http"
+	"net/netip"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
+)
+
+// limiter allows `most` attempts per address in each window of `every`.
+type limiter struct {
+	every time.Duration
+	most  int
+	mu    sync.Mutex
+	seen  map[string]*window
+}
+
+type window struct {
+	start time.Time
+	n     int
+}
+
+// allow counts an attempt from key and says whether it may go ahead.
+func (l *limiter) allow(key string, now time.Time) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.seen == nil || len(l.seen) > 10000 {
+		l.seen = map[string]*window{}
+	}
+	w := l.seen[key]
+	if w == nil || now.Sub(w.start) > l.every {
+		w = &window{start: now}
+		l.seen[key] = w
+	}
+	w.n++
+	return w.n <= l.most
+}
+
+// clientAddress is who asks: the connection's address, or, when that is a proxy on a private network (Coolify's,
+// Docker's), the last address the proxy added.
+func clientAddress(r *http.Request) string {
+	host, _, err := net.SplitHostPort(r.RemoteAddr)
+	if err != nil {
+		host = r.RemoteAddr
+	}
+	if ip, err := netip.ParseAddr(host); err == nil && !outbound.Public(ip) {
+		if f := r.Header.Get("X-Forwarded-For"); f != "" {
+			parts := strings.Split(f, ",")
+			if last := strings.TrimSpace(parts[len(parts)-1]); last != "" {
+				return last
+			}
+		}
+	}
+	return host
+}
+
+func (s *Server) slow(r *http.Request) error {
+	if !s.limit.allow(r.Pattern+" "+clientAddress(r), s.Now()) {
+		return errSlowDown
+	}
+	return nil
+}

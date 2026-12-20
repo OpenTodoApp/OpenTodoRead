@@ -1,0 +1,19 @@
+# OpenTodo Read on Coolify, built from this repository. Step by step: docs/coolify.md
+# The public demo (demo-read.open-todo.app) is this file with OTR_DEMO=true.
+services:
+  read:
+    build: .
+    restart: unless-stopped
+    environment:
+      - SERVICE_URL_READ_8080
+      - OTR_PUBLIC_URL=${SERVICE_URL_READ}
+      - OTR_DEMO=${OTR_DEMO:-false}
+      - TZ=${TZ:-UTC}
+    volumes:
+      - read-data:/data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+
+volumes:
+  read-data:

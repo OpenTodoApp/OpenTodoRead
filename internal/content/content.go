@@ -1,0 +1,136 @@
+// Package content makes the HTML of a source safe to show: an allow-list of tags and attributes, links that open
+// elsewhere without telling the source where from, and images that come through this server, so that no source learns
+// who reads it and when.
+package content
+
+import (
+	"bytes"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
+	"net/url"
+	"strings"
+	"unicode/utf8"
+
+	"github.com/microcosm-cc/bluemonday"
+	"golang.org/x/net/html"
+)
+
+// Signer signs image addresses, so that the image route is not an open proxy.
+type Signer struct{ Key []byte }
+
+// Sign is the signature of an address.
+func (s Signer) Sign(u string) string {
+	m := hmac.New(sha256.New, s.Key)
+	m.Write([]byte(u))
+	return base64.RawURLEncoding.EncodeToString(m.Sum(nil)[:18])
+}
+
+// Valid says whether sig is the signature of u.
+func (s Signer) Valid(u, sig string) bool { return hmac.Equal([]byte(s.Sign(u)), []byte(sig)) }
+
+// ImagePath is where the app asks for an image of a source.
+func (s Signer) ImagePath(u string) string {
+	return "/api/v1/image?u=" + url.QueryEscape(u) + "&s=" + s.Sign(u)
+}
+
+var policy = func() *bluemonday.Policy {
+	p := bluemonday.UGCPolicy()
+	p.AllowElements("figure", "figcaption", "picture", "mark", "small", "sub", "sup", "details", "summary")
+	p.AllowAttrs("datetime").OnElements("time")
+	p.RequireNoReferrerOnLinks(true)
+	p.AddTargetBlankToFullyQualifiedLinks(true)
+	p.AllowURLSchemes("http", "https", "mailto")
+	return p
+}()
+
+// Clean returns the safe HTML of content, with relative addresses resolved against base and images through this
+// server, and its plain-text summary of at most max characters.
+func Clean(content string, base *url.URL, signer Signer, max int) (safe, summary string) {
+	doc, err := html.Parse(strings.NewReader("<body>" + content))
+	if err != nil {
+		return "", ""
+	}
+	var text strings.Builder
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		if n.Type == html.TextNode && text.Len() < max*4 {
+			text.WriteString(n.Data)
+			text.WriteByte(' ')
+		}
+		if n.Type == html.ElementNode {
+			kept := n.Attr[:0]
+			for _, a := range n.Attr {
+				switch {
+				case a.Key == "srcset" || strings.HasPrefix(a.Key, "on") || a.Key == "style":
+					continue // srcset would load images directly; scripts and styles are not shown
+				case a.Key == "href" || a.Key == "src" || a.Key == "poster":
+					u := absolute(base, a.Val)
+					if u == "" {
+						continue
+					}
+					if a.Key != "href" {
+						u = signer.ImagePath(u)
+					}
+					a.Val = u
+				}
+				kept = append(kept, a)
+			}
+			n.Attr = kept
+			if n.Data == "script" || n.Data == "style" || n.Data == "noscript" {
+				return
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(doc)
+	var buf bytes.Buffer
+	if body := find(doc, "body"); body != nil {
+		for c := body.FirstChild; c != nil; c = c.NextSibling {
+			_ = html.Render(&buf, c)
+		}
+	}
+	safe = strings.TrimSpace(policy.Sanitize(buf.String()))
+	// The image route is relative: bluemonday keeps it, and the app's content policy allows only this server.
+	return safe, shorten(strings.Join(strings.Fields(text.String()), " "), max)
+}
+
+func find(n *html.Node, tag string) *html.Node {
+	if n.Type == html.ElementNode && n.Data == tag {
+		return n
+	}
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		if f := find(c, tag); f != nil {
+			return f
+		}
+	}
+	return nil
+}
+
+func absolute(base *url.URL, ref string) string {
+	u, err := url.Parse(strings.TrimSpace(ref))
+	if err != nil {
+		return ""
+	}
+	if base != nil {
+		u = base.ResolveReference(u)
+	}
+	switch u.Scheme {
+	case "http", "https", "mailto":
+		return u.String()
+	}
+	return ""
+}
+
+func shorten(s string, max int) string {
+	if utf8.RuneCountInString(s) <= max {
+		return s
+	}
+	r := []rune(s)[:max]
+	if i := strings.LastIndexByte(string(r), ' '); i > max/2 {
+		return string(r)[:i] + "…"
+	}
+	return string(r) + "…"
+}

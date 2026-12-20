@@ -1,0 +1,123 @@
+package server
+
+import (
+	"encoding/json"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"testing"
+	"testing/fstest"
+	"time"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/fetch"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+)
+
+func newServer(t *testing.T, public string, demo bool) *Server {
+	t.Helper()
+	st, err := store.Open(t.Context(), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	u, _ := url.Parse(public)
+	app := fstest.MapFS{
+		"index.html":      {Data: []byte("<!doctype html><title>OpenTodo Read</title>")},
+		"assets/app-1.js": {Data: []byte("1")},
+		".hidden":         {Data: []byte("no")},
+	}
+	log := slog.New(slog.DiscardHandler)
+	client := outbound.New("test", true) // the test feeds are on this machine
+	signer := content.Signer{Key: []byte("test")}
+	f := &fetch.Fetcher{Store: st, Client: client, Signer: signer, Log: log, Now: time.Now}
+	return New(Config{PublicURL: u, Demo: demo, Version: "test", SetupCode: "ABCD-EFGH-JKMN", Store: st, Fetcher: f, Client: client,
+		Signer: signer, App: app, Log: log, Now: time.Now})
+}
+
+func do(s *Server, method, target, origin string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(method, target, strings.NewReader("{}"))
+	if origin != "" {
+		r.Header.Set("Origin", origin)
+	}
+	w := httptest.NewRecorder()
+	s.ServeHTTP(w, r)
+	return w
+}
+
+func TestEveryRouteHasAPolicy(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	for _, r := range s.routes {
+		if r.policy.kind == "public" && r.policy.reason == "" {
+			t.Errorf("%s is public without a reason", r.pattern)
+		}
+	}
+	defer func() {
+		if recover() == nil {
+			t.Error("a route without a policy was accepted")
+		}
+	}()
+	s.handle("GET /x", policy{}, nil)
+}
+
+func TestHealthAndStatus(t *testing.T) {
+	s := newServer(t, "https://demo-read.open-todo.app", true)
+	if w := do(s, "GET", "/healthz", ""); w.Code != 200 {
+		t.Fatalf("healthz %d", w.Code)
+	}
+	w := do(s, "GET", "/api/v1/status", "")
+	var got struct {
+		Version string
+		Demo    bool
+		Setup   bool
+	}
+	if err := json.NewDecoder(w.Body).Decode(&got); err != nil || got.Version != "test" || !got.Demo || got.Setup {
+		t.Fatalf("status %d %+v %v", w.Code, got, err)
+	}
+	if w.Header().Get("Cache-Control") != "no-store" || w.Header().Get("Strict-Transport-Security") == "" {
+		t.Errorf("headers %v", w.Header())
+	}
+}
+
+func TestSignedOutAndUnknownRoutes(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	w := do(s, "GET", "/api/v1/sources", "")
+	if w.Code != http.StatusUnauthorized || !strings.Contains(w.Body.String(), "signed_out") {
+		t.Fatalf("signed out: %d %s", w.Code, w.Body)
+	}
+	if w := do(s, "GET", "/nothing.js", ""); w.Code != 404 {
+		t.Fatalf("missing file: %d", w.Code)
+	}
+	if w := do(s, "GET", "/.hidden", ""); w.Code != 404 {
+		t.Fatalf("hidden file: %d", w.Code)
+	}
+}
+
+func TestChangesFromAnotherSiteAreRefused(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	if w := do(s, "POST", "/api/v1/sources", "https://evil.example"); w.Code != http.StatusForbidden {
+		t.Fatalf("other origin: %d", w.Code)
+	}
+	if w := do(s, "POST", "/api/v1/sources", ""); w.Code != http.StatusForbidden {
+		t.Fatalf("no origin: %d", w.Code)
+	}
+	if w := do(s, "POST", "/api/v1/sources", "http://localhost:8080"); w.Code != http.StatusUnauthorized {
+		t.Fatalf("own origin: %d", w.Code)
+	}
+}
+
+func TestAppFiles(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	w := do(s, "GET", "/", "")
+	body, _ := io.ReadAll(w.Body)
+	if w.Code != 200 || !strings.Contains(string(body), "OpenTodo Read") || w.Header().Get("Content-Security-Policy") == "" {
+		t.Fatalf("index: %d %s", w.Code, body)
+	}
+	if w := do(s, "GET", "/assets/app-1.js", ""); !strings.Contains(w.Header().Get("Cache-Control"), "immutable") {
+		t.Fatalf("asset cache: %v", w.Header())
+	}
+}

@@ -1,0 +1,207 @@
+// Package store keeps everything OpenTodo Read knows in one SQLite file.
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"io/fs"
+	"net/url"
+	"os"
+	"path/filepath"
+
+	_ "modernc.org/sqlite" // the "sqlite" driver
+)
+
+// Store is safe for use by several goroutines.
+type Store struct {
+	db *sql.DB
+}
+
+// ErrNotFound says that there is no such row.
+var ErrNotFound = errors.New("not found")
+
+// migrations run in order, once each. Add to the end; never change one that was released.
+var migrations = []string{
+	`CREATE TABLE settings (name TEXT PRIMARY KEY, value BLOB NOT NULL) STRICT;`,
+	`CREATE TABLE users (
+	   id TEXT PRIMARY KEY,
+	   email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+	   name TEXT NOT NULL,
+	   password TEXT NOT NULL, -- argon2id, encoded; empty for a demo visitor, who cannot sign in with one
+	   role TEXT NOT NULL CHECK (role IN ('owner', 'member')),
+	   created_at INTEGER NOT NULL,
+	   demo_until INTEGER NOT NULL DEFAULT 0 -- a demo visitor and everything theirs goes after this second
+	 ) STRICT;
+	 CREATE TABLE sessions (
+	   hash BLOB PRIMARY KEY, -- sha256 of the cookie's secret
+	   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   device TEXT NOT NULL,
+	   created_at INTEGER NOT NULL,
+	   used_at INTEGER NOT NULL
+	 ) STRICT;
+	 CREATE INDEX sessions_user ON sessions(user_id);
+	 CREATE TABLE invites (
+	   hash BLOB PRIMARY KEY,
+	   made_by TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   created_at INTEGER NOT NULL,
+	   until INTEGER NOT NULL
+	 ) STRICT;
+	 CREATE TABLE sources (
+	   id TEXT PRIMARY KEY,
+	   url TEXT NOT NULL UNIQUE, -- the feed, fetched once for everyone who follows it
+	   title TEXT NOT NULL,
+	   site_url TEXT NOT NULL,
+	   etag TEXT NOT NULL DEFAULT '',
+	   last_modified TEXT NOT NULL DEFAULT '',
+	   every INTEGER NOT NULL, -- seconds between fetches
+	   next_fetch INTEGER NOT NULL,
+	   last_fetch INTEGER NOT NULL DEFAULT 0,
+	   failures INTEGER NOT NULL DEFAULT 0,
+	   last_error TEXT NOT NULL DEFAULT '',
+	   created_at INTEGER NOT NULL
+	 ) STRICT;
+	 CREATE INDEX sources_next ON sources(next_fetch);
+	 CREATE TABLE subscriptions (
+	   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   source_id TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+	   title TEXT NOT NULL DEFAULT '', -- the person's own name for it, or empty
+	   folder TEXT NOT NULL DEFAULT '',
+	   created_at INTEGER NOT NULL,
+	   PRIMARY KEY (user_id, source_id)
+	 ) STRICT;
+	 CREATE INDEX subscriptions_source ON subscriptions(source_id);
+	 CREATE TABLE items (
+	   id INTEGER PRIMARY KEY,
+	   source_id TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+	   guid TEXT NOT NULL,
+	   url TEXT NOT NULL,
+	   title TEXT NOT NULL,
+	   author TEXT NOT NULL,
+	   content TEXT NOT NULL, -- sanitised HTML, safe to show
+	   summary TEXT NOT NULL, -- plain text, the start of the content
+	   published INTEGER NOT NULL, -- seconds; when the feed gives none, when it was first seen
+	   fetched_at INTEGER NOT NULL,
+	   enclosure_url TEXT NOT NULL DEFAULT '',
+	   enclosure_type TEXT NOT NULL DEFAULT '',
+	   UNIQUE (source_id, guid)
+	 ) STRICT;
+	 CREATE INDEX items_source_published ON items(source_id, published);
+	 CREATE INDEX items_published ON items(published);
+	 CREATE TABLE item_states (
+	   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+	   read_at INTEGER NOT NULL DEFAULT 0,
+	   saved_at INTEGER NOT NULL DEFAULT 0,
+	   PRIMARY KEY (user_id, item_id)
+	 ) STRICT, WITHOUT ROWID;
+	 CREATE INDEX item_states_saved ON item_states(user_id, saved_at) WHERE saved_at > 0;`,
+}
+
+const databaseFile = "read.db"
+
+// Open opens or creates the database in dir.
+func Open(ctx context.Context, dir string) (*Store, error) {
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return nil, err
+	}
+	if err := writable(dir); err != nil {
+		return nil, err
+	}
+	path := filepath.Join(dir, databaseFile)
+	query := url.Values{"_pragma": {"busy_timeout(5000)", "foreign_keys(1)", "journal_mode(WAL)", "secure_delete(1)"}, "_txlock": {"immediate"}}
+	db, err := sql.Open("sqlite", "file:"+(&url.URL{Path: path}).EscapedPath()+"?"+query.Encode())
+	if err != nil {
+		return nil, err
+	}
+	db.SetMaxOpenConns(1) // one writer is what SQLite allows; reads get their own pool when they need one
+	s := &Store{db: db}
+	if err := s.prepare(ctx); err != nil {
+		return nil, errors.Join(err, db.Close())
+	}
+	return s, os.Chmod(path, 0o600)
+}
+
+// writable says what to do when the folder belongs to someone else, as a folder of the host does that Docker made.
+func writable(dir string) error {
+	f, err := os.CreateTemp(dir, ".try-")
+	if errors.Is(err, fs.ErrPermission) {
+		me := fmt.Sprintf("%d:%d", os.Getuid(), os.Getgid())
+		return fmt.Errorf("cannot write to %s, because this app runs as user %s and the folder is not theirs. "+
+			"If it is a folder of your server, run there: sudo chown -R %s <the folder>. Or use a Docker volume instead", dir, me, me)
+	}
+	if err != nil {
+		return err
+	}
+	return errors.Join(f.Close(), os.Remove(f.Name()))
+}
+
+func (s *Store) prepare(ctx context.Context) error {
+	var version int
+	if err := s.db.QueryRowContext(ctx, "PRAGMA user_version").Scan(&version); err != nil {
+		return err
+	}
+	if version > len(migrations) {
+		return fmt.Errorf("the database is from a newer version of the app (%d, this one knows %d)", version, len(migrations))
+	}
+	for i, migration := range migrations[version:] {
+		err := s.inTx(ctx, func(tx *sql.Tx) error {
+			if _, err := tx.ExecContext(ctx, migration); err != nil {
+				return err
+			}
+			_, err := tx.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", version+i+1))
+			return err
+		})
+		if err != nil {
+			return fmt.Errorf("migration %d: %w", version+i+1, err)
+		}
+	}
+	return nil
+}
+
+// Close closes the database.
+func (s *Store) Close() error { return s.db.Close() }
+
+// Ping says whether the database answers.
+func (s *Store) Ping(ctx context.Context) error { return s.db.PingContext(ctx) }
+
+func (s *Store) inTx(ctx context.Context, do func(*sql.Tx) error) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	if err := do(tx); err != nil {
+		return errors.Join(err, tx.Rollback())
+	}
+	return tx.Commit()
+}
+
+// Setting reads one setting.
+func (s *Store) Setting(ctx context.Context, name string) (value []byte, err error) {
+	err = s.db.QueryRowContext(ctx, "SELECT value FROM settings WHERE name = ?", name).Scan(&value)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = ErrNotFound
+	}
+	return value, err
+}
+
+// SetSetting writes one setting.
+func (s *Store) SetSetting(ctx context.Context, name string, value []byte) error {
+	_, err := s.db.ExecContext(ctx, "INSERT INTO settings VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET value = excluded.value", name, value)
+	return err
+}
+
+// Key returns the random key stored under name, making it the first time.
+func (s *Store) Key(ctx context.Context, name string) ([]byte, error) {
+	key, err := s.Setting(ctx, name)
+	if errors.Is(err, ErrNotFound) {
+		key = []byte(Secret())
+		_, err = s.db.ExecContext(ctx, "INSERT INTO settings VALUES (?, ?) ON CONFLICT DO NOTHING", name, key)
+		if err != nil {
+			return nil, err
+		}
+		return s.Setting(ctx, name)
+	}
+	return key, err
+}

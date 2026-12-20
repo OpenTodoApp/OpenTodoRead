@@ -1,0 +1,195 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+	"time"
+)
+
+// Item is one article as a person sees it.
+type Item struct {
+	ID                                   int64
+	SourceID, SourceName                 string
+	URL, Title, Author, Content, Summary string
+	EnclosureURL, EnclosureType          string
+	Published                            time.Time
+	Read, Saved                          bool
+}
+
+// NewItem is an item as a fetch found it, already sanitised.
+type NewItem struct {
+	GUID, URL, Title, Author, Content, Summary string
+	EnclosureURL, EnclosureType                string
+	Published                                  time.Time
+}
+
+// KeepItems is how many items of one source are kept, besides those someone saved.
+const KeepItems = 500
+
+// AddItems stores the items of a fetch that are new, and updates those whose text changed. It returns how many were new.
+func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, now time.Time) (added int, err error) {
+	err = s.inTx(ctx, func(tx *sql.Tx) error {
+		for _, it := range items {
+			published := it.Published
+			if published.IsZero() || published.After(now) {
+				published = now
+			}
+			var id int64
+			err := tx.QueryRowContext(ctx, "SELECT id FROM items WHERE source_id = ? AND guid = ?", sourceID, it.GUID).Scan(&id)
+			switch {
+			case errors.Is(err, sql.ErrNoRows):
+				_, err = tx.ExecContext(ctx, `INSERT INTO items (source_id, guid, url, title, author, content, summary, published, fetched_at, enclosure_url, enclosure_type)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+					sourceID, it.GUID, it.URL, it.Title, it.Author, it.Content, it.Summary, published.Unix(), now.Unix(), it.EnclosureURL, it.EnclosureType)
+				added++
+			case err == nil: // an edit: the text changes, the date and whether it was read do not
+				_, err = tx.ExecContext(ctx, `UPDATE items SET url = ?, title = ?, author = ?, content = ?, summary = ?, enclosure_url = ?, enclosure_type = ?
+					WHERE id = ?`, it.URL, it.Title, it.Author, it.Content, it.Summary, it.EnclosureURL, it.EnclosureType, id)
+			}
+			if err != nil {
+				return err
+			}
+		}
+		// The oldest go, except what someone saved.
+		_, err := tx.ExecContext(ctx, `DELETE FROM items WHERE source_id = ? AND id NOT IN (
+			SELECT id FROM items WHERE source_id = ? ORDER BY published DESC, id DESC LIMIT ?)
+			AND id NOT IN (SELECT item_id FROM item_states WHERE saved_at > 0)`, sourceID, sourceID, KeepItems)
+		return err
+	})
+	return added, err
+}
+
+// Query says which items to list.
+type Query struct {
+	UserID   string
+	SourceID string // empty for every source followed
+	Folder   string // only sources in this folder
+	Unread   bool
+	Saved    bool
+	// Before lists items older than this one (published, then id), for the next page.
+	BeforeTime time.Time
+	BeforeID   int64
+	Limit      int
+}
+
+const itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), i.url, i.title, i.author, i.content, i.summary,
+	i.enclosure_url, i.enclosure_type, i.published, coalesce(st.read_at, 0) > 0, coalesce(st.saved_at, 0) > 0`
+
+func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
+	var it Item
+	var published int64
+	err := row.Scan(&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
+		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &it.Saved)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	it.Published = time.Unix(published, 0)
+	return &it, err
+}
+
+// Items lists items, newest first. Content is left out: a list shows the summary.
+func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
+	var where []string
+	args := []any{q.UserID, q.UserID}
+	// What a person follows, and what they saved from a source they no longer follow.
+	where = append(where, "(sub.user_id IS NOT NULL OR coalesce(st.saved_at, 0) > 0)")
+	if q.SourceID != "" {
+		where = append(where, "i.source_id = ?")
+		args = append(args, q.SourceID)
+	}
+	if q.Folder != "" {
+		where = append(where, "sub.folder = ?")
+		args = append(args, q.Folder)
+	}
+	if q.Unread {
+		where = append(where, "coalesce(st.read_at, 0) = 0")
+	}
+	if q.Saved {
+		where = append(where, "coalesce(st.saved_at, 0) > 0")
+	}
+	if !q.BeforeTime.IsZero() {
+		where = append(where, "(i.published < ? OR (i.published = ? AND i.id < ?))")
+		args = append(args, q.BeforeTime.Unix(), q.BeforeTime.Unix(), q.BeforeID)
+	}
+	limit := q.Limit
+	if limit <= 0 || limit > 200 {
+		limit = 50
+	}
+	args = append(args, limit)
+	rows, err := s.db.QueryContext(ctx, "SELECT "+strings.Replace(itemColumns, "i.content", "''", 1)+`
+		FROM items i JOIN sources s ON s.id = i.source_id
+		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
+		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = ?
+		WHERE `+strings.Join(where, " AND ")+` ORDER BY i.published DESC, i.id DESC LIMIT ?`, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var all []Item
+	for rows.Next() {
+		it, err := scanItem(rows)
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, *it)
+	}
+	return all, rows.Err()
+}
+
+// Item reads one item with its content, if userID may see it.
+func (s *Store) Item(ctx context.Context, userID string, id int64) (*Item, error) {
+	return scanItem(s.db.QueryRowContext(ctx, "SELECT "+itemColumns+`
+		FROM items i JOIN sources s ON s.id = i.source_id
+		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
+		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = ?
+		WHERE i.id = ? AND (sub.user_id IS NOT NULL OR coalesce(st.saved_at, 0) > 0)`, userID, userID, id))
+}
+
+// SetState marks an item read or unread, saved or not. nil leaves that one as it is.
+func (s *Store) SetState(ctx context.Context, userID string, id int64, read, saved *bool, now time.Time) error {
+	if _, err := s.Item(ctx, userID, id); err != nil {
+		return err
+	}
+	at := func(on *bool) any {
+		if on == nil {
+			return nil
+		}
+		if *on {
+			return now.Unix()
+		}
+		return int64(0)
+	}
+	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (user_id, item_id, read_at, saved_at) VALUES (?, ?, coalesce(?, 0), coalesce(?, 0))
+		ON CONFLICT DO UPDATE SET read_at = coalesce(?, read_at), saved_at = coalesce(?, saved_at)`,
+		userID, id, at(read), at(saved), at(read), at(saved))
+	return err
+}
+
+// MarkAllRead marks read every item that q lists (without its limit) up to and including the newest one shown.
+func (s *Store) MarkAllRead(ctx context.Context, q Query, upTo int64, now time.Time) (int64, error) {
+	var where []string
+	args := []any{now.Unix(), q.UserID, q.UserID, q.UserID, upTo}
+	if q.SourceID != "" {
+		where = append(where, "i.source_id = ?")
+		args = append(args, q.SourceID)
+	}
+	if q.Folder != "" {
+		where = append(where, "sub.folder = ?")
+		args = append(args, q.Folder)
+	}
+	extra := ""
+	if len(where) > 0 {
+		extra = " AND " + strings.Join(where, " AND ")
+	}
+	res, err := s.db.ExecContext(ctx, `INSERT INTO item_states (user_id, item_id, read_at)
+		SELECT sub.user_id, i.id, ? FROM items i JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
+		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = ?
+		WHERE sub.user_id = ? AND coalesce(st.read_at, 0) = 0 AND i.id <= ?`+extra+`
+		ON CONFLICT DO UPDATE SET read_at = excluded.read_at`, args...)
+	if err != nil {
+		return 0, err
+	}
+	return res.RowsAffected()
+}

@@ -1,0 +1,171 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+	"time"
+)
+
+// Source is a feed, fetched once for everyone who follows it.
+type Source struct {
+	ID, URL, Title, SiteURL string
+	ETag, LastModified      string
+	Every                   time.Duration
+	NextFetch, LastFetch    time.Time
+	Failures                int
+	LastError               string
+}
+
+// Subscription is a source as one person follows it.
+type Subscription struct {
+	Source
+	// Name is the person's own name for it, or the source's title.
+	Name, Folder string
+	Unread       int
+}
+
+// DefaultEvery is how often a new source is fetched.
+const DefaultEvery = 30 * time.Minute
+
+const sourceColumns = "s.id, s.url, s.title, s.site_url, s.etag, s.last_modified, s.every, s.next_fetch, s.last_fetch, s.failures, s.last_error"
+
+func scanSource(row interface{ Scan(...any) error }, extra ...any) (*Source, error) {
+	var src Source
+	var every, next, last int64
+	err := row.Scan(append([]any{&src.ID, &src.URL, &src.Title, &src.SiteURL, &src.ETag, &src.LastModified, &every, &next, &last, &src.Failures, &src.LastError}, extra...)...)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	src.Every = time.Duration(every) * time.Second
+	src.NextFetch = time.Unix(next, 0)
+	if last > 0 {
+		src.LastFetch = time.Unix(last, 0)
+	}
+	return &src, nil
+}
+
+// SourceByURL finds the source with this feed address.
+func (s *Store) SourceByURL(ctx context.Context, url string) (*Source, error) {
+	return scanSource(s.db.QueryRowContext(ctx, "SELECT "+sourceColumns+" FROM sources s WHERE s.url = ?", url))
+}
+
+// Source finds a source by id.
+func (s *Store) Source(ctx context.Context, id string) (*Source, error) {
+	return scanSource(s.db.QueryRowContext(ctx, "SELECT "+sourceColumns+" FROM sources s WHERE s.id = ?", id))
+}
+
+// Subscribe makes userID follow the feed at url, adding the source if nobody followed it yet. It is fetched at once.
+func (s *Store) Subscribe(ctx context.Context, userID, url, title, siteURL, folder string, now time.Time) (*Source, error) {
+	var src *Source
+	err := s.inTx(ctx, func(tx *sql.Tx) error {
+		_, err := tx.ExecContext(ctx, `INSERT INTO sources (id, url, title, site_url, every, next_fetch, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+			ON CONFLICT (url) DO NOTHING`, NewID(), url, title, siteURL, int64(DefaultEvery/time.Second), now.Unix(), now.Unix())
+		if err != nil {
+			return err
+		}
+		if src, err = scanSource(tx.QueryRowContext(ctx, "SELECT "+sourceColumns+" FROM sources s WHERE s.url = ?", url)); err != nil {
+			return err
+		}
+		_, err = tx.ExecContext(ctx, `INSERT INTO subscriptions (user_id, source_id, folder, created_at) VALUES (?, ?, ?, ?)
+			ON CONFLICT DO UPDATE SET folder = CASE WHEN excluded.folder != '' THEN excluded.folder ELSE folder END`, userID, src.ID, strings.TrimSpace(folder), now.Unix())
+		return err
+	})
+	return src, err
+}
+
+// Unsubscribe stops userID following a source. Items they saved from it stay readable until the source is removed,
+// which happens when nobody follows it.
+func (s *Store) Unsubscribe(ctx context.Context, userID, sourceID string) error {
+	res, err := s.db.ExecContext(ctx, "DELETE FROM subscriptions WHERE user_id = ? AND source_id = ?", userID, sourceID)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// RenameSubscription sets the person's own name and folder for a source.
+func (s *Store) RenameSubscription(ctx context.Context, userID, sourceID, name, folder string) error {
+	res, err := s.db.ExecContext(ctx, "UPDATE subscriptions SET title = ?, folder = ? WHERE user_id = ? AND source_id = ?",
+		strings.TrimSpace(name), strings.TrimSpace(folder), userID, sourceID)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// Subscriptions lists what userID follows, by folder and name, with how many items are unread.
+func (s *Store) Subscriptions(ctx context.Context, userID string) ([]Subscription, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT "+sourceColumns+`, sub.title, sub.folder,
+		(SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = sub.user_id
+		 WHERE i.source_id = s.id AND coalesce(st.read_at, 0) = 0)
+		FROM subscriptions sub JOIN sources s ON s.id = sub.source_id WHERE sub.user_id = ?
+		ORDER BY sub.folder COLLATE NOCASE, coalesce(nullif(sub.title, ''), s.title) COLLATE NOCASE`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var all []Subscription
+	for rows.Next() {
+		var sub Subscription
+		src, err := scanSource(rows, &sub.Name, &sub.Folder, &sub.Unread)
+		if err != nil {
+			return nil, err
+		}
+		sub.Source = *src
+		if sub.Name == "" {
+			sub.Name = src.Title
+		}
+		all = append(all, sub)
+	}
+	return all, rows.Err()
+}
+
+// Follows says whether userID follows sourceID.
+func (s *Store) Follows(ctx context.Context, userID, sourceID string) (bool, error) {
+	var n int
+	err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM subscriptions WHERE user_id = ? AND source_id = ?", userID, sourceID).Scan(&n)
+	return n > 0, err
+}
+
+// DueSources lists the sources whose time to be fetched has come, the most overdue first.
+func (s *Store) DueSources(ctx context.Context, now time.Time, limit int) ([]Source, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT "+sourceColumns+" FROM sources s WHERE s.next_fetch <= ? ORDER BY s.next_fetch LIMIT ?", now.Unix(), limit)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var all []Source
+	for rows.Next() {
+		src, err := scanSource(rows)
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, *src)
+	}
+	return all, rows.Err()
+}
+
+// FetchNow asks for a source to be fetched at the next look.
+func (s *Store) FetchNow(ctx context.Context, sourceID string, now time.Time) error {
+	_, err := s.db.ExecContext(ctx, "UPDATE sources SET next_fetch = ? WHERE id = ?", now.Unix(), sourceID)
+	return err
+}
+
+// Fetched records the result of a fetch: what the server said to keep, when to ask again, and the error if any.
+func (s *Store) Fetched(ctx context.Context, src *Source) error {
+	_, err := s.db.ExecContext(ctx, `UPDATE sources SET title = ?, site_url = ?, etag = ?, last_modified = ?, every = ?, next_fetch = ?,
+		last_fetch = ?, failures = ?, last_error = ? WHERE id = ?`, src.Title, src.SiteURL, src.ETag, src.LastModified,
+		int64(src.Every/time.Second), src.NextFetch.Unix(), src.LastFetch.Unix(), src.Failures, src.LastError, src.ID)
+	return err
+}

@@ -1,0 +1,14 @@
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { App } from './App'
+import { wordsFor } from './i18n/words'
+import './index.css'
+
+const words = wordsFor(navigator.languages)
+document.documentElement.lang = words === wordsFor(['it']) ? 'it' : 'en'
+document.title = words.name
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App words={words} />
+  </StrictMode>,
+)
