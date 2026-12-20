@@ -1,9 +1,17 @@
-import type { Entity, Show } from '../api'
+import type { Entity, Show, Watcher } from '../api'
 import type { Words } from '../i18n/words'
 
-/** What the list shows: every source, a folder, one source, a label or who an article is about; unread, saved or all;
- * and the words searched. */
-export type Place = { show: Show; source?: string; folder?: string; label?: string; entity?: Entity; q?: string }
+/** What the list shows: every source, a folder, one source, a label, who an article is about or what a watcher found;
+ * unread, saved or all; and the words searched. */
+export type Place = {
+  show: Show
+  source?: string
+  folder?: string
+  label?: string
+  entity?: Entity
+  watcher?: Watcher
+  q?: string
+}
 
 /** A list's time: the hour today, the day before that. */
 export function when(iso: string, lang: string, now = Date.now()): string {
@@ -18,9 +26,10 @@ export function day(lang: string, now = Date.now()): string {
   return new Date(now).toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
-/** Whether the place is one of the three plain views (to read, all, saved), with no source, folder, label or entity. */
+/** Whether the place is one of the three plain views (to read, all, saved), with no source, folder, label, entity or
+ * watcher. */
 export function plain(p: Place): boolean {
-  return !p.source && !p.folder && !p.label && !p.entity
+  return !p.source && !p.folder && !p.label && !p.entity && !p.watcher
 }
 
 /** When an article put off comes back: tonight (until five in the afternoon), tomorrow morning, at the weekend, or

@@ -9,4 +9,4 @@
 ## 2. Screens
 
 - [x] 2.1 Proposals in `web/src/proposals/watchers.stories.tsx` for the maintainer to choose
-- [ ] 2.2 Build the screen the maintainer chooses
+- [x] 2.2 Build the screen the maintainer chooses

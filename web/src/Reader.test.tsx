@@ -31,6 +31,11 @@ function server() {
     if (url.startsWith('/api/v1/entities'))
       return json({ entities: [{ id: 7, kind: 'org', name: 'Google', count: 3 }] })
     if (url.startsWith('/api/v1/rules')) return json({ rule: {}, applied: 0 })
+    if (url === '/api/v1/watchers' && init.method === 'POST') {
+      const { words } = JSON.parse(init.body as string)
+      return json({ watcher: { id: 'w2', name: words, words, new: 0 } })
+    }
+    if (url === '/api/v1/watchers') return json({ watchers: [{ id: 'w1', name: 'SQLite', words: 'sqlite', new: 2 }] })
     if (url === '/api/v1/edition') {
       const art = (id: number, source: string, title: string) => ({
         id,
@@ -209,5 +214,29 @@ describe('Reader', () => {
     // Later is a place of its own.
     fireEvent.click(sidebar().getByRole('button', { name: en.later }))
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=later')).toBe(true))
+  })
+
+  it('lists a watcher’s finds, and they are no longer new', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    const group = await sidebar().findByRole('navigation', { name: en.watchers })
+    fireEvent.click(await within(group).findByRole('button', { name: /SQLite/ }))
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/watchers/w1/seen')).toBe(true))
+    expect(calls.some((c) => c.url === '/api/v1/items?show=all&watcher=w1')).toBe(true)
+    expect(screen.getByRole('heading', { name: 'SQLite' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.editWatcher }))
+    expect(await screen.findByRole('dialog', { name: en.editWatcher })).toBeTruthy()
+  })
+
+  it('keeps a search as a watcher', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.change(await screen.findByRole('searchbox', { name: en.search }), { target: { value: 'gopher' } })
+    fireEvent.click(await screen.findByRole('button', { name: en.watch }))
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=all&watcher=w2')).toBe(true))
+    expect(JSON.parse(calls.find((c) => c.url === '/api/v1/watchers' && c.method === 'POST')!.body!)).toEqual({
+      name: '',
+      words: 'gopher',
+    })
   })
 })

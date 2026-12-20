@@ -16,6 +16,8 @@ export function ListHeader({
   onAsk,
   onMenu,
   onMarkAll,
+  onWatch,
+  onEdit,
   children,
 }: {
   words: Words
@@ -30,6 +32,10 @@ export function ListHeader({
   onMenu: () => void
   /** Absent when there is nothing to mark read here. */
   onMarkAll?: () => void
+  /** Keeps the words searched as a watcher; absent when there is nothing to keep. */
+  onWatch?: () => void
+  /** Edits what is shown (a watcher); absent when there is nothing to edit. */
+  onEdit?: { label: string; run: () => void }
   children: ReactNode
 }) {
   return (
@@ -48,6 +54,18 @@ export function ListHeader({
         </Button>
         <h1 className="min-w-0 truncate text-h1 text-strong">{title}</h1>
         {count > 0 && <span className="mt-1 text-meta text-muted tabular-nums">{count}</span>}
+        {onEdit && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ui-btn--icon ml-auto"
+            aria-label={onEdit.label}
+            title={onEdit.label}
+            onClick={onEdit.run}
+          >
+            <Icon name="settings" />
+          </Button>
+        )}
         {onMarkAll && (
           <Button
             variant="ghost"
@@ -83,6 +101,11 @@ export function ListHeader({
             className="min-w-0 flex-1 bg-transparent text-body text-default outline-none placeholder:text-faint"
           />
         </label>
+        {onWatch && typed.trim() && (
+          <Button size="sm" title={words.watchHint} onClick={onWatch}>
+            <Icon name="eye" /> {words.watch}
+          </Button>
+        )}
         {canAsk && typed.trim() && (
           <Button variant="primary" size="sm" type="submit" title={words.askHint} disabled={asking}>
             <Icon name="sparkles" /> {words.ask}

@@ -96,9 +96,9 @@ export type Cited = { n: number; id: number; title: string; source: string; url:
 /** One news in the edition: its newest article and the same news from other sources. Story is 0 for an article
  * that no other source covered. */
 export type EditionStory = { story?: number; lead: Item; also: Item[]; sources: number }
-/** What arrived unread since the last finished edition, the news most sources cover first; more counts the rest. */
 /** A standing question over what arrives: words as search finds them, or an entity. */
 export type Watcher = { id: string; name: string; words: string; entityId?: number; hook?: string; new: number }
+/** What arrived unread since the last finished edition, the news most sources cover first; more counts the rest. */
 export type Edition = { since: string; stories: EditionStory[]; more: number }
 
 /** A token for a script, the CLI or an agent. Its secret is shown once, when it is made. */
@@ -163,6 +163,7 @@ export const api = {
     folder?: string
     label?: string
     entity?: Entity
+    watcher?: Watcher
     q?: string
     before?: string
   }) => {
@@ -171,6 +172,7 @@ export const api = {
     if (p.folder) q.set('folder', p.folder)
     if (p.label) q.set('label', p.label)
     if (p.entity) q.set('entity', String(p.entity.id))
+    if (p.watcher) q.set('watcher', p.watcher.id)
     if (p.q) q.set('q', p.q)
     if (p.before) q.set('before', p.before)
     return call<{ items: Item[]; next?: string }>('GET', `/api/v1/items?${q}`)

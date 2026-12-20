@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import type { EntityCount, LabelCount, Person, Source } from '../api'
+import type { EntityCount, LabelCount, Person, Source, Watcher } from '../api'
 import type { Words } from '../i18n/words'
 import { BrandLine, Button, hueOf, Icon, Logo, SidebarGroup, SidebarItem } from '../ui'
 import { plain, type Place } from './place'
 
 /** The app's sidebar, as OpenTodo's (design A, chosen by the maintainer): the logo and name at the top, the
- * destinations, what is talked about, the sources in their folders, the labels, and the account with the brand line at
+ * destinations, the watchers with their new articles (design A of the watchers), what is talked about, the sources in their folders, the labels, and the account with the brand line at
  * the foot. Always there on a computer; on a phone the logo opens it as a drawer. */
 export function Sidebar({
   words,
@@ -15,8 +15,10 @@ export function Sidebar({
   sources,
   labels,
   talked,
+  watchers,
   edition,
   onPlace,
+  onNewWatcher,
   onEdition,
   onSearch,
   onAdd,
@@ -30,9 +32,11 @@ export function Sidebar({
   sources: Source[]
   labels: LabelCount[]
   talked: EntityCount[]
+  watchers: Watcher[]
   /** Whether the edition is what is shown; undefined when there is no edition. */
   edition?: boolean
   onPlace: (p: Place) => void
+  onNewWatcher: () => void
   onEdition?: () => void
   onSearch: () => void
   onAdd: () => void
@@ -112,6 +116,31 @@ export function Sidebar({
             onClick={() => onPlace({ show: 'all' })}
           />
         </nav>
+        <SidebarGroup
+          title={words.watchers}
+          actions={
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ui-btn--icon"
+              aria-label={words.newWatcher}
+              onClick={onNewWatcher}
+            >
+              <Icon name="plus" size="xs" />
+            </Button>
+          }
+        >
+          {watchers.map((w) => (
+            <SidebarItem
+              key={w.id}
+              icon="eye"
+              label={w.name}
+              count={w.new}
+              active={!edition && place.watcher?.id === w.id}
+              onClick={() => onPlace({ show: 'all', watcher: w })}
+            />
+          ))}
+        </SidebarGroup>
         {talked.length > 0 && (
           <SidebarGroup title={words.talkedAbout}>
             {talked.map((e) => (
