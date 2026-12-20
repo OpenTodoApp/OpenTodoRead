@@ -70,6 +70,12 @@ export type AIConfig = {
 /** An article an answer cites, by its number in the answer. */
 export type Cited = { n: number; id: number; title: string; source: string; url: string }
 
+/** One news in the edition: its newest article and the same news from other sources. Story is 0 for an article
+ * that no other source covered. */
+export type EditionStory = { story?: number; lead: Item; also: Item[]; sources: number }
+/** What arrived unread since the last finished edition, the news most sources cover first; more counts the rest. */
+export type Edition = { since: string; stories: EditionStory[]; more: number }
+
 /** A token for a script, the CLI or an agent. Its secret is shown once, when it is made. */
 export type Token = { id: string; name: string; created: string; used?: string }
 
@@ -164,6 +170,8 @@ export const api = {
     embedUrl: string
     embedKey: string
   }) => call<AIConfig>('PUT', '/api/v1/ai', c),
+  edition: () => call<Edition>('GET', '/api/v1/edition'),
+  finishEdition: (ids: number[]) => call<void>('POST', '/api/v1/edition/done', { ids }),
   similar: (id: number) => call<{ items: Item[] }>('GET', `/api/v1/items/${id}/similar`),
   deleteAI: () => call<void>('DELETE', '/api/v1/ai'),
   testAI: () => call<{ answer: string; model: string }>('POST', '/api/v1/ai/test'),

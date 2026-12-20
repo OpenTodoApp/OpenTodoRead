@@ -33,6 +33,28 @@ function server() {
     if (url.startsWith('/api/v1/entities'))
       return json({ entities: [{ id: 7, kind: 'org', name: 'Google', count: 3 }] })
     if (url.startsWith('/api/v1/rules')) return json({ rule: {}, applied: 0 })
+    if (url === '/api/v1/edition') {
+      const art = (id: number, source: string, title: string) => ({
+        id,
+        sourceId: source,
+        source,
+        url: '',
+        title,
+        summary: '',
+        published: '2026-12-20T09:00:00Z',
+        read: false,
+        saved: false,
+        labels: [],
+      })
+      const done = calls.some((c) => c.url === '/api/v1/edition/done')
+      return json({
+        since: '2026-12-19T18:00:00Z',
+        stories: done
+          ? []
+          : [{ story: 4, lead: art(2, 'Wire', 'Rates cut'), also: [art(3, 'Daily', 'Bank cuts rates')], sources: 2 }],
+        more: 0,
+      })
+    }
     if (url === '/api/v1/ai')
       return json({ provider: 'ollama', baseUrl: '', model: 'llama3.2', hasKey: false, ready: true, tag: true })
     if (url === '/api/v1/ask')
@@ -134,5 +156,21 @@ describe('Reader', () => {
     const about = await screen.findByRole('list', { name: en.about })
     fireEvent.click(about.querySelector('button')!)
     await waitFor(() => expect(calls.filter((c) => c.url === '/api/v1/items?show=all&entity=7').length).toBe(2))
+  })
+
+  it('reads the edition, a news with its sources, and finishes it', async () => {
+    const calls = server()
+    render(<Reader words={en} me={me} demo={false} onOut={() => {}} />)
+    const pills = await screen.findByRole('navigation', { name: en.show })
+    fireEvent.click(await within(pills).findByRole('button', { name: en.edition }))
+    expect(within(pills).getByRole('button', { name: en.edition }).getAttribute('aria-pressed')).toBe('true')
+    expect(await screen.findByRole('button', { name: 'Rates cut' })).toBeTruthy()
+    // The first news shows every source's headline; it folds away.
+    expect(screen.getByRole('button', { name: 'Bank cuts rates' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.covered(1) }))
+    expect(screen.queryByRole('button', { name: 'Bank cuts rates' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(en.finished) }))
+    expect(await screen.findByText(en.editionDone)).toBeTruthy()
+    expect(JSON.parse(calls.find((c) => c.url === '/api/v1/edition/done')!.body!)).toEqual({ ids: [2, 3] })
   })
 })

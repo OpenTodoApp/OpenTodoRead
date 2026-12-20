@@ -123,6 +123,20 @@ export const en = {
   embedUrl: 'Embedding address',
   embedUrlHint: 'Empty, the address and key above. Anthropic has no embedding model: give one, such as Ollama’s.',
   similar: 'Similar',
+  // The edition
+  edition: 'Edition',
+  editionTitle: 'The edition',
+  editionSince: (since: string) => `since ${since}`,
+  editionSize: (news: number, articles: number, minutes: number) =>
+    `${news} ${news === 1 ? 'story' : 'stories'} from ${articles} ${articles === 1 ? 'article' : 'articles'}` +
+    (minutes ? ` · ${minutes} min` : ''),
+  covered: (n: number) => (n === 1 ? 'and one other source' : `and ${n} other sources`),
+  editionEnd: 'End of the edition.',
+  editionLeft: (n: number) => (n ? `${n} more stay in Unread.` : ''),
+  finished: 'Done',
+  editionDone: 'You finished the edition.',
+  editionEmpty: 'Nothing new since the last edition.',
+  editionEmptyBody: 'The next one fills as your sources publish.',
   apiKey: 'Key',
   keySaved: 'Saved. Leave empty to keep it.',
   saveAI: 'Save',
@@ -292,6 +306,19 @@ export const it: Words = {
   embedUrlHint:
     'Vuoto, indirizzo e chiave qui sopra. Anthropic non ha un modello di embedding: indicane uno, come quello di Ollama.',
   similar: 'Simili',
+  edition: 'Edizione',
+  editionTitle: 'L’edizione',
+  editionSince: (since: string) => `da ${since}`,
+  editionSize: (news: number, articles: number, minutes: number) =>
+    `${news} ${news === 1 ? 'notizia' : 'notizie'} da ${articles} ${articles === 1 ? 'articolo' : 'articoli'}` +
+    (minutes ? ` · ${minutes} min` : ''),
+  covered: (n: number) => (n === 1 ? 'e un’altra fonte' : `e altre ${n} fonti`),
+  editionEnd: 'Fine dell’edizione.',
+  editionLeft: (n: number) => (n ? `Altri ${n} restano in Da leggere.` : ''),
+  finished: 'Ho finito',
+  editionDone: 'Hai finito l’edizione.',
+  editionEmpty: 'Niente di nuovo dall’ultima edizione.',
+  editionEmptyBody: 'La prossima si riempie man mano che le fonti pubblicano.',
   apiKey: 'Chiave',
   keySaved: 'Salvata. Lascia vuoto per tenerla.',
   saveAI: 'Salva',

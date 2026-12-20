@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"slices"
 	"sort"
 	"sync"
 	"time"
@@ -27,6 +28,8 @@ type vectors struct {
 	mu    sync.RWMutex
 	model string
 	byID  map[int64]vectorEntry
+	// fresh says the copy was just read from the store: its recent articles may need stories.
+	fresh bool
 }
 
 type vectorEntry struct {
@@ -83,6 +86,16 @@ func (s *Server) vectorPass(ctx context.Context) (int, error) {
 	since := s.Now().Add(-vecDays * 24 * time.Hour)
 	if err := s.loadVectors(ctx, e.Name(), since); err != nil {
 		return 0, err
+	}
+	s.vecs.mu.Lock()
+	fresh := s.vecs.fresh
+	s.vecs.fresh = false
+	s.vecs.mu.Unlock()
+	if fresh {
+		// Vectors made before stories existed, or by another model: put the recent ones in stories now.
+		if err := s.clusterRecent(ctx, e.Same()); err != nil {
+			return 0, err
+		}
 	}
 	waiting, err := s.Store.Unembedded(ctx, e.Name(), since, vecMost)
 	if err != nil {
@@ -152,6 +165,33 @@ func (s *Server) cluster(ctx context.Context, id int64, same float32) error {
 	return s.Store.JoinStory(ctx, id, best, s.Now())
 }
 
+// clusterRecent puts in stories the articles of the last storyHours that are in none.
+func (s *Server) clusterRecent(ctx context.Context, same float32) error {
+	floor := s.Now().Add(-storyHours * time.Hour)
+	var ids []int64
+	s.vecs.mu.RLock()
+	for id, v := range s.vecs.byID {
+		if !v.published.Before(floor) {
+			ids = append(ids, id)
+		}
+	}
+	s.vecs.mu.RUnlock()
+	slices.Sort(ids) // oldest first, as they arrived
+	in, err := s.Store.Stories(ctx, ids)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if in[id] != 0 {
+			continue
+		}
+		if err := s.cluster(ctx, id, same); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func absHours(d time.Duration) float64 {
 	if d < 0 {
 		d = -d
@@ -179,7 +219,7 @@ func (s *Server) loadVectors(ctx context.Context, model string, since time.Time)
 	if err != nil {
 		return err
 	}
-	s.vecs.model, s.vecs.byID = model, byID
+	s.vecs.model, s.vecs.byID, s.vecs.fresh = model, byID, true
 	return nil
 }
 

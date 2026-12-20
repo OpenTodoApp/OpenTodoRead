@@ -12,6 +12,11 @@ export function when(iso: string, lang: string, now = Date.now()): string {
   return d.toLocaleDateString(lang, { day: 'numeric', month: 'short' })
 }
 
+/** The day, written out: "Sunday 20 December". */
+export function day(lang: string, now = Date.now()): string {
+  return new Date(now).toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' })
+}
+
 /** Whether the place is one of the three plain views (to read, all, saved), with no source, folder, label or entity. */
 export function plain(p: Place): boolean {
   return !p.source && !p.folder && !p.label && !p.entity

@@ -1,6 +1,6 @@
 // The proposals' articles as the API sends them, at a fixed time, for the reader's stories: the screenshots do not
 // change from one day to the next.
-import type { EntityCount, Item, LabelCount, Source } from '../api'
+import type { Edition, EntityCount, Item, LabelCount, Source } from '../api'
 import { body, sources as named, stories, talked as namedTalked } from './fixtures'
 
 /** The stories' now: 20 December 2026, noon UTC. */
@@ -62,3 +62,42 @@ export const talked: EntityCount[] = namedTalked.map((t, i) => ({
   name: t.name,
   count: t.n,
 }))
+
+/** The same news from other sources, as the edition shows it under its lead. */
+function copy(id: number, source: string, title: string, at: string): Item {
+  return {
+    ...items[0],
+    id,
+    sourceId: source,
+    source,
+    title,
+    summary: '',
+    published: at,
+    minutes: undefined,
+    labels: [],
+  }
+}
+
+export const edition: Edition = {
+  since: new Date(NOW - 18 * 3_600_000).toISOString(),
+  more: 12,
+  stories: [
+    {
+      story: 1,
+      lead: items[0],
+      also: [
+        copy(101, 'Internazionale', 'Bruxelles mette limiti all’AI in scuole e ospedali', '2026-12-20T10:03:00Z'),
+        copy(102, 'Reuters', 'EU agrees curbs on AI in public services', '2026-12-20T08:51:00Z'),
+        copy(103, 'Wired Italia', 'Cosa cambia con il nuovo accordo europeo sull’AI', '2026-12-20T11:20:00Z'),
+      ],
+      sources: 4,
+    },
+    {
+      story: 2,
+      lead: items[5],
+      also: [copy(104, 'NASA', 'Perseverance finds water-formed rocks in Jezero', items[5].published)],
+      sources: 2,
+    },
+    ...items.slice(1, 5).map((lead) => ({ lead, also: [], sources: 1 })),
+  ],
+}

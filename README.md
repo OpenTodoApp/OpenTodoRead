@@ -23,8 +23,8 @@ Free, open source, on your own server. Part of the <a href="https://github.com/O
 > [!NOTE]
 > **Early work.** A good reader runs: accounts and invites, feeds found from a site's address, OPML, reading on a phone
 > and a computer, search, labels and rules. With an AI of your choice: questions answered from your articles with
-> their sources, summaries, rules written in a sentence. Stories (the same news from every source) and the edition are
-> in the API, MCP and `otr`; their screens come next: see [PLAN.md](PLAN.md).
+> their sources, summaries, rules written in a sentence. Stories (the same news from every source) and an edition that
+> ends. Editors, watchers and the blind spot come next: see [PLAN.md](PLAN.md).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/reader-1280-dark.png"><img src="docs/images/reader-1280-light.png" alt="Sources on the left, the list of articles in the middle and an article on the right, in a serif."></picture>
 
