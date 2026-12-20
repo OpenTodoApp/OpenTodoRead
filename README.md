@@ -92,7 +92,8 @@ rules, questions) and cannot change accounts, people, the AI or tokens.
 ## Work on it
 
 `make check` runs what CI runs. `make run` builds the app and serves it on http://localhost:8080. Changes start as an
-OpenSpec change: [AGENTS.md](AGENTS.md).
+OpenSpec change. The rules: [CONTRIBUTING.md](CONTRIBUTING.md); for AI agents, [AGENTS.md](AGENTS.md), with the `ui`
+skill and the `ui-reviewer` agent in `.claude/`.
 
 ## Licence
 
