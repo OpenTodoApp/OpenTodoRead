@@ -1,0 +1,71 @@
+# server Specification
+
+## Purpose
+The server itself: one binary and one SQLite file, every route with a policy, no telemetry and no required variable.
+
+## Requirements
+
+### Requirement: The server starts with nothing to set
+
+The server SHALL start with no environment variable set, keep its data in `/data`, listen on port 8080 and refuse to
+start when a variable it reads is malformed, naming every malformed one.
+
+#### Scenario: First start
+
+- **WHEN** the image starts with no variables
+- **THEN** it creates its database in `/data` and its health check passes
+
+#### Scenario: A wrong variable
+
+- **WHEN** `OTR_ADDR` is `8080` and `OTR_DEMO` is `maybe`
+- **THEN** the server does not start, and the message names both variables
+
+### Requirement: Every route has a policy
+
+Every route SHALL be either signed in or public with a written reason. A signed-in route SHALL answer 401
+`signed_out` to a request without a sign-in.
+
+#### Scenario: Signed out
+
+- **WHEN** someone without a sign-in asks for any `/api/` route other than the status
+- **THEN** the answer is 401 with the code `signed_out`
+
+#### Scenario: Unknown file
+
+- **WHEN** someone asks for a file the app does not have, or a hidden one
+- **THEN** the answer is 404 with the code `not_found`
+
+### Requirement: Changes come only from the app's own address
+
+A request that is not GET or HEAD SHALL be refused with 403 `wrong_address` unless its `Origin` is the public address.
+
+#### Scenario: Another site
+
+- **WHEN** a page on another site makes a browser send a POST to the server
+- **THEN** the answer is 403 and nothing changes
+
+### Requirement: The server says what it is
+
+`GET /api/v1/status` SHALL be public and answer the version and whether this is the demo. It SHALL hold no data of
+anyone.
+
+#### Scenario: The demo
+
+- **WHEN** the server runs with `OTR_DEMO=true`
+- **THEN** the status says `demo: true` and the app shows a banner saying it is a public demo
+
+#### Scenario: The server cannot read its database
+
+- **WHEN** the database does not answer
+- **THEN** `/healthz` answers 503 `unavailable` and the container is unhealthy
+
+### Requirement: The same protections as OpenTodo
+
+Every answer SHALL carry a strict content security policy, `nosniff`, `no-referrer` and no framing; over https also
+HSTS. API answers SHALL not be cached. The image SHALL run as a non-root user on a read-only filesystem, writing only
+to `/data`.
+
+#### Scenario: Read-only image
+
+- **WHEN** the image runs with `--read-only --cap-drop ALL --security-opt no-new-privileges`
+- **THEN** it becomes healthy
