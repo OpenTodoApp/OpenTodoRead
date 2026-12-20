@@ -1,0 +1,156 @@
+package ai
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"html"
+	"regexp"
+	"sort"
+	"strings"
+	"unicode"
+)
+
+// Demo is the provider of the public demo: a model that is not one. It answers from the articles it is given, with
+// their own sentences, reaches nothing and costs nothing, and says that it is a demo.
+const Demo = "demo"
+
+type demo struct{}
+
+var (
+	demoArticle  = regexp.MustCompile(`(?s)<article([^>]*)>\s*<title>(.*?)</title>\s*(.*?)</article>`)
+	demoN        = regexp.MustCompile(`n="(\d+)"`)
+	demoSentence = regexp.MustCompile(`[^.!?]+[.!?]+`)
+)
+
+type demoPiece struct {
+	n           int
+	title, text string
+}
+
+func demoPieces(data string) []demoPiece {
+	var all []demoPiece
+	for i, m := range demoArticle.FindAllStringSubmatch(data, -1) {
+		p := demoPiece{n: i + 1, title: html.UnescapeString(m[2]), text: html.UnescapeString(strings.TrimSpace(m[3]))}
+		if n := demoN.FindStringSubmatch(m[1]); n != nil {
+			_, _ = fmt.Sscan(n[1], &p.n)
+		}
+		all = append(all, p)
+	}
+	return all
+}
+
+// sentences are the first few sentences of a text, or its start when it has none.
+func sentences(text string, most int) []string {
+	var out []string
+	for _, s := range demoSentence.FindAllString(text, -1) {
+		if s = strings.TrimSpace(s); len([]rune(s)) >= 20 {
+			out = append(out, s)
+		}
+		if len(out) == most {
+			break
+		}
+	}
+	if len(out) == 0 && strings.TrimSpace(text) != "" {
+		r := []rune(strings.TrimSpace(text))
+		out = append(out, string(r[:min(len(r), 160)]))
+	}
+	return out
+}
+
+func (demo) Complete(_ context.Context, p Prompt) (string, error) {
+	it := strings.Contains(p.System, "Italian")
+	pieces := demoPieces(p.Data)
+	switch p.Task {
+	case TaskAsk:
+		var b strings.Builder
+		if it {
+			b.WriteString("Questa è la demo: l'AI è finta, e risponde con frasi degli articoli che ha trovato.\n\n")
+		} else {
+			b.WriteString("This is the demo: the AI is pretend, and answers with sentences of the articles it found.\n\n")
+		}
+		for _, a := range pieces[:min(3, len(pieces))] {
+			if s := sentences(a.text, 1); len(s) > 0 {
+				fmt.Fprintf(&b, "%s [%d]\n", s[0], a.n)
+			}
+		}
+		return strings.TrimSpace(b.String()), nil
+	case TaskSummary:
+		if len(pieces) == 0 {
+			return "", nil
+		}
+		lines := []string{"• (Demo) " + map[bool]string{true: "Le prime frasi dell'articolo, senza modello:", false: "The article's first sentences, without a model:"}[it]}
+		for _, s := range sentences(pieces[0].text, 3) {
+			lines = append(lines, "• "+s)
+		}
+		return strings.Join(lines, "\n"), nil
+	case TaskRule:
+		return demoRule(strings.TrimPrefix(p.Ask, "Sentence: ")), nil
+	case TaskTag:
+		var out []map[string]any
+		for _, a := range pieces {
+			out = append(out, map[string]any{"n": a.n, "topics": frequent(a.title+" "+a.title+" "+a.text, 2)})
+		}
+		raw, err := json.Marshal(out)
+		return string(raw), err
+	}
+	return "OK", nil
+}
+
+// demoRule reads a sentence the way a person types it to the demo: the last long word is what to look for.
+func demoRule(sentence string) string {
+	low := strings.ToLower(sentence)
+	action, label := "read", ""
+	switch {
+	case strings.Contains(low, "salva") || strings.Contains(low, "save"):
+		action = "save"
+	case strings.Contains(low, "etichett") || strings.Contains(low, "label"):
+		action = "label"
+	}
+	var word string
+	for _, w := range strings.FieldsFunc(low, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+		if len([]rune(w)) >= 4 && !demoStop[w] {
+			word = w
+		}
+	}
+	if word == "" {
+		return `{"words": []}`
+	}
+	if action == "label" {
+		label = word
+	}
+	raw, _ := json.Marshal(map[string]any{"words": []string{word}, "field": "any", "source": "", "action": action, "label": label})
+	return string(raw)
+}
+
+// frequent are the words a text uses most, long ones only, as topics.
+func frequent(text string, most int) []string {
+	count := map[string]int{}
+	for _, w := range strings.FieldsFunc(strings.ToLower(text), func(r rune) bool { return !unicode.IsLetter(r) }) {
+		if len([]rune(w)) >= 6 && !demoStop[w] {
+			count[w]++
+		}
+	}
+	words := make([]string, 0, len(count))
+	for w := range count {
+		words = append(words, w)
+	}
+	sort.Slice(words, func(i, j int) bool {
+		if count[words[i]] != count[words[j]] {
+			return count[words[i]] > count[words[j]]
+		}
+		return words[i] < words[j]
+	})
+	return words[:min(most, len(words))]
+}
+
+var demoStop = map[string]bool{}
+
+func init() {
+	for _, w := range strings.Fields(`segna letti letto lette leggi salva salvali etichetta parlano parla tutti
+		quelli quello quella sono degli delle della dello mark read save label everything about that with from which their there
+		these those would could should articles article articoli articolo where while other after before through between
+		because people really another always without within`) {
+		demoStop[w] = true
+	}
+}

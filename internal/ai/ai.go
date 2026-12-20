@@ -86,7 +86,18 @@ type Prompt struct {
 	MaxTokens int64
 	// Quick asks for less thinking: a summary or a rule, not a question across many articles.
 	Quick bool
+	// Task names what is asked (TaskAsk, TaskSummary, …). A real model reads the prompt; the demo model answers by it.
+	Task string
 }
+
+// Tasks a prompt can be for.
+const (
+	TaskTest    = "test"
+	TaskAsk     = "ask"
+	TaskSummary = "summary"
+	TaskRule    = "rule"
+	TaskTag     = "tag"
+)
 
 // Model answers prompts.
 type Model interface {
@@ -95,6 +106,9 @@ type Model interface {
 
 // New makes the model of c, reaching it through h.
 func New(c Config, h *http.Client) (Model, error) {
+	if c.Provider == Demo {
+		return demo{}, nil
+	}
 	if err := c.Check(); err != nil {
 		return nil, err
 	}

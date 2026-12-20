@@ -109,6 +109,8 @@ export const en = {
   tagNew: 'Read new articles for who and what they are about (people, organisations, places, topics)',
   aiMember: (provider: string, model: string) => `The owner set up ${provider}, ${model}.`,
   aiNone: 'No AI is set up. The owner can set one up here.',
+  aiDemo:
+    'On the demo the AI is pretend: it answers with sentences of the articles, without a model. On your own server you choose a real one.',
   provider: 'Provider',
   model: 'Model',
   baseUrl: 'Address',
@@ -267,6 +269,8 @@ export const it: Words = {
   tagNew: 'Leggi i nuovi articoli per sapere di chi e di cosa parlano (persone, organizzazioni, luoghi, temi)',
   aiMember: (provider: string, model: string) => `Il proprietario ha configurato ${provider}, ${model}.`,
   aiNone: 'Nessuna AI configurata. Il proprietario può configurarla qui.',
+  aiDemo:
+    "Sulla demo l'AI è finta: risponde con frasi degli articoli, senza modello. Sul tuo server ne scegli una vera.",
   provider: 'Fornitore',
   model: 'Modello',
   baseUrl: 'Indirizzo',

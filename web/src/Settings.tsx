@@ -434,7 +434,11 @@ function AI({
       <section className="flex flex-col gap-2 border-t border-line pt-4">
         <h3 className="font-semibold">{words.ai}</h3>
         <p className="text-sm text-soft">
-          {config?.ready ? words.aiMember(name(config.provider), config.model) : words.aiNone}
+          {config?.provider === 'demo'
+            ? words.aiDemo
+            : config?.ready
+              ? words.aiMember(name(config.provider), config.model)
+              : words.aiNone}
         </p>
       </section>
     )

@@ -143,4 +143,11 @@ func TestAIOnTheDemo(t *testing.T) {
 	b := &browser{t: t, s: s}
 	b.must(200, "POST", "/api/v1/demo", nil)
 	b.must(403, "PUT", "/api/v1/ai", map[string]string{"provider": "ollama", "model": "x"})
+	// The demo's AI is pretend: there, ready, and reaching no one.
+	if c := b.must(200, "GET", "/api/v1/ai", nil); c["provider"] != "demo" || c["ready"] != true || c["tag"] != true {
+		t.Fatalf("demo ai %v", c)
+	}
+	if _, err := s.tagPass(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 }

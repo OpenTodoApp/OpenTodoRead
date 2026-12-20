@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **A pretend AI on the demo.** On demo-read.open-todo.app, questions, summaries, rules in a sentence and "Talked
+  about" work with a built-in pretend model that answers with the articles' own sentences, so visitors can try them
+  without anyone's key. Your own server uses the AI you choose, or none.
 - **Who and what articles are about.** With an AI set up, the owner can turn on reading new articles for the people,
   organisations, places and topics they are about. An article shows them; choose one to see the articles about it,
   and "Talked about" in the menu lists what most of the week's articles are about. Agents get the same, through MCP.

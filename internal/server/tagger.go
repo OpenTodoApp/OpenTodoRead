@@ -99,7 +99,7 @@ func (s *Server) tagBatch(ctx context.Context, m ai.Model, model string, batch [
 	}
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 	defer cancel()
-	out, err := m.Complete(ctx, ai.Prompt{System: tagSystem, Data: data.String(), Ask: "Index the articles.", MaxTokens: 8000, Quick: true})
+	out, err := m.Complete(ctx, ai.Prompt{System: tagSystem, Data: data.String(), Ask: "Index the articles.", MaxTokens: 8000, Quick: true, Task: ai.TaskTag})
 	if err != nil && !errors.Is(err, ai.ErrDeclined) {
 		return err // the provider is down or the key is wrong: the articles wait for the next pass
 	}
