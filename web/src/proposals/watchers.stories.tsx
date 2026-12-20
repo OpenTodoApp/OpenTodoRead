@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { it as words } from '../i18n/words'
 import { ItemRow } from '../reader/ItemRow'
@@ -89,12 +90,12 @@ function WatcherList({ phone }: { phone?: boolean }) {
       </header>
       <ul className="flex-1 overflow-y-auto px-2 pb-4">
         {found.map((it, i) => (
-          <div key={it.id}>
+          <Fragment key={it.id}>
             {i === 3 && (
               <li className="px-4 pt-4 pb-1 text-hint font-semibold tracking-wide text-faint uppercase">Già visti</li>
             )}
             <ItemRow item={{ ...it, read: i >= 3 }} words={words} lang="it" active={false} now={NOW} onOpen={nothing} />
-          </div>
+          </Fragment>
         ))}
       </ul>
     </section>
