@@ -21,7 +21,10 @@ Free, open source, on your own server. Part of the <a href="https://github.com/O
 </p>
 
 > [!NOTE]
-> **Stage 0.** The server, the app and the demo run, and do nothing yet. Sources and reading come next: see [PLAN.md](PLAN.md).
+> **Early work.** A good reader runs: accounts and invites, feeds found from a site's address, OPML, reading on a phone
+> and a computer. Rules and AI come next: see [PLAN.md](PLAN.md).
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/reader-1280-dark.png"><img src="docs/images/reader-1280-light.png" alt="Sources on the left, the list of articles in the middle and an article on the right, in a serif."></picture>
 
 ## What it will do
 
@@ -46,7 +49,12 @@ Then open http://localhost:8080. With Docker Compose: `docker compose up -d` and
 | `OTR_PUBLIC_URL` | `http://localhost:8080` | The address people open. Changes from any other address are refused. |
 | `OTR_DATA_DIR` | `/data` | Where the database is. |
 | `OTR_ADDR` | `:8080` | Where the server listens. |
-| `OTR_DEMO` | `false` | `true` on the public demo. |
+| `OTR_DEMO` | `false` | `true` on the public demo: a sandbox per visitor, a fixed list of feeds. |
+| `OTR_SETUP_CODE` | in the log | The code that makes the owner's account. Without it, a new one is in the log at each start. |
+| `OTR_ALLOW_PRIVATE` | `false` | `true` lets the server read feeds on its own network, such as a home server's. |
+
+The first time, open the address and make the owner's account with the code from the log (`code=`). Invite others from
+Settings.
 
 ## Work on it
 

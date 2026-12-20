@@ -19,6 +19,14 @@ container. Save, and deploy.
 In **Environment Variables**, `SERVICE_URL_READ` must now be the address people open, without a port. Keep one domain: the
 app accepts changes only from that one.
 
+## 3. Make your account
+
+Open the **Logs** of the service and look for `code=`. Open the domain, enter the code, your name, email address and a
+password. That is the owner's account. Invite others from **Settings → People**.
+
+To choose the code yourself, set `OTR_SETUP_CODE` (12 characters or more) in **Environment Variables**. To read feeds
+on your own network, set `OTR_ALLOW_PRIVATE` to `true`.
+
 ## The public demo
 
 The demo at `demo-read.open-todo.app` is the same resource with one more variable:
@@ -27,7 +35,8 @@ The demo at `demo-read.open-todo.app` is the same resource with one more variabl
 2. In Coolify, add the resource as above, with the domain `https://demo-read.open-todo.app:8080`.
 3. In **Environment Variables**, set `OTR_DEMO` to `true`.
 4. Turn on **Auto Deploy** so that every merge to `main` updates the demo.
-5. Deploy. https://demo-read.open-todo.app shows a yellow banner that says it is a demo.
+5. Deploy. https://demo-read.open-todo.app offers **Try the demo**: each visitor gets a sandbox with a fixed list of
+   public feeds, deleted after a day. Signing in with a password, invites and adding other feeds are off.
 
 ## Back up
 
