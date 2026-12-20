@@ -253,7 +253,7 @@ function Preview() {
       <aside aria-label="Anteprima" className="hidden min-w-0 flex-1 bg-surface lg:block">
         <div className="mx-auto max-w-[36rem] px-8 pt-16">{card}</div>
       </aside>
-      <div className="fixed inset-0 flex flex-col justify-end bg-black/30 lg:hidden">
+      <div className="fixed inset-0 flex flex-col justify-end bg-scrim lg:hidden">
         <aside aria-label="Anteprima" className="rounded-t-[1.25rem] bg-surface px-5 pt-3 pb-8 shadow-2">
           <div className="mx-auto mb-4 h-1 w-10 rounded-full bg-sunken" aria-hidden="true" />
           {card}
