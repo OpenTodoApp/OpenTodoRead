@@ -35,6 +35,10 @@ export type Item = {
   labels: string[]
   /** Put off to read later: when it comes back among the unread, or "someday" when there is time. */
   later?: string
+  /** How many other sources write about the same news. */
+  covered?: number
+  /** The collection a rule put it in. */
+  byRule?: string
   /** Who and what the article is about, found by the AI; only on an article read on its own. */
   entities?: Entity[]
 }

@@ -163,7 +163,6 @@ describe('Reader', () => {
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=all&entity=7')).toBe(true))
     fireEvent.click(sidebar().getByRole('button', { name: new RegExp(`^${en.unread}`) }))
     fireEvent.click((await screen.findAllByText('Go 2'))[0])
-    fireEvent.click(await screen.findByRole('button', { name: en.readNow }))
     const about = await screen.findByRole('list', { name: en.about })
     fireEvent.click(about.querySelector('button')!)
     await waitFor(() => expect(calls.filter((c) => c.url === '/api/v1/items?show=all&entity=7').length).toBe(2))
@@ -184,26 +183,25 @@ describe('Reader', () => {
     expect(JSON.parse(calls.find((c) => c.url === '/api/v1/edition/done')!.body!)).toEqual({ ids: [2, 3] })
   })
 
-  it('decides in the list: a tap opens the row, later and skip take it away, and can be undone', async () => {
+  it('decides in the list: the bar puts off and skips without opening, and can be undone', async () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    const row = () => screen.queryByRole('button', { name: /^Go 2/ })
-    fireEvent.click((await screen.findAllByText('Go 2'))[0])
-    const decide = () => within(screen.getByRole('group', { name: en.decisions('Go 2') }))
-    // Later: the choices, then it leaves the unread.
-    fireEvent.click(decide().getByRole('button', { name: en.readLater }))
-    fireEvent.click(screen.getByRole('button', { name: en.someday }))
+    await screen.findAllByText('Go 2')
+    const bar = () => within(screen.getByRole('toolbar', { name: en.decisions('Go 2') }))
+    // Later: a small menu of when, then it folds away from the unread.
+    fireEvent.click(bar().getByRole('button', { name: en.readLater }))
+    fireEvent.click(screen.getByRole('menuitem', { name: en.someday }))
     await waitFor(() =>
       expect(calls.some((c) => c.method === 'PATCH' && c.body === JSON.stringify({ later: 'someday' }))).toBe(true),
     )
-    expect(row()).toBeNull()
+    await waitFor(() => expect(screen.queryByRole('toolbar', { name: en.decisions('Go 2') })).toBeNull())
     expect(screen.getByText(en.laterSomeday)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.undo }))
     await waitFor(() =>
       expect(calls.some((c) => c.method === 'PATCH' && c.body === JSON.stringify({ later: '' }))).toBe(true),
     )
-    // Back, open again: skip marks it read without opening it.
-    fireEvent.click(decide().getByRole('button', { name: en.skip }))
+    // Back: skip marks it read without opening it.
+    fireEvent.click(bar().getByRole('button', { name: en.skip }))
     await waitFor(() =>
       expect(calls.some((c) => c.method === 'PATCH' && c.body === JSON.stringify({ read: true }))).toBe(true),
     )

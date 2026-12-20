@@ -24,19 +24,35 @@ export function plain(p: Place): boolean {
 }
 
 /** When an article put off comes back: tonight (until five in the afternoon), tomorrow morning, at the weekend, or
- * when there is time. Times are the person's own, sent as RFC 3339. */
-export function laterChoices(words: Words, now = new Date()): { label: string; until: string }[] {
+ * when there is time, each with the time it names. Times are the person's own, sent as RFC 3339. */
+export function laterChoices(
+  words: Words,
+  lang: string,
+  now = new Date(),
+): { label: string; hint: string; until: string }[] {
   const at = (days: number, hour: number) => {
     const d = new Date(now)
     d.setDate(d.getDate() + days)
     d.setHours(hour, 0, 0, 0)
-    return d.toISOString()
+    return d
   }
+  const hour = (d: Date) => d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })
   const toSaturday = (6 - now.getDay() + 7) % 7 || 7
+  const tonight = at(0, 19)
+  const tomorrow = at(1, 8)
+  const saturday = at(toSaturday, 9)
   return [
-    ...(now.getHours() < 17 ? [{ label: words.tonight, until: at(0, 19) }] : []),
-    { label: words.tomorrow, until: at(1, 8) },
-    ...(toSaturday > 1 ? [{ label: words.weekend, until: at(toSaturday, 9) }] : []),
-    { label: words.someday, until: 'someday' },
+    ...(now.getHours() < 17 ? [{ label: words.tonight, hint: hour(tonight), until: tonight.toISOString() }] : []),
+    { label: words.tomorrow, hint: hour(tomorrow), until: tomorrow.toISOString() },
+    ...(toSaturday > 1
+      ? [
+          {
+            label: words.weekend,
+            hint: saturday.toLocaleString(lang, { weekday: 'short', hour: '2-digit', minute: '2-digit' }),
+            until: saturday.toISOString(),
+          },
+        ]
+      : []),
+    { label: words.someday, hint: '', until: 'someday' },
   ]
 }
