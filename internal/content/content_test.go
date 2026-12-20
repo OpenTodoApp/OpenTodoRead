@@ -11,7 +11,7 @@ func TestClean(t *testing.T) {
 	s := Signer{Key: []byte("k")}
 	safe, summary := Clean(`<p onclick="x()" style="color:red">Hello <a href="/about">there</a>
 <script>alert(1)</script><img src="pic.jpg" srcset="big.jpg 2x"><iframe src="https://evil.example"></iframe>
-<a href="javascript:alert(1)">bad</a></p>`, base, s, 200)
+<a href="javascript:alert(1)">bad</a></p>`, base, s)
 	for _, banned := range []string{"onclick", "style", "script", "alert", "srcset", "iframe", "javascript"} {
 		if strings.Contains(safe, banned) {
 			t.Errorf("%q in %s", banned, safe)
@@ -33,7 +33,7 @@ func TestClean(t *testing.T) {
 }
 
 func TestShorten(t *testing.T) {
-	if got := shorten("one two three four", 10); got != "one two…" {
+	if got := Shorten("one two three four", 10); got != "one two…" {
 		t.Errorf("%q", got)
 	}
 }

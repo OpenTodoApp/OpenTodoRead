@@ -91,9 +91,9 @@ func (f *Fetcher) Keep(ctx context.Context, sourceID string, parsed *feed.Feed, 
 		if u == nil {
 			u = base
 		}
-		safe, summary := content.Clean(it.Content, u, f.Signer, 280)
+		safe, text := content.Clean(it.Content, u, f.Signer)
 		items = append(items, store.NewItem{GUID: it.GUID, URL: it.URL, Title: it.Title, Author: it.Author, Content: safe,
-			Summary: summary, Published: it.Published, EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType})
+			Summary: content.Shorten(text, 280), Text: text, Published: it.Published, EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType})
 	}
 	return f.Store.AddItems(ctx, sourceID, items, f.Now())
 }

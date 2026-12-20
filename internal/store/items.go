@@ -3,9 +3,11 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // Item is one article as a person sees it.
@@ -16,13 +18,14 @@ type Item struct {
 	EnclosureURL, EnclosureType          string
 	Published                            time.Time
 	Read, Saved                          bool
+	Labels                               []string
 }
 
-// NewItem is an item as a fetch found it, already sanitised.
+// NewItem is an item as a fetch found it, already sanitised. Text is its plain text, for search and rules.
 type NewItem struct {
-	GUID, URL, Title, Author, Content, Summary string
-	EnclosureURL, EnclosureType                string
-	Published                                  time.Time
+	GUID, URL, Title, Author, Content, Summary, Text string
+	EnclosureURL, EnclosureType                      string
+	Published                                        time.Time
 }
 
 // KeepItems is how many items of one source are kept, besides those someone saved.
@@ -31,6 +34,7 @@ const KeepItems = 500
 // AddItems stores the items of a fetch that are new, and updates those whose text changed. It returns how many were new.
 func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, now time.Time) (added int, err error) {
 	err = s.inTx(ctx, func(tx *sql.Tx) error {
+		var fresh []storedItem
 		for _, it := range items {
 			published := it.Published
 			if published.IsZero() || published.After(now) {
@@ -40,17 +44,36 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 			err := tx.QueryRowContext(ctx, "SELECT id FROM items WHERE source_id = ? AND guid = ?", sourceID, it.GUID).Scan(&id)
 			switch {
 			case errors.Is(err, sql.ErrNoRows):
-				_, err = tx.ExecContext(ctx, `INSERT INTO items (source_id, guid, url, title, author, content, summary, published, fetched_at, enclosure_url, enclosure_type)
+				var res sql.Result
+				res, err = tx.ExecContext(ctx, `INSERT INTO items (source_id, guid, url, title, author, content, summary, published, fetched_at, enclosure_url, enclosure_type)
 					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 					sourceID, it.GUID, it.URL, it.Title, it.Author, it.Content, it.Summary, published.Unix(), now.Unix(), it.EnclosureURL, it.EnclosureType)
+				if err == nil {
+					id, _ = res.LastInsertId()
+					_, err = tx.ExecContext(ctx, "INSERT INTO items_fts (rowid, title, body) VALUES (?, ?, ?)", id, it.Title, it.Author+" "+it.Text)
+					fresh = append(fresh, storedItem{id: id, NewItem: it})
+				}
 				added++
 			case err == nil: // an edit: the text changes, the date and whether it was read do not
+				var old string
+				if err = tx.QueryRowContext(ctx, "SELECT content || title || url FROM items WHERE id = ?", id).Scan(&old); err != nil || old == it.Content+it.Title+it.URL {
+					break
+				}
 				_, err = tx.ExecContext(ctx, `UPDATE items SET url = ?, title = ?, author = ?, content = ?, summary = ?, enclosure_url = ?, enclosure_type = ?
 					WHERE id = ?`, it.URL, it.Title, it.Author, it.Content, it.Summary, it.EnclosureURL, it.EnclosureType, id)
+				if err == nil {
+					_, err = tx.ExecContext(ctx, "DELETE FROM items_fts WHERE rowid = ?", id)
+				}
+				if err == nil {
+					_, err = tx.ExecContext(ctx, "INSERT INTO items_fts (rowid, title, body) VALUES (?, ?, ?)", id, it.Title, it.Author+" "+it.Text)
+				}
 			}
 			if err != nil {
 				return err
 			}
+		}
+		if err := applyRules(ctx, tx, sourceID, fresh, now); err != nil {
+			return err
 		}
 		// The oldest go, except what someone saved.
 		_, err := tx.ExecContext(ctx, `DELETE FROM items WHERE source_id = ? AND id NOT IN (
@@ -61,6 +84,11 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 	return added, err
 }
 
+type storedItem struct {
+	id int64
+	NewItem
+}
+
 // Query says which items to list.
 type Query struct {
 	UserID   string
@@ -68,6 +96,8 @@ type Query struct {
 	Folder   string // only sources in this folder
 	Unread   bool
 	Saved    bool
+	Label    string // only items with this label
+	Search   string // words to find in the title, author or text
 	// Before lists items older than this one (published, then id), for the next page.
 	BeforeTime time.Time
 	BeforeID   int64
@@ -75,24 +105,30 @@ type Query struct {
 }
 
 const itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), i.url, i.title, i.author, i.content, i.summary,
-	i.enclosure_url, i.enclosure_type, i.published, coalesce(st.read_at, 0) > 0, coalesce(st.saved_at, 0) > 0`
+	i.enclosure_url, i.enclosure_type, i.published, coalesce(st.read_at, 0) > 0, coalesce(st.saved_at, 0) > 0,
+	coalesce((SELECT json_group_array(label) FROM (SELECT label FROM item_labels WHERE user_id = ? AND item_id = i.id ORDER BY label)), '[]')`
 
 func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	var it Item
 	var published int64
+	var labels string
 	err := row.Scan(&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
-		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &it.Saved)
+		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &it.Saved, &labels)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
+	if err != nil {
+		return nil, err
+	}
 	it.Published = time.Unix(published, 0)
+	err = json.Unmarshal([]byte(labels), &it.Labels)
 	return &it, err
 }
 
 // Items lists items, newest first. Content is left out: a list shows the summary.
 func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 	var where []string
-	args := []any{q.UserID, q.UserID}
+	args := []any{q.UserID, q.UserID, q.UserID} // labels, subscriptions, states
 	// What a person follows, and what they saved from a source they no longer follow.
 	where = append(where, "(sub.user_id IS NOT NULL OR coalesce(st.saved_at, 0) > 0)")
 	if q.SourceID != "" {
@@ -108,6 +144,14 @@ func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 	}
 	if q.Saved {
 		where = append(where, "coalesce(st.saved_at, 0) > 0")
+	}
+	if q.Label != "" {
+		where = append(where, "EXISTS (SELECT 1 FROM item_labels l WHERE l.user_id = ? AND l.item_id = i.id AND l.label = ?)")
+		args = append(args, q.UserID, q.Label)
+	}
+	if m := matchQuery(q.Search); m != "" {
+		where = append(where, "i.id IN (SELECT rowid FROM items_fts WHERE items_fts MATCH ?)")
+		args = append(args, m)
 	}
 	if !q.BeforeTime.IsZero() {
 		where = append(where, "(i.published < ? OR (i.published = ? AND i.id < ?))")
@@ -138,13 +182,27 @@ func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 	return all, rows.Err()
 }
 
+// matchQuery turns what a person typed into an FTS5 query: every word must be there, the last one may be the start
+// of a word. Quotes keep FTS5's syntax out.
+func matchQuery(typed string) string {
+	var terms []string
+	for _, w := range strings.FieldsFunc(typed, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+		terms = append(terms, `"`+w+`"`)
+	}
+	if len(terms) == 0 {
+		return ""
+	}
+	terms[len(terms)-1] += "*"
+	return strings.Join(terms, " ")
+}
+
 // Item reads one item with its content, if userID may see it.
 func (s *Store) Item(ctx context.Context, userID string, id int64) (*Item, error) {
 	return scanItem(s.db.QueryRowContext(ctx, "SELECT "+itemColumns+`
 		FROM items i JOIN sources s ON s.id = i.source_id
 		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
 		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = ?
-		WHERE i.id = ? AND (sub.user_id IS NOT NULL OR coalesce(st.saved_at, 0) > 0)`, userID, userID, id))
+		WHERE i.id = ? AND (sub.user_id IS NOT NULL OR coalesce(st.saved_at, 0) > 0)`, userID, userID, userID, id))
 }
 
 // SetState marks an item read or unread, saved or not. nil leaves that one as it is.

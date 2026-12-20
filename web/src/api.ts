@@ -28,8 +28,25 @@ export type Item = {
   enclosureUrl?: string
   enclosureType?: string
   minutes?: number
+  labels: string[]
 }
 export type Show = 'unread' | 'saved' | 'all'
+
+export type RuleField = 'title' | 'text' | 'author' | 'any'
+export type RuleAction = 'read' | 'save' | 'label'
+/** A rule: when one of the words is in the field, of any source or of one, do the action. */
+export type Rule = {
+  id: string
+  sourceId: string
+  field: RuleField
+  words: string[]
+  action: RuleAction
+  label?: string
+  hits: number
+}
+/** A rule the reader proposes, from what is skipped: a word of a source that is never opened. */
+export type Suggestion = { key: string; sourceId: string; source: string; word: string; skipped: number }
+export type LabelCount = { label: string; unread: number }
 
 /** A refusal of the server: a code for the app and a sentence for the person. */
 export class Refusal extends Error {
@@ -79,10 +96,12 @@ export const api = {
   removeSource: (id: string) => call<void>('DELETE', `/api/v1/sources/${encodeURIComponent(id)}`),
   refreshSource: (id: string) =>
     call<{ sources: Source[] }>('POST', `/api/v1/sources/${encodeURIComponent(id)}/refresh`),
-  items: (p: { show: Show; source?: string; folder?: string; before?: string }) => {
+  items: (p: { show: Show; source?: string; folder?: string; label?: string; q?: string; before?: string }) => {
     const q = new URLSearchParams({ show: p.show })
     if (p.source) q.set('source', p.source)
     if (p.folder) q.set('folder', p.folder)
+    if (p.label) q.set('label', p.label)
+    if (p.q) q.set('q', p.q)
     if (p.before) q.set('before', p.before)
     return call<{ items: Item[]; next?: string }>('GET', `/api/v1/items?${q}`)
   },
@@ -91,5 +110,13 @@ export const api = {
     call<void>('PATCH', `/api/v1/items/${id}`, state),
   markRead: (p: { source?: string; folder?: string; upTo: number }) =>
     call<{ marked: number }>('POST', '/api/v1/items/read', p),
+  label: (id: number, label: string, on: boolean) =>
+    call<void>(on ? 'PUT' : 'DELETE', `/api/v1/items/${id}/labels/${encodeURIComponent(label)}`),
+  labels: () => call<{ labels: LabelCount[] }>('GET', '/api/v1/labels'),
+  rules: () => call<{ rules: Rule[] }>('GET', '/api/v1/rules'),
+  addRule: (r: Omit<Rule, 'id' | 'hits'>) => call<{ rule: Rule; applied: number }>('POST', '/api/v1/rules', r),
+  deleteRule: (id: string) => call<void>('DELETE', `/api/v1/rules/${encodeURIComponent(id)}`),
+  suggestions: () => call<{ suggestions: Suggestion[] }>('GET', '/api/v1/suggestions'),
+  dismiss: (key: string) => call<void>('POST', '/api/v1/suggestions/dismiss', { key }),
   importOPML: (xml: string) => call<{ added: number; skipped: number }>('POST', '/api/v1/opml', undefined, xml),
 }

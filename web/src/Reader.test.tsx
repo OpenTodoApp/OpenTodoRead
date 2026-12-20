@@ -1,0 +1,76 @@
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { en } from './i18n/words'
+import { Reader } from './Reader'
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+const me = { id: 'u1', email: 'a@b.c', name: 'Ada', role: 'owner' as const }
+
+/** A server that answers the reader's calls and remembers the ones it was sent. */
+function server() {
+  const calls: { method: string; url: string; body?: string }[] = []
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+    calls.push({ method: init.method ?? 'GET', url, body: init.body as string | undefined })
+    const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 })
+    if (url.startsWith('/api/v1/sources'))
+      return json({ sources: [{ id: 's1', url: '', name: 'Go', title: '', siteUrl: '', folder: '', unread: 1 }] })
+    if (url.startsWith('/api/v1/labels')) return json({ labels: [{ label: 'later', unread: 1 }] })
+    if (url.startsWith('/api/v1/suggestions'))
+      return json({
+        suggestions: calls.some((c) => c.url === '/api/v1/rules')
+          ? []
+          : [{ key: 's1 sponsor', sourceId: 's1', source: 'Go', word: 'sponsor', skipped: 6 }],
+      })
+    if (url.startsWith('/api/v1/rules')) return json({ rule: {}, applied: 0 })
+    if (url.startsWith('/api/v1/items'))
+      return json({
+        items: [
+          {
+            id: 1,
+            sourceId: 's1',
+            source: 'Go',
+            url: '',
+            title: 'Go 2',
+            summary: '',
+            published: '2026-12-20T10:00:00Z',
+            read: false,
+            saved: false,
+            labels: ['later'],
+          },
+        ],
+      })
+    return new Response(null, { status: 204 })
+  })
+  return calls
+}
+
+describe('Reader', () => {
+  it('turns a suggestion into a rule', async () => {
+    const calls = server()
+    render(<Reader words={en} me={me} demo={false} onOut={() => {}} />)
+    expect(await screen.findByText(en.suggestion('sponsor', 'Go', 6))).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.makeRule }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url === '/api/v1/rules')).toBe(true))
+    const rule = JSON.parse(calls.find((c) => c.url === '/api/v1/rules')!.body!)
+    expect(rule).toEqual({ sourceId: 's1', field: 'title', words: ['sponsor'], action: 'read' })
+    expect(screen.queryByText(en.suggestion('sponsor', 'Go', 6))).toBeNull()
+  })
+
+  it('searches every article once the typing stops', async () => {
+    const calls = server()
+    render(<Reader words={en} me={me} demo={false} onOut={() => {}} />)
+    fireEvent.change(await screen.findByRole('searchbox', { name: en.search }), { target: { value: 'gopher' } })
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=all&q=gopher')).toBe(true))
+  })
+
+  it('lists labels and shows them on articles', async () => {
+    server()
+    render(<Reader words={en} me={me} demo={false} onOut={() => {}} />)
+    expect((await screen.findAllByRole('heading', { name: en.labels })).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('later')).length).toBeGreaterThan(1)
+  })
+})
