@@ -63,6 +63,30 @@ export const en = {
   yourSourcesLine: 'How each one was last fetched. Fetch it now, rename it, move it to a folder or unfollow it.',
   fetchedAt: (when: string) => `Fetched ${when}`,
   notFetched: 'Not fetched yet',
+  fetching: 'Fetching',
+  fetchingLine:
+    'How often Read looks for new articles in your sources. If someone else follows a source more often, it is fetched more often for everyone.',
+  fetchEvery: 'How often',
+  fetchEveryLine: 'For every source, unless you choose otherwise for one.',
+  every: (minutes: number) =>
+    minutes >= 1440
+      ? 'Once a day'
+      : minutes === 60
+        ? 'Every hour'
+        : minutes > 60
+          ? `Every ${minutes / 60} hours`
+          : `Every ${minutes} minutes`,
+  everyDefault: (often: string) => `Like the others (${String(often).toLowerCase()})`,
+  fetchAll: 'Fetch all now',
+  fetchAllButton: 'Fetch',
+  fetchAllLine: 'Looks at every source within a minute, except those fetched in the last minute.',
+  fetchingAll: (n: number) =>
+    n === 0
+      ? 'Everything was just fetched.'
+      : n === 1
+        ? 'One source is being fetched.'
+        : `${n} sources are being fetched.`,
+  nextAt: (when: string) => `next ${when}`,
   keys: 'j and k move, m marks read, s saves, v opens the original',
   // Finding and ordering
   search: 'Search',
@@ -319,6 +343,26 @@ export const it: Words = {
     'Come è andato l’ultimo scaricamento di ognuna. Scaricala ora, rinominala, spostala in una cartella o smetti di seguirla.',
   fetchedAt: (when: string) => `Scaricata ${when}`,
   notFetched: 'Non ancora scaricata',
+  fetching: 'Aggiornamento',
+  fetchingLine:
+    'Ogni quanto Read cerca articoli nuovi nelle tue fonti. Se qualcun altro vuole una fonte più spesso, viene scaricata più spesso per tutti.',
+  fetchEvery: 'Ogni quanto',
+  fetchEveryLine: 'Per tutte le fonti, salvo quelle per cui scegli diversamente.',
+  every: (minutes: number) =>
+    minutes >= 1440
+      ? 'Una volta al giorno'
+      : minutes === 60
+        ? 'Ogni ora'
+        : minutes > 60
+          ? `Ogni ${minutes / 60} ore`
+          : `Ogni ${minutes} minuti`,
+  everyDefault: (often: string) => `Come le altre (${String(often).toLowerCase()})`,
+  fetchAll: 'Aggiorna tutto ora',
+  fetchAllButton: 'Aggiorna',
+  fetchAllLine: 'Guarda tutte le fonti entro un minuto, tranne quelle scaricate nell’ultimo minuto.',
+  fetchingAll: (n: number) =>
+    n === 0 ? 'Era già tutto aggiornato.' : n === 1 ? 'Sto scaricando una fonte.' : `Sto scaricando ${n} fonti.`,
+  nextAt: (when: string) => `prossima ${when}`,
   keys: 'j e k per muoversi, m segna letto, s salva, v apre l’originale',
   search: 'Cerca',
   searchHint: 'Cerca in quello che segui',

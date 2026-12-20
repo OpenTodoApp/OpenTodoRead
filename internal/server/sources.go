@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/fetch"
@@ -21,6 +22,10 @@ func (s *Server) sourceRoutes() {
 	s.handle("PATCH /api/v1/sources/{id}", signedIn, s.renameSource)
 	s.handle("DELETE /api/v1/sources/{id}", signedIn, s.removeSource)
 	s.handle("POST /api/v1/sources/{id}/refresh", signedIn, s.refreshSource)
+	s.handle("POST /api/v1/sources/refresh", signedIn, s.refreshAll)
+	s.handle("GET /api/v1/fetching", signedIn, s.fetching)
+	s.handle("PUT /api/v1/fetching", signedIn.demoDenied(), s.setFetching)
+	s.handle("PUT /api/v1/sources/{id}/every", signedIn.demoDenied(), s.chooseEvery)
 	s.handle("GET /api/v1/opml", signedIn, s.exportOPML)
 	s.handle("POST /api/v1/opml", signedIn.demoDenied(), s.importOPML)
 }
@@ -34,14 +39,19 @@ type sourceView struct {
 	Folder    string `json:"folder"`
 	Unread    int    `json:"unread"`
 	LastFetch string `json:"lastFetch,omitempty"`
-	Error     string `json:"error,omitempty"`
+	NextFetch string `json:"nextFetch,omitempty"`
+	// Every is how often the person chose, in minutes; 0 follows their default.
+	Every int    `json:"every"`
+	Error string `json:"error,omitempty"`
 }
 
 func viewOf(sub store.Subscription) sourceView {
 	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread}
 	if !sub.LastFetch.IsZero() {
 		v.LastFetch = sub.LastFetch.UTC().Format("2006-01-02T15:04:05Z")
+		v.NextFetch = sub.NextFetch.UTC().Format("2006-01-02T15:04:05Z")
 	}
+	v.Every = int(sub.Chosen / time.Minute)
 	if sub.Failures > 0 {
 		v.Error = sub.LastError
 	}
@@ -254,5 +264,82 @@ func (s *Server) importOPML(w http.ResponseWriter, r *http.Request, v *visitor) 
 	}
 	s.Fetcher.Wake()
 	s.answer(w, http.StatusOK, map[string]any{"added": added, "skipped": skipped, "message": fmt.Sprintf("%d sources added", added)})
+	return nil
+}
+
+var errEvery = &failure{http.StatusBadRequest, "every", "Choose one of the offered intervals."}
+
+// everyOf reads minutes as one of the offered intervals.
+func everyOf(minutes int) (time.Duration, error) {
+	d := time.Duration(minutes) * time.Minute
+	if !store.ValidEvery(d) {
+		return 0, errEvery
+	}
+	return d, nil
+}
+
+// fetching is how often the person wants their sources fetched, and the choices.
+func (s *Server) fetching(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	every, err := s.Store.FetchEvery(r.Context(), v.user.ID)
+	if err != nil {
+		return err
+	}
+	if every == 0 {
+		every = store.DefaultEvery
+	}
+	choices := make([]int, 0, len(store.Everies))
+	for _, d := range store.Everies {
+		choices = append(choices, int(d/time.Minute))
+	}
+	s.answer(w, http.StatusOK, map[string]any{"every": int(every / time.Minute), "choices": choices})
+	return nil
+}
+
+func (s *Server) setFetching(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	var in struct {
+		Every int `json:"every"`
+	}
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	every, err := everyOf(in.Every)
+	if err != nil || every == 0 {
+		return errEvery
+	}
+	if err := s.Store.SetFetchEvery(r.Context(), v.user.ID, every); err != nil {
+		return err
+	}
+	return s.fetching(w, r, v)
+}
+
+func (s *Server) chooseEvery(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	var in struct {
+		Every int `json:"every"`
+	}
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	every, err := everyOf(in.Every)
+	if err != nil {
+		return err
+	}
+	if err := s.Store.ChooseEvery(r.Context(), v.user.ID, r.PathValue("id"), every); errors.Is(err, store.ErrNotFound) {
+		return errNotFound
+	} else if err != nil {
+		return err
+	}
+	return s.sources(w, r, v)
+}
+
+// refreshAll asks for every source the person follows to be fetched in the next pass, except those just fetched.
+func (s *Server) refreshAll(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	if err := s.slow(r); err != nil {
+		return err
+	}
+	n, err := s.Store.FetchAllNow(r.Context(), v.user.ID, s.Now())
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusAccepted, map[string]any{"due": n})
 	return nil
 }

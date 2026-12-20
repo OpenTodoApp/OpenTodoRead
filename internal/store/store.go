@@ -189,6 +189,8 @@ var migrations = []string{
 	   told_at INTEGER NOT NULL -- when the hook was last told
 	 ) STRICT;
 	 CREATE INDEX watchers_user ON watchers(user_id);`,
+	`ALTER TABLE users ADD COLUMN fetch_every INTEGER NOT NULL DEFAULT 0; -- seconds between fetches of their sources; 0 is DefaultEvery
+	 ALTER TABLE subscriptions ADD COLUMN every INTEGER NOT NULL DEFAULT 0; -- seconds for this source; 0 is the person's`,
 }
 
 const databaseFile = "read.db"
