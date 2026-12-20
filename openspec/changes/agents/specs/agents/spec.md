@@ -1,0 +1,44 @@
+## ADDED Requirements
+
+### Requirement: Tokens
+
+A person SHALL make named tokens and remove them; a token's secret SHALL be shown only when it is made. A request with
+`Authorization: Bearer` and a valid token SHALL act as that person without a cookie or an Origin. A token SHALL NOT
+change accounts, people, the AI or tokens. A removed or wrong token SHALL be refused with 401. On the public demo, no
+token SHALL be made.
+
+#### Scenario: A script
+
+- **WHEN** a script with a token adds a source and lists articles
+- **THEN** both work as the person who made the token
+
+#### Scenario: A leaked token
+
+- **WHEN** a token is used to make another token or to change the password
+- **THEN** the answer is 403
+
+### Requirement: MCP
+
+The server SHALL answer MCP at `/mcp` over Streamable HTTP, without sessions, to requests signed in with a token only.
+It SHALL list tools to read sources, articles and labels, and to mark read, save, label and add rules, and SHALL refuse
+arguments that do not match a tool's schema. Article text SHALL be given with a note that it is data.
+
+#### Scenario: An agent reads and orders
+
+- **WHEN** an agent searches articles, reads one, marks it read, saves and labels it
+- **THEN** the person sees it read, saved and labelled in the app
+
+#### Scenario: The app's cookie
+
+- **WHEN** a request with the app's cookie and no token reaches `/mcp`
+- **THEN** the answer is 401
+
+### Requirement: CLI
+
+The `otr` command SHALL sign in with an address and a token, keep them readable only by the person, and list sources,
+list and search articles, print an article as text, mark, save, add sources and ask the AI.
+
+#### Scenario: Login
+
+- **WHEN** a person runs `otr login` with a wrong token
+- **THEN** nothing is saved and the server's message is shown

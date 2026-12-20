@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **For agents and scripts.** Tokens in Settings, an MCP server at `/mcp` for AI agents (list, read, mark, save,
+  label, add rules), and `otr`, a command for the terminal. A token cannot change accounts, people, the AI or tokens.
 - **AI with your key.** The owner chooses Anthropic, OpenAI, Gemini, Ollama or any OpenAI-compatible server in
   Settings. Then: **ask** a question about what you follow and get a short answer that cites its articles; a
   **summary** of an article in a few points, kept for everyone who reads it; **rules written in a sentence** ("mark

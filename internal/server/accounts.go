@@ -21,13 +21,16 @@ const inviteLasts = 7 * 24 * time.Hour
 func (s *Server) accountRoutes() {
 	s.handle("POST /api/v1/setup", public("the first account is made before anyone can sign in; it needs the code in the log").demoDenied(), s.setup)
 	s.handle("POST /api/v1/signin", public("signing in").demoDenied(), s.signIn)
-	s.handle("POST /api/v1/signout", signedIn, s.signOut)
-	s.handle("POST /api/v1/password", signedIn.demoDenied(), s.password)
+	s.handle("POST /api/v1/signout", signedIn.humansOnly(), s.signOut)
+	s.handle("POST /api/v1/password", signedIn.demoDenied().humansOnly(), s.password)
 	s.handle("GET /api/v1/invites/{secret}", public("the join page checks its link before asking for a name").demoDenied(), s.checkInvite)
 	s.handle("POST /api/v1/join", public("an invited person makes an account; it needs the link").demoDenied(), s.join)
-	s.handle("POST /api/v1/invites", ownerOnly.demoDenied(), s.invite)
-	s.handle("GET /api/v1/people", ownerOnly, s.people)
-	s.handle("DELETE /api/v1/people/{id}", ownerOnly.demoDenied(), s.removePerson)
+	s.handle("POST /api/v1/invites", ownerOnly.demoDenied().humansOnly(), s.invite)
+	s.handle("GET /api/v1/people", ownerOnly.humansOnly(), s.people)
+	s.handle("DELETE /api/v1/people/{id}", ownerOnly.demoDenied().humansOnly(), s.removePerson)
+	s.handle("GET /api/v1/tokens", signedIn.humansOnly(), s.tokens)
+	s.handle("POST /api/v1/tokens", signedIn.demoDenied().humansOnly(), s.addToken)
+	s.handle("DELETE /api/v1/tokens/{id}", signedIn.humansOnly(), s.deleteToken)
 	s.handle("POST /api/v1/demo", public("a visitor of the public demo gets a sandbox of their own"), s.demo)
 }
 
@@ -44,6 +47,19 @@ func (s *Server) setCookie(w http.ResponseWriter, secret string, lasts time.Dura
 }
 
 func (s *Server) visitor(r *http.Request) (*visitor, error) {
+	if secret, ok := bearerToken(r); ok {
+		u, err := s.Store.TokenUser(r.Context(), secret, s.Now())
+		if errors.Is(err, store.ErrNotFound) {
+			return nil, errToken
+		}
+		if err != nil {
+			return nil, err
+		}
+		if !u.DemoUntil.IsZero() && s.Now().After(u.DemoUntil) {
+			return nil, errToken
+		}
+		return &visitor{user: u, token: true}, nil
+	}
 	c, err := r.Cookie(s.cookieName())
 	if err != nil {
 		return nil, nil
@@ -343,4 +359,57 @@ func (s *Server) Run(ctx context.Context) {
 		case <-tick.C:
 		}
 	}
+}
+
+var (
+	errToken     = &failure{http.StatusUnauthorized, "token", "This token is not valid any more. Make a new one in Settings."}
+	errHumans    = &failure{http.StatusForbidden, "humans_only", "This is done in the app, not with a token."}
+	errTokenName = &failure{http.StatusBadRequest, "token_name", "Name the token, in up to 60 characters, such as “laptop CLI”."}
+)
+
+// bearerToken is the token of an Authorization header, if there is one.
+func bearerToken(r *http.Request) (string, bool) {
+	secret, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	return strings.TrimSpace(secret), ok
+}
+
+func (s *Server) tokens(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	list, err := s.Store.Tokens(r.Context(), v.user.ID)
+	if err != nil {
+		return err
+	}
+	if list == nil {
+		list = []store.Token{}
+	}
+	s.answer(w, http.StatusOK, map[string]any{"tokens": list})
+	return nil
+}
+
+func (s *Server) addToken(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	var in struct {
+		Name string `json:"name"`
+	}
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	in.Name = strings.TrimSpace(in.Name)
+	if in.Name == "" || len([]rune(in.Name)) > 60 {
+		return errTokenName
+	}
+	t, secret, err := s.Store.AddToken(r.Context(), v.user.ID, in.Name, s.Now())
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusCreated, map[string]any{"token": t, "secret": secret})
+	return nil
+}
+
+func (s *Server) deleteToken(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	if err := s.Store.DeleteToken(r.Context(), v.user.ID, r.PathValue("id")); errors.Is(err, store.ErrNotFound) {
+		return errNotFound
+	} else if err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
 }

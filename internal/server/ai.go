@@ -19,9 +19,9 @@ import (
 
 func (s *Server) aiRoutes() {
 	s.handle("GET /api/v1/ai", signedIn, s.aiConfig)
-	s.handle("PUT /api/v1/ai", ownerOnly.demoDenied(), s.setAIConfig)
-	s.handle("DELETE /api/v1/ai", ownerOnly.demoDenied(), s.deleteAIConfig)
-	s.handle("POST /api/v1/ai/test", ownerOnly.demoDenied(), s.testAI)
+	s.handle("PUT /api/v1/ai", ownerOnly.demoDenied().humansOnly(), s.setAIConfig)
+	s.handle("DELETE /api/v1/ai", ownerOnly.demoDenied().humansOnly(), s.deleteAIConfig)
+	s.handle("POST /api/v1/ai/test", ownerOnly.demoDenied().humansOnly(), s.testAI)
 	s.handle("POST /api/v1/ask", signedIn, s.ask)
 	s.handle("POST /api/v1/items/{id}/summary", signedIn, s.summary)
 	s.handle("POST /api/v1/rules/draft", signedIn, s.draftRule)

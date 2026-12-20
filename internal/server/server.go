@@ -59,8 +59,8 @@ type route struct {
 // Every route is signed in unless public names why it is not (OpenTodo's rule, internal/httpapi/policy.go there).
 type policy struct {
 	kind, reason string
-	// owner limits the route to the owner; notInDemo closes it on the public demo.
-	owner, notInDemo bool
+	// owner limits the route to the owner; notInDemo closes it on the public demo; humans closes it to tokens.
+	owner, notInDemo, humans bool
 }
 
 var (
@@ -71,6 +71,9 @@ var (
 // demoDenied closes a route on the public demo, where it could be abused.
 func (p policy) demoDenied() policy { p.notInDemo = true; return p }
 
+// humansOnly closes a route to tokens: accounts, people, keys and tokens are changed in the app, by a person.
+func (p policy) humansOnly() policy { p.humans = true; return p }
+
 // public opens a route to anyone. The reason is for the reader.
 func public(reason string) policy { return policy{kind: "public", reason: reason} }
 
@@ -78,6 +81,8 @@ func public(reason string) policy { return policy{kind: "public", reason: reason
 type visitor struct {
 	user    *store.User
 	session []byte
+	// token says that a token signed the request in: a script, the CLI or an agent, not the app.
+	token bool
 }
 
 type handler func(w http.ResponseWriter, r *http.Request, v *visitor) error
@@ -100,6 +105,7 @@ func New(c Config) *Server {
 	s.sourceRoutes()
 	s.itemRoutes()
 	s.aiRoutes()
+	s.mcpRoutes()
 	return s
 }
 
@@ -118,6 +124,8 @@ func (s *Server) handle(pattern string, p policy, h handler) {
 			err = errSignedOut
 		case p.owner && !v.user.Owner():
 			err = errOwner
+		case p.humans && v != nil && v.token:
+			err = errHumans
 		}
 		if err == nil {
 			err = h(w, r, v)
@@ -154,7 +162,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
-		if r.Header.Get("Origin") != origin(s.PublicURL) {
+		// A browser sends the cookie by itself, so a change must come from this app's page. A token is sent only by
+		// the program that holds it, and a request with one ignores the cookie (visitor), so it needs no Origin.
+		if _, bearer := bearerToken(r); !bearer && r.Header.Get("Origin") != origin(s.PublicURL) {
 			s.fail(w, r, errOrigin)
 			return
 		}

@@ -1,0 +1,423 @@
+// Command otr reads OpenTodo Read from a terminal: the sources, the articles, an article's text, marking and saving,
+// and questions to the AI. It signs in with a token made in Settings → Tokens.
+//
+//	otr login https://read.example.com otr_…
+//	otr list                 unread articles
+//	otr read 42              one article as text
+//	otr mark 42 43           mark read
+//	otr ask "what was said about SQLite?"
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"text/tabwriter"
+	"time"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
+)
+
+const usage = `otr reads OpenTodo Read from a terminal.
+
+  otr login URL TOKEN      remember the server and a token from Settings → Tokens
+  otr whoami               who the token signs in as
+  otr sources              the sources you follow, with their unread count
+  otr list [flags] [words] articles, newest first: unread by default, or those with the words
+      -all -saved -source ID -label NAME -n 20
+  otr read ID              an article as plain text
+  otr mark ID…  [-unread]  mark read, or unread
+  otr save ID…  [-undo]    save, or unsave
+  otr add URL              follow a site or a feed
+  otr ask QUESTION         an answer from what you follow, with its sources (needs the AI set up)
+  otr mcp                  the settings for an MCP client, such as Claude
+
+Every command takes -json for the server's answer as it is. OTR_URL and OTR_TOKEN override what login saved.
+`
+
+func main() {
+	if err := run(context.Background(), os.Args[1:], os.Stdout); err != nil {
+		fmt.Fprintln(os.Stderr, "otr:", err)
+		os.Exit(1)
+	}
+}
+
+type config struct {
+	URL   string `json:"url"`
+	Token string `json:"token"`
+}
+
+func configPath() (string, error) {
+	dir, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, "otr", "config.json"), nil
+}
+
+func loadConfig() (config, error) {
+	var c config
+	if p, err := configPath(); err == nil {
+		if raw, err := os.ReadFile(p); err == nil {
+			_ = json.Unmarshal(raw, &c)
+		}
+	}
+	if v := os.Getenv("OTR_URL"); v != "" {
+		c.URL = v
+	}
+	if v := os.Getenv("OTR_TOKEN"); v != "" {
+		c.Token = v
+	}
+	if c.URL == "" || c.Token == "" {
+		return c, errors.New("not signed in: run otr login URL TOKEN, or set OTR_URL and OTR_TOKEN")
+	}
+	return c, nil
+}
+
+type client struct {
+	config
+	http *http.Client
+}
+
+func (c *client) call(ctx context.Context, method, path string, body, out any) error {
+	var r io.Reader
+	if body != nil {
+		raw, err := json.Marshal(body)
+		if err != nil {
+			return err
+		}
+		r = bytes.NewReader(raw)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(c.URL, "/")+path, r)
+	if err != nil {
+		return err
+	}
+	req.Header.Set("Authorization", "Bearer "+c.Token)
+	req.Header.Set("Accept", "application/json")
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, 32<<20))
+	if err != nil {
+		return err
+	}
+	if resp.StatusCode >= 300 {
+		var e struct {
+			Error struct{ Message string } `json:"error"`
+		}
+		if json.Unmarshal(raw, &e) == nil && e.Error.Message != "" {
+			return errors.New(e.Error.Message)
+		}
+		return fmt.Errorf("the server answered %s", resp.Status)
+	}
+	if out == nil || resp.StatusCode == http.StatusNoContent {
+		return nil
+	}
+	if p, ok := out.(*json.RawMessage); ok {
+		*p = raw
+		return nil
+	}
+	return json.Unmarshal(raw, out)
+}
+
+type article struct {
+	ID        int64    `json:"id"`
+	Source    string   `json:"source"`
+	URL       string   `json:"url"`
+	Title     string   `json:"title"`
+	Author    string   `json:"author"`
+	Summary   string   `json:"summary"`
+	Content   string   `json:"content"`
+	Published string   `json:"published"`
+	Read      bool     `json:"read"`
+	Saved     bool     `json:"saved"`
+	Labels    []string `json:"labels"`
+}
+
+func run(ctx context.Context, args []string, out io.Writer) error {
+	if len(args) == 0 || args[0] == "help" || args[0] == "-h" || args[0] == "--help" {
+		fmt.Fprint(out, usage)
+		return nil
+	}
+	cmd, args := args[0], args[1:]
+	fs := flag.NewFlagSet(cmd, flag.ContinueOnError)
+	fs.SetOutput(io.Discard)
+	asJSON := fs.Bool("json", false, "")
+	all := fs.Bool("all", false, "")
+	saved := fs.Bool("saved", false, "")
+	source := fs.String("source", "", "")
+	label := fs.String("label", "", "")
+	n := fs.Int("n", 20, "")
+	undo := fs.Bool("undo", false, "")
+	unread := fs.Bool("unread", false, "")
+	// Flags may come after the words, as people type them.
+	var words []string
+	for {
+		if err := fs.Parse(args); err != nil {
+			return fmt.Errorf("%w\n\n%s", err, usage)
+		}
+		if fs.NArg() == 0 {
+			break
+		}
+		words = append(words, fs.Arg(0))
+		args = fs.Args()[1:]
+	}
+
+	if cmd == "login" {
+		if len(words) != 2 {
+			return errors.New("otr login URL TOKEN")
+		}
+		u, err := url.Parse(words[0])
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return errors.New("the URL is the address of the server, such as https://read.example.com")
+		}
+		c := &client{config{URL: u.Scheme + "://" + u.Host, Token: words[1]}, &http.Client{Timeout: 30 * time.Second}}
+		var st struct{ Me *struct{ Name, Email string } }
+		if err := c.call(ctx, "GET", "/api/v1/status", nil, &st); err != nil {
+			return err
+		}
+		if st.Me == nil {
+			return errors.New("the server does not know this token")
+		}
+		p, err := configPath()
+		if err != nil {
+			return err
+		}
+		if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+			return err
+		}
+		raw, _ := json.MarshalIndent(c.config, "", "  ")
+		if err := os.WriteFile(p, raw, 0o600); err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Signed in as %s <%s>. Saved in %s.\n", st.Me.Name, st.Me.Email, p)
+		return nil
+	}
+
+	cfg, err := loadConfig()
+	if err != nil {
+		return err
+	}
+	c := &client{cfg, &http.Client{Timeout: 5 * time.Minute}}
+	raw := func(method, path string, body any) error {
+		var r json.RawMessage
+		if err := c.call(ctx, method, path, body, &r); err != nil {
+			return err
+		}
+		var pretty bytes.Buffer
+		if json.Indent(&pretty, r, "", "  ") != nil {
+			_, err := out.Write(r)
+			return err
+		}
+		_, err := fmt.Fprintln(out, pretty.String())
+		return err
+	}
+	ids := func() ([]int64, error) {
+		if len(words) == 0 {
+			return nil, errors.New("give one or more article ids")
+		}
+		var list []int64
+		for _, w := range words {
+			id, err := strconv.ParseInt(w, 10, 64)
+			if err != nil {
+				return nil, fmt.Errorf("%q is not an article id", w)
+			}
+			list = append(list, id)
+		}
+		return list, nil
+	}
+
+	switch cmd {
+	case "whoami":
+		var st struct {
+			Me *struct{ Name, Email, Role string }
+			AI bool
+		}
+		if *asJSON {
+			return raw("GET", "/api/v1/status", nil)
+		}
+		if err := c.call(ctx, "GET", "/api/v1/status", nil, &st); err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "%s <%s>, %s, on %s\n", st.Me.Name, st.Me.Email, st.Me.Role, c.URL)
+		return nil
+	case "sources":
+		if *asJSON {
+			return raw("GET", "/api/v1/sources", nil)
+		}
+		var r struct {
+			Sources []struct {
+				ID, Name, Folder string
+				Unread           int
+			}
+		}
+		if err := c.call(ctx, "GET", "/api/v1/sources", nil, &r); err != nil {
+			return err
+		}
+		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		for _, s := range r.Sources {
+			fmt.Fprintf(t, "%s\t%d\t%s\t%s\n", s.ID, s.Unread, s.Name, s.Folder)
+		}
+		return t.Flush()
+	case "list":
+		q := url.Values{"show": {"unread"}}
+		switch {
+		case *saved:
+			q.Set("show", "saved")
+		case *all || len(words) > 0:
+			q.Set("show", "all")
+		}
+		if *source != "" {
+			q.Set("source", *source)
+		}
+		if *label != "" {
+			q.Set("label", *label)
+		}
+		if len(words) > 0 {
+			q.Set("q", strings.Join(words, " "))
+		}
+		path := "/api/v1/items?" + q.Encode()
+		if *asJSON {
+			return raw("GET", path, nil)
+		}
+		var r struct{ Items []article }
+		if err := c.call(ctx, "GET", path, nil, &r); err != nil {
+			return err
+		}
+		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		for i, a := range r.Items {
+			if i == *n {
+				break
+			}
+			mark := " "
+			switch {
+			case a.Saved:
+				mark = "*"
+			case !a.Read:
+				mark = "•"
+			}
+			fmt.Fprintf(t, "%d\t%s\t%s\t%s\n", a.ID, mark, a.Source, a.Title)
+		}
+		return t.Flush()
+	case "read":
+		list, err := ids()
+		if err != nil {
+			return err
+		}
+		path := fmt.Sprintf("/api/v1/items/%d", list[0])
+		if *asJSON {
+			return raw("GET", path, nil)
+		}
+		var r struct{ Item article }
+		if err := c.call(ctx, "GET", path, nil, &r); err != nil {
+			return err
+		}
+		a := r.Item
+		meta := a.Source
+		if a.Author != "" {
+			meta += " · " + a.Author
+		}
+		if when, err := time.Parse(time.RFC3339, a.Published); err == nil {
+			meta += " · " + when.Format("2 January 2006")
+		}
+		text := content.Text(a.Content, 200000)
+		if text == "" {
+			text = a.Summary
+		}
+		fmt.Fprintf(out, "%s\n%s\n%s\n\n%s\n", a.Title, meta, a.URL, text)
+		return nil
+	case "mark", "save":
+		list, err := ids()
+		if err != nil {
+			return err
+		}
+		state := map[string]bool{"read": !*unread}
+		if cmd == "save" {
+			state = map[string]bool{"saved": !*undo}
+		}
+		for _, id := range list {
+			if err := c.call(ctx, "PATCH", fmt.Sprintf("/api/v1/items/%d", id), state, nil); err != nil {
+				return fmt.Errorf("%d: %w", id, err)
+			}
+		}
+		if !*asJSON {
+			fmt.Fprintf(out, "%d done.\n", len(list))
+		}
+		return nil
+	case "add":
+		if len(words) != 1 {
+			return errors.New("otr add URL")
+		}
+		if *asJSON {
+			return raw("POST", "/api/v1/sources", map[string]string{"url": words[0]})
+		}
+		var r struct {
+			Source struct{ ID, Name, URL string }
+		}
+		if err := c.call(ctx, "POST", "/api/v1/sources", map[string]string{"url": words[0]}, &r); err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Following %s (%s), id %s.\n", r.Source.Name, r.Source.URL, r.Source.ID)
+		return nil
+	case "ask":
+		if len(words) == 0 {
+			return errors.New(`otr ask "a question"`)
+		}
+		body := map[string]string{"question": strings.Join(words, " "), "lang": language()}
+		if *asJSON {
+			return raw("POST", "/api/v1/ask", body)
+		}
+		var r struct {
+			Answer  string
+			Sources []struct {
+				N             int
+				ID            int64
+				Title, Source string
+			}
+		}
+		if err := c.call(ctx, "POST", "/api/v1/ask", body, &r); err != nil {
+			return err
+		}
+		fmt.Fprintln(out, r.Answer)
+		if len(r.Sources) > 0 {
+			fmt.Fprintln(out)
+		}
+		for _, s := range r.Sources {
+			fmt.Fprintf(out, "[%d] %s · %s (otr read %d)\n", s.N, s.Title, s.Source, s.ID)
+		}
+		return nil
+	case "mcp":
+		snippet := map[string]any{"mcpServers": map[string]any{"opentodoread": map[string]any{
+			"type": "http", "url": strings.TrimRight(c.URL, "/") + "/mcp",
+			"headers": map[string]string{"Authorization": "Bearer " + c.Token},
+		}}}
+		raw, _ := json.MarshalIndent(snippet, "", "  ")
+		fmt.Fprintf(out, "%s\n\nWith Claude Code: claude mcp add --transport http opentodoread %s/mcp --header \"Authorization: Bearer %s\"\n",
+			raw, strings.TrimRight(c.URL, "/"), c.Token)
+		return nil
+	}
+	return fmt.Errorf("no command %q\n\n%s", cmd, usage)
+}
+
+// language is the reader's language for answers, from LANG: Italian or English.
+func language() string {
+	if strings.HasPrefix(strings.ToLower(os.Getenv("LANG")), "it") {
+		return "it"
+	}
+	return "en"
+}
