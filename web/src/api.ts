@@ -62,6 +62,10 @@ export type AIConfig = {
   hasKey: boolean
   ready: boolean
   tag: boolean
+  /** What makes the vectors of articles: the embedding model, or 'words' when Read makes them itself. */
+  embed: string
+  embedUrl?: string
+  hasEmbedKey?: boolean
 }
 /** An article an answer cites, by its number in the answer. */
 export type Cited = { n: number; id: number; title: string; source: string; url: string }
@@ -150,8 +154,17 @@ export const api = {
   suggestions: () => call<{ suggestions: Suggestion[] }>('GET', '/api/v1/suggestions'),
   dismiss: (key: string) => call<void>('POST', '/api/v1/suggestions/dismiss', { key }),
   ai: () => call<AIConfig>('GET', '/api/v1/ai'),
-  setAI: (c: { provider: Provider; baseUrl: string; model: string; key: string; tag: boolean }) =>
-    call<AIConfig>('PUT', '/api/v1/ai', c),
+  setAI: (c: {
+    provider: Provider
+    baseUrl: string
+    model: string
+    key: string
+    tag: boolean
+    embedModel: string
+    embedUrl: string
+    embedKey: string
+  }) => call<AIConfig>('PUT', '/api/v1/ai', c),
+  similar: (id: number) => call<{ items: Item[] }>('GET', `/api/v1/items/${id}/similar`),
   deleteAI: () => call<void>('DELETE', '/api/v1/ai'),
   testAI: () => call<{ answer: string; model: string }>('POST', '/api/v1/ai/test'),
   ask: (question: string, lang: string) =>

@@ -540,6 +540,7 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
               labels={labels.map((l) => l.label)}
               ai={aiReady}
               onAbout={(e) => setPlace({ show: 'all', entity: e })}
+              onOpen={(it) => void show(it)}
               onBack={() => setOpen(null)}
               onPatch={patch}
               onLabel={setLabel}
@@ -627,6 +628,7 @@ function Article({
   labels,
   ai,
   onAbout,
+  onOpen,
   onBack,
   onPatch,
   onLabel,
@@ -637,6 +639,7 @@ function Article({
   labels: string[]
   ai: boolean
   onAbout: (e: Entity) => void
+  onOpen: (it: Item) => void
   onBack: () => void
   onPatch: (id: number, s: Partial<Pick<Item, 'read' | 'saved'>>) => void
   onLabel: (id: number, label: string, on: boolean) => void
@@ -663,8 +666,13 @@ function Article({
     if (l) onLabel(item.id, l, true)
     setLabel('')
   }
+  const [similar, setSimilar] = useState<{ id: number; items: Item[] }>({ id: 0, items: [] })
   useEffect(() => {
     top.current?.scrollTo({ top: 0 })
+    api.similar(item.id).then(
+      (r) => setSimilar({ id: item.id, items: r.items }),
+      () => {},
+    )
   }, [item.id])
   const audio = item.enclosureUrl && item.enclosureType?.startsWith('audio/')
   return (
@@ -761,6 +769,27 @@ function Article({
             {words.openOriginal} ↗
           </a>
         </p>
+        {similar.id === item.id && similar.items.length > 0 && (
+          <section aria-labelledby="similar" className="mt-10 border-t border-default pt-4">
+            <h2 id="similar" className="text-sm font-semibold text-muted">
+              {words.similar}
+            </h2>
+            <ul className="mt-2 flex flex-col">
+              {similar.items.map((it) => (
+                <li key={it.id}>
+                  <button
+                    type="button"
+                    onClick={() => onOpen(it)}
+                    className="-mx-2 flex w-full cursor-pointer flex-col rounded-control px-2 py-2 text-left hover:bg-hover"
+                  >
+                    <span className={it.read ? 'text-muted' : 'font-medium'}>{it.title}</span>
+                    <span className="text-sm text-muted">{it.source}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
       </div>
     </div>
   )

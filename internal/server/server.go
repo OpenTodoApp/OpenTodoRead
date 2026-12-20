@@ -50,6 +50,9 @@ type Server struct {
 	aiLimit limiter
 	// tagWake starts a pass of the tagger now, rather than at its next turn.
 	tagWake chan struct{}
+	// vecWake starts a pass of the vectorizer now; vecs are the vectors of the last days.
+	vecWake chan struct{}
+	vecs    vectors
 }
 
 type route struct {
@@ -98,7 +101,8 @@ const (
 // New makes the server.
 func New(c Config) *Server {
 	s := &Server{Config: c, mux: http.NewServeMux(), limit: limiter{every: time.Minute, most: 10},
-		aiLimit: limiter{every: time.Minute, most: 20}, tagWake: make(chan struct{}, 1)}
+		aiLimit: limiter{every: time.Minute, most: 20}, tagWake: make(chan struct{}, 1),
+		vecWake: make(chan struct{}, 1)}
 	s.handle("GET /healthz", public("the container's health check"), s.health)
 	s.handle("GET /api/v1/status", public("the app asks what this server is and who is signed in before anything else"), s.status)
 	s.handle("/api/", signedIn, func(http.ResponseWriter, *http.Request, *visitor) error { return errNotFound })

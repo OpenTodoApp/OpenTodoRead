@@ -29,8 +29,10 @@ type Fetcher struct {
 	Every time.Duration
 	// Parallel is how many sources are fetched at once.
 	Parallel int
-	wake     chan struct{}
-	once     sync.Once
+	// Added, when set, is called after a fetch kept new items, so that what reads them need not wait for its turn.
+	Added func()
+	wake  chan struct{}
+	once  sync.Once
 }
 
 const accept = "application/rss+xml, application/atom+xml, application/feed+json, application/xml;q=0.9, text/xml;q=0.9, text/html;q=0.5, */*;q=0.1"
@@ -95,7 +97,11 @@ func (f *Fetcher) Keep(ctx context.Context, sourceID string, parsed *feed.Feed, 
 		items = append(items, store.NewItem{GUID: it.GUID, URL: it.URL, Title: it.Title, Author: it.Author, Content: safe,
 			Summary: content.Shorten(text, 280), Text: text, Published: it.Published, EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType})
 	}
-	return f.Store.AddItems(ctx, sourceID, items, f.Now())
+	added, err := f.Store.AddItems(ctx, sourceID, items, f.Now())
+	if added > 0 && err == nil && f.Added != nil {
+		f.Added()
+	}
+	return added, err
 }
 
 // One fetches one source now and records what happened.

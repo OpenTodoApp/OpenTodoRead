@@ -161,6 +161,11 @@ var migrations = []string{
 	   model TEXT NOT NULL,
 	   tagged_at INTEGER NOT NULL
 	 ) STRICT;`,
+	`CREATE TABLE vectors ( -- an article as a vector, made by the embedder named in model
+	   item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+	   model TEXT NOT NULL,
+	   vec BLOB NOT NULL -- little-endian float32
+	 ) STRICT;`,
 }
 
 const databaseFile = "read.db"

@@ -64,6 +64,9 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 				if err == nil {
 					_, err = tx.ExecContext(ctx, "DELETE FROM items_fts WHERE rowid = ?", id)
 				}
+				if err == nil { // the vector was of the old text
+					_, err = tx.ExecContext(ctx, "DELETE FROM vectors WHERE item_id = ?", id)
+				}
 				if err == nil {
 					_, err = tx.ExecContext(ctx, "INSERT INTO items_fts (rowid, title, body) VALUES (?, ?, ?)", id, it.Title, it.Author+" "+it.Text)
 				}

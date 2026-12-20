@@ -68,6 +68,12 @@ If the owner turns it on, new articles (of the last three days, ten in one reque
 and what they are about: people, organisations and places named in them, and a few topics. An article then shows them,
 and the menu lists what is talked about this week.
 
+Under every article, Read lists similar ones from the last 30 days: the same news from another source, or the same
+subject. Without any AI it compares the articles' words itself. With an embedding model (Settings → Embedding model:
+`nomic-embed-text` on Ollama, `text-embedding-3-small` on OpenAI, or any server with `/embeddings`) it compares their
+meaning, and questions find articles written in other words. Anthropic has no embedding model, so next to it give the
+address of one, such as Ollama's.
+
 For Ollama in Docker, the address is usually `http://host.docker.internal:11434/v1` (or the machine's address on your
 network), not `localhost`.
 

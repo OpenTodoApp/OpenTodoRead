@@ -75,6 +75,7 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	app := server.New(server.Config{PublicURL: set.publicURL, Demo: set.demo, Version: version, SetupCode: code, Store: st,
 		Fetcher: fetcher, Client: client, ModelHTTP: outbound.ForModel("OpenTodoRead/" + version), Signer: signer, App: web.App(),
 		Log: log, Now: time.Now})
+	fetcher.Added = app.Added
 	srv := &http.Server{
 		Handler:           app,
 		ReadHeaderTimeout: 10 * time.Second,
