@@ -349,6 +349,7 @@ func (s *Server) demo(w http.ResponseWriter, r *http.Request, _ *visitor) error 
 func (s *Server) Run(ctx context.Context) {
 	go s.tagger(ctx)
 	go s.vectorizer(ctx)
+	go s.notifier(ctx)
 	tick := time.NewTicker(10 * time.Minute)
 	defer tick.Stop()
 	for {

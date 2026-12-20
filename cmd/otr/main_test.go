@@ -33,6 +33,17 @@ func TestCLI(t *testing.T) {
 			raw, _ := io.ReadAll(r.Body)
 			patched = append(patched, r.URL.Path+" "+string(raw))
 			w.WriteHeader(http.StatusNoContent)
+		case r.URL.Path == "/api/v1/watchers" && r.Method == "GET":
+			_, _ = io.WriteString(w, `{"watchers":[{"id":"w1","name":"SQLite","words":"sqlite","new":3}]}`)
+		case r.URL.Path == "/api/v1/watchers" && r.Method == "POST":
+			raw, _ := io.ReadAll(r.Body)
+			patched = append(patched, r.URL.Path+" "+string(raw))
+			_, _ = io.WriteString(w, `{"watcher":{"id":"w2","name":"go release"}}`)
+		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("watcher") == "w1" && r.URL.Query().Get("new") == "1":
+			_, _ = io.WriteString(w, `{"items":[{"id":7,"source":"News","title":"Why SQLite"}]}`)
+		case r.URL.Path == "/api/v1/watchers/w1/seen":
+			patched = append(patched, r.URL.Path)
+			w.WriteHeader(http.StatusNoContent)
 		case r.Method == "PATCH":
 			raw, _ := io.ReadAll(r.Body)
 			patched = append(patched, r.URL.Path+" "+string(raw))
@@ -85,6 +96,17 @@ func TestCLI(t *testing.T) {
 	patched = nil
 	if out, err := do("edition", "-done"); err != nil || !strings.Contains(out, "2 articles") || strings.Join(patched, ";") != `/api/v1/edition/done {"ids":[8,9]}` {
 		t.Fatalf("edition -done: %q %v %v", out, err, patched)
+	}
+	if out, err := do("watch"); err != nil || !strings.Contains(out, "w1  3 new  SQLite") {
+		t.Fatalf("watch: %q %v", out, err)
+	}
+	patched = nil
+	if out, err := do("watch", "go", "release"); err != nil || !strings.Contains(out, `Watching "go release"`) || patched[0] != `/api/v1/watchers {"words":"go release"}` {
+		t.Fatalf("watch words: %q %v %v", out, err, patched)
+	}
+	patched = nil
+	if out, err := do("watch", "-news", "w1"); err != nil || !strings.Contains(out, "Why SQLite") || strings.Join(patched, ";") != "/api/v1/watchers/w1/seen" {
+		t.Fatalf("watch -news: %q %v %v", out, err, patched)
 	}
 	if _, err := do("mark", "seven"); err == nil {
 		t.Fatal("a word taken as an id")

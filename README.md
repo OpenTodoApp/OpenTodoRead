@@ -87,7 +87,7 @@ rules, questions) and cannot change accounts, people, the AI or tokens.
 - **MCP:** `https://your-server/mcp` (Streamable HTTP), with the same header. With Claude Code:
   `claude mcp add --transport http opentodoread https://your-server/mcp --header "Authorization: Bearer otr_…"`.
 - **CLI:** `go install github.com/OpenTodoApp/OpenTodoRead/cmd/otr@latest`, then `otr login https://your-server otr_…`,
-  `otr list`, `otr edition`, `otr read 42`, `otr mark 42`, `otr ask "what was said about SQLite?"`. `otr help` lists the rest.
+  `otr list`, `otr edition`, `otr watch sqlite`, `otr read 42`, `otr mark 42`, `otr ask "what was said about SQLite?"`. `otr help` lists the rest.
 
 ## Work on it
 

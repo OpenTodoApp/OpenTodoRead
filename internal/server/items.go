@@ -110,6 +110,18 @@ func (s *Server) items(w http.ResponseWriter, r *http.Request, v *visitor) error
 	if err != nil {
 		return err
 	}
+	if id := r.URL.Query().Get("watcher"); id != "" { // what a watcher finds, with the other filters
+		w, err := s.Store.Watcher(r.Context(), v.user.ID, id)
+		if errors.Is(err, store.ErrNotFound) {
+			return errNotFound
+		} else if err != nil {
+			return err
+		}
+		q.Search, q.Entity = w.Words, w.EntityID
+		if r.URL.Query().Get("new") == "1" { // only what is new since the person last looked
+			q.After = w.SeenID
+		}
+	}
 	list, err := s.Store.Items(r.Context(), q)
 	if err != nil {
 		return err

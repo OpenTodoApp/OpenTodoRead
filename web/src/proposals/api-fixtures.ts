@@ -1,6 +1,6 @@
 // The proposals' articles as the API sends them, at a fixed time, for the reader's stories: the screenshots do not
 // change from one day to the next.
-import type { Edition, EntityCount, Item, LabelCount, Source } from '../api'
+import type { Edition, EntityCount, Item, LabelCount, Source, Watcher } from '../api'
 import { body, sources as named, stories, talked as namedTalked } from './fixtures'
 
 /** The stories' now: 20 December 2026, noon UTC. */
@@ -101,3 +101,10 @@ export const edition: Edition = {
     ...items.slice(1, 5).map((lead) => ({ lead, also: [], sources: 1 })),
   ],
 }
+
+/** Watchers: standing questions over what arrives. */
+export const watchers: Watcher[] = [
+  { id: 'w1', name: 'SQLite', words: 'sqlite', new: 3 },
+  { id: 'w2', name: 'Rilasci di Go', words: 'go release', new: 1, hook: 'https://ntfy.sh/ada-read' },
+  { id: 'w3', name: 'Marte', words: '', entityId: 4, new: 0 },
+]

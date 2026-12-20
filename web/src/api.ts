@@ -74,6 +74,8 @@ export type Cited = { n: number; id: number; title: string; source: string; url:
  * that no other source covered. */
 export type EditionStory = { story?: number; lead: Item; also: Item[]; sources: number }
 /** What arrived unread since the last finished edition, the news most sources cover first; more counts the rest. */
+/** A standing question over what arrives: words as search finds them, or an entity. */
+export type Watcher = { id: string; name: string; words: string; entityId?: number; hook?: string; new: number }
 export type Edition = { since: string; stories: EditionStory[]; more: number }
 
 /** A token for a script, the CLI or an agent. Its secret is shown once, when it is made. */
@@ -157,6 +159,13 @@ export const api = {
   rules: () => call<{ rules: Rule[] }>('GET', '/api/v1/rules'),
   addRule: (r: Omit<Rule, 'id' | 'hits'>) => call<{ rule: Rule; applied: number }>('POST', '/api/v1/rules', r),
   deleteRule: (id: string) => call<void>('DELETE', `/api/v1/rules/${encodeURIComponent(id)}`),
+  watchers: () => call<{ watchers: Watcher[] }>('GET', '/api/v1/watchers'),
+  addWatcher: (w: Pick<Watcher, 'name' | 'words' | 'entityId' | 'hook'>) =>
+    call<{ watcher: Watcher }>('POST', '/api/v1/watchers', w),
+  changeWatcher: (id: string, w: Pick<Watcher, 'name' | 'words' | 'entityId' | 'hook'>) =>
+    call<void>('PATCH', `/api/v1/watchers/${encodeURIComponent(id)}`, w),
+  removeWatcher: (id: string) => call<void>('DELETE', `/api/v1/watchers/${encodeURIComponent(id)}`),
+  seeWatcher: (id: string) => call<void>('POST', `/api/v1/watchers/${encodeURIComponent(id)}/seen`),
   suggestions: () => call<{ suggestions: Suggestion[] }>('GET', '/api/v1/suggestions'),
   dismiss: (key: string) => call<void>('POST', '/api/v1/suggestions/dismiss', { key }),
   ai: () => call<AIConfig>('GET', '/api/v1/ai'),
