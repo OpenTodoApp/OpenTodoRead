@@ -97,6 +97,35 @@ var migrations = []string{
 	   PRIMARY KEY (user_id, item_id)
 	 ) STRICT, WITHOUT ROWID;
 	 CREATE INDEX item_states_saved ON item_states(user_id, saved_at) WHERE saved_at > 0;`,
+	`CREATE VIRTUAL TABLE items_fts USING fts5(title, body, content='', contentless_delete=1, tokenize='unicode61 remove_diacritics 2');
+	 INSERT INTO items_fts (rowid, title, body) SELECT id, title, summary FROM items;
+	 CREATE TRIGGER items_fts_delete AFTER DELETE ON items BEGIN DELETE FROM items_fts WHERE rowid = old.id; END;
+	 ALTER TABLE item_states ADD COLUMN opened_at INTEGER NOT NULL DEFAULT 0; -- the article was opened, not only marked
+	 CREATE TABLE rules (
+	   id TEXT PRIMARY KEY,
+	   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   source_id TEXT NOT NULL DEFAULT '', -- empty: every source
+	   field TEXT NOT NULL CHECK (field IN ('title', 'text', 'author', 'any')),
+	   words TEXT NOT NULL, -- a JSON list; any of them matches
+	   action TEXT NOT NULL CHECK (action IN ('read', 'save', 'label')),
+	   label TEXT NOT NULL DEFAULT '',
+	   hits INTEGER NOT NULL DEFAULT 0,
+	   created_at INTEGER NOT NULL
+	 ) STRICT;
+	 CREATE INDEX rules_user ON rules(user_id);
+	 CREATE TABLE item_labels (
+	   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+	   label TEXT NOT NULL,
+	   rule_id TEXT NOT NULL DEFAULT '', -- which rule put it, or empty when the person did
+	   PRIMARY KEY (user_id, item_id, label)
+	 ) STRICT, WITHOUT ROWID;
+	 CREATE INDEX item_labels_label ON item_labels(user_id, label);
+	 CREATE TABLE dismissed ( -- suggestions a person said no to
+	   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   key TEXT NOT NULL,
+	   PRIMARY KEY (user_id, key)
+	 ) STRICT, WITHOUT ROWID;`,
 }
 
 const databaseFile = "read.db"

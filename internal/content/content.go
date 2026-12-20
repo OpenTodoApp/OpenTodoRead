@@ -44,19 +44,22 @@ var policy = func() *bluemonday.Policy {
 	return p
 }()
 
+// MaxText is the most characters of plain text kept of an article, for search.
+const MaxText = 50_000
+
 // Clean returns the safe HTML of content, with relative addresses resolved against base and images through this
-// server, and its plain-text summary of at most max characters.
-func Clean(content string, base *url.URL, signer Signer, max int) (safe, summary string) {
+// server, and its plain text, up to MaxText characters.
+func Clean(content string, base *url.URL, signer Signer) (safe, text string) {
 	doc, err := html.Parse(strings.NewReader("<body>" + content))
 	if err != nil {
 		return "", ""
 	}
-	var text strings.Builder
+	var plain strings.Builder
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
-		if n.Type == html.TextNode && text.Len() < max*4 {
-			text.WriteString(n.Data)
-			text.WriteByte(' ')
+		if n.Type == html.TextNode && plain.Len() < MaxText {
+			plain.WriteString(n.Data)
+			plain.WriteByte(' ')
 		}
 		if n.Type == html.ElementNode {
 			kept := n.Attr[:0]
@@ -94,7 +97,7 @@ func Clean(content string, base *url.URL, signer Signer, max int) (safe, summary
 	}
 	safe = strings.TrimSpace(policy.Sanitize(buf.String()))
 	// The image route is relative: bluemonday keeps it, and the app's content policy allows only this server.
-	return safe, shorten(strings.Join(strings.Fields(text.String()), " "), max)
+	return safe, Shorten(strings.Join(strings.Fields(plain.String()), " "), MaxText)
 }
 
 func find(n *html.Node, tag string) *html.Node {
@@ -124,7 +127,8 @@ func absolute(base *url.URL, ref string) string {
 	return ""
 }
 
-func shorten(s string, max int) string {
+// Shorten cuts s to at most max characters, at a space when there is one near the end.
+func Shorten(s string, max int) string {
 	if utf8.RuneCountInString(s) <= max {
 		return s
 	}

@@ -5,6 +5,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Search** every article you follow, read or not, by words in the title or the text, without caring about case or
+  accents. Press `/` to search.
+- **Labels** of your own on articles, listed in the menu with what is unread under each.
+- **Rules**: when a word is in the title, the text or the author, of one source or any, mark the article read, save it
+  or label it. A rule works on what arrives and, when you make it, on what is unread.
+- **Rules proposed from what you skip.** When you keep marking read, without opening them, articles of one source with
+  the same word in the title, the reader offers to do it for you. No AI needed: it counts.
 - **A good reader.** Add a site or a feed (RSS, Atom, JSON Feed) by its address, in folders, or import the OPML file of
   your reader. Read everything, a folder or a source; unread, all or saved; on a computer side by side, on a phone one
   after the other; with j, k, m, s and v. Articles are shown without scripts or trackers, and images come through your

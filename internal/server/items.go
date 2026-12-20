@@ -17,29 +17,41 @@ func (s *Server) itemRoutes() {
 	s.handle("PATCH /api/v1/items/{id}", signedIn, s.setItem)
 	s.handle("POST /api/v1/items/read", signedIn, s.markRead)
 	s.handle("GET /api/v1/image", signedIn, s.image)
+	s.handle("PUT /api/v1/items/{id}/labels/{label}", signedIn, s.label(true))
+	s.handle("DELETE /api/v1/items/{id}/labels/{label}", signedIn, s.label(false))
+	s.handle("GET /api/v1/labels", signedIn, s.labels)
+	s.handle("GET /api/v1/rules", signedIn, s.rules)
+	s.handle("POST /api/v1/rules", signedIn, s.addRule)
+	s.handle("DELETE /api/v1/rules/{id}", signedIn, s.deleteRule)
+	s.handle("GET /api/v1/suggestions", signedIn, s.suggestions)
+	s.handle("POST /api/v1/suggestions/dismiss", signedIn, s.dismiss)
 }
 
 type itemView struct {
-	ID            int64  `json:"id"`
-	SourceID      string `json:"sourceId"`
-	SourceName    string `json:"source"`
-	URL           string `json:"url"`
-	Title         string `json:"title"`
-	Author        string `json:"author,omitempty"`
-	Summary       string `json:"summary"`
-	Content       string `json:"content,omitempty"`
-	Published     string `json:"published"`
-	Read          bool   `json:"read"`
-	Saved         bool   `json:"saved"`
-	EnclosureURL  string `json:"enclosureUrl,omitempty"`
-	EnclosureType string `json:"enclosureType,omitempty"`
-	Minutes       int    `json:"minutes,omitempty"`
+	ID            int64    `json:"id"`
+	SourceID      string   `json:"sourceId"`
+	SourceName    string   `json:"source"`
+	URL           string   `json:"url"`
+	Title         string   `json:"title"`
+	Author        string   `json:"author,omitempty"`
+	Summary       string   `json:"summary"`
+	Content       string   `json:"content,omitempty"`
+	Published     string   `json:"published"`
+	Read          bool     `json:"read"`
+	Saved         bool     `json:"saved"`
+	EnclosureURL  string   `json:"enclosureUrl,omitempty"`
+	EnclosureType string   `json:"enclosureType,omitempty"`
+	Minutes       int      `json:"minutes,omitempty"`
+	Labels        []string `json:"labels"`
 }
 
 func itemOf(it *store.Item) itemView {
 	v := itemView{ID: it.ID, SourceID: it.SourceID, SourceName: it.SourceName, URL: it.URL, Title: it.Title, Author: it.Author,
 		Summary: it.Summary, Content: it.Content, Published: it.Published.UTC().Format(time.RFC3339), Read: it.Read, Saved: it.Saved,
-		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType}
+		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels}
+	if v.Labels == nil {
+		v.Labels = []string{}
+	}
 	if it.Content != "" {
 		// Reading time at 230 words a minute, counted roughly from the HTML.
 		v.Minutes = max(1, len(strings.Fields(it.Content))/230)
@@ -48,7 +60,11 @@ func itemOf(it *store.Item) itemView {
 }
 
 func query(r *http.Request, v *visitor) (store.Query, error) {
-	q := store.Query{UserID: v.user.ID, SourceID: r.URL.Query().Get("source"), Folder: r.URL.Query().Get("folder")}
+	q := store.Query{UserID: v.user.ID, SourceID: r.URL.Query().Get("source"), Folder: r.URL.Query().Get("folder"),
+		Label: r.URL.Query().Get("label"), Search: r.URL.Query().Get("q")}
+	if len(q.Search) > 200 {
+		return q, errUnclear
+	}
 	switch r.URL.Query().Get("show") {
 	case "", "unread":
 		q.Unread = true
@@ -123,6 +139,9 @@ func (s *Server) item(w http.ResponseWriter, r *http.Request, v *visitor) error 
 	if err != nil {
 		return err
 	}
+	if err := s.Store.Opened(r.Context(), v.user.ID, id, s.Now()); err != nil {
+		return err
+	}
 	s.answer(w, http.StatusOK, map[string]any{"item": itemOf(it)})
 	return nil
 }
@@ -193,4 +212,110 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request, _ *visitor) error
 	h.Set("Content-Disposition", "inline")
 	_, err = w.Write(a.Body)
 	return err
+}
+
+var errLabel = &failure{http.StatusBadRequest, "label", "A label has 1 to 40 characters."}
+
+func (s *Server) label(on bool) handler {
+	return func(w http.ResponseWriter, r *http.Request, v *visitor) error {
+		id, err := itemID(r)
+		if err != nil {
+			return err
+		}
+		label := strings.TrimSpace(r.PathValue("label"))
+		if label == "" || len(label) > 40 {
+			return errLabel
+		}
+		if err := s.Store.SetLabel(r.Context(), v.user.ID, id, label, on); errors.Is(err, store.ErrNotFound) {
+			return errNotFound
+		} else if err != nil {
+			return err
+		}
+		w.WriteHeader(http.StatusNoContent)
+		return nil
+	}
+}
+
+func (s *Server) labels(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	list, err := s.Store.Labels(r.Context(), v.user.ID)
+	if err != nil {
+		return err
+	}
+	if list == nil {
+		list = []store.LabelCount{}
+	}
+	s.answer(w, http.StatusOK, map[string]any{"labels": list})
+	return nil
+}
+
+func (s *Server) rules(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	list, err := s.Store.Rules(r.Context(), v.user.ID)
+	if err != nil {
+		return err
+	}
+	if list == nil {
+		list = []store.Rule{}
+	}
+	s.answer(w, http.StatusOK, map[string]any{"rules": list})
+	return nil
+}
+
+var errRule = &failure{http.StatusBadRequest, "rule", "A rule needs a word, where to look for it, and what to do; a label needs a name."}
+
+func (s *Server) addRule(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	var in store.Rule
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	in.Hits = 0
+	n, err := s.Store.AddRule(r.Context(), v.user.ID, &in, s.Now())
+	switch {
+	case errors.Is(err, store.ErrRule):
+		return errRule
+	case errors.Is(err, store.ErrNotFound):
+		return errNotFound
+	case err != nil:
+		return err
+	}
+	s.answer(w, http.StatusCreated, map[string]any{"rule": in, "applied": n})
+	return nil
+}
+
+func (s *Server) deleteRule(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	if err := s.Store.DeleteRule(r.Context(), v.user.ID, r.PathValue("id")); errors.Is(err, store.ErrNotFound) {
+		return errNotFound
+	} else if err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func (s *Server) suggestions(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	list, err := s.Store.Suggestions(r.Context(), v.user.ID, s.Now())
+	if err != nil {
+		return err
+	}
+	if list == nil {
+		list = []store.Suggestion{}
+	}
+	s.answer(w, http.StatusOK, map[string]any{"suggestions": list})
+	return nil
+}
+
+func (s *Server) dismiss(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	var in struct {
+		Key string `json:"key"`
+	}
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	if in.Key == "" || len(in.Key) > 200 {
+		return errUnclear
+	}
+	if err := s.Store.Dismiss(r.Context(), v.user.ID, in.Key); err != nil {
+		return err
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
 }

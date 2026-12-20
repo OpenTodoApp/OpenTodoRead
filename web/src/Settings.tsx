@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, Refusal, type Person } from './api'
+import { api, Refusal, type Person, type Rule, type RuleAction, type RuleField, type Source } from './api'
 import type { Words } from './i18n/words'
 import { Dialog } from './Reader'
 import { Button, Field, Problem } from './ui'
@@ -8,12 +8,14 @@ export function Settings({
   words,
   me,
   demo,
+  sources,
   onClose,
   onOut,
 }: {
   words: Words
   me: Person
   demo: boolean
+  sources: Source[]
   onClose: () => void
   onOut: () => void
 }) {
@@ -101,6 +103,8 @@ export function Settings({
         </div>
       </section>
 
+      <Rules words={words} sources={sources} onNote={setNote} onFail={fail} />
+
       {owner && !demo && (
         <section className="flex flex-col gap-2 border-t border-line pt-4">
           <h3 className="font-semibold">{words.people}</h3>
@@ -170,5 +174,156 @@ export function Settings({
         </form>
       )}
     </Dialog>
+  )
+}
+
+function Rules({
+  words,
+  sources,
+  onNote,
+  onFail,
+}: {
+  words: Words
+  sources: Source[]
+  onNote: (s: string) => void
+  onFail: (e: unknown) => void
+}) {
+  const [rules, setRules] = useState<Rule[]>([])
+  const [text, setText] = useState('')
+  const [field, setField] = useState<RuleField>('title')
+  const [sourceId, setSourceId] = useState('')
+  const [action, setAction] = useState<RuleAction>('read')
+  const [label, setLabel] = useState('')
+
+  useEffect(() => {
+    api.rules().then(
+      (r) => setRules(r.rules),
+      () => {},
+    )
+  }, [])
+
+  const fields: Record<RuleField, string> = {
+    title: words.fieldTitle,
+    text: words.fieldText,
+    author: words.fieldAuthor,
+    any: words.fieldAny,
+  }
+  const actions: Record<RuleAction, string> = {
+    read: words.actionRead,
+    save: words.actionSave,
+    label: words.actionLabel,
+  }
+  const sourceName = (id: string) => (id ? (sources.find((s) => s.id === id)?.name ?? '') : words.anySource)
+
+  async function add(e: FormEvent) {
+    e.preventDefault()
+    const list = text
+      .split(',')
+      .map((w) => w.trim())
+      .filter(Boolean)
+    try {
+      const r = await api.addRule({
+        sourceId,
+        field,
+        words: list,
+        action,
+        label: action === 'label' ? label : undefined,
+      })
+      setRules((all) => [...all, { ...r.rule, hits: r.applied }])
+      setText('')
+      setLabel('')
+      onNote(words.applied(r.applied))
+    } catch (err) {
+      onFail(err)
+    }
+  }
+
+  const select = 'rounded-lg bg-well px-2 py-1.5'
+  return (
+    <section className="flex flex-col gap-3 border-t border-line pt-4">
+      <h3 className="font-semibold">{words.rules}</h3>
+      <p className="text-sm text-soft">{words.rulesBody}</p>
+      {rules.length === 0 ? (
+        <p className="text-sm text-soft">{words.noRules}</p>
+      ) : (
+        <ul className="flex flex-col gap-1">
+          {rules.map((r) => (
+            <li key={r.id} className="flex items-center justify-between gap-2">
+              <span className="min-w-0">
+                <span className="font-medium">{r.words.join(', ')}</span>{' '}
+                <span className="text-sm text-soft">
+                  · {fields[r.field]} · {sourceName(r.sourceId)} → {actions[r.action]}
+                  {r.label ? ` “${r.label}”` : ''} · {words.hits(r.hits)}
+                </span>
+              </span>
+              <Button
+                kind="plain"
+                onClick={() =>
+                  api.deleteRule(r.id).then(() => setRules((all) => all.filter((x) => x.id !== r.id)), onFail)
+                }
+              >
+                {words.remove}
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form className="flex flex-col gap-3" onSubmit={add}>
+        <Field
+          label={words.ruleWords}
+          hint={words.ruleWordsHint}
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          required
+        />
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <label className="flex items-center gap-1.5">
+            {words.ruleIn}
+            <select className={select} value={field} onChange={(e) => setField(e.target.value as RuleField)}>
+              {(Object.keys(fields) as RuleField[]).map((f) => (
+                <option key={f} value={f}>
+                  {fields[f]}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-1.5">
+            {words.ruleFrom}
+            <select className={`${select} max-w-48`} value={sourceId} onChange={(e) => setSourceId(e.target.value)}>
+              <option value="">{words.anySource}</option>
+              {sources.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-1.5">
+            {words.ruleDo}
+            <select className={select} value={action} onChange={(e) => setAction(e.target.value as RuleAction)}>
+              {(Object.keys(actions) as RuleAction[]).map((a) => (
+                <option key={a} value={a}>
+                  {actions[a]}
+                </option>
+              ))}
+            </select>
+          </label>
+          {action === 'label' && (
+            <input
+              aria-label={words.newLabel}
+              placeholder={words.newLabel}
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              maxLength={40}
+              required
+              className={`${select} w-36`}
+            />
+          )}
+        </div>
+        <div>
+          <Button type="submit">{words.addRule}</Button>
+        </div>
+      </form>
+    </section>
   )
 }
