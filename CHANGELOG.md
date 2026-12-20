@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Decide before reading.** A tap opens an article in the list, not the article: read it now, put it off (tonight,
+  tomorrow, at the weekend, when you have time), put it in a collection, or skip it. Swipe on a phone; undo any
+  decision. Put-off articles wait under "Later". Labels are now called collections.
 - **Choose how often sources are fetched.** From every 15 minutes to once a day, for all your sources or one, and
   "Fetch all now". The sources list shows when each one is fetched next.
 - **A rule builder.** Build a rule from words, where, source and action, and see what it would have taken in the

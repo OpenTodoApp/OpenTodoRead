@@ -40,6 +40,7 @@ export function Pills({
       {onEdition && pill('edition', words.edition, !!edition, onEdition)}
       {pill('unread', words.unread, !place.entity && place.show === 'unread', { ...keep, show: 'unread' })}
       {pill('all', words.all, !place.entity && place.show === 'all', { ...keep, show: 'all' })}
+      {pill('later', words.later, !place.entity && place.show === 'later', { ...keep, show: 'later' })}
       {pill('saved', words.saved, !place.entity && place.show === 'saved', { ...keep, show: 'saved' })}
       {(plain(place) || place.entity) &&
         talked.map((e) =>

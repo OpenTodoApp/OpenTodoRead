@@ -148,7 +148,7 @@ var mcpTools = []schema{
 	{"name": "list_articles", "title": "Articles", "annotations": readOnly,
 		"description": "Articles, newest first, with their summary but not their text. Filter by what is unread, saved or all, a source, a folder, a label, who or what they are about, or words to search.",
 		"inputSchema": object(nil, schema{
-			"show":   schema{"type": "string", "enum": []string{"unread", "all", "saved"}, "description": "Default unread."},
+			"show":   schema{"type": "string", "enum": []string{"unread", "all", "saved", "later"}, "description": "Default unread: what is unread and not put off until later. later: what was put off."},
 			"source": str("A source id from list_sources."),
 			"folder": str("A folder name."),
 			"label":  str("A label."),
@@ -180,6 +180,9 @@ var mcpTools = []schema{
 	{"name": "save_articles", "title": "Save", "annotations": changes,
 		"description": "Saves articles, so they stay after their source moves on; saved false unsaves them.",
 		"inputSchema": object([]string{"ids"}, schema{"ids": ids, "saved": schema{"type": "boolean", "description": "Default true."}})},
+	{"name": "read_later", "title": "Read later", "annotations": changes,
+		"description": "Puts articles off to read later: they leave the unread until then, and stay under later until read. until is an RFC 3339 time within a year, \"someday\" (the default) for when the person has time, or \"\" to take them back.",
+		"inputSchema": object([]string{"ids"}, schema{"ids": ids, "until": schema{"type": "string"}})},
 	{"name": "label_articles", "title": "Label", "annotations": changes,
 		"description": "Gives articles a label, or takes it away with remove true.",
 		"inputSchema": object([]string{"ids", "label"}, schema{"ids": ids, "label": schema{"type": "string", "maxLength": 40},
@@ -207,10 +210,14 @@ var mcpTools = []schema{
 // articles is how a list of articles reaches an agent: summaries, not texts.
 func articles(list []store.Item) []map[string]any {
 	out := make([]map[string]any, 0, len(list))
-	for _, it := range list {
-		out = append(out, map[string]any{"id": it.ID, "title": it.Title, "source": it.SourceName, "sourceId": it.SourceID,
+	for i, it := range list {
+		a := map[string]any{"id": it.ID, "title": it.Title, "source": it.SourceName, "sourceId": it.SourceID,
 			"published": it.Published.UTC().Format("2006-01-02T15:04Z"), "read": it.Read, "saved": it.Saved,
-			"labels": nonNil(it.Labels), "summary": it.Summary, "url": it.URL})
+			"labels": nonNil(it.Labels), "summary": it.Summary, "url": it.URL}
+		if later := itemOf(&list[i]).Later; later != "" {
+			a["later"] = later
+		}
+		out = append(out, a)
 	}
 	return out
 }
@@ -246,7 +253,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		q := store.Query{UserID: v.user.ID, SourceID: in.Source, Folder: in.Folder, Label: in.Label, Search: in.Query, Limit: in.Limit}
+		q := store.Query{UserID: v.user.ID, Now: s.Now(), SourceID: in.Source, Folder: in.Folder, Label: in.Label, Search: in.Query, Limit: in.Limit}
 		if in.About != "" {
 			e, err := s.Store.FindEntity(ctx, in.About)
 			if errors.Is(err, store.ErrNotFound) {
@@ -261,9 +268,11 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			q.Unread = true
 		case "saved":
 			q.Saved = true
+		case "later":
+			q.Later = true
 		case "all":
 		default:
-			return nil, &failure{http.StatusBadRequest, "show", "show is unread, all or saved."}
+			return nil, &failure{http.StatusBadRequest, "show", "show is unread, all, saved or later."}
 		}
 		if q.Limit <= 0 || q.Limit > 50 {
 			q.Limit = 20
@@ -386,6 +395,37 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		done, missing := 0, []int64{}
 		for _, id := range in.IDs {
 			err := s.Store.SetState(ctx, v.user.ID, id, read, saved, s.Now())
+			if errors.Is(err, store.ErrNotFound) {
+				missing = append(missing, id)
+				continue
+			} else if err != nil {
+				return nil, err
+			}
+			done++
+		}
+		return map[string]any{"changed": done, "notFound": missing}, nil
+	case "read_later":
+		var in struct {
+			IDs   []int64
+			Until *string
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if len(in.IDs) == 0 || len(in.IDs) > 200 {
+			return nil, &failure{http.StatusBadRequest, "ids", "Give 1 to 200 article ids."}
+		}
+		until := "someday"
+		if in.Until != nil {
+			until = *in.Until
+		}
+		at, back, err := laterOf(until, s.Now())
+		if err != nil {
+			return nil, err
+		}
+		done, missing := 0, []int64{}
+		for _, id := range in.IDs {
+			err := s.Store.SetLater(ctx, v.user.ID, id, at, back)
 			if errors.Is(err, store.ErrNotFound) {
 				missing = append(missing, id)
 				continue
