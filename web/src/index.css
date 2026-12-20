@@ -580,6 +580,10 @@
   font-size: 1.1875rem;
   line-height: 1.65;
   overflow-wrap: anywhere;
+  @media (min-width: 64rem) {
+    font-size: 1.25rem;
+    line-height: 1.7;
+  }
   & > * + * {
     margin-top: 1em;
   }

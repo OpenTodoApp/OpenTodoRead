@@ -3,30 +3,28 @@ import {
   api,
   Refusal,
   type Cited,
-  type Entity,
   type EntityCount,
   type Item,
   type LabelCount,
   type Person,
-  type Show,
   type Source,
   type Suggestion,
 } from './api'
 import type { Words } from './i18n/words'
+import { AnswerPanel } from './reader/AnswerPanel'
+import { ArticleView } from './reader/ArticleView'
+import { Dialog } from './reader/Dialog'
+import { Drawer } from './reader/Drawer'
+import { ItemRow } from './reader/ItemRow'
+import { ListHeader } from './reader/ListHeader'
+import { Pills } from './reader/Pills'
+import { plain, type Place } from './reader/place'
+import { SourcesMenu } from './reader/SourcesMenu'
 import { Settings } from './Settings'
-import { Button, Field, Logo, Problem } from './ui'
+import { Button, Field, Problem } from './ui'
 
-/** What the list shows: every source, a folder, one source, a label or who an article is about; unread, saved or all;
- * and the words searched. */
-type Place = { show: Show; source?: string; folder?: string; label?: string; entity?: Entity; q?: string }
-
-function when(iso: string, lang: string): string {
-  const d = new Date(iso)
-  const hours = (Date.now() - d.getTime()) / 3_600_000
-  if (hours < 24) return d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })
-  return d.toLocaleDateString(lang, { day: 'numeric', month: 'short' })
-}
-
+/** The reader, as "Quiete" (the design the maintainer chose): two columns as in Notes. The list, its search and its
+ * pills on the canvas; the article on a quiet page in large type. Sources, labels and settings are behind the menu. */
 export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; demo: boolean; onOut: () => void }) {
   const lang = document.documentElement.lang || 'en'
   const [sources, setSources] = useState<Source[]>([])
@@ -34,6 +32,7 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
   const [items, setItems] = useState<Item[]>([])
   const [next, setNext] = useState<string | undefined>()
   const [open, setOpen] = useState<Item | null>(null)
+  const [menu, setMenu] = useState(false)
   const [adding, setAdding] = useState(false)
   const [settings, setSettings] = useState(false)
   const [loaded, setLoaded] = useState(false)
@@ -45,9 +44,13 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
   const [aiReady, setAIReady] = useState(false)
   const [answer, setAnswer] = useState<{ question: string; text: string; sources: Cited[] } | null>(null)
   const [asking, setAsking] = useState(false)
+  const [summary, setSummary] = useState<{ id: number; text: string } | null>(null)
+  const [summing, setSumming] = useState(false)
+  const [articleProblem, setArticleProblem] = useState('')
+  const [similar, setSimilar] = useState<{ id: number; items: Item[] }>({ id: 0, items: [] })
   const listRef = useRef<HTMLUListElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
-  const menuRef = useRef<HTMLDetailsElement>(null)
+  const pageRef = useRef<HTMLDivElement>(null)
 
   const loadSources = useCallback(async () => {
     try {
@@ -100,18 +103,44 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
   }, [])
   useEffect(loadAI, [loadAI])
 
+  // An open article: back to its top, and its similar articles.
+  const openID = open?.id
+  useEffect(() => {
+    if (!openID) return
+    pageRef.current?.scrollTo({ top: 0 })
+    api.similar(openID).then(
+      (r) => setSimilar({ id: openID, items: r.items }),
+      () => {},
+    )
+  }, [openID])
+
   async function ask() {
     const question = typed.trim()
-    if (!question || asking) return
+    if (!question || asking || !aiReady) return
     setAsking(true)
     setProblem('')
     try {
       const r = await api.ask(question, lang)
       setAnswer({ question, text: r.answer, sources: r.sources })
-    } catch (e) {
-      setProblem(e instanceof Refusal && e.message ? e.message : words.offline)
+    } catch (err) {
+      setProblem(err instanceof Refusal && err.message ? err.message : words.offline)
     } finally {
       setAsking(false)
+    }
+  }
+
+  async function summarise() {
+    if (!open) return
+    if (summary?.id === open.id) return setSummary(null)
+    const id = open.id
+    setSumming(true)
+    setArticleProblem('')
+    try {
+      setSummary({ id, text: (await api.summary(id, lang)).summary })
+    } catch (err) {
+      setArticleProblem(err instanceof Refusal && err.message ? err.message : words.offline)
+    } finally {
+      setSumming(false)
     }
   }
 
@@ -126,8 +155,8 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
   function setPlace(p: Place) {
     setPlaceOnly(p)
     setOpen(null)
+    setMenu(false)
     if (!p.q) setTyped('')
-    if (menuRef.current) menuRef.current.open = false // on a phone, choosing closes the menu
   }
 
   // Searching looks in every article, read or not, a moment after the typing stops.
@@ -168,18 +197,12 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
     )
   }
 
-  const folders = useMemo(() => {
-    const map = new Map<string, Source[]>()
-    for (const s of sources) map.set(s.folder, [...(map.get(s.folder) ?? []), s])
-    return [...map.entries()]
-  }, [sources])
-
-  const totalUnread = sources.reduce((n, s) => n + s.unread, 0)
+  const folders = useMemo(() => [...new Set(sources.map((s) => s.folder))].filter(Boolean), [sources])
 
   function patch(id: number, state: Partial<Pick<Item, 'read' | 'saved'>>) {
     setItems((list) => list.map((i) => (i.id === id ? { ...i, ...state } : i)))
     setOpen((o) => (o && o.id === id ? { ...o, ...state } : o))
-    const item = items.find((i) => i.id === id)
+    const item = items.find((i) => i.id === id) ?? (open?.id === id ? open : undefined)
     if (state.read !== undefined && item && item.read !== state.read) {
       setSources((list) =>
         list.map((s) => (s.id === item.sourceId ? { ...s, unread: s.unread + (state.read ? -1 : 1) } : s)),
@@ -216,12 +239,13 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
   // j and k move, m marks read, s saves, v opens the original: as in most readers.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      if (e.key === '/' && !(e.target instanceof HTMLInputElement) && !adding && !settings) {
+      const busy = adding || settings || menu
+      if (e.key === '/' && !(e.target instanceof HTMLInputElement) && !busy) {
         e.preventDefault()
         searchRef.current?.focus()
         return
       }
-      if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey || adding || settings) return
+      if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey || busy) return
       const at = open ? items.findIndex((i) => i.id === open.id) : -1
       if (e.key === 'j' && at < items.length - 1) void show(items[at + 1])
       else if (e.key === 'k' && at > 0) void show(items[at - 1])
@@ -240,210 +264,78 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
     if (open) listRef.current?.querySelector(`[data-id="${open.id}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [open])
 
-  const title =
-    place.source !== undefined
-      ? (sources.find((s) => s.id === place.source)?.name ?? '')
-      : place.folder !== undefined
-        ? place.folder
-        : place.label !== undefined
-          ? place.label
-          : place.entity !== undefined
-            ? place.entity.name
-            : place.show === 'saved'
-              ? words.saved
-              : words.everything
   const currentSource = place.source ? sources.find((s) => s.id === place.source) : undefined
-
-  const nav = (
-    <nav aria-label={words.sources} className="flex flex-col gap-1 text-[15px]">
-      <NavItem
-        active={!place.source && !place.folder && !place.label && !place.entity && place.show !== 'saved'}
-        onClick={() => setPlace({ show: 'unread' })}
-      >
-        <span>{words.everything}</span>
-        <Count n={totalUnread} />
-      </NavItem>
-      <NavItem active={place.show === 'saved'} onClick={() => setPlace({ show: 'saved' })}>
-        <span>{words.saved}</span>
-      </NavItem>
-      {labels.length > 0 && (
-        <div className="mt-3 flex flex-col gap-0.5">
-          <h2 className="px-2 py-1 text-xs font-semibold tracking-wide text-muted uppercase">{words.labels}</h2>
-          {labels.map((l) => (
-            <NavItem
-              key={l.label}
-              active={place.label === l.label}
-              onClick={() => setPlace({ show: 'all', label: l.label })}
-            >
-              <span className="truncate">{l.label}</span>
-              <Count n={l.unread} />
-            </NavItem>
-          ))}
-        </div>
-      )}
-      {talked.length > 0 && (
-        <div className="mt-3 flex flex-col gap-0.5">
-          <h2 className="px-2 py-1 text-xs font-semibold tracking-wide text-muted uppercase">{words.talkedAbout}</h2>
-          {talked.map((e) => (
-            <NavItem key={e.id} active={place.entity?.id === e.id} onClick={() => setPlace({ show: 'all', entity: e })}>
-              <span className="truncate">{e.name}</span>
-              <span className="text-xs text-muted tabular-nums">{e.count}</span>
-            </NavItem>
-          ))}
-        </div>
-      )}
-      {folders.map(([folder, list]) => (
-        <div key={folder} className="mt-3 flex flex-col gap-0.5">
-          {folder && (
-            <NavItem
-              active={place.folder === folder && !place.source}
-              onClick={() => setPlace({ show: 'unread', folder })}
-              className="text-xs font-semibold tracking-wide text-muted uppercase"
-            >
-              <span>{folder}</span>
-            </NavItem>
-          )}
-          {list.map((s) => (
-            <NavItem
-              key={s.id}
-              active={place.source === s.id}
-              onClick={() => setPlace({ show: 'unread', source: s.id })}
-            >
-              <span className={`truncate ${s.error ? 'text-danger' : ''}`} title={s.error ? words.sourceError : s.url}>
-                {s.name}
-              </span>
-              <Count n={s.unread} />
-            </NavItem>
-          ))}
-        </div>
-      ))}
-      <div className="mt-4 flex flex-col items-start gap-1">
-        <Button variant="link" onClick={() => setAdding(true)}>
-          + {words.addSource}
-        </Button>
-        <Button variant="link" onClick={() => setSettings(true)}>
-          {words.settings}
-        </Button>
-      </div>
-    </nav>
-  )
+  const title =
+    currentSource?.name ??
+    place.folder ??
+    place.label ??
+    place.entity?.name ??
+    (place.show === 'saved' ? words.saved : place.show === 'all' ? words.everything : words.unread)
+  const count = currentSource
+    ? currentSource.unread
+    : place.folder
+      ? sources.filter((s) => s.folder === place.folder).reduce((n, s) => n + s.unread, 0)
+      : plain(place) && place.show === 'unread'
+        ? sources.reduce((n, s) => n + s.unread, 0)
+        : 0
+  const canMarkAll = place.show === 'unread' && !place.label && !place.entity && !place.q && items.length > 0
 
   return (
-    <div className="flex min-h-dvh flex-col lg:h-dvh">
+    <div className="flex min-h-dvh flex-col bg-canvas lg:h-dvh">
       {demo && (
-        <p role="status" className="bg-warning-soft px-4 py-1.5 text-center text-sm text-on-warning-soft">
+        <p role="status" className="bg-warning-soft px-4 py-1.5 text-center text-meta text-on-warning-soft">
           {words.demo}
         </p>
       )}
-      <div className="mx-auto flex w-full max-w-[90rem] flex-1 lg:min-h-0">
-        <aside className="hidden w-64 shrink-0 flex-col gap-6 overflow-y-auto border-r border-default px-4 py-5 lg:flex">
-          <div className="flex items-center gap-2 px-2">
-            <Logo />
-            <span className="font-semibold tracking-tight">{words.name}</span>
-          </div>
-          {nav}
-        </aside>
-
+      <div className="flex w-full flex-1 lg:min-h-0">
         <section
-          className={`flex w-full flex-col border-r border-default lg:min-h-0 lg:w-[26rem] lg:shrink-0 ${open ? 'hidden lg:flex' : 'flex'}`}
           aria-label={title}
+          className={`w-full flex-col lg:flex lg:min-h-0 lg:w-[400px] lg:shrink-0 lg:border-r lg:border-default ${open ? 'hidden' : 'flex'}`}
         >
-          <header className="flex items-center gap-2 border-b border-default px-4 py-3">
-            <details ref={menuRef} className="relative lg:hidden">
-              <summary className="flex cursor-pointer list-none items-center gap-2" aria-label={words.sources}>
-                <Logo size={24} />
-              </summary>
-              <div className="absolute top-9 left-0 z-10 w-72 rounded-card border border-default bg-surface p-3 shadow-lg">
-                {nav}
-              </div>
-            </details>
-            <h1 className="flex-1 truncate text-lg font-semibold">{title}</h1>
-            <div role="group" className="flex rounded-control bg-sunken p-0.5 text-sm">
-              {(['unread', 'all'] as const).map((s) =>
-                place.show === 'saved' ? null : (
-                  <button
-                    key={s}
-                    type="button"
-                    aria-pressed={place.show === s}
-                    className={`cursor-pointer rounded-md px-2 py-1 ${place.show === s ? 'bg-surface shadow-sm' : 'text-muted'}`}
-                    onClick={() => setPlace({ ...place, show: s })}
-                  >
-                    {s === 'unread' ? words.unread : words.all}
-                  </button>
-                ),
-              )}
-            </div>
-          </header>
-          <div role="search" className="flex gap-2 border-b border-default px-4 py-2">
-            <input
-              ref={searchRef}
-              type="search"
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              onKeyDown={(e) => e.key === 'Escape' && setTyped('')}
-              placeholder={words.searchHint}
-              aria-label={words.search}
-              maxLength={200}
-              className="w-full rounded-control bg-sunken px-3 py-1.5 text-[15px] outline-none placeholder:text-muted focus:ring-2 focus:ring-focus/40"
-            />
-            {aiReady && typed.trim() && (
-              <Button variant="primary" title={words.askHint} disabled={asking} onClick={() => void ask()}>
-                {words.ask}
-              </Button>
-            )}
-          </div>
+          <ListHeader
+            words={words}
+            title={title}
+            count={count}
+            searchRef={searchRef}
+            typed={typed}
+            canAsk={aiReady}
+            asking={asking}
+            onTyped={setTyped}
+            onAsk={() => void ask()}
+            onMenu={() => setMenu(true)}
+            onMarkAll={canMarkAll ? () => void markAll() : undefined}
+          >
+            <Pills place={place} talked={talked} words={words} onPlace={setPlace} />
+          </ListHeader>
           {(asking || answer) && (
-            <section
-              aria-label={words.answer}
-              aria-busy={asking}
-              className="border-b border-default bg-accent-soft px-4 py-3 text-[15px]"
-            >
-              {asking ? (
-                <p className="text-muted">{words.thinking}</p>
-              ) : (
-                answer && (
-                  <>
-                    <div className="mb-1 flex items-start justify-between gap-2">
-                      <h2 className="text-sm font-semibold text-muted">{answer.question}</h2>
-                      <Button variant="link" onClick={() => setAnswer(null)}>
-                        {words.close}
-                      </Button>
-                    </div>
-                    <Answer text={answer.text} sources={answer.sources} onOpen={(c) => void openCited(c)} />
-                    {answer.sources.length > 0 && (
-                      <ol className="mt-2 flex flex-col gap-0.5 text-sm">
-                        {answer.sources.map((c) => (
-                          <li key={c.n}>
-                            <button
-                              type="button"
-                              className="cursor-pointer text-left text-accent hover:underline"
-                              onClick={() => void openCited(c)}
-                            >
-                              [{c.n}] {c.title}
-                            </button>{' '}
-                            <span className="text-muted">· {c.source}</span>
-                          </li>
-                        ))}
-                      </ol>
-                    )}
-                  </>
-                )
-              )}
-            </section>
+            <AnswerPanel
+              words={words}
+              asking={asking}
+              answer={answer}
+              onOpen={(c) => void openCited(c)}
+              onClose={() => setAnswer(null)}
+            />
           )}
           {suggestions[0] && !place.q && (
-            <div role="status" className="flex flex-col gap-2 border-b border-default bg-accent-soft px-4 py-3 text-sm">
-              <p>{words.suggestion(suggestions[0].word, suggestions[0].source, suggestions[0].skipped)}</p>
+            <div
+              role="status"
+              className="mx-2 mb-2 flex flex-col gap-2 rounded-card bg-surface px-4 py-3 text-meta shadow-1"
+            >
+              <p className="text-default">
+                {words.suggestion(suggestions[0].word, suggestions[0].source, suggestions[0].skipped)}
+              </p>
               <div className="flex gap-2">
-                <Button variant="primary" onClick={() => void adopt(suggestions[0])}>
+                <Button variant="primary" size="sm" onClick={() => void adopt(suggestions[0])}>
                   {words.makeRule}
                 </Button>
-                <Button onClick={() => decline(suggestions[0])}>{words.notNow}</Button>
+                <Button size="sm" onClick={() => decline(suggestions[0])}>
+                  {words.notNow}
+                </Button>
               </div>
             </div>
           )}
           {currentSource?.error && (
-            <div className="border-b border-default bg-warning-soft px-4 py-2 text-sm text-danger">
+            <p className="mx-2 mb-2 rounded-card bg-danger-soft px-4 py-2 text-meta text-danger">
               {words.sourceError}: {currentSource.error}{' '}
               <Button
                 variant="link"
@@ -456,42 +348,29 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
               >
                 {words.refresh}
               </Button>
-            </div>
+            </p>
           )}
-          <Problem>{problem}</Problem>
-          <ul ref={listRef} className="flex-1 overflow-y-auto">
+          <div className="px-4">
+            <Problem>{problem}</Problem>
+          </div>
+          <ul ref={listRef} className="flex-1 overflow-y-auto px-2 pb-4">
             {items.map((item) => (
-              <li key={item.id} data-id={item.id}>
-                <button
-                  type="button"
-                  onClick={() => void show(item)}
-                  aria-current={open?.id === item.id}
-                  className={`flex w-full cursor-pointer flex-col gap-1 border-b border-default px-4 py-3 text-left hover:bg-hover ${
-                    open?.id === item.id ? 'bg-accent-soft' : ''
-                  }`}
-                >
-                  <span className="flex items-center gap-2 text-xs text-muted">
-                    <span className="truncate">{item.source}</span>
-                    <span aria-hidden>·</span>
-                    <time dateTime={item.published}>{when(item.published, lang)}</time>
-                    {item.saved && <span className="ml-auto text-accent">{words.unsave}</span>}
-                  </span>
-                  <span className={`leading-snug ${item.read ? 'text-muted' : 'font-semibold'}`}>{item.title}</span>
-                  {item.labels.length > 0 && (
-                    <span className="flex flex-wrap gap-1">
-                      {item.labels.map((l) => (
-                        <span key={l} className="rounded-md border border-default px-1.5 text-xs text-muted">
-                          {l}
-                        </span>
-                      ))}
-                    </span>
-                  )}
-                  {item.summary && item.summary !== item.title && (
-                    <span className="line-clamp-2 text-sm text-muted">{item.summary}</span>
-                  )}
-                </button>
-              </li>
+              <ItemRow
+                key={item.id}
+                item={item}
+                words={words}
+                lang={lang}
+                active={open?.id === item.id}
+                onOpen={(it) => void show(it)}
+              />
             ))}
+            {next && (
+              <li className="px-2 pt-2">
+                <Button variant="ghost" size="sm" onClick={() => void more()}>
+                  {words.more}
+                </Button>
+              </li>
+            )}
           </ul>
           {loaded && items.length === 0 && !answer && !asking && (
             <Empty
@@ -521,24 +400,25 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
               )}
             </Empty>
           )}
-          <footer className="flex items-center gap-2 border-t border-default px-4 py-2 text-sm">
-            {next && <Button onClick={() => void more()}>{words.more}</Button>}
-            {place.show === 'unread' && !place.label && !place.q && items.length > 0 && (
-              <Button className="ml-auto" onClick={() => void markAll()}>
-                {words.markAllRead}
-              </Button>
-            )}
-          </footer>
         </section>
 
-        <article className={`min-w-0 flex-1 lg:min-h-0 ${open ? 'block' : 'hidden lg:block'}`}>
+        <article
+          ref={pageRef}
+          aria-label={open?.title}
+          className={`min-w-0 flex-1 overflow-y-auto bg-surface lg:block lg:min-h-0 ${open ? 'block' : 'hidden'}`}
+        >
           {open ? (
-            <Article
+            <ArticleView
               words={words}
               item={open}
               lang={lang}
               labels={labels.map((l) => l.label)}
               ai={aiReady}
+              summary={summary?.id === open.id ? summary.text : undefined}
+              summing={summing}
+              failed={articleProblem}
+              similar={similar.id === open.id ? similar.items : []}
+              onSummarise={() => void summarise()}
               onAbout={(e) => setPlace({ show: 'all', entity: e })}
               onOpen={(it) => void show(it)}
               onBack={() => setOpen(null)}
@@ -546,14 +426,33 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
               onLabel={setLabel}
             />
           ) : (
-            <p className="hidden p-10 text-sm text-muted lg:block">{words.keys}</p>
+            <p className="flex h-full items-center justify-center p-10 text-meta text-faint">{words.keys}</p>
           )}
         </article>
       </div>
+      {menu && (
+        <Drawer words={words} onClose={() => setMenu(false)}>
+          <SourcesMenu
+            words={words}
+            place={place}
+            sources={sources}
+            labels={labels}
+            onPlace={setPlace}
+            onAdd={() => {
+              setMenu(false)
+              setAdding(true)
+            }}
+            onSettings={() => {
+              setMenu(false)
+              setSettings(true)
+            }}
+          />
+        </Drawer>
+      )}
       {adding && (
         <AddSource
           words={words}
-          folders={folders.map(([f]) => f).filter(Boolean)}
+          folders={folders}
           onClose={() => setAdding(false)}
           onAdded={(s) => {
             setAdding(false)
@@ -582,215 +481,12 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
   )
 }
 
-function NavItem({
-  active,
-  className = '',
-  children,
-  onClick,
-}: {
-  active: boolean
-  className?: string
-  children: React.ReactNode
-  onClick: () => void
-}) {
-  return (
-    <button
-      type="button"
-      aria-current={active}
-      onClick={onClick}
-      className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-control px-2 py-1.5 text-left hover:bg-hover ${
-        active ? 'bg-accent-soft font-medium' : ''
-      } ${className}`}
-    >
-      {children}
-    </button>
-  )
-}
-
-function Count({ n }: { n: number }) {
-  return n > 0 ? <span className="text-xs text-muted tabular-nums">{n}</span> : null
-}
-
 function Empty({ title, body, children }: { title: string; body: string; children?: React.ReactNode }) {
   return (
     <div className="flex flex-col items-start gap-2 px-6 py-10">
-      <h2 className="font-semibold">{title}</h2>
-      <p className="max-w-[40ch] text-muted">{body}</p>
+      <h2 className="text-h3 font-semibold text-strong">{title}</h2>
+      <p className="max-w-[40ch] text-body text-muted">{body}</p>
       {children}
-    </div>
-  )
-}
-
-function Article({
-  words,
-  item,
-  lang,
-  labels,
-  ai,
-  onAbout,
-  onOpen,
-  onBack,
-  onPatch,
-  onLabel,
-}: {
-  words: Words
-  item: Item
-  lang: string
-  labels: string[]
-  ai: boolean
-  onAbout: (e: Entity) => void
-  onOpen: (it: Item) => void
-  onBack: () => void
-  onPatch: (id: number, s: Partial<Pick<Item, 'read' | 'saved'>>) => void
-  onLabel: (id: number, label: string, on: boolean) => void
-}) {
-  const top = useRef<HTMLDivElement>(null)
-  const [label, setLabel] = useState('')
-  const [summary, setSummary] = useState<{ id: number; text: string } | null>(null)
-  const [summing, setSumming] = useState(false)
-  const [failed, setFailed] = useState('')
-  async function summarise() {
-    setSumming(true)
-    setFailed('')
-    try {
-      setSummary({ id: item.id, text: (await api.summary(item.id, lang)).summary })
-    } catch (e) {
-      setFailed(e instanceof Refusal && e.message ? e.message : words.offline)
-    } finally {
-      setSumming(false)
-    }
-  }
-  function addLabel(e: FormEvent) {
-    e.preventDefault()
-    const l = label.trim()
-    if (l) onLabel(item.id, l, true)
-    setLabel('')
-  }
-  const [similar, setSimilar] = useState<{ id: number; items: Item[] }>({ id: 0, items: [] })
-  useEffect(() => {
-    top.current?.scrollTo({ top: 0 })
-    api.similar(item.id).then(
-      (r) => setSimilar({ id: item.id, items: r.items }),
-      () => {},
-    )
-  }, [item.id])
-  const audio = item.enclosureUrl && item.enclosureType?.startsWith('audio/')
-  return (
-    <div ref={top} className="h-full overflow-y-auto">
-      <div className="sticky top-0 flex items-center gap-2 border-b border-default bg-canvas/95 px-4 py-2 backdrop-blur">
-        <Button variant="link" className="lg:hidden" onClick={onBack}>
-          ← {words.back}
-        </Button>
-        <div className="ml-auto flex gap-2">
-          {ai && (
-            <Button disabled={summing} aria-pressed={summary?.id === item.id} onClick={() => void summarise()}>
-              {summing ? words.summarising : words.summarise}
-            </Button>
-          )}
-          <Button onClick={() => onPatch(item.id, { read: !item.read })}>
-            {item.read ? words.markUnread : words.markRead}
-          </Button>
-          <Button aria-pressed={item.saved} onClick={() => onPatch(item.id, { saved: !item.saved })}>
-            {item.saved ? words.unsave : words.save}
-          </Button>
-        </div>
-      </div>
-      <div className="mx-auto max-w-[42rem] px-5 py-8">
-        <p className="text-sm text-muted">
-          {item.source}
-          {item.author ? ` · ${item.author}` : ''} ·{' '}
-          <time dateTime={item.published}>
-            {new Date(item.published).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' })}
-          </time>
-          {item.minutes ? ` · ${words.minutes(item.minutes)}` : ''}
-        </p>
-        <h1 className="mt-2 font-serif text-3xl leading-tight">{item.title}</h1>
-        {item.entities && item.entities.length > 0 && (
-          <ul aria-label={words.about} className="mt-3 flex flex-wrap gap-1.5 text-sm">
-            {item.entities.map((e) => (
-              <li key={e.id}>
-                <button
-                  type="button"
-                  title={words[e.kind]}
-                  onClick={() => onAbout(e)}
-                  className="cursor-pointer rounded-md border border-default px-2 py-0.5 text-muted hover:bg-hover hover:text-strong"
-                >
-                  {e.kind === 'topic' ? `#${e.name}` : e.name}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-        <form className="mt-3 flex flex-wrap items-center gap-1.5 text-sm" onSubmit={addLabel}>
-          {item.labels.map((l) => (
-            <button
-              key={l}
-              type="button"
-              aria-label={words.removeLabel(l)}
-              onClick={() => onLabel(item.id, l, false)}
-              className="cursor-pointer rounded-md bg-sunken px-2 py-0.5 hover:bg-hover"
-            >
-              {l} <span aria-hidden>×</span>
-            </button>
-          ))}
-          <input
-            value={label}
-            onChange={(e) => setLabel(e.target.value)}
-            placeholder={`+ ${words.addLabel}`}
-            aria-label={words.newLabel}
-            list="labels"
-            maxLength={40}
-            className="w-28 rounded-md bg-transparent px-2 py-0.5 outline-none placeholder:text-muted focus:bg-sunken"
-          />
-          <datalist id="labels">
-            {labels.map((l) => (
-              <option key={l} value={l} />
-            ))}
-          </datalist>
-        </form>
-        <Problem>{failed}</Problem>
-        {summary?.id === item.id && (
-          <section
-            aria-label={words.summarise}
-            className="mt-5 rounded-card bg-accent-soft px-4 py-3 text-[15px] whitespace-pre-line"
-          >
-            {summary.text}
-          </section>
-        )}
-        {audio && (
-          <audio controls preload="none" className="mt-6 w-full" src={item.enclosureUrl}>
-            {words.listen}
-          </audio>
-        )}
-        {/* Sanitised by the server (internal/content); the content policy blocks any script besides. */}
-        <div className="article mt-6" dangerouslySetInnerHTML={{ __html: item.content ?? `<p>${item.summary}</p>` }} />
-        <p className="mt-10">
-          <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-accent underline">
-            {words.openOriginal} ↗
-          </a>
-        </p>
-        {similar.id === item.id && similar.items.length > 0 && (
-          <section aria-labelledby="similar" className="mt-10 border-t border-default pt-4">
-            <h2 id="similar" className="text-sm font-semibold text-muted">
-              {words.similar}
-            </h2>
-            <ul className="mt-2 flex flex-col">
-              {similar.items.map((it) => (
-                <li key={it.id}>
-                  <button
-                    type="button"
-                    onClick={() => onOpen(it)}
-                    className="-mx-2 flex w-full cursor-pointer flex-col rounded-control px-2 py-2 text-left hover:bg-hover"
-                  >
-                    <span className={it.read ? 'text-muted' : 'font-medium'}>{it.title}</span>
-                    <span className="text-sm text-muted">{it.source}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
     </div>
   )
 }
@@ -856,67 +552,5 @@ function AddSource({
         </div>
       </form>
     </Dialog>
-  )
-}
-
-export function Dialog({
-  title,
-  words,
-  onClose,
-  children,
-}: {
-  title: string
-  words: Words
-  onClose: () => void
-  children: React.ReactNode
-}) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const d = ref.current
-    if (d && !d.open) d.showModal?.()
-  }, [])
-  return (
-    <dialog
-      ref={ref}
-      onClose={onClose}
-      aria-label={title}
-      className="m-auto w-[min(32rem,calc(100vw-2rem))] rounded-card border border-default bg-surface p-0 text-default backdrop:bg-scrim"
-    >
-      <div className="flex flex-col gap-4 p-6">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <Button variant="link" onClick={onClose}>
-            {words.close}
-          </Button>
-        </div>
-        {children}
-      </div>
-    </dialog>
-  )
-}
-
-/** An answer with its [n] citations as buttons that open the article. */
-function Answer({ text, sources, onOpen }: { text: string; sources: Cited[]; onOpen: (c: Cited) => void }) {
-  const parts = text.split(/(\[\d{1,2}\])/)
-  return (
-    <p className="whitespace-pre-line">
-      {parts.map((part, i) => {
-        const n = /^\[(\d{1,2})\]$/.exec(part)?.[1]
-        const c = n ? sources.find((x) => x.n === Number(n)) : undefined
-        return c ? (
-          <button
-            key={i}
-            type="button"
-            title={c.title}
-            className="cursor-pointer text-accent hover:underline"
-            onClick={() => onOpen(c)}
-          >
-            {part}
-          </button>
-        ) : (
-          <span key={i}>{part}</span>
-        )
-      })}
-    </p>
   )
 }

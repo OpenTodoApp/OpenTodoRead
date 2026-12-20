@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { en } from './i18n/words'
 import { Reader } from './Reader'
@@ -97,11 +97,16 @@ describe('Reader', () => {
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=all&q=gopher')).toBe(true))
   })
 
-  it('lists labels and shows them on articles', async () => {
-    server()
+  it('shows labels on articles, and lists them in the menu', async () => {
+    const calls = server()
     render(<Reader words={en} me={me} demo={false} onOut={() => {}} />)
-    expect((await screen.findAllByRole('heading', { name: en.labels })).length).toBeGreaterThan(0)
-    expect((await screen.findAllByText('later')).length).toBeGreaterThan(1)
+    expect(await screen.findByText('later')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.menu }))
+    const menu = await screen.findByRole('navigation', { name: en.sources })
+    expect(within(menu).getByRole('heading', { name: en.labels })).toBeTruthy()
+    fireEvent.click(within(menu).getByRole('button', { name: /later/ }))
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=all&label=later')).toBe(true))
+    expect(screen.queryByRole('navigation', { name: en.sources })).toBeNull()
   })
 
   it('asks the AI and opens what the answer cites', async () => {
@@ -121,10 +126,13 @@ describe('Reader', () => {
   it('lists what is talked about, and finds the articles about it', async () => {
     const calls = server()
     render(<Reader words={en} me={me} demo={false} onOut={() => {}} />)
-    expect((await screen.findAllByRole('heading', { name: en.talkedAbout })).length).toBeGreaterThan(0)
+    const pills = await screen.findByRole('navigation', { name: en.show })
+    fireEvent.click(await within(pills).findByRole('button', { name: 'Google' }))
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=all&entity=7')).toBe(true))
+    fireEvent.click(within(pills).getByRole('button', { name: en.unread }))
     fireEvent.click((await screen.findAllByText('Go 2'))[0])
     const about = await screen.findByRole('list', { name: en.about })
     fireEvent.click(about.querySelector('button')!)
-    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=all&entity=7')).toBe(true))
+    await waitFor(() => expect(calls.filter((c) => c.url === '/api/v1/items?show=all&entity=7').length).toBe(2))
   })
 })

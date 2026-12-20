@@ -1,0 +1,94 @@
+import type { ReactNode, RefObject } from 'react'
+import type { Words } from '../i18n/words'
+import { Button, Icon } from '../ui'
+
+/** The top of the list: the menu, what is shown and how much is unread, the search that also asks the AI, and the
+ * pills (children). */
+export function ListHeader({
+  words,
+  title,
+  count,
+  searchRef,
+  typed,
+  canAsk,
+  asking,
+  onTyped,
+  onAsk,
+  onMenu,
+  onMarkAll,
+  children,
+}: {
+  words: Words
+  title: string
+  count: number
+  searchRef?: RefObject<HTMLInputElement | null>
+  typed: string
+  canAsk: boolean
+  asking: boolean
+  onTyped: (s: string) => void
+  onAsk: () => void
+  onMenu: () => void
+  /** Absent when there is nothing to mark read here. */
+  onMarkAll?: () => void
+  children: ReactNode
+}) {
+  return (
+    <header className="flex flex-col gap-3 px-4 pt-4 pb-3">
+      <div className="flex items-center gap-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          className="ui-btn--icon -ml-2"
+          aria-label={words.menu}
+          aria-haspopup="dialog"
+          onClick={onMenu}
+        >
+          <Icon name="menu" />
+        </Button>
+        <h1 className="min-w-0 truncate text-h1 text-strong">{title}</h1>
+        {count > 0 && <span className="mt-1 text-meta text-muted tabular-nums">{count}</span>}
+        {onMarkAll && (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ui-btn--icon ml-auto"
+            aria-label={words.markAllRead}
+            title={words.markAllRead}
+            onClick={onMarkAll}
+          >
+            <Icon name="list-checks" />
+          </Button>
+        )}
+      </div>
+      <form
+        role="search"
+        className="flex items-center gap-2"
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (canAsk) onAsk()
+        }}
+      >
+        <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-control bg-sunken px-3 text-faint focus-within:ring-2 focus-within:ring-focus/30">
+          <Icon name="search" />
+          <input
+            ref={searchRef}
+            type="search"
+            value={typed}
+            onChange={(e) => onTyped(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && onTyped('')}
+            placeholder={words.searchHint}
+            aria-label={words.search}
+            maxLength={200}
+            className="min-w-0 flex-1 bg-transparent text-body text-default outline-none placeholder:text-faint"
+          />
+        </label>
+        {canAsk && typed.trim() && (
+          <Button variant="primary" size="sm" type="submit" title={words.askHint} disabled={asking}>
+            <Icon name="sparkles" /> {words.ask}
+          </Button>
+        )}
+      </form>
+      {children}
+    </header>
+  )
+}

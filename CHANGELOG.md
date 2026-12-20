@@ -8,8 +8,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Similar articles.** Under every article, up to five from the last 30 days that say much the same: the same news
   from another source, or the same subject. It works without any AI; with an embedding model (Ollama's
   `nomic-embed-text`, for instance) it goes by meaning, and questions to the AI find articles in other words too.
+- **A quieter reader.** Two columns, as in Notes: the list with its search and a row of pills (to read, all, saved,
+  what is talked about), and the article on a quiet page in large type. Sources, labels and settings are behind the
+  menu button. On a phone, the list fills the screen and an article replaces it.
 - **OpenTodo's colours and type.** Read now uses OpenTodo's design tokens, so the two apps look like one family in
-  light and dark. The layout is the same for now; a new one is being chosen.
+  light and dark.
 - **A pretend AI on the demo.** On demo-read.open-todo.app, questions, summaries, rules in a sentence and "Talked
   about" work with a built-in pretend model that answers with the articles' own sentences, so visitors can try them
   without anyone's key. Your own server uses the AI you choose, or none.

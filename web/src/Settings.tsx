@@ -12,7 +12,7 @@ import {
   type Token,
 } from './api'
 import type { Words } from './i18n/words'
-import { Dialog } from './Reader'
+import { Dialog } from './reader/Dialog'
 import { Button, Field, Problem } from './ui'
 
 export function Settings({
