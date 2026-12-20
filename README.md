@@ -64,6 +64,13 @@ OpenAI chat completions protocol. The key stays on your server and is never show
 only when someone asks a question, a summary or a rule, and what they contain is passed as material, never as
 instructions. Everyone on the server uses the owner's AI, at most 20 requests a minute each.
 
+If the owner turns it on, new articles (of the last three days, ten in one request, each once) are also read for who
+and what they are about: people, organisations and places named in them, and a few topics. An article then shows them,
+and the menu lists what is talked about this week.
+
+For Ollama in Docker, the address is usually `http://host.docker.internal:11434/v1` (or the machine's address on your
+network), not `localhost`.
+
 ### For agents and scripts
 
 Make a token in Settings → Tokens. It reads and orders your articles (sources, articles, marking, saving, labels,
@@ -74,9 +81,6 @@ rules, questions) and cannot change accounts, people, the AI or tokens.
   `claude mcp add --transport http opentodoread https://your-server/mcp --header "Authorization: Bearer otr_…"`.
 - **CLI:** `go install github.com/OpenTodoApp/OpenTodoRead/cmd/otr@latest`, then `otr login https://your-server otr_…`,
   `otr list`, `otr read 42`, `otr mark 42`, `otr ask "what was said about SQLite?"`. `otr help` lists the rest.
-
-For Ollama in Docker, the address is usually `http://host.docker.internal:11434/v1` (or the machine's address on your
-network), not `localhost`.
 
 ## Work on it
 

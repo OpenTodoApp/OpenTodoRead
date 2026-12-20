@@ -97,6 +97,7 @@ type Query struct {
 	Unread   bool
 	Saved    bool
 	Label    string // only items with this label
+	Entity   int64  // only items about this entity
 	Search   string // words to find in the title, author or text
 	// Before lists items older than this one (published, then id), for the next page.
 	BeforeTime time.Time
@@ -148,6 +149,10 @@ func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 	if q.Label != "" {
 		where = append(where, "EXISTS (SELECT 1 FROM item_labels l WHERE l.user_id = ? AND l.item_id = i.id AND l.label = ?)")
 		args = append(args, q.UserID, q.Label)
+	}
+	if q.Entity != 0 {
+		where = append(where, "i.id IN (SELECT item_id FROM item_entities WHERE entity_id = ?)")
+		args = append(args, q.Entity)
 	}
 	if m := matchQuery(q.Search); m != "" {
 		where = append(where, "i.id IN (SELECT rowid FROM items_fts WHERE items_fts MATCH ?)")

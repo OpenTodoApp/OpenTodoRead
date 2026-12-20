@@ -30,9 +30,11 @@ function server() {
           ? []
           : [{ key: 's1 sponsor', sourceId: 's1', source: 'Go', word: 'sponsor', skipped: 6 }],
       })
+    if (url.startsWith('/api/v1/entities'))
+      return json({ entities: [{ id: 7, kind: 'org', name: 'Google', count: 3 }] })
     if (url.startsWith('/api/v1/rules')) return json({ rule: {}, applied: 0 })
     if (url === '/api/v1/ai')
-      return json({ provider: 'ollama', baseUrl: '', model: 'llama3.2', hasKey: false, ready: true })
+      return json({ provider: 'ollama', baseUrl: '', model: 'llama3.2', hasKey: false, ready: true, tag: true })
     if (url === '/api/v1/ask')
       return json({
         answer: 'Go 2 is out [1].',
@@ -51,6 +53,7 @@ function server() {
           read: true,
           saved: false,
           labels: [],
+          entities: [{ id: 7, kind: 'org', name: 'Google' }],
         },
       })
     if (url.startsWith('/api/v1/items'))
@@ -113,5 +116,15 @@ describe('Reader', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: '[1]' }))
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items/1')).toBe(true))
+  })
+
+  it('lists what is talked about, and finds the articles about it', async () => {
+    const calls = server()
+    render(<Reader words={en} me={me} demo={false} onOut={() => {}} />)
+    expect((await screen.findAllByRole('heading', { name: en.talkedAbout })).length).toBeGreaterThan(0)
+    fireEvent.click((await screen.findAllByText('Go 2'))[0])
+    const about = await screen.findByRole('list', { name: en.about })
+    fireEvent.click(about.querySelector('button')!)
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=all&entity=7')).toBe(true))
   })
 })

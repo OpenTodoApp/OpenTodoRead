@@ -410,6 +410,7 @@ function AI({
   const [model, setModel] = useState('')
   const [baseUrl, setBaseUrl] = useState('')
   const [key, setKey] = useState('')
+  const [tag, setTag] = useState(false)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -420,6 +421,7 @@ function AI({
           setProvider(c.provider)
           setModel(c.model)
           setBaseUrl(c.baseUrl)
+          setTag(c.tag)
         }
       },
       () => {},
@@ -441,7 +443,7 @@ function AI({
     e.preventDefault()
     setBusy(true)
     try {
-      setConfig(await api.setAI({ provider, baseUrl, model, key }))
+      setConfig(await api.setAI({ provider, baseUrl, model, key, tag }))
       setKey('')
       const r = await api.testAI()
       onNote(words.aiWorks(r.model))
@@ -500,6 +502,10 @@ function AI({
           required={!(sameProvider && config?.hasKey) && provider !== 'compatible'}
         />
       )}
+      <label className="flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-0.5" checked={tag} onChange={(e) => setTag(e.target.checked)} />
+        <span>{words.tagNew}</span>
+      </label>
       <div className="flex gap-2">
         <Button kind="act" type="submit" disabled={busy}>
           {busy ? '…' : `${words.saveAI} · ${words.testAI}`}
@@ -508,7 +514,7 @@ function AI({
           <Button
             onClick={() =>
               api.deleteAI().then(() => {
-                setConfig({ provider: '', baseUrl: '', model: '', hasKey: false, ready: false })
+                setConfig({ provider: '', baseUrl: '', model: '', hasKey: false, ready: false, tag: false })
                 setKey('')
               }, onFail)
             }

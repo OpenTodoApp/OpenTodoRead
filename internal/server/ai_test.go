@@ -36,6 +36,18 @@ func fakeModel(t *testing.T) (*httptest.Server, *atomic.Int32, *atomic.Value) {
 			answer = "SQLite is enough for most apps [1]."
 		case strings.Contains(system, "summarise"):
 			answer = "• One file.\n• Transactions."
+		case strings.Contains(system, "index articles"):
+			// Every article is about databases; the one on SQLite names SQLite; a name no article has is made up.
+			var out []map[string]any
+			for i, part := range strings.Split(in.Messages[1].Content, "<article n=")[1:] {
+				t := map[string]any{"n": i + 1, "people": []string{"Invented Person"}, "topics": []string{"Databases"}}
+				if strings.Contains(part, "SQLite") {
+					t["orgs"] = []string{"SQLite", "sqlite"}
+				}
+				out = append(out, t)
+			}
+			raw, _ := json.Marshal(out)
+			answer = "Here you are:\n" + string(raw)
 		case strings.Contains(system, "into one rule"):
 			answer = "```json\n{\"words\": [\"funding\", \"raises\"], \"field\": \"title\", \"source\": \"News\", \"action\": \"read\", \"label\": \"\"}\n```"
 		}

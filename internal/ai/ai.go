@@ -42,6 +42,8 @@ type Config struct {
 	BaseURL  string `json:"baseUrl"`
 	Model    string `json:"model"`
 	Key      string `json:"key,omitempty"`
+	// Tag says to read new articles for the people, organisations, places and topics they are about.
+	Tag bool `json:"tag"`
 }
 
 // ErrConfig says that the configuration is not complete.

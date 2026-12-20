@@ -347,6 +347,7 @@ func (s *Server) demo(w http.ResponseWriter, r *http.Request, _ *visitor) error 
 
 // Run does the server's work in the background until ctx ends: removing what expired.
 func (s *Server) Run(ctx context.Context) {
+	go s.tagger(ctx)
 	tick := time.NewTicker(10 * time.Minute)
 	defer tick.Stop()
 	for {

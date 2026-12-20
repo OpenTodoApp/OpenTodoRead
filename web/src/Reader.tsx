@@ -3,6 +3,8 @@ import {
   api,
   Refusal,
   type Cited,
+  type Entity,
+  type EntityCount,
   type Item,
   type LabelCount,
   type Person,
@@ -14,8 +16,9 @@ import type { Words } from './i18n/words'
 import { Settings } from './Settings'
 import { Button, Field, Logo, Problem } from './ui'
 
-/** What the list shows: every source, a folder, one source or a label; unread, saved or all; and the words searched. */
-type Place = { show: Show; source?: string; folder?: string; label?: string; q?: string }
+/** What the list shows: every source, a folder, one source, a label or who an article is about; unread, saved or all;
+ * and the words searched. */
+type Place = { show: Show; source?: string; folder?: string; label?: string; entity?: Entity; q?: string }
 
 function when(iso: string, lang: string): string {
   const d = new Date(iso)
@@ -36,6 +39,7 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
   const [loaded, setLoaded] = useState(false)
   const [problem, setProblem] = useState('')
   const [labels, setLabels] = useState<LabelCount[]>([])
+  const [talked, setTalked] = useState<EntityCount[]>([])
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [typed, setTyped] = useState('')
   const [aiReady, setAIReady] = useState(false)
@@ -47,10 +51,11 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
 
   const loadSources = useCallback(async () => {
     try {
-      const [s, l, g] = await Promise.all([api.sources(), api.labels(), api.suggestions()])
+      const [s, l, g, e] = await Promise.all([api.sources(), api.labels(), api.suggestions(), api.entities()])
       setSources(s.sources)
       setLabels(l.labels)
       setSuggestions(g.suggestions)
+      setTalked(e.entities.slice(0, 8))
     } catch (e) {
       if (e instanceof Refusal && e.status === 401) onOut()
     }
@@ -242,15 +247,17 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
         ? place.folder
         : place.label !== undefined
           ? place.label
-          : place.show === 'saved'
-            ? words.saved
-            : words.everything
+          : place.entity !== undefined
+            ? place.entity.name
+            : place.show === 'saved'
+              ? words.saved
+              : words.everything
   const currentSource = place.source ? sources.find((s) => s.id === place.source) : undefined
 
   const nav = (
     <nav aria-label={words.sources} className="flex flex-col gap-1 text-[15px]">
       <NavItem
-        active={!place.source && !place.folder && !place.label && place.show !== 'saved'}
+        active={!place.source && !place.folder && !place.label && !place.entity && place.show !== 'saved'}
         onClick={() => setPlace({ show: 'unread' })}
       >
         <span>{words.everything}</span>
@@ -270,6 +277,17 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
             >
               <span className="truncate">{l.label}</span>
               <Count n={l.unread} />
+            </NavItem>
+          ))}
+        </div>
+      )}
+      {talked.length > 0 && (
+        <div className="mt-3 flex flex-col gap-0.5">
+          <h2 className="px-2 py-1 text-xs font-semibold tracking-wide text-soft uppercase">{words.talkedAbout}</h2>
+          {talked.map((e) => (
+            <NavItem key={e.id} active={place.entity?.id === e.id} onClick={() => setPlace({ show: 'all', entity: e })}>
+              <span className="truncate">{e.name}</span>
+              <span className="text-xs text-soft tabular-nums">{e.count}</span>
             </NavItem>
           ))}
         </div>
@@ -524,6 +542,7 @@ export function Reader({ words, me, demo, onOut }: { words: Words; me: Person; d
               lang={lang}
               labels={labels.map((l) => l.label)}
               ai={aiReady}
+              onAbout={(e) => setPlace({ show: 'all', entity: e })}
               onBack={() => setOpen(null)}
               onPatch={patch}
               onLabel={setLabel}
@@ -610,6 +629,7 @@ function Article({
   lang,
   labels,
   ai,
+  onAbout,
   onBack,
   onPatch,
   onLabel,
@@ -619,6 +639,7 @@ function Article({
   lang: string
   labels: string[]
   ai: boolean
+  onAbout: (e: Entity) => void
   onBack: () => void
   onPatch: (id: number, s: Partial<Pick<Item, 'read' | 'saved'>>) => void
   onLabel: (id: number, label: string, on: boolean) => void
@@ -679,6 +700,22 @@ function Article({
           {item.minutes ? ` · ${words.minutes(item.minutes)}` : ''}
         </p>
         <h1 className="mt-2 font-serif text-3xl leading-tight">{item.title}</h1>
+        {item.entities && item.entities.length > 0 && (
+          <ul aria-label={words.about} className="mt-3 flex flex-wrap gap-1.5 text-sm">
+            {item.entities.map((e) => (
+              <li key={e.id}>
+                <button
+                  type="button"
+                  title={words[e.kind]}
+                  onClick={() => onAbout(e)}
+                  className="cursor-pointer rounded-md border border-line px-2 py-0.5 text-soft hover:bg-well hover:text-ink"
+                >
+                  {e.kind === 'topic' ? `#${e.name}` : e.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         <form className="mt-3 flex flex-wrap items-center gap-1.5 text-sm" onSubmit={addLabel}>
           {item.labels.map((l) => (
             <button

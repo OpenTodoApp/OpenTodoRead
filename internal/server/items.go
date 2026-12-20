@@ -20,6 +20,8 @@ func (s *Server) itemRoutes() {
 	s.handle("PUT /api/v1/items/{id}/labels/{label}", signedIn, s.label(true))
 	s.handle("DELETE /api/v1/items/{id}/labels/{label}", signedIn, s.label(false))
 	s.handle("GET /api/v1/labels", signedIn, s.labels)
+	s.handle("GET /api/v1/entities", signedIn, s.entities)
+	s.handle("GET /api/v1/entities/{id}", signedIn, s.entity)
 	s.handle("GET /api/v1/rules", signedIn, s.rules)
 	s.handle("POST /api/v1/rules", signedIn, s.addRule)
 	s.handle("DELETE /api/v1/rules/{id}", signedIn, s.deleteRule)
@@ -43,6 +45,8 @@ type itemView struct {
 	EnclosureType string   `json:"enclosureType,omitempty"`
 	Minutes       int      `json:"minutes,omitempty"`
 	Labels        []string `json:"labels"`
+	// Entities are who and what the article is about; only an article read on its own has them.
+	Entities []store.Entity `json:"entities,omitempty"`
 }
 
 func itemOf(it *store.Item) itemView {
@@ -64,6 +68,13 @@ func query(r *http.Request, v *visitor) (store.Query, error) {
 		Label: r.URL.Query().Get("label"), Search: r.URL.Query().Get("q")}
 	if len(q.Search) > 200 {
 		return q, errUnclear
+	}
+	if e := r.URL.Query().Get("entity"); e != "" {
+		n, err := strconv.ParseInt(e, 10, 64)
+		if err != nil || n <= 0 {
+			return q, errUnclear
+		}
+		q.Entity = n
 	}
 	switch r.URL.Query().Get("show") {
 	case "", "unread":
@@ -142,7 +153,11 @@ func (s *Server) item(w http.ResponseWriter, r *http.Request, v *visitor) error 
 	if err := s.Store.Opened(r.Context(), v.user.ID, id, s.Now()); err != nil {
 		return err
 	}
-	s.answer(w, http.StatusOK, map[string]any{"item": itemOf(it)})
+	view := itemOf(it)
+	if view.Entities, err = s.Store.ItemEntities(r.Context(), id); err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]any{"item": view})
 	return nil
 }
 
@@ -317,5 +332,43 @@ func (s *Server) dismiss(w http.ResponseWriter, r *http.Request, v *visitor) err
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+// entities lists what the articles of the last days are about, most talked about first.
+func (s *Server) entities(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	days, kind := 7, r.URL.Query().Get("kind")
+	if d := r.URL.Query().Get("days"); d != "" {
+		n, err := strconv.Atoi(d)
+		if err != nil || n < 1 || n > 90 {
+			return errUnclear
+		}
+		days = n
+	}
+	switch kind {
+	case "", store.Person, store.Org, store.Place, store.Topic:
+	default:
+		return errUnclear
+	}
+	list, err := s.Store.TopEntities(r.Context(), v.user.ID, s.Now().AddDate(0, 0, -days), kind, 30)
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]any{"entities": list})
+	return nil
+}
+
+func (s *Server) entity(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		return errNotFound
+	}
+	e, err := s.Store.EntityByID(r.Context(), id)
+	if errors.Is(err, store.ErrNotFound) {
+		return errNotFound
+	} else if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]any{"entity": e})
 	return nil
 }

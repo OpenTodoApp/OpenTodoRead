@@ -42,7 +42,7 @@
 | 0 | Ossatura: repo, OpenSpec, CI, container, demo vuota | `make check` verde, demo-read.open-todo.app risponde |
 | 1 | Un ottimo lettore: feed, OPML, fetch, elenco e lettura, letto e salvato, offline, account | sostituisce il lettore attuale per una settimana |
 | 2 | Ordine: etichette, regole, ricerca FTS, regole proposte da ciò che salti (senza AI). Viste salvate: dopo | 200 fonti in ordine |
-| 3 | AI: BYOK (Anthropic, OpenAI, Gemini, Ollama, compatibili), domande con citazioni, riassunti, regole a parole. Token, MCP, CLI `otr`. Poi: tag ed entità | "cosa si è detto di X?" con citazioni |
+| 3 | AI: BYOK (Anthropic, OpenAI, Gemini, Ollama, compatibili), domande con citazioni, riassunti, regole a parole. Token, MCP, CLI `otr`. Persone, organizzazioni, luoghi e temi degli articoli. Poi: embedding (anche Ollama) | "cosa si è detto di X?" con citazioni |
 | 4 | Redazione: storie, redattori, edizioni, giornale, osservatori, punto cieco | la mattina si apre l'edizione |
 | 5 | Oltre il testo: podcast, newsletter via email, siti senza feed, video, registro delle previsioni | |
 | 6 | App native, "Da leggere" in OpenTodo in due direzioni | |

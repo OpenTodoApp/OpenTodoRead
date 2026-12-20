@@ -56,3 +56,12 @@ func TestOpenRefusesANewerDatabase(t *testing.T) {
 		t.Fatal("a newer database was opened")
 	}
 }
+
+func TestMentions(t *testing.T) {
+	text := "Ursula von der Leyen met Google in Zürich; going nowhere."
+	for name, want := range map[string]bool{"Ursula von der Leyen": true, "google": true, "Zurich": true, "Go": false, "": false, "Leyen met": true, "Ursula von": true, "rsula": false} {
+		if got := Mentions(text, name); got != want {
+			t.Errorf("Mentions(%q) = %v", name, got)
+		}
+	}
+}
