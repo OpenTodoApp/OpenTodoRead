@@ -37,3 +37,13 @@ func TestShorten(t *testing.T) {
 		t.Errorf("%q", got)
 	}
 }
+
+func TestText(t *testing.T) {
+	got := Text("<h2>Title</h2><p>One  <b>two</b></p><ul><li>three</li></ul>", 100)
+	if got != "Title\nOne two\nthree" {
+		t.Fatalf("%q", got)
+	}
+	if got := Text("<p>"+strings.Repeat("word ", 100)+"</p>", 20); len([]rune(got)) > 21 {
+		t.Fatalf("not shortened: %q", got)
+	}
+}

@@ -138,3 +138,38 @@ func Shorten(s string, max int) string {
 	}
 	return string(r) + "…"
 }
+
+// Text is the plain text of HTML that Clean made safe, up to max characters, with block elements on their own lines.
+func Text(safe string, max int) string {
+	doc, err := html.Parse(strings.NewReader("<body>" + safe))
+	if err != nil {
+		return ""
+	}
+	var b strings.Builder
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		if b.Len() > max*4 {
+			return
+		}
+		switch {
+		case n.Type == html.TextNode:
+			b.WriteString(n.Data)
+		case n.Type == html.ElementNode && blocks[n.Data]:
+			b.WriteString("\n")
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(doc)
+	var lines []string
+	for _, l := range strings.Split(b.String(), "\n") {
+		if l = strings.Join(strings.Fields(l), " "); l != "" {
+			lines = append(lines, l)
+		}
+	}
+	return Shorten(strings.Join(lines, "\n"), max)
+}
+
+var blocks = map[string]bool{"p": true, "div": true, "br": true, "li": true, "h1": true, "h2": true, "h3": true,
+	"h4": true, "h5": true, "h6": true, "blockquote": true, "pre": true, "tr": true, "section": true, "article": true}

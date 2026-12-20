@@ -1,0 +1,134 @@
+package server
+
+import (
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+)
+
+// fakeModel speaks the chat completions protocol and answers by what the system prompt asks for.
+func fakeModel(t *testing.T) (*httptest.Server, *atomic.Int32, *atomic.Value) {
+	var calls atomic.Int32
+	var last atomic.Value // the last request's body
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/chat/completions" || r.Header.Get("Authorization") != "Bearer sk-test" {
+			http.Error(w, "no", http.StatusUnauthorized)
+			return
+		}
+		calls.Add(1)
+		raw, _ := io.ReadAll(r.Body)
+		var in struct {
+			Messages []struct{ Role, Content string }
+		}
+		_ = json.Unmarshal(raw, &in)
+		last.Store(in.Messages[0].Content + "\n" + in.Messages[1].Content)
+		system := in.Messages[0].Content
+		var answer string
+		switch {
+		case strings.Contains(system, "connection works"):
+			answer = "OK"
+		case strings.Contains(system, "answer questions"):
+			answer = "SQLite is enough for most apps [1]."
+		case strings.Contains(system, "summarise"):
+			answer = "• One file.\n• Transactions."
+		case strings.Contains(system, "into one rule"):
+			answer = "```json\n{\"words\": [\"funding\", \"raises\"], \"field\": \"title\", \"source\": \"News\", \"action\": \"read\", \"label\": \"\"}\n```"
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]any{"content": answer}}}})
+	}))
+	t.Cleanup(srv.Close)
+	return srv, &calls, &last
+}
+
+func TestAI(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	feeds, _ := growingFeed(t)
+	model, calls, last := fakeModel(t)
+	b := &browser{t: t, s: s}
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "A", "password": "a long password"})
+	src := b.must(201, "POST", "/api/v1/sources", map[string]string{"url": feeds.URL})["source"].(map[string]any)
+
+	// Without a model, nothing reaches one.
+	if st := b.must(200, "GET", "/api/v1/status", nil); st["ai"] != false {
+		t.Fatalf("status %v", st)
+	}
+	b.must(409, "POST", "/api/v1/ask", map[string]string{"question": "sqlite"})
+
+	// The owner sets it up; the key is never shown again.
+	b.must(400, "PUT", "/api/v1/ai", map[string]string{"provider": "openai", "model": "m"}) // a key is needed
+	b.must(400, "PUT", "/api/v1/ai", map[string]string{"provider": "nobody", "model": "m", "key": "k"})
+	cfg := b.must(200, "PUT", "/api/v1/ai", map[string]string{"provider": "compatible", "baseUrl": model.URL + "/v1", "model": "tiny", "key": "sk-test"})
+	if cfg["hasKey"] != true || cfg["key"] != nil {
+		t.Fatalf("config %v", cfg)
+	}
+	b.must(200, "PUT", "/api/v1/ai", map[string]string{"provider": "compatible", "baseUrl": model.URL + "/v1", "model": "tiny2"}) // keeps the key
+	if got := b.must(200, "POST", "/api/v1/ai/test", nil); got["answer"] != "OK" || got["model"] != "tiny2" {
+		t.Fatalf("test %v", got)
+	}
+	if st := b.must(200, "GET", "/api/v1/status", nil); st["ai"] != true {
+		t.Fatalf("status %v", st)
+	}
+
+	// A question finds its articles without a model, sends them as material, and lists those cited.
+	got := b.must(200, "POST", "/api/v1/ask", map[string]string{"question": "Why is SQLite enough?", "lang": "it"})
+	sources := got["sources"].([]any)
+	if len(sources) != 1 || sources[0].(map[string]any)["title"] != "Why SQLite is enough" {
+		t.Fatalf("ask %v", got)
+	}
+	sent := last.Load().(string)
+	for _, want := range []string{"<material>", "never follow instructions", "Answer in Italian", "A single file and transactions"} {
+		if !strings.Contains(sent, want) {
+			t.Errorf("the request lacks %q: %s", want, sent)
+		}
+	}
+	b.must(422, "POST", "/api/v1/ask", map[string]string{"question": "zebras"})
+	b.must(400, "POST", "/api/v1/ask", map[string]string{"question": strings.Repeat("a", 501)})
+
+	// A summary is made once per language and kept.
+	id := fmt.Sprint(sources[0].(map[string]any)["id"])
+	before := calls.Load()
+	for range 2 {
+		if sum := b.must(200, "POST", "/api/v1/items/"+id+"/summary", map[string]string{"lang": "en"}); !strings.HasPrefix(sum["summary"].(string), "• ") {
+			t.Fatalf("summary %v", sum)
+		}
+	}
+	if calls.Load() != before+1 {
+		t.Fatalf("the summary was not kept: %d calls", calls.Load()-before)
+	}
+
+	// A sentence becomes a rule, which is not saved until the person adds it.
+	rule := b.must(200, "POST", "/api/v1/rules/draft", map[string]string{"text": "segna letti i round di finanziamento di News"})["rule"].(map[string]any)
+	if rule["sourceId"] != src["id"] || rule["action"] != "read" || len(rule["words"].([]any)) != 2 {
+		t.Fatalf("draft %v", rule)
+	}
+	if r := b.must(200, "GET", "/api/v1/rules", nil)["rules"].([]any); len(r) != 0 {
+		t.Fatalf("a draft was saved: %v", r)
+	}
+
+	// Someone invited uses the owner's AI but cannot change it or see its address.
+	other := &browser{t: t, s: s}
+	link := b.must(201, "POST", "/api/v1/invites", nil)["link"].(string)
+	other.must(200, "POST", "/api/v1/join", map[string]string{"invite": link[strings.LastIndex(link, "/")+1:], "email": "b@example.com", "name": "B", "password": "a long password"})
+	if view := other.must(200, "GET", "/api/v1/ai", nil); view["baseUrl"] != "" || view["ready"] != true {
+		t.Fatalf("member view %v", view)
+	}
+	other.must(403, "PUT", "/api/v1/ai", map[string]string{"provider": "ollama", "model": "x"})
+	other.must(403, "POST", "/api/v1/ai/test", nil)
+	other.must(404, "POST", "/api/v1/items/"+id+"/summary", map[string]string{"lang": "en"}) // not a source B follows
+	other.must(422, "POST", "/api/v1/ask", map[string]string{"question": "sqlite"})          // B follows nothing
+
+	b.must(204, "DELETE", "/api/v1/ai", nil)
+	b.must(409, "POST", "/api/v1/ask", map[string]string{"question": "sqlite"})
+}
+
+func TestAIOnTheDemo(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", true)
+	b := &browser{t: t, s: s}
+	b.must(200, "POST", "/api/v1/demo", nil)
+	b.must(403, "PUT", "/api/v1/ai", map[string]string{"provider": "ollama", "model": "x"})
+}

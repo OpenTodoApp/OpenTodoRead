@@ -31,6 +31,8 @@ type Config struct {
 	Store     *store.Store
 	Fetcher   *fetch.Fetcher
 	Client    *outbound.Client
+	// ModelHTTP reaches the AI provider the owner configured (outbound.ForModel).
+	ModelHTTP *http.Client
 	Signer    content.Signer
 	App       fs.FS
 	Log       *slog.Logger
@@ -44,6 +46,8 @@ type Server struct {
 	mux    *http.ServeMux
 	routes []route
 	limit  limiter
+	// aiLimit counts uses of the AI per person: the owner pays for them.
+	aiLimit limiter
 }
 
 type route struct {
@@ -86,7 +90,8 @@ const (
 
 // New makes the server.
 func New(c Config) *Server {
-	s := &Server{Config: c, mux: http.NewServeMux(), limit: limiter{every: time.Minute, most: 10}}
+	s := &Server{Config: c, mux: http.NewServeMux(), limit: limiter{every: time.Minute, most: 10},
+		aiLimit: limiter{every: time.Minute, most: 20}}
 	s.handle("GET /healthz", public("the container's health check"), s.health)
 	s.handle("GET /api/v1/status", public("the app asks what this server is and who is signed in before anything else"), s.status)
 	s.handle("/api/", signedIn, func(http.ResponseWriter, *http.Request, *visitor) error { return errNotFound })
@@ -94,6 +99,7 @@ func New(c Config) *Server {
 	s.accountRoutes()
 	s.sourceRoutes()
 	s.itemRoutes()
+	s.aiRoutes()
 	return s
 }
 

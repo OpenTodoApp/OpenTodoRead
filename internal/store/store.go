@@ -126,6 +126,14 @@ var migrations = []string{
 	   key TEXT NOT NULL,
 	   PRIMARY KEY (user_id, key)
 	 ) STRICT, WITHOUT ROWID;`,
+	`CREATE TABLE summaries ( -- what the model wrote of an article, the same for everyone who reads it
+	   item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+	   lang TEXT NOT NULL,
+	   text TEXT NOT NULL,
+	   model TEXT NOT NULL,
+	   created_at INTEGER NOT NULL,
+	   PRIMARY KEY (item_id, lang)
+	 ) STRICT, WITHOUT ROWID;`,
 }
 
 const databaseFile = "read.db"
@@ -233,4 +241,10 @@ func (s *Store) Key(ctx context.Context, name string) ([]byte, error) {
 		return s.Setting(ctx, name)
 	}
 	return key, err
+}
+
+// DeleteSetting removes one setting.
+func (s *Store) DeleteSetting(ctx context.Context, name string) error {
+	_, err := s.db.ExecContext(ctx, "DELETE FROM settings WHERE name = ?", name)
+	return err
 }

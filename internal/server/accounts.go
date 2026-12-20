@@ -78,6 +78,11 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request, v *visitor) erro
 	body := map[string]any{"version": s.Version, "demo": s.Demo, "setup": !has && !s.Demo}
 	if v != nil {
 		body["me"] = personOf(v.user)
+		_, ready, err := s.loadAI(r.Context())
+		if err != nil {
+			return err
+		}
+		body["ai"] = ready
 	}
 	s.answer(w, http.StatusOK, body)
 	return nil
