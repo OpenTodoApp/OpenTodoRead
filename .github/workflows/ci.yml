@@ -138,6 +138,3 @@ jobs:
         with:
           name: ui-check-report
           path: web/test-results/ui-visual
-      - name: TEMP print actuals
-        if: failure()
-        run: cd web/test-results/ui-visual && find . -name '*-actual.png' | tar czf - -T - | base64 | sed 's/^/B64:/'
