@@ -32,3 +32,17 @@ A new screen, or a new layout for one, is drawn first in `web/src/proposals/<cha
 `Proposals/<change>`, one story per alternative, with the primitives and fixture data. `make proposal-shots
 NAME=<change>` writes each at 1280 and 390 px, light and dark, to `shots/proposals/<change>/`. The maintainer chooses;
 then it is built, and the proposal file goes when the change is archived.
+
+## Gates
+
+CI checks every story that is not a proposal, as OpenTodo does:
+
+- **Accessibility.** axe-core on every story, light and dark; a serious or critical violation fails. The tags and
+  impacts, shared with the workbench's panel, are in `web/.storybook/a11y-rules.json`.
+- **Visual regression.** Every story at 1280 and 390 px, light and dark, compared with its baseline in
+  `web/src/ui/__screenshots__`. Baselines are made only in the pinned Playwright image (`.playwright-version`), because
+  fonts render differently elsewhere: `make ui-baselines` rewrites them after a wanted change, and the failing job's
+  `ui-check-report` artifact carries the new images too.
+- **Tokens.** `web/src/ui/tokens.test.ts` refuses raw colours and palette classes outside `index.css`.
+
+`make ui-check` runs the first two locally (Docker).

@@ -19,3 +19,14 @@ SHALL be made at 1280 and 390 px, light and dark, with one command.
 
 - **WHEN** a screen's layout changes
 - **THEN** it is first drawn as a proposal and chosen by the maintainer
+
+### Requirement: UI gates
+
+CI SHALL check every story that is not a proposal with axe-core in light and dark, failing on a serious or critical
+violation, and SHALL compare each at 1280 and 390 px, light and dark, with a baseline made in the pinned Playwright
+image.
+
+#### Scenario: A changed primitive
+
+- **WHEN** a pull request changes how a primitive looks
+- **THEN** the visual job fails until the new baselines are committed with it
