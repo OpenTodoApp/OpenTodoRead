@@ -68,13 +68,14 @@ be kept and given to everyone who asks for it again.
 
 ### Requirement: Rules in a sentence
 
-A person SHALL write a rule as a sentence; the model SHALL turn it into a rule of words, field, source and action,
-which SHALL be checked like any rule and shown to the person, and SHALL NOT be saved until they add it.
+An agent or a script SHALL be able to write a rule as a sentence through the API; the model SHALL turn it into a rule
+of words, field, source and action, which SHALL be checked like any rule and returned, and SHALL NOT be saved until it
+is added. The rules page SHALL NOT use a model.
 
 #### Scenario: A draft is not a rule yet
 
-- **WHEN** a person writes "mark read funding rounds from News"
-- **THEN** a rule for the source News, action read, is proposed, and the list of rules is unchanged
+- **WHEN** an agent sends "mark read funding rounds from News"
+- **THEN** a rule for the source News, action read, is returned, and the list of rules is unchanged
 
 ### Requirement: Limits
 
