@@ -53,7 +53,7 @@ export type Rule = {
 export type Suggestion = { key: string; sourceId: string; source: string; word: string; skipped: number }
 export type LabelCount = { label: string; unread: number }
 
-export type Provider = 'anthropic' | 'openai' | 'gemini' | 'ollama' | 'compatible'
+export type Provider = 'anthropic' | 'openai' | 'gemini' | 'ollama' | 'compatible' | 'demo'
 /** The AI the owner set up. The key is never sent back: hasKey says whether one is saved. */
 export type AIConfig = {
   provider: Provider | ''

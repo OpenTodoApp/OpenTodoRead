@@ -43,6 +43,10 @@ var (
 
 // loadAI reads the owner's configuration; ok is false when there is none.
 func (s *Server) loadAI(ctx context.Context) (c ai.Config, ok bool, err error) {
+	if s.Demo {
+		// The demo's AI is pretend: it answers from the articles, reaches no one and costs nothing.
+		return ai.Config{Provider: ai.Demo, Model: ai.Demo, Tag: true}, true, nil
+	}
 	raw, err := s.Store.Setting(ctx, aiSetting)
 	if errors.Is(err, store.ErrNotFound) {
 		return c, false, nil
@@ -151,7 +155,7 @@ func (s *Server) testAI(w http.ResponseWriter, r *http.Request, v *visitor) erro
 	if err != nil {
 		return err
 	}
-	out, err := s.complete(r.Context(), m, ai.Prompt{System: "You check that a connection works.", Ask: "Answer with the word OK.", Quick: true})
+	out, err := s.complete(r.Context(), m, ai.Prompt{System: "You check that a connection works.", Ask: "Answer with the word OK.", Quick: true, Task: ai.TaskTest})
 	if err != nil {
 		return err
 	}
@@ -217,6 +221,7 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request, v *visitor) error {
 			"plain text without headings. Answer in " + languageName[lang(in.Lang)] + ".",
 		Data: data.String(),
 		Ask:  "Question: " + in.Question,
+		Task: ai.TaskAsk,
 	})
 	if err != nil {
 		return err
@@ -279,6 +284,7 @@ func (s *Server) summary(w http.ResponseWriter, r *http.Request, v *visitor) err
 		Data:  "<article>\n<title>" + html.EscapeString(it.Title) + "</title>\n" + html.EscapeString(text) + "\n</article>",
 		Ask:   "Summarise the article.",
 		Quick: true,
+		Task:  ai.TaskSummary,
 	})
 	if err != nil {
 		return err
@@ -322,6 +328,7 @@ If the sentence is not a rule, answer {"words": []}.`,
 		Data:  "Sources: " + html.EscapeString(strings.Join(names, "; ")),
 		Ask:   "Sentence: " + in.Text,
 		Quick: true,
+		Task:  ai.TaskRule,
 	})
 	if err != nil {
 		return err
