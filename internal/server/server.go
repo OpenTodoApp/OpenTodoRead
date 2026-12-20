@@ -111,6 +111,7 @@ func New(c Config) *Server {
 	s.sourceRoutes()
 	s.itemRoutes()
 	s.aiRoutes()
+	s.editionRoutes()
 	s.mcpRoutes()
 	return s
 }

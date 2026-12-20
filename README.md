@@ -23,7 +23,8 @@ Free, open source, on your own server. Part of the <a href="https://github.com/O
 > [!NOTE]
 > **Early work.** A good reader runs: accounts and invites, feeds found from a site's address, OPML, reading on a phone
 > and a computer, search, labels and rules. With an AI of your choice: questions answered from your articles with
-> their sources, summaries, rules written in a sentence. Stories and editions come next: see [PLAN.md](PLAN.md).
+> their sources, summaries, rules written in a sentence. Stories (the same news from every source) and the edition are
+> in the API, MCP and `otr`; their screens come next: see [PLAN.md](PLAN.md).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/reader-1280-dark.png"><img src="docs/images/reader-1280-light.png" alt="Sources on the left, the list of articles in the middle and an article on the right, in a serif."></picture>
 
@@ -86,7 +87,7 @@ rules, questions) and cannot change accounts, people, the AI or tokens.
 - **MCP:** `https://your-server/mcp` (Streamable HTTP), with the same header. With Claude Code:
   `claude mcp add --transport http opentodoread https://your-server/mcp --header "Authorization: Bearer otr_…"`.
 - **CLI:** `go install github.com/OpenTodoApp/OpenTodoRead/cmd/otr@latest`, then `otr login https://your-server otr_…`,
-  `otr list`, `otr read 42`, `otr mark 42`, `otr ask "what was said about SQLite?"`. `otr help` lists the rest.
+  `otr list`, `otr edition`, `otr read 42`, `otr mark 42`, `otr ask "what was said about SQLite?"`. `otr help` lists the rest.
 
 ## Work on it
 

@@ -27,6 +27,12 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"items":[{"id":7,"source":"News","title":"Why SQLite","read":false}]}`)
 		case r.URL.Path == "/api/v1/items/7" && r.Method == "GET":
 			_, _ = io.WriteString(w, `{"item":{"id":7,"source":"News","title":"Why SQLite","url":"https://x/7","published":"2026-12-20T10:00:00Z","content":"<p>One file.</p><p>Two.</p>"}}`)
+		case r.URL.Path == "/api/v1/edition":
+			_, _ = io.WriteString(w, `{"since":"2026-12-19T12:00:00Z","stories":[{"story":3,"lead":{"id":8,"source":"Wire","title":"Rates cut"},"also":[{"id":9,"source":"Daily","title":"Bank cuts rates"}],"sources":2}],"more":4}`)
+		case r.URL.Path == "/api/v1/edition/done":
+			raw, _ := io.ReadAll(r.Body)
+			patched = append(patched, r.URL.Path+" "+string(raw))
+			w.WriteHeader(http.StatusNoContent)
 		case r.Method == "PATCH":
 			raw, _ := io.ReadAll(r.Body)
 			patched = append(patched, r.URL.Path+" "+string(raw))
@@ -72,6 +78,13 @@ func TestCLI(t *testing.T) {
 	}
 	if strings.Join(patched, ";") != `/api/v1/items/7 {"read":false};/api/v1/items/8 {"read":false}` {
 		t.Fatalf("patched %v", patched)
+	}
+	if out, err := do("edition"); err != nil || !strings.Contains(out, "Rates cut  (2 sources)") || !strings.Contains(out, "And 4 more") {
+		t.Fatalf("edition: %q %v", out, err)
+	}
+	patched = nil
+	if out, err := do("edition", "-done"); err != nil || !strings.Contains(out, "2 articles") || strings.Join(patched, ";") != `/api/v1/edition/done {"ids":[8,9]}` {
+		t.Fatalf("edition -done: %q %v %v", out, err, patched)
 	}
 	if _, err := do("mark", "seven"); err == nil {
 		t.Fatal("a word taken as an id")

@@ -99,9 +99,10 @@ type Query struct {
 	Folder   string // only sources in this folder
 	Unread   bool
 	Saved    bool
-	Label    string // only items with this label
-	Entity   int64  // only items about this entity
-	Search   string // words to find in the title, author or text
+	Label    string    // only items with this label
+	Entity   int64     // only items about this entity
+	Search   string    // words to find in the title, author or text
+	Fetched  time.Time // only items fetched since then
 	// Before lists items older than this one (published, then id), for the next page.
 	BeforeTime time.Time
 	BeforeID   int64
@@ -160,6 +161,10 @@ func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 	if m := matchQuery(q.Search); m != "" {
 		where = append(where, "i.id IN (SELECT rowid FROM items_fts WHERE items_fts MATCH ?)")
 		args = append(args, m)
+	}
+	if !q.Fetched.IsZero() {
+		where = append(where, "i.fetched_at >= ?")
+		args = append(args, q.Fetched.Unix())
 	}
 	if !q.BeforeTime.IsZero() {
 		where = append(where, "(i.published < ? OR (i.published = ? AND i.id < ?))")

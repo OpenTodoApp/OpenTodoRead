@@ -27,6 +27,8 @@ type Embedder interface {
 	Embed(ctx context.Context, texts []string) ([][]float32, error)
 	// Threshold is how similar two vectors must be for their articles to be called similar.
 	Threshold() float32
+	// Same is how similar two vectors must be for their articles to be on the same news.
+	Same() float32
 }
 
 // Words is the embedder that needs nothing: it hashes the words and pairs of words of a text into Dims dimensions.
@@ -37,6 +39,7 @@ const Dims = 512
 
 func (Words) Name() string       { return "words-1" }
 func (Words) Threshold() float32 { return 0.25 }
+func (Words) Same() float32      { return 0.45 }
 
 func (Words) Embed(_ context.Context, texts []string) ([][]float32, error) {
 	out := make([][]float32, len(texts))
@@ -99,6 +102,7 @@ func NewRemote(c Config, h *http.Client) (*Remote, error) {
 
 func (r *Remote) Name() string       { return "remote:" + r.Model }
 func (r *Remote) Threshold() float32 { return 0.5 }
+func (r *Remote) Same() float32      { return 0.8 }
 
 func (r *Remote) Embed(ctx context.Context, texts []string) ([][]float32, error) {
 	body, err := json.Marshal(map[string]any{"model": r.Model, "input": texts})
