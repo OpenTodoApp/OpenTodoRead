@@ -82,7 +82,7 @@ func TestSearchRulesAndSuggestions(t *testing.T) {
 		t.Fatalf("the new funding items are not read: %v", unread)
 	}
 	labelled := b.must(200, "GET", "/api/v1/items?show=all&label=Databases", nil)["items"].([]any)
-	if len(labelled) != 1 || labelled[0].(map[string]any)["labels"].([]any)[0] != "Databases" {
+	if len(labelled) != 1 || labelled[0].(map[string]any)["labels"].([]any)[0] != "Databases" || labelled[0].(map[string]any)["byRule"] != "Databases" {
 		t.Fatalf("label %v", labelled)
 	}
 	if l := b.must(200, "GET", "/api/v1/labels", nil)["labels"].([]any); len(l) != 1 {

@@ -54,6 +54,16 @@ func TestStoriesAndEdition(t *testing.T) {
 		t.Fatalf("story %v", got)
 	}
 	b.must(404, "GET", "/api/v1/stories/999999", nil)
+	// In the list, each copy says that one other source writes about it.
+	covered := 0
+	for _, it := range b.must(200, "GET", "/api/v1/items", nil)["items"].([]any) {
+		if it.(map[string]any)["covered"] == float64(1) {
+			covered++
+		}
+	}
+	if covered != 2 {
+		t.Fatalf("two copies covered by one other source: %d", covered)
+	}
 
 	// Agents read the same edition.
 	agent := &browser{t: t, s: s, token: b.must(201, "POST", "/api/v1/tokens", map[string]string{"name": "agent"})["secret"].(string)}

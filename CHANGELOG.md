@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **A quieter triage.** Rows keep one height and open the article beside a wider list; a small bar of icons decides
+  (read, later with real times, collection, skip). Each row says why it is here: when it came back, how many other
+  sources cover the story, which rule collected it.
 - **Decide before reading.** A tap opens an article in the list, not the article: read it now, put it off (tonight,
   tomorrow, at the weekend, when you have time), put it in a collection, or skip it. Swipe on a phone; undo any
   decision. Put-off articles wait under "Later". Labels are now called collections.

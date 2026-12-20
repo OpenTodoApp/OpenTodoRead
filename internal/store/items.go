@@ -24,6 +24,10 @@ type Item struct {
 	LaterAt, LaterUntil time.Time
 	// Size is the length of its content, to tell the reading time in a list without the content.
 	Size int
+	// Covered is how many other sources write about the same news; ByRule the collection a rule put it in, if any:
+	// why it is in front of the person.
+	Covered int
+	ByRule  string
 }
 
 // NewItem is an item as a fetch found it, already sanitised. Text is its plain text, for search and rules.
@@ -120,14 +124,18 @@ type Query struct {
 const itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), i.url, i.title, i.author, i.content, i.summary,
 	i.enclosure_url, i.enclosure_type, i.published, coalesce(st.read_at, 0) > 0, coalesce(st.saved_at, 0) > 0,
 	coalesce((SELECT json_group_array(label) FROM (SELECT label FROM item_labels WHERE user_id = ? AND item_id = i.id ORDER BY label)), '[]'),
-	coalesce(st.later_at, 0), coalesce(st.later_until, 0), length(i.content)`
+	coalesce(st.later_at, 0), coalesce(st.later_until, 0), length(i.content),
+	(SELECT count(DISTINCT o.source_id) FROM story_items a JOIN story_items b ON b.story_id = a.story_id
+	 JOIN items o ON o.id = b.item_id WHERE a.item_id = i.id AND o.source_id != i.source_id),
+	coalesce((SELECT l.label FROM item_labels l WHERE l.user_id = coalesce(sub.user_id, st.user_id) AND l.item_id = i.id
+	 AND l.rule_id != '' ORDER BY l.label LIMIT 1), '')`
 
 func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	var it Item
 	var published, laterAt, laterUntil int64
 	var labels string
 	err := row.Scan(&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
-		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &it.Saved, &labels, &laterAt, &laterUntil, &it.Size)
+		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &it.Saved, &labels, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}

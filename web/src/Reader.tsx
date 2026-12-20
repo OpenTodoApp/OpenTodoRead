@@ -49,6 +49,7 @@ export function Reader({
   const [open, setOpen] = useState<Item | null>(null)
   // The row open in place, to decide before reading; and the last decision, which can be undone for a while.
   const [peek, setPeek] = useState<number | null>(null)
+  const [leaving, setLeaving] = useState<Record<number, 'left' | 'right'>>({})
   const [undo, setUndo] = useState<{ text: string; run: () => void } | null>(null)
   const [menu, setMenu] = useState(false)
   const [adding, setAdding] = useState(false)
@@ -261,17 +262,26 @@ export function Reader({
   function decided(item: Item, text: string, change: Partial<Item>, back: () => void) {
     const leaves = (place.show === 'unread' && (change.read || change.later)) || (place.show === 'later' && change.read)
     const at = items.findIndex((i) => i.id === item.id)
-    if (leaves) setItems((list) => list.filter((i) => i.id !== item.id))
-    else setItems((list) => list.map((i) => (i.id === item.id ? { ...i, ...change } : i)))
+    if (leaves) {
+      // It folds away toward its side, then leaves the list.
+      setLeaving((l) => ({ ...l, [item.id]: change.read ? 'left' : 'right' }))
+      setTimeout(() => {
+        setItems((list) => list.filter((i) => i.id !== item.id))
+        setLeaving(({ [item.id]: _, ...rest }) => rest)
+      }, 260)
+    } else setItems((list) => list.map((i) => (i.id === item.id ? { ...i, ...change } : i)))
     const after = items[at + 1]
-    setPeek(leaves && after ? after.id : null)
+    if (peek === item.id) setPeek(leaves && after ? after.id : peek)
     setUndo({
       text,
       run: () => {
         back()
-        if (leaves) setItems((list) => [...list.slice(0, at), item, ...list.slice(at)])
+        if (leaves)
+          setItems((list) =>
+            list.some((i) => i.id === item.id) ? list : [...list.slice(0, at), item, ...list.slice(at)],
+          )
         else setItems((list) => list.map((i) => (i.id === item.id ? item : i)))
-        setPeek(item.id)
+        setLeaving(({ [item.id]: _, ...rest }) => rest)
         setUndo(null)
       },
     })
@@ -339,10 +349,11 @@ export function Reader({
       }
       if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey || busy) return
       if (!open) {
-        // Deciding in the list: j and k move the open row, Enter reads it, d puts it off, x skips it.
+        // Deciding in the list: j and k move between rows, Enter reads one, d puts it off, x skips it.
         const at = items.findIndex((i) => i.id === peek)
         const it = items[at]
         if (e.key === 'j' && at < items.length - 1) setPeek(items[at + 1].id)
+        else if (e.key === 'j' && at === -1 && items[0]) setPeek(items[0].id)
         else if (e.key === 'k' && at > 0) setPeek(items[at - 1].id)
         else if (e.key === 'Enter' && it && !(e.target instanceof HTMLButtonElement)) void show(it)
         else if (e.key === 'd' && it) later(it, 'someday')
@@ -429,7 +440,7 @@ export function Reader({
         <aside className="hidden w-60 shrink-0 border-r border-default lg:block lg:min-h-0">{sidebar()}</aside>
         <section
           aria-label={title}
-          className={`w-full flex-col lg:flex lg:min-h-0 lg:w-[400px] lg:shrink-0 lg:border-r lg:border-default ${open || reading ? 'hidden' : 'flex'}`}
+          className={`w-full flex-col lg:flex lg:min-h-0 lg:min-w-[26rem] lg:flex-1 lg:border-r lg:border-default ${open || reading ? 'hidden' : 'flex'}`}
         >
           <ListHeader
             words={words}
@@ -509,9 +520,9 @@ export function Reader({
                 active={open?.id === item.id}
                 onOpen={(it) => void show(it)}
                 decide={{
-                  peeked: peek === item.id && !open,
+                  selected: peek === item.id && !open,
+                  leaving: leaving[item.id],
                   collections: labels.map((l) => l.label),
-                  onPeek: (it) => setPeek((p) => (p === it.id ? null : it.id)),
                   onLater: later,
                   onCollect: (it, c) => setLabel(it.id, c, true),
                   onSkip: skip,
@@ -563,7 +574,7 @@ export function Reader({
         <article
           ref={pageRef}
           aria-label={open?.title}
-          className={`min-w-0 flex-1 overflow-y-auto bg-surface lg:block lg:min-h-0 ${open || reading ? 'block' : 'hidden'}`}
+          className={`min-w-0 flex-1 overflow-y-auto bg-surface lg:block lg:min-h-0 lg:w-[min(40rem,46%)] lg:flex-none ${open || reading ? 'block' : 'hidden'}`}
         >
           {open ? (
             <ArticleView

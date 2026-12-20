@@ -48,6 +48,9 @@ type itemView struct {
 	EnclosureType string   `json:"enclosureType,omitempty"`
 	Minutes       int      `json:"minutes,omitempty"`
 	Labels        []string `json:"labels"`
+	// Covered is how many other sources write about the same news; ByRule the collection a rule put it in.
+	Covered int    `json:"covered,omitempty"`
+	ByRule  string `json:"byRule,omitempty"`
 	// Later is when a put-off article comes back among the unread, or "someday" when the person has time.
 	Later string `json:"later,omitempty"`
 	// Entities are who and what the article is about; only an article read on its own has them.
@@ -57,7 +60,7 @@ type itemView struct {
 func itemOf(it *store.Item) itemView {
 	v := itemView{ID: it.ID, SourceID: it.SourceID, SourceName: it.SourceName, URL: it.URL, Title: it.Title, Author: it.Author,
 		Summary: it.Summary, Content: it.Content, Published: it.Published.UTC().Format(time.RFC3339), Read: it.Read, Saved: it.Saved,
-		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels}
+		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, Covered: it.Covered, ByRule: it.ByRule}
 	if v.Labels == nil {
 		v.Labels = []string{}
 	}
