@@ -118,13 +118,8 @@ func (s *Store) Rules(ctx context.Context, userID string) ([]Rule, error) {
 // AddRule keeps a new rule and applies it to the person's unread items, so that it shows what it does at once. It
 // returns how many items it changed.
 func (s *Store) AddRule(ctx context.Context, userID string, r *Rule, now time.Time) (int, error) {
-	if err := r.Check(); err != nil {
+	if err := s.checkRule(ctx, userID, r); err != nil {
 		return 0, err
-	}
-	if r.SourceID != "" {
-		if ok, err := s.Follows(ctx, userID, r.SourceID); err != nil || !ok {
-			return 0, errors.Join(ErrNotFound, err)
-		}
 	}
 	r.ID = NewID()
 	words, _ := json.Marshal(r.Words)
@@ -134,40 +129,113 @@ func (s *Store) AddRule(ctx context.Context, userID string, r *Rule, now time.Ti
 			r.ID, userID, r.SourceID, r.Field, string(words), r.Action, r.Label, now.Unix()); err != nil {
 			return err
 		}
-		rows, err := tx.QueryContext(ctx, `SELECT i.id, i.source_id, i.title, i.summary, i.author FROM items i
-			JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
-			LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = sub.user_id
-			WHERE coalesce(st.read_at, 0) = 0`, userID)
-		if err != nil {
-			return err
-		}
-		type hit struct{ id int64 }
-		var hits []hit
-		for rows.Next() {
-			var id int64
-			var src, title, text, author string
-			if err := rows.Scan(&id, &src, &title, &text, &author); err != nil {
-				_ = rows.Close()
-				return err
-			}
-			if r.Matches(src, title, text, author) {
-				hits = append(hits, hit{id})
-			}
-		}
-		if err := errors.Join(rows.Err(), rows.Close()); err != nil {
-			return err
-		}
-		for _, h := range hits {
-			if err := applyRule(ctx, tx, userID, r, h.id, now); err != nil {
-				return err
-			}
-		}
-		n = len(hits)
-		_, err = tx.ExecContext(ctx, "UPDATE rules SET hits = ? WHERE id = ?", n, r.ID)
+		var err error
+		n, err = applyToUnread(ctx, tx, userID, r, now)
 		return err
 	})
 	r.Hits = n
 	return n, err
+}
+
+// ChangeRule keeps a rule's new words, field, source and action, and applies it to the person's unread items. What
+// it did before stays. It returns how many items it changed now.
+func (s *Store) ChangeRule(ctx context.Context, userID string, r *Rule, now time.Time) (int, error) {
+	if err := s.checkRule(ctx, userID, r); err != nil {
+		return 0, err
+	}
+	words, _ := json.Marshal(r.Words)
+	n := 0
+	err := s.inTx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, "UPDATE rules SET source_id = ?, field = ?, words = ?, action = ?, label = ? WHERE id = ? AND user_id = ?",
+			r.SourceID, r.Field, string(words), r.Action, r.Label, r.ID, userID)
+		if err := affected(res, err); err != nil {
+			return err
+		}
+		n, err = applyToUnread(ctx, tx, userID, r, now)
+		if err != nil {
+			return err
+		}
+		return tx.QueryRowContext(ctx, "SELECT hits FROM rules WHERE id = ?", r.ID).Scan(&r.Hits)
+	})
+	return n, err
+}
+
+func (s *Store) checkRule(ctx context.Context, userID string, r *Rule) error {
+	if err := r.Check(); err != nil {
+		return err
+	}
+	if r.SourceID != "" {
+		if ok, err := s.Follows(ctx, userID, r.SourceID); err != nil || !ok {
+			return errors.Join(ErrNotFound, err)
+		}
+	}
+	return nil
+}
+
+// applyToUnread applies a kept rule to the person's unread items, counts them among its hits, and says how many.
+func applyToUnread(ctx context.Context, tx *sql.Tx, userID string, r *Rule, now time.Time) (int, error) {
+	rows, err := tx.QueryContext(ctx, `SELECT i.id, i.source_id, i.title, i.summary, i.author FROM items i
+		JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
+		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = sub.user_id
+		WHERE coalesce(st.read_at, 0) = 0`, userID)
+	if err != nil {
+		return 0, err
+	}
+	var hits []int64
+	for rows.Next() {
+		var id int64
+		var src, title, text, author string
+		if err := rows.Scan(&id, &src, &title, &text, &author); err != nil {
+			_ = rows.Close()
+			return 0, err
+		}
+		if r.Matches(src, title, text, author) {
+			hits = append(hits, id)
+		}
+	}
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return 0, err
+	}
+	for _, id := range hits {
+		if err := applyRule(ctx, tx, userID, r, id, now); err != nil {
+			return 0, err
+		}
+	}
+	_, err = tx.ExecContext(ctx, "UPDATE rules SET hits = hits + ? WHERE id = ?", len(hits), r.ID)
+	return len(hits), err
+}
+
+// PreviewRule says what a rule would match among the articles of the person's sources fetched since then, read or not:
+// how many, and the newest few. Nothing is kept.
+func (s *Store) PreviewRule(ctx context.Context, userID string, r *Rule, since time.Time, most int) (int, []Item, error) {
+	if err := s.checkRule(ctx, userID, r); err != nil {
+		return 0, nil, err
+	}
+	rows, err := s.db.QueryContext(ctx, `SELECT i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), i.title, i.summary, i.author, i.published
+		FROM items i JOIN sources s ON s.id = i.source_id JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
+		WHERE i.fetched_at >= ? ORDER BY i.published DESC, i.id DESC`, userID, since.Unix())
+	if err != nil {
+		return 0, nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	n := 0
+	var sample []Item
+	for rows.Next() {
+		var it Item
+		var published int64
+		if err := rows.Scan(&it.ID, &it.SourceID, &it.SourceName, &it.Title, &it.Summary, &it.Author, &published); err != nil {
+			return 0, nil, err
+		}
+		if !r.Matches(it.SourceID, it.Title, it.Summary, it.Author) {
+			continue
+		}
+		n++
+		if len(sample) < most {
+			it.Published = time.Unix(published, 0)
+			sample = append(sample, it)
+		}
+	}
+	return n, sample, rows.Err()
 }
 
 // DeleteRule removes a rule. What it did stays: a person can undo each item.

@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **A rule builder.** Build a rule from words, where, source and action, and see what it would have taken in the
+  last 30 days before saving it. Rules can be changed, and the page no longer uses the AI.
 - **AI settings that say whether they work.** "Try" beside the model and the embedding model tries what is on screen,
   saved or not, and says why it failed (the key, the model, a limit, an address). Changes wait in a save bar; a saved key
   shows as saved and stays until you replace or remove it. Fixes the embedding key that disappeared on save.

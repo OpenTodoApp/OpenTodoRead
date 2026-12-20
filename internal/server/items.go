@@ -25,6 +25,8 @@ func (s *Server) itemRoutes() {
 	s.handle("GET /api/v1/entities/{id}", signedIn, s.entity)
 	s.handle("GET /api/v1/rules", signedIn, s.rules)
 	s.handle("POST /api/v1/rules", signedIn, s.addRule)
+	s.handle("PATCH /api/v1/rules/{id}", signedIn, s.changeRule)
+	s.handle("POST /api/v1/rules/preview", signedIn, s.previewRule)
 	s.handle("DELETE /api/v1/rules/{id}", signedIn, s.deleteRule)
 	s.handle("GET /api/v1/suggestions", signedIn, s.suggestions)
 	s.handle("POST /api/v1/suggestions/dismiss", signedIn, s.dismiss)
@@ -330,6 +332,51 @@ func (s *Server) addRule(w http.ResponseWriter, r *http.Request, v *visitor) err
 		return err
 	}
 	s.answer(w, http.StatusCreated, map[string]any{"rule": in, "applied": n})
+	return nil
+}
+
+func (s *Server) changeRule(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	var in store.Rule
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	in.ID = r.PathValue("id")
+	n, err := s.Store.ChangeRule(r.Context(), v.user.ID, &in, s.Now())
+	switch {
+	case errors.Is(err, store.ErrRule):
+		return errRule
+	case errors.Is(err, store.ErrNotFound):
+		return errNotFound
+	case err != nil:
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]any{"rule": in, "applied": n})
+	return nil
+}
+
+// previewDays is how far back a rule's preview looks.
+const previewDays = 30
+
+// previewRule says what a rule would match in the last previewDays, before it is kept.
+func (s *Server) previewRule(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	var in store.Rule
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	n, sample, err := s.Store.PreviewRule(r.Context(), v.user.ID, &in, s.Now().Add(-previewDays*24*time.Hour), 5)
+	switch {
+	case errors.Is(err, store.ErrRule):
+		return errRule
+	case errors.Is(err, store.ErrNotFound):
+		return errNotFound
+	case err != nil:
+		return err
+	}
+	views := make([]itemView, len(sample))
+	for i := range sample {
+		views[i] = itemOf(&sample[i])
+	}
+	s.answer(w, http.StatusOK, map[string]any{"matches": n, "days": previewDays, "items": views})
 	return nil
 }
 

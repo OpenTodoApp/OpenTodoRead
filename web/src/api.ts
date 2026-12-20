@@ -171,6 +171,11 @@ export const api = {
   entities: () => call<{ entities: EntityCount[] }>('GET', '/api/v1/entities'),
   rules: () => call<{ rules: Rule[] }>('GET', '/api/v1/rules'),
   addRule: (r: Omit<Rule, 'id' | 'hits'>) => call<{ rule: Rule; applied: number }>('POST', '/api/v1/rules', r),
+  changeRule: (id: string, r: Omit<Rule, 'id' | 'hits'>) =>
+    call<{ rule: Rule; applied: number }>('PATCH', `/api/v1/rules/${encodeURIComponent(id)}`, r),
+  /** What a rule would take among the articles of the last days, read or not; nothing is kept. */
+  previewRule: (r: Omit<Rule, 'id' | 'hits'>) =>
+    call<{ matches: number; days: number; items: Item[] }>('POST', '/api/v1/rules/preview', r),
   deleteRule: (id: string) => call<void>('DELETE', `/api/v1/rules/${encodeURIComponent(id)}`),
   watchers: () => call<{ watchers: Watcher[] }>('GET', '/api/v1/watchers'),
   addWatcher: (w: Pick<Watcher, 'name' | 'words' | 'entityId' | 'hook'>) =>
@@ -193,7 +198,6 @@ export const api = {
   ask: (question: string, lang: string) =>
     call<{ answer: string; sources: Cited[] }>('POST', '/api/v1/ask', { question, lang }),
   summary: (id: number, lang: string) => call<{ summary: string }>('POST', `/api/v1/items/${id}/summary`, { lang }),
-  draftRule: (text: string) => call<{ rule: Omit<Rule, 'id' | 'hits'> }>('POST', '/api/v1/rules/draft', { text }),
   tokens: () => call<{ tokens: Token[] }>('GET', '/api/v1/tokens'),
   addToken: (name: string) => call<{ token: Token; secret: string }>('POST', '/api/v1/tokens', { name }),
   deleteToken: (id: string) => call<void>('DELETE', `/api/v1/tokens/${encodeURIComponent(id)}`),

@@ -27,9 +27,16 @@ function server(sources: unknown[] = []) {
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     calls.push(`${init.method ?? 'GET'} ${url}${init.body ? ` ${String(init.body)}` : ''}`)
     const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 })
+    if (url === '/api/v1/rules' && init.method === 'POST')
+      return json({ rule: { id: 'r2', hits: 0, ...JSON.parse(String(init.body)) }, applied: 1 })
     if (url === '/api/v1/rules')
       return json({ rules: [{ id: 'r1', sourceId: '', field: 'title', words: ['sponsor'], action: 'read', hits: 3 }] })
     if (url === '/api/v1/sources') return json({ sources })
+    if (url === '/api/v1/labels') return json({ labels: [{ label: 'later', unread: 1 }] })
+    if (url === '/api/v1/suggestions')
+      return json({ suggestions: [{ key: 'k', sourceId: 's1', source: 'Go', word: 'webinar', skipped: 5 }] })
+    if (url === '/api/v1/rules/preview')
+      return json({ matches: 2, days: 30, items: [{ id: 9, source: 'Go', title: 'Crypto is back', labels: [] }] })
     if (url === '/api/v1/ai/try') return json({ chat: { ok: true, model: 'claude-opus-5-5', answer: 'OK' } })
     if (url === '/api/v1/ai' && init.method === 'PUT')
       return json({ ...JSON.parse(String(init.body)), hasKey: true, ready: true, embed: 'words' })
@@ -62,6 +69,7 @@ describe('Settings', () => {
     expect(location.pathname).toBe('/settings/rules')
     expect(await screen.findByText('sponsor')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.remove }))
+    fireEvent.click(screen.getByRole('button', { name: en.removeSure }))
     await waitFor(() => expect(calls).toContain('DELETE /api/v1/rules/r1'))
     // On a wide screen the breadcrumb leads back to the settings, and the arrow to reading.
     fireEvent.click(screen.getByRole('link', { name: en.settings }))
@@ -111,5 +119,33 @@ describe('Settings', () => {
     expect(calls.find((c) => c.startsWith('PUT /api/v1/ai'))).not.toContain('"key"')
     // Saved, it is tried at once.
     await waitFor(() => expect(calls.filter((c) => c.startsWith('POST /api/v1/ai/try')).length).toBe(2))
+  })
+  it('builds a rule from words, shows what it would take, and takes a suggestion', async () => {
+    const calls = server([go])
+    history.replaceState(null, '', '/settings/rules')
+    render(<App words={en} load={status} />)
+    const input = await screen.findByLabelText(en.ruleWords)
+    fireEvent.change(input, { target: { value: 'crypto' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    fireEvent.change(input, { target: { value: 'nft,' } })
+    expect(screen.getByRole('button', { name: en.removeWord('nft') })).toBeTruthy()
+    expect(await screen.findByText(en.preview(2, 30))).toBeTruthy()
+    expect(screen.getByText('Crypto is back')).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: en.actionLabel }))
+    fireEvent.change(screen.getByLabelText(en.labelName), { target: { value: 'Money' } })
+    fireEvent.click(screen.getByRole('button', { name: en.addRule }))
+    await waitFor(() => expect(calls.some((c) => c.startsWith('POST /api/v1/rules '))).toBe(true))
+    expect(
+      JSON.parse(calls.find((c) => c.startsWith('POST /api/v1/rules '))!.slice('POST /api/v1/rules '.length)),
+    ).toEqual({
+      sourceId: '',
+      field: 'title',
+      words: ['crypto', 'nft'],
+      action: 'label',
+      label: 'Money',
+    })
+    // A suggestion fills the builder.
+    fireEvent.click(screen.getByRole('button', { name: en.makeRule }))
+    expect(screen.getByRole('button', { name: en.removeWord('webinar') })).toBeTruthy()
   })
 })

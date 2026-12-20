@@ -11,3 +11,4 @@ export { BrandLine, SidebarGroup, SidebarItem, SIDEBAR_HEADING } from './Sidebar
 export { Switch } from './Switch'
 export { Notice, type NoticeTone } from './Notice'
 export { SaveBar, useDraft, type Draft } from './SaveBar'
+export { SegmentedControl, type SegmentOption } from './SegmentedControl'

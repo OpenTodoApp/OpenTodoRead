@@ -94,6 +94,22 @@ func TestSearchRulesAndSuggestions(t *testing.T) {
 	if len(rules) != 2 || rules[0].(map[string]any)["hits"].(float64) != 2 {
 		t.Fatalf("rules %v", rules)
 	}
+	// A preview says what a rule would match, read or not, without keeping it.
+	pv := b.must(200, "POST", "/api/v1/rules/preview", map[string]any{"field": "title", "words": []string{"funding", "nothing"}, "action": "read"})
+	if pv["matches"].(float64) != 8 || len(pv["items"].([]any)) != 5 || pv["days"].(float64) != 30 {
+		t.Fatalf("preview %v", pv)
+	}
+	b.must(400, "POST", "/api/v1/rules/preview", map[string]any{"field": "title", "words": []string{}, "action": "read"})
+	if got := b.must(200, "GET", "/api/v1/rules", nil)["rules"].([]any); len(got) != 2 {
+		t.Fatalf("a preview keeps nothing: %v", got)
+	}
+	// A changed rule acts on unread articles at once, and keeps its hits.
+	id := rules[1].(map[string]any)["id"].(string)
+	ch := b.must(200, "PATCH", "/api/v1/rules/"+id, map[string]any{"field": "title", "words": []string{"SQLite"}, "action": "save"})
+	if ch["applied"].(float64) != 1 || ch["rule"].(map[string]any)["hits"].(float64) < 1 {
+		t.Fatalf("changed %v", ch)
+	}
+	b.must(404, "PATCH", "/api/v1/rules/nope", map[string]any{"field": "title", "words": []string{"x"}, "action": "read"})
 	b.must(204, "DELETE", "/api/v1/rules/"+rules[0].(map[string]any)["id"].(string), nil)
 	b.must(404, "DELETE", "/api/v1/rules/"+rules[0].(map[string]any)["id"].(string), nil)
 	b.must(204, "POST", "/api/v1/suggestions/dismiss", map[string]string{"key": "x|y"})
