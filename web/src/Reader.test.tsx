@@ -98,10 +98,14 @@ function server() {
   return calls
 }
 
+const ada = { id: 'u1', email: 'ada@example.com', name: 'Ada', role: 'owner' as const }
+// The sidebar, which is always there on a computer.
+const sidebar = () => within(screen.getByRole('complementary'))
+
 describe('Reader', () => {
   it('turns a suggestion into a rule', async () => {
     const calls = server()
-    render(<Reader words={en} demo={false} onOut={() => {}} />)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     expect(await screen.findByText(en.suggestion('sponsor', 'Go', 6))).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.makeRule }))
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url === '/api/v1/rules')).toBe(true))
@@ -112,26 +116,34 @@ describe('Reader', () => {
 
   it('searches every article once the typing stops', async () => {
     const calls = server()
-    render(<Reader words={en} demo={false} onOut={() => {}} />)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     fireEvent.change(await screen.findByRole('searchbox', { name: en.search }), { target: { value: 'gopher' } })
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=all&q=gopher')).toBe(true))
   })
 
-  it('shows labels on articles, and lists them in the menu', async () => {
+  it('shows labels on articles, and lists them in the sidebar', async () => {
     const calls = server()
-    render(<Reader words={en} demo={false} onOut={() => {}} />)
-    expect(await screen.findByText('later')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: en.menu }))
-    const menu = await screen.findByRole('navigation', { name: en.sources })
-    expect(within(menu).getByRole('heading', { name: en.labels })).toBeTruthy()
-    fireEvent.click(within(menu).getByRole('button', { name: /later/ }))
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    // On the article's row, and in the sidebar.
+    expect((await screen.findAllByText('later')).length).toBe(2)
+    const labels = sidebar().getByRole('navigation', { name: en.labels })
+    fireEvent.click(within(labels).getByRole('button', { name: /later/ }))
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=all&label=later')).toBe(true))
-    expect(screen.queryByRole('navigation', { name: en.sources })).toBeNull()
+  })
+
+  it('opens the sidebar as a drawer from the logo, and closes it on a choice', async () => {
+    server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: en.menu }))
+    const drawer = await screen.findByRole('dialog', { name: en.menu })
+    expect(within(drawer).getByText('Ada')).toBeTruthy()
+    fireEvent.click(within(drawer).getByRole('button', { name: new RegExp(en.saved) }))
+    expect(screen.queryByRole('dialog', { name: en.menu })).toBeNull()
   })
 
   it('asks the AI and opens what the answer cites', async () => {
     const calls = server()
-    render(<Reader words={en} demo={false} onOut={() => {}} />)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     fireEvent.change(await screen.findByRole('searchbox', { name: en.search }), { target: { value: 'is Go 2 out?' } })
     fireEvent.click(await screen.findByRole('button', { name: en.ask }))
     expect(await screen.findByText('Go 2 is out')).toBeTruthy()
@@ -145,11 +157,11 @@ describe('Reader', () => {
 
   it('lists what is talked about, and finds the articles about it', async () => {
     const calls = server()
-    render(<Reader words={en} demo={false} onOut={() => {}} />)
-    const pills = await screen.findByRole('navigation', { name: en.show })
-    fireEvent.click(await within(pills).findByRole('button', { name: 'Google' }))
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    const talked = await sidebar().findByRole('navigation', { name: en.talkedAbout })
+    fireEvent.click(within(talked).getByRole('button', { name: /Google/ }))
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=all&entity=7')).toBe(true))
-    fireEvent.click(within(pills).getByRole('button', { name: en.unread }))
+    fireEvent.click(sidebar().getByRole('button', { name: new RegExp(`^${en.unread}`) }))
     fireEvent.click((await screen.findAllByText('Go 2'))[0])
     const about = await screen.findByRole('list', { name: en.about })
     fireEvent.click(about.querySelector('button')!)
@@ -158,10 +170,9 @@ describe('Reader', () => {
 
   it('reads the edition, a news with its sources, and finishes it', async () => {
     const calls = server()
-    render(<Reader words={en} demo={false} onOut={() => {}} />)
-    const pills = await screen.findByRole('navigation', { name: en.show })
-    fireEvent.click(await within(pills).findByRole('button', { name: en.edition }))
-    expect(within(pills).getByRole('button', { name: en.edition }).getAttribute('aria-pressed')).toBe('true')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await sidebar().findByRole('button', { name: en.edition }))
+    expect(sidebar().getByRole('button', { name: en.edition }).getAttribute('aria-current')).toBe('page')
     expect(await screen.findByRole('button', { name: 'Rates cut' })).toBeTruthy()
     // The first news shows every source's headline; it folds away.
     expect(screen.getByRole('button', { name: 'Bank cuts rates' })).toBeTruthy()

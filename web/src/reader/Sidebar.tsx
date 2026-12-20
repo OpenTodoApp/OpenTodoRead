@@ -1,0 +1,196 @@
+import { useState } from 'react'
+import type { EntityCount, LabelCount, Person, Source } from '../api'
+import type { Words } from '../i18n/words'
+import { BrandLine, Button, hueOf, Icon, Logo, SidebarGroup, SidebarItem } from '../ui'
+import { plain, type Place } from './place'
+
+/** The app's sidebar, as OpenTodo's (design A, chosen by the maintainer): the logo and name at the top, the
+ * destinations, what is talked about, the sources in their folders, the labels, and the account with the brand line at
+ * the foot. Always there on a computer; on a phone the logo opens it as a drawer. */
+export function Sidebar({
+  words,
+  me,
+  version,
+  place,
+  sources,
+  labels,
+  talked,
+  edition,
+  onPlace,
+  onEdition,
+  onSearch,
+  onAdd,
+  onSettings,
+  onClose,
+}: {
+  words: Words
+  me: Person
+  version?: string
+  place: Place
+  sources: Source[]
+  labels: LabelCount[]
+  talked: EntityCount[]
+  /** Whether the edition is what is shown; undefined when there is no edition. */
+  edition?: boolean
+  onPlace: (p: Place) => void
+  onEdition?: () => void
+  onSearch: () => void
+  onAdd: () => void
+  /** Opens a section of the settings, or their list. */
+  onSettings: (section?: string) => void
+  /** In the drawer, a button to close it takes the search's place. */
+  onClose?: () => void
+}) {
+  const folders = new Map<string, Source[]>()
+  for (const s of sources) folders.set(s.folder, [...(folders.get(s.folder) ?? []), s])
+  const loose = folders.get('') ?? []
+  folders.delete('')
+  const [open, setOpen] = useState<Record<string, boolean>>({})
+  const unread = sources.reduce((n, s) => n + s.unread, 0)
+  const at = (show: Place['show']) => !edition && plain(place) && place.show === show
+  const source = (s: Source) => (
+    <SidebarItem
+      key={s.id}
+      leading={
+        s.error ? (
+          <span role="img" aria-label={words.sourceError} className="size-2 rounded-full bg-danger" />
+        ) : (
+          <span data-hue={hueOf(s.name)} className="size-2 rounded-full bg-hue-solid" />
+        )
+      }
+      label={s.name}
+      title={s.error ? `${words.sourceError}: ${s.error}` : undefined}
+      count={s.unread}
+      active={!edition && place.source === s.id}
+      onClick={() => onPlace({ show: 'unread', source: s.id })}
+    />
+  )
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <div className="flex items-center gap-1 px-3 pt-3">
+        <span className="flex min-w-0 flex-1 items-center gap-2 px-2">
+          <Logo size={22} />
+          <span className="truncate font-semibold tracking-tight text-strong">{words.name}</span>
+        </span>
+        {onClose ? (
+          <Button variant="ghost" size="sm" className="ui-btn--icon" aria-label={words.close} onClick={onClose}>
+            <Icon name="x" />
+          </Button>
+        ) : (
+          <Button variant="ghost" size="sm" className="ui-btn--icon" aria-label={words.search} onClick={onSearch}>
+            <Icon name="search" />
+          </Button>
+        )}
+      </div>
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-2">
+        <nav aria-label={words.show} className="space-y-0.5">
+          {onEdition && <SidebarItem icon="newspaper" label={words.edition} active={edition} onClick={onEdition} />}
+          <SidebarItem
+            icon="inbox"
+            label={words.unread}
+            count={unread}
+            active={at('unread')}
+            onClick={() => onPlace({ show: 'unread' })}
+          />
+          <SidebarItem
+            icon="star"
+            label={words.saved}
+            active={at('saved')}
+            onClick={() => onPlace({ show: 'saved' })}
+          />
+          <SidebarItem
+            icon="list"
+            label={words.everything}
+            active={at('all')}
+            onClick={() => onPlace({ show: 'all' })}
+          />
+        </nav>
+        {talked.length > 0 && (
+          <SidebarGroup title={words.talkedAbout}>
+            {talked.map((e) => (
+              <SidebarItem
+                key={e.id}
+                icon={e.kind === 'place' ? 'map-pin' : 'hash'}
+                label={e.name}
+                count={e.count}
+                active={!edition && place.entity?.id === e.id}
+                onClick={() => onPlace({ show: 'all', entity: e })}
+              />
+            ))}
+          </SidebarGroup>
+        )}
+        <SidebarGroup
+          title={words.sources}
+          actions={
+            <Button variant="ghost" size="sm" className="ui-btn--icon" aria-label={words.addSource} onClick={onAdd}>
+              <Icon name="plus" size="xs" />
+            </Button>
+          }
+        >
+          {[...folders.entries()].map(([folder, list]) => {
+            const shown = open[folder] ?? list.some((s) => s.id === place.source)
+            return (
+              <div key={folder}>
+                <SidebarItem
+                  icon="folder"
+                  label={folder}
+                  aria-expanded={shown}
+                  count={list.reduce((n, s) => n + s.unread, 0)}
+                  active={!edition && place.folder === folder && !place.source}
+                  onClick={() => {
+                    setOpen((o) => ({ ...o, [folder]: !shown }))
+                    onPlace({ show: 'unread', folder })
+                  }}
+                />
+                {shown && <div className="ms-4 space-y-0.5">{list.map(source)}</div>}
+              </div>
+            )
+          })}
+          {loose.map(source)}
+        </SidebarGroup>
+        {labels.length > 0 && (
+          <SidebarGroup title={words.labels}>
+            {labels.map((l) => (
+              <SidebarItem
+                key={l.label}
+                icon="tag"
+                label={l.label}
+                count={l.unread}
+                active={!edition && place.label === l.label}
+                onClick={() => onPlace({ show: 'all', label: l.label })}
+              />
+            ))}
+          </SidebarGroup>
+        )}
+      </div>
+      <div className="shrink-0 px-3 pt-2 pb-3">
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={() => onSettings('account')}
+            className="flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control px-1.5 text-body text-muted hover:bg-hover hover:text-default"
+          >
+            <span
+              aria-hidden="true"
+              className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-meta font-semibold text-on-accent-soft"
+            >
+              {(me.name || me.email).slice(0, 1).toUpperCase()}
+            </span>
+            <span className="truncate">{me.name || me.email}</span>
+          </button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ui-btn--icon"
+            aria-label={words.settings}
+            onClick={() => onSettings()}
+          >
+            <Icon name="settings" />
+          </Button>
+        </div>
+        <BrandLine name={words.name} version={version} onClick={() => onSettings('about')} />
+      </div>
+    </div>
+  )
+}

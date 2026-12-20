@@ -67,7 +67,7 @@ instructions. Everyone on the server uses the owner's AI, at most 20 requests a 
 
 If the owner turns it on, new articles (of the last three days, ten in one request, each once) are also read for who
 and what they are about: people, organisations and places named in them, and a few topics. An article then shows them,
-and the menu lists what is talked about this week.
+and the sidebar lists what is talked about this week.
 
 Under every article, Read lists similar ones from the last 30 days: the same news from another source, or the same
 subject. Without any AI it compares the articles' words itself. With an embedding model (Settings → Embedding model:

@@ -23,8 +23,13 @@ text is the system serif.
 
 ## The reader
 
-The reader is "Quiete" (proposal C, chosen on 2026-12-20): two columns as in Notes, sources behind the menu, pills above
-the list, the article in large type. `web/src/Reader.tsx` holds the state; the pieces in `web/src/reader/` only draw
+The frame is OpenTodo's (proposal A of `Proposals/shell`, chosen on 2026-12-20): a 15rem sidebar from 1024 px with the
+logo and name at the top, the destinations, what is talked about, sources in folders, labels, and the account with the
+brand line at the foot (`web/src/reader/Sidebar.tsx`, built from `SidebarItem`, `SidebarGroup` and `BrandLine`). On a
+phone the logo above the list opens it as a drawer.
+
+The reader is "Quiete" (proposal C, chosen on 2026-12-20): the list beside the sidebar, its search, pills above the list
+on phones, the article in large type. `web/src/Reader.tsx` holds the state; the pieces in `web/src/reader/` only draw
 what they are given, each with a story in `Reader/Quiete` on the fixed data of `web/src/proposals/api-fixtures.ts`.
 
 The edition is "Rassegna" (proposal B of `Proposals/edition`, chosen on 2026-12-20): one quiet column like an article,

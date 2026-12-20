@@ -58,5 +58,5 @@ export function App({ words, load = api.status }: { words: Words; load?: () => P
         onOut={signedOut}
       />
     )
-  return <Reader words={words} demo={status.demo} onOut={signedOut} />
+  return <Reader words={words} me={status.me} version={status.version} demo={status.demo} onOut={signedOut} />
 }
