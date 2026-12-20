@@ -94,6 +94,7 @@ type aiView struct {
 	Model    string `json:"model"`
 	HasKey   bool   `json:"hasKey"`
 	Ready    bool   `json:"ready"`
+	Tag      bool   `json:"tag"`
 }
 
 func (s *Server) aiConfig(w http.ResponseWriter, r *http.Request, v *visitor) error {
@@ -101,7 +102,7 @@ func (s *Server) aiConfig(w http.ResponseWriter, r *http.Request, v *visitor) er
 	if err != nil {
 		return err
 	}
-	view := aiView{Provider: c.Provider, Model: c.Model, Ready: ok}
+	view := aiView{Provider: c.Provider, Model: c.Model, Ready: ok, Tag: ok && c.Tag}
 	if v.user.Owner() {
 		view.BaseURL, view.HasKey = c.BaseURL, c.Key != ""
 	}
@@ -132,7 +133,8 @@ func (s *Server) setAIConfig(w http.ResponseWriter, r *http.Request, _ *visitor)
 	if err := s.Store.SetSetting(r.Context(), aiSetting, raw); err != nil {
 		return err
 	}
-	s.answer(w, http.StatusOK, aiView{Provider: in.Provider, BaseURL: in.BaseURL, Model: in.Model, HasKey: in.Key != "", Ready: true})
+	s.answer(w, http.StatusOK, aiView{Provider: in.Provider, BaseURL: in.BaseURL, Model: in.Model, HasKey: in.Key != "", Ready: true, Tag: in.Tag})
+	s.wakeTagger()
 	return nil
 }
 

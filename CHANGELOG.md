@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Who and what articles are about.** With an AI set up, the owner can turn on reading new articles for the people,
+  organisations, places and topics they are about. An article shows them; choose one to see the articles about it,
+  and "Talked about" in the menu lists what most of the week's articles are about. Agents get the same, through MCP.
 - **For agents and scripts.** Tokens in Settings, an MCP server at `/mcp` for AI agents (list, read, mark, save,
   label, add rules), and `otr`, a command for the terminal. A token cannot change accounts, people, the AI or tokens.
 - **AI with your key.** The owner chooses Anthropic, OpenAI, Gemini, Ollama or any OpenAI-compatible server in

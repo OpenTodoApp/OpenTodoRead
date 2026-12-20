@@ -29,7 +29,12 @@ export type Item = {
   enclosureType?: string
   minutes?: number
   labels: string[]
+  /** Who and what the article is about, found by the AI; only on an article read on its own. */
+  entities?: Entity[]
 }
+export type EntityKind = 'person' | 'org' | 'place' | 'topic'
+export type Entity = { id: number; kind: EntityKind; name: string }
+export type EntityCount = Entity & { count: number }
 export type Show = 'unread' | 'saved' | 'all'
 
 export type RuleField = 'title' | 'text' | 'author' | 'any'
@@ -50,7 +55,14 @@ export type LabelCount = { label: string; unread: number }
 
 export type Provider = 'anthropic' | 'openai' | 'gemini' | 'ollama' | 'compatible'
 /** The AI the owner set up. The key is never sent back: hasKey says whether one is saved. */
-export type AIConfig = { provider: Provider | ''; baseUrl: string; model: string; hasKey: boolean; ready: boolean }
+export type AIConfig = {
+  provider: Provider | ''
+  baseUrl: string
+  model: string
+  hasKey: boolean
+  ready: boolean
+  tag: boolean
+}
 /** An article an answer cites, by its number in the answer. */
 export type Cited = { n: number; id: number; title: string; source: string; url: string }
 
@@ -105,11 +117,20 @@ export const api = {
   removeSource: (id: string) => call<void>('DELETE', `/api/v1/sources/${encodeURIComponent(id)}`),
   refreshSource: (id: string) =>
     call<{ sources: Source[] }>('POST', `/api/v1/sources/${encodeURIComponent(id)}/refresh`),
-  items: (p: { show: Show; source?: string; folder?: string; label?: string; q?: string; before?: string }) => {
+  items: (p: {
+    show: Show
+    source?: string
+    folder?: string
+    label?: string
+    entity?: Entity
+    q?: string
+    before?: string
+  }) => {
     const q = new URLSearchParams({ show: p.show })
     if (p.source) q.set('source', p.source)
     if (p.folder) q.set('folder', p.folder)
     if (p.label) q.set('label', p.label)
+    if (p.entity) q.set('entity', String(p.entity.id))
     if (p.q) q.set('q', p.q)
     if (p.before) q.set('before', p.before)
     return call<{ items: Item[]; next?: string }>('GET', `/api/v1/items?${q}`)
@@ -122,13 +143,14 @@ export const api = {
   label: (id: number, label: string, on: boolean) =>
     call<void>(on ? 'PUT' : 'DELETE', `/api/v1/items/${id}/labels/${encodeURIComponent(label)}`),
   labels: () => call<{ labels: LabelCount[] }>('GET', '/api/v1/labels'),
+  entities: () => call<{ entities: EntityCount[] }>('GET', '/api/v1/entities'),
   rules: () => call<{ rules: Rule[] }>('GET', '/api/v1/rules'),
   addRule: (r: Omit<Rule, 'id' | 'hits'>) => call<{ rule: Rule; applied: number }>('POST', '/api/v1/rules', r),
   deleteRule: (id: string) => call<void>('DELETE', `/api/v1/rules/${encodeURIComponent(id)}`),
   suggestions: () => call<{ suggestions: Suggestion[] }>('GET', '/api/v1/suggestions'),
   dismiss: (key: string) => call<void>('POST', '/api/v1/suggestions/dismiss', { key }),
   ai: () => call<AIConfig>('GET', '/api/v1/ai'),
-  setAI: (c: { provider: Provider; baseUrl: string; model: string; key: string }) =>
+  setAI: (c: { provider: Provider; baseUrl: string; model: string; key: string; tag: boolean }) =>
     call<AIConfig>('PUT', '/api/v1/ai', c),
   deleteAI: () => call<void>('DELETE', '/api/v1/ai'),
   testAI: () => call<{ answer: string; model: string }>('POST', '/api/v1/ai/test'),

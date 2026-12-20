@@ -143,6 +143,24 @@ var migrations = []string{
 	   used_at INTEGER NOT NULL DEFAULT 0
 	 ) STRICT;
 	 CREATE INDEX tokens_user ON tokens(user_id);`,
+	`CREATE TABLE entities ( -- who and what articles are about, found by the model, the same for everyone
+	   id INTEGER PRIMARY KEY,
+	   kind TEXT NOT NULL CHECK (kind IN ('person', 'org', 'place', 'topic')),
+	   name TEXT NOT NULL, -- as first written
+	   key TEXT NOT NULL, -- the name without case or accents
+	   UNIQUE (kind, key)
+	 ) STRICT;
+	 CREATE TABLE item_entities (
+	   item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+	   entity_id INTEGER NOT NULL REFERENCES entities(id) ON DELETE CASCADE,
+	   PRIMARY KEY (item_id, entity_id)
+	 ) STRICT, WITHOUT ROWID;
+	 CREATE INDEX item_entities_entity ON item_entities(entity_id);
+	 CREATE TABLE tagged ( -- articles the model has read for entities, found or not
+	   item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+	   model TEXT NOT NULL,
+	   tagged_at INTEGER NOT NULL
+	 ) STRICT;`,
 }
 
 const databaseFile = "read.db"
