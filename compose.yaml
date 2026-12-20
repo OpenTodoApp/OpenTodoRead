@@ -1,0 +1,17 @@
+# OpenTodo Read on your own server. Nothing to set first: `docker compose up -d`, then open http://<this computer>:8082
+services:
+  read:
+    image: ghcr.io/opentodoapp/opentodoread:${OPENTODOREAD_VERSION:-latest}
+    restart: unless-stopped
+    ports: ['${READ_PORT:-8082}:8080']
+    environment:
+      # The address people open; changes from other sites are refused.
+      OTR_PUBLIC_URL: ${OTR_PUBLIC_URL:-http://localhost:8082}
+      TZ: ${TZ:-UTC}
+    volumes: ['read:/data']
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+
+volumes:
+  read:

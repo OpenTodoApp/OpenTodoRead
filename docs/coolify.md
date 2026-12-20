@@ -1,0 +1,40 @@
+# Install with Coolify
+
+You need a Coolify server and a domain that points to it.
+
+## 1. Add it
+
+1. Choose **+ New → Public Repository**, with `https://github.com/OpenTodoApp/OpenTodoRead` and the branch `main`.
+2. Choose the build pack **Docker Compose**, and write `/coolify.yaml` as its location.
+
+`SERVICE_URL_READ_8080` tells Coolify to send the domain to port 8080, and Coolify fills in `SERVICE_URL_READ` with that
+domain.
+
+## 2. Give it a domain
+
+Under **Compose resources** open **Read**, then **Manage Domains**. Replace the address Coolify made up with yours, such
+as `https://read.example.com`. Does the old one end in `:8080`? Keep that at the end of yours: it is the port inside the
+container. Save, and deploy.
+
+In **Environment Variables**, `SERVICE_URL_READ` must now be the address people open, without a port. Keep one domain: the
+app accepts changes only from that one.
+
+## The public demo
+
+The demo at `demo-read.open-todo.app` is the same resource with one more variable:
+
+1. DNS: an `A` (or `CNAME`) record for `demo-read.open-todo.app` pointing at the Coolify server, as for `demo-family`.
+2. In Coolify, add the resource as above, with the domain `https://demo-read.open-todo.app:8080`.
+3. In **Environment Variables**, set `OTR_DEMO` to `true`.
+4. Turn on **Auto Deploy** so that every merge to `main` updates the demo.
+5. Deploy. https://demo-read.open-todo.app shows a yellow banner that says it is a demo.
+
+## Back up
+
+The volume `read-data` holds the database. Let Coolify stop the container while it copies the volume.
+
+## If something is wrong
+
+- **502, or No Available Server.** In **Manage Domains**, set the port to `8080` and deploy again.
+- **`OTR_PUBLIC_URL must start with https://`** in the logs: the domain is missing or has no `https://`. Correct it, then
+  stop the service and deploy it.

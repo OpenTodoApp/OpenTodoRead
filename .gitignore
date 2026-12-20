@@ -1,0 +1,10 @@
+.env
+node_modules/
+web/dist/
+web/dist-demo/
+web/test-results/
+web/playwright-report/
+/opentodoread
+*.db
+*.db-*
+.data/

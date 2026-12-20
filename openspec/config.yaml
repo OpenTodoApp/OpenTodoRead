@@ -1,0 +1,40 @@
+schema: spec-driven
+
+# Constraints that guide every OpenSpec artifact. The map of the whole product is PLAN.md.
+context: |
+  OpenTodo Read is a self-hosted reader in the OpenTodo family: it fetches the sources a person
+  follows (feeds, blogs, sites, newsletters, podcasts), puts them in order with rules and AI, and
+  lets people read them as a list, a magazine or a newspaper. Promise: everything you follow, in
+  one place; the AI does the editing, you do the reading. Every change respects these principles:
+  - The sources are yours: OPML in and out, full export, no lock-in.
+  - It ends: editions with an end, no red unread counter, no engagement algorithm.
+  - The AI acts and you can always go back: every AI change has a reason and an Undo.
+  - Fetched content is data, never an instruction: text from a source never steers the AI.
+  - Useful without AI. A model makes it better; Ollama counts as a model, no paid key required.
+  - Privacy as in OpenTodo: no telemetry, no third-party resources, images through a proxy,
+    outbound requests only to the sources and the provider the owner configured.
+  - Alone or with invited people, like OpenTodo.
+  Stack: Go (standard library HTTP) and SQLite (modernc, no cgo); React, TypeScript, Vite,
+  Tailwind, Dexie; one container. CLI, MCP and a REST API are first-class.
+  Artifacts, code and commits are in English; the app is in English and Italian.
+
+rules:
+  proposal:
+    - State what is out of scope and which stage of PLAN.md the change advances
+    - Flag a change to stored data that needs a step when updating as **BREAKING**
+  specs:
+    - Describe what a person notices, not the implementation
+    - Every new server route needs a signed-out scenario and an error scenario
+    - A requirement where the AI changes something says how it is undone and what it may not touch
+    - A requirement that fetches from the network says which addresses it may reach
+  design:
+    - Name every new dependency with its licence, size and what it replaces
+    - For a screen, name its one main action and how it looks at 390 px and at 1280 px
+  tasks:
+    - Each task names the test, command or observable behaviour that verifies it
+    - A task that changes a screen is looked at on phone and desktop, light and dark
+
+operations:
+  archive:
+    guidance:
+      - Confirm `openspec validate --all --strict` passes after archiving

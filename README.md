@@ -1,3 +1,58 @@
-# OpenTodo Read
+<h1 align="center">
+  <img src="web/public/icon.svg" width="96" alt="">
+  <br>OpenTodo Read
+</h1>
 
-Everything you follow, in one place. Part of the [OpenTodo](https://github.com/OpenTodoApp/OpenTodo) family. AGPL-3.0.
+<p align="center"><strong>Everything you follow, in one place. The AI does the editing, you do the reading.</strong></p>
+
+<p align="center">Feeds, blogs, sites, newsletters and podcasts, fetched, put in order and read as a list or a newspaper.<br>
+Free, open source, on your own server. Part of the <a href="https://github.com/OpenTodoApp/OpenTodo">OpenTodo</a> family.</p>
+
+<p align="center">
+  <a href="https://demo-read.open-todo.app"><strong>Demo</strong></a> ·
+  <a href="PLAN.md"><strong>Plan</strong></a> ·
+  <a href="docs/coolify.md"><strong>Coolify</strong></a> ·
+  <a href="https://open-todo.app"><strong>Website</strong></a>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg"></a>
+  <a href="https://github.com/OpenTodoApp/OpenTodoRead/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/OpenTodoApp/OpenTodoRead/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+</p>
+
+> [!NOTE]
+> **Stage 0.** The server, the app and the demo run, and do nothing yet. Sources and reading come next: see [PLAN.md](PLAN.md).
+
+## What it will do
+
+- **Sources:** RSS, Atom and JSON Feed, sites without a feed, newsletters by email, podcasts, YouTube, OPML in and out.
+- **Order:** sections, saved views, rules you can read, and rules the AI proposes from what you do.
+- **Reading:** a list for getting through, a magazine, a newspaper edition that ends, a story with every source on it.
+- **AI, bring your own:** Anthropic, OpenAI, Gemini or a model on your network (Ollama). Useful without any.
+  Stories, links between articles, predictions tracked against what happened, and the blind spots of your sources.
+- **For agents too:** a CLI, an MCP server and a REST API.
+- **With OpenTodo, if you want:** "To read" becomes a task, and ticking it marks the article read.
+
+## Run it
+
+```sh
+docker build -t opentodoread . && docker run -p 8080:8080 -v read:/data opentodoread
+```
+
+Then open http://localhost:8080. With Docker Compose: `docker compose up -d` and http://localhost:8082.
+
+| Variable | Default | |
+| --- | --- | --- |
+| `OTR_PUBLIC_URL` | `http://localhost:8080` | The address people open. Changes from any other address are refused. |
+| `OTR_DATA_DIR` | `/data` | Where the database is. |
+| `OTR_ADDR` | `:8080` | Where the server listens. |
+| `OTR_DEMO` | `false` | `true` on the public demo. |
+
+## Work on it
+
+`make check` runs what CI runs. `make run` builds the app and serves it on http://localhost:8080. Changes start as an
+OpenSpec change: [AGENTS.md](AGENTS.md).
+
+## Licence
+
+[AGPL-3.0](LICENSE). The Inter font is under the [OFL](web/src/assets/fonts/OFL.txt).
