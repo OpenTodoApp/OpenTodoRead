@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **AI settings that say whether they work.** "Try" beside the model and the embedding model tries what is on screen,
+  saved or not, and says why it failed (the key, the model, a limit, an address). Changes wait in a save bar; a saved key
+  shows as saved and stays until you replace or remove it. Fixes the embedding key that disappeared on save.
 - **Watchers.** Keep a question open: Read counts the new articles with some words, or about someone or something, and
   can tell an address of yours (ntfy, a chat bot, a script) when they arrive. In the API, MCP and `otr watch`; the
   screens come next.

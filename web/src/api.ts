@@ -67,6 +67,19 @@ export type AIConfig = {
   embedUrl?: string
   hasEmbedKey?: boolean
 }
+/** The configuration the owner sends: a key left out keeps the saved one, an empty key removes it. */
+export type AIInput = {
+  provider: Provider
+  baseUrl: string
+  model: string
+  key?: string
+  tag: boolean
+  embedModel: string
+  embedUrl: string
+  embedKey?: string
+}
+/** What trying a model found: it answers (or makes vectors of dims numbers), or the problem. */
+export type Tried = { ok: boolean; model: string; answer?: string; dims?: number; problem?: string; why?: string }
 /** An article an answer cites, by its number in the answer. */
 export type Cited = { n: number; id: number; title: string; source: string; url: string }
 
@@ -169,16 +182,9 @@ export const api = {
   suggestions: () => call<{ suggestions: Suggestion[] }>('GET', '/api/v1/suggestions'),
   dismiss: (key: string) => call<void>('POST', '/api/v1/suggestions/dismiss', { key }),
   ai: () => call<AIConfig>('GET', '/api/v1/ai'),
-  setAI: (c: {
-    provider: Provider
-    baseUrl: string
-    model: string
-    key: string
-    tag: boolean
-    embedModel: string
-    embedUrl: string
-    embedKey: string
-  }) => call<AIConfig>('PUT', '/api/v1/ai', c),
+  setAI: (c: AIInput) => call<AIConfig>('PUT', '/api/v1/ai', c),
+  /** Tries the configuration on screen without saving it; a key left out is the saved one. */
+  tryAI: (c: AIInput) => call<{ chat: Tried; embed?: Tried }>('POST', '/api/v1/ai/try', c),
   edition: () => call<Edition>('GET', '/api/v1/edition'),
   finishEdition: (ids: number[]) => call<void>('POST', '/api/v1/edition/done', { ids }),
   similar: (id: number) => call<{ items: Item[] }>('GET', `/api/v1/items/${id}/similar`),

@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Button, Chip, Field, Icon, Kbd, Problem } from '.'
+import { Button, Chip, Field, Icon, Kbd, Notice, Problem, SaveBar } from '.'
 
 const meta: Meta = { title: 'Primitives/All' }
 export default meta
@@ -44,6 +44,22 @@ export const Chips: StoryObj = {
       ))}
       <Kbd>j</Kbd>
       <Kbd>/</Kbd>
+    </div>
+  ),
+}
+
+export const Notices: StoryObj = {
+  render: () => (
+    <div className="flex max-w-lg flex-col gap-3">
+      <Notice tone="success">claude-opus-5-5 risponde. Salva per usare queste impostazioni.</Notice>
+      <Notice tone="danger">401 Unauthorized: la chiave non è valida.</Notice>
+      <Notice>Provo…</Notice>
+      <SaveBar
+        dirty
+        words={{ unsaved: 'Modifiche non salvate', discard: 'Annulla le modifiche', save: 'Salva' }}
+        onSave={() => {}}
+        onDiscard={() => {}}
+      />
     </div>
   ),
 }

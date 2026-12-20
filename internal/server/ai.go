@@ -14,6 +14,7 @@ import (
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/ai"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/embed"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
@@ -22,6 +23,7 @@ func (s *Server) aiRoutes() {
 	s.handle("PUT /api/v1/ai", ownerOnly.demoDenied().humansOnly(), s.setAIConfig)
 	s.handle("DELETE /api/v1/ai", ownerOnly.demoDenied().humansOnly(), s.deleteAIConfig)
 	s.handle("POST /api/v1/ai/test", ownerOnly.demoDenied().humansOnly(), s.testAI)
+	s.handle("POST /api/v1/ai/try", ownerOnly.demoDenied().humansOnly(), s.tryAI)
 	s.handle("POST /api/v1/ask", signedIn, s.ask)
 	s.handle("POST /api/v1/items/{id}/summary", signedIn, s.summary)
 	s.handle("POST /api/v1/rules/draft", signedIn, s.draftRule)
@@ -31,7 +33,6 @@ const aiSetting = "ai"
 
 var (
 	errNoAI      = &failure{http.StatusConflict, "no_ai", "No AI is set up on this server. The owner sets it up in Settings."}
-	errAIConfig  = &failure{http.StatusBadRequest, "ai_config", "Choose a provider and a model; every provider but Ollama needs a key."}
 	errAI        = &failure{http.StatusBadGateway, "ai_failed", "The AI did not answer. Try again, or check the provider in Settings."}
 	errDeclined  = &failure{http.StatusUnprocessableEntity, "ai_declined", "The AI declined to answer this."}
 	errAILimit   = &failure{http.StatusTooManyRequests, "ai_limit", "That is a lot of questions in a minute. Wait a moment."}
@@ -118,8 +119,44 @@ func (s *Server) aiConfig(w http.ResponseWriter, r *http.Request, v *visitor) er
 	return nil
 }
 
+// aiInput is the configuration the owner sends. A key left out keeps the one saved; an empty key removes it.
+type aiInput struct {
+	ai.Config
+	Key      *string `json:"key"`
+	EmbedKey *string `json:"embedKey"`
+}
+
+// config is the configuration in, with the keys it left out taken from old. The chat key is kept only for the same
+// provider, and the embedding key only for the same embedding address.
+func (in aiInput) config(old ai.Config) (ai.Config, error) {
+	c := in.Config
+	c.Key, c.EmbedKey = "", ""
+	switch {
+	case in.Key != nil:
+		c.Key = *in.Key
+	case c.Provider == old.Provider:
+		c.Key = old.Key
+	}
+	switch {
+	case in.EmbedKey != nil:
+		c.EmbedKey = *in.EmbedKey
+	case strings.TrimRight(strings.TrimSpace(c.EmbedURL), "/") == old.EmbedURL:
+		c.EmbedKey = old.EmbedKey
+	}
+	if err := c.Check(); err != nil {
+		return c, &failure{http.StatusBadRequest, "ai_config", configProblem(err)}
+	}
+	return c, nil
+}
+
+// configProblem says what is wrong with a configuration, in the words of Check.
+func configProblem(err error) string {
+	msg := strings.TrimPrefix(err.Error(), ai.ErrConfig.Error()+": ")
+	return strings.ToUpper(msg[:1]) + msg[1:] + "."
+}
+
 func (s *Server) setAIConfig(w http.ResponseWriter, r *http.Request, _ *visitor) error {
-	var in ai.Config
+	var in aiInput
 	if err := read(r, &in); err != nil {
 		return err
 	}
@@ -127,27 +164,95 @@ func (s *Server) setAIConfig(w http.ResponseWriter, r *http.Request, _ *visitor)
 	if err != nil {
 		return err
 	}
-	// An empty key keeps the one saved, so that changing the model does not ask for the key again.
-	if strings.TrimSpace(in.Key) == "" && in.Provider == old.Provider {
-		in.Key = old.Key
+	c, err := in.config(old)
+	if err != nil {
+		return err
 	}
-	if strings.TrimSpace(in.EmbedKey) == "" && strings.TrimSpace(in.EmbedURL) == old.EmbedURL {
-		in.EmbedKey = old.EmbedKey
-	}
-	if err := in.Check(); err != nil {
-		return errAIConfig
-	}
-	raw, err := json.Marshal(in)
+	raw, err := json.Marshal(c)
 	if err != nil {
 		return err
 	}
 	if err := s.Store.SetSetting(r.Context(), aiSetting, raw); err != nil {
 		return err
 	}
-	s.answer(w, http.StatusOK, aiView{Provider: in.Provider, BaseURL: in.BaseURL, Model: in.Model, HasKey: in.Key != "", Ready: true, Tag: in.Tag,
-		Embed: embedName(in, true), EmbedURL: in.EmbedURL, HasEmbedKey: in.EmbedKey != ""})
+	s.answer(w, http.StatusOK, aiView{Provider: c.Provider, BaseURL: c.BaseURL, Model: c.Model, HasKey: c.Key != "", Ready: true, Tag: c.Tag,
+		Embed: embedName(c, true), EmbedURL: c.EmbedURL, HasEmbedKey: c.EmbedKey != ""})
 	s.wakeTagger()
 	s.wakeVectors()
+	return nil
+}
+
+// tried is what trying a configuration found: whether the model answers, and whether the embedding model makes
+// vectors, each with what it said or what went wrong.
+type tried struct {
+	OK      bool   `json:"ok"`
+	Model   string `json:"model"`
+	Answer  string `json:"answer,omitempty"`
+	Dims    int    `json:"dims,omitempty"`
+	Problem string `json:"problem,omitempty"`
+	// Why, when it is known: key (refused), model (not found), limit (too many requests or no credit), unreachable.
+	Why string `json:"why,omitempty"`
+}
+
+// failed fills in what went wrong, and why when the error says it.
+func (t *tried) failed(err error) {
+	t.Problem = content.Shorten(err.Error(), 300)
+	msg := err.Error()
+	switch {
+	case strings.Contains(msg, "answered 401"), strings.Contains(msg, "answered 403"):
+		t.Why = "key"
+	case strings.Contains(msg, "answered 404"):
+		t.Why = "model"
+	case strings.Contains(msg, "answered 429"), strings.Contains(msg, "answered 402"):
+		t.Why = "limit"
+	case strings.Contains(msg, "connection refused"), strings.Contains(msg, "no such host"), strings.Contains(msg, "timeout"),
+		strings.Contains(msg, "deadline exceeded"), strings.Contains(msg, "not allowed"):
+		t.Why = "unreachable"
+	}
+}
+
+// tryAI tries the configuration on screen, saved or not, without saving it: the model, and the embedding model when
+// one is named. A key left out is the saved one.
+func (s *Server) tryAI(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	var in aiInput
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	old, _, err := s.loadAI(r.Context())
+	if err != nil {
+		return err
+	}
+	c, err := in.config(old)
+	if err != nil {
+		return err
+	}
+	if !s.aiLimit.allow(v.user.ID, s.Now()) {
+		return errAILimit
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), time.Minute)
+	defer cancel()
+	out := map[string]tried{}
+	chat := tried{Model: c.Model}
+	if m, err := ai.New(c, s.ModelHTTP); err != nil {
+		chat.failed(err)
+	} else if answer, err := m.Complete(ctx, ai.Prompt{System: "You check that a connection works.", Ask: "Answer with the word OK.", Quick: true, Task: ai.TaskTest}); err != nil {
+		chat.failed(err)
+	} else {
+		chat.OK, chat.Answer = true, content.Shorten(answer, 200)
+	}
+	out["chat"] = chat
+	if c.EmbedModel != "" {
+		vec := tried{Model: c.EmbedModel}
+		if e, err := embed.NewRemote(c.EmbedConfig(), s.ModelHTTP); err != nil {
+			vec.failed(err)
+		} else if got, err := e.Embed(ctx, []string{"OpenTodo Read"}); err != nil {
+			vec.failed(err)
+		} else {
+			vec.OK, vec.Dims = true, len(got[0])
+		}
+		out["embed"] = vec
+	}
+	s.answer(w, http.StatusOK, out)
 	return nil
 }
 
