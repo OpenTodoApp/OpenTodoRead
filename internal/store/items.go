@@ -236,11 +236,13 @@ func (q Query) where() (string, []any) {
 		where = append(where, "(i.published < ? OR (i.published = ? AND i.id < ?))")
 		args = append(args, q.BeforeTime.Unix(), q.BeforeTime.Unix(), q.BeforeID)
 	}
-	return `FROM items i JOIN sources s ON s.id = i.source_id
-		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id
-		LEFT JOIN item_states st ON st.item_id = i.id
-		WHERE ` + strings.Join(where, " AND "), args
+	return "FROM items i " + itemJoins + " WHERE " + strings.Join(where, " AND "), args
 }
+
+// itemJoins are the tables itemColumns and Query.where read beside items i.
+const itemJoins = `JOIN sources s ON s.id = i.source_id
+	LEFT JOIN subscriptions sub ON sub.source_id = i.source_id
+	LEFT JOIN item_states st ON st.item_id = i.id`
 
 // Items lists items, newest first. Content is left out: a list shows the summary.
 func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
@@ -250,9 +252,13 @@ func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 		limit = 50
 	}
 	args = append(args, limit)
+	// The page is chosen on ids alone, and only its rows get their columns: SQLite computes every column of every
+	// match before it sorts, and a column here runs five subqueries, so a search that matches thousands of articles
+	// took most of a second (finding S1 of docs/review/2026-12-21-architecture-review.md).
 	// #nosec G202 -- fixed columns and the filter of Query.where, whose values are parameters
-	rows, err := s.rd.QueryContext(ctx, "SELECT "+strings.Replace(itemColumns, "i.content", "''", 1)+" "+from+
-		" ORDER BY i.published DESC, i.id DESC LIMIT ?", args...)
+	rows, err := s.rd.QueryContext(ctx, "WITH page AS MATERIALIZED (SELECT i.id, i.published "+from+
+		" ORDER BY i.published DESC, i.id DESC LIMIT ?) SELECT "+strings.Replace(itemColumns, "i.content", "''", 1)+
+		" FROM page JOIN items i ON i.id = page.id "+itemJoins+" ORDER BY page.published DESC, page.id DESC", args...)
 	if err != nil {
 		return nil, err
 	}
