@@ -50,6 +50,9 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr today [-again]       your five of today, with why each was chosen; -again chooses anew
   otr today -prompt TEXT   how you want them chosen (the AI reads it); -prompt "" chooses by your signals only
   otr today -pick ID:WHY…  choose them yourself (or as an agent), best first
+  otr today -more ID / -less ID   correct a choice: more like this, or less (it gives its place to the next)
+  otr today -proposals     what your corrections suggest; -accept KEY or -refuse KEY to answer
+  otr today -draft         your prompt rewritten by the AI with your corrections (a draft: save it with -prompt)
   otr keep ID… [-category PATH]   keep articles for good in your memory, in a category like Tecnologia/Database
   otr memory [words] [-category PATH]   what you kept, newest first; -category - for what is not placed
   otr kept ID              something kept, as text, with your highlights and notes
@@ -187,6 +190,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	var prompt *string
 	fs.Func("prompt", "", func(v string) error { prompt = &v; return nil })
 	var picks []string
+	moreID := fs.Int64("more", 0, "")
+	lessID := fs.Int64("less", 0, "")
+	listProposals := fs.Bool("proposals", false, "")
+	accept := fs.String("accept", "", "")
+	refuse := fs.String("refuse", "", "")
+	draft := fs.Bool("draft", false, "")
 	fs.Func("pick", "", func(v string) error { picks = append(picks, v); return nil })
 	// Flags may come after the words, as people type them.
 	var words []string
@@ -546,6 +555,82 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			default:
 				fmt.Fprintln(out, "Saved. otr today -again chooses by it now.")
 			}
+			return nil
+		case *moreID != 0 || *lessID != 0:
+			id, more := *moreID, true
+			if *lessID != 0 {
+				id, more = *lessID, false
+			}
+			path := fmt.Sprintf("/api/v1/today/feedback/%d?lang=%s", id, l)
+			if *asJSON {
+				return raw("POST", path, map[string]bool{"more": more})
+			}
+			var t today
+			return printToday(out, c.call(ctx, "POST", path, map[string]bool{"more": more}, &t), &t)
+		case *listProposals:
+			if *asJSON {
+				return raw("GET", "/api/v1/today/ideas", nil)
+			}
+			var r struct {
+				Proposals []struct {
+					Key, Kind, Source, Word string
+					More                    bool
+					Count                   int
+				}
+			}
+			if err := c.call(ctx, "GET", "/api/v1/today/ideas", nil, &r); err != nil {
+				return err
+			}
+			if len(r.Proposals) == 0 {
+				fmt.Fprintln(out, "Nothing to propose yet: correct the five with -more ID or -less ID.")
+				return nil
+			}
+			t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+			for _, p := range r.Proposals {
+				what := fmt.Sprintf("mark read articles with %q in the title", p.Word)
+				if p.Kind == "source" {
+					what = "fewer from " + p.Source
+					if p.More {
+						what = "more from " + p.Source
+					}
+				}
+				fmt.Fprintf(t, "%s\t%s\t(%d corrections)\n", p.Key, what, p.Count)
+			}
+			if err := t.Flush(); err != nil {
+				return err
+			}
+			fmt.Fprintln(out, "\notr today -accept KEY, or -refuse KEY.")
+			return nil
+		case *accept != "" || *refuse != "":
+			key, yes := *accept, true
+			if key == "" {
+				key, yes = *refuse, false
+			}
+			var r struct{ Applied int }
+			if err := c.call(ctx, "POST", "/api/v1/today/ideas/"+url.PathEscape(key), map[string]bool{"accept": yes}, &r); err != nil {
+				return err
+			}
+			switch {
+			case *asJSON:
+				return json.NewEncoder(out).Encode(r)
+			case !yes:
+				fmt.Fprintln(out, "Refused; it will not be proposed again.")
+			case r.Applied > 0:
+				fmt.Fprintf(out, "Done; %d unread articles marked read by the new rule.\n", r.Applied)
+			default:
+				fmt.Fprintln(out, "Done.")
+			}
+			return nil
+		case *draft:
+			body := map[string]string{"lang": language()}
+			if *asJSON {
+				return raw("POST", "/api/v1/today/prompt/draft", body)
+			}
+			var r struct{ Prompt string }
+			if err := c.call(ctx, "POST", "/api/v1/today/prompt/draft", body, &r); err != nil {
+				return err
+			}
+			fmt.Fprintf(out, "%s\n\nTo use it: otr today -prompt \"…\"\n", r.Prompt)
 			return nil
 		case len(picks) > 0 || len(words) > 0:
 			var body []map[string]any

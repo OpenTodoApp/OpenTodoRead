@@ -9,6 +9,7 @@ import {
   type LabelCount,
   type Person,
   type Source,
+  type PickProposal,
   type Suggestion,
   type Today,
   type Watcher,
@@ -52,6 +53,8 @@ export function Reader({
   const [batch, setBatch] = useState<number[]>([])
   // The five of today, chosen for the person, which come first in the plain list to read.
   const [today, setToday] = useState<Today | null>(null)
+  // What the corrections of the five suggest, one at a time.
+  const [proposals, setProposals] = useState<PickProposal[]>([])
   const [enough, setEnough] = useState(() => localStorage.getItem(enoughKey) === dayKey())
   const [open, setOpen] = useState<Item | null>(null)
   // The memory, in place of the list and the article; open is a kept thing to show first.
@@ -111,6 +114,11 @@ export function Reader({
         const chosen = plain(p) && p.show === 'unread' && !p.q
         const [r, t] = await Promise.all([api.items(p), chosen ? api.today().catch(() => null) : null])
         setToday(t)
+        if (t)
+          api.pickProposals().then(
+            (x) => setProposals(x?.proposals ?? []),
+            () => {},
+          )
         const picks = t?.picks ?? []
         const first = picks.map((x) => x.id)
         setItems([...picks, ...r.items.filter((i) => !first.includes(i.id))])
@@ -415,14 +423,56 @@ export function Reader({
     window.scrollTo({ top: 0 })
   }
 
+  /** Shows a new choice of today first, in place of the old one. */
+  function showToday(t: Today) {
+    setToday(t)
+    const first = t.picks.map((x) => x.id)
+    setItems((list) => [...t.picks, ...list.filter((i) => !first.includes(i.id) && !batch.includes(i.id))])
+    setBatch(first)
+  }
+
+  /** More or less like this: a "less" gives its place to the next; what they say may make a proposal. */
+  async function correct(item: Item, more: boolean) {
+    const mark = (said?: boolean) => setItems((list) => list.map((i) => (i.id === item.id ? { ...i, said } : i)))
+    if (item.said === more) {
+      // Pressed again: taken back.
+      mark(undefined)
+      api.uncorrect(item.id).catch(() => setProblem(words.offline))
+      return
+    }
+    try {
+      const t = await api.correct(item.id, more)
+      if (more) {
+        setToday(t)
+        mark(true)
+      } else {
+        setLeaving((l) => ({ ...l, [item.id]: 'left' }))
+        setTimeout(() => {
+          setLeaving(({ [item.id]: _, ...rest }) => rest)
+          showToday(t)
+        }, 260)
+        setUndo({ text: words.replaced, run: () => void api.uncorrect(item.id).then(() => load(place)) })
+      }
+      setProposals((await api.pickProposals())?.proposals ?? [])
+    } catch {
+      setProblem(words.offline)
+    }
+  }
+
+  async function answerProposal(p: PickProposal, accept: boolean) {
+    setProposals((list) => list.filter((x) => x.key !== p.key))
+    try {
+      await api.answerPickProposal(p.key, accept)
+      if (accept && p.kind === 'rule') await Promise.all([load(place), loadSources()])
+    } catch {
+      setProblem(words.offline)
+    }
+  }
+
   /** Asks for a new choice of today, and shows it first. */
   async function chooseAgain() {
     try {
-      const t = await api.today(true)
-      setToday(t)
-      const first = t.picks.map((x) => x.id)
-      setItems((list) => [...t.picks, ...list.filter((i) => !first.includes(i.id))])
-      setBatch(first)
+      showToday(await api.today(true))
       setPeek(null)
     } catch {
       setProblem(words.offline)
@@ -600,7 +650,29 @@ export function Reader({
                   onClose={() => setAnswer(null)}
                 />
               )}
-              {suggestions[0] && !place.q && (
+              {paced && !resting && proposals[0] && (
+                <div
+                  role="status"
+                  className="mx-2 mb-2 flex flex-col gap-2 rounded-card bg-surface px-4 py-3 text-meta shadow-1"
+                >
+                  <p className="text-default">
+                    {proposals[0].kind === 'rule'
+                      ? words.proposeRule(proposals[0].word ?? '', proposals[0].count)
+                      : proposals[0].more
+                        ? words.proposeMore(proposals[0].source ?? '', proposals[0].count)
+                        : words.proposeFewer(proposals[0].source ?? '', proposals[0].count)}
+                  </p>
+                  <div className="flex gap-2">
+                    <Button variant="primary" size="sm" onClick={() => void answerProposal(proposals[0], true)}>
+                      {words.yes}
+                    </Button>
+                    <Button size="sm" onClick={() => void answerProposal(proposals[0], false)}>
+                      {words.no}
+                    </Button>
+                  </div>
+                </div>
+              )}
+              {suggestions[0] && !place.q && !(paced && !resting && proposals[0]) && (
                 <div
                   role="status"
                   className="mx-2 mb-2 flex flex-col gap-2 rounded-card bg-surface px-4 py-3 text-meta shadow-1"
@@ -672,6 +744,9 @@ export function Reader({
                     lang={lang}
                     active={open?.id === item.id}
                     onOpen={(it) => void show(it)}
+                    onCorrect={
+                      paced && batch.includes(item.id) && today ? (it, more) => void correct(it, more) : undefined
+                    }
                     decide={{
                       selected: peek === item.id && !open,
                       leaving: leaving[item.id],

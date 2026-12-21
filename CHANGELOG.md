@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Correct the five.** "More like this" or "less like this" on each of the five of today: a refused article gives
+  its place to another and does not come back, and what you say weighs on the next choices. Your corrections propose
+  fewer or more from a source, or a rule for a word you keep refusing; with an AI, Settings › Your five rewrites your
+  prompt from them, as a draft. MCP `correct_pick`, `list_corrections`, `pick_proposals`, `answer_pick_proposal`,
+  `draft_pick_prompt`; CLI `otr today -more`, `-less`, `-proposals`, `-accept`, `-draft`.
 - **Your five of today.** The list to read starts with five articles chosen for you, each saying why: by your signals
   (news more of your sources cover, your rules, the sources you open most), or by the AI following a prompt you write
   in Settings › Your five, or by an agent. "Choose again" makes a new choice. API `/api/v1/today`, MCP `get_today`,

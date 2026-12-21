@@ -18,12 +18,30 @@ export type Source = {
 }
 export type Fetching = { every: number; choices: number[] }
 /** The five of today: what chose them, and why the AI did not when it was asked to. */
-export type Today = { picks: (Item & { why: string })[]; by: 'rules' | 'ai' | 'agent'; pickedAt: string; note?: string }
+export type Today = {
+  picks: (Item & { why: string; said?: boolean })[]
+  by: 'rules' | 'ai' | 'agent'
+  pickedAt: string
+  note?: string
+}
+
+/** What the person's corrections of the five suggest: more or fewer of a source, or a rule for a word they refuse. */
+export type PickProposal = {
+  key: string
+  kind: 'source' | 'rule'
+  sourceId?: string
+  source?: string
+  more?: boolean
+  weight?: number
+  word?: string
+  count: number
+}
 
 export type Item = {
   id: number
-  /** Why it is among the five of today, when it is. */
+  /** Why it is among the five of today, when it is, and the person's correction of it. */
   why?: string
+  said?: boolean
   sourceId: string
   source: string
   url: string
@@ -254,6 +272,17 @@ export const api = {
       again ? 'POST' : 'GET',
       `/api/v1/today${again ? '/again' : ''}?lang=${document.documentElement.lang || 'en'}`,
     ),
+  correct: (id: number, more: boolean) =>
+    call<Today>('POST', `/api/v1/today/feedback/${id}?lang=${document.documentElement.lang || 'en'}`, { more }),
+  uncorrect: (id: number) => call<void>('DELETE', `/api/v1/today/feedback/${id}`),
+  pickProposals: () => call<{ proposals: PickProposal[] }>('GET', '/api/v1/today/ideas'),
+  answerPickProposal: (key: string, accept: boolean) =>
+    call<{ applied: number }>('POST', `/api/v1/today/ideas/${encodeURIComponent(key)}`, { accept }),
+  draftPickPrompt: (prompt: string) =>
+    call<{ prompt: string }>('POST', '/api/v1/today/prompt/draft', {
+      prompt,
+      lang: document.documentElement.lang || 'en',
+    }),
   pickPrompt: () => call<{ prompt: string; ai: boolean }>('GET', '/api/v1/today/prompt'),
   setPickPrompt: (prompt: string) => call<{ prompt: string; ai: boolean }>('PUT', '/api/v1/today/prompt', { prompt }),
   changeKept: (id: number, c: { category?: string; note?: string }) => call<void>('PATCH', `/api/v1/memory/${id}`, c),

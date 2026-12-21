@@ -117,12 +117,13 @@ type Prompt struct {
 
 // Tasks a prompt can be for.
 const (
-	TaskTest    = "test"
-	TaskAsk     = "ask"
-	TaskSummary = "summary"
-	TaskRule    = "rule"
-	TaskTag     = "tag"
-	TaskPick    = "pick"
+	TaskTest        = "test"
+	TaskAsk         = "ask"
+	TaskSummary     = "summary"
+	TaskRule        = "rule"
+	TaskTag         = "tag"
+	TaskPick        = "pick"
+	TaskDraftPrompt = "draft-prompt"
 )
 
 // Model answers prompts.

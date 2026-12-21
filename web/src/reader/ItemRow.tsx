@@ -34,6 +34,7 @@ export function ItemRow({
   now,
   onOpen,
   decide,
+  onCorrect,
 }: {
   item: Item
   words: Words
@@ -42,6 +43,8 @@ export function ItemRow({
   now?: number
   onOpen: (item: Item) => void
   decide?: Decide
+  /** For one of the five of today: the person corrects the choice, more or less like this. */
+  onCorrect?: (item: Item, more: boolean) => void
 }) {
   const excerpt = item.summary && item.summary !== item.title ? item.summary : ''
   const [offset, setOffset] = useState(0)
@@ -179,7 +182,9 @@ export function ItemRow({
                 </span>
                 {excerpt && <span className="line-clamp-2 text-body text-muted">{excerpt}</span>}
                 {(why.length > 0 || chips.length > 0) && (
-                  <span className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-hint text-muted">
+                  <span
+                    className={`flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-hint text-muted ${onCorrect && item.why ? 'pe-20' : ''}`}
+                  >
                     {why.map((w) => (
                       <span key={w.text} className="inline-flex items-center gap-1">
                         <Icon name={w.icon} size="xs" />
@@ -195,6 +200,22 @@ export function ItemRow({
                 )}
               </span>
             </button>
+            {onCorrect && item.why && (
+              <div className="absolute end-2 bottom-2 flex items-center gap-0.5">
+                <Correct
+                  label={words.moreLikeThis}
+                  icon="thumbs-up"
+                  pressed={item.said === true}
+                  onClick={() => onCorrect(item, true)}
+                />
+                <Correct
+                  label={words.lessLikeThis}
+                  icon="thumbs-down"
+                  pressed={item.said === false}
+                  onClick={() => onCorrect(item, false)}
+                />
+              </div>
+            )}
             {decide && (
               <div
                 role="toolbar"
@@ -248,6 +269,33 @@ export function ItemRow({
 }
 
 /** The source as a coloured initial; a dot while the article is unread. */
+/** A correction of a choice: a small toggle that says whether it is on. */
+function Correct({
+  label,
+  icon,
+  pressed,
+  onClick,
+}: {
+  label: string
+  icon: IconName
+  pressed: boolean
+  onClick: () => void
+}) {
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className={`ui-btn--icon ${pressed ? 'bg-selected text-strong' : 'text-muted'}`}
+      aria-label={label}
+      title={label}
+      aria-pressed={pressed}
+      onClick={onClick}
+    >
+      <Icon name={icon} size="sm" />
+    </Button>
+  )
+}
+
 function Quick({
   label,
   icon,
