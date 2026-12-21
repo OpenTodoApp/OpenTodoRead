@@ -310,6 +310,9 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request, _ *visitor) error
 	if u == "" || !s.Signer.Valid(u, sig) {
 		return errNotFound
 	}
+	if ct, body, ok := s.images.get(u); ok {
+		return serveImage(w, ct, body)
+	}
 	a, err := s.Client.Get(r.Context(), outbound.Request{URL: u, Accept: "image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8", Limit: 10 << 20})
 	if err != nil || a.Status != 200 {
 		return errImage
@@ -321,13 +324,21 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request, _ *visitor) error
 			return errImage
 		}
 	}
+	if err := s.images.put(u, ct, a.Body); err != nil {
+		s.Log.Warn("keeping an image", "error", err)
+	}
+	return serveImage(w, ct, a.Body)
+}
+
+func serveImage(w http.ResponseWriter, ct string, body []byte) error {
 	h := w.Header()
 	h.Set("Content-Type", ct)
 	h.Set("Cache-Control", "private, max-age=604800, immutable")
 	// An SVG could carry a script: shown as an image it cannot run, opened alone it could.
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
 	h.Set("Content-Disposition", "inline")
-	_, err = w.Write(a.Body)
+	_, err := w.Write(body) // #nosec G705 -- an image only (type checked above), sandboxed by the CSP set here
+
 	return err
 }
 

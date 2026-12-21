@@ -66,6 +66,8 @@ type Server struct {
 	// vecWake starts a pass of the vectorizer now; vecs are the vectors of the last days.
 	vecWake chan struct{}
 	vecs    vectors
+	// images are the images the image route fetched, kept on disk.
+	images *imageCache
 	// kept are the vectors of everything kept, to search the memory by meaning.
 	kept keptVectors
 	// graphSaved is when the article index's graphs were last saved or loaded, in seconds.
@@ -137,6 +139,9 @@ func New(c Config) *Server {
 	s := &Server{Config: c, mux: http.NewServeMux(), limit: limiter{every: time.Minute, most: 10},
 		aiLimit: limiter{every: time.Minute, most: 20}, tagWake: make(chan struct{}, 1),
 		vecWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1)}
+	if c.Store != nil {
+		s.images = newImageCache(c.Store.Dir(), imageCacheMax)
+	}
 	s.handle("GET /healthz", public("the container's health check"), s.health)
 	s.observeRoutes()
 	s.handle("GET /api/v1/status", public("the app asks what this server is and who is signed in before anything else"), s.status)
