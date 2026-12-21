@@ -98,6 +98,7 @@ var apiDocs = map[string]apiDoc{
 	"GET /api/v1/today/how":              {"Your five", "How the five are chosen: each signal's weight, what the corrections taught, the prompt."},
 	"PUT /api/v1/today/signals":          {"Your five", "Weighs the signals from 0 (off) to 2 (twice)."},
 
+	"GET /api/v1/memory/export":       {"Memory", "Everything the person kept, with text, highlights and notes: format json (one file) or markdown (a zip of .md files by category)."},
 	"GET /api/v1/memory":              {"Memory", "What the person kept, newest first, by words or by category; by pages."},
 	"POST /api/v1/memory":             {"Memory", "Keeps an article for good: a copy of its text that stays when the source is gone."},
 	"GET /api/v1/memory/categories":   {"Memory", "The places of the memory, with what each holds, and how much is not placed yet."},

@@ -4241,6 +4241,58 @@
         ]
       }
     },
+    "/api/v1/memory/export": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getMemoryExport",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "format",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/zip": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `format`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "Everything the person kept, with text, highlights and notes: format json (one file) or markdown (a zip of .md files by category).",
+        "tags": [
+          "Memory"
+        ]
+      }
+    },
     "/api/v1/memory/order": {
       "post": {
         "description": "Signed in, with a session or a token.",
