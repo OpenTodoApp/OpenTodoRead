@@ -188,7 +188,7 @@ the MCP server and the CLI.
 ### Requirement: What a person chose is kept
 
 The reader SHALL keep every article a person chose, whatever else arrives and whether or not they still follow its
-source: one they saved, put in a collection themselves, put off until later and have not read, have among today's five,
+source: one they saved, put in a collection themselves (not a rule or the AI), put off until later and have not read, have among today's five,
 or sent to OpenTodo and have not done there. Each source SHALL keep its newest 500 articles besides those. A source not
 followed SHALL not be fetched, SHALL keep only its chosen articles, and SHALL go once none is left.
 

@@ -32,7 +32,7 @@ func TestRetentionKeepsWhatAPersonChose(t *testing.T) {
 		t.Fatal(err)
 	}
 	ids := map[string]int64{}
-	for i, name := range []string{"saved", "later", "collection", "picked", "opentodo", "plain", "read-later", "rule-label", "done-opentodo"} {
+	for i, name := range []string{"saved", "later", "collection", "picked", "opentodo", "plain", "read-later", "rule-label", "done-opentodo", "ai-label"} {
 		var id int64
 		if err := s.db.QueryRowContext(ctx, "SELECT id FROM items WHERE guid = ?", fmt.Sprint(i)).Scan(&id); err != nil {
 			t.Fatal(err)
@@ -50,9 +50,10 @@ func TestRetentionKeepsWhatAPersonChose(t *testing.T) {
 	must(s.SetLater(ctx, ids["later"], now, time.Time{}))
 	must(s.SetLater(ctx, ids["read-later"], now, time.Time{}))
 	must(s.SetState(ctx, ids["read-later"], &yes, nil, now)) // read since: nothing to wait for
-	must(s.SetLabel(ctx, ids["collection"], "Weekend", true))
+	must(s.SetLabel(ctx, ids["collection"], "Weekend", true, now))
 	_, err = s.db.ExecContext(ctx, "INSERT INTO item_labels (item_id, label, rule_id) VALUES (?, 'Go', 'r1')", ids["rule-label"])
 	must(err)
+	must(s.Collect(ctx, map[int64][]string{ids["ai-label"]: {"Databases"}}, "Databases", now))
 	must(s.SetPicks(ctx, []Pick{{ItemID: ids["picked"]}}, "rules", now))
 	_, err = s.db.ExecContext(ctx, `INSERT INTO otd_tasks (item_id, task_id, sent_at) VALUES (?, 't1', ?), (?, 't2', ?)`,
 		ids["opentodo"], now.Unix(), ids["done-opentodo"], now.Unix())
@@ -76,7 +77,7 @@ func TestRetentionKeepsWhatAPersonChose(t *testing.T) {
 		return out
 	}
 	want := map[string]bool{"saved": true, "later": true, "collection": true, "picked": true, "opentodo": true,
-		"plain": false, "read-later": false, "rule-label": false, "done-opentodo": false}
+		"plain": false, "read-later": false, "rule-label": false, "ai-label": false, "done-opentodo": false}
 	if got := kept(); fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("after a busy fetch kept %v, want %v", got, want)
 	}

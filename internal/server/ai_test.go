@@ -69,6 +69,18 @@ func fakeModel(t *testing.T) (*httptest.Server, *atomic.Int32, *atomic.Value) {
 			}
 			raw, _ := json.Marshal(out)
 			answer = "Here you are:\n" + string(raw)
+		case strings.Contains(system, "in the person's collections"):
+			// What names SQLite goes in Databases, written otherwise, and in one that is not there; the rest asks for a new one.
+			var out []map[string]any
+			for i, part := range strings.Split(in.Messages[1].Content, "<article n=")[1:] {
+				if strings.Contains(part, "SQLite") {
+					out = append(out, map[string]any{"n": i + 1, "collections": []string{"databases", "Nowhere"}, "new": ""})
+				} else {
+					out = append(out, map[string]any{"n": i + 1, "collections": []string{}, "new": "Startups"})
+				}
+			}
+			raw, _ := json.Marshal(append(out, map[string]any{"n": 99, "new": "Startups"}))
+			answer = "Sure:\n" + string(raw)
 		case strings.Contains(system, "You file what a person keeps"):
 			answer = "{\"category\": \" Tecnologia / Database \"}"
 		case strings.Contains(system, "help a person write the prompt"):

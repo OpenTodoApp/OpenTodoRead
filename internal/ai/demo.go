@@ -18,9 +18,10 @@ const Demo = "demo"
 type demo struct{}
 
 var (
-	demoArticle  = regexp.MustCompile(`(?s)<article([^>]*)>\s*<title>(.*?)</title>\s*(.*?)</article>`)
-	demoN        = regexp.MustCompile(`n="(\d+)"`)
-	demoSentence = regexp.MustCompile(`[^.!?]+[.!?]+`)
+	demoArticle    = regexp.MustCompile(`(?s)<article([^>]*)>\s*<title>(.*?)</title>\s*(.*?)</article>`)
+	demoN          = regexp.MustCompile(`n="(\d+)"`)
+	demoCollection = regexp.MustCompile(`<collection name="([^"]*)">`)
+	demoSentence   = regexp.MustCompile(`[^.!?]+[.!?]+`)
 )
 
 type demoPiece struct {
@@ -112,6 +113,33 @@ func (demo) ask(_ context.Context, p Prompt) (string, Tokens, error) {
 			category += "/" + strings.ToUpper(string(r[:1])) + string(r[1:])
 		}
 		raw, err := json.Marshal(map[string]string{"category": category})
+		return string(raw), Tokens{}, err
+	case TaskCollect:
+		// The demo puts an article in a collection its title names, and makes one of the word several titles share.
+		names := demoCollection.FindAllStringSubmatch(p.Data, -1)
+		shared := map[string]int{}
+		for _, a := range pieces {
+			for _, w := range frequent(a.title, 20) {
+				shared[w]++
+			}
+		}
+		var out []map[string]any
+		for _, a := range pieces {
+			in, fresh := []string{}, ""
+			for _, m := range names {
+				if name := html.UnescapeString(m[1]); strings.Contains(strings.ToLower(a.title), strings.ToLower(name)) {
+					in = append(in, name)
+				}
+			}
+			for _, w := range frequent(a.title, 20) {
+				if shared[w] > 1 && shared[w] > shared[strings.ToLower(fresh)] {
+					r := []rune(w)
+					fresh = strings.ToUpper(string(r[:1])) + string(r[1:])
+				}
+			}
+			out = append(out, map[string]any{"n": a.n, "collections": in, "new": fresh})
+		}
+		raw, err := json.Marshal(out)
 		return string(raw), Tokens{}, err
 	case TaskTag:
 		var out []map[string]any

@@ -3,12 +3,24 @@ import type { ReactNode } from 'react'
 export type Hue =
   'red' | 'orange' | 'yellow' | 'lime' | 'green' | 'teal' | 'cyan' | 'blue' | 'indigo' | 'violet' | 'pink' | 'slate'
 
-/** A label or a name on a soft tint, in the metadata size, as OpenTodo's label chips. */
-export function Chip({ hue = 'slate', children }: { hue?: Hue; children: ReactNode }) {
+/** A label or a name on a soft tint, in the metadata size, as OpenTodo's label chips. `temporary` draws a dashed outline
+ * instead of the tint: something that may go, such as a collection the AI made. */
+export function Chip({
+  hue = 'slate',
+  temporary = false,
+  title,
+  children,
+}: {
+  hue?: Hue
+  temporary?: boolean
+  title?: string
+  children: ReactNode
+}) {
   return (
     <span
       data-hue={hue}
-      className="inline-flex items-center gap-1 rounded-chip bg-hue-soft px-1.5 py-px text-hint text-hue"
+      title={title}
+      className={`inline-flex items-center gap-1 rounded-chip text-hint text-hue ${temporary ? 'border border-dashed border-current/50 px-[5px]' : 'bg-hue-soft px-1.5 py-px'}`}
     >
       {children}
     </span>
