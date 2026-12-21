@@ -47,7 +47,7 @@ func RandomSpread(every time.Duration) time.Duration {
 	if every < 10 {
 		return 0
 	}
-	return rand.N(every / 10)
+	return rand.N(every / 10) // #nosec G404 -- spreading fetches over time needs no secret
 }
 
 // errGone says that the source told us it is gone for good (410).

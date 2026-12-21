@@ -85,7 +85,10 @@ func TestMovedAndRetryAfter(t *testing.T) {
 	mux.HandleFunc("/b", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/c", http.StatusMovedPermanently) })
 	mux.HandleFunc("/t", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/c", http.StatusTemporaryRedirect) })
 	mux.HandleFunc("/m", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/t", http.StatusMovedPermanently) })
-	mux.HandleFunc("/c", func(w http.ResponseWriter, _ *http.Request) { w.Header().Set("Retry-After", "120"); _, _ = w.Write([]byte("ok")) })
+	mux.HandleFunc("/c", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Retry-After", "120")
+		_, _ = w.Write([]byte("ok"))
+	})
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 	c := New("test", true)
