@@ -1,6 +1,7 @@
 package vindex
 
 import (
+	"math/bits"
 	"runtime"
 	"slices"
 	"sync"
@@ -10,60 +11,81 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/embed"
 )
 
-// GraphFrom is how many vectors an index holds before it searches by graph: below it an exact scan is fast enough
-// (about 5 ms for 30,000 vectors of 256 dimensions) and finds the true best.
-var GraphFrom = 30000
+// GraphFrom is how many ids an index holds before it searches the whole texts by graph: below it an exact scan is fast
+// enough (about 3 ms for 20,000 on one core) and finds the true best.
+var GraphFrom = 20000
 
-// EfSearch is how many candidates a graph search of the whole texts weighs at least, and EfParts one of every vector,
-// where several passages of one id compete; more finds more of the true best, slower. At 200,000 articles of 8 vectors
-// (TestScale), EfParts 160 finds 0.80 of the exact ten, 320 finds 0.94, 640 finds 0.98.
-var (
-	EfSearch = 160
-	EfParts  = 640
-)
+// EfSearch is how many candidates a graph search weighs at least; more finds more of the true best, slower.
+var EfSearch = 160
 
-// Memory is an Index in the server's memory. Vectors are int8 with a scale each, in one slab. Once it holds GraphFrom
-// vectors, Tidy builds two graphs in the background, one of the whole texts and one of every vector; until they are
-// ready, and below GraphFrom, a search is an exact scan on every core.
+// Rerank is how many ids each of the two quick lists proposes (closest whole text, closest passage by its bits); their
+// exact vectors are then read from the store and compared with the question.
+var Rerank = 200
+
+// warmMost is how many vectors an index takes before it knows the centre of its vectors, which the passages' bits are
+// taken around. Until then what it holds is always among the candidates.
+const warmMost = 512
+
+// Loader reads the exact vectors of ids from where they are kept (the store): the whole text first, then the passages.
+type Loader func(ids []int64) map[int64]embed.Packed
+
+// Memory is an Index in the server's memory, made to fit a small server: of each id it keeps the vector of the whole
+// text at 4 bits a dimension (132 bytes for 256), and of each vector one bit a dimension (32 bytes), the sign of its
+// difference from the centre of all. A question finds its candidates in two lists, the ids whose whole text is closest
+// (by graph once there are GraphFrom ids, exactly below) and those with the passage closest by its bits; their exact
+// vectors are read from the store by load and decide. At 200,000 articles of 8 vectors this is about 120 MB.
 type Memory struct {
 	mu   sync.RWMutex
 	st   *state
 	busy bool // a rebuild is running
 	log  []op // what changed while it ran, replayed on the new state
 	seed uint64
-	// changed says the graphs changed since they were last saved or loaded.
+	load Loader
+	// changed says the graph changed since it was last saved or loaded.
 	changed atomic.Bool
 	// Tidied, when set, is called after a rebuild Tidy started is in place.
 	Tidied func()
 }
 
 type state struct {
-	s     slab
-	ids   map[int64]span
-	owner []int64 // by slab number
-	at    []uint16
-	dead  []bool // removed, replaced, or room left empty at the end of a chunk
-	deadN int
-	whole *graph // the vector of the whole text of each id
-	parts *graph // every vector
+	rows     slab      // the whole text of each id, 4 bits a dimension, by row
+	rowID    []int64   // by row
+	rowDead  []bool    // by row: removed or replaced, or room left at the end of a chunk
+	deadRows int       // ids removed, rows not yet rebuilt away
+	words    int       // uint64s a vector's bits take
+	codes    []uint64  // the bits of every vector, by code
+	codeRow  []uint32  // whose they are
+	dead     int       // codes of removed ids
+	vectors  int       // live vectors
+	center   []float32 // nil until warmMost vectors came
+	warm     []warmPut // what came before the centre was known: its bits are not made yet
+	ids      map[int64]entry
+	graph    *graph // of the rows
 }
 
-type span struct {
-	first uint32
+type entry struct {
+	row   uint32
+	first uint32 // its first code; codes of warm ids are not made yet
 	n     uint16
+	warm  bool
+}
+
+type warmPut struct {
+	id   int64
+	vecs embed.Packed
 }
 
 type op struct {
 	id   int64
-	vecs raw // none: removed
+	vecs embed.Packed // none: removed
 }
 
-// NewMemory is an empty index; seed makes its graphs the same every time.
-func NewMemory(seed uint64) *Memory {
-	return &Memory{st: newState(), seed: seed}
+// NewMemory is an empty index reading exact vectors with load; seed makes its graph the same every time.
+func NewMemory(seed uint64, load Loader) *Memory {
+	return &Memory{st: newState(), seed: seed, load: load}
 }
 
-func newState() *state { return &state{ids: map[int64]span{}} }
+func newState() *state { return &state{ids: map[int64]entry{}} }
 
 func (m *Memory) Put(id int64, vecs embed.Packed) {
 	if vecs.Len() == 0 {
@@ -72,24 +94,24 @@ func (m *Memory) Put(id int64, vecs embed.Packed) {
 	}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.st.s.dims == 0 {
-		m.st.s.setDims(vecs.Dims)
+	if m.st.rows.dims == 0 {
+		m.st.setDims(vecs.Dims)
 	}
-	if vecs.Dims != m.st.s.dims {
+	if vecs.Dims != m.st.rows.dims || vecs.Len() > 0xffff {
 		return
 	}
-	r := m.st.s.pack4(vecs)
 	if m.busy {
-		m.log = append(m.log, op{id, r})
+		m.log = append(m.log, op{id, clonePacked(vecs)})
 	}
-	m.st.put(id, r)
-	if m.st.parts != nil {
+	m.st.put(id, vecs)
+	if m.st.graph != nil {
 		m.changed.Store(true)
 	}
 }
 
-// Changed says whether the graphs changed since they were last saved or loaded.
-func (m *Memory) Changed() bool { return m.changed.Load() }
+func clonePacked(p embed.Packed) embed.Packed {
+	return embed.Packed{Dims: p.Dims, Scales: slices.Clone(p.Scales), Values: slices.Clone(p.Values)}
+}
 
 func (m *Memory) Remove(id int64) {
 	m.mu.Lock()
@@ -100,33 +122,37 @@ func (m *Memory) Remove(id int64) {
 	m.st.remove(id)
 }
 
+// Changed says whether the graph changed since it was last saved or loaded.
+func (m *Memory) Changed() bool { return m.changed.Load() }
+
 func (m *Memory) Get(id int64) (embed.Packed, bool) {
 	m.mu.RLock()
-	defer m.mu.RUnlock()
-	sp, ok := m.st.ids[id]
-	if !ok {
+	_, ok := m.st.ids[id]
+	m.mu.RUnlock()
+	if !ok || m.load == nil {
 		return embed.Packed{}, false
 	}
-	return m.st.s.packed(sp.first, int(sp.n)), true
+	v, ok := m.load([]int64{id})[id]
+	return v, ok && v.Len() > 0
 }
 
 func (m *Memory) Compare(id int64, q []float32, o Options) (Hit, bool) {
+	if !o.Whole {
+		v, ok := m.Get(id)
+		if !ok || v.Dims != len(q) {
+			return Hit{}, false
+		}
+		s, at := v.Best(q)
+		return Hit{ID: id, Score: s, At: at}, at >= 0
+	}
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	st := m.st
-	sp, ok := st.ids[id]
-	if !ok || len(q) != st.s.dims {
+	e, ok := st.ids[id]
+	if !ok || len(q) != st.rows.dims {
 		return Hit{}, false
 	}
-	h := Hit{ID: id, Score: st.s.dot(sp.first, q)}
-	if !o.Whole {
-		for i := uint32(1); i < uint32(sp.n); i++ {
-			if d := st.s.dot(sp.first+i, q); d > h.Score {
-				h.Score, h.At = d, int(i)
-			}
-		}
-	}
-	return h, true
+	return Hit{ID: id, Score: st.rows.dot(e.row, q)}, true
 }
 
 func (m *Memory) Len() int {
@@ -140,7 +166,7 @@ type Stats struct {
 	IDs     int  // articles or kept things
 	Vectors int  // their vectors, whole texts and passages
 	Dead    int  // vectors removed and not yet rebuilt away
-	Graph   bool // it searches by graph
+	Graph   bool // it searches the whole texts by graph
 	Bytes   int64
 }
 
@@ -149,106 +175,212 @@ func (m *Memory) Stats() Stats {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	st := m.st
-	var bytes int64
-	for _, c := range st.s.chunks {
+	var b int64
+	for _, c := range st.rows.chunks {
 		if c != nil {
-			bytes += int64(len(c.values) + 4*len(c.scales))
+			b += int64(cap(c.values) + 4*cap(c.scales))
 		}
 	}
-	bytes += int64(len(st.owner)*11) + int64(len(st.ids)*24)
-	for _, g := range []*graph{st.whole, st.parts} {
-		if g != nil {
-			bytes += int64(4*len(g.links0)+len(g.count0)+4*len(g.nodes)) + int64(len(g.upper)*48)
-		}
+	b += int64(8*cap(st.codes) + 4*cap(st.codeRow) + 8*cap(st.rowID) + cap(st.rowDead))
+	b += int64(len(st.ids)) * 48 // a map entry, about
+	for _, w := range st.warm {
+		b += int64(len(w.vecs.Values) + 4*len(w.vecs.Scales))
 	}
-	return Stats{IDs: len(st.ids), Vectors: int(st.s.n) - st.deadN, Dead: st.deadN, Graph: st.parts != nil, Bytes: bytes}
+	if g := st.graph; g != nil {
+		b += int64(4*cap(g.links0)+cap(g.count0)+4*cap(g.nodes)) + int64(len(g.upper)*64)
+	}
+	return Stats{IDs: len(st.ids), Vectors: st.vectors, Dead: st.dead, Graph: st.graph != nil, Bytes: b}
 }
 
-func (st *state) put(id int64, vecs raw) {
+func (st *state) setDims(dims int) {
+	st.rows.setDims(dims)
+	st.words = (dims + 63) / 64
+}
+
+func (st *state) put(id int64, vecs embed.Packed) {
 	st.remove(id)
-	if vecs.len() == 0 || vecs.len() > chunkSize {
-		return
-	}
-	before := st.s.n
-	first, ok := st.s.add(vecs)
+	before := st.rows.n
+	row, ok := st.rows.add(st.rows.pack4(embed.Packed{Dims: vecs.Dims, Scales: vecs.Scales[:1], Values: vecs.Values[:vecs.Dims]}))
 	if !ok {
 		return
 	}
-	for n := before; n < first; n++ { // room left at the end of a chunk
-		st.owner, st.at, st.dead = append(st.owner, 0), append(st.at, 0), append(st.dead, true)
-		st.deadN++
+	for n := before; n < row; n++ { // room left at the end of a chunk
+		st.rowID, st.rowDead = append(st.rowID, 0), append(st.rowDead, true)
 	}
-	for i := range vecs.len() {
-		st.owner, st.at, st.dead = append(st.owner, id), append(st.at, uint16(i)), append(st.dead, false) // #nosec G115 -- checked above
+	st.rowID, st.rowDead = append(st.rowID, id), append(st.rowDead, false)
+	e := entry{row: row, n: uint16(vecs.Len())} // #nosec G115 -- checked by Put
+	if st.center == nil {
+		e.warm = true
+		st.warm = append(st.warm, warmPut{id, clonePacked(vecs)})
+	} else {
+		e.first = st.addCodes(row, vecs)
 	}
-	st.ids[id] = span{first, uint16(vecs.len())} // #nosec G115 -- checked above
-	if st.parts != nil {
-		for i := range uint32(vecs.len()) { // #nosec G115 -- checked above
-			if i == 0 {
-				st.whole.add(first)
-			}
-			st.parts.add(first + i)
-		}
+	st.ids[id] = e
+	st.vectors += vecs.Len()
+	if st.graph != nil {
+		st.graph.add(row)
+	}
+	if st.center == nil && st.warmVectors() >= warmMost {
+		st.warmUp()
 	}
 }
 
+func (st *state) warmVectors() int {
+	n := 0
+	for _, w := range st.warm {
+		n += w.vecs.Len()
+	}
+	return n
+}
+
+// warmUp takes the centre of the vectors that came so far, and makes their bits.
+func (st *state) warmUp() {
+	center := make([]float32, st.rows.dims)
+	n := 0
+	for _, w := range st.warm {
+		for i := range w.vecs.Len() {
+			for j, x := range w.vecs.Values[i*w.vecs.Dims : (i+1)*w.vecs.Dims] {
+				center[j] += float32(x) * w.vecs.Scales[i]
+			}
+			n++
+		}
+	}
+	for j := range center {
+		center[j] /= float32(max(n, 1))
+	}
+	st.center = center
+	warm := st.warm
+	st.warm = nil
+	for _, w := range warm {
+		e, ok := st.ids[w.id]
+		if !ok || !e.warm {
+			continue
+		}
+		e.first, e.warm = st.addCodes(e.row, w.vecs), false
+		st.ids[w.id] = e
+	}
+}
+
+// addCodes appends the bits of vecs and gives the number of the first.
+func (st *state) addCodes(row uint32, vecs embed.Packed) uint32 {
+	first := uint32(len(st.codeRow)) // #nosec G115 -- fewer than 2^32 vectors
+	for i := range vecs.Len() {
+		st.codes = append(st.codes, make([]uint64, st.words)...)
+		code := st.codes[len(st.codes)-st.words:]
+		for j, x := range vecs.Values[i*vecs.Dims : (i+1)*vecs.Dims] {
+			if float32(x)*vecs.Scales[i] > st.center[j] {
+				code[j/64] |= 1 << (j % 64)
+			}
+		}
+		st.codeRow = append(st.codeRow, row)
+	}
+	return first
+}
+
+func (st *state) code(q []float32) []uint64 {
+	c := make([]uint64, st.words)
+	for j, x := range q {
+		if x > st.center[j] {
+			c[j/64] |= 1 << (j % 64)
+		}
+	}
+	return c
+}
+
 func (st *state) remove(id int64) {
-	sp, ok := st.ids[id]
+	e, ok := st.ids[id]
 	if !ok {
 		return
 	}
 	delete(st.ids, id)
-	for n := sp.first; n < sp.first+uint32(sp.n); n++ {
-		st.dead[n] = true
+	st.rowDead[e.row] = true
+	st.deadRows++
+	st.vectors -= int(e.n)
+	if e.warm {
+		st.warm = slices.DeleteFunc(st.warm, func(w warmPut) bool { return w.id == id })
+	} else {
+		st.dead += int(e.n)
 	}
-	st.deadN += int(sp.n)
 }
 
-// Tidy starts a rebuild in the background when the index should search by graph and does not yet, or when a quarter
-// of what it holds is dead. It says whether it started one.
+// Tidy starts a rebuild in the background when the index should search by graph and does not yet, or when a third of
+// what it holds is dead. It says whether it started one.
 func (m *Memory) Tidy() bool {
 	m.mu.Lock()
 	st := m.st
-	live := int(st.s.n) - st.deadN
-	need := (st.parts == nil && live >= GraphFrom) || (st.deadN > chunkSize && st.deadN > live/3)
+	need := (st.graph == nil && len(st.ids) >= GraphFrom) ||
+		(st.dead > chunkSize && st.dead > st.vectors/3) || (st.deadRows > chunkSize && st.deadRows > len(st.ids)/3)
 	if m.busy || !need {
 		m.mu.Unlock()
 		return false
 	}
 	m.busy, m.log = true, nil
 	// What is live now, as views taken under the lock: what they show is never written again.
-	type entry struct {
+	type live struct {
 		id    int64
-		first uint32
-		vecs  raw
+		e     entry
+		whole raw
+		bits  []uint64
+		vecs  embed.Packed // warm ones
 	}
-	all := make([]entry, 0, len(st.ids))
-	for id, sp := range st.ids {
-		all = append(all, entry{id, sp.first, st.s.raw(sp.first, int(sp.n))})
+	all := make([]live, 0, len(st.ids))
+	for id, e := range st.ids {
+		l := live{id: id, e: e, whole: st.rows.raw(e.row, 1)}
+		if !e.warm {
+			l.bits = st.codes[int(e.first)*st.words : (int(e.first)+int(e.n))*st.words : (int(e.first)+int(e.n))*st.words]
+		}
+		all = append(all, l)
 	}
-	dims := st.s.dims
+	for _, w := range st.warm {
+		for i := range all {
+			if all[i].id == w.id {
+				all[i].vecs = w.vecs
+			}
+		}
+	}
+	dims, center := st.rows.dims, st.center
 	m.mu.Unlock()
-	slices.SortFunc(all, func(a, b entry) int { return int(a.first) - int(b.first) }) // the order they came
+	slices.SortFunc(all, func(a, b live) int { return int(a.e.row) - int(b.e.row) }) // the order they came
 	go func() {
 		next := newState()
-		next.s.setDims(dims)
-		for _, e := range all {
-			next.put(e.id, e.vecs)
+		next.setDims(dims)
+		next.center = center
+		for _, l := range all {
+			row, ok := next.rows.add(l.whole)
+			if !ok {
+				continue
+			}
+			for int(row) > len(next.rowID) {
+				next.rowID, next.rowDead = append(next.rowID, 0), append(next.rowDead, true)
+			}
+			next.rowID, next.rowDead = append(next.rowID, l.id), append(next.rowDead, false)
+			e := entry{row: row, n: l.e.n, warm: l.e.warm}
+			if l.e.warm {
+				next.warm = append(next.warm, warmPut{l.id, l.vecs})
+			} else {
+				e.first = uint32(len(next.codeRow)) // #nosec G115 -- fewer than 2^32 vectors
+				next.codes = append(next.codes, l.bits...)
+				for range l.e.n {
+					next.codeRow = append(next.codeRow, row)
+				}
+			}
+			next.ids[l.id] = e
+			next.vectors += int(l.e.n)
 		}
-		if int(next.s.n)-next.deadN >= GraphFrom {
+		if len(next.ids) >= GraphFrom {
 			next.build(m.seed)
 		}
 		m.mu.Lock()
 		defer m.mu.Unlock()
 		for _, o := range m.log {
-			if o.vecs.len() == 0 {
+			if o.vecs.Len() == 0 {
 				next.remove(o.id)
 			} else {
 				next.put(o.id, o.vecs)
 			}
 		}
 		m.st, m.busy, m.log = next, false, nil
-		m.changed.Store(next.parts != nil)
+		m.changed.Store(next.graph != nil)
 		if m.Tidied != nil {
 			go m.Tidied()
 		}
@@ -269,26 +401,22 @@ func (m *Memory) Wait() {
 	}
 }
 
-// build makes the graphs of a state nobody else sees yet, on every core.
+// build makes the graph of a state nobody else sees yet; on every core when it is worth it, else on one, which makes
+// the same graph every time.
 func (st *state) build(seed uint64) {
-	var wholes, all []uint32
-	for n := range st.s.n {
-		if !st.dead[n] {
-			all = append(all, n)
-			if st.at[n] == 0 {
-				wholes = append(wholes, n)
-			}
+	var rows []uint32
+	for n := range st.rows.n {
+		if !st.rowDead[n] {
+			rows = append(rows, n)
 		}
 	}
-	// On every core when it is worth it; one core makes the same graph every time, which tests rely on.
 	workers := runtime.GOMAXPROCS(0)
-	if len(all) < 20000 {
+	if len(rows) < 20000 {
 		workers = 1
 	}
-	whole, parts := newGraph(&st.s, seed), newGraph(&st.s, seed+1)
-	whole.build(wholes, workers)
-	parts.build(all, workers)
-	st.whole, st.parts = whole, parts
+	g := newGraph(&st.rows, seed)
+	g.build(rows, workers)
+	st.graph = g
 }
 
 func (m *Memory) Search(q []float32, k int, o Options) []Hit {
@@ -296,96 +424,131 @@ func (m *Memory) Search(q []float32, k int, o Options) []Hit {
 		return nil
 	}
 	m.mu.RLock()
-	defer m.mu.RUnlock()
 	st := m.st
-	if len(q) != st.s.dims || len(st.ids) == 0 {
+	if len(q) != st.rows.dims || len(st.ids) == 0 {
+		m.mu.RUnlock()
 		return nil
 	}
-	if st.parts == nil {
-		return st.scan(q, k, o)
-	}
-	g := st.parts
+	keep := func(row uint32) bool { return !st.rowDead[row] && (o.Keep == nil || o.Keep(st.rowID[row])) }
+	cand := map[int64]bool{}
 	if o.Whole {
-		g = st.whole
+		// The 4 bits order the near ones; their exact vectors decide.
+		for _, h := range st.wholeTop(q, max(4*k, 40), keep) {
+			cand[h.ID] = true
+		}
+		m.mu.RUnlock()
+		return m.rerank(q, k, cand, true)
 	}
-	keep := func(n uint32) bool {
-		at := g.nodes[n]
-		return !st.dead[at] && (o.Keep == nil || o.Keep(st.owner[at]))
+	for _, h := range st.wholeTop(q, Rerank, keep) {
+		cand[h.ID] = true
 	}
-	ef := max(EfSearch, k)
-	if !o.Whole {
-		ef = max(EfParts, 4*k) // several passages of one id may come first
+	for _, h := range st.bitsTop(q, Rerank, keep) {
+		cand[h.ID] = true
 	}
-	var top topK
-	top.k = k
-	seen := map[int64]bool{}
-	for _, f := range g.search(q, ef, keep) {
-		at := g.nodes[f.n]
-		id := st.owner[at]
-		if seen[id] {
+	for _, w := range st.warm {
+		if o.Keep == nil || o.Keep(w.id) {
+			cand[w.id] = true
+		}
+	}
+	m.mu.RUnlock()
+	return m.rerank(q, k, cand, false)
+}
+
+// rerank reads the exact vectors of the candidates and keeps the k closest to q.
+func (m *Memory) rerank(q []float32, k int, cand map[int64]bool, whole bool) []Hit {
+	if m.load == nil || len(cand) == 0 {
+		return nil
+	}
+	ids := make([]int64, 0, len(cand))
+	for id := range cand {
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+	top := topK{k: k}
+	for id, v := range m.load(ids) {
+		if v.Dims != len(q) || v.Len() == 0 || !cand[id] {
 			continue
 		}
-		seen[id] = true
-		top.offer(Hit{ID: id, Score: f.sim, At: int(st.at[at])})
+		if whole {
+			top.offer(Hit{ID: id, Score: v.DotAt(0, q)})
+		} else if s, at := v.Best(q); at >= 0 {
+			top.offer(Hit{ID: id, Score: s, At: at})
+		}
 	}
 	return top.sorted()
 }
 
-// scan compares q with every vector, a part of the slab on each core.
-func (st *state) scan(q []float32, k int, o Options) []Hit {
-	n := int(st.s.n)
-	workers := min(runtime.GOMAXPROCS(0), max(1, n/8192))
-	// Parts end at chunk boundaries or at the end, so the vectors of one id are in one part.
-	per := (n/chunkSize + workers) / workers * chunkSize
-	if workers == 1 {
-		per = n
+// wholeTop is the k ids whose whole text is closest to q: by graph, or by an exact scan.
+func (st *state) wholeTop(q []float32, k int, keep func(uint32) bool) []Hit {
+	top := topK{k: k}
+	if g := st.graph; g != nil {
+		for _, f := range g.search(q, max(EfSearch, k), func(n uint32) bool { return keep(g.nodes[n]) }) {
+			top.offer(Hit{ID: st.rowID[g.nodes[f.n]], Score: f.sim})
+		}
+		return top.sorted()
 	}
+	for row := range st.rows.n {
+		if keep(row) {
+			top.offer(Hit{ID: st.rowID[row], Score: st.rows.dot(row, q)})
+		}
+	}
+	return top.sorted()
+}
+
+// bitsTop is the k ids with the vector closest to q by its bits, on every core.
+func (st *state) bitsTop(q []float32, k int, keep func(uint32) bool) []Hit {
+	if st.center == nil || len(st.codeRow) == 0 {
+		return nil
+	}
+	qc := st.code(q)
+	n := len(st.codeRow)
+	workers := min(runtime.GOMAXPROCS(0), max(1, n/65536))
+	per := (n + workers - 1) / workers
 	results := make([]topK, workers)
 	var wg sync.WaitGroup
 	for w := range workers {
 		from, to := w*per, min(n, (w+1)*per)
-		if from >= to {
-			continue
-		}
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
+		wg.Go(func() {
 			top := &results[w]
 			top.k = k
-			cur := Hit{ID: -1}
+			cur, best := uint32(0), -1
+			flush := func() {
+				if best >= 0 {
+					top.offer(Hit{ID: st.rowID[cur], Score: -float32(best)})
+				}
+			}
 			for i := from; i < to; i++ {
-				if st.dead[i] || (o.Whole && st.at[i] != 0) {
+				row := st.codeRow[i]
+				if row != cur {
+					flush()
+					cur, best = row, -1
+					if !keep(row) {
+						best = -2 // skip this row's codes
+					}
+				}
+				if best == -2 {
 					continue
 				}
-				id := st.owner[i]
-				if id != cur.ID {
-					if cur.ID != -1 {
-						top.offer(cur)
-					}
-					cur = Hit{ID: id, Score: -2, At: -1}
-					if o.Keep != nil && !o.Keep(id) {
-						cur.ID = -1
-						// skip the rest of this id
-						sp := st.ids[id]
-						i = int(sp.first) + int(sp.n) - 1
-						continue
-					}
+				d := 0
+				for j, x := range st.codes[i*st.words : (i+1)*st.words] {
+					d += bits.OnesCount64(x ^ qc[j])
 				}
-				if s := st.s.dot(uint32(i), q); s > cur.Score { // #nosec G115 -- i < n
-					cur.Score, cur.At = s, int(st.at[i])
+				if best < 0 || d < best {
+					best = d
 				}
 			}
-			if cur.ID != -1 {
-				top.offer(cur)
-			}
-		}()
+			flush()
+		})
 	}
 	wg.Wait()
-	var all topK
-	all.k = k
+	all := topK{k: k}
+	seen := map[int64]bool{}
 	for _, r := range results {
 		for _, h := range r.h {
-			all.offer(h)
+			if !seen[h.ID] {
+				seen[h.ID] = true
+				all.offer(h)
+			}
 		}
 	}
 	return all.sorted()

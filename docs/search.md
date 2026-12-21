@@ -36,39 +36,39 @@ search works meanwhile.
 
 ## The vector index
 
-SQLite is not a vector database here: it keeps the vectors as blobs, and the server searches them in memory, through
-one interface, `vindex.Index` (put, remove, get, compare, search). `vindex.Memory` is the index Read ships, in pure
-Go:
+SQLite is not a vector database here: it keeps the vectors as blobs (int8), and the server finds candidates in memory,
+through one interface, `vindex.Index` (put, remove, get, compare, search). `vindex.Memory` is the index Read ships, in
+pure Go, made to fit a server with 1 GB of memory:
 
-- Each vector is kept at 4 bits a dimension with one scale (132 bytes for 256 dimensions): half the room of int8, and
-  the retrieval evaluation gives the same numbers with it.
-
-- Below 30,000 vectors (`GraphFrom`), a question is compared with every vector, on every core: exact, and a few
-  milliseconds.
-- Above, it builds two HNSW graphs in the background on every core, one of the whole texts and one of every vector, and
-  searches them once built; until then it scans exactly. Removed articles are skipped, and the graphs are built again
-  without them when a third of what the index holds is dead.
-- The article graphs are saved in `<data>/index/` (after a build, hourly when they changed, and when the server stops)
-  and used again at the next start if they still fit the vectors in the store; otherwise they are built again.
+- Of each article it keeps the vector of the whole text at 4 bits a dimension (132 bytes for 256 dimensions), and of
+  every vector, whole or passage, one bit a dimension (32 bytes): the sign of its difference from the centre of the
+  first 512 vectors it was given.
+- A question takes two lists of candidates: the 200 articles whose whole text is closest, and the 200 with the passage
+  closest by its bits. Their exact vectors are read from the database (about 5 ms for 400 articles on one core), and
+  decide. "Similar articles" uses the first list only.
+- The whole texts are searched by an HNSW graph once there are 20,000 articles (`GraphFrom`), built in the background,
+  and exactly until then and below. The graph is saved in `<data>/index/` (after a build, hourly when it changed, and
+  when the server stops) and used again at the next start if it still fits the vectors in the database; otherwise it
+  is built again. Removed articles are skipped, and the index is rebuilt without them when a third is dead.
 
 Another index (a file, Qdrant, pgvector) can take its place by implementing `Index`.
 
-Measured by `TestScale` (`OTR_SCALE=10000,50000,200000 go test ./internal/vindex -run TestScale -v`) on 4 cores, with
-8 vectors of 256 dimensions an article (the whole and 7 passages), as the built-in model makes them. Recall is how
-many of the ten the exact scan finds the graph also finds. Before this index, a question scanned every vector on one
-core: 14 ms at 10,000 articles, 75 ms at 50,000, 300 ms at 200,000.
+Measured by `TestScale` (`GOMAXPROCS=1 OTR_SCALE=10000,50000,200000 go test ./internal/vindex -run TestScale -v`) on
+one core, with 8 vectors of 256 dimensions an article (the whole and 7 passages), synthetic. Recall is how many of the
+ten the exact search finds the index also finds; the time of a question adds about 5 ms to read the candidates'
+vectors from the database.
 
-| Articles | Vectors | Index memory | Graph built in | Graph file | Graph read at start | Exact scan | Graph search | Recall@10 | Recall@10, whole texts |
+| Articles | Vectors | Index memory | Graph built in | Graph file | Graph read at start | Question | Recall@10 | Question, whole texts | Recall@10, whole texts |
 |---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| 10,000 | 80,000 | 21 MB | 20 s | 8 MB | 0.05 s | 6.5 ms | 1.8 ms | 0.99 | 1.00 |
-| 50,000 | 400,000 | 106 MB | 2 min | 39 MB | 0.3 s | 22 ms | 2.6 ms | 1.00 | 1.00 |
-| 200,000 | 1,600,000 | 423 MB | 6 to 10 min | 159 MB | 1.4 s | 82 ms | 4.0 ms | 0.98 | 0.97 |
+| 10,000 | 80,000 | 6 MB | (no graph) | | | 3.5 ms | 1.00 | 1.7 ms | 1.00 |
+| 50,000 | 400,000 | 30 MB | 38 s | 5 MB | 0.03 s | 8.3 ms | 1.00 | 1.2 ms | 1.00 |
+| 200,000 | 1,600,000 | 129 MB | 3.4 min | 18 MB | 0.17 s | 26 ms | 1.00 | 1.6 ms | 0.99 |
 
-At 200,000 articles the index takes about what the vectors alone took before (435 MB at int8, scanned on one core),
-and answers twenty times faster. That is still too much for a 1 GB server holding that many articles; the next step
-keeps only the whole texts' vectors in memory and the passages as 1-bit codes, re-ranked from the database.
-`EfParts` (640) trades recall for time. The retrieval evaluation runs by scan and by graph and reaches the same
-floors.
+On real text, `OTR_REALTEXT=<folder> go test ./internal/vindex -run TestRealText -v` embeds every Markdown file of a
+folder with the built-in model and asks 300 of their sentences: on 6,733 documents (53,209 vectors), 0.976 of the
+exact ten, and 1.000 for whole texts. Before these indexes, a question compared every vector on one core, and the
+vectors took 435 MB at 200,000 articles. The retrieval evaluation runs with and without the graph and reaches the
+same floors.
 
 ## How a question is answered
 
