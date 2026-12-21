@@ -47,7 +47,7 @@ func (s *Store) Related(ctx context.Context, userID, question string, limit int)
 		JOIN items i ON i.id = f.rowid JOIN sources s ON s.id = i.source_id
 		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
 		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = ?
-		WHERE sub.user_id IS NOT NULL OR coalesce(st.saved_at, 0) > 0
+		WHERE `+visible+`
 		ORDER BY f.rank LIMIT ?`, userID, strings.Join(terms, " OR "), userID, userID, limit)
 	if err != nil {
 		return nil, err
