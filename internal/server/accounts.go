@@ -32,6 +32,7 @@ func (s *Server) cookieName(r *http.Request) string {
 }
 
 func (s *Server) setCookie(w http.ResponseWriter, r *http.Request, secret string, lasts time.Duration) {
+	// #nosec G124 -- Secure whenever the app is reached over https; a browser would drop such a cookie over http
 	http.SetCookie(w, &http.Cookie{Name: s.cookieName(r), Value: secret, Path: "/", MaxAge: int(lasts / time.Second),
 		HttpOnly: true, Secure: s.secure(r), SameSite: http.SameSiteLaxMode})
 }
