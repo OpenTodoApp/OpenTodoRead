@@ -109,7 +109,7 @@ export const en = {
         ? 'One source is being fetched.'
         : `${n} sources are being fetched.`,
   nextAt: (when: string) => `next ${when}`,
-  keys: 'j and k move, m marks read, s saves, v opens the original',
+  keys: 'j and k move, Enter opens, d puts off, x skips; in an article m marks read, s saves, v opens the original',
   // Finding and ordering
   search: 'Search',
   searchHint: 'Search what you follow',
@@ -423,7 +423,7 @@ export const it: Words = {
   fetchingAll: (n: number) =>
     n === 0 ? 'Era già tutto aggiornato.' : n === 1 ? 'Sto scaricando una fonte.' : `Sto scaricando ${n} fonti.`,
   nextAt: (when: string) => `prossima ${when}`,
-  keys: 'j e k per muoversi, m segna letto, s salva, v apre l’originale',
+  keys: 'j e k per muoversi, Invio apre, d rimanda, x salta; nell’articolo m segna letto, s salva, v apre l’originale',
   search: 'Cerca',
   searchHint: 'Cerca in quello che segui',
   noResults: 'Non ho trovato niente.',

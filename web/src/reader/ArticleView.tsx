@@ -21,7 +21,6 @@ export function ArticleView({
   onBack,
   onPatch,
   onLabel,
-  backWide,
 }: {
   words: Words
   item: Item
@@ -38,8 +37,6 @@ export function ArticleView({
   onBack: () => void
   onPatch: (id: number, s: Partial<Pick<Item, 'read' | 'saved'>>) => void
   onLabel: (id: number, label: string, on: boolean) => void
-  /** Show the way back on a wide screen too: the edition is behind the article. */
-  backWide?: boolean
 }) {
   const [label, setLabel] = useState('')
   function addLabel(e: FormEvent) {
@@ -53,7 +50,7 @@ export function ArticleView({
   return (
     <>
       <div className="sticky top-0 z-10 flex h-12 items-center gap-1 bg-surface/95 px-3 backdrop-blur">
-        <Tool label={words.back} className={backWide ? '' : 'lg:hidden'} onClick={onBack}>
+        <Tool label={words.back} className="lg:hidden" onClick={onBack}>
           <Icon name="arrow-left" />
         </Tool>
         <div className="ml-auto flex items-center gap-1">

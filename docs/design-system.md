@@ -33,9 +33,9 @@ The reader is "Quiete" (proposal C, chosen on 2026-12-20): the list beside the s
 on phones, the article in large type. `web/src/Reader.tsx` holds the state; the pieces in `web/src/reader/` only draw
 what they are given, each with a story in `Reader/Quiete` on the fixed data of `web/src/proposals/api-fixtures.ts`.
 
-The edition is "Rassegna" (proposal B of `Proposals/edition`, chosen on 2026-12-20): one quiet column like an article,
-the stories numbered, the first large, sources as dots in their hues, and an end. On a wide screen it is the page
-beside the list when no article is open; on a phone a pill opens it.
+The edition ("Rassegna", proposal B of `Proposals/edition`) is out of the app since 2026-12-21: the maintainer no longer
+wants the concept for now. `EditionView` and its stories stay in the workbench; the edition stays in the API, MCP and
+`otr edition`.
 
 ## Settings
 

@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **No more edition in the app, for now.** The page beside the list waits for an article you open. The edition
+  stays for scripts and agents (API, MCP, `otr edition`).
 - **A quieter triage.** Rows keep one height and open the article beside a wider list; a small bar of icons decides
   (read, later with real times, collection, skip). Each row says why it is here: when it came back, how many other
   sources cover the story, which rule collected it.

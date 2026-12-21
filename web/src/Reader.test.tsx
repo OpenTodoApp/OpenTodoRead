@@ -36,28 +36,6 @@ function server() {
       return json({ watcher: { id: 'w2', name: words, words, new: 0 } })
     }
     if (url === '/api/v1/watchers') return json({ watchers: [{ id: 'w1', name: 'SQLite', words: 'sqlite', new: 2 }] })
-    if (url === '/api/v1/edition') {
-      const art = (id: number, source: string, title: string) => ({
-        id,
-        sourceId: source,
-        source,
-        url: '',
-        title,
-        summary: '',
-        published: '2026-12-20T09:00:00Z',
-        read: false,
-        saved: false,
-        labels: [],
-      })
-      const done = calls.some((c) => c.url === '/api/v1/edition/done')
-      return json({
-        since: '2026-12-19T18:00:00Z',
-        stories: done
-          ? []
-          : [{ story: 4, lead: art(2, 'Wire', 'Rates cut'), also: [art(3, 'Daily', 'Bank cuts rates')], sources: 2 }],
-        more: 0,
-      })
-    }
     if (url === '/api/v1/ai')
       return json({ provider: 'ollama', baseUrl: '', model: 'llama3.2', hasKey: false, ready: true, tag: true })
     if (url === '/api/v1/ask')
@@ -173,19 +151,12 @@ describe('Reader', () => {
     await waitFor(() => expect(calls.filter((c) => c.url === '/api/v1/items?show=all&entity=7').length).toBe(2))
   })
 
-  it('reads the edition, a news with its sources, and finishes it', async () => {
+  it('has no edition: the page beside the list waits for an article', async () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    fireEvent.click(await sidebar().findByRole('button', { name: en.edition }))
-    expect(sidebar().getByRole('button', { name: en.edition }).getAttribute('aria-current')).toBe('page')
-    expect(await screen.findByRole('button', { name: 'Rates cut' })).toBeTruthy()
-    // The first news shows every source's headline; it folds away.
-    expect(screen.getByRole('button', { name: 'Bank cuts rates' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: en.covered(1) }))
-    expect(screen.queryByRole('button', { name: 'Bank cuts rates' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: new RegExp(en.finished) }))
-    expect(await screen.findByText(en.editionDone)).toBeTruthy()
-    expect(JSON.parse(calls.find((c) => c.url === '/api/v1/edition/done')!.body!)).toEqual({ ids: [2, 3] })
+    await screen.findAllByText('Go 2')
+    expect(sidebar().queryByRole('button', { name: en.edition })).toBeNull()
+    expect(calls.some((c) => c.url.startsWith('/api/v1/edition'))).toBe(false)
   })
 
   it('decides in the list: the bar puts off and skips without opening, and can be undone', async () => {

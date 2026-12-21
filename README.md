@@ -23,8 +23,8 @@ Free, open source, on your own server. Part of the <a href="https://github.com/O
 > [!NOTE]
 > **Early work.** A good reader runs: accounts and invites, feeds found from a site's address, OPML, reading on a phone
 > and a computer, search, labels and rules. With an AI of your choice: questions answered from your articles with
-> their sources, summaries, rules written in a sentence. Stories (the same news from every source) and an edition that
-> ends. Editors, watchers and the blind spot come next: see [PLAN.md](PLAN.md).
+> their sources, summaries, rules written in a sentence. Decide in the list before reading, stories (the same news from
+> every source) and watchers. Editors and the blind spot come next: see [PLAN.md](PLAN.md).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/reader-1280-dark.png"><img src="docs/images/reader-1280-light.png" alt="Sources on the left, the list of articles in the middle and an article on the right, in a serif."></picture>
 
@@ -32,7 +32,7 @@ Free, open source, on your own server. Part of the <a href="https://github.com/O
 
 - **Sources:** RSS, Atom and JSON Feed, sites without a feed, newsletters by email, podcasts, YouTube, OPML in and out.
 - **Order:** sections, saved views, rules you can read, and rules the AI proposes from what you do.
-- **Reading:** a list for getting through, a magazine, a newspaper edition that ends, a story with every source on it.
+- **Reading:** a list to decide what to read, now or later, and a story with every source on it.
 - **AI, bring your own:** Anthropic, OpenAI, Gemini or a model on your network (Ollama). Useful without any.
   Stories, links between articles, predictions tracked against what happened, and the blind spots of your sources.
 - **For agents too:** a CLI, an MCP server and a REST API.

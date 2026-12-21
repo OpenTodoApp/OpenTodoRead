@@ -3,7 +3,6 @@ import {
   api,
   Refusal,
   type Cited,
-  type Edition,
   type EntityCount,
   type Item,
   type LabelCount,
@@ -17,7 +16,6 @@ import { AnswerPanel } from './reader/AnswerPanel'
 import { ArticleView } from './reader/ArticleView'
 import { Dialog } from './reader/Dialog'
 import { Drawer } from './reader/Drawer'
-import { EditionView } from './reader/EditionView'
 import { ItemRow } from './reader/ItemRow'
 import { ListHeader } from './reader/ListHeader'
 import { Pills } from './reader/Pills'
@@ -28,8 +26,7 @@ import { go } from './settings/route'
 import { Button, Field, Problem } from './ui'
 
 /** The reader: OpenTodo's sidebar (design A), then the list as "Quiete" (search and, on a phone, pills on the canvas),
- * then the article on a quiet page in large type, or the edition when no article is open. On a phone the sidebar is a
- * drawer that the logo opens. */
+ * then the article on a quiet page in large type. On a phone the sidebar is a drawer that the logo opens. */
 export function Reader({
   words,
   me,
@@ -71,11 +68,6 @@ export function Reader({
   const [summing, setSumming] = useState(false)
   const [articleProblem, setArticleProblem] = useState('')
   const [similar, setSimilar] = useState<{ id: number; items: Item[] }>({ id: 0, items: [] })
-  // The edition: on a wide screen it is the page when no article is open; on a phone, the pill opens it.
-  const [edition, setEdition] = useState<Edition | null>(null)
-  const [reading, setReading] = useState(false)
-  const [finished, setFinished] = useState(false)
-  const [finishing, setFinishing] = useState(false)
   const listRef = useRef<HTMLUListElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const pageRef = useRef<HTMLDivElement>(null)
@@ -94,7 +86,6 @@ export function Reader({
       setLabels(l.labels)
       setSuggestions(g.suggestions)
       setTalked(e.entities.slice(0, 8))
-      setEdition(await api.edition())
     } catch (e) {
       if (e instanceof Refusal && e.status === 401) onOut()
     }
@@ -196,7 +187,6 @@ export function Reader({
 
   function setPlace(p: Place) {
     setPlaceOnly(p)
-    setReading(false)
     setOpen(null)
     setMenu(false)
     if (!p.q) setTyped('')
@@ -275,28 +265,6 @@ export function Reader({
       )
     }
     api.setItem(id, state).catch(() => setProblem(words.offline))
-  }
-
-  function showEdition() {
-    setOpen(null)
-    setMenu(false)
-    setReading(true)
-    window.scrollTo({ top: 0 })
-  }
-
-  async function finishEdition() {
-    if (!edition || finishing) return
-    setFinishing(true)
-    try {
-      const { stories: news } = edition
-      await api.finishEdition(news.flatMap((s) => [s.lead.id, ...s.also.map((a) => a.id)]))
-      setFinished(true)
-      await Promise.all([loadSources(), load(place)])
-    } catch {
-      setProblem(words.offline)
-    } finally {
-      setFinishing(false)
-    }
   }
 
   /** A decision takes the article out of the list it no longer belongs to, and can be undone for a while. */
@@ -456,13 +424,11 @@ export function Reader({
       labels={labels}
       talked={talked}
       watchers={watchers}
-      edition={edition ? reading : undefined}
       onPlace={setPlace}
       onNewWatcher={() => {
         setMenu(false)
         setEditing({})
       }}
-      onEdition={edition ? showEdition : undefined}
       onSearch={() => {
         setMenu(false)
         searchRef.current?.focus()
@@ -487,7 +453,7 @@ export function Reader({
         <aside className="hidden w-60 shrink-0 border-r border-default lg:block lg:min-h-0">{sidebar()}</aside>
         <section
           aria-label={title}
-          className={`w-full flex-col lg:flex lg:min-h-0 lg:min-w-[26rem] lg:flex-1 lg:border-r lg:border-default ${open || reading ? 'hidden' : 'flex'}`}
+          className={`w-full flex-col lg:flex lg:min-h-0 lg:min-w-[26rem] lg:flex-1 lg:border-r lg:border-default ${open ? 'hidden' : 'flex'}`}
         >
           <ListHeader
             words={words}
@@ -508,14 +474,7 @@ export function Reader({
                 : undefined
             }
           >
-            <Pills
-              place={place}
-              talked={talked}
-              words={words}
-              edition={reading}
-              onPlace={setPlace}
-              onEdition={edition ? showEdition : undefined}
-            />
+            <Pills place={place} talked={talked} words={words} onPlace={setPlace} />
           </ListHeader>
           {(asking || answer) && (
             <AnswerPanel
@@ -631,7 +590,7 @@ export function Reader({
         <article
           ref={pageRef}
           aria-label={open?.title}
-          className={`min-w-0 flex-1 overflow-y-auto bg-surface lg:block lg:min-h-0 lg:w-[min(40rem,46%)] lg:flex-none ${open || reading ? 'block' : 'hidden'}`}
+          className={`min-w-0 flex-1 overflow-y-auto bg-surface lg:block lg:min-h-0 lg:w-[min(40rem,46%)] lg:flex-none ${open ? 'block' : 'hidden'}`}
         >
           {open ? (
             <ArticleView
@@ -650,18 +609,6 @@ export function Reader({
               onBack={() => setOpen(null)}
               onPatch={patch}
               onLabel={setLabel}
-              backWide={edition !== null}
-            />
-          ) : edition ? (
-            <EditionView
-              words={words}
-              lang={lang}
-              edition={edition}
-              finished={finished}
-              busy={finishing}
-              onOpen={(it) => void show(it)}
-              onBack={() => setReading(false)}
-              onFinish={() => void finishEdition()}
             />
           ) : (
             <p className="flex h-full items-center justify-center p-10 text-meta text-faint">{words.keys}</p>
