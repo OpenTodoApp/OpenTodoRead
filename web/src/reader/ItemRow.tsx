@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Chip, hueOf, Icon, type IconName } from '../ui'
 import { laterChoices, when } from './place'
+import { Swipe } from './Swipe'
 
 /** What a row can decide without opening the article (the triage the maintainer chose: A, in the list). */
 export type Decide = {
@@ -17,9 +18,6 @@ export type Decide = {
   onCollect: (item: Item, collection: string) => void
   onSkip: (item: Item) => void
 }
-
-/** How far a finger moves a row before letting go decides. */
-const swipeAt = 88
 
 /** One article in the list: its source with its colour, the time and reading time, the title in larger type, two lines of
  * the text and why it is here (other sources on the same news, a rule, when it comes back). A tap opens the article.
@@ -47,40 +45,7 @@ export function ItemRow({
   onCorrect?: (item: Item, more: boolean) => void
 }) {
   const excerpt = item.summary && item.summary !== item.title ? item.summary : ''
-  const [offset, setOffset] = useState(0)
-  const [dragging, setDragging] = useState(false)
   const [menu, setMenu] = useState<'later' | 'collect' | null>(null)
-  const start = useRef<{ x: number; y: number; id: number } | null>(null)
-
-  function down(e: PointerEvent) {
-    if (!decide || e.pointerType !== 'touch') return
-    start.current = { x: e.clientX, y: e.clientY, id: e.pointerId }
-  }
-  function move(e: PointerEvent) {
-    const s = start.current
-    if (!s || s.id !== e.pointerId) return
-    const dx = e.clientX - s.x
-    if (!dragging) {
-      if (Math.abs(e.clientY - s.y) > Math.abs(dx)) {
-        start.current = null // a scroll, not a swipe
-        return
-      }
-      if (Math.abs(dx) < 8) return
-      setDragging(true)
-    }
-    // Past the line it pulls harder, and a phone that can says so once.
-    const past = Math.abs(dx) > swipeAt
-    if (past && Math.abs(offset) <= swipeAt) navigator.vibrate?.(8)
-    setOffset(past ? Math.sign(dx) * (swipeAt + (Math.abs(dx) - swipeAt) * 0.35) : dx)
-  }
-  function up() {
-    if (!start.current || !decide) return
-    start.current = null
-    setDragging(false)
-    if (offset > swipeAt) decide.onLater(item, 'someday')
-    else if (offset < -swipeAt) decide.onSkip(item)
-    setOffset(0)
-  }
 
   const why: { icon: IconName; text: string }[] = []
   if (item.why) why.push({ icon: 'sparkles', text: item.why })
@@ -102,8 +67,6 @@ export function ItemRow({
     why.push({ icon: 'library', text: words.echoOf(item.echo.title) })
   const chips = item.labels.filter((l) => l !== item.byRule)
 
-  const swipe = offset > 0 ? 'later' : offset < 0 ? 'skip' : null
-  const armed = Math.abs(offset) > swipeAt
   const leaving = decide?.leaving
   const bar = decide && (decide.selected || menu) ? 'flex' : 'hidden'
   return (
@@ -117,34 +80,11 @@ export function ItemRow({
     >
       <div className={menu ? '' : 'min-h-0'}>
         <div className="group relative my-0.5 rounded-card">
-          {swipe && (
-            <div
-              aria-hidden="true"
-              className={`absolute inset-0 flex items-center rounded-card px-5 text-meta font-medium transition-colors duration-(--duration-ui) ${
-                swipe === 'later'
-                  ? `justify-start ${armed ? 'bg-accent text-on-accent' : 'bg-accent-soft text-on-accent-soft'}`
-                  : `justify-end ${armed ? 'bg-danger text-on-accent' : 'bg-sunken text-default'}`
-              }`}
-            >
-              <span
-                className={`flex items-center gap-2 transition-transform duration-(--duration-ui) ease-spring ${armed ? 'scale-110' : 'scale-90'}`}
-              >
-                <Icon name={swipe === 'later' ? 'clock' : 'x'} />
-                {swipe === 'later' ? words.readLater : words.skip}
-              </span>
-            </div>
-          )}
-          <div
-            className={`relative rounded-card bg-canvas ${dragging ? '' : 'transition-transform duration-(--duration-emphasis) ease-spring'}`}
-            style={offset ? { transform: `translateX(${offset}px)` } : undefined}
-            onPointerDown={down}
-            onPointerMove={move}
-            onPointerUp={up}
-            onPointerCancel={() => {
-              start.current = null
-              setDragging(false)
-              setOffset(0)
-            }}
+          <Swipe
+            words={words}
+            className="rounded-card bg-canvas"
+            onLater={decide && (() => decide.onLater(item, 'someday'))}
+            onSkip={decide && (() => decide.onSkip(item))}
           >
             <button
               type="button"
@@ -263,7 +203,7 @@ export function ItemRow({
                 )}
               </div>
             )}
-          </div>
+          </Swipe>
         </div>
       </div>
     </li>

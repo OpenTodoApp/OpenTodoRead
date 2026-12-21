@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import type { Item, Chosen, Signal, Today } from '../api'
 import type { Words } from '../i18n/words'
-import { Button, hueOf, Icon, type IconName } from '../ui'
+import { Button, hueOf, Icon, Logo, type IconName } from '../ui'
+import { Swipe } from './Swipe'
 
 const signalIcon: Record<Signal['kind'], IconName> = {
   covered: 'newspaper',
@@ -31,6 +32,7 @@ export function Five({
   onHow,
   onMore,
   onStop,
+  onMenu,
 }: {
   words: Words
   lang: string
@@ -48,8 +50,17 @@ export function Five({
   onHow: () => void
   onMore: () => void
   onStop: () => void
+  /** On a phone the five are the page's top: the logo beside the date opens the sidebar. */
+  onMenu?: () => void
 }) {
   const [why, setWhy] = useState<number | null>(null)
+  // The words under the five that say how a finger decides, until it has once.
+  const [swiped, setSwiped] = useState(() => localStorage.getItem(swipedKey) === '1')
+  const swipedOnce = (run: () => void) => () => {
+    localStorage.setItem(swipedKey, '1')
+    setSwiped(true)
+    run()
+  }
   const picks = today.picks.map((p) => {
     const now = items.find((i) => i.id === p.id)
     const merged: Chosen = now ? { ...p, ...now, why: p.why, signals: p.signals } : p
@@ -76,7 +87,21 @@ export function Five({
   return (
     <section aria-label={words.yourFive} className="flex flex-col gap-5 px-2 pt-2 pb-6 lg:px-4">
       <header className="flex flex-col gap-3 px-2">
-        <p className="text-meta font-medium tracking-wide text-muted uppercase">{date}</p>
+        <div className="flex items-center gap-2">
+          {onMenu && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ui-btn--icon -ms-2 lg:hidden"
+              aria-label={words.menu}
+              aria-haspopup="dialog"
+              onClick={onMenu}
+            >
+              <Logo size={20} />
+            </Button>
+          )}
+          <p className="text-meta font-medium tracking-wide text-muted uppercase">{date}</p>
+        </div>
         <h2 className="font-serif text-[2rem] leading-[1.1] tracking-[-0.015em] text-strong lg:text-[2.5rem]">
           {words.yourFive}
         </h2>
@@ -121,98 +146,114 @@ export function Five({
               </button>
             </li>
           ) : (
-            <li
-              key={p.id}
-              className={`flex gap-4 rounded-card border bg-surface p-4 lg:p-5 ${active === p.id ? 'border-accent' : 'border-default'}`}
-            >
-              <span aria-hidden="true" className="font-serif text-[2rem] leading-none text-faint tabular-nums">
-                {i + 1}
-              </span>
-              <div className="flex min-w-0 flex-1 flex-col gap-2">
-                <span className="flex items-center gap-2 text-meta text-muted">
-                  <span
-                    aria-hidden="true"
-                    data-hue={hueOf(p.source)}
-                    className="size-2 shrink-0 rounded-full bg-hue-solid"
-                  />
-                  <span className="truncate text-default">{p.source}</span>
-                  {p.minutes ? (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="shrink-0">{p.minutes} min</span>
-                    </>
-                  ) : null}
-                </span>
-                <button type="button" onClick={() => onOpen(p)} className="cursor-pointer text-left">
-                  <h3 className="text-[1.1875rem] leading-[1.3] font-semibold text-strong hover:underline">
-                    {p.title}
-                  </h3>
-                </button>
-                {why !== p.id && p.summary && p.summary !== p.title && (
-                  <p className="line-clamp-2 text-body text-muted">{p.summary}</p>
-                )}
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-0.5 text-meta text-accent">
-                    <Icon name="sparkles" size="xs" className="shrink-0" />
-                    <span className="truncate">{p.why}</span>
+            <li key={p.id}>
+              <Swipe
+                words={words}
+                className="rounded-card"
+                onLater={swipedOnce(() => onLater(p))}
+                onSkip={swipedOnce(() => onSkip(p))}
+              >
+                <div
+                  className={`flex gap-4 rounded-card border bg-surface p-4 lg:p-5 ${active === p.id ? 'border-accent' : 'border-default'}`}
+                >
+                  <span aria-hidden="true" className="font-serif text-[2rem] leading-none text-faint tabular-nums">
+                    {i + 1}
                   </span>
-                  <button
-                    type="button"
-                    aria-expanded={why === p.id}
-                    onClick={() => setWhy(why === p.id ? null : p.id)}
-                    className="cursor-pointer text-meta text-accent hover:underline"
-                  >
-                    {words.whyThis}
-                  </button>
-                  <span className="ms-auto flex items-center gap-0.5">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="ui-btn--icon"
-                      aria-label={words.later}
-                      title={words.laterSomeday}
-                      onClick={() => onLater(p)}
-                    >
-                      <Icon name="clock" size="sm" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="ui-btn--icon"
-                      aria-label={words.skip}
-                      title={words.skip}
-                      onClick={() => onSkip(p)}
-                    >
-                      <Icon name="x" size="sm" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className={`ui-btn--icon ${p.said === true ? 'text-accent' : ''}`}
-                      aria-label={words.moreLikeThis}
-                      aria-pressed={p.said === true}
-                      title={words.moreLikeThis}
-                      onClick={() => onCorrect(p, true)}
-                    >
-                      <Icon name="thumbs-up" size="sm" />
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="ui-btn--icon"
-                      aria-label={words.lessLikeThis}
-                      aria-pressed={p.said === false}
-                      title={words.lessLikeThis}
-                      onClick={() => onCorrect(p, false)}
-                    >
-                      <Icon name="thumbs-down" size="sm" />
-                    </Button>
-                  </span>
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <span className="flex items-center gap-2 text-meta text-muted">
+                      <span
+                        aria-hidden="true"
+                        data-hue={hueOf(p.source)}
+                        className="size-2 shrink-0 rounded-full bg-hue-solid"
+                      />
+                      <span className="truncate text-default">{p.source}</span>
+                      {p.minutes ? (
+                        <>
+                          <span aria-hidden="true">·</span>
+                          <span className="shrink-0">{p.minutes} min</span>
+                        </>
+                      ) : null}
+                    </span>
+                    <button type="button" onClick={() => onOpen(p)} className="cursor-pointer text-left">
+                      <h3 className="text-[1.1875rem] leading-[1.3] font-semibold text-strong hover:underline">
+                        {p.title}
+                      </h3>
+                    </button>
+                    {why !== p.id && p.summary && p.summary !== p.title && (
+                      <p className="line-clamp-2 text-body text-muted">{p.summary}</p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-2 pt-1">
+                      <span className="inline-flex min-w-0 items-center gap-1.5 rounded-full bg-accent-soft px-2.5 py-0.5 text-meta text-accent">
+                        <Icon name="sparkles" size="xs" className="shrink-0" />
+                        <span className="truncate">{p.why}</span>
+                      </span>
+                      <button
+                        type="button"
+                        aria-expanded={why === p.id}
+                        onClick={() => setWhy(why === p.id ? null : p.id)}
+                        className="cursor-pointer text-meta text-accent hover:underline"
+                      >
+                        {words.whyThis}
+                      </button>
+                      <span className="ms-auto flex items-center gap-0.5">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="ui-btn--icon"
+                          aria-label={words.later}
+                          title={words.laterSomeday}
+                          onClick={() => onLater(p)}
+                        >
+                          <Icon name="clock" size="sm" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="ui-btn--icon"
+                          aria-label={words.skip}
+                          title={words.skip}
+                          onClick={() => onSkip(p)}
+                        >
+                          <Icon name="x" size="sm" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className={`ui-btn--icon ${p.said === true ? 'text-accent' : ''}`}
+                          aria-label={words.moreLikeThis}
+                          aria-pressed={p.said === true}
+                          title={words.moreLikeThis}
+                          onClick={() => onCorrect(p, true)}
+                        >
+                          <Icon name="thumbs-up" size="sm" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="ui-btn--icon"
+                          aria-label={words.lessLikeThis}
+                          aria-pressed={p.said === false}
+                          title={words.lessLikeThis}
+                          onClick={() => onCorrect(p, false)}
+                        >
+                          <Icon name="thumbs-down" size="sm" />
+                        </Button>
+                      </span>
+                    </div>
+                    {why === p.id && <Why words={words} pick={p} />}
+                  </div>
                 </div>
-                {why === p.id && <Why words={words} pick={p} />}
-              </div>
+              </Swipe>
             </li>
           ),
+        )}
+        {!swiped && (
+          <li className="hidden justify-center pointer-coarse:flex">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-pop px-3 py-1.5 text-hint text-default shadow-2">
+              <Icon name="arrow-right" size="xs" />
+              {words.swipeHint}
+            </span>
+          </li>
         )}
         {today.next && (
           <li className="flex items-center gap-4 rounded-card border border-dashed border-default px-4 py-3 text-meta text-muted">
@@ -228,6 +269,8 @@ export function Five({
     </section>
   )
 }
+
+const swipedKey = 'otr.swiped'
 
 /** Every signal that chose an article, as bars with their weight, and what a thumb would change. */
 function Why({ words, pick }: { words: Words; pick: Chosen }) {
