@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
@@ -204,6 +205,22 @@ var mcpTools = []schema{
 		"description": "Puts kept things in a category of the memory, marked as placed by an AI so the person can tell. Prefer the person's existing categories (list_categories); a new path is created by using it. Tell the person where you put what.",
 		"inputSchema": object([]string{"ids", "category"}, schema{"ids": schema{"type": "array", "items": schema{"type": "integer"}, "minItems": 1, "maxItems": 200},
 			"category": str("A path of up to 4 levels, parts separated by /; empty takes them out of any category.")})},
+	{"name": "get_today", "title": "Your five of today", "annotations": changes,
+		"description": "The few unread articles chosen for the person today, best first, each with why: chosen by the reader's signals (how many sources cover it, the person's rules, the sources they open most), by the AI with the person's prompt, or by an agent with pick_today. The same choice stands for the day; again true chooses anew. by says what chose them; note says why the AI did not choose when the person asked it to.",
+		"inputSchema": object(nil, schema{"again": schema{"type": "boolean"}, "lang": schema{"type": "string", "enum": []string{"en", "it"}, "description": "The language of the reasons. Default en."}})},
+	{"name": "today_candidates", "title": "Candidates for today", "annotations": readOnly,
+		"description": "The person's unread articles of the last days that the five of today are chosen from, best first by the reader's signals, each with its strongest signal. Read the person's prompt with get_pick_prompt, choose, then set the choice with pick_today.",
+		"inputSchema": object(nil, schema{"limit": schema{"type": "integer", "minimum": 1, "maximum": 100, "description": "Default 40."}, "lang": schema{"type": "string", "enum": []string{"en", "it"}}})},
+	{"name": "pick_today", "title": "Choose today's five", "annotations": changes,
+		"description": "Sets the articles the person reads today, best first, with a few words each on why: it replaces today's choice, and the app shows them first. Choose about five. Tell the person what you chose.",
+		"inputSchema": object([]string{"picks"}, schema{"picks": schema{"type": "array", "minItems": 1, "maxItems": 10, "items": object([]string{"id"},
+			schema{"id": schema{"type": "integer"}, "why": schema{"type": "string", "maxLength": 200}})}})},
+	{"name": "get_pick_prompt", "title": "How the person wants their five chosen", "annotations": readOnly,
+		"description": "What the person asks for when their five of today are chosen (their prompt), and whether the server's AI is set up to choose by it.",
+		"inputSchema": object(nil, schema{})},
+	{"name": "set_pick_prompt", "title": "Change how the five are chosen", "annotations": changes,
+		"description": "Changes the person's prompt for choosing their five of today; empty chooses by the reader's signals only. Only when the person asks you to.",
+		"inputSchema": object([]string{"prompt"}, schema{"prompt": schema{"type": "string", "maxLength": 2000}})},
 	{"name": "list_watchers", "title": "Watchers", "annotations": readOnly,
 		"description": "The person's watchers, standing questions over what arrives, each with how many matching articles are new since the person last looked.",
 		"inputSchema": object(nil, schema{})},
@@ -529,6 +546,64 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			done++
 		}
 		return map[string]any{"changed": done, "notFound": missing}, nil
+	case "get_today":
+		var in struct {
+			Again bool
+			Lang  string
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		return s.todayOf(ctx, v, lang(in.Lang), in.Again)
+	case "today_candidates":
+		var in struct {
+			Limit int
+			Lang  string
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if in.Limit <= 0 || in.Limit > 100 {
+			in.Limit = pickPool
+		}
+		all, err := s.candidates(ctx, v.user.ID, lang(in.Lang))
+		if err != nil {
+			return nil, err
+		}
+		out := []map[string]any{}
+		for _, c := range all[:min(len(all), in.Limit)] {
+			out = append(out, map[string]any{"id": c.item.ID, "title": c.item.Title, "source": c.item.SourceName,
+				"published": c.item.Published.UTC().Format(time.RFC3339), "summary": content.Text(c.item.Summary, 300), "signal": c.why})
+		}
+		return map[string]any{"candidates": out}, nil
+	case "pick_today":
+		var in struct{ Picks []pickIn }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		return s.pickByHand(ctx, v, in.Picks)
+	case "get_pick_prompt", "set_pick_prompt":
+		if name == "set_pick_prompt" {
+			var in struct{ Prompt string }
+			if err := decode(&in); err != nil {
+				return nil, err
+			}
+			if len([]rune(strings.TrimSpace(in.Prompt))) > store.MaxPickPrompt {
+				return nil, errQuestion
+			}
+			if err := s.Store.SetPickPrompt(ctx, v.user.ID, in.Prompt); err != nil {
+				return nil, err
+			}
+		}
+		p, err := s.Store.PickPrompt(ctx, v.user.ID)
+		if err != nil {
+			return nil, err
+		}
+		_, ready, err := s.loadAI(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"prompt": p, "ai": ready}, nil
 	case "label_articles":
 		var in struct {
 			IDs    []int64

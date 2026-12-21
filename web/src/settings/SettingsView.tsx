@@ -8,6 +8,7 @@ import { AI } from './AI'
 import { People } from './People'
 import { go, useWide } from './route'
 import { Rules } from './Rules'
+import { Today } from './Today'
 import { about, find, groups, type Section } from './sections'
 import { Sources } from './Sources'
 import { Tokens } from './Tokens'
@@ -157,6 +158,8 @@ function Page({
       return <Sources {...props} />
     case 'rules':
       return <Rules {...props} />
+    case 'today':
+      return <Today {...props} />
     case 'ai':
       return <AI {...props} />
     case 'tokens':

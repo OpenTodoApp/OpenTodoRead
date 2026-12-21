@@ -86,6 +86,14 @@ func (demo) Complete(_ context.Context, p Prompt) (string, error) {
 		return strings.Join(lines, "\n"), nil
 	case TaskRule:
 		return demoRule(strings.TrimPrefix(p.Ask, "Sentence: ")), nil
+	case TaskPick:
+		why := map[bool]string{true: "(Demo) Scelto senza modello, tra i primi", false: "(Demo) Chosen without a model, among the first"}[it]
+		var out []map[string]any
+		for _, a := range pieces[:min(5, len(pieces))] {
+			out = append(out, map[string]any{"n": a.n, "why": why})
+		}
+		raw, err := json.Marshal(out)
+		return string(raw), err
 	case TaskTag:
 		var out []map[string]any
 		for _, a := range pieces {

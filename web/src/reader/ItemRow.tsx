@@ -80,6 +80,7 @@ export function ItemRow({
   }
 
   const why: { icon: IconName; text: string }[] = []
+  if (item.why) why.push({ icon: 'sparkles', text: item.why })
   if (item.later) {
     why.push({
       icon: 'clock',
@@ -91,7 +92,8 @@ export function ItemRow({
             ),
     })
   }
-  if (item.covered) why.push({ icon: 'newspaper', text: words.coveredBy(item.covered) })
+  if (item.covered && !item.why?.includes(String(item.covered)))
+    why.push({ icon: 'newspaper', text: words.coveredBy(item.covered) })
   if (item.byRule) why.push({ icon: 'layers', text: words.byRule(item.byRule) })
   const chips = item.labels.filter((l) => l !== item.byRule)
 

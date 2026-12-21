@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Your five of today.** The list to read starts with five articles chosen for you, each saying why: by your signals
+  (news more of your sources cover, your rules, the sources you open most), or by the AI following a prompt you write
+  in Settings › Your five, or by an agent. "Choose again" makes a new choice. API `/api/v1/today`, MCP `get_today`,
+  `today_candidates`, `pick_today`, `get_pick_prompt`, `set_pick_prompt`, CLI `otr today`.
+- **The memory in the CLI:** `otr keep`, `otr memory`, `otr kept`, `otr categories`, `otr place`.
 - **Five at a time.** The list to read shows five articles with room to read them, then asks "Done, or keep going?":
   five more, or enough for today. The rest stays where it is.
 - **A memory.** "Conserva" on an article keeps it for good (its text stays when the source moves on). Select words to

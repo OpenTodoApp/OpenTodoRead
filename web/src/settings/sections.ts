@@ -2,7 +2,7 @@ import type { Person } from '../api'
 import type { Words } from '../i18n/words'
 import type { IconName } from '../ui'
 
-export type SectionId = 'account' | 'sources' | 'rules' | 'ai' | 'tokens' | 'people' | 'about'
+export type SectionId = 'account' | 'sources' | 'rules' | 'today' | 'ai' | 'tokens' | 'people' | 'about'
 
 /** A section of the settings: its address, icon, words, and the group it is listed under (as OpenTodo's
  * settingsSections). */
@@ -25,6 +25,7 @@ export function groups(words: Words, me: Person, demo: boolean): Group[] {
       sections: [
         { id: 'sources', icon: 'rss', label: words.sources, line: words.sourcesLine },
         { id: 'rules', icon: 'list-checks', label: words.rules, line: words.rulesLine, lead: words.rulesBody },
+        { id: 'today', icon: 'sparkles', label: words.today, line: words.todayLine, lead: words.todayBody },
       ],
     },
     {
