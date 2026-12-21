@@ -53,6 +53,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr today -more ID / -less ID   correct a choice: more like this, or less (it gives its place to the next)
   otr today -proposals     what your corrections suggest; -accept KEY or -refuse KEY to answer
   otr today -draft         your prompt rewritten by the AI with your corrections (a draft: save it with -prompt)
+  otr today -how           how your five are chosen: each signal's weight, what your corrections taught it
+  otr today -weigh covered=1.5,recent=0   weigh signals from 0 (off) to 2 (twice): covered, echo, taste, rule, recent
   otr keep ID… [-category PATH]   keep articles for good in your memory, in a category like Tecnologia/Database
   otr memory [words] [-category PATH]   what you kept, newest first; -category - for what is not placed
   otr kept ID              something kept, as text, with your highlights and notes
@@ -198,6 +200,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	accept := fs.String("accept", "", "")
 	refuse := fs.String("refuse", "", "")
 	draft := fs.Bool("draft", false, "")
+	how := fs.Bool("how", false, "")
+	weigh := fs.String("weigh", "", "")
 	fs.Func("pick", "", func(v string) error { picks = append(picks, v); return nil })
 	// Flags may come after the words, as people type them.
 	var words []string
@@ -558,6 +562,67 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 				fmt.Fprintln(out, "Saved. otr today -again chooses by it now.")
 			}
 			return nil
+		case *weigh != "" || *how:
+			method, weights := "GET", map[string]float64(nil)
+			path := "/api/v1/today/how"
+			if *weigh != "" {
+				method, path, weights = "PUT", "/api/v1/today/signals", map[string]float64{}
+				for _, kv := range strings.Split(*weigh, ",") {
+					k, v, ok := strings.Cut(strings.TrimSpace(kv), "=")
+					f, err := strconv.ParseFloat(v, 64)
+					if !ok || err != nil {
+						return fmt.Errorf("weigh signals as covered=1.5,recent=0, not %q", kv)
+					}
+					weights[k] = f
+				}
+			}
+			var body any
+			if weights != nil {
+				body = weights
+			}
+			if *asJSON {
+				return raw(method, path, body)
+			}
+			var r struct {
+				Signals []struct {
+					Kind   string
+					Weight float64
+				}
+				Learned []struct {
+					Source     string
+					Weight     int
+					More, Less int
+				}
+				Prompt string
+				AI     bool
+			}
+			if err := c.call(ctx, method, path, body, &r); err != nil {
+				return err
+			}
+			names := map[string]string{"covered": "news several of your sources cover", "echo": "follows up something you kept",
+				"taste": "sources you open often", "rule": "collected by your rules", "recent": "new"}
+			fmt.Fprintln(out, "Your five are the unread articles of the last three days that score best, at most two from a source.")
+			fmt.Fprintln(out, "\nWhat counts (0 off, 1 usual, 2 twice):")
+			tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+			for _, sg := range r.Signals {
+				fmt.Fprintf(tw, "  %s\t%g\t%s\n", sg.Kind, sg.Weight, names[sg.Kind])
+			}
+			if err := tw.Flush(); err != nil {
+				return err
+			}
+			if len(r.Learned) > 0 {
+				fmt.Fprintln(out, "\nWhat your corrections taught it:")
+				for _, l := range r.Learned {
+					fmt.Fprintf(out, "  %s: weight %+d, %d more, %d less\n", l.Source, l.Weight, l.More, l.Less)
+				}
+			}
+			switch {
+			case r.Prompt != "" && r.AI:
+				fmt.Fprintf(out, "\nThe AI chooses among the best 40 by your prompt: %q\n", r.Prompt)
+			case r.Prompt != "":
+				fmt.Fprintln(out, "\nYou wrote a prompt, but the AI is not set up: your signals choose.")
+			}
+			return nil
 		case *moreID != 0 || *lessID != 0:
 			id, more := *moreID, true
 			if *lessID != 0 {
@@ -879,6 +944,10 @@ type today struct {
 	} `json:"picks"`
 	By   string `json:"by"`
 	Note string `json:"note"`
+	Next *struct {
+		article
+		Why string `json:"why"`
+	} `json:"next"`
 }
 
 func printToday(out io.Writer, err error, t *today) error {
@@ -906,6 +975,9 @@ func printToday(out io.Writer, err error, t *today) error {
 	}
 	by := map[string]string{"rules": "your signals", "ai": "the AI, by your prompt", "agent": "an agent, or you"}[t.By]
 	fmt.Fprintf(out, "\nChosen by %s. otr read ID to read one.\n", by)
+	if t.Next != nil {
+		fmt.Fprintf(out, "If you refuse one (-less ID), next comes: %d %s (%s)\n", t.Next.ID, t.Next.Title, t.Next.Why)
+	}
 	if t.Note != "" {
 		fmt.Fprintf(out, "The AI did not choose: %s\n", t.Note)
 	}

@@ -97,7 +97,7 @@ func (s *Server) correct(ctx context.Context, v *visitor, id int64, more bool, l
 			return todayView{}, err
 		}
 	}
-	return s.viewToday(ctx, v, picks, "")
+	return s.viewToday(ctx, v, picks, "", l)
 }
 
 func (s *Server) unfeedback(w http.ResponseWriter, r *http.Request, v *visitor) error {

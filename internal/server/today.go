@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"html"
+	"math"
 	"net/http"
 	"sort"
 	"strings"
@@ -42,6 +43,9 @@ var errPicks = &failure{http.StatusBadRequest, "picks", "Choose from 1 to 10 art
 type pickView struct {
 	itemView
 	Why string `json:"why"`
+	// Signals are what the reader's signals said of it, strongest first, each with its weight in the choice; empty
+	// when it is no longer a candidate (read, or older than the window).
+	Signals []signal `json:"signals"`
 	// Said is the person's correction of it, when they made one: true for more like this, false for less.
 	Said *bool `json:"said,omitempty"`
 }
@@ -53,6 +57,13 @@ type todayView struct {
 	PickedAt string `json:"pickedAt"`
 	// Note says why the AI did not choose when it was asked to (no AI, the limit, an answer it could not read).
 	Note string `json:"note,omitempty"`
+	// Next is the article that would come if one of the five were refused, so the choice is never a black box.
+	Next *pickView `json:"next,omitempty"`
+	// Fresh is how many unread articles came in the last day, and from how many sources.
+	Fresh struct {
+		Articles int `json:"articles"`
+		Sources  int `json:"sources"`
+	} `json:"fresh"`
 }
 
 func (s *Server) today(w http.ResponseWriter, r *http.Request, v *visitor) error {
@@ -85,7 +96,7 @@ func (s *Server) todayOf(ctx context.Context, v *visitor, l string, again bool) 
 			return todayView{}, err
 		}
 	}
-	return s.viewToday(ctx, v, picks, note)
+	return s.viewToday(ctx, v, picks, note, l)
 }
 
 // setToday is an agent's (or a person's) own choice, with why for each.
@@ -96,7 +107,7 @@ func (s *Server) setToday(w http.ResponseWriter, r *http.Request, v *visitor) er
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	t, err := s.pickByHand(r.Context(), v, in.Picks)
+	t, err := s.pickByHand(r.Context(), v, in.Picks, lang(r.URL.Query().Get("lang")))
 	if err != nil {
 		return err
 	}
@@ -104,7 +115,7 @@ func (s *Server) setToday(w http.ResponseWriter, r *http.Request, v *visitor) er
 	return nil
 }
 
-func (s *Server) pickByHand(ctx context.Context, v *visitor, in []pickIn) (todayView, error) {
+func (s *Server) pickByHand(ctx context.Context, v *visitor, in []pickIn, l string) (todayView, error) {
 	picks, err := agentPicks(in)
 	if err != nil {
 		return todayView{}, err
@@ -116,7 +127,7 @@ func (s *Server) pickByHand(ctx context.Context, v *visitor, in []pickIn) (today
 	if err != nil {
 		return todayView{}, err
 	}
-	return s.viewToday(ctx, v, saved, "")
+	return s.viewToday(ctx, v, saved, "", l)
 }
 
 // pickIn is one article an agent or a person chose, with why.
@@ -170,8 +181,9 @@ func (s *Server) setTodayPrompt(w http.ResponseWriter, r *http.Request, v *visit
 	return s.todayPrompt(w, r, v)
 }
 
-// viewToday is the picks as articles, best first; picks whose article is gone are left out.
-func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, note string) (todayView, error) {
+// viewToday is the picks as articles, best first, each with what the signals said of it; picks whose article is gone
+// are left out. It also tells what would come next and what came in the last day.
+func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, note, l string) (todayView, error) {
 	out := todayView{Picks: []pickView{}, Note: note}
 	fb, err := s.Store.Feedbacks(ctx, v.user.ID, s.Now().Add(-feedbackWindow))
 	if err != nil {
@@ -181,7 +193,23 @@ func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, 
 	for _, f := range fb {
 		said[f.ItemID] = f.More
 	}
+	all, err := s.candidates(ctx, v.user.ID, l)
+	if err != nil {
+		return out, err
+	}
+	byID := map[int64]candidate{}
+	sources := map[string]bool{}
+	for _, c := range all {
+		byID[c.item.ID] = c
+		if s.Now().Sub(c.item.Published) <= 24*time.Hour {
+			out.Fresh.Articles++
+			sources[c.item.SourceID] = true
+		}
+	}
+	out.Fresh.Sources = len(sources)
+	taken := map[int64]bool{}
 	for _, p := range picks {
+		taken[p.ItemID] = true
 		it, err := s.Store.Item(ctx, v.user.ID, p.ItemID)
 		if errors.Is(err, store.ErrNotFound) {
 			continue
@@ -190,31 +218,58 @@ func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, 
 		}
 		view := itemOf(it)
 		view.Content = ""
-		pv := pickView{itemView: view, Why: p.Why}
+		pv := pickView{itemView: view, Why: p.Why, Signals: byID[p.ItemID].parts}
+		if pv.Signals == nil {
+			pv.Signals = []signal{}
+		}
 		if more, ok := said[p.ItemID]; ok {
 			pv.Said = &more
 		}
 		out.Picks = append(out.Picks, pv)
 		out.By, out.PickedAt = p.By, p.PickedAt.UTC().Format(time.RFC3339)
 	}
+	for _, c := range all {
+		if !taken[c.item.ID] {
+			view := itemOf(&c.item)
+			view.Content = ""
+			out.Next = &pickView{itemView: view, Why: c.why, Signals: c.parts}
+			break
+		}
+	}
 	return out, nil
 }
 
-// candidate is an unread article with how well the reader's signals rate it, and the strongest reason.
+// candidate is an unread article with how well the reader's signals rate it, what each signal said, and the
+// strongest reason.
 type candidate struct {
 	item  store.Item
 	score float64
+	parts []signal
 	why   string
 }
 
-var pickWords = map[string]struct{ covered, rule, taste, recent, echo string }{
-	"en": {"%d of your sources cover it", "Your rule: %s", "You often read %s", "Among the newest", "Follows up “%s”, which you kept"},
-	"it": {"Ne parlano %d delle tue fonti", "Regola: %s", "Leggi spesso %s", "Tra i più recenti", "Riprende «%s», che hai conservato"},
+// signal is one reason an article is a candidate: its kind (covered, echo, taste, rule, recent, source), what it says
+// in the person's language, and how much it weighed in the score (negative when it pushed the article down).
+type signal struct {
+	Kind   string  `json:"kind"`
+	Text   string  `json:"text"`
+	Weight float64 `json:"weight"`
+}
+
+type pickWording struct {
+	covered, rule, taste, recent, echo, fresh, justOut, more, less string
+}
+
+var pickWords = map[string]pickWording{
+	"en": {"%d of your sources cover it", "Your rule: %s", "You open %[1]d in 10 of %[2]s", "Among the newest",
+		"Follows up “%s”, which you kept", "Out %d hours ago", "Just out", "You asked for more of %s", "You asked for less of %s"},
+	"it": {"Ne parlano %d delle tue fonti", "Regola: %s", "Di %[2]s apri %[1]d articoli su 10", "Tra i più recenti",
+		"Riprende «%s», che hai conservato", "Uscito %d ore fa", "Appena uscito", "Hai chiesto più articoli di %s", "Hai chiesto meno articoli di %s"},
 }
 
 // candidates are the person's unread articles of the last days, best first by the signals: how many sources cover
-// the news, a rule that collected it, how often the person opens its source, whether it follows up something they
-// kept, how new it is.
+// the news, whether it follows up something they kept, how often the person opens its source, a rule that collected
+// it, how new it is; each signal weighed as the person set it (Settings › Your five), and their corrections on top.
 func (s *Server) candidates(ctx context.Context, userID, l string) ([]candidate, error) {
 	now := s.Now()
 	list, err := s.Store.Items(ctx, store.Query{UserID: userID, Unread: true, Now: now, Limit: 200})
@@ -222,6 +277,10 @@ func (s *Server) candidates(ctx context.Context, userID, l string) ([]candidate,
 		return nil, err
 	}
 	taste, err := s.Store.Taste(ctx, userID, now.Add(-30*24*time.Hour))
+	if err != nil {
+		return nil, err
+	}
+	mult, err := s.Store.PickSignals(ctx, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -244,7 +303,7 @@ func (s *Server) candidates(ctx context.Context, userID, l string) ([]candidate,
 			said[f.SourceID] -= 0.5
 		}
 	}
-	words := pickWords[l]
+	w := pickWords[l]
 	var all []candidate
 	for _, it := range list {
 		if refused[it.ID] {
@@ -254,40 +313,61 @@ func (s *Server) candidates(ctx context.Context, userID, l string) ([]candidate,
 		if age > pickWindow && len(all) >= pickCount {
 			continue
 		}
-		recent := max(0, 1-age.Hours()/pickWindow.Hours())
-		c := candidate{item: it, score: 2 * recent, why: words.recent}
-		best := 0.0
+		c := candidate{item: it}
+		add := func(kind, text string, weight float64) {
+			weight *= mult[kind]
+			if weight == 0 {
+				return
+			}
+			c.score += weight
+			c.parts = append(c.parts, signal{kind, text, math.Round(weight*10) / 10})
+		}
 		if it.Covered > 0 {
-			sc := 3 * float64(min(it.Covered, 4))
-			c.score += sc
-			if it.Covered >= 2 && sc > best {
-				best, c.why = sc, fmt.Sprintf(words.covered, it.Covered)
-			}
-		}
-		if it.ByRule != "" {
-			c.score += 4
-			if 4 > best {
-				best, c.why = 4, fmt.Sprintf(words.rule, it.ByRule)
-			}
-		}
-		if t := taste[it.SourceID]; t > 0 {
-			c.score += 6 * t
-			if t >= 0.3 && 6*t > best {
-				best, c.why = 6*t, fmt.Sprintf(words.taste, it.SourceName)
-			}
+			add("covered", fmt.Sprintf(w.covered, it.Covered), 3*float64(min(it.Covered, 4)))
 		}
 		// An article that follows up something the person kept is what memory is for.
 		if it.Echo != 0 {
-			c.score += 5
-			if 5 > best {
-				c.why = fmt.Sprintf(words.echo, it.EchoTitle)
-			}
+			add("echo", fmt.Sprintf(w.echo, it.EchoTitle), 5)
 		}
-		c.score += 3*float64(weights[it.SourceID].N) + max(-2, min(2, said[it.SourceID]))
+		if t := taste[it.SourceID]; t > 0 {
+			add("taste", fmt.Sprintf(w.taste, int(math.Round(t*10)), it.SourceName), 6*t)
+		}
+		if it.ByRule != "" {
+			add("rule", fmt.Sprintf(w.rule, it.ByRule), 4)
+		}
+		recent := max(0, 1-age.Hours()/pickWindow.Hours())
+		if h := int(age.Hours()); h < 1 {
+			add("recent", w.justOut, 2*recent)
+		} else {
+			add("recent", fmt.Sprintf(w.fresh, h), 2*recent)
+		}
+		if n := 3*float64(weights[it.SourceID].N) + max(-2, min(2, said[it.SourceID])); n != 0 {
+			text := w.more
+			if n < 0 {
+				text = w.less
+			}
+			c.score += n
+			c.parts = append(c.parts, signal{"source", fmt.Sprintf(text, it.SourceName), n})
+		}
+		sort.SliceStable(c.parts, func(i, j int) bool { return c.parts[i].Weight > c.parts[j].Weight })
+		c.why = whyOf(c, taste[it.SourceID], w)
 		all = append(all, c)
 	}
 	sort.SliceStable(all, func(i, j int) bool { return all[i].score > all[j].score })
 	return all, nil
+}
+
+// whyOf is the strongest reason worth saying: news covered by two sources or more, a follow-up of something kept, a
+// source the person reads often, a rule; otherwise that it is new.
+func whyOf(c candidate, taste float64, w pickWording) string {
+	for _, p := range c.parts {
+		switch {
+		case p.Kind == "covered" && c.item.Covered >= 2, p.Kind == "echo", p.Kind == "rule",
+			p.Kind == "taste" && taste >= 0.3:
+			return p.Text
+		}
+	}
+	return w.recent
 }
 
 // byRules takes the best candidates, at most two from one source so that a busy source does not fill the five; when

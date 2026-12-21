@@ -59,8 +59,18 @@ func TestMemoryOrdersItself(t *testing.T) {
 	}
 	b.must(404, "GET", "/api/v1/memory/999999/related", nil)
 	all := b.must(200, "GET", "/api/v1/memory/echoes", nil)["echoes"].([]any)
-	if len(all) != len(echoes) { // the same articles echo both funding rounds, and are listed once
-		t.Fatalf("echoes %v", all)
+	seen := map[string]bool{} // the same articles echo both funding rounds, and are listed once
+	for _, e := range all {
+		id := fmt.Sprint(e.(map[string]any)["item"].(map[string]any)["id"])
+		if seen[id] {
+			t.Fatalf("echoes twice %v", all)
+		}
+		seen[id] = true
+	}
+	for _, e := range echoes {
+		if !seen[fmt.Sprint(e.(map[string]any)["item"].(map[string]any)["id"])] {
+			t.Fatalf("echoes %v miss %v", all, e)
+		}
 	}
 	echoed := all[0].(map[string]any)["item"].(map[string]any)
 	if it := b.must(200, "GET", fmt.Sprintf("/api/v1/items/%v", echoed["id"]), nil)["item"].(map[string]any); it["echo"] == nil {

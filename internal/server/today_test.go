@@ -22,7 +22,7 @@ func TestToday(t *testing.T) {
 	if len(picks) != 5 || today["by"] != "rules" || picks[0].(map[string]any)["why"] == "" || picks[0].(map[string]any)["title"] == "" {
 		t.Fatalf("today %v", today)
 	}
-	if again := b.must(200, "GET", "/api/v1/today", nil); again["pickedAt"] != today["pickedAt"] || fmt.Sprint(again["picks"]) != fmt.Sprint(picks) {
+	if again := b.must(200, "GET", "/api/v1/today?lang=it", nil); again["pickedAt"] != today["pickedAt"] || fmt.Sprint(again["picks"]) != fmt.Sprint(picks) {
 		t.Fatalf("the choice did not stand: %v", again)
 	}
 

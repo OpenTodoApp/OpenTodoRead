@@ -214,6 +214,12 @@ var mcpTools = []schema{
 	{"name": "memory_echoes", "title": "News about what was kept", "annotations": readOnly,
 		"description": "New articles of the last days that follow up something the person kept, newest first, each with the kept thing it echoes. Good for telling the person what moved on a subject they cared about.",
 		"inputSchema": object(nil, schema{})},
+	{"name": "how_five_are_chosen", "title": "How the five are chosen", "annotations": readOnly,
+		"description": "How the reader chooses the person's five when it chooses by its signals: how much each signal weighs for them (covered: news several of their sources cover; echo: follows up something they kept; taste: sources they open often; rule: collected by their rules; recent: new), from 0 (off) to 2 (twice), 1 by default; what it learned from their corrections, source by source; and their prompt for the AI.",
+		"inputSchema": object(nil, schema{})},
+	{"name": "weigh_signals", "title": "Weigh the signals", "annotations": changes,
+		"description": "Changes how much signals weigh in the choice of the person's five, from 0 (off) to 2 (twice); signals left out keep their weight. Only when the person asks; tell them what changed.",
+		"inputSchema": object([]string{"signals"}, schema{"signals": schema{"type": "object", "additionalProperties": schema{"type": "number", "minimum": 0, "maximum": 2}}})},
 	{"name": "get_today", "title": "Your five of today", "annotations": changes,
 		"description": "The few unread articles chosen for the person today, best first, each with why: chosen by the reader's signals (how many sources cover it, the person's rules, the sources they open most), by the AI with the person's prompt, or by an agent with pick_today. The same choice stands for the day; again true chooses anew. by says what chose them; note says why the AI did not choose when the person asked it to.",
 		"inputSchema": object(nil, schema{"again": schema{"type": "boolean"}, "lang": schema{"type": "string", "enum": []string{"en", "it"}, "description": "The language of the reasons. Default en."}})},
@@ -588,6 +594,14 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return map[string]any{"echoes": echoes}, nil
+	case "how_five_are_chosen":
+		return s.howOf(ctx, v.user.ID)
+	case "weigh_signals":
+		var in struct{ Signals map[string]float64 }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		return s.weigh(ctx, v.user.ID, in.Signals)
 	case "get_today":
 		var in struct {
 			Again bool
@@ -619,11 +633,14 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		}
 		return map[string]any{"candidates": out}, nil
 	case "pick_today":
-		var in struct{ Picks []pickIn }
+		var in struct {
+			Picks []pickIn
+			Lang  string
+		}
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		return s.pickByHand(ctx, v, in.Picks)
+		return s.pickByHand(ctx, v, in.Picks, lang(in.Lang))
 	case "get_pick_prompt", "set_pick_prompt":
 		if name == "set_pick_prompt" {
 			var in struct{ Prompt string }

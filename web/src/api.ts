@@ -18,11 +18,25 @@ export type Source = {
 }
 export type Fetching = { every: number; choices: number[] }
 /** The five of today: what chose them, and why the AI did not when it was asked to. */
+/** One reason an article is a candidate for the five, said in words, with its weight in the choice. */
+export type Signal = { kind: 'covered' | 'echo' | 'taste' | 'rule' | 'recent' | 'source'; text: string; weight: number }
+export type Chosen = Item & { why: string; said?: boolean; signals: Signal[] }
 export type Today = {
-  picks: (Item & { why: string; said?: boolean })[]
+  picks: Chosen[]
   by: 'rules' | 'ai' | 'agent'
   pickedAt: string
   note?: string
+  /** What would come if one of the five were refused. */
+  next?: Chosen
+  /** Unread articles of the last day, and from how many sources. */
+  fresh: { articles: number; sources: number }
+}
+/** How the five are chosen: each signal's weight (0 off, 1 usual, 2 twice), what the corrections taught, the prompt. */
+export type How = {
+  signals: { kind: Signal['kind']; weight: number }[]
+  learned: { sourceId: string; source: string; weight: number; more: number; less: number; effect: number }[]
+  prompt: string
+  ai: boolean
 }
 
 /** What the person's corrections of the five suggest: more or fewer of a source, or a rule for a word they refuse. */
@@ -297,6 +311,8 @@ export const api = {
   echoes: () => call<{ echoes: Echo[] }>('GET', '/api/v1/memory/echoes'),
   /** The kept things closest to one, and the new articles that follow it up. */
   related: (id: number) => call<{ related: Kept[]; echoes: Echo[] }>('GET', `/api/v1/memory/${id}/related`),
+  how: () => call<How>('GET', '/api/v1/today/how'),
+  weigh: (signals: Partial<Record<Signal['kind'], number>>) => call<How>('PUT', '/api/v1/today/signals', signals),
   forget: (id: number) => call<void>('DELETE', `/api/v1/memory/${id}`),
   mark: (id: number, m: { quote: string; at: number; note?: string }) =>
     call<{ mark: Mark }>('POST', `/api/v1/memory/${id}/marks`, m),

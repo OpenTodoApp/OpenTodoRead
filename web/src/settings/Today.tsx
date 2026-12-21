@@ -1,6 +1,6 @@
 import { useEffect, useId, useMemo, useState } from 'react'
-import { api } from '../api'
-import { Button, Notice, SaveBar, SettingsSection, useDraft } from '../ui'
+import { api, type How, type Signal } from '../api'
+import { Button, Icon, type IconName, Notice, SaveBar, SettingsSection, useDraft } from '../ui'
 import type { PageProps } from './page'
 
 /** How the five of today are chosen: the person's prompt, which the AI reads; without one (or without an AI) their
@@ -15,9 +15,11 @@ export function Today({ words, onNote, onFail }: PageProps) {
   // A prompt the AI drafted from the corrections, for the person to take or leave.
   const [drafted, setDrafted] = useState<{ prompt?: string; problem?: string } | null>(null)
   const [drafting, setDrafting] = useState(false)
+  const [how, setHow] = useState<How | null>(null)
 
   useEffect(() => {
     api.pickPrompt().then(setSaved, onFail)
+    api.how().then(setHow, onFail)
     // Once, when the page opens: onFail is a new function on every render of the settings.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -46,9 +48,78 @@ export function Today({ words, onNote, onFail }: PageProps) {
     }
   }
 
+  async function weigh(kind: Signal['kind'], weight: number) {
+    setHow((h) => h && { ...h, signals: h.signals.map((x) => (x.kind === kind ? { ...x, weight } : x)) })
+    try {
+      setHow(await api.weigh({ [kind]: weight }))
+      onNote(`${words.signalName[kind]}: ${words.weightWords[steps.indexOf(weight)]}`)
+    } catch (e) {
+      onFail(e)
+    }
+  }
+
+  const more = how?.learned.reduce((n, l) => n + l.more, 0) ?? 0
+  const less = how?.learned.reduce((n, l) => n + l.less, 0) ?? 0
   return (
     <>
-      <SettingsSection title={words.pickPrompt} description={words.pickPromptHint}>
+      {how && (
+        <SettingsSection title={words.whatCounts} description={words.whatCountsLine}>
+          {how.signals.map((sg) => (
+            <div key={sg.kind} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center">
+              <span className="flex min-w-0 flex-1 items-center gap-3">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+                  <Icon name={signalIcon[sg.kind]} size="sm" />
+                </span>
+                <span className="flex min-w-0 flex-col">
+                  <span className="text-body text-strong">{words.signalName[sg.kind]}</span>
+                  <span className="text-meta text-muted">{words.signalHint[sg.kind]}</span>
+                </span>
+              </span>
+              <span className="flex items-center gap-3 sm:w-64">
+                <input
+                  type="range"
+                  min={0}
+                  max={steps.length - 1}
+                  step={1}
+                  value={nearest(sg.weight)}
+                  aria-label={words.signalName[sg.kind]}
+                  aria-valuetext={words.weightWords[nearest(sg.weight)]}
+                  onChange={(e) => void weigh(sg.kind, steps[Number(e.target.value)])}
+                  className="min-w-0 flex-1 accent-accent"
+                />
+                <span className="w-24 text-meta text-default">{words.weightWords[nearest(sg.weight)]}</span>
+              </span>
+            </div>
+          ))}
+        </SettingsSection>
+      )}
+      {how && (
+        <SettingsSection
+          title={words.learnedTitle}
+          description={how.learned.length ? words.learnedLine(more, less) : words.learnedNone}
+        >
+          {how.learned.length > 0 && (
+            <div className="flex flex-wrap gap-2 py-3">
+              {how.learned.map((l) => (
+                <span
+                  key={l.sourceId}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-meta ${
+                    l.effect >= 0 ? 'bg-success-soft text-on-success-soft' : 'bg-danger-soft text-on-danger-soft'
+                  }`}
+                >
+                  <Icon name={l.effect >= 0 ? 'thumbs-up' : 'thumbs-down'} size="xs" />
+                  {l.source}
+                  <span className="font-semibold tabular-nums">
+                    {l.effect > 0 ? '+' : ''}
+                    {l.effect}
+                  </span>
+                </span>
+              ))}
+            </div>
+          )}
+        </SettingsSection>
+      )}
+      <SettingsSection title={words.aiChooses} description={words.pickPromptHint}>
         <div className="py-4">
           <label htmlFor={id} className="sr-only">
             {words.pickPrompt}
@@ -99,4 +170,17 @@ export function Today({ words, onNote, onFail }: PageProps) {
       <SaveBar dirty={dirty} busy={busy} error={error} words={words} onSave={() => void save()} onDiscard={reset} />
     </>
   )
+}
+
+/** The weights a signal can take, as the slider's steps: off, a little, usual, more, much more. */
+const steps = [0, 0.5, 1, 1.5, 2]
+const nearest = (w: number) => steps.reduce((best, s, i) => (Math.abs(s - w) < Math.abs(steps[best] - w) ? i : best), 0)
+
+const signalIcon: Record<Signal['kind'], IconName> = {
+  covered: 'newspaper',
+  echo: 'library',
+  taste: 'heart',
+  rule: 'layers',
+  recent: 'clock',
+  source: 'thumbs-up',
 }
