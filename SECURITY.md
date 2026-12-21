@@ -67,7 +67,7 @@ The full picture, attacker by attacker, with the code and the tests behind each 
 - Every route is registered with a policy: signed in, or public with a written reason; a test fails for a
   route without one.
 - A request that changes something with a cookie is refused unless its `Origin` is the public address
-  (`OTR_PUBLIC_URL`). A request with a token ignores cookies.
+  (`OTR_PUBLIC_URL`) or, when none is set, the address the request was sent to. A request with a token ignores cookies.
 
 ### From several people to one
 
