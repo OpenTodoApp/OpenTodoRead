@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **An Android app.** A small app (in `mobile/android`) that opens your own Read server: it asks for the address once,
+  puts Read in the phone's share menu, and Back closes an article before leaving. CI builds the APK; signed releases
+  come later.
 - **Search that understands, in any language, with nothing to install.** A multilingual model is now built into Read:
   "electric cars" finds what you kept about "veicoli a batteria", a question finds the tenth paragraph of a long
   newsletter, and a search with no answer stays empty. What you keep is searched forever, articles for a year (they

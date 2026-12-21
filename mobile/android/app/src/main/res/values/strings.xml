@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">Read</string>
+    <string name="setup_title">Your Read server</string>
+    <string name="setup_body">Read lives on your own server. Type its address, as you open it in the browser.</string>
+    <string name="setup_address">Server address</string>
+    <string name="setup_connect">Connect</string>
+    <string name="setup_checking">Checking…</string>
+    <string name="setup_invalid">This is not an address. It looks like read.example.com.</string>
+    <string name="setup_needs_https">Over the internet Read needs https. Try %1$s.</string>
+    <string name="setup_insecure">Not encrypted: only on your home network.</string>
+    <string name="setup_no_network">Nothing answered at this address. Check it, and that the phone is online.</string>
+    <string name="setup_untrusted">This server\'s certificate is not trusted by the phone.</string>
+    <string name="setup_not_read">Something answered, but it is not OpenTodo Read.</string>
+    <string name="unreachable">Read did not answer.</string>
+    <string name="change_server">Change server</string>
+    <string name="try_again">Try again</string>
+</resources>

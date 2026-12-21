@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- As OpenTodo's: trust the system's and the user's own certificate authorities (a home server with a private
+     authority), nothing else. Plain http is meant only for local addresses, which a domain-config cannot list, so the
+     app enforces it: the setup screen (ServerAddress) and every main-frame navigation (MainActivity). -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="setup_title">Il tuo server di Read</string>
+    <string name="setup_body">Read vive sul tuo server. Scrivi il suo indirizzo, come lo apri nel browser.</string>
+    <string name="setup_address">Indirizzo del server</string>
+    <string name="setup_connect">Collega</string>
+    <string name="setup_checking">Controllo…</string>
+    <string name="setup_invalid">Non è un indirizzo. Somiglia a read.example.com.</string>
+    <string name="setup_needs_https">Su internet Read ha bisogno di https. Prova %1$s.</string>
+    <string name="setup_insecure">Non cifrato: solo sulla rete di casa.</string>
+    <string name="setup_no_network">A questo indirizzo non ha risposto nessuno. Controllalo, e che il telefono sia in rete.</string>
+    <string name="setup_untrusted">Il telefono non si fida del certificato di questo server.</string>
+    <string name="setup_not_read">Qualcosa ha risposto, ma non è OpenTodo Read.</string>
+    <string name="unreachable">Read non ha risposto.</string>
+    <string name="change_server">Cambia server</string>
+    <string name="try_again">Riprova</string>
+</resources>

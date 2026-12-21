@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A long press on the icon: Change server, as in OpenTodo's app. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="change_server"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/change_server">
+        <intent
+            android:action="app.opentodo.read.CHANGE_SERVER"
+            android:targetClass="app.opentodo.read.MainActivity"
+            android:targetPackage="app.opentodo.read" />
+    </shortcut>
+</shortcuts>

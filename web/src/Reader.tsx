@@ -453,6 +453,9 @@ export function Reader({
   async function show(item: Item) {
     setPeek(null)
     setOpen(item)
+    // An open article is a step in the history, so Back (a phone's gesture, the Android app's) closes it.
+    if (history.state?.article) history.replaceState({ article: item.id }, '')
+    else history.pushState({ article: item.id }, '')
     api.otdItem(item.id).then(
       (view) => setOtd({ id: item.id, view }),
       () => setOtd(null),
@@ -601,7 +604,7 @@ export function Reader({
       else if (e.key === 'm' && open) patch(open.id, { read: !open.read })
       else if (e.key === 's' && open) patch(open.id, { saved: !open.saved })
       else if (e.key === 'v' && open) window.open(open.url, '_blank', 'noopener,noreferrer')
-      else if (e.key === 'Escape' && open) setOpen(null)
+      else if (e.key === 'Escape' && open) closeArticle()
       else return
       e.preventDefault()
     }
@@ -644,6 +647,19 @@ export function Reader({
   const fiveView =
     paced && !resting && !!today && today.picks.length > 0 && batch.join() === today.picks.map((x) => x.id).join()
   const canMarkAll = place.show === 'unread' && !place.label && !place.entity && !place.q && items.length > 0
+
+  /** Closes the article, through the history when opening it made a step there. */
+  function closeArticle() {
+    if (history.state?.article) history.back()
+    else setOpen(null)
+  }
+  useEffect(() => {
+    const back = () => {
+      if (!history.state?.article) setOpen(null)
+    }
+    addEventListener('popstate', back)
+    return () => removeEventListener('popstate', back)
+  }, [])
 
   // Next after the open article: the next of those in view (the five first) not yet read nor put off, then any.
   function nextAfter(it: Item): Item | undefined {
@@ -971,7 +987,7 @@ export function Reader({
                   onSummarise={() => void summarise()}
                   onAbout={(e) => setPlace({ show: 'all', entity: e })}
                   onOpen={(it) => void show(it)}
-                  onBack={() => setOpen(null)}
+                  onBack={closeArticle}
                   onPatch={patch}
                   onLabel={setLabel}
                   marks={marks.id === open.id ? marks.marks : []}
@@ -988,7 +1004,7 @@ export function Reader({
                   onOpenKept={(id) => setMemory({ open: id })}
                   onLater={() => {
                     later(open, 'someday')
-                    setOpen(null)
+                    closeArticle()
                   }}
                   onNext={nextAfter(open) ? () => void show(nextAfter(open)!) : undefined}
                   onOpenTodo={() =>
