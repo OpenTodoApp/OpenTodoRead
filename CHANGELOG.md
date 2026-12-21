@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Summaries of articles whose feed gives no text.** When a feed gives only a title and “Read more…”, or a few
+  lines, the AI summary now reads the article from its page, without the page's menus and ads around it.
 - **Skip takes the article away.** One of your five that you skip or put off now leaves the page instead of staying as
   a ticked line, and does not come back when you open Read again; Undo brings it back. In the list to read, skipping an
   article you had already opened works too. The end of the day counts as read only what you read.
