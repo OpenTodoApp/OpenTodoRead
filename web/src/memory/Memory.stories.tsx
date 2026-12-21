@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import type { Category, Kept } from '../api'
+import type { Category, Dossier, Kept } from '../api'
 import { it as words } from '../i18n/words'
-import { NOW } from '../proposals/api-fixtures'
+import { items, NOW } from '../proposals/api-fixtures'
+import { DossierView } from './Dossier'
 import { KeptView } from './KeptView'
 import { CategoryTree, KeptRow } from './MemoryList'
 
@@ -134,5 +135,174 @@ export const Page: StoryObj = {
         onUnmark={nothing}
       />
     </article>
+  ),
+}
+
+// Asking the memory what you know of a subject (Proposals/ask-memory, A · Il dossier).
+const month = (m: number) => new Date(NOW - m * 30 * 24 * 3_600_000).toISOString()
+const sqlite: Kept[] = [
+  { ...kept[0], keptAt: month(9), markCount: 2, noteCount: 1 },
+  {
+    ...kept[2],
+    id: 4,
+    title: 'SQLite in produzione, tre anni dopo',
+    source: 'Ben Johnson',
+    category: 'Tecnologia/Database',
+    keptAt: month(1),
+    markCount: 1,
+  },
+  {
+    ...kept[2],
+    id: 5,
+    title: 'Backup continui per SQLite',
+    source: 'Fly Blog',
+    category: 'Tecnologia/Database',
+    keptAt: month(6),
+    markCount: 1,
+  },
+  {
+    ...kept[2],
+    id: 6,
+    title: 'Postgres o SQLite? Dipende da quante macchine hai',
+    source: 'Changelog',
+    keptAt: month(0),
+  },
+]
+const dossier: Dossier = {
+  subject: 'SQLite',
+  kept: sqlite,
+  quotes: [
+    { ...kept[0].marks[0], title: sqlite[0].title, createdAt: month(9) },
+    {
+      id: 7,
+      quote: 'Con WAL i lettori non bloccano più chi scrive: per un’app con un solo server è quasi sempre abbastanza.',
+      note: 'Attivato in Read: busy_timeout 5s.',
+      at: 0,
+      createdAt: month(1),
+      keptId: 4,
+      title: sqlite[1].title,
+    },
+    {
+      id: 8,
+      quote: 'Litestream copia ogni pagina scritta su un bucket: il backup smette di essere un evento.',
+      at: 0,
+      createdAt: month(6),
+      keptId: 5,
+      title: sqlite[2].title,
+    },
+    {
+      id: 2,
+      quote: 'Il collo di bottiglia non è mai stato il database, ma la rete tra noi e il database.',
+      at: 200,
+      createdAt: month(9),
+      keptId: 1,
+      title: sqlite[0].title,
+    },
+  ],
+  categories: [
+    { path: 'Tecnologia/Database', n: 3 },
+    { path: 'Tecnologia', n: 1 },
+  ],
+  counts: { kept: 4, quotes: 4, notes: 2 },
+  first: month(9),
+  last: month(0),
+  fresh: [
+    {
+      ...items[1],
+      id: 901,
+      title: 'SQLite 3.48 porta JSONB e indici più veloci',
+      source: 'SQLite News',
+      published: ago(20),
+    },
+    {
+      ...items[2],
+      id: 902,
+      title: 'Un database per ogni utente: Turso racconta un anno in produzione',
+      source: 'Changelog',
+      published: ago(40),
+    },
+  ],
+  ai: true,
+  answer:
+    'Per te SQLite è la scelta giusta quando c’è una macchina sola: hai sottolineato che toglie complessità da sorvegliare [1] e che il vero limite è la rete, non il database. Con WAL hai risolto i lettori che bloccavano chi scrive, e l’hai attivato in Read [2]. Per il backup continuo hai solo l’articolo su Litestream [3].',
+  cited: [
+    { n: 1, id: 1, title: sqlite[0].title, source: sqlite[0].source },
+    { n: 2, id: 4, title: sqlite[1].title, source: sqlite[1].source },
+    { n: 3, id: 5, title: sqlite[2].title, source: sqlite[2].source },
+  ],
+}
+
+const dossierProps = {
+  words,
+  lang: 'it',
+  onAsk: nothing,
+  onAnswer: nothing,
+  onBack: nothing,
+  onMenu: nothing,
+  onOpenKept: nothing,
+  onOpenItem: nothing,
+  onCategory: nothing,
+}
+
+export const Ask: StoryObj = {
+  name: 'Cosa so di…',
+  render: () => (
+    <div className="flex min-h-dvh">
+      <DossierView {...dossierProps} subject="SQLite" dossier={dossier} />
+    </div>
+  ),
+}
+
+export const AskWithoutAnswer: StoryObj = {
+  name: 'Cosa so di… (prima della risposta)',
+  render: () => (
+    <div className="flex min-h-dvh">
+      <DossierView {...dossierProps} subject="SQLite" dossier={{ ...dossier, answer: undefined, cited: undefined }} />
+    </div>
+  ),
+}
+
+export const AskWithoutAI: StoryObj = {
+  name: 'Cosa so di… (senza AI)',
+  render: () => (
+    <div className="flex min-h-dvh">
+      <DossierView
+        {...dossierProps}
+        subject="SQLite"
+        dossier={{ ...dossier, ai: false, answer: undefined, cited: undefined }}
+      />
+    </div>
+  ),
+}
+
+export const AskNothing: StoryObj = {
+  name: 'Cosa so di… (niente)',
+  render: () => (
+    <div className="flex min-h-dvh">
+      <DossierView
+        {...dossierProps}
+        subject="Zebrafish"
+        dossier={{
+          ...dossier,
+          subject: 'Zebrafish',
+          kept: [],
+          quotes: [],
+          categories: [],
+          counts: { kept: 0, quotes: 0, notes: 0 },
+          first: undefined,
+          last: undefined,
+          fresh: [
+            {
+              ...items[3],
+              id: 903,
+              title: 'Lo zebrafish rigenera il cuore: cosa sappiamo',
+              source: 'Quanta Magazine',
+              published: ago(30),
+            },
+          ],
+          answer: undefined,
+        }}
+      />
+    </div>
   ),
 }

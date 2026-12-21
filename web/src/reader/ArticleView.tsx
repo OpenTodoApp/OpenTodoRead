@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import type { Entity, Item, Mark, OTDItem } from '../api'
+import type { Entity, Item, Kept, Mark, OTDItem } from '../api'
 import type { Words } from '../i18n/words'
 import { Prose } from '../memory/Prose'
 import { Button, Chip, hueOf, Icon, Problem } from '../ui'
@@ -29,6 +29,8 @@ export function ArticleView({
   onUnmark,
   otd,
   onOpenTodo,
+  known = [],
+  onOpenKept,
 }: {
   words: Words
   item: Item
@@ -57,6 +59,9 @@ export function ArticleView({
   otd?: OTDItem
   /** Sends the article to OpenTodo now. */
   onOpenTodo?: () => void
+  /** What the person already kept close to this article, each with its highlights («Lo sai già»). */
+  known?: Kept[]
+  onOpenKept?: (id: number) => void
 }) {
   const [label, setLabel] = useState('')
   function addLabel(e: FormEvent) {
@@ -193,6 +198,7 @@ export function ArticleView({
           </form>
         </div>
         <Problem>{failed}</Problem>
+        {known.length > 0 && <Known words={words} lang={lang} known={known} onOpen={onOpenKept} />}
         {summary !== undefined && (
           <section
             aria-label={words.summarise}
@@ -280,5 +286,63 @@ function Tool({
     >
       {children}
     </Button>
+  )
+}
+
+/** «Lo sai già»: the memory speaks up under the article's facts, before reading starts. The closest kept thing's first
+ * highlight and note, then every close kept article, each opening in the memory. */
+function Known({
+  words,
+  lang,
+  known,
+  onOpen,
+}: {
+  words: Words
+  lang: string
+  known: Kept[]
+  onOpen?: (id: number) => void
+}) {
+  const first = known[0]
+  const mark = first.marks.find((m) => m.note) ?? first.marks[0]
+  const last = known.reduce((a, k) => (k.keptAt > a ? k.keptAt : a), first.keptAt)
+  return (
+    <aside className="mt-6 flex flex-col gap-3 rounded-card bg-sunken p-4">
+      <p className="flex items-center gap-2 text-meta font-medium text-default">
+        <Icon name="library" size="xs" className="text-muted" />
+        {words.knownAlready(known.length, new Date(last).toLocaleDateString(lang, { month: 'long', year: 'numeric' }))}
+      </p>
+      {mark ? (
+        <>
+          <blockquote className="border-l-2 border-accent pl-3 font-serif text-[1.0625rem] leading-[1.6] text-strong">
+            {mark.quote}
+          </blockquote>
+          {mark.note && (
+            <p className="flex items-start gap-1.5 text-meta text-muted">
+              <Icon name="pencil" size="xs" className="mt-0.5 shrink-0" />
+              {mark.note}
+            </p>
+          )}
+        </>
+      ) : (
+        first.note && <p className="text-meta text-muted">{first.note}</p>
+      )}
+      {onOpen && (
+        <ul aria-label={words.knownOpen} className="flex flex-col">
+          {known.map((k) => (
+            <li key={k.id}>
+              <button
+                type="button"
+                onClick={() => onOpen(k.id)}
+                className="flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-control text-left text-meta text-default hover:bg-hover hover:text-strong"
+              >
+                <span className="min-w-0 flex-1 truncate">{k.title}</span>
+                <span className="shrink-0 text-faint">{k.source}</span>
+                <Icon name="arrow-right" size="xs" className="shrink-0 text-muted" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </aside>
   )
 }

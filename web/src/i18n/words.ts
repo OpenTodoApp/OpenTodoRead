@@ -486,6 +486,27 @@ export const en = {
   nothingKeptBody:
     'Keep an article with the bookmark above it, or highlight words in it: it stays here for good, with your notes.',
   noKeptFound: 'Nothing in the memory with these words',
+  askMemory: 'What do I know about…',
+  askMemoryHint: 'A subject: SQLite, local-first, a person, a place',
+  askAbout: (s: string) => `What do I know about “${s}”?`,
+  dossierCount: (s: string, kept: number, quotes: number, notes: number) =>
+    `About “${s}” you kept ${kept === 1 ? 'one article' : `${kept} articles`}` +
+    (quotes || notes
+      ? `, with ${quotes === 1 ? 'one highlight' : `${quotes} highlights`} and ${notes === 1 ? 'one note' : `${notes} notes`}`
+      : ''),
+  dossierSpan: (from: string, to: string) => (from === to ? ` in ${from}.` : ` from ${from} to ${to}.`),
+  dossierMostly: 'Mostly in',
+  dossierNothing: (s: string) => `You kept nothing about “${s}” yet`,
+  dossierAnswer: 'Answer from what I kept',
+  dossierAnswering: 'Reading what you kept…',
+  dossierYourWords: 'Your words',
+  dossierKept: 'Kept',
+  dossierFresh: 'New about it',
+  knownAlready: (n: number, last: string) =>
+    n === 1
+      ? `You know this already: you kept one close to it, ${last}`
+      : `You know this already: you kept ${n} close to it, the last ${last}`,
+  knownOpen: 'Open in the memory',
   highlight: 'Highlight',
   unhighlight: 'Remove',
   note: 'Note',
@@ -1065,6 +1086,27 @@ export const it: Words = {
   nothingKeptBody:
     'Conserva un articolo con il segnalibro in alto, o sottolinea qualcosa: resta qui per sempre, con le tue note.',
   noKeptFound: 'Niente in memoria con queste parole',
+  askMemory: 'Cosa so di…',
+  askMemoryHint: 'Un tema: SQLite, local-first, una persona, un luogo',
+  askAbout: (s: string) => `Cosa so di «${s}»?`,
+  dossierCount: (s: string, kept: number, quotes: number, notes: number) =>
+    `Di «${s}» hai conservato ${kept === 1 ? 'un articolo' : `${kept} articoli`}` +
+    (quotes || notes
+      ? `, con ${quotes === 1 ? 'una sottolineatura' : `${quotes} sottolineature`} e ${notes === 1 ? 'una nota' : `${notes} note`}`
+      : ''),
+  dossierSpan: (from: string, to: string) => (from === to ? ` a ${from}.` : ` tra ${from} e ${to}.`),
+  dossierMostly: 'Quasi tutto in',
+  dossierNothing: (s: string) => `Di «${s}» non hai ancora conservato nulla`,
+  dossierAnswer: 'Rispondi con quello che ho conservato',
+  dossierAnswering: 'Leggo quello che hai conservato…',
+  dossierYourWords: 'Le tue parole',
+  dossierKept: 'Conservati',
+  dossierFresh: 'Di nuovo se ne parla',
+  knownAlready: (n: number, last: string) =>
+    n === 1
+      ? `Lo sai già: ne hai conservato uno vicino, ${last}`
+      : `Lo sai già: ne hai conservati ${n} vicini, l’ultimo ${last}`,
+  knownOpen: 'Apri nella memoria',
   highlight: 'Sottolinea',
   unhighlight: 'Togli',
   note: 'Nota',

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, Refusal, type Category, type Echo, type Kept } from '../api'
+import { api, Refusal, type Category, type Dossier, type Echo, type Kept } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Icon, Problem } from '../ui'
 import { CategoryTree, KeptRow } from './MemoryList'
+import { DossierView } from './Dossier'
 import { KeptView } from './KeptView'
 
 /** The memory as a library (design A, "Biblioteca", chosen by the maintainer): on a computer the categories as a tree
@@ -39,6 +40,10 @@ export function Memory({
   const [problem, setProblem] = useState('')
   const [ordering, setOrdering] = useState(false)
   const [ordered, setOrdered] = useState('')
+  // Asking what the person knows of a subject: the dossier takes the place of the list and the page.
+  const [asking, setAsking] = useState<string | null>(null)
+  const [dossier, setDossier] = useState<Dossier>()
+  const [answering, setAnswering] = useState(false)
 
   const failed = useCallback(
     (e: unknown) => {
@@ -95,6 +100,20 @@ export function Memory({
       setLinks(l)
     } catch (e) {
       failed(e)
+    }
+  }
+
+  async function ask(subject: string, answer = false) {
+    setAsking(subject)
+    if (answer) setAnswering(true)
+    else setDossier(undefined)
+    try {
+      setDossier(await api.askMemory(subject, answer, lang))
+      setProblem('')
+    } catch (e) {
+      failed(e)
+    } finally {
+      setAnswering(false)
     }
   }
 
@@ -165,124 +184,163 @@ export function Memory({
           total={total}
           category={category}
           onCategory={(c) => {
+            setAsking(null)
             setCategory(c)
             setOpen(null)
           }}
         />
       </nav>
-      <section
-        aria-label={words.memory}
-        className={`w-full flex-col lg:flex lg:min-h-0 lg:w-[24rem] lg:flex-none lg:overflow-y-auto lg:border-r lg:border-default ${open ? 'hidden' : 'flex'}`}
-      >
-        <header className="flex flex-col gap-3 px-4 pt-4 pb-3 lg:px-6 lg:pt-6">
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="ui-btn--icon -ml-2 lg:hidden"
-              aria-label={words.menu}
-              onClick={onMenu}
-            >
-              <Icon name="menu" />
-            </Button>
-            <h1 className="text-h1 text-strong">{words.memory}</h1>
-            {total !== undefined && total > 0 && (
-              <span className="mt-1 text-meta text-muted tabular-nums">{total}</span>
-            )}
-            {total !== undefined && total > 0 && (
-              <span className="ml-auto flex items-center gap-2">
-                {ordered && (
-                  <span role="status" className="text-meta text-muted">
-                    {ordered}
-                  </span>
-                )}
+      {asking !== null ? (
+        <DossierView
+          key={asking}
+          words={words}
+          lang={lang}
+          subject={asking}
+          dossier={dossier}
+          answering={answering}
+          problem={problem}
+          onAsk={(subject) => void ask(subject)}
+          onAnswer={() => void ask(asking, true)}
+          onBack={() => setAsking(null)}
+          onMenu={onMenu}
+          onOpenKept={(id) => {
+            setAsking(null)
+            void show(id)
+          }}
+          onOpenItem={onOpenItem}
+          onCategory={(c) => {
+            setAsking(null)
+            setCategory(c)
+            setOpen(null)
+          }}
+        />
+      ) : (
+        <>
+          <section
+            aria-label={words.memory}
+            className={`w-full flex-col lg:flex lg:min-h-0 lg:w-[24rem] lg:flex-none lg:overflow-y-auto lg:border-r lg:border-default ${open ? 'hidden' : 'flex'}`}
+          >
+            <header className="flex flex-col gap-3 px-4 pt-4 pb-3 lg:px-6 lg:pt-6">
+              <div className="flex items-center gap-2">
                 <Button
                   variant="ghost"
                   size="sm"
-                  title={words.orderMemoryHint}
-                  disabled={ordering}
-                  onClick={() => void order()}
+                  className="ui-btn--icon -ml-2 lg:hidden"
+                  aria-label={words.menu}
+                  onClick={onMenu}
                 >
-                  <Icon name="sparkles" size="sm" />
-                  {words.orderMemory}
+                  <Icon name="menu" />
                 </Button>
-              </span>
+                <h1 className="text-h1 text-strong">{words.memory}</h1>
+                {total !== undefined && total > 0 && (
+                  <span className="mt-1 text-meta text-muted tabular-nums">{total}</span>
+                )}
+                {total !== undefined && total > 0 && (
+                  <span className="ml-auto flex items-center gap-2">
+                    {ordered && (
+                      <span role="status" className="text-meta text-muted">
+                        {ordered}
+                      </span>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      title={words.orderMemoryHint}
+                      disabled={ordering}
+                      onClick={() => void order()}
+                    >
+                      <Icon name="sparkles" size="sm" />
+                      {words.orderMemory}
+                    </Button>
+                  </span>
+                )}
+              </div>
+              <label className="flex items-center gap-2 rounded-control bg-sunken px-3 py-2 text-body">
+                <Icon name="search" size="sm" className="text-muted" />
+                <input
+                  type="search"
+                  value={typed}
+                  onChange={(e) => setTyped(e.target.value)}
+                  aria-label={words.searchMemory}
+                  placeholder={words.searchMemory}
+                  maxLength={200}
+                  className="min-w-0 flex-1 bg-transparent text-body text-default outline-none placeholder:text-faint"
+                />
+              </label>
+              {typed.trim() && (
+                <button
+                  type="button"
+                  onClick={() => void ask(typed.trim())}
+                  className="-mt-1 flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 text-left text-body text-accent hover:bg-hover"
+                >
+                  <Icon name="library" size="sm" className="shrink-0" />
+                  <span className="min-w-0 truncate">{words.askAbout(typed.trim())}</span>
+                </button>
+              )}
+              {tops.length > 0 && (
+                <nav aria-label={words.category} className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 lg:hidden">
+                  {pill('', words.memoryAll)}
+                  {tops.map((c) => pill(c.path, c.path))}
+                  {unplaced > 0 && pill('-', words.unplaced)}
+                </nav>
+              )}
+            </header>
+            <Problem>{problem}</Problem>
+            <ul className="flex flex-col gap-1 px-2 pb-10 lg:px-4">
+              {list.map((k) => (
+                <KeptRow
+                  key={k.id}
+                  words={words}
+                  kept={k}
+                  lang={lang}
+                  active={open?.id === k.id}
+                  onOpen={() => void show(k.id)}
+                />
+              ))}
+            </ul>
+            {next && (
+              <div className="px-6 pb-10">
+                <Button onClick={() => void load(next)}>{words.more}</Button>
+              </div>
             )}
-          </div>
-          <label className="flex items-center gap-2 rounded-control bg-sunken px-3 py-2 text-body">
-            <Icon name="search" size="sm" className="text-muted" />
-            <input
-              type="search"
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              aria-label={words.searchMemory}
-              placeholder={words.searchMemory}
-              maxLength={200}
-              className="min-w-0 flex-1 bg-transparent text-body text-default outline-none placeholder:text-faint"
-            />
-          </label>
-          {tops.length > 0 && (
-            <nav aria-label={words.category} className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 lg:hidden">
-              {pill('', words.memoryAll)}
-              {tops.map((c) => pill(c.path, c.path))}
-              {unplaced > 0 && pill('-', words.unplaced)}
-            </nav>
-          )}
-        </header>
-        <Problem>{problem}</Problem>
-        <ul className="flex flex-col gap-1 px-2 pb-10 lg:px-4">
-          {list.map((k) => (
-            <KeptRow
-              key={k.id}
-              words={words}
-              kept={k}
-              lang={lang}
-              active={open?.id === k.id}
-              onOpen={() => void show(k.id)}
-            />
-          ))}
-        </ul>
-        {next && (
-          <div className="px-6 pb-10">
-            <Button onClick={() => void load(next)}>{words.more}</Button>
-          </div>
-        )}
-        {loaded && list.length === 0 && (
-          <div className="flex flex-col gap-1 px-6 py-10 text-center">
-            <p className="text-body font-semibold text-strong">{q ? words.noKeptFound : words.nothingKept}</p>
-            {!q && <p className="text-meta text-muted">{words.nothingKeptBody}</p>}
-          </div>
-        )}
-      </section>
-      <article
-        aria-label={open?.title}
-        className={`min-w-0 flex-1 overflow-y-auto bg-surface lg:block lg:min-h-0 lg:min-w-0 lg:flex-1 ${open ? 'block' : 'hidden'}`}
-      >
-        {open ? (
-          <KeptView
-            key={open.id}
-            words={words}
-            kept={open}
-            lang={lang}
-            categories={categories}
-            onBack={() => setOpen(null)}
-            onPlace={(c) => void change(() => api.changeKept(open.id, { category: c }), open.id)}
-            onNote={(n) => void change(() => api.changeKept(open.id, { note: n }), open.id)}
-            onForget={() => void forget(open.id)}
-            onMark={(quote, at, note) => void change(() => api.mark(open.id, { quote, at, note }), open.id)}
-            onMarkNote={(id, note) => void change(() => api.changeMark(id, note), open.id)}
-            onUnmark={(id) => void change(() => api.removeMark(id), open.id)}
-            related={links.related}
-            echoes={links.echoes}
-            onOpenKept={(id) => void show(id)}
-            onOpenItem={onOpenItem}
-          />
-        ) : (
-          <p className="flex h-full items-center justify-center p-10 text-center text-meta text-faint">
-            {words.keepHint}
-          </p>
-        )}
-      </article>
+            {loaded && list.length === 0 && (
+              <div className="flex flex-col gap-1 px-6 py-10 text-center">
+                <p className="text-body font-semibold text-strong">{q ? words.noKeptFound : words.nothingKept}</p>
+                {!q && <p className="text-meta text-muted">{words.nothingKeptBody}</p>}
+              </div>
+            )}
+          </section>
+          <article
+            aria-label={open?.title}
+            className={`min-w-0 flex-1 overflow-y-auto bg-surface lg:block lg:min-h-0 lg:min-w-0 lg:flex-1 ${open ? 'block' : 'hidden'}`}
+          >
+            {open ? (
+              <KeptView
+                key={open.id}
+                words={words}
+                kept={open}
+                lang={lang}
+                categories={categories}
+                onBack={() => setOpen(null)}
+                onPlace={(c) => void change(() => api.changeKept(open.id, { category: c }), open.id)}
+                onNote={(n) => void change(() => api.changeKept(open.id, { note: n }), open.id)}
+                onForget={() => void forget(open.id)}
+                onMark={(quote, at, note) => void change(() => api.mark(open.id, { quote, at, note }), open.id)}
+                onMarkNote={(id, note) => void change(() => api.changeMark(id, note), open.id)}
+                onUnmark={(id) => void change(() => api.removeMark(id), open.id)}
+                related={links.related}
+                echoes={links.echoes}
+                onOpenKept={(id) => void show(id)}
+                onOpenItem={onOpenItem}
+              />
+            ) : (
+              <p className="flex h-full items-center justify-center p-10 text-center text-meta text-faint">
+                {words.keepHint}
+              </p>
+            )}
+          </article>
+        </>
+      )}
     </>
   )
 }

@@ -37,6 +37,12 @@ The edition ("Rassegna", proposal B of `Proposals/edition`) is out of the app si
 wants the concept for now. `EditionView` and its stories stay in the workbench; the edition stays in the API, MCP and
 `otr edition`.
 
+The memory's "What do I know about…?" is the dossier (proposal A of `Proposals/ask-memory`, chosen on 2026-12-21,
+`web/src/memory/Dossier.tsx`): the subject large on top, the AI's answer with numbers that match the kept rows (or one
+line that counts what was kept and where), the person's highlights first, then the kept articles and what is new about
+the subject, all as one row pattern under sentence-case group headings. «Lo sai già» is a neutral well under the
+article's facts with the closest highlight and every close kept article.
+
 ## Settings
 
 As OpenTodo's (its `SettingsView`, `SettingsSection` and `SettingRow`): a page per section at `/settings/<section>`,

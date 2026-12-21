@@ -207,6 +207,23 @@ export type Kept = {
   noteCount: number
 }
 export type Category = { path: string; n: number }
+/** What a person knows of a subject: what they kept about it, their highlights and notes, where and when they kept
+ * it, and what is new about it. With an AI and when asked, a short answer from what was kept, citing it. */
+export type Dossier = {
+  subject: string
+  kept: Kept[]
+  /** Highlights in what was kept, those with the subject's words first, then those with a note. */
+  quotes: Mark[]
+  categories: Category[]
+  counts: { kept: number; quotes: number; notes: number }
+  first?: string
+  last?: string
+  fresh: Item[]
+  /** An answer can be asked for. */
+  ai: boolean
+  answer?: string
+  cited?: { n: number; id: number; title: string; source: string }[]
+}
 /** A standing question over what arrives: words as search finds them, or an entity. */
 export type Watcher = { id: string; name: string; words: string; entityId?: number; hook?: string; new: number }
 /** What arrived unread since the last finished edition, the news most sources cover first; more counts the rest. */
@@ -410,6 +427,9 @@ export const api = {
   /** New articles that follow up something kept, newest first. */
   echoes: () => call<{ echoes: Echo[] }>('GET', '/api/v1/memory/echoes'),
   /** The kept things closest to one, and the new articles that follow it up. */
+  askMemory: (subject: string, answer: boolean, lang: string) =>
+    call<Dossier>('POST', '/api/v1/memory/ask', { subject, answer, lang }),
+  known: (itemId: number) => call<{ known: Kept[] }>('GET', `/api/v1/items/${itemId}/known`),
   related: (id: number) => call<{ related: Kept[]; echoes: Echo[] }>('GET', `/api/v1/memory/${id}/related`),
   how: () => call<How>('GET', '/api/v1/today/how'),
   weigh: (signals: Partial<Record<Signal['kind'], number>>) => call<How>('PUT', '/api/v1/today/signals', signals),

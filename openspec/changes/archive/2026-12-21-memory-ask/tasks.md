@@ -7,6 +7,6 @@
 
 ## 2. App
 
-- [ ] 2.1 The dossier page, as chosen among the proposals, at 390 and 1280 px, light and dark
-- [ ] 2.2 «Lo sai già» in the article
-- [ ] 2.3 Tests, stories, baselines
+- [x] 2.1 The dossier page, as chosen among the proposals, at 390 and 1280 px, light and dark
+- [x] 2.2 «Lo sai già» in the article
+- [x] 2.3 Tests, stories, baselines
