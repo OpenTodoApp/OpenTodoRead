@@ -8,6 +8,7 @@ export function ListHeader({
   words,
   title,
   count,
+  of,
   searchRef,
   typed,
   canAsk,
@@ -23,6 +24,8 @@ export function ListHeader({
   words: Words
   title: string
   count: number
+  /** With a pace, how many of count are in view: "5 of 42". */
+  of?: number
   searchRef?: RefObject<HTMLInputElement | null>
   typed: string
   canAsk: boolean
@@ -53,7 +56,11 @@ export function ListHeader({
           <Logo size={22} />
         </Button>
         <h1 className="min-w-0 truncate text-h1 text-strong">{title}</h1>
-        {count > 0 && <span className="mt-1 text-meta text-muted tabular-nums">{count}</span>}
+        {count > 0 && (
+          <span className="mt-1 shrink-0 text-meta text-muted tabular-nums">
+            {of !== undefined ? words.fiveOf(of, count) : count}
+          </span>
+        )}
         {onEdit && (
           <Button
             variant="ghost"

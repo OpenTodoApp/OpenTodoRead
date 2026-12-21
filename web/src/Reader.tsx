@@ -47,6 +47,9 @@ export function Reader({
   const [place, setPlaceOnly] = useState<Place>({ show: 'unread' })
   const [items, setItems] = useState<Item[]>([])
   const [next, setNext] = useState<string | undefined>()
+  // Five at a time (the maintainer chose C): the articles in view, and whether the person said enough for today.
+  const [batch, setBatch] = useState<number[]>([])
+  const [enough, setEnough] = useState(() => localStorage.getItem(enoughKey) === today())
   const [open, setOpen] = useState<Item | null>(null)
   // The memory, in place of the list and the article; open is a kept thing to show first.
   const [memory, setMemory] = useState<{ open?: number } | null>(null)
@@ -75,6 +78,8 @@ export function Reader({
   const [articleProblem, setArticleProblem] = useState('')
   const [similar, setSimilar] = useState<{ id: number; items: Item[] }>({ id: 0, items: [] })
   const listRef = useRef<HTMLUListElement>(null)
+  const paced = place.show === 'unread' && !place.q && !place.watcher && !place.label && !place.entity
+  const shown = paced ? items.filter((i) => batch.includes(i.id)) : items
   const searchRef = useRef<HTMLInputElement>(null)
   const pageRef = useRef<HTMLDivElement>(null)
 
@@ -103,6 +108,7 @@ export function Reader({
         const r = await api.items(p)
         setItems(r.items)
         setNext(r.next)
+        setBatch(r.items.slice(0, pace).map((i) => i.id))
         setProblem('')
         // Looking at a watcher: what it found is no longer new.
         const w = p.watcher
@@ -278,6 +284,7 @@ export function Reader({
   function decided(item: Item, text: string, change: Partial<Item>, back: () => void) {
     const leaves = (place.show === 'unread' && (change.read || change.later)) || (place.show === 'later' && change.read)
     const at = items.findIndex((i) => i.id === item.id)
+    const after = shown[shown.findIndex((i) => i.id === item.id) + 1]
     if (leaves) {
       // It folds away toward its side, then leaves the list.
       setLeaving((l) => ({ ...l, [item.id]: change.read ? 'left' : 'right' }))
@@ -286,7 +293,6 @@ export function Reader({
         setLeaving(({ [item.id]: _, ...rest }) => rest)
       }, 260)
     } else setItems((list) => list.map((i) => (i.id === item.id ? { ...i, ...change } : i)))
-    const after = items[at + 1]
     if (peek === item.id) setPeek(leaves && after ? after.id : peek)
     setUndo({
       text,
@@ -379,6 +385,35 @@ export function Reader({
     }
   }
 
+  /** The next five: those not in view now, fetching more when the list has fewer. */
+  async function nextFive() {
+    let list = items
+    let cursor = next
+    const fresh = (l: Item[]) => l.filter((i) => !batch.includes(i.id) && !i.read)
+    while (fresh(list).length < pace && cursor) {
+      const r = await api.items({ ...place, before: cursor })
+      list = [...list, ...r.items]
+      cursor = r.next
+    }
+    setItems(list)
+    setNext(cursor)
+    if (fresh(list).length === 0) return
+    setBatch(
+      fresh(list)
+        .slice(0, pace)
+        .map((i) => i.id),
+    )
+    setPeek(null)
+    listRef.current?.scrollTo?.({ top: 0 })
+    window.scrollTo({ top: 0 })
+  }
+
+  function stop(yes: boolean) {
+    if (yes) localStorage.setItem(enoughKey, today())
+    else localStorage.removeItem(enoughKey)
+    setEnough(yes)
+  }
+
   async function more() {
     if (!next) return
     const r = await api.items({ ...place, before: next })
@@ -404,11 +439,11 @@ export function Reader({
       if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey || busy) return
       if (!open) {
         // Deciding in the list: j and k move between rows, Enter reads one, d puts it off, x skips it.
-        const at = items.findIndex((i) => i.id === peek)
-        const it = items[at]
-        if (e.key === 'j' && at < items.length - 1) setPeek(items[at + 1].id)
-        else if (e.key === 'j' && at === -1 && items[0]) setPeek(items[0].id)
-        else if (e.key === 'k' && at > 0) setPeek(items[at - 1].id)
+        const at = shown.findIndex((i) => i.id === peek)
+        const it = shown[at]
+        if (e.key === 'j' && at < shown.length - 1) setPeek(shown[at + 1].id)
+        else if (e.key === 'j' && at === -1 && shown[0]) setPeek(shown[0].id)
+        else if (e.key === 'k' && at > 0) setPeek(shown[at - 1].id)
         else if (e.key === 'Enter' && it && !(e.target instanceof HTMLButtonElement)) void show(it)
         else if (e.key === 'd' && it) later(it, 'someday')
         else if (e.key === 'x' && it) skip(it)
@@ -417,9 +452,9 @@ export function Reader({
         e.preventDefault()
         return
       }
-      const at = items.findIndex((i) => i.id === open.id)
-      if (e.key === 'j' && at < items.length - 1) void show(items[at + 1])
-      else if (e.key === 'k' && at > 0) void show(items[at - 1])
+      const at = shown.findIndex((i) => i.id === open.id)
+      if (e.key === 'j' && at < shown.length - 1) void show(shown[at + 1])
+      else if (e.key === 'k' && at > 0) void show(shown[at - 1])
       else if (e.key === 'm' && open) patch(open.id, { read: !open.read })
       else if (e.key === 's' && open) patch(open.id, { saved: !open.saved })
       else if (e.key === 'v' && open) window.open(open.url, '_blank', 'noopener,noreferrer')
@@ -457,6 +492,9 @@ export function Reader({
       : plain(place) && place.show === 'unread'
         ? sources.reduce((n, s) => n + s.unread, 0)
         : 0
+  // Unread beyond those in view: what "the rest stays here" counts.
+  const rest = paced ? Math.max(0, count - shown.filter((i) => !i.read).length) : 0
+  const resting = paced && enough && items.length > 0
   const canMarkAll = place.show === 'unread' && !place.label && !place.entity && !place.q && items.length > 0
 
   const sidebar = (onClose?: () => void) => (
@@ -514,6 +552,7 @@ export function Reader({
                 words={words}
                 title={title}
                 count={count}
+                of={paced && !resting && items.length > 0 ? shown.length : undefined}
                 searchRef={searchRef}
                 typed={typed}
                 canAsk={aiReady}
@@ -577,8 +616,11 @@ export function Reader({
               <div className="px-4">
                 <Problem>{problem}</Problem>
               </div>
+              {resting && (
+                <Pause words={words} rest={count} enough onGo={() => stop(false)} onStop={() => stop(true)} />
+              )}
               <ul ref={listRef} className="flex-1 overflow-y-auto px-2 pb-4">
-                {items.map((item) => (
+                {(resting ? [] : shown).map((item) => (
                   <ItemRow
                     key={item.id}
                     item={item}
@@ -596,7 +638,12 @@ export function Reader({
                     }}
                   />
                 ))}
-                {next && (
+                {paced && !resting && rest > 0 && (
+                  <li>
+                    <Pause words={words} rest={rest} onGo={() => void nextFive()} onStop={() => stop(true)} />
+                  </li>
+                )}
+                {next && !paced && (
                   <li className="px-2 pt-2">
                     <Button variant="ghost" size="sm" onClick={() => void more()}>
                       {words.more}
@@ -793,5 +840,42 @@ function AddSource({
         </div>
       </form>
     </Dialog>
+  )
+}
+
+/** How many articles are in view at a time in the list to read. */
+const pace = 5
+const enoughKey = 'otr.enough'
+
+/** The person's own day, as the key that "enough for today" holds. */
+function today(): string {
+  return new Date().toLocaleDateString('en-CA')
+}
+
+/** The end of five: done, or keep going? The rest stays where it is. With enough, the person already stopped today. */
+function Pause({
+  words,
+  rest,
+  enough,
+  onGo,
+  onStop,
+}: {
+  words: Words
+  rest: number
+  enough?: boolean
+  onGo: () => void
+  onStop: () => void
+}) {
+  return (
+    <section aria-label={words.doneOrMore} className="mx-2 my-8 flex flex-col items-center gap-3 px-4 text-center">
+      <p className="text-h3 text-strong">{enough ? words.enoughToday : words.doneOrMore}</p>
+      <p className="text-meta text-muted">{words.restStays(rest)}</p>
+      <div className="flex gap-2">
+        {!enough && <Button onClick={onStop}>{words.enough}</Button>}
+        <Button variant="primary" onClick={onGo}>
+          {enough ? words.keepGoing : words.nextFive}
+        </Button>
+      </div>
+    </section>
   )
 }

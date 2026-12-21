@@ -14,13 +14,13 @@ Element.prototype.scrollIntoView = () => {}
 window.scrollTo = () => {}
 
 /** A server that answers the reader's calls and remembers the ones it was sent. */
-function server() {
+function server(many = 1) {
   const calls: { method: string; url: string; body?: string }[] = []
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     calls.push({ method: init.method ?? 'GET', url, body: init.body as string | undefined })
     const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 })
     if (url.startsWith('/api/v1/sources'))
-      return json({ sources: [{ id: 's1', url: '', name: 'Go', title: '', siteUrl: '', folder: '', unread: 1 }] })
+      return json({ sources: [{ id: 's1', url: '', name: 'Go', title: '', siteUrl: '', folder: '', unread: many }] })
     if (url.startsWith('/api/v1/labels')) return json({ labels: [{ label: 'later', unread: 1 }] })
     if (url.startsWith('/api/v1/suggestions'))
       return json({
@@ -98,6 +98,18 @@ function server() {
             saved: false,
             labels: ['later'],
           },
+          ...Array.from({ length: many - 1 }, (_, i) => ({
+            id: i + 2,
+            sourceId: 's1',
+            source: 'Go',
+            url: '',
+            title: `Article ${i + 2}`,
+            summary: '',
+            published: '2026-12-20T09:00:00Z',
+            read: false,
+            saved: false,
+            labels: [],
+          })),
         ],
       })
     return new Response(null, { status: 204 })
@@ -233,6 +245,24 @@ describe('Reader', () => {
       name: '',
       words: 'gopher',
     })
+  })
+
+  it('shows five at a time, then asks: done, or keep going?', async () => {
+    localStorage.clear()
+    server(12)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    expect(await screen.findByText('Article 5')).toBeTruthy()
+    expect(screen.queryByText('Article 6')).toBeNull()
+    expect(screen.getByText(en.fiveOf(5, 12))).toBeTruthy()
+    expect(screen.getByText(en.restStays(7))).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.nextFive }))
+    expect(await screen.findByText('Article 6')).toBeTruthy()
+    expect(screen.queryByText('Article 5')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.enough }))
+    expect(await screen.findByText(en.enoughToday)).toBeTruthy()
+    expect(screen.queryByText('Article 6')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.keepGoing }))
+    expect(await screen.findByText('Article 6')).toBeTruthy()
   })
 
   it('keeps an article from its page', async () => {
