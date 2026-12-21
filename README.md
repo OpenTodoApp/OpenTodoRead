@@ -67,6 +67,7 @@ version (`0.1.0`), the minor line (`0.1`) and `latest`. From the source: `docker
 | `OTR_DEMO` | `false` | `true` on the public demo: a sandbox per visitor, a fixed list of feeds, a pretend AI. |
 | `OTR_SETUP_CODE` | in the log | The code that makes the owner's account. Without it, a new one is in the log at each start. |
 | `OTR_ALLOW_PRIVATE` | `false` | `true` lets the server read feeds on its own network, such as a home server's. |
+| `OTR_BACKUPS` | `7` | How many daily backups to keep in `/data/backups`; `0` turns them off ([backups](docs/backups.md)). |
 
 The first time, open the address and make the owner's account with the code from the log (`code=`). Invite others from
 Settings.

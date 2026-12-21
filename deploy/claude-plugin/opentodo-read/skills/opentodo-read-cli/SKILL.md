@@ -107,6 +107,15 @@ otr opentodo 42 -json              # send articles to OpenTodo now
 otr opentodo -sync -json
 ```
 
+## Backups (the owner's token only)
+
+```bash
+otr backups -json                  # the server's backups, newest first, and how many it keeps
+otr backup -json                   # make one now, only when the user asks (before a big change)
+```
+
+A backup holds the server's secrets, so it is downloaded only in the app, never with a token.
+
 Connecting a mailbox and linking OpenTodo are done by the user in the app. `otr opentodo -moments … -shape … -link … -project … -back=… -forth=…` replaces every choice at once: read `otr opentodo -json` first and change only what they asked.
 
 ## For an MCP client

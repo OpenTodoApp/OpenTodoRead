@@ -23,6 +23,7 @@ for people who run Read and the disclosure policy.
 | The AI provider's keys | `<data>/secrets/ai.json` (0600); the address and model in the `ai` setting | Spending the owner's AI account; a pivot to their provider |
 | A person's OpenTodo token | `<data>/secrets/opentodo.json` (0600); the address in `otd_links` | Reads and writes that person's tasks in their OpenTodo |
 | The image key | `<data>/secrets/server.json` (0600) | Without it the image route is an open proxy |
+| Backups | `<data>/backups/read-*.tar.gz` (0600, folder 0700): the database and every secrets file | Everything above at once |
 | The server's network position | The machine Read runs on | A reader fetches addresses people type: the classic SSRF target |
 | Availability | One process, one SQLite file | Everyone's reading |
 
@@ -72,6 +73,20 @@ for people who run Read and the disclosure policy.
   `reader_test.go` and `memory_test.go`.
 - **Not defended:** a member spends the owner's AI (20 requests a minute each, no monthly allowance). Articles are
   fetched once per source for everyone who follows it, so the owner's server reaches every address a member adds.
+
+### Backups
+
+- **Defended:** a member, a token or the demo reading a backup; a token downloading one; a crafted or damaged archive
+  writing outside the data folder or restoring a changed database.
+- **Mechanism:** `/api/v1/backups` routes are `ownerOnly().demoDenied()`, the download also `humansOnly()`; the download
+  serves only names that match `read-YYYYMMDD-HHMMSS.tar.gz` in the backups folder (`backup.Path`); restore accepts
+  only the database and `secrets/<name>.json` that the manifest names, checks each size and SHA-256, refuses a newer
+  database and a database in use, and keeps what it replaces.
+- **Verified by:** `TestBackups`, `TestNoBackupsOnTheDemo` (`internal/server/backups_test.go`),
+  `TestMakeListPruneAndRestore`, `TestADamagedOrForeignArchiveIsRefused` (`internal/backup/backup_test.go`).
+- **Not defended:** backups are not encrypted: whoever can read the data folder or a copy of it reads every secret, as
+  with `secrets/` itself. The manifest's checksums catch damage, not an attacker who rewrites both archive and
+  manifest. Copies elsewhere are the owner's job.
 
 ### Token holder (script, CLI, agent over MCP)
 

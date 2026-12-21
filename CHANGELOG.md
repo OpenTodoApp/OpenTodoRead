@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Backups.** The server copies its database and secrets to `/data/backups` once a day and keeps the newest 7
+  (`OTR_BACKUPS`, `0` for none). The owner lists them and makes one now from the API, MCP (`list_backups`, `make_backup`)
+  and the CLI (`otr backups`, `otr backup`), downloads one in the app, and restores one with the server stopped
+  (`opentodoread restore ARCHIVE`), which checks every file first and keeps what it replaces. See `docs/backups.md`.
 - **Sturdier limits and a clean stop.** The limit on signing in counts an IPv6 network (`/64`) as one, and can no
   longer be reset by trying from thousands of addresses. On stopping, the server lets its background work (fetching,
   vectors, OpenTodo, mail) finish before it closes the database.

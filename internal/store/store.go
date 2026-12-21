@@ -24,6 +24,8 @@ type Store struct {
 	// reader sees every transaction committed before its read began, so a read after one's own write sees it. This is
 	// OpenTodo's split (its internal/store/store.go).
 	db, rd *sql.DB
+	// file is the database's address for the driver, up to its options; dir is the data folder.
+	file, dir string
 	// Keys and tokens live outside the database (package secrets): the AI's keys, each person's OpenTodo token, and
 	// the server's own keys.
 	aiKeys, otdTokens, serverKeys, mailPasswords *secrets.File
@@ -347,7 +349,7 @@ func Open(ctx context.Context, dir string) (*Store, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
-	s := &Store{db: db, aiKeys: secrets.Open(dir, "ai"), otdTokens: secrets.Open(dir, "opentodo"), serverKeys: secrets.Open(dir, "server"), mailPasswords: secrets.Open(dir, "mail")}
+	s := &Store{db: db, file: file, dir: dir, aiKeys: secrets.Open(dir, "ai"), otdTokens: secrets.Open(dir, "opentodo"), serverKeys: secrets.Open(dir, "server"), mailPasswords: secrets.Open(dir, "mail")}
 	if err := s.prepare(ctx); err != nil {
 		return nil, errors.Join(err, db.Close())
 	}
@@ -402,6 +404,27 @@ func (s *Store) prepare(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// File is the name of the database file in the data folder.
+const File = databaseFile
+
+// Dir is the data folder the store was opened in.
+func (s *Store) Dir() string { return s.dir }
+
+// SchemaVersion is the version of the database this app makes: the number of its migrations.
+func SchemaVersion() int { return len(migrations) }
+
+// Snapshot writes a consistent copy of the database to path (VACUUM INTO), which must not exist. It reads a snapshot
+// on a connection of its own, so the writer and the readers go on meanwhile.
+func (s *Store) Snapshot(ctx context.Context, path string) error {
+	db, err := sql.Open("sqlite", s.file+url.Values{"_pragma": {"busy_timeout(5000)", "temp_store(MEMORY)"}}.Encode())
+	if err != nil {
+		return err
+	}
+	defer func() { _ = db.Close() }()
+	_, err = db.ExecContext(ctx, "VACUUM INTO ?", path)
+	return err
 }
 
 // ReaderConns is the size of the reader pool.

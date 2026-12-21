@@ -600,6 +600,227 @@
         ]
       }
     },
+    "/api/v1/backups": {
+      "get": {
+        "description": "The owner of the server only. Closed on the public demo.",
+        "operationId": "getBackups",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "backups": {
+                      "items": {
+                        "properties": {
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "size": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "createdAt",
+                          "name",
+                          "size"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "folder": {
+                      "type": "string"
+                    },
+                    "keep": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "backups",
+                    "folder",
+                    "keep"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `owner_only`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `no_backups`"
+          }
+        },
+        "summary": "The backups this server keeps, newest first, how many it keeps (0: the daily backup is off) and their folder. Owner only.",
+        "tags": [
+          "Backups"
+        ]
+      },
+      "post": {
+        "description": "The owner of the server only. Closed on the public demo.",
+        "operationId": "postBackups",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "backup": {
+                      "properties": {
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "size": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "createdAt",
+                        "name",
+                        "size"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "backup"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `owner_only`"
+          }
+        },
+        "summary": "Makes a backup now; the oldest beyond the number kept goes. Owner only.",
+        "tags": [
+          "Backups"
+        ]
+      }
+    },
+    "/api/v1/backups/{name}": {
+      "get": {
+        "description": "The owner of the server only. A person in the app, not a token. Closed on the public demo.",
+        "operationId": "getBackupsName",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/gzip": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`, `owner_only`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Downloads one backup (.tar.gz: manifest, database, secrets). Owner only, in the app: a token cannot.",
+        "tags": [
+          "Backups"
+        ]
+      }
+    },
     "/api/v1/demo": {
       "post": {
         "description": "No sign-in needed (a visitor of the public demo gets a sandbox of their own).",
@@ -10677,6 +10898,10 @@
     {
       "description": "Newsletters from the person's own mailbox, read over IMAP: never changed, the password never shown.",
       "name": "Mail"
+    },
+    {
+      "description": "Copies of the whole server, made each day; the owner's only, and downloaded only in the app.",
+      "name": "Backups"
     }
   ]
 }

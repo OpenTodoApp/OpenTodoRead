@@ -351,7 +351,7 @@ func (s *Server) demo(w http.ResponseWriter, r *http.Request, _ *visitor) error 
 func (s *Server) Run(ctx context.Context) {
 	var workers sync.WaitGroup
 	defer workers.Wait()
-	for _, work := range []func(context.Context){s.tagger, s.vectorizer, s.notifier, s.linker, s.mailReader} {
+	for _, work := range []func(context.Context){s.tagger, s.vectorizer, s.notifier, s.linker, s.mailReader, s.backupper} {
 		workers.Go(func() { work(ctx) })
 	}
 	tick := time.NewTicker(10 * time.Minute)

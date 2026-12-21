@@ -13,6 +13,8 @@ type settings struct {
 	publicURL                *url.URL
 	dataDir, addr, setupCode string
 	demo, allowPrivate       bool
+	// backups is how many daily backups to keep; 0 keeps none.
+	backups int
 }
 
 // readSettings reads the OTR_ variables through getenv and names every one that is wrong. None is required.
@@ -47,6 +49,14 @@ func readSettings(getenv func(string) string) (settings, error) {
 	}
 	s.demo = flag("OTR_DEMO")
 	s.allowPrivate = flag("OTR_ALLOW_PRIVATE")
+	s.backups = 7
+	if v := strings.TrimSpace(getenv("OTR_BACKUPS")); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 || n > 365 {
+			errs = append(errs, fmt.Errorf("OTR_BACKUPS must be how many daily backups to keep, 0 to 365, not %q", v))
+		}
+		s.backups = n
+	}
 	s.setupCode = strings.TrimSpace(getenv("OTR_SETUP_CODE"))
 	if n := len(strings.NewReplacer("-", "", " ", "").Replace(s.setupCode)); n > 0 && n < 12 {
 		errs = append(errs, errors.New("OTR_SETUP_CODE must have 12 characters or more, besides - and spaces; leave it out to get one in the log"))

@@ -40,7 +40,9 @@ The demo at `demo-read.open-todo.app` is the same resource with one more variabl
 
 ## Back up
 
-The volume `read-data` holds the database. Let Coolify stop the container while it copies the volume.
+The server writes a backup of the database and its secrets to `/data/backups` once a day and keeps the newest 7
+(`OTR_BACKUPS` changes how many). Copy that folder off the server too, for example with Coolify's volume backups, which
+should stop the container while they copy. Restoring and a drill: [backups.md](backups.md).
 
 ## If something is wrong
 

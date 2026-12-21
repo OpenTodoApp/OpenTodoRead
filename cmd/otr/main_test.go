@@ -314,6 +314,10 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 			_, _ = io.WriteString(w, `{"suggestions":[{"key":"s1:crypto","source":"Wire","word":"crypto","skipped":6}]}`)
 		case strings.HasSuffix(r.URL.Path, "/summary"):
 			_, _ = io.WriteString(w, `{"summary":"• One file."}`)
+		case r.URL.Path == "/api/v1/backups" && r.Method == "GET":
+			_, _ = io.WriteString(w, `{"backups":[{"name":"read-20270101-030000.tar.gz","size":2097152,"createdAt":"2027-01-01T03:00:00Z"}],"keep":7,"folder":"/data/backups"}`)
+		case r.URL.Path == "/api/v1/backups" && r.Method == "POST":
+			_, _ = io.WriteString(w, `{"backup":{"name":"read-20270102-030000.tar.gz","size":1048576,"createdAt":"2027-01-02T03:00:00Z"}}`)
 		default:
 			w.WriteHeader(http.StatusNoContent)
 		}
@@ -383,6 +387,12 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 	}
 	if do("fetch", "s1"); sent[0] != "POST /api/v1/sources/s1/refresh " {
 		t.Fatalf("fetch one: %v", sent)
+	}
+	if out := do("backups"); !strings.Contains(out, "newest 7 kept, in /data/backups") || !strings.Contains(out, "read-20270101-030000.tar.gz  2.0 MB") {
+		t.Fatalf("backups: %q", out)
+	}
+	if out := do("backup"); !strings.HasPrefix(out, "Made ") || sent[0] != "POST /api/v1/backups " {
+		t.Fatalf("backup: %q %v", out, sent)
 	}
 }
 
