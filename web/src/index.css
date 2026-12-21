@@ -61,6 +61,11 @@
   --text-color-on-danger-soft: var(--ot-danger-soft-text);
   --text-color-on-info-soft: var(--ot-info-soft-text);
   --color-scrim: var(--ot-scrim);
+  /* Charts: what only arrived, what was opened, what stays (the accent as text, which dark mode lifts), an empty track. */
+  --color-stat-rest: color-mix(in oklab, var(--ot-muted) 38%, var(--ot-surface));
+  --color-stat-mid: color-mix(in oklab, var(--ot-accent-text) 58%, var(--ot-surface));
+  --color-stat-top: var(--ot-accent-text);
+  --color-stat-track: color-mix(in oklab, var(--ot-muted) 12%, var(--ot-surface));
   --color-highlight: var(--ot-highlight);
   --text-color-on-highlight: var(--ot-highlight-text);
   --color-hue-solid: var(--hue-solid);

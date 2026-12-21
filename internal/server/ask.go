@@ -325,6 +325,7 @@ func (s *Server) askMemory(w http.ResponseWriter, r *http.Request, v *visitor) e
 	if err != nil {
 		return err
 	}
+	s.note(r.Context(), store.ActKnow, v.via(r), 1, 0)
 	s.answer(w, http.StatusOK, d)
 	return nil
 }

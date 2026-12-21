@@ -1,3 +1,5 @@
+import type { Words } from './i18n/words'
+
 /** The server's API, as the app uses it. Every call is same-origin; the cookie signs in. */
 
 export type Person = { email: string; name: string; demo?: boolean }
@@ -283,6 +285,74 @@ export class Refusal extends Error {
   }
 }
 
+export type StatsPeriod = '7' | '30' | '365' | 'all'
+export type StatsTotals = { arrived: number; opened: number; kept: number; minutes: number }
+export type StatsDay = StatsTotals & { date: string; memory: number }
+export type StatsUse = { name: string; requests: number; tokensIn: number; tokensOut: number; cost?: number }
+export type Price = { in: number; out: number }
+export type InsightKind = keyof Words['stats']['insights']
+/** Something Read noticed by counting: its kind, and the numbers that say it. */
+export type Insight = {
+  kind: InsightKind
+  n?: number
+  count?: number
+  percent?: number
+  name?: string
+  from?: number
+  until?: number
+}
+/** Everything counted over a period, in the person's days. */
+export type Stats = {
+  period: StatsPeriod
+  from: string
+  to: string
+  since?: string
+  totals: StatsTotals
+  before?: StatsTotals
+  days: StatsDay[]
+  /** Articles opened, by day of the week (Monday first) and hour. */
+  week: number[][]
+  five: { chosen: number; opened: number; days: number; more: number; less: number }
+  sources: {
+    all: number
+    top: { id: string; name: string; arrived: number; opened: number; minutes: number }[]
+    broken: number
+    quiet: number
+    never: number
+    loved: number
+    loud: number
+  }
+  memory: {
+    all: number
+    subjects: { category: string; count: number; fresh: number }[]
+    highlights: number
+    notes: number
+    fresh: number
+    echoes: number
+  }
+  asked: {
+    searches: Record<string, number>
+    questions: Record<string, number>
+    memory: Record<string, number>
+    tools: { name: string; count: number }[]
+    calls: number
+  }
+  mail: { newsletters: number; letters: number }
+  opentodo: { linked: boolean; sent: number; done: number }
+  ai: {
+    ready: boolean
+    requests: number
+    tokensIn: number
+    tokensOut: number
+    tasks: StatsUse[]
+    models: StatsUse[]
+    prices: Record<string, Price>
+    cost?: number
+  }
+  server: { bytes: number; grew: number; grewSince?: string; fetches: number; failed: number }
+  insights: Insight[]
+}
+
 async function call<T>(method: string, path: string, body?: unknown, raw?: string): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
@@ -474,6 +544,13 @@ export const api = {
   related: (id: number) => call<{ related: Kept[]; echoes: Echo[] }>('GET', `/api/v1/memory/${id}/related`),
   how: () => call<How>('GET', '/api/v1/today/how'),
   weigh: (signals: Partial<Record<Signal['kind'], number>>) => call<How>('PUT', '/api/v1/today/signals', signals),
+  stats: (period: StatsPeriod) =>
+    call<Stats>(
+      'GET',
+      `/api/v1/stats?period=${period}&timezone=${encodeURIComponent(Intl.DateTimeFormat().resolvedOptions().timeZone)}`,
+    ),
+  setPrices: (prices: Record<string, Price>) =>
+    call<{ prices: Record<string, Price> }>('PUT', '/api/v1/stats/prices', { prices }),
   forget: (id: number) => call<void>('DELETE', `/api/v1/memory/${id}`),
   mark: (id: number, m: { quote: string; at: number; note?: string }) =>
     call<{ mark: Mark }>('POST', `/api/v1/memory/${id}/marks`, m),

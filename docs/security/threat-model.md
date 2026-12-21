@@ -19,6 +19,7 @@ for people who run Read and the disclosure policy.
 | --- | --- | --- |
 | What a person follows and reads: sources, folders, read and later states, rules, watchers, the five of today | `<data>/read.db` | Reveals interests, politics, health, work |
 | The memory: kept articles with their full text, highlights, notes, categories | `<data>/read.db` (`memory`, `marks`) | A person's long-term notes |
+| The statistics: how many articles arrived, were opened or searched for, by the hour and the source; no titles, no searches, no questions | `<data>/read.db` (`activity`) | When a person reads, and which sources |
 | Account credentials | `owner` (argon2id), `sessions`, `tokens` (SHA-256 of random secrets) | Account takeover |
 | The AI provider's keys | `<data>/secrets/ai.json` (0600); the address and model in the `ai` setting | Spending the owner's AI account; a pivot to their provider |
 | The owner's OpenTodo token | `<data>/secrets/opentodo.json` (0600); the address in `otd_link` | Reads and writes that person's tasks in their OpenTodo |

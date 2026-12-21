@@ -25,6 +25,8 @@ type Props = {
   onAdd: () => void
   /** The source whose card is open at first (the workbench). */
   opened?: string
+  /** The care group to show first. */
+  shows?: CareGroup
   /** Opens the reader on one source's articles. */
   onOpenSource?: (id: string) => void
 }
@@ -42,10 +44,11 @@ export function Care({
   onFail,
   onAdd,
   opened,
+  shows,
   onOpenSource,
 }: Props) {
   const [q, setQ] = useState('')
-  const [group, setGroup] = useState<CareGroup | null>(null)
+  const [group, setGroup] = useState<CareGroup | null>(shows ?? null)
   const [folder, setFolder] = useState<string | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [open, setOpen] = useState<string | null>(opened ?? null)

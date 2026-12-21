@@ -330,6 +330,8 @@ var migrations = []string{
 	// that was theirs (prepare writes a copy of the database first, when there are others). Then no table says whose a
 	// row is.
 	singlePerson,
+	// 21: what happened, hour by hour, for the statistics.
+	activityTable,
 }
 
 const databaseFile = "read.db"

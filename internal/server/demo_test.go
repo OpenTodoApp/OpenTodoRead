@@ -61,6 +61,14 @@ func TestDemoVisitorsAreApart(t *testing.T) {
 		t.Fatalf("%d sandboxes", n)
 	}
 
+	// The statistics have an example to show, which is not in the demo's own database.
+	if st := a.must(200, "GET", "/api/v1/stats", nil); st["totals"].(map[string]any)["opened"].(float64) < 20 || st["before"] == nil || len(st["insights"].([]any)) == 0 {
+		t.Fatalf("the demo's statistics: %v", st["totals"])
+	}
+	if own, err := s.Store.ActivityByKey(t.Context(), now.AddDate(-1, 0, 0), now.AddDate(0, 0, 1)); err != nil || len(own) > 2 {
+		t.Fatalf("left in the demo: %v %v", own, err)
+	}
+
 	// After a day it is gone, also from the disk.
 	*now = now.Add(demoLasts)
 	a.must(401, "GET", "/api/v1/items", nil)

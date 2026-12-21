@@ -93,6 +93,12 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"sources":[{"id":"s1","name":"News","folder":"Notizie","care":"never","weeks":[1,2,3,4,5,6,7,9],"articles30":30,"opened30":0,"weight":-1},{"id":"s2","name":"Blog","folder":"","weeks":[0,0,0,0,0,0,0,1],"articles30":2,"opened30":2,"weight":0,"care":"loved"}],"care":{"all":2,"folders":1,"groups":{"broken":0,"quiet":0,"never":1,"loved":1},"week":{"articles":10,"opened":2,"few":1}}}`)
 		case r.URL.Path == "/api/v1/sources/preview":
 			_, _ = io.WriteString(w, `{"preview":{"url":"https://c.test/feed","title":"Ocean Daily","perDay":2.4,"minutes":3,"articles":[{"title":"Whales sing","published":"2026-12-21T10:00:00Z"}],"folder":"Natura","alike":["Whale Notes"],"cites":[{"site":"example.org","times":6}],"following":false}}`)
+		case r.URL.Path == "/api/v1/stats" && r.URL.Query().Get("period") == "7" && r.URL.Query().Get("timezone") == "Europe/Rome":
+			_, _ = io.WriteString(w, `{"from":"2026-12-15","to":"2026-12-21","since":"2026-12-18","totals":{"arrived":90,"opened":12,"kept":3,"minutes":40},"before":{"opened":7},"insights":[{"text":"3 sources are never opened."}],"sources":{"all":9,"top":[{"name":"News","arrived":30,"opened":8}]},"asked":{"searches":{"app":4,"cli":1}},"ai":{"tokensIn":1000,"tokensOut":50,"cost":0.42}}`)
+		case r.URL.Path == "/api/v1/stats/prices":
+			raw, _ := io.ReadAll(r.Body)
+			patched = append(patched, r.UserAgent()+" "+r.URL.Path+" "+string(raw))
+			_, _ = io.WriteString(w, `{"prices":{}}`)
 		case r.URL.Path == "/api/v1/memory/order":
 			_, _ = io.WriteString(w, `{"placed":2,"unplaced":1}`)
 		case r.URL.Path == "/api/v1/search":
@@ -269,6 +275,18 @@ func TestCLI(t *testing.T) {
 	if out, err := do("search", "-use", "words"); err != nil || !strings.Contains(out, "built into Read") || !strings.Contains(out, "90 of 120") ||
 		len(patched) != 1 || patched[0] != `PUT /api/v1/search {"use":"words"}` {
 		t.Fatalf("search: %q %v %v", out, err, patched)
+	}
+	t.Setenv("TZ", "Europe/Rome")
+	if out, err := do("stats", "-period", "7"); err != nil || !strings.Contains(out, "counted since 2026-12-18") || !strings.Contains(out, "• 3 sources are never opened.") ||
+		!strings.Contains(out, "12") || !strings.Contains(out, "(7 before)") || !strings.Contains(out, "about 0.42 at your prices") {
+		t.Fatalf("stats: %q %v", out, err)
+	}
+	patched = nil
+	if _, err := do("stats", "-prices", "gpt=x=3:15"); err != nil || patched[0] != `otr/dev /api/v1/stats/prices {"prices":{"gpt=x":{"in":3,"out":15}}}` {
+		t.Fatalf("stats -prices: %v %v", err, patched)
+	}
+	if _, err := do("stats", "-prices", "gpt"); err == nil {
+		t.Fatal("a price without numbers was taken")
 	}
 	if out, err := do("categories"); err != nil || !strings.Contains(out, "1  Tech") || !strings.Contains(out, "2  (not placed") {
 		t.Fatalf("categories: %q %v", out, err)

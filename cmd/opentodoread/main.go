@@ -15,6 +15,7 @@ import (
 	"sync"
 	"syscall"
 	"time"
+	_ "time/tzdata" // the image has no time zones of its own; the statistics count the person's days
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/backup"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"

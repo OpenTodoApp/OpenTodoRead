@@ -18,9 +18,11 @@ export function Sidebar({
   watchers,
   memory,
   sourcesPage,
+  statsPage,
   onPlace,
   onMemory,
   onSourcesPage,
+  onStatsPage,
   onNewWatcher,
   onSearch,
   onAdd,
@@ -39,9 +41,12 @@ export function Sidebar({
   memory?: boolean
   /** Whether the sources page is what is shown. */
   sourcesPage?: boolean
+  /** Whether the statistics are what is shown. */
+  statsPage?: boolean
   onPlace: (p: Place) => void
   onMemory: () => void
   onSourcesPage: () => void
+  onStatsPage: () => void
   onNewWatcher: () => void
   onSearch: () => void
   onAdd: () => void
@@ -56,7 +61,7 @@ export function Sidebar({
   folders.delete('')
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const unread = sources.reduce((n, s) => n + s.unread, 0)
-  const at = (show: Place['show']) => !memory && !sourcesPage && plain(place) && place.show === show
+  const at = (show: Place['show']) => !memory && !sourcesPage && !statsPage && plain(place) && place.show === show
   const source = (s: Source) => (
     <SidebarItem
       key={s.id}
@@ -121,6 +126,7 @@ export function Sidebar({
           />
           <SidebarItem icon="library" label={words.memory} active={memory} onClick={onMemory} />
           <SidebarItem icon="rss" label={words.sources} active={sourcesPage} onClick={onSourcesPage} />
+          <SidebarItem icon="chart-column" label={words.stats.title} active={statsPage} onClick={onStatsPage} />
         </nav>
         <SidebarGroup
           title={words.watchers}

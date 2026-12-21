@@ -49,6 +49,7 @@ const KeepItems = 500
 func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, now time.Time) (added int, err error) {
 	err = s.inTx(ctx, func(tx *sql.Tx) error {
 		var fresh []storedItem
+		arrived := 0
 		for _, it := range items {
 			published := it.Published
 			if published.IsZero() || published.After(now) {
@@ -68,6 +69,9 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 					fresh = append(fresh, storedItem{id: id, NewItem: it})
 				}
 				added++
+				if published.After(now.Add(-freshFor)) {
+					arrived++
+				}
 			case err == nil: // an edit: the text changes, the date and whether it was read do not
 				var old string
 				if err = tx.QueryRowContext(ctx, "SELECT content || title || url FROM items WHERE id = ?", id).Scan(&old); err != nil || old == it.Content+it.Title+it.URL {
@@ -91,6 +95,11 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 		}
 		if err := applyRules(ctx, tx, sourceID, fresh, now); err != nil {
 			return err
+		}
+		if arrived > 0 {
+			if err := note(ctx, tx, now, ActArrived, sourceID, arrived, 0); err != nil {
+				return err
+			}
 		}
 		// The oldest go, except what the person chose to keep.
 		// #nosec G202 -- chosen is fixed SQL with a fixed column name; the values are parameters

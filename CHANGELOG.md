@@ -13,6 +13,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
   everyone has what is theirs. Each person can run a Read of their own. In the API, `/api/v1/invites`, `/join` and
   `/people` are gone, and `me` no longer has `id` and `role`.
 - **A demo apart for each visitor.** Everyone who tries the demo gets a whole Read of their own for a day.
+- **Statistics.** A page of everything Read can count for you: every article of the period as a dot, with the few you
+  opened and kept; when you read; your sources, your five and your memory; searches, agents, newsletters, OpenTodo; the
+  AI's tokens, and their cost at prices you write; and what stands out, with something to do about it. The same from
+  `otr stats`, `GET /api/v1/stats` and the MCP tool `reading_stats`. Only numbers are kept, on your server, never what
+  you searched or asked. See `docs/statistics.md`.
 - **Watch your server.** `/metrics` for Prometheus (requests, sources, background jobs, the database, the search
   indexes, AI tokens), opened by your token or by one of its own (`OTR_METRICS_TOKEN`); `/readyz` for uptime monitors;
   `otr health`, `GET /api/v1/health` and the MCP tool `server_health` for how it is now; traces to your OpenTelemetry

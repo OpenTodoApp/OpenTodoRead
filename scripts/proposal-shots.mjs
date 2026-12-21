@@ -6,6 +6,8 @@ import { extname, join } from 'node:path'
 import { createRequire } from 'node:module'
 
 const name = process.argv[2]
+// FULL=1 shoots the whole page, for a proposal that scrolls.
+const fullPage = process.env.FULL === '1'
 if (!name) throw new Error('give the proposal name, such as reader-look')
 const root = 'web/storybook-static'
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2' }
@@ -30,7 +32,7 @@ for (const id of ids)
       const page = await browser.newPage({ viewport: { width, height: width > 1000 ? 800 : 844 }, deviceScaleFactor: 2 })
       await page.goto(`${base}/iframe.html?id=${id}&viewMode=story&globals=theme:${theme}`)
       await page.waitForLoadState('networkidle')
-      await page.screenshot({ path: join(out, `${id.split('--')[1]}-${width}-${theme}.png`) })
+      await page.screenshot({ path: join(out, `${id.split('--')[1]}-${width}-${theme}.png`), fullPage })
       await page.close()
     }
 await browser.close()
