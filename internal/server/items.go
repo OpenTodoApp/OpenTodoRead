@@ -516,3 +516,14 @@ func (s *Server) entity(w http.ResponseWriter, r *http.Request, _ *visitor) erro
 	s.answer(w, http.StatusOK, map[string]any{"entity": e})
 	return nil
 }
+
+// ruleErr says a store error about a rule as the API says it.
+func ruleErr(err error) error {
+	switch {
+	case errors.Is(err, store.ErrRule):
+		return errRule
+	case errors.Is(err, store.ErrNotFound):
+		return errNotFound
+	}
+	return err
+}

@@ -44,6 +44,12 @@ const usage = `otr reads OpenTodo Read from a terminal.
       -all -saved -source ID -label NAME -n 20
   otr read ID              an article as plain text
   otr mark ID…  [-unread]  mark read, or unread
+  otr later                what you put off, with when it comes back
+  otr later ID… [-until tonight|tomorrow|weekend|someday|TIME]   put off for later (someday by default);
+                           -until "" takes them back
+  otr label NAME ID… [-undo]   put a label (a collection) on articles, or take it off
+  otr summary ID           a short summary of an article (needs the AI set up)
+  otr fetch [SOURCE_ID]    fetch your sources now, or one
   otr save ID…  [-undo]    save, or unsave
   otr add URL              follow a site or a feed
   otr edition [-done]      today's edition: the news most sources cover first; -done marks it read
@@ -51,6 +57,11 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr watch WORDS          watch for articles with these words from now on
   otr watch -news ID       what a watcher found since you last looked, then marks it seen
   otr ask QUESTION         an answer from what you follow, with its sources (needs the AI set up)
+  otr rules                your rules, with how many articles each caught
+  otr rules -field title|text|author|any -action read|save|label [-label NAME] [-source ID] WORD…
+                           add a rule; with -preview, only what it would have caught in 30 days; -change ID changes one
+  otr rules -rm ID         remove a rule
+  otr rules -suggestions   rules suggested by what you skip; -dismiss KEY to say no to one
   otr today [-again]       your five of today, with why each was chosen; -again chooses anew
   otr today -prompt TEXT   how you want them chosen (the AI reads it); -prompt "" chooses by your signals only
   otr today -pick ID:WHY…  choose them yourself (or as an agent), best first
@@ -231,6 +242,15 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	fs.Func("pick", "", func(v string) error { picks = append(picks, v); return nil })
 	sync := fs.Bool("sync", false, "")
 	withAI := fs.Bool("ai", false, "")
+	var until *string
+	fs.Func("until", "", func(v string) error { until = &v; return nil })
+	field := fs.String("field", "any", "")
+	action := fs.String("action", "", "")
+	preview := fs.Bool("preview", false, "")
+	change := fs.String("change", "", "")
+	rm := fs.String("rm", "", "")
+	suggestions := fs.Bool("suggestions", false, "")
+	dismiss := fs.String("dismiss", "", "")
 	otd := map[string]any{}
 	fs.Func("moments", "", func(v string) error {
 		list := []string{}
@@ -525,6 +545,230 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(out, "%d done.\n", len(list))
 		}
 		return nil
+	case "later":
+		if len(words) == 0 {
+			path := "/api/v1/items?show=later"
+			if *asJSON {
+				return raw("GET", path, nil)
+			}
+			var r struct {
+				Items []struct {
+					article
+					Later string `json:"later"`
+				}
+			}
+			if err := c.call(ctx, "GET", path, nil, &r); err != nil {
+				return err
+			}
+			if len(r.Items) == 0 {
+				fmt.Fprintln(out, "Nothing put off.")
+				return nil
+			}
+			t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+			for i, a := range r.Items {
+				if i == *n {
+					break
+				}
+				when := "someday"
+				if at, err := time.Parse(time.RFC3339, a.Later); err == nil {
+					when = at.Local().Format("Mon 2 Jan 15:04")
+				}
+				fmt.Fprintf(t, "%d\t%s\t%s\t%s\n", a.ID, when, a.Source, a.Title)
+			}
+			return t.Flush()
+		}
+		list, err := ids()
+		if err != nil {
+			return err
+		}
+		when := "someday"
+		if until != nil {
+			if when, err = laterUntil(*until, time.Now()); err != nil {
+				return err
+			}
+		}
+		for _, id := range list {
+			if err := c.call(ctx, "PATCH", fmt.Sprintf("/api/v1/items/%d", id), map[string]string{"later": when}, nil); err != nil {
+				return fmt.Errorf("%d: %w", id, err)
+			}
+		}
+		if !*asJSON {
+			switch when {
+			case "":
+				fmt.Fprintf(out, "%d back in the unread.\n", len(list))
+			case "someday":
+				fmt.Fprintf(out, "%d put off until you have time.\n", len(list))
+			default:
+				at, _ := time.Parse(time.RFC3339, when)
+				fmt.Fprintf(out, "%d put off until %s.\n", len(list), at.Local().Format("Mon 2 Jan 15:04"))
+			}
+		}
+		return nil
+	case "label":
+		if len(words) < 2 {
+			return errors.New("otr label NAME ID… [-undo]")
+		}
+		name := words[0]
+		words = words[1:]
+		list, err := ids()
+		if err != nil {
+			return err
+		}
+		method := "PUT"
+		if *undo {
+			method = "DELETE"
+		}
+		for _, id := range list {
+			if err := c.call(ctx, method, fmt.Sprintf("/api/v1/items/%d/labels/%s", id, url.PathEscape(name)), nil, nil); err != nil {
+				return fmt.Errorf("%d: %w", id, err)
+			}
+		}
+		if !*asJSON {
+			fmt.Fprintf(out, "%d done.\n", len(list))
+		}
+		return nil
+	case "summary":
+		list, err := ids()
+		if err != nil {
+			return err
+		}
+		path := fmt.Sprintf("/api/v1/items/%d/summary", list[0])
+		body := map[string]string{"lang": language()}
+		if *asJSON {
+			return raw("POST", path, body)
+		}
+		var r struct{ Summary string }
+		if err := c.call(ctx, "POST", path, body, &r); err != nil {
+			return err
+		}
+		fmt.Fprintln(out, r.Summary)
+		return nil
+	case "fetch":
+		path := "/api/v1/sources/refresh"
+		if len(words) == 1 {
+			path = "/api/v1/sources/" + url.PathEscape(words[0]) + "/refresh"
+		} else if len(words) > 1 {
+			return errors.New("otr fetch [SOURCE_ID]")
+		}
+		if *asJSON {
+			return raw("POST", path, nil)
+		}
+		if err := c.call(ctx, "POST", path, nil, nil); err != nil {
+			return err
+		}
+		fmt.Fprintln(out, "Fetched.")
+		return nil
+	case "rules":
+		type rule struct {
+			ID       string   `json:"id"`
+			SourceID string   `json:"sourceId"`
+			Field    string   `json:"field"`
+			Words    []string `json:"words"`
+			Action   string   `json:"action"`
+			Label    string   `json:"label,omitempty"`
+			Hits     int      `json:"hits"`
+		}
+		show := func(r rule) string {
+			what := r.Action
+			if r.Action == "label" {
+				what = "label " + r.Label
+			}
+			where := r.Field
+			if r.SourceID != "" {
+				where += " of " + r.SourceID
+			}
+			return fmt.Sprintf("%s\t%s in %s\t→ %s\t%d caught", r.ID, strings.Join(r.Words, ", "), where, what, r.Hits)
+		}
+		switch {
+		case *rm != "":
+			if err := c.call(ctx, "DELETE", "/api/v1/rules/"+url.PathEscape(*rm), nil, nil); err != nil {
+				return err
+			}
+			fmt.Fprintln(out, "Removed.")
+			return nil
+		case *dismiss != "":
+			if err := c.call(ctx, "POST", "/api/v1/suggestions/dismiss", map[string]string{"key": *dismiss}, nil); err != nil {
+				return err
+			}
+			fmt.Fprintln(out, "Dismissed.")
+			return nil
+		case *suggestions:
+			if *asJSON {
+				return raw("GET", "/api/v1/suggestions", nil)
+			}
+			var r struct {
+				Suggestions []struct {
+					Key, Source, Word string
+					Skipped           int
+				}
+			}
+			if err := c.call(ctx, "GET", "/api/v1/suggestions", nil, &r); err != nil {
+				return err
+			}
+			if len(r.Suggestions) == 0 {
+				fmt.Fprintln(out, "No suggestions.")
+				return nil
+			}
+			t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+			for _, g := range r.Suggestions {
+				fmt.Fprintf(t, "%s\t%q in %s: %d skipped without opening\n", g.Key, g.Word, g.Source, g.Skipped)
+			}
+			return t.Flush()
+		case len(words) > 0:
+			if *action == "" {
+				return errors.New("a rule needs -action read, save or label")
+			}
+			body := rule{SourceID: *source, Field: *field, Words: words, Action: *action, Label: *label}
+			method, path := "POST", "/api/v1/rules"
+			switch {
+			case *preview:
+				path = "/api/v1/rules/preview"
+			case *change != "":
+				method, path = "PATCH", "/api/v1/rules/"+url.PathEscape(*change)
+			}
+			if *asJSON {
+				return raw(method, path, body)
+			}
+			if *preview {
+				var r struct {
+					Matches, Days int
+					Items         []article
+				}
+				if err := c.call(ctx, method, path, body, &r); err != nil {
+					return err
+				}
+				fmt.Fprintf(out, "In the last %d days it would have caught %d articles:\n", r.Days, r.Matches)
+				for _, a := range r.Items {
+					fmt.Fprintf(out, "  %d  %s · %s\n", a.ID, a.Title, a.Source)
+				}
+				return nil
+			}
+			var r struct {
+				Rule    rule
+				Applied int
+			}
+			if err := c.call(ctx, method, path, body, &r); err != nil {
+				return err
+			}
+			fmt.Fprintf(out, "%s\nIt acted on %d unread articles now.\n", strings.ReplaceAll(show(r.Rule), "\t", "  "), r.Applied)
+			return nil
+		}
+		if *asJSON {
+			return raw("GET", "/api/v1/rules", nil)
+		}
+		var r struct{ Rules []rule }
+		if err := c.call(ctx, "GET", "/api/v1/rules", nil, &r); err != nil {
+			return err
+		}
+		if len(r.Rules) == 0 {
+			fmt.Fprintln(out, "No rules yet.")
+			return nil
+		}
+		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		for _, x := range r.Rules {
+			fmt.Fprintln(t, show(x))
+		}
+		return t.Flush()
 	case "add":
 		if len(words) != 1 {
 			return errors.New("otr add URL")
@@ -1229,6 +1473,36 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 }
 
 // language is the reader's language for answers, from LANG: Italian or English.
+// laterUntil turns tonight, tomorrow, weekend or someday into what the server takes, as the app does: tonight at 19,
+// tomorrow at 8, Saturday at 9, in local time. A time in RFC 3339 and "" (take back) pass as they are.
+func laterUntil(when string, now time.Time) (string, error) {
+	at := func(days, hour int) string {
+		d := now.AddDate(0, 0, days)
+		return time.Date(d.Year(), d.Month(), d.Day(), hour, 0, 0, 0, now.Location()).Format(time.RFC3339)
+	}
+	switch when {
+	case "", "someday":
+		return when, nil
+	case "tonight":
+		if now.Hour() >= 19 {
+			return "", errors.New("it is already evening: try tomorrow")
+		}
+		return at(0, 19), nil
+	case "tomorrow":
+		return at(1, 8), nil
+	case "weekend":
+		days := (int(time.Saturday) - int(now.Weekday()) + 7) % 7
+		if days == 0 {
+			days = 7
+		}
+		return at(days, 9), nil
+	}
+	if _, err := time.Parse(time.RFC3339, when); err != nil {
+		return "", fmt.Errorf("-until is tonight, tomorrow, weekend, someday, \"\" or a time like 2026-12-24T18:00:00+01:00")
+	}
+	return when, nil
+}
+
 func language() string {
 	if strings.HasPrefix(strings.ToLower(os.Getenv("LANG")), "it") {
 		return "it"
