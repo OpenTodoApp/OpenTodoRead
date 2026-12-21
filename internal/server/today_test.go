@@ -2,6 +2,7 @@ package server
 
 import (
 	"fmt"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -25,6 +26,28 @@ func TestToday(t *testing.T) {
 	if again := b.must(200, "GET", "/api/v1/today?lang=it", nil); again["pickedAt"] != today["pickedAt"] || fmt.Sprint(again["picks"]) != fmt.Sprint(picks) {
 		t.Fatalf("the choice did not stand: %v", again)
 	}
+
+	// Skipped (read, never opened), one of the five says so; fetched ahead by the app it was not opened, opened it was.
+	skipped := func(n int) any {
+		return b.must(200, "GET", "/api/v1/today", nil)["picks"].([]any)[n].(map[string]any)["skipped"]
+	}
+	one, two := fmt.Sprintf("/api/v1/items/%v", picks[0].(map[string]any)["id"]), fmt.Sprintf("/api/v1/items/%v", picks[1].(map[string]any)["id"])
+	ahead := httptest.NewRequest("GET", one, nil)
+	ahead.Header.Set("Purpose", "prefetch")
+	ahead.Header.Set("Cookie", b.cookie)
+	got := httptest.NewRecorder()
+	if s.ServeHTTP(got, ahead); got.Code != 200 {
+		t.Fatalf("fetched ahead: %d", got.Code)
+	}
+	b.must(200, "GET", two, nil)
+	for _, path := range []string{one, two} {
+		b.must(204, "PATCH", path, map[string]bool{"read": true})
+	}
+	if skipped(0) != true || skipped(1) != nil || skipped(2) != nil {
+		t.Fatalf("skipped %v %v %v", skipped(0), skipped(1), skipped(2))
+	}
+	b.must(204, "PATCH", one, map[string]bool{"read": false})
+	b.must(204, "PATCH", two, map[string]bool{"read": false})
 
 	// With a prompt but no AI, the signals still choose, and the answer says why the AI did not.
 	b.must(200, "PUT", "/api/v1/today/prompt", map[string]string{"prompt": "  Only databases  "})

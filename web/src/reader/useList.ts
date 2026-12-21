@@ -53,7 +53,7 @@ export function useList({
           )
         const picks = t?.picks ?? []
         // The five are on the device whole, to read them offline: the service worker keeps each answer.
-        if (navigator.serviceWorker?.controller) for (const x of picks) api.item(x.id).catch(() => {})
+        if (navigator.serviceWorker?.controller) for (const x of picks) api.itemAhead(x.id).catch(() => {})
         const first = picks.map((x) => x.id)
         setItems([...picks, ...r.items.filter((i) => !first.includes(i.id))])
         setNext(r.next)

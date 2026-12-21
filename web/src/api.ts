@@ -58,7 +58,8 @@ export type Fetching = { every: number; choices: number[] }
 /** The five of today: what chose them, and why the AI did not when it was asked to. */
 /** One reason an article is a candidate for the five, said in words, with its weight in the choice. */
 export type Signal = { kind: 'covered' | 'echo' | 'taste' | 'rule' | 'recent' | 'source'; text: string; weight: number }
-export type Chosen = Item & { why: string; said?: boolean; signals: Signal[] }
+/** An article of the five; skipped when it was marked read without being opened. */
+export type Chosen = Item & { why: string; said?: boolean; skipped?: boolean; signals: Signal[] }
 export type Today = {
   picks: Chosen[]
   by: 'rules' | 'ai' | 'agent'
@@ -353,8 +354,14 @@ export type Stats = {
   insights: Insight[]
 }
 
-async function call<T>(method: string, path: string, body?: unknown, raw?: string): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' }
+async function call<T>(
+  method: string,
+  path: string,
+  body?: unknown,
+  raw?: string,
+  more?: Record<string, string>,
+): Promise<T> {
+  const headers: Record<string, string> = { Accept: 'application/json', ...more }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (raw !== undefined) headers['Content-Type'] = 'text/xml'
   let r: Response
@@ -481,6 +488,9 @@ export const api = {
     return call<{ items: Item[]; next?: string }>('GET', `/api/v1/items?${q}`)
   },
   item: (id: number) => call<{ item: Item }>('GET', `/api/v1/items/${id}`),
+  /** An article fetched ahead, to read it offline: it does not count as opened. */
+  itemAhead: (id: number) =>
+    call<{ item: Item }>('GET', `/api/v1/items/${id}`, undefined, undefined, { Purpose: 'prefetch' }),
   setItem: (id: number, state: { read?: boolean; saved?: boolean; later?: string }) =>
     call<void>('PATCH', `/api/v1/items/${id}`, state),
   markRead: (p: { source?: string; folder?: string; upTo: number }) =>

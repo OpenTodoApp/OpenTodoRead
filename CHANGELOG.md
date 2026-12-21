@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Skip takes the article away.** One of your five that you skip or put off now leaves the page instead of staying as
+  a ticked line, and does not come back when you open Read again; Undo brings it back. In the list to read, skipping an
+  article you had already opened works too. The end of the day counts as read only what you read.
+- **Articles fetched to read offline no longer count as opened.** On a phone or an installed app, each of your five
+  counted as opened before you did, in the statistics and in what Read learns from.
 - **Faster with a year of articles.** With 200 sources and a year of reading, lists open in under 10 ms, a search
   in about 20 ms, your five in about 30 ms and the sources page in under 100 ms (were 0.2 to 0.5 s). Stories now
   span at most three days; longer ones made by earlier versions are broken up when you upgrade.

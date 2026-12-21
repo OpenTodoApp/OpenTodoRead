@@ -198,8 +198,11 @@ func (s *Server) item(w http.ResponseWriter, r *http.Request, v *visitor) error 
 	if err != nil {
 		return err
 	}
-	if err := s.Store.Opened(r.Context(), id, s.Now()); err != nil {
-		return err
+	// The app fetching ahead, to have the article offline, is not the person opening it.
+	if r.Header.Get("Purpose") != "prefetch" {
+		if err := s.Store.Opened(r.Context(), id, s.Now()); err != nil {
+			return err
+		}
 	}
 	view := itemOf(it)
 	if view.Entities, err = s.Store.ItemEntities(r.Context(), id); err != nil {

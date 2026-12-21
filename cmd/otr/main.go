@@ -1763,7 +1763,8 @@ func language() string {
 type today struct {
 	Picks []struct {
 		article
-		Why string `json:"why"`
+		Why     string `json:"why"`
+		Skipped bool   `json:"skipped"`
 	} `json:"picks"`
 	By   string `json:"by"`
 	Note string `json:"note"`
@@ -1788,7 +1789,9 @@ func printToday(out io.Writer, err error, t *today) error {
 	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
 	for _, p := range t.Picks {
 		mark := " "
-		if p.Read {
+		if p.Skipped {
+			mark = "×"
+		} else if p.Read {
 			mark = "✓"
 		}
 		fmt.Fprintf(tw, "%d\t%s\t%s\t%s\t%s\n", p.ID, mark, p.Source, p.Title, p.Why)

@@ -222,9 +222,12 @@ export function Reader({
   }
 
   function skip(item: Item) {
-    if (item.read) return
-    list.decided(item, words.skipped, { read: true }, () => patch(item.id, { read: false }))
-    patch(item.id, { read: true })
+    // An article opened before stays in the list to read until it is loaded again: skipping it takes it out too.
+    if (item.read && place.show !== 'unread' && place.show !== 'later') return
+    list.decided(item, words.skipped, { read: true }, () => {
+      if (!item.read) patch(item.id, { read: false })
+    })
+    if (!item.read) patch(item.id, { read: true })
   }
 
   /** Keeps an article, and says so in the list and the page; gives the kept id. */
@@ -533,6 +536,7 @@ export function Reader({
                     items={items}
                     rest={rest}
                     active={open?.id}
+                    leaving={list.leaving}
                     onOpen={(it) => void show(it)}
                     onLater={(it) => later(it, 'someday')}
                     onSkip={skip}

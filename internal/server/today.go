@@ -47,6 +47,8 @@ type pickView struct {
 	Signals []signal `json:"signals"`
 	// Said is the person's correction of it, when they made one: true for more like this, false for less.
 	Said *bool `json:"said,omitempty"`
+	// Skipped is whether the person marked it read without opening it.
+	Skipped bool `json:"skipped,omitempty"`
 }
 
 type todayView struct {
@@ -218,7 +220,7 @@ func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, 
 		}
 		view := itemOf(it)
 		view.Content = ""
-		pv := pickView{itemView: view, Why: p.Why, Signals: byID[p.ItemID].parts}
+		pv := pickView{itemView: view, Why: p.Why, Signals: byID[p.ItemID].parts, Skipped: it.Read && !it.Opened}
 		if pv.Signals == nil {
 			pv.Signals = []signal{}
 		}

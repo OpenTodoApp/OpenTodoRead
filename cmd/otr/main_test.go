@@ -62,7 +62,7 @@ func TestCLI(t *testing.T) {
 				raw, _ := io.ReadAll(r.Body)
 				patched = append(patched, r.URL.Path+" "+string(raw))
 			}
-			_, _ = io.WriteString(w, `{"picks":[{"id":7,"source":"News","title":"Why SQLite","why":"Ne parlano 3 delle tue fonti"}],"by":"rules"}`)
+			_, _ = io.WriteString(w, `{"picks":[{"id":7,"source":"News","title":"Why SQLite","why":"Ne parlano 3 delle tue fonti"},{"id":8,"source":"News","title":"Old news","why":"","read":true,"skipped":true}],"by":"rules"}`)
 		case r.URL.Path == "/api/v1/today/prompt" || (r.URL.Path == "/api/v1/today" && r.Method == "PUT") || (r.URL.Path == "/api/v1/memory" && r.Method == "POST"):
 			raw, _ := io.ReadAll(r.Body)
 			patched = append(patched, r.Method+" "+r.URL.Path+" "+string(raw))
