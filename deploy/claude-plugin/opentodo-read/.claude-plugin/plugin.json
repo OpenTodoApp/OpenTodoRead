@@ -1,0 +1,29 @@
+{
+  "name": "opentodo-read",
+  "displayName": "OpenTodo Read",
+  "version": "0.1.0",
+  "description": "Connect Claude to your own OpenTodo Read server: your five of today, your articles, your sources and what you kept, with every change visible in the app.",
+  "author": {
+    "name": "OpenTodo",
+    "url": "https://read.open-todo.app"
+  },
+  "homepage": "https://read.open-todo.app",
+  "repository": "https://github.com/OpenTodoApp/OpenTodoRead",
+  "license": "AGPL-3.0-only",
+  "keywords": ["reader", "rss", "newsletters", "self-hosted", "mcp"],
+  "userConfig": {
+    "server_url": {
+      "type": "string",
+      "title": "OpenTodo Read server address",
+      "description": "The address you open OpenTodo Read at, such as https://read.example.com (without /mcp).",
+      "required": true
+    },
+    "token": {
+      "type": "string",
+      "title": "Token",
+      "description": "A token from Settings → Tokens in OpenTodo Read.",
+      "required": true,
+      "sensitive": true
+    }
+  }
+}
