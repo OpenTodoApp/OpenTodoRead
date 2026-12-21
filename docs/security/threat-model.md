@@ -92,13 +92,14 @@ A feed, a site, or whoever controls its DNS.
   redirects or a name that answers differently later (DNS rebinding); filling the disk or memory with an endless
   answer; running script in readers' browsers; learning who reads through images; steering the AI with text in an
   article.
-- **Mechanism:** `internal/outbound` checks the address at connection time in the dialer's `Control`, refuses
+- **Mechanism:** `internal/outbound` checks the address at connection time in the dialer's `Control` (private,
+  local and special ranges, including NAT64, 6to4, Teredo and IPv4-compatible addresses), refuses
   non-http(s) schemes and user info, follows at most 5 redirects and checks each, uses no proxy, and limits time and
   size; `internal/content` sanitises with bluemonday's user-content policy and rewrites images to the signed image
   route; the image route serves only `image/*` and an SVG opened alone runs in a sandbox; the AI gets fetched text only
   inside `<material>`, which it cannot close, with `ai.Guard` in every system prompt.
 - **Verified by:** `TestPublic`, `TestRefusesLocalAddresses`, `TestLimitsAndConditionalRequests`
-  (`internal/outbound/outbound_test.go`), `TestPrivateAddressesAreRefused` (`internal/server/reader_test.go`),
+  `TestRedirectIsChecked` (`internal/outbound/outbound_test.go`), `TestPrivateAddressesAreRefused` (`internal/server/reader_test.go`),
   `TestClean` (`internal/content/content_test.go`), `TestReader` (images through the server, only with their
   signature), `TestChat` (`internal/ai/ai_test.go`: the guard and a stray `</material>`).
 - **Not defended:** a feed can lie (titles, dates, authors) and flood a person's list. Prompt injection is reduced, not

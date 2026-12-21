@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -107,6 +108,8 @@ var special = []netip.Prefix{
 	netip.MustParsePrefix("240.0.0.0/4"),
 	netip.MustParsePrefix("64:ff9b::/96"), // NAT64 can reach any IPv4 address
 	netip.MustParsePrefix("64:ff9b:1::/48"),
+	netip.MustParsePrefix("::/96"),     // IPv4-compatible, deprecated
+	netip.MustParsePrefix("2001::/32"), // Teredo embeds an IPv4 address
 	netip.MustParsePrefix("2001:db8::/32"),
 	netip.MustParsePrefix("2002::/16"), // 6to4 embeds an IPv4 address
 	netip.MustParsePrefix("fc00::/7"),
@@ -213,11 +216,43 @@ type Request struct {
 
 // Answer is what came back.
 type Answer struct {
-	Status             int
-	URL                *url.URL // after redirects
+	Status int
+	URL    *url.URL // after redirects
+	// Moved says that the request was redirected and every redirect was permanent (301 or 308): URL is the new
+	// address for good.
+	Moved              bool
 	ContentType        string
 	ETag, LastModified string
-	Body               []byte
+	// RetryAfter is the Retry-After header as sent: read it with the function of the same name.
+	RetryAfter string
+	Body       []byte
+}
+
+// moved says whether the request that got resp was redirected, permanently at every step.
+func moved(resp *http.Response) bool {
+	hops := 0
+	for r := resp.Request; r != nil && r.Response != nil; r = r.Response.Request {
+		if s := r.Response.StatusCode; s != http.StatusMovedPermanently && s != http.StatusPermanentRedirect {
+			return false
+		}
+		hops++
+	}
+	return hops > 0
+}
+
+// RetryAfter reads a Retry-After header: seconds, or a date after now. Zero when there is none.
+func RetryAfter(h string, now time.Time) time.Duration {
+	h = strings.TrimSpace(h)
+	if h == "" {
+		return 0
+	}
+	if secs, err := strconv.Atoi(h); err == nil {
+		return time.Duration(max(secs, 0)) * time.Second
+	}
+	if at, err := http.ParseTime(h); err == nil && at.After(now) {
+		return at.Sub(now)
+	}
+	return 0
 }
 
 // Get fetches r.URL. A 304 has no body.
@@ -252,8 +287,9 @@ func (c *Client) Get(ctx context.Context, r Request) (*Answer, error) {
 	if limit <= 0 {
 		limit = 8 << 20
 	}
-	a := &Answer{Status: resp.StatusCode, URL: resp.Request.URL, ContentType: resp.Header.Get("Content-Type"),
-		ETag: resp.Header.Get("ETag"), LastModified: resp.Header.Get("Last-Modified")}
+	a := &Answer{Status: resp.StatusCode, URL: resp.Request.URL, Moved: moved(resp), ContentType: resp.Header.Get("Content-Type"),
+		ETag: resp.Header.Get("ETag"), LastModified: resp.Header.Get("Last-Modified"),
+		RetryAfter: resp.Header.Get("Retry-After")}
 	if resp.StatusCode == http.StatusNotModified {
 		return a, nil
 	}

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math/rand/v2"
 	"net/url"
 	"strings"
 	"sync"
@@ -31,9 +32,26 @@ type Fetcher struct {
 	Parallel int
 	// Added, when set, is called after a fetch kept new items, so that what reads them need not wait for its turn.
 	Added func()
-	wake  chan struct{}
-	once  sync.Once
+	// Spread, when set, is added to each wait, so that sources added or failing together are not fetched together
+	// for ever (RandomSpread). Tests leave it out.
+	Spread func(every time.Duration) time.Duration
+	wake   chan struct{}
+	once   sync.Once
+	// busy holds the sources being fetched now: the background round and a person's "Refresh" never fetch one twice.
+	mu   sync.Mutex
+	busy map[string]bool
 }
+
+// RandomSpread is up to a tenth of every, at random.
+func RandomSpread(every time.Duration) time.Duration {
+	if every < 10 {
+		return 0
+	}
+	return rand.N(every / 10)
+}
+
+// errGone says that the source told us it is gone for good (410).
+var errGone = errors.New("the server says this feed is gone for good (410)")
 
 const accept = "application/rss+xml, application/atom+xml, application/feed+json, application/xml;q=0.9, text/xml;q=0.9, text/html;q=0.5, */*;q=0.1"
 
@@ -104,8 +122,13 @@ func (f *Fetcher) Keep(ctx context.Context, sourceID string, parsed *feed.Feed, 
 	return added, err
 }
 
-// One fetches one source now and records what happened.
+// One fetches one source now and records what happened. When the source is being fetched already, it waits for
+// nothing and records nothing. A fetch stopped by ctx records nothing either: it did not fail.
 func (f *Fetcher) One(ctx context.Context, src store.Source) error {
+	if !f.claim(src.ID) {
+		return nil
+	}
+	defer f.release(src.ID)
 	now := f.Now()
 	src.LastFetch = now
 	if every, err := f.Store.WantedEvery(ctx, src.ID); err == nil {
@@ -113,38 +136,79 @@ func (f *Fetcher) One(ctx context.Context, src store.Source) error {
 	} else if src.Every <= 0 {
 		src.Every = store.DefaultEvery
 	}
-	err := f.fetch(ctx, &src)
-	if err != nil {
-		src.Failures++
-		src.LastError = err.Error()
-		wait := src.Every << min(src.Failures, 8)
-		src.NextFetch = now.Add(min(wait, MaxWait))
-	} else {
-		src.Failures, src.LastError = 0, ""
-		src.NextFetch = now.Add(src.Every)
+	asked, err := f.fetch(ctx, &src)
+	if ctx.Err() != nil {
+		return ctx.Err()
 	}
+	var wait time.Duration
+	switch {
+	case errors.Is(err, errGone):
+		src.Failures++
+		wait = MaxWait
+	case err != nil:
+		src.Failures++
+		wait = min(src.Every<<min(src.Failures, 8), MaxWait)
+	default:
+		src.Failures = 0
+		wait = src.Every
+	}
+	// The server asked for a wait (429, 503): at least that, up to a day.
+	wait = max(wait, min(asked, MaxWait))
+	if f.Spread != nil {
+		wait += f.Spread(wait)
+	}
+	src.LastError = ""
+	if err != nil {
+		src.LastError = err.Error()
+	}
+	src.NextFetch = now.Add(wait)
 	if serr := f.Store.Fetched(ctx, &src); serr != nil {
 		return serr
 	}
 	return err
 }
 
-func (f *Fetcher) fetch(ctx context.Context, src *store.Source) error {
+func (f *Fetcher) claim(id string) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.busy[id] {
+		return false
+	}
+	if f.busy == nil {
+		f.busy = map[string]bool{}
+	}
+	f.busy[id] = true
+	return true
+}
+
+func (f *Fetcher) release(id string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	delete(f.busy, id)
+}
+
+// fetch reads the source and keeps what is new. It returns how long the server asked to wait, if it did.
+func (f *Fetcher) fetch(ctx context.Context, src *store.Source) (time.Duration, error) {
 	a, err := f.Client.Get(ctx, outbound.Request{URL: src.URL, ETag: src.ETag, LastModified: src.LastModified, Accept: accept})
 	if err != nil {
-		return err
+		return 0, err
+	}
+	if a.Moved && a.Status < 400 { // the feed moved for good: ask the new address from now on
+		src.URL = a.URL.String()
 	}
 	switch {
 	case a.Status == 304:
-		return nil
-	case a.Status == 429 || a.Status >= 500:
-		return fmt.Errorf("the server answered %d", a.Status)
+		return 0, nil
+	case a.Status == 410:
+		return 0, errGone
+	case a.Status == 429 || a.Status == 503:
+		return outbound.RetryAfter(a.RetryAfter, f.Now()), fmt.Errorf("the server answered %d", a.Status)
 	case a.Status != 200:
-		return fmt.Errorf("the server answered %d", a.Status)
+		return 0, fmt.Errorf("the server answered %d", a.Status)
 	}
 	parsed, err := feed.Parse(a.Body, a.URL)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	src.ETag, src.LastModified = a.ETag, a.LastModified
 	if parsed.Title != "" {
@@ -157,7 +221,7 @@ func (f *Fetcher) fetch(ctx context.Context, src *store.Source) error {
 	if err == nil && added > 0 {
 		f.Log.Debug("fetched", "source", src.URL, "new", added)
 	}
-	return err
+	return 0, err
 }
 
 // Wake asks for a look now, as after a source was added.
