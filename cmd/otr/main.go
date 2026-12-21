@@ -66,6 +66,11 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr place ID… -category PATH   move kept things to a category
   otr order                order your memory now: place what is not placed, link it, find news about it
   otr echoes               new articles that follow up something you kept
+  otr opentodo             your link to OpenTodo: what goes there, what came back lately
+  otr opentodo ID…         send articles to OpenTodo now, as a task each or into the digest
+  otr opentodo -sync       bring both sides together now: done there is read here, and back
+  otr opentodo -moments later,five,kept -shape each|day|week -link read|original -project ID -back=BOOL -forth=BOOL
+                           change what happens (linking is done in the app, in Settings › OpenTodo)
   otr mcp                  the settings for an MCP client, such as Claude
   otr version              this otr's version
 
@@ -222,6 +227,24 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	fs.Func("every", "", func(v string) error { n, err := strconv.Atoi(v); every = &n; return err })
 	fs.Func("weight", "", func(v string) error { n, err := strconv.Atoi(v); weight = &n; return err })
 	fs.Func("pick", "", func(v string) error { picks = append(picks, v); return nil })
+	sync := fs.Bool("sync", false, "")
+	otd := map[string]any{}
+	fs.Func("moments", "", func(v string) error {
+		list := []string{}
+		for _, m := range strings.Split(v, ",") {
+			if m = strings.TrimSpace(m); m != "" {
+				list = append(list, m)
+			}
+		}
+		otd["moments"] = list
+		return nil
+	})
+	for _, name := range []string{"shape", "link", "project"} {
+		fs.Func(name, "", func(v string) error { otd[name] = v; return nil })
+	}
+	for _, name := range []string{"back", "forth"} {
+		fs.Func(name, "", func(v string) error { b, err := strconv.ParseBool(v); otd[name] = b; return err })
+	}
 	// Flags may come after the words, as people type them.
 	var words []string
 	for {
@@ -1015,6 +1038,105 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		if !*asJSON {
 			fmt.Fprintf(out, "%d placed in %q.\n", len(list), *category)
+		}
+		return nil
+	case "opentodo":
+		switch {
+		case *sync:
+			if *asJSON {
+				return raw("POST", "/api/v1/opentodo/sync", nil)
+			}
+			var d struct {
+				Sent, DoneHere, DoneThere int
+				Problem                   string
+			}
+			if err := c.call(ctx, "POST", "/api/v1/opentodo/sync", nil, &d); err != nil {
+				return err
+			}
+			fmt.Fprintf(out, "%d sent, %d read here (done in OpenTodo), %d done in OpenTodo (read here).\n", d.Sent, d.DoneHere, d.DoneThere)
+			if d.Problem != "" {
+				fmt.Fprintln(out, d.Problem)
+			}
+			return nil
+		case len(words) > 0:
+			list, err := ids()
+			if err != nil {
+				return err
+			}
+			for _, id := range list {
+				var it struct{ Task, Digest string }
+				if err := c.call(ctx, "POST", fmt.Sprintf("/api/v1/items/%d/opentodo", id), nil, &it); err != nil {
+					return fmt.Errorf("%d: %w", id, err)
+				}
+				if it.Digest != "" {
+					fmt.Fprintf(out, "%d: in the digest %s  %s\n", id, it.Digest, it.Task)
+				} else {
+					fmt.Fprintf(out, "%d: %s\n", id, it.Task)
+				}
+			}
+			return nil
+		case len(otd) > 0:
+			var v struct{ Choices map[string]any }
+			if err := c.call(ctx, "GET", "/api/v1/opentodo", nil, &v); err != nil {
+				return err
+			}
+			for k, x := range otd {
+				v.Choices[k] = x
+			}
+			if *asJSON {
+				return raw("PUT", "/api/v1/opentodo/choices", v.Choices)
+			}
+			if err := c.call(ctx, "PUT", "/api/v1/opentodo/choices", v.Choices, nil); err != nil {
+				return err
+			}
+			fmt.Fprintln(out, "Changed.")
+			return nil
+		}
+		if *asJSON {
+			return raw("GET", "/api/v1/opentodo", nil)
+		}
+		var v struct {
+			Linked     bool
+			URL        string
+			Account    string
+			Problem    string
+			Sent, Open int
+			Choices    struct {
+				Moments              []string
+				Shape, Link          string
+				Project, ProjectName string
+				Back, Forth          bool
+			}
+			Passages []struct {
+				Item        int64
+				Title, Kind string
+				At          time.Time
+			}
+		}
+		if err := c.call(ctx, "GET", "/api/v1/opentodo", nil, &v); err != nil {
+			return err
+		}
+		if !v.Linked {
+			fmt.Fprintln(out, "Not linked. Link your OpenTodo in the app, in Settings › OpenTodo.")
+			return nil
+		}
+		ch := v.Choices
+		project := ch.ProjectName
+		if project == "" {
+			project = "the Inbox"
+		}
+		moments := strings.Join(ch.Moments, ", ")
+		if moments == "" {
+			moments = "only by hand"
+		}
+		fmt.Fprintf(out, "Linked to %s as %s. %d sent, %d open.\n", v.URL, v.Account, v.Sent, v.Open)
+		fmt.Fprintf(out, "Goes: %s. Shape: %s, in %s, links to %s. Done there is read here: %t. Read here is done there: %t.\n",
+			moments, ch.Shape, project, ch.Link, ch.Back, ch.Forth)
+		if v.Problem != "" {
+			fmt.Fprintf(out, "Last time: %s\n", v.Problem)
+		}
+		for _, p := range v.Passages {
+			fmt.Fprintf(out, "  %s  %-8s  %d  %s\n", p.At.Local().Format("2006-01-02 15:04"), p.Kind, p.Item, p.Title)
 		}
 		return nil
 	case "mcp":

@@ -153,6 +153,47 @@ func (c *Client) Post(ctx context.Context, address, contentType string, body []b
 	return resp.StatusCode, nil
 }
 
+// Send sends a request to address with the same rules as Get: header (such as a bearer token the person gave for
+// that address) and body, if any. It reads at most limit bytes of the answer (0 means 8 MB), whatever the status.
+func (c *Client) Send(ctx context.Context, method, address string, header http.Header, body []byte, limit int64) (*Answer, error) {
+	u, err := url.Parse(address)
+	if err != nil {
+		return nil, fmt.Errorf("not an address: %w", err)
+	}
+	if err := CheckURL(u); err != nil {
+		return nil, err
+	}
+	var rd io.Reader
+	if body != nil {
+		rd = bytes.NewReader(body)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, u.String(), rd)
+	if err != nil {
+		return nil, err
+	}
+	for k, v := range header {
+		req.Header[k] = v
+	}
+	req.Header.Set("User-Agent", c.userAgent)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if limit <= 0 {
+		limit = 8 << 20
+	}
+	a := &Answer{Status: resp.StatusCode, URL: resp.Request.URL, ContentType: resp.Header.Get("Content-Type")}
+	a.Body, err = io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(a.Body)) > limit {
+		return nil, ErrTooLarge
+	}
+	return a, nil
+}
+
 // Request is what to fetch.
 type Request struct {
 	URL string

@@ -123,6 +123,7 @@ func (s *Server) pickByHand(ctx context.Context, v *visitor, in []pickIn, l stri
 	if err := s.Store.SetPicks(ctx, v.user.ID, picks, "agent", s.Now()); err != nil {
 		return todayView{}, err
 	}
+	s.wakeLinker() // the five may go to OpenTodo
 	saved, err := s.Store.Picks(ctx, v.user.ID)
 	if err != nil {
 		return todayView{}, err
@@ -421,6 +422,7 @@ func (s *Server) choose(ctx context.Context, v *visitor, l string) ([]store.Pick
 	if err := s.Store.SetPicks(ctx, v.user.ID, picks, by, s.Now()); err != nil {
 		return nil, "", err
 	}
+	s.wakeLinker() // the five may go to OpenTodo
 	saved, err := s.Store.Picks(ctx, v.user.ID)
 	return saved, note, err
 }

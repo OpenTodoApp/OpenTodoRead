@@ -242,6 +242,57 @@ async function call<T>(method: string, path: string, body?: unknown, raw?: strin
   return json as T
 }
 
+/** What a person chose to happen between Read and their OpenTodo. */
+export type OTDMoment = 'later' | 'five' | 'kept'
+export type OTDChoices = {
+  moments: OTDMoment[]
+  shape: 'each' | 'day' | 'week'
+  link: 'read' | 'original'
+  project: string
+  projectName: string
+  labels: string[]
+  back: boolean
+  forth: boolean
+  lang: string
+}
+export type OTDPassage = {
+  item: number
+  title: string
+  source: string
+  kind: 'sent' | 'opentodo' | 'read'
+  at: string
+  task?: string
+}
+export type OTDView = {
+  linked: boolean
+  url?: string
+  account?: string
+  choices: OTDChoices
+  checkedAt?: string
+  problem?: string
+  sent: number
+  open: number
+  passages: OTDPassage[]
+}
+export type OTDNamed = { id: string; name: string }
+export type OTDTried = {
+  ok: boolean
+  account?: string
+  projects?: OTDNamed[]
+  labels?: OTDNamed[]
+  problem?: string
+  why?: 'address' | 'token' | 'readonly' | 'unreachable'
+}
+export type OTDItem = {
+  sent: boolean
+  linked: boolean
+  task?: string
+  digest?: string
+  closed?: string
+  project?: string
+}
+export type OTDDone = { sent: number; doneHere: number; doneThere: number; problem?: string }
+
 export const api = {
   status: () => call<Status>('GET', '/api/v1/status'),
   setup: (code: string, name: string, email: string, password: string) =>
@@ -259,6 +310,16 @@ export const api = {
   sources: () => call<{ sources: Source[]; care?: CareSummary }>('GET', '/api/v1/sources'),
   changeSources: (ids: string[], change: SourcesChange) =>
     call<{ sources: Source[]; care: CareSummary }>('POST', '/api/v1/sources/bulk', { ids, ...change }),
+  otd: () => call<OTDView>('GET', '/api/v1/opentodo'),
+  otdTry: (url: string, token?: string) => call<OTDTried>('POST', '/api/v1/opentodo/try', { url, token }),
+  otdLink: (url: string, token: string | undefined, choices: OTDChoices) =>
+    call<OTDView>('PUT', '/api/v1/opentodo', { url, token, choices }),
+  otdUnlink: () => call<void>('DELETE', '/api/v1/opentodo'),
+  otdProjects: () => call<OTDTried>('GET', '/api/v1/opentodo/projects'),
+  otdChoose: (choices: OTDChoices) => call<OTDChoices>('PUT', '/api/v1/opentodo/choices', choices),
+  otdSync: () => call<OTDDone>('POST', '/api/v1/opentodo/sync'),
+  otdItem: (id: number) => call<OTDItem>('GET', `/api/v1/items/${id}/opentodo`),
+  otdSend: (id: number) => call<OTDItem>('POST', `/api/v1/items/${id}/opentodo`),
   previewSource: (url: string) => call<{ preview: Preview }>('POST', '/api/v1/sources/preview', { url }),
   addSource: (url: string, folder: string) => call<{ source: Source }>('POST', '/api/v1/sources', { url, folder }),
   renameSource: (id: string, name: string, folder: string) =>

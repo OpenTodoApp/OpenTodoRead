@@ -235,6 +235,28 @@ var mcpTools = []schema{
 			"weight":   schema{"type": "integer", "minimum": -2, "maximum": 2},
 			"unfollow": schema{"type": "boolean"},
 		})},
+	{"name": "opentodo_link", "title": "The link to OpenTodo", "annotations": readOnly,
+		"description": "Whether the person linked their own OpenTodo, and what they chose: moments that send an article on their own (later: put off; five: chosen among the five of today; kept), shape (each: a task per article; day or week: a digest task whose note is a checklist of links, a ticked item counts as read), link (read: the article in Read; original), project and labels in OpenTodo, back (done in OpenTodo is read here) and forth (read here completes the task). Also how many articles went, how many are open, and the latest passages both ways. Linking is done by the person in the app.",
+		"inputSchema": object(nil, schema{})},
+	{"name": "set_opentodo_choices", "title": "Choose what goes to OpenTodo", "annotations": changes,
+		"description": "Changes what happens between Read and the person's OpenTodo (see opentodo_link); every field is replaced. Only when the person asks; tell them what changed.",
+		"inputSchema": object([]string{"shape", "link"}, schema{
+			"moments":     schema{"type": "array", "items": schema{"type": "string", "enum": []string{"later", "five", "kept"}}},
+			"shape":       schema{"type": "string", "enum": []string{"each", "day", "week"}},
+			"link":        schema{"type": "string", "enum": []string{"read", "original"}},
+			"project":     str("An OpenTodo project id; empty for the Inbox."),
+			"projectName": str("Its name, as the person reads it."),
+			"labels":      schema{"type": "array", "items": schema{"type": "string"}, "maxItems": 20, "description": "OpenTodo label ids."},
+			"back":        schema{"type": "boolean"},
+			"forth":       schema{"type": "boolean"},
+			"lang":        schema{"type": "string", "enum": []string{"en", "it"}, "description": "The language of a digest's title."},
+		})},
+	{"name": "send_to_opentodo", "title": "Send to OpenTodo", "annotations": changes,
+		"description": "Sends articles to the person's OpenTodo now, whatever the moments they chose: a task each, or into today's or this week's digest. An article already sent is left as it is. Tell the person what you sent.",
+		"inputSchema": object([]string{"ids"}, schema{"ids": schema{"type": "array", "items": schema{"type": "integer"}, "minItems": 1, "maxItems": 50}})},
+	{"name": "sync_opentodo", "title": "Bring Read and OpenTodo together now", "annotations": changes,
+		"description": "Does now what happens every few minutes: what was done in OpenTodo becomes read here, what was read here is completed there, and what waits is sent. Says how many of each, and what went wrong.",
+		"inputSchema": object(nil, schema{})},
 	{"name": "get_today", "title": "Your five of today", "annotations": changes,
 		"description": "The few unread articles chosen for the person today, best first, each with why: chosen by the reader's signals (how many sources cover it, the person's rules, the sources they open most), by the AI with the person's prompt, or by an agent with pick_today. The same choice stands for the day; again true chooses anew. by says what chose them; note says why the AI did not choose when the person asked it to.",
 		"inputSchema": object(nil, schema{"again": schema{"type": "boolean"}, "lang": schema{"type": "string", "enum": []string{"en", "it"}, "description": "The language of the reasons. Default en."}})},
@@ -482,6 +504,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			}
 			done++
 		}
+		s.wakeLinker()
 		return map[string]any{"changed": done, "notFound": missing}, nil
 	case "read_later":
 		var in struct {
@@ -513,6 +536,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			}
 			done++
 		}
+		s.wakeLinker()
 		return map[string]any{"changed": done, "notFound": missing}, nil
 	case "keep_articles":
 		var in struct {
@@ -644,6 +668,55 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return map[string]any{"sources": list, "care": care}, nil
+	case "opentodo_link":
+		return s.otdViewOf(ctx, v.user.ID)
+	case "set_opentodo_choices":
+		var ch otdChoices
+		if err := decode(&ch); err != nil {
+			return nil, err
+		}
+		if err := ch.check(); err != nil {
+			return nil, err
+		}
+		raw, err := json.Marshal(ch)
+		if err != nil {
+			return nil, err
+		}
+		if err := s.Store.SetOTDChoices(ctx, v.user.ID, string(raw)); errors.Is(err, store.ErrNotFound) {
+			return nil, errNotLinked
+		} else if err != nil {
+			return nil, err
+		}
+		s.wakeLinker()
+		return s.otdViewOf(ctx, v.user.ID)
+	case "send_to_opentodo":
+		var in struct{ IDs []int64 }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if len(in.IDs) == 0 || len(in.IDs) > 50 {
+			return nil, &failure{http.StatusBadRequest, "ids", "Give 1 to 50 article ids."}
+		}
+		sent, missing := []otdItemView{}, []int64{}
+		for _, id := range in.IDs {
+			if err := s.otdSendOne(ctx, v.user.ID, id); errors.Is(err, errNotFound) {
+				missing = append(missing, id)
+				continue
+			} else if err != nil {
+				return nil, err
+			}
+			it, err := s.otdItemOf(ctx, v.user.ID, id)
+			if err != nil {
+				return nil, err
+			}
+			sent = append(sent, it)
+		}
+		return map[string]any{"sent": sent, "notFound": missing}, nil
+	case "sync_opentodo":
+		if _, err := s.Store.OTDLink(ctx, v.user.ID); errors.Is(err, store.ErrNotFound) {
+			return nil, errNotLinked
+		}
+		return s.otdPass(ctx, v.user.ID)
 	case "how_five_are_chosen":
 		return s.howOf(ctx, v.user.ID)
 	case "weigh_signals":

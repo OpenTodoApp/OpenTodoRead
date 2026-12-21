@@ -350,6 +350,7 @@ func (s *Server) Run(ctx context.Context) {
 	go s.tagger(ctx)
 	go s.vectorizer(ctx)
 	go s.notifier(ctx)
+	go s.linker(ctx)
 	tick := time.NewTicker(10 * time.Minute)
 	defer tick.Stop()
 	for {

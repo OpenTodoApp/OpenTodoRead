@@ -88,6 +88,16 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"placed":2,"unplaced":1}`)
 		case r.URL.Path == "/api/v1/memory/categories":
 			_, _ = io.WriteString(w, `{"categories":[{"path":"Tech","n":1}],"unplaced":2}`)
+		case r.URL.Path == "/api/v1/opentodo" && r.Method == "GET":
+			_, _ = io.WriteString(w, `{"linked":true,"url":"https://todo.test","account":"Ada","sent":3,"open":1,"choices":{"moments":["later"],"shape":"each","link":"read","projectName":"Da leggere","back":true,"forth":true,"labels":[]},"passages":[{"item":7,"title":"Why SQLite","kind":"opentodo","at":"2026-12-21T10:00:00Z"}]}`)
+		case r.URL.Path == "/api/v1/opentodo/choices":
+			raw, _ := io.ReadAll(r.Body)
+			patched = append(patched, r.Method+" "+r.URL.Path+" "+string(raw))
+			_, _ = io.WriteString(w, `{}`)
+		case r.URL.Path == "/api/v1/opentodo/sync":
+			_, _ = io.WriteString(w, `{"sent":2,"doneHere":1,"doneThere":0}`)
+		case r.URL.Path == "/api/v1/items/7/opentodo":
+			_, _ = io.WriteString(w, `{"sent":true,"task":"https://todo.test/task/t1"}`)
 		case r.Method == "PATCH":
 			raw, _ := io.ReadAll(r.Body)
 			patched = append(patched, r.URL.Path+" "+string(raw))
@@ -196,6 +206,20 @@ func TestCLI(t *testing.T) {
 	patched = nil
 	if out, err := do("today", "-weigh", "covered=1.5, recent=0"); err != nil || !strings.Contains(out, "covered  1.5") || !strings.Contains(out, "News: weight +1, 2 more") || patched[0] != `/api/v1/today/signals {"covered":1.5,"recent":0}` {
 		t.Fatalf("today -weigh: %q %v %v", out, err, patched)
+	}
+	if out, err := do("opentodo"); err != nil || !strings.Contains(out, "Linked to https://todo.test as Ada. 3 sent, 1 open.") || !strings.Contains(out, "in Da leggere") || !strings.Contains(out, "opentodo  7  Why SQLite") {
+		t.Fatalf("opentodo: %q %v", out, err)
+	}
+	if out, err := do("opentodo", "-sync"); err != nil || !strings.Contains(out, "2 sent, 1 read here") {
+		t.Fatalf("opentodo -sync: %q %v", out, err)
+	}
+	if out, err := do("opentodo", "7"); err != nil || !strings.Contains(out, "7: https://todo.test/task/t1") {
+		t.Fatalf("opentodo ID: %q %v", out, err)
+	}
+	patched = nil
+	if _, err := do("opentodo", "-shape", "day", "-moments", "later,five", "-forth=false"); err != nil || len(patched) != 1 ||
+		!strings.Contains(patched[0], `"shape":"day"`) || !strings.Contains(patched[0], `"moments":["later","five"]`) || !strings.Contains(patched[0], `"forth":false`) || !strings.Contains(patched[0], `"back":true`) {
+		t.Fatalf("opentodo choices: %v %v", err, patched)
 	}
 	if _, err := do("today", "-weigh", "covered"); err == nil {
 		t.Fatal("a weight without a value")
