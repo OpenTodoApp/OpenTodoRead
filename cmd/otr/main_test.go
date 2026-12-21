@@ -76,6 +76,14 @@ func TestCLI(t *testing.T) {
 				patched = append(patched, r.URL.Path+" "+string(raw))
 			}
 			_, _ = io.WriteString(w, `{"signals":[{"kind":"covered","weight":1.5},{"kind":"recent","weight":0}],"learned":[{"source":"News","weight":1,"more":2,"less":0}],"prompt":"","ai":false}`)
+		case r.URL.Path == "/api/v1/sources" || r.URL.Path == "/api/v1/sources/bulk":
+			if r.Method == "POST" {
+				raw, _ := io.ReadAll(r.Body)
+				patched = append(patched, r.URL.Path+" "+string(raw))
+			}
+			_, _ = io.WriteString(w, `{"sources":[{"id":"s1","name":"News","folder":"Notizie","care":"never","weeks":[1,2,3,4,5,6,7,9],"articles30":30,"opened30":0,"weight":-1},{"id":"s2","name":"Blog","folder":"","weeks":[0,0,0,0,0,0,0,1],"articles30":2,"opened30":2,"weight":0,"care":"loved"}],"care":{"all":2,"folders":1,"groups":{"broken":0,"quiet":0,"never":1,"loved":1},"week":{"articles":10,"opened":2,"few":1}}}`)
+		case r.URL.Path == "/api/v1/sources/preview":
+			_, _ = io.WriteString(w, `{"preview":{"url":"https://c.test/feed","title":"Ocean Daily","perDay":2.4,"minutes":3,"articles":[{"title":"Whales sing","published":"2026-12-21T10:00:00Z"}],"folder":"Natura","alike":["Whale Notes"],"cites":[{"site":"example.org","times":6}],"following":false}}`)
 		case r.URL.Path == "/api/v1/memory/order":
 			_, _ = io.WriteString(w, `{"placed":2,"unplaced":1}`)
 		case r.URL.Path == "/api/v1/memory/categories":
@@ -191,6 +199,19 @@ func TestCLI(t *testing.T) {
 	}
 	if _, err := do("today", "-weigh", "covered"); err == nil {
 		t.Fatal("a weight without a value")
+	}
+	if out, err := do("sources", "-care", "never"); err != nil || !strings.Contains(out, "2 sources in 1 folders. Last week: 10 articles, 2 opened, 80% of them from 1 sources.") || !strings.Contains(out, "s1  never") || strings.Contains(out, "Blog") {
+		t.Fatalf("sources: %q %v", out, err)
+	}
+	patched = nil
+	if _, err := do("sources", "s1", "s2", "-weight", "-2"); err != nil || patched[0] != `/api/v1/sources/bulk {"every":null,"folder":null,"ids":["s1","s2"],"unfollow":false,"weight":-2}` {
+		t.Fatalf("sources -weight: %v %v", err, patched)
+	}
+	if _, err := do("sources", "-unfollow"); err == nil {
+		t.Fatal("unfollow without ids")
+	}
+	if out, err := do("preview", "c.test"); err != nil || !strings.Contains(out, "About 2.4 articles a day, 3 min each.") || !strings.Contains(out, "Fits in Natura, with Whale Notes.") || !strings.Contains(out, "otr add https://c.test/feed") {
+		t.Fatalf("preview: %q %v", out, err)
 	}
 	if out, err := do("order"); err != nil || out != "2 placed; 1 not placed yet.\n" {
 		t.Fatalf("order: %q %v", out, err)

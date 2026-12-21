@@ -15,7 +15,43 @@ export type Source = {
   /** Minutes the person chose for this source; 0 follows their default. */
   every: number
   error?: string
+  /** Articles in each of the last 8 weeks, oldest first, and those the person opened. */
+  weeks?: number[]
+  openedWeeks?: number[]
+  articles30?: number
+  opened30?: number
+  /** When its newest article came out. */
+  last?: string
+  /** Its room in the five, from -2 to 2. */
+  weight?: number
+  care?: Care
 }
+/** The care group of a source: its fetch fails, it wrote nothing in 30 days, it is never opened, or it is loved. */
+export type Care = 'broken' | 'quiet' | 'never' | 'loved'
+/** The whole of what a person follows. */
+export type CareSummary = {
+  all: number
+  folders: number
+  groups: Record<Care, number>
+  /** The last 7 days: articles in, opened, and how many sources gave 80% of those opened. */
+  week: { articles: number; opened: number; few: number }
+}
+/** What a source would bring, before following it. */
+export type Preview = {
+  url: string
+  title: string
+  siteUrl: string
+  description?: string
+  following: boolean
+  perDay: number
+  minutes: number
+  articles: { title: string; url: string; published?: string }[]
+  folder?: string
+  alike: string[]
+  cites: { site: string; times: number }[]
+}
+/** One change to many sources. */
+export type SourcesChange = { folder: string } | { every: number } | { weight: number } | { unfollow: true }
 export type Fetching = { every: number; choices: number[] }
 /** The five of today: what chose them, and why the AI did not when it was asked to. */
 /** One reason an article is a candidate for the five, said in words, with its weight in the choice. */
@@ -220,7 +256,10 @@ export const api = {
   invite: () => call<{ link: string; until: string }>('POST', '/api/v1/invites'),
   people: () => call<{ people: Person[] }>('GET', '/api/v1/people'),
   removePerson: (id: string) => call<void>('DELETE', `/api/v1/people/${encodeURIComponent(id)}`),
-  sources: () => call<{ sources: Source[] }>('GET', '/api/v1/sources'),
+  sources: () => call<{ sources: Source[]; care?: CareSummary }>('GET', '/api/v1/sources'),
+  changeSources: (ids: string[], change: SourcesChange) =>
+    call<{ sources: Source[]; care: CareSummary }>('POST', '/api/v1/sources/bulk', { ids, ...change }),
+  previewSource: (url: string) => call<{ preview: Preview }>('POST', '/api/v1/sources/preview', { url }),
   addSource: (url: string, folder: string) => call<{ source: Source }>('POST', '/api/v1/sources', { url, folder }),
   renameSource: (id: string, name: string, folder: string) =>
     call<void>('PATCH', `/api/v1/sources/${encodeURIComponent(id)}`, { name, folder }),

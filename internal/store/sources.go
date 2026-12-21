@@ -254,3 +254,16 @@ func (s *Store) Fetched(ctx context.Context, src *Source) error {
 		int64(src.Every/time.Second), src.NextFetch.Unix(), src.LastFetch.Unix(), src.Failures, src.LastError, src.ID)
 	return err
 }
+
+// MoveSubscription puts a source the user follows in a folder, empty for none.
+func (s *Store) MoveSubscription(ctx context.Context, userID, sourceID, folder string) error {
+	res, err := s.db.ExecContext(ctx, "UPDATE subscriptions SET folder = ? WHERE user_id = ? AND source_id = ?",
+		strings.TrimSpace(folder), userID, sourceID)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}

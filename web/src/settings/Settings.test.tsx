@@ -21,6 +21,30 @@ const go = {
   unread: 3,
   lastFetch: '2026-12-20T10:00:00Z',
   every: 0,
+  weeks: [3, 4, 2, 5, 3, 4, 6, 7],
+  openedWeeks: [1, 1, 0, 2, 1, 1, 2, 3],
+  articles30: 20,
+  opened30: 7,
+  weight: 0,
+  care: 'loved',
+}
+const care = {
+  all: 1,
+  folders: 1,
+  groups: { broken: 0, quiet: 0, never: 0, loved: 1 },
+  week: { articles: 7, opened: 3, few: 1 },
+}
+const preview = {
+  url: 'https://sea.test/feed',
+  title: 'Ocean Daily',
+  siteUrl: 'https://sea.test',
+  following: false,
+  perDay: 2.4,
+  minutes: 3,
+  articles: [{ title: 'Whales sing', url: 'https://sea.test/1', published: '2026-12-21T10:00:00Z' }],
+  folder: 'Tech',
+  alike: ['Go'],
+  cites: [{ site: 'example.org', times: 4 }],
 }
 
 function server(sources: unknown[] = []) {
@@ -32,7 +56,10 @@ function server(sources: unknown[] = []) {
       return json({ rule: { id: 'r2', hits: 0, ...JSON.parse(String(init.body)) }, applied: 1 })
     if (url === '/api/v1/rules')
       return json({ rules: [{ id: 'r1', sourceId: '', field: 'title', words: ['sponsor'], action: 'read', hits: 3 }] })
-    if (url === '/api/v1/sources') return json({ sources })
+    if (url === '/api/v1/sources' && init.method === 'POST')
+      return new Response(JSON.stringify({ source: { ...go, id: 's2', name: 'Ocean Daily' } }), { status: 201 })
+    if (url === '/api/v1/sources' || url === '/api/v1/sources/bulk') return json({ sources, care })
+    if (url === '/api/v1/sources/preview') return json({ preview })
     if (url === '/api/v1/fetching')
       return json({ every: init.method === 'PUT' ? 60 : 30, choices: [15, 30, 60, 180, 360, 720, 1440] })
     if (url === '/api/v1/sources/refresh') return json({ due: 4 })
@@ -91,24 +118,58 @@ describe('Settings', () => {
     expect(screen.queryByRole('heading', { name: en.groupServer })).toBeNull()
   })
 
-  it('lists the sources, to move one to a folder or unfollow it', async () => {
+  it('shows the sources with care, explains one, and changes it', async () => {
     const calls = server([go])
     history.replaceState(null, '', '/settings/sources')
     render(<App words={en} load={status} />)
-    expect(await screen.findByText('Go')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: `${en.rename}: Go` }))
-    fireEvent.change(screen.getByLabelText(en.folder), { target: { value: 'Languages' } })
-    // How often: the default is named in the first choice.
-    const often = screen.getAllByLabelText(en.fetchEvery).find((e) => e.closest('form'))!
-    expect(often.textContent).toContain(en.everyDefault(en.every(30)))
-    fireEvent.change(often, { target: { value: '15' } })
+    expect(await screen.findByText(en.sourcesSummary(1, 1, 7, 3, 1))).toBeTruthy()
+    expect(screen.getByRole('img', { name: en.openedOf(7, 20) })).toBeTruthy()
+    // A care group filters the list; the card says in words how it writes and how it is read.
+    fireEvent.click(screen.getByRole('button', { name: /Never read/ }))
+    expect(screen.getByText(en.noSourceFound)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Loved/ }))
+    fireEvent.click(screen.getByText('Go', { selector: 'span' }).closest('button')!)
+    const card = screen.getByRole('complementary', { name: 'Go' })
+    expect(card.textContent).toContain(en.writesWeek(4) + en.readSome(7, 20))
+    expect(card.textContent).toContain(en.careAdvice.loved)
+    fireEvent.change(screen.getByRole('combobox', { name: en.roomInFive }), { target: { value: '1' } })
+    await waitFor(() => expect(calls).toContain('POST /api/v1/sources/bulk {"ids":["s1"],"weight":1}'))
+    fireEvent.change(screen.getByDisplayValue('Tech'), { target: { value: 'Languages' } })
     fireEvent.click(screen.getByRole('button', { name: en.save }))
     await waitFor(() => expect(calls).toContain('PATCH /api/v1/sources/s1 {"name":"Go","folder":"Languages"}'))
-    await waitFor(() => expect(calls).toContain('PUT /api/v1/sources/s1/every {"every":15}'))
-    fireEvent.click(await screen.findByRole('button', { name: `${en.rename}: Go` }))
-    fireEvent.click(screen.getByRole('button', { name: en.unfollow }))
-    fireEvent.click(screen.getByRole('button', { name: en.unfollowSure }))
-    await waitFor(() => expect(calls).toContain('DELETE /api/v1/sources/s1'))
+    fireEvent.change((await screen.findAllByRole('combobox', { name: en.checkEvery })).at(-1)!, {
+      target: { value: '15' },
+    })
+    await waitFor(() => expect(calls).toContain('POST /api/v1/sources/bulk {"ids":["s1"],"every":15}'))
+  })
+
+  it('changes many sources at once', async () => {
+    const calls = server([go])
+    history.replaceState(null, '', '/settings/sources')
+    render(<App words={en} load={status} />)
+    fireEvent.click(await screen.findByRole('checkbox', { name: en.selectSource('Go') }))
+    const bar = screen.getByRole('toolbar', { name: en.selectedN(1) })
+    expect(bar).toBeTruthy()
+    fireEvent.change(screen.getByRole('combobox', { name: en.moveTo }), { target: { value: '-' } })
+    await waitFor(() => expect(calls).toContain('POST /api/v1/sources/bulk {"ids":["s1"],"folder":""}'))
+    fireEvent.click(screen.getByRole('button', { name: en.unfollowN(1) }))
+    fireEvent.click(screen.getByRole('button', { name: en.unfollowNSure(1) }))
+    await waitFor(() => expect(calls).toContain('POST /api/v1/sources/bulk {"ids":["s1"],"unfollow":true}'))
+  })
+
+  it('shows what a source would bring before following it', async () => {
+    const calls = server([go])
+    history.replaceState(null, '', '/settings/sources')
+    render(<App words={en} load={status} />)
+    fireEvent.click(await screen.findByRole('button', { name: en.addSource }))
+    fireEvent.change(screen.getByLabelText(en.address), { target: { value: 'sea.test' } })
+    fireEvent.click(screen.getByRole('button', { name: en.look }))
+    expect(await screen.findByText(en.previewWrites(2.4, 3))).toBeTruthy()
+    expect(screen.getByText('Whales sing')).toBeTruthy()
+    expect(screen.getByText(en.willLandIn('Tech') + en.alikeThere('Go'))).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.followName('Ocean Daily') }))
+    await waitFor(() => expect(calls).toContain('POST /api/v1/sources {"url":"https://sea.test/feed","folder":"Tech"}'))
+    expect(await screen.findByText(en.nowFollowing('Ocean Daily'))).toBeTruthy()
   })
 
   it('chooses how often sources are fetched, and fetches them all now', async () => {

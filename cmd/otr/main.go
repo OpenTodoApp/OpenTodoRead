@@ -35,7 +35,11 @@ const usage = `otr reads OpenTodo Read from a terminal.
 
   otr login URL TOKEN      remember the server and a token from Settings → Tokens
   otr whoami               who the token signs in as
-  otr sources              the sources you follow, with their unread count
+  otr sources [-care GROUP]   the sources you follow: articles last week, opened in 30 days, care group
+      GROUP: broken (fetch fails), quiet (nothing in 30 days), never (never opened), loved
+  otr sources ID… -folder NAME | -every MIN | -weight N | -unfollow   one change to many sources
+      -every 15, 30, 60, 180, 360, 720, 1440 or 0 (your default); -weight -2..2 (room in your five)
+  otr preview URL          what a site or feed would bring, without following it
   otr list [flags] [words] articles, newest first: unread by default, or those with the words
       -all -saved -source ID -label NAME -n 20
   otr read ID              an article as plain text
@@ -202,6 +206,13 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	draft := fs.Bool("draft", false, "")
 	how := fs.Bool("how", false, "")
 	weigh := fs.String("weigh", "", "")
+	care := fs.String("care", "", "")
+	unfollow := fs.Bool("unfollow", false, "")
+	var folder *string
+	var every, weight *int
+	fs.Func("folder", "", func(v string) error { folder = &v; return nil })
+	fs.Func("every", "", func(v string) error { n, err := strconv.Atoi(v); every = &n; return err })
+	fs.Func("weight", "", func(v string) error { n, err := strconv.Atoi(v); weight = &n; return err })
 	fs.Func("pick", "", func(v string) error { picks = append(picks, v); return nil })
 	// Flags may come after the words, as people type them.
 	var words []string
@@ -295,23 +306,106 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		fmt.Fprintf(out, "%s <%s>, %s, on %s\n", st.Me.Name, st.Me.Email, st.Me.Role, c.URL)
 		return nil
 	case "sources":
+		path, body := "/api/v1/sources", any(nil)
+		if folder != nil || every != nil || weight != nil || *unfollow {
+			if len(words) == 0 {
+				return errors.New("otr sources ID… -folder NAME | -every MIN | -weight N | -unfollow")
+			}
+			path, body = "/api/v1/sources/bulk", map[string]any{"ids": words, "folder": folder, "every": every, "weight": weight, "unfollow": *unfollow}
+		}
+		method := "GET"
+		if body != nil {
+			method = "POST"
+		}
 		if *asJSON {
-			return raw("GET", "/api/v1/sources", nil)
+			return raw(method, path, body)
 		}
 		var r struct {
 			Sources []struct {
-				ID, Name, Folder string
-				Unread           int
+				ID, Name, Folder, Care, Error string
+				Weeks                         []int
+				Articles30, Opened30, Weight  int
+			}
+			Care struct {
+				All, Folders int
+				Groups       map[string]int
+				Week         struct{ Articles, Opened, Few int }
 			}
 		}
-		if err := c.call(ctx, "GET", "/api/v1/sources", nil, &r); err != nil {
+		if err := c.call(ctx, method, path, body, &r); err != nil {
 			return err
 		}
+		fmt.Fprintf(out, "%d sources in %d folders. Last week: %d articles, %d opened, 80%% of them from %d sources.\n",
+			r.Care.All, r.Care.Folders, r.Care.Week.Articles, r.Care.Week.Opened, r.Care.Week.Few)
+		fmt.Fprintf(out, "broken %d · quiet %d · never opened %d · loved %d\n\n",
+			r.Care.Groups["broken"], r.Care.Groups["quiet"], r.Care.Groups["never"], r.Care.Groups["loved"])
 		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		fmt.Fprintln(t, "ID\tCARE\tWEEK\tOPENED 30D\tWEIGHT\tNAME\tFOLDER")
 		for _, s := range r.Sources {
-			fmt.Fprintf(t, "%s\t%d\t%s\t%s\n", s.ID, s.Unread, s.Name, s.Folder)
+			if *care != "" && s.Care != *care {
+				continue
+			}
+			week := 0
+			if len(s.Weeks) > 0 {
+				week = s.Weeks[len(s.Weeks)-1]
+			}
+			c := s.Care
+			if c == "" {
+				c = "-"
+			}
+			fmt.Fprintf(t, "%s\t%s\t%d\t%d/%d\t%+d\t%s\t%s\n", s.ID, c, week, s.Opened30, s.Articles30, s.Weight, s.Name, s.Folder)
 		}
 		return t.Flush()
+	case "preview":
+		if len(words) != 1 {
+			return errors.New("otr preview URL")
+		}
+		body := map[string]string{"url": words[0]}
+		if *asJSON {
+			return raw("POST", "/api/v1/sources/preview", body)
+		}
+		var r struct {
+			Preview struct {
+				URL, Title, SiteURL, Description, Folder string
+				Following                                bool
+				PerDay                                   float64
+				Minutes                                  int
+				Articles                                 []struct{ Title, Published string }
+				Alike                                    []string
+				Cites                                    []struct {
+					Site  string
+					Times int
+				}
+			}
+		}
+		if err := c.call(ctx, "POST", "/api/v1/sources/preview", body, &r); err != nil {
+			return err
+		}
+		p := r.Preview
+		fmt.Fprintf(out, "%s\n%s\n", p.Title, p.URL)
+		if p.Description != "" {
+			fmt.Fprintf(out, "%s\n", p.Description)
+		}
+		fmt.Fprintf(out, "\nAbout %.1f articles a day, %d min each.\n", p.PerDay, p.Minutes)
+		for _, a := range p.Articles {
+			fmt.Fprintf(out, "  %s  %s\n", strings.SplitN(a.Published, "T", 2)[0], a.Title)
+		}
+		if p.Folder != "" {
+			fmt.Fprintf(out, "\nFits in %s, with %s.\n", p.Folder, strings.Join(p.Alike, ", "))
+		}
+		if len(p.Cites) > 0 {
+			var sites []string
+			for _, c := range p.Cites {
+				sites = append(sites, c.Site)
+			}
+			fmt.Fprintf(out, "Cites often: %s\n", strings.Join(sites, ", "))
+		}
+		if p.Following {
+			fmt.Fprintln(out, "You follow it already.")
+		} else {
+			fmt.Fprintf(out, "Follow it with: otr add %s\n", p.URL)
+		}
+		return nil
 	case "list":
 		q := url.Values{"show": {"unread"}}
 		switch {
