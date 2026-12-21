@@ -76,6 +76,8 @@ type Server struct {
 	backupMu sync.Mutex
 	// boxes are the sandboxes of the demo's visitors (demo.go).
 	boxes sandboxes
+	// typing tells a search that goes on as the person types from a new one (stats.go).
+	typing typing
 	// openAPIAnonymous and openAPISigned are the API description as served, built at the first request.
 	openAPIAnonymous, openAPISigned openAPIServed
 }
@@ -156,6 +158,7 @@ func New(c Config) *Server {
 	s.mailRoutes()
 	s.careRoutes()
 	s.backupRoutes()
+	s.statsRoutes()
 	s.mcpRoutes()
 	return s
 }
@@ -315,7 +318,7 @@ func (s *Server) app(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
 	// The app's own addresses (the reader, the sources page, the settings and their sections) are its page.
 	// /share is where the phone's share menu sends a page (the manifest's share target).
-	if name == "" || name == "sources" || name == "share" || name == "settings" || strings.HasPrefix(name, "settings/") {
+	if name == "" || name == "sources" || name == "statistics" || name == "share" || name == "settings" || strings.HasPrefix(name, "settings/") {
 		name = "index.html"
 	}
 	info, err := fs.Stat(s.App, name)

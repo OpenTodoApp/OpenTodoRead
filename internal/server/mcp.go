@@ -93,6 +93,9 @@ func (s *Server) mcp(w http.ResponseWriter, r *http.Request, v *visitor) error {
 			s.Observe.Tool("unknown", err) // the name is the caller's: any number of them could be made up
 		} else {
 			s.Observe.Tool(p.Name, err)
+			if err == nil {
+				s.note(r.Context(), store.ActTool, p.Name, 1, 0)
+			}
 		}
 		var f *failure
 		switch {
@@ -302,6 +305,12 @@ var mcpTools = []schema{
 	{"name": "server_health", "title": "How the server is", "annotations": readOnly,
 		"description": "How the server is doing: whether it is ready, how fast and how often it answers, the database's size, the sources that fail, what each background job did last, the search index and memory used. Use it when something seems slow, late or missing.",
 		"inputSchema": object(nil, schema{})},
+	{"name": "reading_stats", "title": "The person's statistics", "annotations": readOnly,
+		"description": "What came in, what the person opened and what they kept over a period (7, 30 or 365 days, or all), with the period before; by day (up to 30 days) and by hour of the week; the five and how many of them were opened; the sources opened most, never opened or broken; what the memory holds and how it grows; searches and questions by where they came from; newsletters, OpenTodo, the AI's tokens and what they cost at the prices the person wrote; and what Read noticed in all of it (insights). Counted only on this server, without titles or searches. Give their time zone, or days are in UTC.",
+		"inputSchema": object(nil, schema{"period": schema{"type": "string", "enum": []string{"7", "30", "365", "all"}}, "timezone": schema{"type": "string", "description": "Such as Europe/Rome."}})},
+	{"name": "set_ai_prices", "title": "Set what the AI costs", "annotations": changes,
+		"description": "Keeps the price of a million tokens in and out of each AI model, by the model's name, replacing all the prices there were: reading_stats counts the cost with them. Only with prices the person gives or confirms.",
+		"inputSchema": object([]string{"prices"}, schema{"prices": schema{"type": "object", "additionalProperties": object([]string{"in", "out"}, schema{"in": schema{"type": "number", "minimum": 0}, "out": schema{"type": "number", "minimum": 0}})}})},
 	{"name": "make_backup", "title": "Make a backup now", "annotations": changes,
 		"description": "Makes a backup now (the oldest beyond the number kept goes) and says its name and size. Only when the person asks, such as before a big change.",
 		"inputSchema": object(nil, schema{})},
@@ -476,6 +485,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		if err != nil {
 			return nil, err
 		}
+		s.noteSearch(ctx, in.Query, "mcp")
 		return map[string]any{"articles": articles(list)}, nil
 	case "similar_articles":
 		var in struct{ ID int64 }
@@ -685,6 +695,9 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		if err != nil {
 			return nil, err
 		}
+		if in.Before == 0 {
+			s.noteSearch(ctx, in.Q, "mcp")
+		}
 		return map[string]any{"kept": list}, nil
 	case "export_memory":
 		var in struct {
@@ -773,7 +786,12 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		return s.whatIKnow(ctx, v, in.Subject, in.Answer, in.Lang)
+		d, err := s.whatIKnow(ctx, v, in.Subject, in.Answer, in.Lang)
+		if err != nil {
+			return nil, err
+		}
+		s.note(ctx, store.ActKnow, "mcp", 1, 0)
+		return d, nil
 	case "known_of_article":
 		var in struct{ ID int64 }
 		if err := decode(&in); err != nil {
@@ -890,6 +908,29 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, errDemo
 		}
 		return s.healthOf(ctx)
+	case "reading_stats":
+		var in struct{ Period, Timezone string }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		st, err := s.statsOf(ctx, in.Period, in.Timezone)
+		if err != nil {
+			return nil, err
+		}
+		if len(st.Days) > 31 { // a year of days is more than an agent needs to read
+			st.Days = []statsDay{}
+		}
+		return st, nil
+	case "set_ai_prices":
+		var in struct{ Prices map[string]cost }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		prices, err := s.savePrices(ctx, in.Prices)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"prices": prices}, nil
 	case "list_backups", "make_backup":
 		if s.Demo {
 			return nil, errDemo
@@ -1150,6 +1191,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		if err != nil {
 			return nil, err
 		}
+		s.note(ctx, store.ActAsk, "mcp", 1, 0)
 		return map[string]any{"answer": answer, "sources": used}, nil
 	case "summarize_article":
 		var in struct {

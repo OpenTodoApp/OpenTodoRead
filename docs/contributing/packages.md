@@ -28,6 +28,7 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | --- | --- |
 | `web/src/ui/` | Tokens and primitives, ported from OpenTodo's code (`Button`, `Field`, `Select`, `Switch`, `SettingsSection`, `SidebarItem`…), exported by `index.ts`. A screen never hand-makes one. |
 | `web/src/reader/` | The reader's pieces (sidebar, list header, rows, article, edition). They only draw what they are given. |
+| `web/src/stats` | The statistics page and its charts, drawn by hand. |
 | `web/src/Reader.tsx` | The reader's state and its calls to the server. |
 | `web/src/settings/` | The settings page, one file per section, at `/settings/<section>`. |
 | `web/src/proposals/` | Design proposals for the maintainer to choose, on the fixed data of `api-fixtures.ts`. |

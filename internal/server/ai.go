@@ -83,7 +83,7 @@ func (s *Server) model(ctx context.Context, v *visitor) (*ai.Model, ai.Config, e
 
 // newModel makes the model of c; every request to it is counted.
 func (s *Server) newModel(c ai.Config) (*ai.Model, error) {
-	return ai.New(c, s.ModelHTTP, func(u ai.Use) { s.Observe.Model(u.Task, u.In, u.Out, u.Took, u.Err) })
+	return ai.New(c, s.ModelHTTP, s.usedModel)
 }
 
 func (s *Server) complete(ctx context.Context, m *ai.Model, p ai.Prompt) (string, error) {
@@ -381,6 +381,7 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	if err != nil {
 		return err
 	}
+	s.note(r.Context(), store.ActAsk, v.via(r), 1, 0)
 	s.answer(w, http.StatusOK, map[string]any{"answer": answer, "sources": used})
 	return nil
 }

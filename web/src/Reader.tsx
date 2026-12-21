@@ -33,8 +33,16 @@ import { Memory } from './memory/Memory'
 import { Five } from './reader/Five'
 import { AddSource } from './sources/AddSource'
 import { SourcesPage } from './sources/SourcesPage'
+import type { StatsGoal } from './stats/StatsView'
+import { StatsPage } from './stats/StatsPage'
 import { go } from './settings/route'
 import { Button, Problem } from './ui'
+
+type Page = '/sources' | '/statistics'
+
+function pageAt(): Page | null {
+  return location.pathname === '/sources' || location.pathname === '/statistics' ? location.pathname : null
+}
 
 /** The reader: OpenTodo's sidebar (design A), then the list as "Quiete" (search and, on a phone, pills on the canvas),
  * then the article on a quiet page in large type. On a phone the sidebar is a drawer that the logo opens. */
@@ -79,15 +87,19 @@ export function Reader({
   useEffect(() => {
     if (location.pathname === '/share') history.replaceState(null, '', '/')
   }, [])
-  // The sources page, in place of the list and the article, at /sources.
-  const [sourcesPage, setSourcesPageOnly] = useState(() => location.pathname === '/sources')
-  function setSourcesPage(on: boolean) {
-    setSourcesPageOnly(on)
-    if (on && location.pathname !== '/sources') history.pushState(null, '', '/sources')
-    if (!on && location.pathname === '/sources') history.replaceState(null, '', '/')
+  // A page in place of the list and the article: the sources at /sources, the statistics at /statistics.
+  const [page, setPageOnly] = useState(pageAt)
+  const sourcesPage = page === '/sources'
+  const statsPage = page === '/statistics'
+  // Which sources to show first, when something led to them.
+  const [careGroup, setCareGroup] = useState<'never' | 'quiet' | 'broken' | undefined>()
+  function setPage(to: Page | null) {
+    setPageOnly(to)
+    if (to && location.pathname !== to) history.pushState(null, '', to)
+    if (!to && pageAt()) history.replaceState(null, '', '/')
   }
   useEffect(() => {
-    const back = () => setSourcesPageOnly(location.pathname === '/sources')
+    const back = () => setPageOnly(pageAt())
     addEventListener('popstate', back)
     return () => removeEventListener('popstate', back)
   }, [])
@@ -276,7 +288,7 @@ export function Reader({
 
   function setPlace(p: Place) {
     setMemory(null)
-    setSourcesPage(false)
+    setPage(null)
     setPlaceOnly(p)
     setOpen(null)
     setMenu(false)
@@ -668,37 +680,49 @@ export function Reader({
     return shown.slice(at + 1).find(left) ?? shown.find(left) ?? items.find(left)
   }
   // The tab bar's current place: Today is the plain list to read, Everything the plain list of all, later or saved.
-  const tab: Tab | null = sourcesPage
-    ? 'sources'
-    : memory
-      ? 'memory'
-      : !plain(place) || place.q
-        ? null
-        : place.show === 'unread'
-          ? 'today'
-          : 'all'
+  const tab: Tab | null = statsPage
+    ? null
+    : sourcesPage
+      ? 'sources'
+      : memory
+        ? 'memory'
+        : !plain(place) || place.q
+          ? null
+          : place.show === 'unread'
+            ? 'today'
+            : 'all'
   function openMemory() {
     setMenu(false)
     setOpen(null)
-    setSourcesPage(false)
+    setPage(null)
     setMemory({})
   }
-  function openSourcesPage() {
+  function openPage(to: Page, group?: 'never' | 'quiet' | 'broken') {
     setMenu(false)
     setOpen(null)
     setMemory(null)
-    setSourcesPage(true)
+    setCareGroup(group)
+    setPage(to)
+  }
+  function goFromStats(g: StatsGoal) {
+    if (g.to === 'sources') openPage('/sources', g.care)
+    else if (g.to === 'settings') go({ view: 'settings', section: g.section })
+    else {
+      setPage(null)
+      setMemory({ about: g.about })
+    }
+    window.scrollTo({ top: 0 })
   }
   function goTab(t: Tab) {
     if (t === 'memory') openMemory()
-    else if (t === 'sources') openSourcesPage()
+    else if (t === 'sources') openPage('/sources')
     else setPlace({ show: t === 'today' ? 'unread' : 'all' })
     window.scrollTo({ top: 0 })
   }
   // The round button: the search at the top of the list, with the keyboard on it (synchronously, so a phone opens it).
   function askOrSearch() {
     flushSync(() => {
-      if (memory || sourcesPage) setPlace({ show: 'unread' })
+      if (memory || page) setPlace({ show: 'unread' })
       setSearching(true)
     })
     window.scrollTo({ top: 0 })
@@ -719,7 +743,9 @@ export function Reader({
       sourcesPage={sourcesPage}
       onPlace={setPlace}
       onMemory={openMemory}
-      onSourcesPage={openSourcesPage}
+      statsPage={statsPage}
+      onSourcesPage={() => openPage('/sources')}
+      onStatsPage={() => openPage('/statistics')}
       onNewWatcher={() => {
         setMenu(false)
         setEditing({})
@@ -751,8 +777,11 @@ export function Reader({
       )}
       <div className="flex w-full flex-1 lg:min-h-0">
         <aside className="hidden w-60 shrink-0 border-r border-default lg:block lg:min-h-0">{sidebar()}</aside>
-        {sourcesPage ? (
+        {statsPage ? (
+          <StatsPage words={words} lang={lang} demo={demo} onMenu={() => setMenu(true)} onGo={goFromStats} />
+        ) : sourcesPage ? (
           <SourcesPage
+            group={careGroup}
             words={words}
             demo={demo}
             onMenu={() => setMenu(true)}
@@ -1059,7 +1088,7 @@ export function Reader({
           onKnow={() => {
             setShared(null)
             setOpen(null)
-            setSourcesPage(false)
+            setPage(null)
             setMemory({ about: shared.title || new URL(shared.url).hostname })
           }}
           onSearch={() => {

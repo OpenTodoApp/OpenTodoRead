@@ -250,7 +250,9 @@ func (s *Server) Run(ctx context.Context) {
 	tick := time.NewTicker(sweepEvery)
 	defer tick.Stop()
 	for {
-		if err := s.Observe.Run(ctx, jobSweep, func(ctx context.Context) error { return s.Store.RemoveExpired(ctx, s.Now()) }); err != nil && ctx.Err() == nil {
+		if err := s.Observe.Run(ctx, jobSweep, func(ctx context.Context) error {
+			return errors.Join(s.Store.RemoveExpired(ctx, s.Now()), s.Store.NoteSize(ctx, s.Now()))
+		}); err != nil && ctx.Err() == nil {
 			s.Log.Error("removing what expired", "error", err)
 		}
 		s.expireSandboxes()

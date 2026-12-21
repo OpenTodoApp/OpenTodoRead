@@ -58,6 +58,10 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 
 `preview_source` before following anything. `follow_newsletters` follows or refuses senders from `mail_newsletters`; `check_mail` reads the mailbox now. Connecting a mailbox is done by the person in the app.
 
+## Statistics
+
+`reading_stats` tells how the person reads: what arrived, was opened and was kept over a period (with the period before), their hours, sources, memory, searches and AI use. Give their `timezone`. Start from `insights`, and suggest one thing to do (`change_sources`, `weigh_signals`) rather than reciting numbers; nothing before `since` was counted. `set_ai_prices` keeps what a million tokens cost, only with prices the person gives.
+
 ## Backups
 
 `server_health` says how the server is (ready or not, speed, failing sources, background jobs): call it when something seems slow, late or missing. `list_backups` shows the server's backups; `make_backup` makes one now, only when the person asks. A backup holds the server's secrets, so it is downloaded in the app, never by an agent.

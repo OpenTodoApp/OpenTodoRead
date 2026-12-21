@@ -162,6 +162,9 @@ func (s *Server) items(w http.ResponseWriter, r *http.Request, v *visitor) error
 	for i := range list {
 		views = append(views, itemOf(&list[i]))
 	}
+	if q.BeforeID == 0 { // the next page of a search is the same search
+		s.noteSearch(r.Context(), r.URL.Query().Get("q"), v.via(r))
+	}
 	body := map[string]any{"items": views}
 	limit := q.Limit
 	if limit <= 0 || limit > 200 {
