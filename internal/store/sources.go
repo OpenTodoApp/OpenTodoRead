@@ -76,11 +76,34 @@ func (s *Store) Source(ctx context.Context, id string) (*Source, error) {
 	return scanSource(s.rd.QueryRowContext(ctx, "SELECT "+sourceColumns+" FROM sources s WHERE s.id = ?", id))
 }
 
+// MaxSources is how many sources one server follows at most: ten times what Read is made for, and a bound on what a
+// list imported by mistake (an OPML file of 20,000 feeds) can make the server fetch.
+const MaxSources = 2000
+
+// ErrTooManySources says that the server follows MaxSources already.
+var ErrTooManySources = errors.New("too many sources")
+
+// Following is how many sources the server follows.
+func (s *Store) Following(ctx context.Context) (int, error) {
+	var n int
+	err := s.rd.QueryRowContext(ctx, "SELECT count(*) FROM subscriptions").Scan(&n)
+	return n, err
+}
+
 // Subscribe follows the feed at url, adding the source if it is new. It is fetched at once.
 func (s *Store) Subscribe(ctx context.Context, url, title, siteURL, folder string, now time.Time) (*Source, error) {
 	var src *Source
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
-		_, err := tx.ExecContext(ctx, `INSERT INTO sources (id, url, title, site_url, every, next_fetch, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
+		var followed, all int
+		err := tx.QueryRowContext(ctx, `SELECT (SELECT count(*) FROM subscriptions sub JOIN sources s ON s.id = sub.source_id WHERE s.url = ?),
+			(SELECT count(*) FROM subscriptions)`, url).Scan(&followed, &all)
+		if err != nil {
+			return err
+		}
+		if followed == 0 && all >= MaxSources {
+			return ErrTooManySources
+		}
+		_, err = tx.ExecContext(ctx, `INSERT INTO sources (id, url, title, site_url, every, next_fetch, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
 			ON CONFLICT (url) DO NOTHING`, NewID(), url, title, siteURL, int64(DefaultEvery/time.Second), now.Unix(), now.Unix())
 		if err != nil {
 			return err

@@ -5780,6 +5780,9 @@
                     "added": {
                       "type": "integer"
                     },
+                    "full": {
+                      "type": "boolean"
+                    },
                     "message": {
                       "type": "string"
                     },
@@ -5789,6 +5792,7 @@
                   },
                   "required": [
                     "added",
+                    "full",
                     "message",
                     "skipped"
                   ],
@@ -7286,6 +7290,16 @@
               }
             },
             "description": "Forbidden: `demo`, `private_address`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `too_many_sources`"
           },
           "422": {
             "content": {
