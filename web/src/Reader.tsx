@@ -27,6 +27,7 @@ import { WatcherDialog } from './reader/WatcherDialog'
 import { Memory } from './memory/Memory'
 import { Five } from './reader/Five'
 import { AddSource } from './sources/AddSource'
+import { SourcesPage } from './sources/SourcesPage'
 import { go } from './settings/route'
 import { Button, Problem } from './ui'
 
@@ -64,6 +65,18 @@ export function Reader({
   const [open, setOpen] = useState<Item | null>(null)
   // The memory, in place of the list and the article; open is a kept thing to show first.
   const [memory, setMemory] = useState<{ open?: number } | null>(null)
+  // The sources page, in place of the list and the article, at /sources.
+  const [sourcesPage, setSourcesPageOnly] = useState(() => location.pathname === '/sources')
+  function setSourcesPage(on: boolean) {
+    setSourcesPageOnly(on)
+    if (on && location.pathname !== '/sources') history.pushState(null, '', '/sources')
+    if (!on && location.pathname === '/sources') history.replaceState(null, '', '/')
+  }
+  useEffect(() => {
+    const back = () => setSourcesPageOnly(location.pathname === '/sources')
+    addEventListener('popstate', back)
+    return () => removeEventListener('popstate', back)
+  }, [])
   // The highlights of the open article, when it is kept.
   const [marks, setMarks] = useState<{ id: number; marks: Mark[] }>({ id: 0, marks: [] })
   // The row open in place, to decide before reading; and the last decision, which can be undone for a while.
@@ -220,6 +233,7 @@ export function Reader({
 
   function setPlace(p: Place) {
     setMemory(null)
+    setSourcesPage(false)
     setPlaceOnly(p)
     setOpen(null)
     setMenu(false)
@@ -590,11 +604,19 @@ export function Reader({
       talked={talked}
       watchers={watchers}
       memory={memory !== null}
+      sourcesPage={sourcesPage}
       onPlace={setPlace}
       onMemory={() => {
         setMenu(false)
         setOpen(null)
+        setSourcesPage(false)
         setMemory({})
+      }}
+      onSourcesPage={() => {
+        setMenu(false)
+        setOpen(null)
+        setMemory(null)
+        setSourcesPage(true)
       }}
       onNewWatcher={() => {
         setMenu(false)
@@ -622,7 +644,16 @@ export function Reader({
       )}
       <div className="flex w-full flex-1 lg:min-h-0">
         <aside className="hidden w-60 shrink-0 border-r border-default lg:block lg:min-h-0">{sidebar()}</aside>
-        {memory ? (
+        {sourcesPage ? (
+          <SourcesPage
+            words={words}
+            demo={demo}
+            onMenu={() => setMenu(true)}
+            onOpenSource={(id) => setPlace({ show: 'all', source: id })}
+            onSettings={() => go({ view: 'settings', section: 'sources' })}
+            onChanged={() => void loadSources()}
+          />
+        ) : memory ? (
           <Memory
             words={words}
             lang={lang}

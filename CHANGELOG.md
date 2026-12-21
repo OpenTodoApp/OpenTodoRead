@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Sources have a page of their own**, under Memory in the sidebar (`/sources`); Settings › Sources keeps how often
+  they are fetched and OPML.
 - **Sources, with care.** Settings › Sources shows the whole in a sentence (how much came in last week, how much you
   opened, from how few sources), the sources that need care (not working, gone quiet, never read, loved), search and
   folders, and for each source eight weeks of articles and how much of it you open. Select many to move them, change

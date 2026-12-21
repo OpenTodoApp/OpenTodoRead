@@ -148,6 +148,7 @@ export const Sidebar: StoryObj = {
         onPlace={nothing}
         onNewWatcher={nothing}
         onMemory={nothing}
+        onSourcesPage={nothing}
         onSearch={nothing}
         onAdd={nothing}
         onSettings={nothing}

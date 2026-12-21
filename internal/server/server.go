@@ -268,8 +268,8 @@ func (s *Server) app(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 		return errNotFound
 	}
 	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-	// The app's own addresses (the reader, the settings and their sections) are its page.
-	if name == "" || name == "settings" || strings.HasPrefix(name, "settings/") {
+	// The app's own addresses (the reader, the sources page, the settings and their sections) are its page.
+	if name == "" || name == "sources" || name == "settings" || strings.HasPrefix(name, "settings/") {
 		name = "index.html"
 	}
 	info, err := fs.Stat(s.App, name)

@@ -1,25 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type CareSummary, type Fetching, type Source } from '../api'
-import { AddSource } from '../sources/AddSource'
-import { Care } from '../sources/Care'
+import { api, type Fetching } from '../api'
 import { Button, Icon, Select, SettingRow, SettingsSection } from '../ui'
 import type { PageProps } from './page'
 
-/** The sources at a glance, with care (Care), then how often they are fetched, then OPML. */
+/** A link to the sources page, then how often sources are fetched, then OPML. */
 export function Sources({ words, demo, onNote, onFail }: PageProps) {
-  const [sources, setSources] = useState<Source[] | null>(null)
-  const [care, setCare] = useState<CareSummary | null>(null)
-  const [adding, setAdding] = useState(false)
   const [fetching, setFetching] = useState<Fetching | null>(null)
   const [busy, setBusy] = useState(false)
-  const changed = useCallback((r: { sources: Source[]; care?: CareSummary }) => {
-    setSources(r.sources)
-    if (r.care) setCare(r.care)
-  }, [])
   const load = useCallback(() => {
-    api.sources().then(changed, onFail)
     api.fetching().then(setFetching, onFail)
-  }, [onFail, changed])
+  }, [onFail])
   // oxlint-disable-next-line react/set-state-in-effect
   useEffect(load, [load])
 
@@ -43,35 +33,29 @@ export function Sources({ words, demo, onNote, onFail }: PageProps) {
     }
   }
   const button = 'ui-btn ui-btn--secondary ui-btn--sm cursor-pointer'
-  const folders = [...new Set((sources ?? []).map((s) => s.folder))].filter(Boolean)
   return (
     <>
-      {sources?.length === 0 && <p className="py-4 text-meta text-muted">{words.noSourcesBody}</p>}
-      {sources && care && (
-        <Care
-          words={words}
-          demo={demo}
-          sources={sources}
-          care={care}
-          fetching={fetching}
-          onChanged={(r) => (r ? changed(r) : load())}
-          onNote={onNote}
-          onFail={onFail}
-          onAdd={() => setAdding(true)}
+      <SettingsSection title={words.yourSources}>
+        <SettingRow
+          label={words.openSourcesPage}
+          description={words.openSourcesPageLine}
+          control={
+            <a
+              href="/sources"
+              className="ui-btn ui-btn--secondary ui-btn--sm"
+              onClick={(e) => {
+                e.preventDefault()
+                history.pushState(null, '', '/sources')
+                dispatchEvent(new PopStateEvent('popstate'))
+              }}
+            >
+              <Icon name="rss" size="sm" />
+              {words.sources}
+            </a>
+          }
+          inline
         />
-      )}
-      {adding && (
-        <AddSource
-          words={words}
-          folders={folders}
-          onClose={() => setAdding(false)}
-          onAdded={(s) => {
-            setAdding(false)
-            onNote(words.nowFollowing(s.name))
-            load()
-          }}
-        />
-      )}
+      </SettingsSection>
       <SettingsSection title={words.fetching} description={words.fetchingLine}>
         {fetching && !demo && (
           <SettingRow

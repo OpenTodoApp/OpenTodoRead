@@ -1,0 +1,118 @@
+import { useCallback, useEffect, useState } from 'react'
+import { api, type CareSummary, type Fetching, type Source } from '../api'
+import type { Words } from '../i18n/words'
+import { Button, Icon, Problem } from '../ui'
+import { AddSource } from './AddSource'
+import { Care } from './Care'
+
+/** The sources, a page of their own beside the reader: the whole, the care groups, the list, the card of one. How
+ * often they are fetched and OPML stay in Settings › Sources. */
+export function SourcesPage({
+  words,
+  demo,
+  onMenu,
+  onOpenSource,
+  onSettings,
+  onChanged,
+}: {
+  words: Words
+  demo: boolean
+  onMenu: () => void
+  /** Opens the reader on one source's articles. */
+  onOpenSource: (id: string) => void
+  onSettings: () => void
+  /** Sources were added, moved or unfollowed: the sidebar loads them again. */
+  onChanged: () => void
+}) {
+  const [sources, setSources] = useState<Source[] | null>(null)
+  const [care, setCare] = useState<CareSummary | null>(null)
+  const [fetching, setFetching] = useState<Fetching | null>(null)
+  const [adding, setAdding] = useState(false)
+  const [note, setNote] = useState('')
+  const [problem, setProblem] = useState('')
+  const fail = useCallback(
+    (e: unknown) => setProblem(e instanceof Error && e.message ? e.message : words.offline),
+    [words],
+  )
+  const changed = useCallback((r: { sources: Source[]; care?: CareSummary }) => {
+    setSources(r.sources)
+    if (r.care) setCare(r.care)
+  }, [])
+  const load = useCallback(() => {
+    api.sources().then(changed, fail)
+    api.fetching().then(setFetching, fail)
+  }, [changed, fail])
+  // oxlint-disable-next-line react/set-state-in-effect
+  useEffect(load, [load])
+
+  return (
+    <main aria-label={words.sources} className="min-w-0 flex-1 overflow-y-auto lg:min-h-0">
+      <div className="mx-auto flex max-w-[84rem] flex-col gap-5 px-4 pt-4 pb-16 lg:px-8 lg:pt-6">
+        <header className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ui-btn--icon -ml-2 lg:hidden"
+            aria-label={words.menu}
+            onClick={onMenu}
+          >
+            <Icon name="menu" />
+          </Button>
+          <h1 className="text-h1 text-strong">{words.sources}</h1>
+          {care && <span className="mt-1 text-meta text-muted tabular-nums">{care.all}</span>}
+          <Button variant="ghost" size="sm" className="ml-auto" aria-label={words.fetchingAndOpml} onClick={onSettings}>
+            <Icon name="settings" size="sm" />
+            <span className="hidden sm:inline">{words.fetchingAndOpml}</span>
+          </Button>
+        </header>
+        <p className="-mt-3 max-w-[72ch] text-body text-muted">{words.sourcesPageLead}</p>
+        <Problem>{problem}</Problem>
+        {note && (
+          <p role="status" className="rounded-card bg-success-soft px-4 py-2.5 text-meta text-on-success-soft">
+            {note}
+          </p>
+        )}
+        {sources?.length === 0 && (
+          <div className="flex flex-col items-start gap-3 py-6">
+            <p className="text-body text-muted">{words.noSourcesBody}</p>
+            <Button variant="primary" onClick={() => setAdding(true)}>
+              <Icon name="plus" />
+              {words.addSource}
+            </Button>
+          </div>
+        )}
+        {sources && sources.length > 0 && care && (
+          <Care
+            words={words}
+            demo={demo}
+            sources={sources}
+            care={care}
+            fetching={fetching}
+            onChanged={(r) => {
+              if (r) changed(r)
+              else load()
+              onChanged()
+            }}
+            onNote={setNote}
+            onFail={fail}
+            onAdd={() => setAdding(true)}
+            onOpenSource={onOpenSource}
+          />
+        )}
+      </div>
+      {adding && (
+        <AddSource
+          words={words}
+          folders={[...new Set((sources ?? []).map((s) => s.folder))].filter(Boolean)}
+          onClose={() => setAdding(false)}
+          onAdded={(s) => {
+            setAdding(false)
+            setNote(words.nowFollowing(s.name))
+            load()
+            onChanged()
+          }}
+        />
+      )}
+    </main>
+  )
+}
