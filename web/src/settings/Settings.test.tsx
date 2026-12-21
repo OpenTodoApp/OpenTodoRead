@@ -128,7 +128,7 @@ describe('Settings', () => {
     fireEvent.click(screen.getByRole('button', { name: /Never read/ }))
     expect(screen.getByText(en.noSourceFound)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Loved/ }))
-    fireEvent.click(screen.getByRole('button', { name: en.sourcePage('Go') }))
+    fireEvent.click(screen.getByText('Go', { selector: 'span' }).closest('button')!)
     const card = screen.getByRole('complementary', { name: 'Go' })
     expect(card.textContent).toContain(en.writesWeek(4) + en.readSome(7, 20))
     expect(card.textContent).toContain(en.careAdvice.loved)

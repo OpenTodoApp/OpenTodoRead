@@ -338,7 +338,6 @@ export const en = {
   itsArticles: 'Its articles',
   openedOf: (opened: number, n: number) => `Opened ${opened} of ${n} in 30 days`,
   lastWeekN: (n: number) => `${n} articles last week`,
-  sourcePage: (name: string) => `About ${name}`,
   look: 'Look',
   looking: 'Looking…',
   previewWrites: (perDay: number, minutes: number) =>
@@ -831,7 +830,6 @@ export const it: Words = {
   itsArticles: 'I suoi articoli',
   openedOf: (opened: number, n: number) => `Aperti ${opened} su ${n} in 30 giorni`,
   lastWeekN: (n: number) => `${n} articoli l’ultima settimana`,
-  sourcePage: (name: string) => `Su ${name}`,
   look: 'Guarda',
   looking: 'Guardo…',
   previewWrites: (perDay: number, minutes: number) =>

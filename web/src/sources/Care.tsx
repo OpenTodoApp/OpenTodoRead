@@ -187,7 +187,6 @@ export function Care({ words, demo, sources, care, fetching, onChanged, onNote, 
                 />
                 <button
                   type="button"
-                  aria-label={words.sourcePage(s.name)}
                   aria-expanded={open === s.id}
                   onClick={() => setOpen(open === s.id ? null : s.id)}
                   className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5 text-left"
