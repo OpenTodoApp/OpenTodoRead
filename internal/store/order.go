@@ -171,3 +171,9 @@ func (s *Store) Echoes(ctx context.Context, userID string, keptID int64, since t
 	}
 	return all, rows.Err()
 }
+
+// KeptCounts says how many kept things, of everyone's, have vectors of model, of how many.
+func (s *Store) KeptCounts(ctx context.Context, model string) (done, all int, err error) {
+	err = s.db.QueryRowContext(ctx, "SELECT count(*), coalesce(sum(vec_model = ? AND passages IS NOT NULL), 0) FROM memory", model).Scan(&all, &done)
+	return done, all, err
+}

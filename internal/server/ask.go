@@ -87,13 +87,13 @@ func cleanSubject(raw string) (string, error) {
 
 // keptByWords finds kept things with all the subject's words, or, when none has them all, with any of its longer ones.
 func (s *Server) keptByWords(ctx context.Context, userID, subject string) ([]int64, error) {
-	list, err := s.Store.Memory(ctx, store.MemoryQuery{UserID: userID, Search: subject, Limit: 30})
+	list, err := s.Store.Memory(ctx, store.MemoryQuery{UserID: userID, Search: subject, Limit: 30, Ranked: true})
 	if err != nil {
 		return nil, err
 	}
 	if len(list) == 0 {
 		if words := words.Content(subject); len(words) > 0 {
-			if list, err = s.Store.Memory(ctx, store.MemoryQuery{UserID: userID, Search: strings.Join(words, " "), AnyWord: true, Limit: 30}); err != nil {
+			if list, err = s.Store.Memory(ctx, store.MemoryQuery{UserID: userID, Search: strings.Join(words, " "), AnyWord: true, Limit: 30, Ranked: true}); err != nil {
 				return nil, err
 			}
 		}

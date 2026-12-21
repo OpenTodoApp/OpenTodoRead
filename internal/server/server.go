@@ -125,6 +125,7 @@ func New(c Config) *Server {
 	s.sourceRoutes()
 	s.itemRoutes()
 	s.aiRoutes()
+	s.searchModelRoutes()
 	s.editionRoutes()
 	s.watcherRoutes()
 	s.memoryRoutes()

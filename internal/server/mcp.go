@@ -192,7 +192,7 @@ var mcpTools = []schema{
 		"description": "Keeps articles in the person's memory for good: a copy of the full text that outlives its source, to find again, cite and learn from. category is a path like \"Tecnologia/Database\"; leave it empty to place them later.",
 		"inputSchema": object([]string{"ids"}, schema{"ids": ids, "category": str("A path of up to 4 levels, parts separated by /.")})},
 	{"name": "search_memory", "title": "Search the memory", "annotations": readOnly,
-		"description": "Searches what the person kept: titles, full texts, their highlights and notes. category narrows to a place and what is below it; \"-\" lists what is not placed yet. Newest first, 50 at most; before is the last id of the previous page.",
+		"description": "Searches what the person kept: titles, full texts, their highlights and notes, by words and by meaning, in any language (a question in Italian finds what was kept in English). With q, what speaks of it best first, 50 at most; without, newest first, 50 at a time, before being the last id of the previous page. category narrows to a place and what is below it; \"-\" lists what is not placed yet.",
 		"inputSchema": object(nil, schema{"q": str("Words, as in search."), "category": str("A path from list_categories, or -."),
 			"before": schema{"type": "integer"}})},
 	{"name": "read_kept", "title": "Read something kept", "annotations": readOnly,
@@ -205,6 +205,12 @@ var mcpTools = []schema{
 		"description": "Puts kept things in a category of the memory, marked as placed by an AI so the person can tell. Prefer the person's existing categories (list_categories); a new path is created by using it. Tell the person where you put what.",
 		"inputSchema": object([]string{"ids", "category"}, schema{"ids": schema{"type": "array", "items": schema{"type": "integer"}, "minItems": 1, "maxItems": 200},
 			"category": str("A path of up to 4 levels, parts separated by /; empty takes them out of any category.")})},
+	{"name": "search_model", "title": "Search model", "annotations": readOnly,
+		"description": "What makes the vectors that search articles and the memory by meaning: builtin (the multilingual model inside Read: nothing leaves the server), external (an embedding model the owner set up, such as Ollama; model names it), or words (no meaning, words alone); and how many articles of the last days searched and kept things have vectors of it yet (done of all), which is below all for a while after a change.",
+		"inputSchema": object(nil, schema{})},
+	{"name": "set_search_model", "title": "Choose the search model", "annotations": changes,
+		"description": "Chooses what makes the vectors: builtin or words. An external model, which articles are sent to, is chosen by the owner in the app. Every vector is made again in the background; search_model says how far it got. Only when the owner asks.",
+		"inputSchema": object([]string{"use"}, schema{"use": schema{"type": "string", "enum": []string{"builtin", "words"}}})},
 	{"name": "order_memory", "title": "Order the memory", "annotations": changes,
 		"description": "Orders the person's memory now, as Read does by itself every few minutes: what is kept gets its vector, what is not placed goes beside the closest kept thing that is (placedBy rule) or where the AI the owner set up says (placedBy ai), and new articles close to something kept become its echoes. Answers how many it placed and the categories now.",
 		"inputSchema": object(nil, schema{})},
@@ -627,6 +633,27 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			kept = append(kept, map[string]any{"article": id, "kept": k.ID, "category": k.Category})
 		}
 		return map[string]any{"kept": kept, "notFound": missing}, nil
+	case "search_model":
+		return s.searchStatus(ctx, false)
+	case "set_search_model":
+		var in struct{ Use string }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if s.Demo {
+			return nil, errDemo
+		}
+		if !v.user.Owner() {
+			return nil, errOwner
+		}
+		if in.Use != useBuiltin && in.Use != useWords {
+			return nil, errSearchAgent
+		}
+		if err := s.saveSearch(ctx, searchConfig{Use: in.Use}); err != nil {
+			return nil, err
+		}
+		s.wakeVectors()
+		return s.searchStatus(ctx, false)
 	case "search_memory":
 		var in struct {
 			Q, Category string
@@ -635,7 +662,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		list, err := s.Store.Memory(ctx, store.MemoryQuery{UserID: v.user.ID, Search: in.Q, Category: in.Category, Before: in.Before, Limit: 50})
+		list, err := s.searchMemory(ctx, store.MemoryQuery{UserID: v.user.ID, Search: in.Q, Category: in.Category, Before: in.Before, Limit: 50})
 		if err != nil {
 			return nil, err
 		}

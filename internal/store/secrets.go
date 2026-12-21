@@ -23,6 +23,16 @@ func (s *Store) SetAIKeys(key, embedKey string) error {
 	return s.aiKeys.Update(map[string]*string{AIKey: &key, AIEmbedKey: &embedKey})
 }
 
+// SetAIKey replaces the key of the chat model alone; "" removes it.
+func (s *Store) SetAIKey(key string) error {
+	return s.aiKeys.Update(map[string]*string{AIKey: &key})
+}
+
+// SetEmbedKey replaces the key of the embedding model alone; "" removes it.
+func (s *Store) SetEmbedKey(key string) error {
+	return s.aiKeys.Update(map[string]*string{AIEmbedKey: &key})
+}
+
 // moveSecrets moves what earlier versions kept in the database into the secrets files: the AI's keys (in the "ai"
 // setting), the OpenTodo tokens (otd_links.token) and the image key (the "image_key" setting). Each is written to
 // its file before it is removed from the database, so a stop in between loses nothing; once moved, there is nothing

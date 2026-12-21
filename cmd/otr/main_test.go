@@ -91,6 +91,12 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"preview":{"url":"https://c.test/feed","title":"Ocean Daily","perDay":2.4,"minutes":3,"articles":[{"title":"Whales sing","published":"2026-12-21T10:00:00Z"}],"folder":"Natura","alike":["Whale Notes"],"cites":[{"site":"example.org","times":6}],"following":false}}`)
 		case r.URL.Path == "/api/v1/memory/order":
 			_, _ = io.WriteString(w, `{"placed":2,"unplaced":1}`)
+		case r.URL.Path == "/api/v1/search":
+			if r.Method == "PUT" {
+				raw, _ := io.ReadAll(r.Body)
+				patched = append(patched, r.Method+" "+r.URL.Path+" "+string(raw))
+			}
+			_, _ = io.WriteString(w, `{"use":"builtin","name":"builtin:multilingual-256","days":365,"articles":{"done":90,"all":120},"kept":{"done":4,"all":4}}`)
 		case r.URL.Path == "/api/v1/memory/categories":
 			_, _ = io.WriteString(w, `{"categories":[{"path":"Tech","n":1}],"unplaced":2}`)
 		case r.URL.Path == "/api/v1/opentodo" && r.Method == "GET":
@@ -254,6 +260,11 @@ func TestCLI(t *testing.T) {
 	}
 	if _, err := do("know"); err == nil {
 		t.Fatal("know without a subject")
+	}
+	patched = nil
+	if out, err := do("search", "-use", "words"); err != nil || !strings.Contains(out, "built into Read") || !strings.Contains(out, "90 of 120") ||
+		len(patched) != 1 || patched[0] != `PUT /api/v1/search {"use":"words"}` {
+		t.Fatalf("search: %q %v %v", out, err, patched)
 	}
 	if out, err := do("categories"); err != nil || !strings.Contains(out, "1  Tech") || !strings.Contains(out, "2  (not placed") {
 		t.Fatalf("categories: %q %v", out, err)

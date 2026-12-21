@@ -58,19 +58,6 @@ func (s *Server) wakeVectors() {
 	}
 }
 
-// embedder is the embedding model the owner set up, or the built-in one.
-func (s *Server) embedder(ctx context.Context) embed.Embedder {
-	c, ok, err := s.loadAI(ctx)
-	if err != nil || !ok || c.EmbedModel == "" {
-		return embed.Builtin{}
-	}
-	e, err := embed.NewRemote(c.EmbedConfig(), s.ModelHTTP)
-	if err != nil {
-		return embed.Builtin{}
-	}
-	return e
-}
-
 func (s *Server) vectorizer(ctx context.Context) {
 	tick := time.NewTicker(vecEvery)
 	defer tick.Stop()
