@@ -1,19 +1,19 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import type { Kept, QuestionPage } from '../api'
+import type { Kept, RoutePage } from '../api'
 import { it as words } from '../i18n/words'
-import { ContinueView } from './ContinueQuestion'
-import { NewQuestion, QuestionView } from './QuestionView'
+import { ContinueView } from './ContinueRoute'
+import { NewRoute, RouteView } from './RouteView'
 
-// What a person carries in the memory: "La domanda", the design the maintainer chose (Proposals/threads, A). A title is
+// What a person carries in the memory: the design the maintainer chose (A of three, 2026-12-21). A title is
 // a question or a subject.
-const meta: Meta = { title: 'Memory/La domanda', parameters: { layout: 'fullscreen' } }
+const meta: Meta = { title: 'Memory/Rotte', parameters: { layout: 'fullscreen' } }
 export default meta
 
 const nothing = () => {}
 const at = (month: number, year = 2026) => new Date(Date.UTC(year, month - 1, 15, 12)).toISOString()
 
-const page: QuestionPage = {
-  question: {
+const page: RoutePage = {
+  route: {
     id: 1,
     title: 'Le cose semplici durano di più?',
     answer: 'Dura ciò che è facile da riparare, non ciò che ha meno parti.',
@@ -95,8 +95,8 @@ const page: QuestionPage = {
   })),
 }
 
-const subject: QuestionPage = {
-  question: { id: 2, title: 'Cucina francese', articles: 1, createdAt: at(11), changedAt: at(12) },
+const subject: RoutePage = {
+  route: { id: 2, title: 'Cucina francese', articles: 1, createdAt: at(11), changedAt: at(12) },
   steps: [
     {
       id: 8,
@@ -114,9 +114,9 @@ const subject: QuestionPage = {
   next: [],
 }
 
-const view = (p: QuestionPage) => (
+const view = (p: RoutePage) => (
   <div className="min-h-dvh bg-surface">
-    <QuestionView
+    <RouteView
       words={words}
       lang="it"
       page={p}
@@ -138,7 +138,7 @@ export const New: StoryObj = {
   name: 'Nuova',
   render: () => (
     <div className="min-h-dvh bg-surface">
-      <NewQuestion words={words} onOpen={nothing} onBack={nothing} />
+      <NewRoute words={words} onOpen={nothing} onBack={nothing} />
     </div>
   ),
 }
@@ -148,9 +148,9 @@ export const Continue: StoryObj = {
     <div className="min-h-dvh bg-surface">
       <ContinueView
         words={words}
-        questions={[
-          { ...page.question, in: false },
-          { ...subject.question, in: false },
+        routes={[
+          { ...page.route, in: false },
+          { ...subject.route, in: false },
         ]}
         onAdd={nothing}
         onClose={nothing}

@@ -1,16 +1,16 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import type { Bond, QuestionPage, Step } from '../api'
+import type { Bond, RoutePage, Step } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Chip, hueOf, Icon, Problem } from '../ui'
 import { bondHue, StepForm } from './StepForm'
 
-/** A question the person carries (design A, "La domanda", chosen by the maintainer): on top what they think now; below,
- * how they got there, each kept article with its highlight, how it bears on the question and why, and the moments they
+/** A route the person carries (design A, chosen by the maintainer): on top what they think now; below,
+ * how they got there, each kept article with its highlight, how it bears on the route and why, and the moments they
  * changed their mind; then what could continue it. */
-export function QuestionView({
+export function RouteView({
   words,
   lang,
-  page: { question: q, steps, next },
+  page: { route: q, steps, next },
   problem,
   onBack,
   onReword,
@@ -23,10 +23,10 @@ export function QuestionView({
 }: {
   words: Words
   lang: string
-  page: QuestionPage
+  page: RoutePage
   problem?: string
   onBack: () => void
-  onReword: (question: string) => void
+  onReword: (route: string) => void
   onRemove: () => void
   /** A new thought: what the person thinks from now on. */
   onThink: (text: string) => void
@@ -58,8 +58,8 @@ export function QuestionView({
           variant="ghost"
           size="sm"
           className="ui-btn--icon ml-auto max-lg:min-h-11 max-lg:min-w-11"
-          aria-label={words.rewordQuestion}
-          title={words.rewordQuestion}
+          aria-label={words.rewordRoute}
+          title={words.rewordRoute}
           onClick={() => setRewording(true)}
         >
           <Icon name="pencil" />
@@ -68,12 +68,12 @@ export function QuestionView({
           variant={sure ? 'danger' : 'ghost'}
           size="sm"
           className={`max-lg:min-h-11 ${sure ? '' : 'ui-btn--icon max-lg:min-w-11'}`}
-          aria-label={sure ? undefined : words.removeQuestion}
-          title={words.removeQuestion}
+          aria-label={sure ? undefined : words.removeRoute}
+          title={words.removeRoute}
           onClick={() => (sure ? onRemove() : setSure(true))}
           onBlur={() => setSure(false)}
         >
-          {sure ? words.removeQuestionSure : <Icon name="x" />}
+          {sure ? words.removeRouteSure : <Icon name="x" />}
         </Button>
       </div>
       <div className="mx-auto max-w-[44rem] px-5 pt-4 pb-32 lg:px-8 lg:pt-6 lg:pb-20">
@@ -410,19 +410,19 @@ function Reword({
 }) {
   const [text, setText] = useState(was)
   return (
-    <QuestionForm words={words} text={text} onText={setText} onSubmit={() => onSave(text.trim())}>
+    <RouteForm words={words} text={text} onText={setText} onSubmit={() => onSave(text.trim())}>
       <Button variant="primary" type="submit" disabled={!text.trim()} className="max-lg:min-h-11">
         {words.save}
       </Button>
       <Button variant="ghost" onClick={onCancel} className="max-lg:min-h-11">
         {words.cancel}
       </Button>
-    </QuestionForm>
+    </RouteForm>
   )
 }
 
-/** The words of a question, written as large as they are read. */
-function QuestionForm({
+/** The words of a route, written as large as they are read. */
+function RouteForm({
   words,
   text,
   onText,
@@ -451,8 +451,8 @@ function QuestionForm({
           e.preventDefault()
           e.currentTarget.form?.requestSubmit()
         }}
-        aria-label={words.newQuestion}
-        placeholder={words.questionHint}
+        aria-label={words.newRoute}
+        placeholder={words.routeHint}
         maxLength={200}
         rows={1}
         className="field-sizing-content w-full resize-none bg-transparent font-serif text-[2rem] leading-[1.12] tracking-[-0.015em] text-strong outline-none placeholder:text-faint lg:text-[2.75rem]"
@@ -462,8 +462,8 @@ function QuestionForm({
   )
 }
 
-/** Opening a question: its words, nothing else; what one thinks comes on its page. */
-export function NewQuestion({
+/** Opening a route: its words, nothing else; what one thinks comes on its page. */
+export function NewRoute({
   words,
   problem,
   onOpen,
@@ -471,20 +471,20 @@ export function NewQuestion({
 }: {
   words: Words
   problem?: string
-  onOpen: (question: string) => void
+  onOpen: (route: string) => void
   onBack: () => void
 }) {
   const [text, setText] = useState('')
   return (
     <div className="mx-auto max-w-[44rem] px-5 pt-16 pb-16 lg:px-8 lg:pt-[4.5rem]">
-      <QuestionForm words={words} text={text} onText={setText} onSubmit={() => onOpen(text.trim())}>
+      <RouteForm words={words} text={text} onText={setText} onSubmit={() => onOpen(text.trim())}>
         <Button variant="primary" type="submit" disabled={!text.trim()} className="max-lg:min-h-11">
-          {words.openQuestion}
+          {words.openRoute}
         </Button>
         <Button variant="ghost" onClick={onBack} className="max-lg:min-h-11">
           {words.cancel}
         </Button>
-      </QuestionForm>
+      </RouteForm>
       <Problem>{problem}</Problem>
     </div>
   )

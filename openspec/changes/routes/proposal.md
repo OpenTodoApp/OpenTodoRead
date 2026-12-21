@@ -9,17 +9,17 @@ collection, but a conceptual thread" (2026-12-21), and chose proposal A of `Prop
 - A question or a subject the person carries ("Do simple things last longer?", "French cooking"), with what they think
   now, if they want to say, and how they got there: the
   kept articles that bear on it, each with how it does (supports, deepens, contradicts) and why, and their earlier
-  answers where they changed their mind. An article can bear on several questions, whatever its category.
-- Read suggests kept articles that could continue a question, and the questions closest to a kept article, by the
+  answers where they changed their mind. An article can bear on several routes, whatever its category.
+- Read suggests kept articles that could continue a route, and the routes closest to a kept article, by the
   search model alone: no AI is needed.
-- In the memory, questions above the categories and a page for each; in an article, "Continue a question" when it is
+- In the memory, routes above the categories and a page for each; in an article, "Continue a route" when it is
   kept and from its kept page.
-- The API, the MCP server and `otr questions` do all of it. What an agent adds is marked, and can be changed or removed
-  by the person. The memory's export has the questions.
+- The API, the MCP server and `otr routes` do all of it. What an agent adds is marked, and can be changed or removed
+  by the person. The memory's export has the routes.
 
-Out of scope: a map of all questions (proposal C), questions Read finds by itself, an AI that writes the answer.
+Out of scope: a map of all routes (proposal C), routes Read finds by itself, an AI that writes the answer.
 
 ## Impact
 
-- One migration: `questions` and `question_steps`. `internal/store/questions.go`, `internal/server/questions.go`,
+- One migration: `routes` and `route_steps`. `internal/store/routes.go`, `internal/server/routes.go`,
   `web/src/memory/`, `cmd/otr`, the skills. No dependency.

@@ -84,13 +84,13 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr echoes               new articles that follow up something you kept
   otr know [-ai] SUBJECT   what you know of a subject: what you kept, your highlights and notes, when, what is new
                            -ai adds a short answer from what you kept, with its citations (needs the AI set up)
-  otr questions [ID]       the questions you carry, or one with what you think now and how you got there
-  otr questions -new QUESTION [-think TEXT]   open a question, with what you think so far
-  otr questions ID -think TEXT   what you think now; what you thought before stays in its place
-  otr questions ID -add KEPT_ID [-bond supports|deepens|contradicts] [-why TEXT]   a kept article that bears on it
-  otr questions ID -rename QUESTION | -rm ID   reword or remove a question (what you kept stays)
-  otr questions -step ID [-bond B] [-why TEXT] | -step ID -undo   change a step, or take it out
-  otr questions -kept KEPT_ID   your questions, closest to something kept first
+  otr routes [ID]       the routes you carry, or one with what you think now and how you got there
+  otr routes -new TITLE [-think TEXT]   open a route (a question or a subject), with what you think so far
+  otr routes ID -think TEXT   what you think now; what you thought before stays in its place
+  otr routes ID -add KEPT_ID [-bond supports|deepens|contradicts] [-why TEXT]   a kept article that bears on it
+  otr routes ID -rename TITLE | -rm ID   reword or remove a route (what you kept stays)
+  otr routes -step ID [-bond B] [-why TEXT] | -step ID -undo   change a step, or take it out
+  otr routes -kept KEPT_ID   your routes, closest to something kept first
   otr opentodo             your link to OpenTodo: what goes there, what came back lately
   otr opentodo ID…         send articles to OpenTodo now, as a task each or into the digest
   otr opentodo -sync       bring both sides together now: done there is read here, and back
@@ -318,7 +318,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	mcp := fs.Bool("mcp", false, "")
 	period := fs.String("period", "30", "")
 	prices := fs.Bool("prices", false, "")
-	var q questionFlags
+	var q routeFlags
 	q.define(fs)
 	otd := map[string]any{}
 	fs.Func("moments", "", func(v string) error {
@@ -1567,7 +1567,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(out, "%d placed in %q.\n", len(list), *category)
 		}
 		return nil
-	case "questions":
+	case "routes":
 		q.remove = *rm
 		q.undo = *undo
 		return q.run(ctx, c, words, *asJSON, raw, out)

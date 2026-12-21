@@ -116,16 +116,16 @@ var ways = map[string]way{
 	"PATCH /api/v1/marks/{id}":        {gap: "highlights and notes on MCP and the CLI"},
 	"DELETE /api/v1/marks/{id}":       {gap: "highlights and notes on MCP and the CLI"},
 
-	// Questions.
-	"GET /api/v1/questions":             {mcp: "list_questions", cli: "questions"},
-	"POST /api/v1/questions":            {mcp: "open_question", cli: "questions -new"},
-	"GET /api/v1/questions/{id}":        {mcp: "read_question", cli: "questions"},
-	"PATCH /api/v1/questions/{id}":      {mcp: "change_question", cli: "questions -rename"},
-	"DELETE /api/v1/questions/{id}":     {mcp: "change_question", cli: "questions -rm"},
-	"POST /api/v1/questions/{id}/steps": {mcp: "add_to_question", cli: "questions -add|-think"},
-	"PATCH /api/v1/steps/{id}":          {mcp: "change_step", cli: "questions -step"},
-	"DELETE /api/v1/steps/{id}":         {mcp: "change_step", cli: "questions -step"},
-	"GET /api/v1/memory/{id}/questions": {mcp: "list_questions", cli: "questions -kept"},
+	// Routes.
+	"GET /api/v1/routes":             {mcp: "list_routes", cli: "routes"},
+	"POST /api/v1/routes":            {mcp: "open_route", cli: "routes -new"},
+	"GET /api/v1/routes/{id}":        {mcp: "read_route", cli: "routes"},
+	"PATCH /api/v1/routes/{id}":      {mcp: "change_route", cli: "routes -rename"},
+	"DELETE /api/v1/routes/{id}":     {mcp: "change_route", cli: "routes -rm"},
+	"POST /api/v1/routes/{id}/steps": {mcp: "add_to_route", cli: "routes -add|-think"},
+	"PATCH /api/v1/steps/{id}":       {mcp: "change_step", cli: "routes -step"},
+	"DELETE /api/v1/steps/{id}":      {mcp: "change_step", cli: "routes -step"},
+	"GET /api/v1/memory/{id}/routes": {mcp: "list_routes", cli: "routes -kept"},
 
 	// The five of today.
 	"GET /api/v1/today":                  {mcp: "get_today", cli: "today"},

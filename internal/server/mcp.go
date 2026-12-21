@@ -246,26 +246,26 @@ var mcpTools = []schema{
 	{"name": "known_of_article", "title": "Known of an article", "annotations": readOnly,
 		"description": "The kept articles (at most 3) closest to an article, other than itself, each with the person's highlights and notes: what they already know before reading it.",
 		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer", "description": "An article id."}})},
-	{"name": "list_questions", "title": "Questions", "annotations": readOnly,
+	{"name": "list_routes", "title": "Routes", "annotations": readOnly,
 		"description": "What the person carries in their memory: questions (\"Do simple things last longer?\") or subjects (\"French cooking\"), the last changed first, each with what they think now (answer, when they said) and how many kept articles bear on it. With kept, those closest to that kept thing first, in saying which it is already in: use it to find where an article belongs.",
 		"inputSchema": object(nil, schema{"kept": schema{"type": "integer", "description": "A kept id from search_memory."}})},
-	{"name": "read_question", "title": "Read a question", "annotations": readOnly,
-		"description": "One question with its steps in the order they were added: kept articles, each with how it bears on the question (bond) and why (text), and thoughts (steps without kept), which are what the person thought from then on; the last thought is what they think now. next are kept things that could continue it. addedBy ai marks what an agent added.",
-		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer", "description": "A question id from list_questions."}})},
-	{"name": "open_question", "title": "Open a question", "annotations": changes,
+	{"name": "read_route", "title": "Read a route", "annotations": readOnly,
+		"description": "One route with its steps in the order they were added: kept articles, each with how it bears on the route (bond) and why (text), and thoughts (steps without kept), which are what the person thought from then on; the last thought is what they think now. next are kept things that could continue it. addedBy ai marks what an agent added.",
+		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer", "description": "A route id from list_routes."}})},
+	{"name": "open_route", "title": "Open a route", "annotations": changes,
 		"description": "Opens a question or a subject in the person's memory. Only when they ask, in their words; answer is what they think so far, only if they said it.",
 		"inputSchema": object([]string{"title"}, schema{"title": str("A question or a subject, at most 200 characters."), "answer": str("What the person thinks so far, in their words.")})},
-	{"name": "change_question", "title": "Reword or remove a question", "annotations": changes,
-		"description": "Rewords a question, or removes it with its steps (remove true: what was kept stays, the thoughts are gone for good). Only when the person asks.",
+	{"name": "change_route", "title": "Reword or remove a route", "annotations": changes,
+		"description": "Rewords a route, or removes it with its steps (remove true: what was kept stays, the thoughts are gone for good). Only when the person asks.",
 		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer"}, "title": str("The new words."), "remove": schema{"type": "boolean"}})},
-	{"name": "add_to_question", "title": "Add to a question", "annotations": changes,
-		"description": "Adds a step to a question, marked as added by an AI: a kept article (kept) with how it bears on the question and why in a sentence, or, without kept, a thought (text), which becomes what the person thinks now: write one only in their own words. Read the article and the question first; tell the person what you added.",
-		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer", "description": "A question id."},
+	{"name": "add_to_route", "title": "Add to a route", "annotations": changes,
+		"description": "Adds a step to a route, marked as added by an AI: a kept article (kept) with how it bears on the route and why in a sentence, or, without kept, a thought (text), which becomes what the person thinks now: write one only in their own words. Read the article and the route first; tell the person what you added.",
+		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer", "description": "A route id."},
 			"kept": schema{"type": "integer", "description": "A kept id; left out for a thought."},
 			"bond": schema{"type": "string", "enum": store.Bonds}, "text": str("Why the article bears on it, or the thought.")})},
-	{"name": "change_step", "title": "Change a step of a question", "annotations": changes,
-		"description": "Changes how an article bears on its question or a step's text, or takes the step out (remove true). Change or remove what the person wrote only when they ask.",
-		"inputSchema": object([]string{"step"}, schema{"step": schema{"type": "integer", "description": "A step id from read_question."},
+	{"name": "change_step", "title": "Change a step of a route", "annotations": changes,
+		"description": "Changes how an article bears on its route or a step's text, or takes the step out (remove true). Change or remove what the person wrote only when they ask.",
+		"inputSchema": object([]string{"step"}, schema{"step": schema{"type": "integer", "description": "A step id from read_route."},
 			"bond": schema{"type": "string", "enum": store.Bonds}, "text": str("The new text."), "remove": schema{"type": "boolean"}})},
 	{"name": "how_five_are_chosen", "title": "How the five are chosen", "annotations": readOnly,
 		"description": "How the reader chooses the person's five when it chooses by its signals: how much each signal weighs for them (covered: news several of their sources cover; echo: follows up something they kept; taste: sources they open often; rule: collected by their rules; recent: new), from 0 (off) to 2 (twice), 1 by default; what it learned from their corrections, source by source; and their prompt for the AI.",
@@ -829,40 +829,40 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return map[string]any{"echoes": echoes}, nil
-	case "list_questions":
+	case "list_routes":
 		var in struct{ Kept int64 }
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
 		if in.Kept != 0 {
-			all, err := s.questionsFor(ctx, in.Kept)
+			all, err := s.routesFor(ctx, in.Kept)
 			if err != nil {
 				return nil, err
 			}
-			return map[string]any{"questions": all}, nil
+			return map[string]any{"routes": all}, nil
 		}
-		all, err := s.Store.Questions(ctx)
+		all, err := s.Store.Routes(ctx)
 		if err != nil {
 			return nil, err
 		}
-		return map[string]any{"questions": all}, nil
-	case "read_question":
+		return map[string]any{"routes": all}, nil
+	case "read_route":
 		var in struct{ ID int64 }
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		return s.questionOf(ctx, in.ID)
-	case "open_question":
+		return s.routeOf(ctx, in.ID)
+	case "open_route":
 		var in struct{ Title, Answer string }
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		id, err := s.Store.AddQuestion(ctx, in.Title, in.Answer, "ai", s.Now())
+		id, err := s.Store.AddRoute(ctx, in.Title, in.Answer, "ai", s.Now())
 		if err != nil {
-			return nil, questionErr(err)
+			return nil, routeErr(err)
 		}
-		return s.questionOf(ctx, id)
-	case "change_question":
+		return s.routeOf(ctx, id)
+	case "change_route":
 		var in struct {
 			ID     int64
 			Title  string
@@ -872,13 +872,13 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		if in.Remove {
-			return map[string]any{"removed": in.ID}, questionErr(s.Store.RemoveQuestion(ctx, in.ID))
+			return map[string]any{"removed": in.ID}, routeErr(s.Store.RemoveRoute(ctx, in.ID))
 		}
-		if err := s.Store.ChangeQuestion(ctx, in.ID, in.Title, s.Now()); err != nil {
-			return nil, questionErr(err)
+		if err := s.Store.ChangeRoute(ctx, in.ID, in.Title, s.Now()); err != nil {
+			return nil, routeErr(err)
 		}
-		return s.questionOf(ctx, in.ID)
-	case "add_to_question":
+		return s.routeOf(ctx, in.ID)
+	case "add_to_route":
 		var in struct {
 			ID, Kept   int64
 			Bond, Text string
@@ -887,9 +887,9 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		if err := s.Store.AddStep(ctx, in.ID, in.Kept, in.Bond, in.Text, "ai", s.Now()); err != nil {
-			return nil, questionErr(err)
+			return nil, routeErr(err)
 		}
-		return s.questionOf(ctx, in.ID)
+		return s.routeOf(ctx, in.ID)
 	case "change_step":
 		var in struct {
 			Step       int64
@@ -900,9 +900,9 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		if in.Remove {
-			return map[string]any{"removed": in.Step}, questionErr(s.Store.RemoveStep(ctx, in.Step, s.Now()))
+			return map[string]any{"removed": in.Step}, routeErr(s.Store.RemoveStep(ctx, in.Step, s.Now()))
 		}
-		return map[string]any{"changed": in.Step}, questionErr(s.Store.ChangeStep(ctx, in.Step, in.Bond, in.Text, "ai", s.Now()))
+		return map[string]any{"changed": in.Step}, routeErr(s.Store.ChangeStep(ctx, in.Step, in.Bond, in.Text, "ai", s.Now()))
 	case "source_care":
 		list, care, err := s.sourceList(ctx)
 		if err != nil {

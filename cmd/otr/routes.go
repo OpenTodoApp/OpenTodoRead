@@ -12,8 +12,8 @@ import (
 	"time"
 )
 
-// questionFlags are the flags of otr questions. -rm and -undo are shared with other commands.
-type questionFlags struct {
+// routeFlags are the flags of otr routes. -rm and -undo are shared with other commands.
+type routeFlags struct {
 	open, think, rename *string
 	bond, why           *string
 	add, step, kept     int64
@@ -21,7 +21,7 @@ type questionFlags struct {
 	undo                bool
 }
 
-func (q *questionFlags) define(fs *flag.FlagSet) {
+func (q *routeFlags) define(fs *flag.FlagSet) {
 	for name, to := range map[string]**string{"new": &q.open, "think": &q.think, "rename": &q.rename, "bond": &q.bond, "why": &q.why} {
 		fs.Func(name, "", func(v string) error { *to = &v; return nil })
 	}
@@ -30,16 +30,16 @@ func (q *questionFlags) define(fs *flag.FlagSet) {
 	fs.Int64Var(&q.kept, "kept", 0, "")
 }
 
-type question struct {
+type route struct {
 	ID            int64
 	Title, Answer string
 	Articles      int
 	In            bool
 }
 
-type questionPage struct {
-	Question question
-	Steps    []struct {
+type routePage struct {
+	Route route
+	Steps []struct {
 		ID   int64
 		Kept *struct {
 			ID                   int64
@@ -54,8 +54,8 @@ type questionPage struct {
 	}
 }
 
-// run lists, reads or changes the person's questions.
-func (q *questionFlags) run(ctx context.Context, c *client, words []string, asJSON bool, raw func(method, path string, body any) error, out io.Writer) error {
+// run lists, reads or changes the person's routes.
+func (q *routeFlags) run(ctx context.Context, c *client, words []string, asJSON bool, raw func(method, path string, body any) error, out io.Writer) error {
 	// A change without an answer to show: rewording, removing, a step.
 	change := func(method, path string, body any, done string) error {
 		if err := c.call(ctx, method, path, body, nil); err != nil {
@@ -70,7 +70,7 @@ func (q *questionFlags) run(ctx context.Context, c *client, words []string, asJS
 		if asJSON {
 			return raw(method, path, body)
 		}
-		var p questionPage
+		var p routePage
 		if err := c.call(ctx, method, path, body, &p); err != nil {
 			return err
 		}
@@ -82,13 +82,13 @@ func (q *questionFlags) run(ctx context.Context, c *client, words []string, asJS
 		if q.think != nil {
 			body["answer"] = *q.think
 		}
-		return page("POST", "/api/v1/questions", body)
+		return page("POST", "/api/v1/routes", body)
 	case q.remove != "":
 		id, err := strconv.ParseInt(q.remove, 10, 64)
 		if err != nil {
-			return fmt.Errorf("%q is not a question id", q.remove)
+			return fmt.Errorf("%q is not a route id", q.remove)
 		}
-		return change("DELETE", fmt.Sprintf("/api/v1/questions/%d", id), nil, "Question removed. What you kept stays.")
+		return change("DELETE", fmt.Sprintf("/api/v1/routes/%d", id), nil, "Route removed. What you kept stays.")
 	case q.step != 0:
 		path := fmt.Sprintf("/api/v1/steps/%d", q.step)
 		if q.undo {
@@ -102,30 +102,30 @@ func (q *questionFlags) run(ctx context.Context, c *client, words []string, asJS
 			body["text"] = *q.why
 		}
 		if len(body) == 0 {
-			return errors.New("otr questions -step ID with -bond, -why or -undo")
+			return errors.New("otr routes -step ID with -bond, -why or -undo")
 		}
 		return change("PATCH", path, body, "Step changed.")
 	case q.kept != 0 || len(words) == 0:
 		if q.add != 0 || q.think != nil || q.rename != nil {
-			return errors.New("name the question: otr questions ID -add KEPT_ID, -think TEXT or -rename QUESTION")
+			return errors.New("name the route: otr routes ID -add KEPT_ID, -think TEXT or -rename TITLE")
 		}
-		path := "/api/v1/questions"
+		path := "/api/v1/routes"
 		if q.kept != 0 {
-			path = fmt.Sprintf("/api/v1/memory/%d/questions", q.kept)
+			path = fmt.Sprintf("/api/v1/memory/%d/routes", q.kept)
 		}
 		if asJSON {
 			return raw("GET", path, nil)
 		}
-		return listQuestions(ctx, c, path, out)
+		return listRoutes(ctx, c, path, out)
 	}
 	id, err := strconv.ParseInt(words[0], 10, 64)
 	if err != nil || len(words) > 1 {
-		return fmt.Errorf(`%q is not a question id; to open one: otr questions -new "…"`, strings.Join(words, " "))
+		return fmt.Errorf(`%q is not a route id; to open one: otr routes -new "…"`, strings.Join(words, " "))
 	}
-	path := fmt.Sprintf("/api/v1/questions/%d", id)
+	path := fmt.Sprintf("/api/v1/routes/%d", id)
 	switch {
 	case q.rename != nil:
-		return change("PATCH", path, map[string]string{"title": *q.rename}, "Question reworded.")
+		return change("PATCH", path, map[string]string{"title": *q.rename}, "Route reworded.")
 	case q.add != 0:
 		body := map[string]any{"keptId": q.add}
 		if q.bond != nil {
@@ -141,17 +141,17 @@ func (q *questionFlags) run(ctx context.Context, c *client, words []string, asJS
 	return page("GET", path, nil)
 }
 
-func listQuestions(ctx context.Context, c *client, path string, out io.Writer) error {
-	var r struct{ Questions []question }
+func listRoutes(ctx context.Context, c *client, path string, out io.Writer) error {
+	var r struct{ Routes []route }
 	if err := c.call(ctx, "GET", path, nil, &r); err != nil {
 		return err
 	}
-	if len(r.Questions) == 0 {
-		fmt.Fprintln(out, `No questions yet. Open one: otr questions -new "…"`)
+	if len(r.Routes) == 0 {
+		fmt.Fprintln(out, `No routes yet. Open one: otr routes -new "…"`)
 		return nil
 	}
 	t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
-	for _, q := range r.Questions {
+	for _, q := range r.Routes {
 		in := ""
 		if q.In {
 			in = "already in it"
@@ -161,10 +161,10 @@ func listQuestions(ctx context.Context, c *client, path string, out io.Writer) e
 	return t.Flush()
 }
 
-func (p *questionPage) print(out io.Writer) error {
-	fmt.Fprintf(out, "%d  %s\n", p.Question.ID, p.Question.Title)
-	if p.Question.Answer != "" {
-		fmt.Fprintf(out, "\nNow: %s\n", p.Question.Answer)
+func (p *routePage) print(out io.Writer) error {
+	fmt.Fprintf(out, "%d  %s\n", p.Route.ID, p.Route.Title)
+	if p.Route.Answer != "" {
+		fmt.Fprintf(out, "\nNow: %s\n", p.Route.Answer)
 	}
 	for _, s := range p.Steps {
 		by := ""
@@ -187,7 +187,7 @@ func (p *questionPage) print(out io.Writer) error {
 		}
 	}
 	if len(p.Next) > 0 {
-		fmt.Fprintf(out, "\nCould continue with (otr questions %d -add ID):\n", p.Question.ID)
+		fmt.Fprintf(out, "\nCould continue with (otr routes %d -add ID):\n", p.Route.ID)
 		for _, k := range p.Next {
 			fmt.Fprintf(out, "  %d  %s · %s\n", k.ID, k.Title, k.Source)
 		}

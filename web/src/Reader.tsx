@@ -21,7 +21,7 @@ import { useFollowed } from './reader/useFollowed'
 import { useList } from './reader/useList'
 import { useOnline } from './reader/useOnline'
 import { WatcherDialog } from './reader/WatcherDialog'
-import { ContinueQuestion } from './memory/ContinueQuestion'
+import { ContinueRoute } from './memory/ContinueRoute'
 import { Memory } from './memory/Memory'
 import { Five } from './reader/Five'
 import { AddSource } from './sources/AddSource'
@@ -74,7 +74,7 @@ export function Reader({
   const [enough, stop] = useEnough()
   // The memory, in place of the list and the article; open is a kept thing to show first.
   const [memory, setMemory] = useState<{ open?: number; about?: string } | null>(null)
-  // The article just kept from its page: it may continue a question.
+  // The article just kept from its page: it may continue a route.
   const [justKept, setJustKept] = useState<{ item: number; kept: number } | null>(null)
   // A page shared to Read from the phone's share menu, until the person chooses what to do with it.
   const [shared, setShared] = useState<Shared | null>(() => sharedFrom(location.pathname, location.search))
@@ -660,7 +660,7 @@ export function Reader({
         />
       )}
       {justKept && open?.id === justKept.item && !memory && (
-        <ContinueQuestion
+        <ContinueRoute
           key={justKept.kept}
           words={words}
           keptId={justKept.kept}

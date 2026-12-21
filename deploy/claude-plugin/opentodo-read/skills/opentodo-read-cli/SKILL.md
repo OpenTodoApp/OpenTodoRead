@@ -79,22 +79,22 @@ otr know "local-first sync" -json  # what the user already knows; -ai adds a cit
 
 Prefer the user's existing categories, and say where you placed what.
 
-### Questions
+### Routes
 
-A question the user carries ("Do simple things last longer?") holds what they think now and how they got there: kept articles, each with how it bears on it, and their earlier thoughts. It crosses categories, and an article can be in several.
+A route is a question or a subject the user carries ("Do simple things last longer?", "French cooking"). It holds what they think now and how they got there: kept articles, each with how it bears on it, and their earlier thoughts. It crosses categories, and an article can be in several.
 
 ```bash
-otr questions -json                # every question, with what they think now
-otr questions 2 -json              # one, with its steps and kept articles that could continue it (next)
-otr questions -kept 7 -json        # the questions closest to a kept article, saying which it is already in
-otr questions 2 -add 7 -bond contradicts -why "It broke when it grew." -json   # supports, deepens or contradicts
-otr questions -step 5 -bond deepens -json   # change a step (-why TEXT too); -step 5 -undo takes it out
-otr questions -new "Do simple things last longer?" -json   # -think TEXT for what they think so far
-otr questions 2 -think "…" -json   # what they think now; the old thought stays in its place
-otr questions 2 -rename "…" -json  # -rm 2 removes the question with its thoughts, for good
+otr routes -json                # every route, with what they think now
+otr routes 2 -json              # one, with its steps and kept articles that could continue it (next)
+otr routes -kept 7 -json        # the routes closest to a kept article, saying which it is already in
+otr routes 2 -add 7 -bond contradicts -why "It broke when it grew." -json   # supports, deepens or contradicts
+otr routes -step 5 -bond deepens -json   # change a step (-why TEXT too); -step 5 -undo takes it out
+otr routes -new "Do simple things last longer?" -json   # -think TEXT for what they think so far
+otr routes 2 -think "…" -json   # what they think now; the old thought stays in its place
+otr routes 2 -rename "…" -json  # -rm 2 removes the route with its thoughts, for good
 ```
 
-Thoughts are the user's own: write one only in words they gave you. Opening, rewording and removing a question need their asking.
+Thoughts are the user's own: write one only in words they gave you. Opening, rewording and removing a route need their asking.
 
 ## Sources, rules and watchers
 

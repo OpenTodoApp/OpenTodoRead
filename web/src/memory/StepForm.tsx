@@ -5,7 +5,7 @@ import { Button, SegmentedControl, type Hue } from '../ui'
 
 export const bondHue: Record<Bond, Hue> = { supports: 'green', deepens: 'blue', contradicts: 'orange' }
 
-/** How an article bears on a question. */
+/** How an article bears on a route. */
 export function BondChoice({ words, bond, onBond }: { words: Words; bond?: Bond; onBond: (b: Bond) => void }) {
   return (
     <SegmentedControl<Bond | ''>
@@ -18,7 +18,7 @@ export function BondChoice({ words, bond, onBond }: { words: Words; bond?: Bond;
   )
 }
 
-/** Adds an article to a question or changes how it bears on it: which way, and why. */
+/** Adds an article to a route or changes how it bears on it: which way, and why. */
 export function StepForm({
   words,
   bond: was,

@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type QuestionPage } from '../api'
+import { api, type RoutePage } from '../api'
 import type { Words } from '../i18n/words'
-import { NewQuestion, QuestionView } from './QuestionView'
+import { NewRoute, RouteView } from './RouteView'
 
-/** The page of a question, or of a new one: it reads and changes it on the server, and says when the list of questions
+/** The page of a route, or of a new one: it reads and changes it on the server, and says when the list of routes
  * has changed. */
-export function QuestionPane({
+export function RoutePane({
   words,
   lang,
   id,
@@ -17,7 +17,7 @@ export function QuestionPane({
 }: {
   words: Words
   lang: string
-  /** The question; undefined opens a new one. */
+  /** The route; undefined opens a new one. */
   id?: number
   /** What to say of a failure; it also signs out when the session is over. */
   reason: (e: unknown) => string
@@ -26,13 +26,13 @@ export function QuestionPane({
   onBack: () => void
   onOpenKept: (id: number) => void
 }) {
-  const [page, setPage] = useState<QuestionPage>()
+  const [page, setPage] = useState<RoutePage>()
   const [problem, setProblem] = useState('')
 
   const load = useCallback(async () => {
     if (id === undefined) return
     try {
-      setPage(await api.question(id))
+      setPage(await api.route(id))
     } catch (e) {
       setProblem(reason(e))
     }
@@ -44,7 +44,7 @@ export function QuestionPane({
   }, [load])
 
   /** Does something; its answer is the page when it is one, otherwise the page is read again. */
-  async function change(work: () => Promise<QuestionPage | void>) {
+  async function change(work: () => Promise<RoutePage | void>) {
     try {
       const after = await work()
       if (after) setPage(after)
@@ -58,15 +58,15 @@ export function QuestionPane({
 
   if (id === undefined)
     return (
-      <NewQuestion
+      <NewRoute
         words={words}
         problem={problem}
         onBack={onBack}
-        onOpen={(question) =>
-          void api.addQuestion(question).then(
+        onOpen={(route) =>
+          void api.addRoute(route).then(
             (p) => {
               onChanged()
-              onOpened(p.question.id)
+              onOpened(p.route.id)
             },
             (e) => setProblem(reason(e)),
           )
@@ -75,16 +75,16 @@ export function QuestionPane({
     )
   if (!page) return problem ? <p className="p-6 text-body text-muted">{problem}</p> : null
   return (
-    <QuestionView
+    <RouteView
       words={words}
       lang={lang}
       page={page}
       problem={problem}
       onBack={onBack}
       onOpenKept={onOpenKept}
-      onReword={(question) => void change(() => api.changeQuestion(id, question))}
+      onReword={(route) => void change(() => api.changeRoute(id, route))}
       onRemove={() =>
-        void api.removeQuestion(id).then(
+        void api.removeRoute(id).then(
           () => {
             onChanged()
             onBack()

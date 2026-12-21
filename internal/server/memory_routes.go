@@ -11,34 +11,34 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
-// The questions a person carries (OpenSpec change questions): what they think now, and the kept articles and earlier
+// The routes a person carries (OpenSpec change routes): what they think now, and the kept articles and earlier
 // thoughts that led there. What could continue one is found by the search model; no AI is needed.
 func (s *Server) carriedRoutes() {
-	s.handle("GET /api/v1/questions", signedIn, s.listQuestions)
-	s.handle("POST /api/v1/questions", signedIn, s.addQuestion)
-	s.handle("GET /api/v1/questions/{id}", signedIn, s.oneQuestion)
-	s.handle("PATCH /api/v1/questions/{id}", signedIn, s.changeQuestion)
-	s.handle("DELETE /api/v1/questions/{id}", signedIn, s.removeQuestion)
-	s.handle("POST /api/v1/questions/{id}/steps", signedIn, s.addStep)
+	s.handle("GET /api/v1/routes", signedIn, s.listRoutes)
+	s.handle("POST /api/v1/routes", signedIn, s.addRoute)
+	s.handle("GET /api/v1/routes/{id}", signedIn, s.oneRoute)
+	s.handle("PATCH /api/v1/routes/{id}", signedIn, s.changeRoute)
+	s.handle("DELETE /api/v1/routes/{id}", signedIn, s.removeRoute)
+	s.handle("POST /api/v1/routes/{id}/steps", signedIn, s.addStep)
 	s.handle("PATCH /api/v1/steps/{id}", signedIn, s.changeStep)
 	s.handle("DELETE /api/v1/steps/{id}", signedIn, s.removeStep)
-	s.handle("GET /api/v1/memory/{id}/questions", signedIn, s.questionsOfKept)
+	s.handle("GET /api/v1/memory/{id}/routes", signedIn, s.routesOfKept)
 }
 
-// nextMost is how many kept things a question suggests.
+// nextMost is how many kept things a route suggests.
 const nextMost = 3
 
 var (
-	errCarried = &failure{http.StatusBadRequest, "question",
+	errCarried = &failure{http.StatusBadRequest, "route",
 		"A title has 1 to 200 characters; a thought or a why at most 4000; an article supports, deepens or contradicts it."}
-	errTwice = &failure{http.StatusConflict, "twice", "This article is already in the question."}
+	errTwice = &failure{http.StatusConflict, "twice", "This article is already in the route."}
 )
 
-func questionErr(err error) error {
+func routeErr(err error) error {
 	switch {
 	case errors.Is(err, store.ErrNotFound):
 		return errNotFound
-	case errors.Is(err, store.ErrQuestion):
+	case errors.Is(err, store.ErrRoute):
 		return errCarried
 	case errors.Is(err, store.ErrTwice):
 		return errTwice
@@ -46,29 +46,29 @@ func questionErr(err error) error {
 	return err
 }
 
-// questionView is a question read on its own.
-type questionView struct {
-	Question *store.Question `json:"question"`
-	Steps    []store.Step    `json:"steps"`
+// routeView is a route read on its own.
+type routeView struct {
+	Route *store.Route `json:"route"`
+	Steps []store.Step `json:"steps"`
 	// Next are kept things that could continue it, best first.
 	Next []store.Kept `json:"next"`
 }
 
-func (s *Server) questionOf(ctx context.Context, id int64) (*questionView, error) {
-	q, steps, err := s.Store.QuestionOne(ctx, id)
+func (s *Server) routeOf(ctx context.Context, id int64) (*routeView, error) {
+	q, steps, err := s.Store.RouteOne(ctx, id)
 	if err != nil {
-		return nil, questionErr(err)
+		return nil, routeErr(err)
 	}
 	next, err := s.continues(ctx, q, steps)
 	if err != nil {
 		return nil, err
 	}
-	return &questionView{q, steps, next}, nil
+	return &routeView{q, steps, next}, nil
 }
 
-// continues finds kept things that could continue a question: those that speak of its words, and those closest to the
-// articles in it. A question crosses subjects, so neither is enough alone.
-func (s *Server) continues(ctx context.Context, q *store.Question, steps []store.Step) ([]store.Kept, error) {
+// continues finds kept things that could continue a route: those that speak of its words, and those closest to the
+// articles in it. A route crosses subjects, so neither is enough alone.
+func (s *Server) continues(ctx context.Context, q *store.Route, steps []store.Step) ([]store.Kept, error) {
 	in := map[int64]bool{}
 	for _, st := range steps {
 		if st.Kept != nil {
@@ -125,27 +125,27 @@ func closest(v []float32, others [][]float32) float32 {
 	return best
 }
 
-// questionFor is a question beside a kept thing: whether the thing is already in it.
-type questionFor struct {
-	store.Question
+// routeFor is a route beside a kept thing: whether the thing is already in it.
+type routeFor struct {
+	store.Route
 	In bool `json:"in"`
 }
 
-// questionsFor lists the questions, those whose articles are closest to a kept thing first, then the last changed.
-func (s *Server) questionsFor(ctx context.Context, keptID int64) ([]questionFor, error) {
+// routesFor lists the routes, those whose articles are closest to a kept thing first, then the last changed.
+func (s *Server) routesFor(ctx context.Context, keptID int64) ([]routeFor, error) {
 	k, err := s.Store.KeptOne(ctx, keptID)
 	if err != nil {
-		return nil, questionErr(err)
+		return nil, routeErr(err)
 	}
-	all, err := s.Store.Questions(ctx)
+	all, err := s.Store.Routes(ctx)
 	if err != nil {
 		return nil, err
 	}
-	out := make([]questionFor, len(all))
+	out := make([]routeFor, len(all))
 	if len(all) == 0 {
 		return out, nil
 	}
-	articles, err := s.Store.QuestionArticles(ctx)
+	articles, err := s.Store.RouteArticles(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -166,7 +166,7 @@ func (s *Server) questionsFor(ctx context.Context, keptID int64) ([]questionFor,
 	}
 	score := map[int64]float32{}
 	for i, q := range all {
-		out[i] = questionFor{q, slices.Contains(articles[q.ID], keptID)}
+		out[i] = routeFor{q, slices.Contains(articles[q.ID], keptID)}
 		if me := vecs[keptID]; me != nil {
 			var theirs [][]float32
 			for _, id := range articles[q.ID] {
@@ -181,29 +181,29 @@ func (s *Server) questionsFor(ctx context.Context, keptID int64) ([]questionFor,
 	return out, nil
 }
 
-func (s *Server) listQuestions(w http.ResponseWriter, r *http.Request, _ *visitor) error {
-	all, err := s.Store.Questions(r.Context())
+func (s *Server) listRoutes(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	all, err := s.Store.Routes(r.Context())
 	if err != nil {
 		return err
 	}
-	s.answer(w, http.StatusOK, map[string]any{"questions": all})
+	s.answer(w, http.StatusOK, map[string]any{"routes": all})
 	return nil
 }
 
-func (s *Server) questionsOfKept(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+func (s *Server) routesOfKept(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	id, err := pathID(r)
 	if err != nil {
 		return err
 	}
-	all, err := s.questionsFor(r.Context(), id)
+	all, err := s.routesFor(r.Context(), id)
 	if err != nil {
 		return err
 	}
-	s.answer(w, http.StatusOK, map[string]any{"questions": all})
+	s.answer(w, http.StatusOK, map[string]any{"routes": all})
 	return nil
 }
 
-func (s *Server) addQuestion(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+func (s *Server) addRoute(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	var in struct {
 		Title  string `json:"title"`
 		Answer string `json:"answer"`
@@ -211,15 +211,15 @@ func (s *Server) addQuestion(w http.ResponseWriter, r *http.Request, _ *visitor)
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	id, err := s.Store.AddQuestion(r.Context(), in.Title, in.Answer, "", s.Now())
+	id, err := s.Store.AddRoute(r.Context(), in.Title, in.Answer, "", s.Now())
 	if err != nil {
-		return questionErr(err)
+		return routeErr(err)
 	}
-	return s.answerQuestion(w, r, http.StatusCreated, id)
+	return s.answerRoute(w, r, http.StatusCreated, id)
 }
 
-func (s *Server) answerQuestion(w http.ResponseWriter, r *http.Request, status int, id int64) error {
-	q, err := s.questionOf(r.Context(), id)
+func (s *Server) answerRoute(w http.ResponseWriter, r *http.Request, status int, id int64) error {
+	q, err := s.routeOf(r.Context(), id)
 	if err != nil {
 		return err
 	}
@@ -227,15 +227,15 @@ func (s *Server) answerQuestion(w http.ResponseWriter, r *http.Request, status i
 	return nil
 }
 
-func (s *Server) oneQuestion(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+func (s *Server) oneRoute(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	id, err := pathID(r)
 	if err != nil {
 		return err
 	}
-	return s.answerQuestion(w, r, http.StatusOK, id)
+	return s.answerRoute(w, r, http.StatusOK, id)
 }
 
-func (s *Server) changeQuestion(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+func (s *Server) changeRoute(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	id, err := pathID(r)
 	if err != nil {
 		return err
@@ -246,20 +246,20 @@ func (s *Server) changeQuestion(w http.ResponseWriter, r *http.Request, _ *visit
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	if err := s.Store.ChangeQuestion(r.Context(), id, in.Title, s.Now()); err != nil {
-		return questionErr(err)
+	if err := s.Store.ChangeRoute(r.Context(), id, in.Title, s.Now()); err != nil {
+		return routeErr(err)
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }
 
-func (s *Server) removeQuestion(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+func (s *Server) removeRoute(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	id, err := pathID(r)
 	if err != nil {
 		return err
 	}
-	if err := s.Store.RemoveQuestion(r.Context(), id); err != nil {
-		return questionErr(err)
+	if err := s.Store.RemoveRoute(r.Context(), id); err != nil {
+		return routeErr(err)
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
@@ -279,9 +279,9 @@ func (s *Server) addStep(w http.ResponseWriter, r *http.Request, _ *visitor) err
 		return err
 	}
 	if err := s.Store.AddStep(r.Context(), id, in.KeptID, in.Bond, in.Text, "", s.Now()); err != nil {
-		return questionErr(err)
+		return routeErr(err)
 	}
-	return s.answerQuestion(w, r, http.StatusCreated, id)
+	return s.answerRoute(w, r, http.StatusCreated, id)
 }
 
 func (s *Server) changeStep(w http.ResponseWriter, r *http.Request, _ *visitor) error {
@@ -297,7 +297,7 @@ func (s *Server) changeStep(w http.ResponseWriter, r *http.Request, _ *visitor) 
 		return err
 	}
 	if err := s.Store.ChangeStep(r.Context(), id, in.Bond, in.Text, "", s.Now()); err != nil {
-		return questionErr(err)
+		return routeErr(err)
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
@@ -309,7 +309,7 @@ func (s *Server) removeStep(w http.ResponseWriter, r *http.Request, _ *visitor) 
 		return err
 	}
 	if err := s.Store.RemoveStep(r.Context(), id, s.Now()); err != nil {
-		return questionErr(err)
+		return routeErr(err)
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
