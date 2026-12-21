@@ -420,6 +420,16 @@ describe('Reader', () => {
     expect((await screen.findAllByRole('button', { name: en.kept })).length).toBe(2)
   })
 
+  it('Back closes the article through the history, as a phone or the Android app goes back', async () => {
+    server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click((await screen.findAllByText('Go 2'))[0])
+    await screen.findByRole('toolbar', { name: en.articleActions })
+    expect(history.state?.article).toBe(1)
+    fireEvent.click(screen.getByRole('button', { name: en.back }))
+    await waitFor(() => expect(screen.queryByRole('toolbar', { name: en.articleActions })).toBeNull())
+  })
+
   it('goes between places with the phone tab bar', async () => {
     server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)

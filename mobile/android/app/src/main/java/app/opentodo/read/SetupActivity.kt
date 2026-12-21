@@ -1,0 +1,103 @@
+package app.opentodo.read
+
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Typeface
+import android.os.Bundle
+import android.text.InputType
+import android.util.TypedValue
+import android.view.Gravity
+import android.view.inputmethod.EditorInfo
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
+import kotlin.concurrent.thread
+
+/**
+ * The first start, as OpenTodo's: the server's address (https, or http only on the home network, said so), checked
+ * against Read's status before it is kept. Drawn with the platform's views: the app has no dependency.
+ */
+class SetupActivity : Activity() {
+    private lateinit var field: EditText
+    private lateinit var note: TextView
+    private lateinit var connect: Button
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val dp = { v: Int -> TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt() }
+        val title = TextView(this).apply {
+            setText(R.string.setup_title)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 28f)
+            typeface = Typeface.create(Typeface.SERIF, Typeface.NORMAL)
+        }
+        val body = TextView(this).apply {
+            setText(R.string.setup_body)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+            setPadding(0, dp(8), 0, dp(24))
+        }
+        val label = TextView(this).apply {
+            setText(R.string.setup_address)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+        }
+        field = EditText(this).apply {
+            id = R.id.address
+            hint = "read.example.com"
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+            imeOptions = EditorInfo.IME_ACTION_GO
+            isSingleLine = true
+            Prefs.origin(this@SetupActivity)?.let { setText(it) }
+            setOnEditorActionListener { _, action, _ -> (action == EditorInfo.IME_ACTION_GO).also { if (it) check() } }
+        }
+        label.labelFor = field.id
+        note = TextView(this).apply {
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setPadding(0, dp(8), 0, dp(16))
+            accessibilityLiveRegion = TextView.ACCESSIBILITY_LIVE_REGION_POLITE
+        }
+        connect = Button(this).apply {
+            setText(R.string.setup_connect)
+            minHeight = dp(48)
+            setOnClickListener { check() }
+        }
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(24), dp(24), dp(24), dp(24))
+            listOf(title, body, label, field, note, connect).forEach { addView(it) }
+            setOnApplyWindowInsetsListener { v, insets ->
+                @Suppress("DEPRECATION")
+                v.setPadding(dp(24), dp(24) + insets.systemWindowInsetTop, dp(24), dp(24) + insets.systemWindowInsetBottom)
+                insets
+            }
+        }
+        setContentView(root)
+    }
+
+    private fun check() {
+        when (val r = ServerAddress.parse(field.text.toString())) {
+            ServerAddress.Result.Invalid -> note.setText(R.string.setup_invalid)
+            is ServerAddress.Result.NeedsHttps -> note.text = getString(R.string.setup_needs_https, r.suggestion)
+            is ServerAddress.Result.Ok -> {
+                note.setText(if (r.insecure) R.string.setup_insecure else R.string.setup_checking)
+                connect.isEnabled = false
+                thread {
+                    val outcome = StatusCheck.run(r.origin)
+                    runOnUiThread {
+                        connect.isEnabled = true
+                        when (outcome) {
+                            StatusCheck.Outcome.OK -> {
+                                Prefs.setOrigin(this, r.origin)
+                                startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP))
+                                finish()
+                            }
+                            StatusCheck.Outcome.NO_NETWORK -> note.setText(R.string.setup_no_network)
+                            StatusCheck.Outcome.UNTRUSTED -> note.setText(R.string.setup_untrusted)
+                            StatusCheck.Outcome.NOT_READ -> note.setText(R.string.setup_not_read)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

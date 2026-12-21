@@ -1,5 +1,5 @@
 # What CI runs, in the same order. `make check` before every pull request.
-.PHONY: check web server specs openapi image run storybook proposal-shots ui-check ui-baselines gosec gosec-sarif govulncheck-sarif
+.PHONY: check web server specs openapi image android run storybook proposal-shots ui-check ui-baselines gosec gosec-sarif govulncheck-sarif
 
 check: web server specs
 
@@ -19,6 +19,12 @@ specs:
 image:
 	docker build -t opentodoread .
 	./scripts/check-image.sh opentodoread
+
+# The Android app (mobile/README.md): needs a JDK 21 and the Android SDK; CI runs it.
+android:
+	@command -v java >/dev/null 2>&1 || { echo "make android needs a JDK 21 and the Android SDK (see mobile/README.md)"; exit 1; }
+	cd mobile/android && ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+	@echo "  mobile/android/app/build/outputs/apk/debug/app-debug.apk"
 
 # The built app on http://localhost:8080, with its data in ./.data.
 run:

@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **An Android app.** A small app (in `mobile/android`) that opens your own Read server: it asks for the address once,
+  puts Read in the phone's share menu, and Back closes an article before leaving. CI builds the APK; signed releases
+  come later.
 - **Skills for agents, and a Claude Code plugin.** Two guides teach an AI agent to use Read well and safely, as
   OpenTodo's do: one for the MCP server, one for `otr` (`otr skill` prints it, `otr skill -mcp` the other). Each
   release attaches them as zips. In Claude Code, `/plugin marketplace add OpenTodoApp/OpenTodoRead` then
