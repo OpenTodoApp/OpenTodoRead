@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import {
   api,
   Refusal,
@@ -25,6 +26,8 @@ import { ListHeader } from './reader/ListHeader'
 import { Pills } from './reader/Pills'
 import { plain, type Place } from './reader/place'
 import { Sidebar } from './reader/Sidebar'
+import { ShareSheet, sharedFrom, type Shared } from './reader/ShareSheet'
+import { TabBar, tabBarRoom, type Tab } from './reader/TabBar'
 import { WatcherDialog } from './reader/WatcherDialog'
 import { Memory } from './memory/Memory'
 import { Five } from './reader/Five'
@@ -70,7 +73,12 @@ export function Reader({
   // What the person already kept close to the open article.
   const [known, setKnown] = useState<{ id: number; kept: Kept[] } | null>(null)
   // The memory, in place of the list and the article; open is a kept thing to show first.
-  const [memory, setMemory] = useState<{ open?: number } | null>(null)
+  const [memory, setMemory] = useState<{ open?: number; about?: string } | null>(null)
+  // A page shared to Read from the phone's share menu, until the person chooses what to do with it.
+  const [shared, setShared] = useState<Shared | null>(() => sharedFrom(location.pathname, location.search))
+  useEffect(() => {
+    if (location.pathname === '/share') history.replaceState(null, '', '/')
+  }, [])
   // The sources page, in place of the list and the article, at /sources.
   const [sourcesPage, setSourcesPageOnly] = useState(() => location.pathname === '/sources')
   function setSourcesPage(on: boolean) {
@@ -90,8 +98,22 @@ export function Reader({
   const [leaving, setLeaving] = useState<Record<number, 'left' | 'right'>>({})
   const [undo, setUndo] = useState<{ text: string; run: () => void } | null>(null)
   const [menu, setMenu] = useState(false)
-  const [adding, setAdding] = useState(false)
+  // On a phone the search shows once the tab bar's round button asks for it.
+  const [searching, setSearching] = useState(false)
+  // Adding a source; a string is an address to look at at once (a shared page).
+  const [adding, setAdding] = useState<boolean | string>(false)
   const [loaded, setLoaded] = useState(false)
+  // Without a network the service worker answers with the copy on the device: the person is told so.
+  const [online, setOnline] = useState(() => navigator.onLine)
+  useEffect(() => {
+    const on = () => setOnline(navigator.onLine)
+    addEventListener('online', on)
+    addEventListener('offline', on)
+    return () => {
+      removeEventListener('online', on)
+      removeEventListener('offline', on)
+    }
+  }, [])
   const [problem, setProblem] = useState('')
   const [labels, setLabels] = useState<LabelCount[]>([])
   const [talked, setTalked] = useState<EntityCount[]>([])
@@ -144,6 +166,8 @@ export function Reader({
             () => {},
           )
         const picks = t?.picks ?? []
+        // The five are on the device whole, to read them offline: the service worker keeps each answer.
+        if (navigator.serviceWorker?.controller) for (const x of picks) api.item(x.id).catch(() => {})
         const first = picks.map((x) => x.id)
         setItems([...picks, ...r.items.filter((i) => !first.includes(i.id))])
         setNext(r.next)
@@ -256,6 +280,7 @@ export function Reader({
     setPlaceOnly(p)
     setOpen(null)
     setMenu(false)
+    setSearching(false)
     if (!p.q) setTyped('')
   }
 
@@ -620,6 +645,50 @@ export function Reader({
     paced && !resting && !!today && today.picks.length > 0 && batch.join() === today.picks.map((x) => x.id).join()
   const canMarkAll = place.show === 'unread' && !place.label && !place.entity && !place.q && items.length > 0
 
+  // Next after the open article: the next of those in view (the five first) not yet read nor put off, then any.
+  function nextAfter(it: Item): Item | undefined {
+    const left = (i: Item) => i.id !== it.id && !i.read && !i.later
+    const at = shown.findIndex((i) => i.id === it.id)
+    return shown.slice(at + 1).find(left) ?? shown.find(left) ?? items.find(left)
+  }
+  // The tab bar's current place: Today is the plain list to read, Everything the plain list of all, later or saved.
+  const tab: Tab | null = sourcesPage
+    ? 'sources'
+    : memory
+      ? 'memory'
+      : !plain(place) || place.q
+        ? null
+        : place.show === 'unread'
+          ? 'today'
+          : 'all'
+  function openMemory() {
+    setMenu(false)
+    setOpen(null)
+    setSourcesPage(false)
+    setMemory({})
+  }
+  function openSourcesPage() {
+    setMenu(false)
+    setOpen(null)
+    setMemory(null)
+    setSourcesPage(true)
+  }
+  function goTab(t: Tab) {
+    if (t === 'memory') openMemory()
+    else if (t === 'sources') openSourcesPage()
+    else setPlace({ show: t === 'today' ? 'unread' : 'all' })
+    window.scrollTo({ top: 0 })
+  }
+  // The round button: the search at the top of the list, with the keyboard on it (synchronously, so a phone opens it).
+  function askOrSearch() {
+    flushSync(() => {
+      if (memory || sourcesPage) setPlace({ show: 'unread' })
+      setSearching(true)
+    })
+    window.scrollTo({ top: 0 })
+    searchRef.current?.focus()
+  }
+
   const sidebar = (onClose?: () => void) => (
     <Sidebar
       words={words}
@@ -633,18 +702,8 @@ export function Reader({
       memory={memory !== null}
       sourcesPage={sourcesPage}
       onPlace={setPlace}
-      onMemory={() => {
-        setMenu(false)
-        setOpen(null)
-        setSourcesPage(false)
-        setMemory({})
-      }}
-      onSourcesPage={() => {
-        setMenu(false)
-        setOpen(null)
-        setMemory(null)
-        setSourcesPage(true)
-      }}
+      onMemory={openMemory}
+      onSourcesPage={openSourcesPage}
       onNewWatcher={() => {
         setMenu(false)
         setEditing({})
@@ -663,7 +722,12 @@ export function Reader({
   )
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas lg:h-dvh">
+    <div className={`flex min-h-dvh flex-col bg-canvas lg:h-dvh ${open ? '' : tabBarRoom}`}>
+      {!online && (
+        <p role="status" className="bg-info-soft px-4 py-1.5 text-center text-meta text-on-info-soft">
+          {words.offlineCopy}
+        </p>
+      )}
       {demo && (
         <p role="status" className="bg-warning-soft px-4 py-1.5 text-center text-meta text-on-warning-soft">
           {words.demo}
@@ -685,6 +749,7 @@ export function Reader({
             words={words}
             lang={lang}
             open={memory.open}
+            about={memory.about}
             onMenu={() => setMenu(true)}
             onOut={onOut}
             onOpenItem={(id) => {
@@ -717,6 +782,7 @@ export function Reader({
                     ? { label: words.editWatcher, run: () => setEditing({ watcher: place.watcher }) }
                     : undefined
                 }
+                phone={{ title: !fiveView, search: searching || !!typed, pills: tab !== 'today' }}
               >
                 <Pills place={place} talked={talked} words={words} onPlace={setPlace} />
               </ListHeader>
@@ -808,6 +874,7 @@ export function Reader({
                     onHow={() => go({ view: 'settings', section: 'today' })}
                     onMore={() => void nextFive()}
                     onStop={() => stop(true)}
+                    onMenu={() => setMenu(true)}
                   />
                 </div>
               ) : (
@@ -888,7 +955,7 @@ export function Reader({
             <article
               ref={pageRef}
               aria-label={open?.title}
-              className={`min-w-0 flex-1 overflow-y-auto bg-surface lg:block lg:min-h-0 lg:w-[min(40rem,46%)] lg:flex-none ${open ? 'block' : 'hidden'}`}
+              className={`min-w-0 flex-1 bg-surface lg:overflow-y-auto lg:block lg:min-h-0 lg:w-[min(40rem,46%)] lg:flex-none ${open ? 'block' : 'hidden'}`}
             >
               {open ? (
                 <ArticleView
@@ -919,6 +986,11 @@ export function Reader({
                   otd={otd?.id === open.id ? otd.view : undefined}
                   known={known?.id === open.id ? known.kept : []}
                   onOpenKept={(id) => setMemory({ open: id })}
+                  onLater={() => {
+                    later(open, 'someday')
+                    setOpen(null)
+                  }}
+                  onNext={nextAfter(open) ? () => void show(nextAfter(open)!) : undefined}
                   onOpenTodo={() =>
                     void api.otdSend(open.id).then(
                       (view) => setOtd({ id: open.id, view }),
@@ -933,8 +1005,19 @@ export function Reader({
           </>
         )}
       </div>
+      {!open && (
+        <TabBar
+          words={words}
+          current={tab}
+          dot={sources.reduce((n, x) => n + x.unread, 0) > (today?.picks.length ?? pace)}
+          onTab={goTab}
+          onAsk={askOrSearch}
+        />
+      )}
       {undo && (
-        <div className="fixed inset-x-4 bottom-4 z-overlay mx-auto flex max-w-sm items-center gap-3 rounded-control border border-default bg-surface px-3 py-2 text-body shadow-2">
+        <div
+          className={`fixed inset-x-4 bottom-4 z-overlay ${open ? '' : 'max-lg:bottom-[calc(6.5rem+env(safe-area-inset-bottom))]'} mx-auto flex max-w-sm items-center gap-3 rounded-control border border-default bg-surface px-3 py-2 text-body shadow-2`}
+        >
           <p role="status" className="min-w-0 flex-1">
             {undo.text}
           </p>
@@ -947,6 +1030,29 @@ export function Reader({
         <Drawer words={words} onClose={() => setMenu(false)}>
           {sidebar(() => setMenu(false))}
         </Drawer>
+      )}
+      {shared && (
+        <ShareSheet
+          words={words}
+          shared={shared}
+          onClose={() => setShared(null)}
+          onFollow={() => {
+            setShared(null)
+            setAdding(shared.url)
+          }}
+          onKnow={() => {
+            setShared(null)
+            setOpen(null)
+            setSourcesPage(false)
+            setMemory({ about: shared.title || new URL(shared.url).hostname })
+          }}
+          onSearch={() => {
+            setShared(null)
+            setPlace({ show: 'all' })
+            setTyped(shared.title || new URL(shared.url).hostname)
+            setSearching(true)
+          }}
+        />
       )}
       {editing && (
         <WatcherDialog
@@ -962,6 +1068,7 @@ export function Reader({
         <AddSource
           words={words}
           folders={folders}
+          address={typeof adding === 'string' ? adding : undefined}
           onClose={() => setAdding(false)}
           onAdded={(s) => {
             setAdding(false)

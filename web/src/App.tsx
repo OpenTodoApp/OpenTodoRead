@@ -37,7 +37,11 @@ export function App({ words, load = api.status }: { words: Words; load?: () => P
     },
     [invite],
   )
-  const signedOut = useCallback(() => setStatus((s) => (s ? { ...s, me: undefined } : s)), [])
+  const signedOut = useCallback(() => {
+    // The reading data kept on the device for offline goes with the session.
+    navigator.serviceWorker?.controller?.postMessage('forget')
+    setStatus((s) => (s ? { ...s, me: undefined } : s))
+  }, [])
 
   if (failed)
     return (

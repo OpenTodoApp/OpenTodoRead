@@ -1,8 +1,8 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent, type ReactNode } from 'react'
 import type { Entity, Item, Kept, Mark, OTDItem } from '../api'
 import type { Words } from '../i18n/words'
 import { Prose } from '../memory/Prose'
-import { Button, Chip, hueOf, Icon, Problem } from '../ui'
+import { Button, Chip, hueOf, Icon, Problem, type IconName } from '../ui'
 
 /** One article on a quiet page: a few icon actions, the title large, then the text in a serif. Similar articles and
  * the summary come from the container, which fetches them. */
@@ -31,6 +31,8 @@ export function ArticleView({
   onOpenTodo,
   known = [],
   onOpenKept,
+  onLater,
+  onNext,
 }: {
   words: Words
   item: Item
@@ -62,8 +64,20 @@ export function ArticleView({
   /** What the person already kept close to this article, each with its highlights («Lo sai già»). */
   known?: Kept[]
   onOpenKept?: (id: number) => void
+  /** Puts the article off for later and goes back. */
+  onLater?: () => void
+  /** Opens the next article to read (of the five first); absent when there is none. */
+  onNext?: () => void
 }) {
   const [label, setLabel] = useState('')
+  const read = useReadSoFar(item.id)
+  const [how, setHow] = useState(false)
+  useEffect(() => {
+    if (!how) return
+    const t = setTimeout(() => setHow(false), 3500)
+    return () => clearTimeout(t)
+  }, [how])
+  const edge = useEdgeBack(onBack)
   function addLabel(e: FormEvent) {
     e.preventDefault()
     const l = label.trim()
@@ -73,8 +87,21 @@ export function ArticleView({
   const audio = item.enclosureUrl && item.enclosureType?.startsWith('audio/')
   const date = new Date(item.published).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' })
   return (
-    <>
-      <div className="sticky top-0 z-10 flex h-12 items-center gap-1 bg-surface/95 px-3 backdrop-blur">
+    <div {...edge} className="touch-pan-y touch-pinch-zoom max-lg:min-h-dvh">
+      <div className="sticky top-0 z-10 flex h-12 items-center gap-1 bg-surface/95 px-3 backdrop-blur max-lg:box-content max-lg:pt-[env(safe-area-inset-top)]">
+        <div
+          role="progressbar"
+          aria-label={words.readSoFar(read)}
+          aria-valuenow={read}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          className="absolute inset-x-0 bottom-0 h-0.5"
+        >
+          <div
+            className="h-full bg-accent transition-[width] duration-(--duration-ui) ease-calm motion-reduce:transition-none"
+            style={{ width: `${read}%` }}
+          />
+        </div>
         <Tool label={words.back} className="lg:hidden" onClick={onBack}>
           <Icon name="arrow-left" />
         </Tool>
@@ -107,7 +134,12 @@ export function ArticleView({
           >
             <Icon name={item.read ? 'circle' : 'check'} />
           </Tool>
-          <Tool label={item.kept ? words.kept : words.keep} pressed={!!item.kept} onClick={onKeep}>
+          <Tool
+            label={item.kept ? words.kept : words.keep}
+            pressed={!!item.kept}
+            className="max-lg:hidden"
+            onClick={onKeep}
+          >
             <Icon name="bookmark" className={item.kept ? 'fill-current text-accent' : ''} />
           </Tool>
           <Tool
@@ -129,7 +161,7 @@ export function ArticleView({
           </a>
         </div>
       </div>
-      <div className="mx-auto max-w-[38rem] px-5 pt-4 pb-16 lg:px-8 lg:pt-6">
+      <div className="mx-auto max-w-[38rem] px-5 pt-4 pb-16 max-lg:pb-[calc(8rem+env(safe-area-inset-bottom))] lg:px-8 lg:pt-6">
         <p className="text-meta text-muted">
           {item.source} — <time dateTime={item.published}>{date}</time>
           {item.author ? ` · ${item.author}` : ''}
@@ -254,8 +286,124 @@ export function ArticleView({
           </section>
         )}
       </div>
-    </>
+      <PhoneActions
+        words={words}
+        kept={!!item.kept}
+        how={how}
+        onKeep={onKeep}
+        onHighlight={() => setHow(true)}
+        onLater={onLater}
+        onNext={onNext}
+      />
+    </div>
   )
+}
+
+/** On a phone the article's actions sit under the thumb, with their words (proposal A, "Come OpenTodo"): Keep,
+ * Highlight (which says how: select a sentence), Later and Next. */
+function PhoneActions({
+  words,
+  kept,
+  how,
+  onKeep,
+  onHighlight,
+  onLater,
+  onNext,
+}: {
+  words: Words
+  kept: boolean
+  how: boolean
+  onKeep: () => void
+  onHighlight: () => void
+  onLater?: () => void
+  onNext?: () => void
+}) {
+  const actions: { label: string; icon: IconName; on?: boolean; run?: () => void }[] = [
+    { label: kept ? words.kept : words.keep, icon: 'bookmark', on: kept, run: onKeep },
+    { label: words.highlight, icon: 'highlighter', run: onHighlight },
+    { label: words.readLater, icon: 'clock', run: onLater },
+    { label: words.nextArticle, icon: 'arrow-right', run: onNext },
+  ]
+  return (
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-bar lg:hidden">
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 h-[calc(7rem+env(safe-area-inset-bottom))] bg-linear-to-t from-surface via-surface/80 to-transparent"
+      />
+      <div className="relative mx-auto flex max-w-[30rem] flex-col items-center gap-2 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        {how && (
+          <p role="status" className="rounded-full bg-pop px-3 py-1.5 text-hint text-default shadow-2">
+            {words.highlightHow}
+          </p>
+        )}
+        <div
+          role="toolbar"
+          aria-label={words.articleActions}
+          className="pointer-events-auto flex w-full items-center rounded-full border border-soft bg-pop p-1 shadow-3"
+        >
+          {actions.map((a) => (
+            <button
+              key={a.icon}
+              type="button"
+              aria-pressed={a.on === undefined ? undefined : a.on}
+              disabled={!a.run}
+              onClick={a.run}
+              className={`flex h-12 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full text-hint select-none [-webkit-tap-highlight-color:transparent] disabled:cursor-default disabled:opacity-40 ${
+                a.on ? 'bg-accent-soft text-accent' : 'text-muted'
+              }`}
+            >
+              <Icon name={a.icon} size="md" className={a.on ? 'fill-current' : ''} />
+              <span className="max-w-full truncate">{a.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/** How much of the article has gone by, 0 to 100: the page scrolls on a phone, the article's own pane on a computer. */
+function useReadSoFar(id: number): number {
+  const [read, setRead] = useState(0)
+  useEffect(() => {
+    // A new article starts at its top.
+    // oxlint-disable-next-line react/set-state-in-effect
+    setRead(0)
+    const on = (e: Event) => {
+      const el = e.target instanceof HTMLElement ? e.target : document.scrollingElement
+      if (!el || (e.target instanceof HTMLElement && !el.matches('article'))) return
+      const room = el.scrollHeight - el.clientHeight
+      setRead(room > 0 ? Math.min(100, Math.round((el.scrollTop / room) * 100)) : 0)
+    }
+    document.addEventListener('scroll', on, { capture: true, passive: true })
+    return () => document.removeEventListener('scroll', on, { capture: true })
+  }, [id])
+  return read
+}
+
+/** A swipe from the left edge goes back, as a phone's own back gesture does: from the first 24 px, mostly sideways,
+ * further than 80 px. */
+function useEdgeBack(onBack: () => void) {
+  const start = useRef<{ x: number; y: number; id: number } | null>(null)
+  return {
+    onPointerDown: (e: PointerEvent) => {
+      start.current =
+        e.pointerType === 'touch' && e.clientX < 24 ? { x: e.clientX, y: e.clientY, id: e.pointerId } : null
+    },
+    onPointerUp: (e: PointerEvent) => {
+      const s = start.current
+      start.current = null
+      if (!s || s.id !== e.pointerId) return
+      const dx = e.clientX - s.x
+      if (dx > 80 && Math.abs(e.clientY - s.y) < dx / 2) {
+        navigator.vibrate?.(8)
+        onBack()
+      }
+    },
+    onPointerCancel: () => {
+      start.current = null
+    },
+  }
 }
 
 function Tool({

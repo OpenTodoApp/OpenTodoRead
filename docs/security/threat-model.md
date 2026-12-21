@@ -189,4 +189,5 @@ An operator, a backup, a stolen disk.
 | No second factor, passkeys or audit log | Small instances, invitation only | Follow OpenTodo |
 | Tokens have no scopes and no expiry | One person's own scripts and agents | Read-only tokens |
 | Rate limit per address only, untested | Invitation only, argon2id | Per-account lockout and a test |
+| A copy of the reading data stays on the device for offline (`web/public/sw.js`) | Reading without a network is the point; it is the person's own device | Deleted on signing out and on any 401; a shared computer should sign out |
 | `X-Forwarded-For` believed from any private address | Coolify and Docker proxies are on a private network | A trusted-proxy list, as `OPENTODO_TRUSTED_PROXIES` |
