@@ -96,7 +96,7 @@ passage. Everything you keep is searched forever; articles for a year, and alway
 searched together, and a match must stand out from texts on nothing in particular, so a search with no answer stays
 empty. Under every article, Read lists similar ones, and the same news from other sources is grouped.
 
-Each server chooses what makes the vectors in Settings → Search: the built-in model (the default), an external
+Each server chooses what makes the vectors in Settings → Search and embeddings: the built-in model (the default), an external
 embedding model (Ollama with `embeddinggemma`, OpenAI's `text-embedding-3-small`, or any server with `/embeddings`),
 which is more precise but receives your articles, or words alone. When the choice changes, every vector is made again
 in the background, and the page says how far it got. `docs/search.md` says how search works and how good it is. What you

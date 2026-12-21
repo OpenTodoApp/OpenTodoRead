@@ -67,6 +67,9 @@
   --color-stat-top: var(--ot-accent-text);
   --color-stat-track: color-mix(in oklab, var(--ot-muted) 12%, var(--ot-surface));
   --color-highlight: var(--ot-highlight);
+  /* Buy Me a Coffee's yellow, as OpenTodo's button; the same in light and dark. */
+  --color-coffee: var(--ot-coffee);
+  --text-color-on-coffee: var(--ot-on-coffee);
   --text-color-on-highlight: var(--ot-highlight-text);
   --color-hue-solid: var(--hue-solid);
   --color-hue-soft: var(--hue-soft);
@@ -178,6 +181,8 @@
   --ot-info-soft-text: oklch(0.4434 0.1 240.79);
   --ot-scrim: oklch(0.1288 0.0406 264.7 / 0.35);
   --ot-highlight: oklch(0.9243 0.1151 95.75);
+  --ot-coffee: oklch(0.9 0.19 100);
+  --ot-on-coffee: oklch(0.1701 0.0447 282.6);
   --ot-highlight-text: oklch(0.2077 0.0398 265.75);
   /* Palette (tokens-v2 D5): one solid per hue; the soft step is mixed into the surface, the text step toward black. */
   --ot-hue-red-solid: oklch(0.5771 0.2152 27.33);
@@ -302,6 +307,8 @@
     --ot-info-soft-text: oklch(0.8276 0.1013 230.32);
     --ot-scrim: oklch(0 0 0 / 0.55);
     --ot-highlight: oklch(0.4762 0.1034 61.91);
+    --ot-coffee: oklch(0.9 0.19 100);
+    --ot-on-coffee: oklch(0.1701 0.0447 282.6);
     --ot-highlight-text: oklch(0.9619 0.058 95.62);
     /* Palette (tokens-v2 D5): one solid per hue; the soft step is mixed into the canvas, the text step toward white. */
     --ot-hue-red-solid: oklch(0.7106 0.1661 22.22);
@@ -396,6 +403,8 @@
   --ot-info-soft-text: oklch(0.8276 0.1013 230.32);
   --ot-scrim: oklch(0 0 0 / 0.55);
   --ot-highlight: oklch(0.4762 0.1034 61.91);
+  --ot-coffee: oklch(0.9 0.19 100);
+  --ot-on-coffee: oklch(0.1701 0.0447 282.6);
   --ot-highlight-text: oklch(0.9619 0.058 95.62);
   /* Palette (tokens-v2 D5): one solid per hue; the soft step is mixed into the canvas, the text step toward white. */
   --ot-hue-red-solid: oklch(0.7106 0.1661 22.22);

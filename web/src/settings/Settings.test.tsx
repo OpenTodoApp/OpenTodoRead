@@ -157,6 +157,41 @@ describe('Settings', () => {
     expect(await screen.findByText(en.vectorsMaking(0, 124))).toBeTruthy()
     expect(screen.getByRole('progressbar', { name: en.vectors })).toBeTruthy()
   })
+  it('says in AI which embedding model is in use, and leads to its choice', async () => {
+    server()
+    history.replaceState(null, '', '/settings/ai')
+    render(<App words={en} load={status} />)
+    expect(await screen.findByText(en.useBuiltin)).toBeTruthy()
+    fireEvent.click(screen.getByRole('link', { name: en.chooseEmbedding }))
+    expect(location.pathname).toBe('/settings/search')
+    expect(await screen.findByRole('radio', { name: en.useExternal })).toBeTruthy()
+  })
+  it('has the support buttons in About, and reports a problem by email or as an issue', async () => {
+    server()
+    history.replaceState(null, '', '/settings/about')
+    render(<App words={en} load={status} />)
+    expect((await screen.findByRole('link', { name: en.coffee })).getAttribute('href')).toBe(
+      'https://buymeacoffee.com/pixari',
+    )
+    expect(screen.getByRole('link', { name: en.sponsor }).getAttribute('href')).toBe(
+      'https://github.com/sponsors/pixari',
+    )
+    fireEvent.click(screen.getByRole('button', { name: en.feedback }))
+    const box = (await screen.findByLabelText(en.feedbackText)) as HTMLTextAreaElement
+    expect(box.value).toContain('OpenTodo Read 0.4.0')
+    fireEvent.change(box, { target: { value: 'The list jumps' } })
+    expect(screen.getByRole('link', { name: en.feedbackEmail }).getAttribute('href')).toBe(
+      'mailto:info@open-todo.app?subject=The%20list%20jumps&body=The%20list%20jumps',
+    )
+    expect(screen.getByRole('link', { name: en.feedbackGitHub }).getAttribute('href')).toContain('what=The+list+jumps')
+    // A text too long for a link is copied, to paste.
+    fireEvent.change(box, { target: { value: 'x'.repeat(2000) } })
+    const email = screen.getByRole('link', { name: en.feedbackEmail })
+    expect(email.getAttribute('href')).not.toContain('body=')
+    email.addEventListener('click', (e) => e.preventDefault())
+    fireEvent.click(email)
+    expect(await screen.findByRole('status')).toBeTruthy()
+  })
   it('builds a rule from words, shows what it would take, and takes a suggestion', async () => {
     const calls = server([go])
     history.replaceState(null, '', '/settings/rules')

@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { it as words } from '../i18n/words'
 import { Button, Select, SettingRow, SettingsSection, Switch } from '../ui'
+import { About as AboutPage } from './About'
 import { SettingsList } from './SettingsView'
 
 // The settings as OpenTodo's: the section list, and a page of flat sections with rows between hairlines.
@@ -66,3 +67,14 @@ function Sections() {
 }
 
 export const Page: StoryObj = { render: () => <Sections /> }
+
+export const About: StoryObj = {
+  render: () => (
+    <div className="min-h-dvh bg-canvas px-4 py-6">
+      <main className="mx-auto max-w-[45rem] space-y-8">
+        <h1 className="text-h1 text-strong">{words.aboutApp}</h1>
+        <AboutPage words={words} version="0.4.0" />
+      </main>
+    </div>
+  ),
+}

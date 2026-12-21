@@ -122,6 +122,16 @@ again otherwise. Search SHALL reach the same floors of the retrieval evaluation 
 - **WHEN** the saved graph does not fit the vectors in the store
 - **THEN** it is ignored, the graph is built again in the background, and searches scan every whole text meanwhile
 
+### Requirement: The embedding model is found from the AI settings
+
+Settings › AI SHALL say which embedding model is in use and lead to the page where it is chosen, also when no AI is
+set up.
+
+#### Scenario: Looking for it under AI
+
+- **WHEN** a person opens Settings › AI
+- **THEN** they read the embedding model in use, and one click opens its choice
+
 ### Requirement: Similar articles stand apart from the article
 
 The app SHALL show similar articles after the end of the article, in a band of their own with its title, on another

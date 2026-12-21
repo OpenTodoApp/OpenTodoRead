@@ -14,7 +14,8 @@ export async function copyText(text: string): Promise<boolean> {
   field.value = text
   field.readOnly = true
   field.className = 'sr-only'
-  document.body.append(field)
+  // What is outside an open dialog cannot be selected.
+  ;(back?.closest('dialog') ?? document.body).append(field)
   field.select()
   let done = false
   try {

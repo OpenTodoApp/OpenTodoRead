@@ -5,6 +5,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **About has everything about the project.** Settings → About now links the documentation, the website, the source
+  code, the reported problems, Discord and X, and has the Buy me a coffee and GitHub Sponsors buttons. "Something isn't
+  working" writes your report with the version already in it, and opens it as a GitHub issue or an email: Read itself
+  sends nothing.
+- **The embedding model is easier to find.** Settings → AI now says which model searches by meaning and leads to the
+  choice (built in, external such as Ollama, or words only). It is still in Settings → Search, now called "Search and
+  embeddings".
 - **Summaries are formatted.** The summary of an article opens with its heart, then its points with the words that
   matter in bold, and has two buttons: Copy, for the text, and Copy Markdown. The API, MCP and `otr summary` give the
   Markdown. Summaries made before stay as they were.
