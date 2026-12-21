@@ -287,7 +287,8 @@ func (s *Server) app(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	}
 	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
 	// The app's own addresses (the reader, the sources page, the settings and their sections) are its page.
-	if name == "" || name == "sources" || name == "settings" || strings.HasPrefix(name, "settings/") {
+	// /share is where the phone's share menu sends a page (the manifest's share target).
+	if name == "" || name == "sources" || name == "share" || name == "settings" || strings.HasPrefix(name, "settings/") {
 		name = "index.html"
 	}
 	info, err := fs.Stat(s.App, name)

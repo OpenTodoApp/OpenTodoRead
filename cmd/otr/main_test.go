@@ -2,15 +2,19 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/OpenTodoApp/OpenTodoRead/skills"
 )
 
 func TestCLI(t *testing.T) {
@@ -432,5 +436,50 @@ func TestCLIMail(t *testing.T) {
 	do("mail", "-check")
 	if sent[0] != "POST /api/v1/mail/check " {
 		t.Fatalf("check: %v", sent)
+	}
+}
+
+// otr skill prints the agents' guides without signing in, and the CLI guide covers every command, as usage does.
+func TestSkill(t *testing.T) {
+	t.Setenv("OTR_URL", "")
+	t.Setenv("OTR_TOKEN", "")
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("HOME", t.TempDir())
+	for args, want := range map[string]string{"skill": skills.CLI, "skill -mcp": skills.MCP} {
+		var out bytes.Buffer
+		if err := run(context.Background(), strings.Fields(args), &out); err != nil {
+			t.Fatal(err)
+		}
+		if out.String() != want {
+			t.Errorf("otr %s does not print its skill", args)
+		}
+	}
+	var out bytes.Buffer
+	if err := run(context.Background(), []string{"skill", "-json"}, &out); err != nil {
+		t.Fatal(err)
+	}
+	var got struct{ Name, Content string }
+	if err := json.Unmarshal(out.Bytes(), &got); err != nil || got.Name != skills.CLIName || got.Content != skills.CLI {
+		t.Errorf("otr skill -json: %v %q", err, got.Name)
+	}
+
+	commands := regexp.MustCompile(`(?m)^  otr ([a-z]+)`)
+	inUsage := map[string]bool{"help": true}
+	for _, m := range commands.FindAllStringSubmatch(usage, -1) {
+		inUsage[m[1]] = true
+	}
+	inSkill := map[string]bool{}
+	for _, m := range regexp.MustCompile("`?otr ([a-z]+)").FindAllStringSubmatch(skills.CLI, -1) {
+		inSkill[m[1]] = true
+	}
+	for c := range inSkill {
+		if !inUsage[c] {
+			t.Errorf("the CLI skill names otr %s, which is not a command", c)
+		}
+	}
+	for c := range inUsage {
+		if !inSkill[c] && c != "version" {
+			t.Errorf("the CLI skill does not say when to use otr %s", c)
+		}
 	}
 }

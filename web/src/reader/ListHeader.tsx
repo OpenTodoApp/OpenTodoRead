@@ -19,6 +19,7 @@ export function ListHeader({
   onMarkAll,
   onWatch,
   onEdit,
+  phone = {},
   children,
 }: {
   words: Words
@@ -39,11 +40,18 @@ export function ListHeader({
   onWatch?: () => void
   /** Edits what is shown (a watcher); absent when there is nothing to edit. */
   onEdit?: { label: string; run: () => void }
+  /** On a phone (below 1024 px) at most two rows come before the first article: the five bring their own title, the
+   * search shows once the tab bar's round button asks for it, and the pills stay away from Today. */
+  phone?: { title?: boolean; search?: boolean; pills?: boolean }
   children: ReactNode
 }) {
+  const { title: phoneTitle = true, search: phoneSearch = true, pills: phonePills = true } = phone
+  const none = !phoneTitle && !phoneSearch && !phonePills
   return (
-    <header className="flex flex-col gap-3 px-4 pt-4 pb-3">
-      <div className="flex items-center gap-2">
+    <header
+      className={`flex flex-col gap-3 px-4 pt-4 pb-3 max-lg:pt-[max(1rem,env(safe-area-inset-top))] ${none ? 'max-lg:hidden' : ''}`}
+    >
+      <div className={`flex items-center gap-2 ${phoneTitle ? '' : 'max-lg:hidden'}`}>
         {/* On a phone the logo opens the sidebar; on a computer the sidebar is always there. */}
         <Button
           variant="ghost"
@@ -88,7 +96,7 @@ export function ListHeader({
       </div>
       <form
         role="search"
-        className="flex items-center gap-2"
+        className={`flex items-center gap-2 ${phoneSearch ? '' : 'max-lg:hidden'}`}
         onSubmit={(e) => {
           e.preventDefault()
           if (canAsk) onAsk()
@@ -119,7 +127,8 @@ export function ListHeader({
           </Button>
         )}
       </form>
-      {children}
+      {/* The pills are for phones only: the sidebar holds the same places on a computer. */}
+      {phonePills && children}
     </header>
   )
 }

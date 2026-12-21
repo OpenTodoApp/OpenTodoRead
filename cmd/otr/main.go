@@ -9,6 +9,7 @@
 //	otr ask "what was said about SQLite?"
 //	otr today                your five of today
 //	otr keep 42 -category Tecnologia/Database
+//	otr skill                the guide for an AI agent
 package main
 
 import (
@@ -29,6 +30,7 @@ import (
 	"time"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
+	"github.com/OpenTodoApp/OpenTodoRead/skills"
 )
 
 const usage = `otr reads OpenTodo Read from a terminal.
@@ -91,6 +93,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr search [-use builtin|words]   what makes the vectors that search by meaning, and how many are made;
                            -use chooses (owner only; an external model, such as Ollama, is chosen in the app)
   otr mcp                  the settings for an MCP client, such as Claude
+  otr skill [-mcp]         the guide for an AI agent that uses otr (or, with -mcp, the MCP server); no sign-in needed
   otr version              this otr's version
 
 Every command takes -json for the server's answer as it is. OTR_URL and OTR_TOKEN override what login saved.
@@ -260,6 +263,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	follow := fs.String("follow", "", "")
 	use := fs.String("use", "", "")
 	check := fs.Bool("check", false, "")
+	mcp := fs.Bool("mcp", false, "")
 	otd := map[string]any{}
 	fs.Func("moments", "", func(v string) error {
 		list := []string{}
@@ -288,6 +292,20 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		words = append(words, fs.Arg(0))
 		args = fs.Args()[1:]
+	}
+
+	if cmd == "skill" {
+		name, body := skills.CLIName, skills.CLI
+		if *mcp {
+			name, body = skills.MCPName, skills.MCP
+		}
+		if *asJSON {
+			raw, _ := json.MarshalIndent(map[string]string{"name": name, "content": body}, "", "  ")
+			_, err := fmt.Fprintf(out, "%s\n", raw)
+			return err
+		}
+		_, err := fmt.Fprint(out, body)
+		return err
 	}
 
 	if cmd == "login" {

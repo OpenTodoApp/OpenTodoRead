@@ -12,3 +12,6 @@ createRoot(document.getElementById('root')!).render(
     <App words={words} />
   </StrictMode>,
 )
+
+// Offline reading and the share target need the service worker; the dev server runs without it.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) void navigator.serviceWorker.register('/sw.js')

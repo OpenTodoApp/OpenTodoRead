@@ -113,6 +113,10 @@ app does is also in the API, the MCP server and the CLI.
   `otr today`, `otr list`, `otr read 42`, `otr keep 42 -category Tecnologia/Database`, `otr memory sqlite`,
   `otr echoes`, `otr know sqlite`, `otr watch sqlite`, `otr mark 42`, `otr later -until weekend 42`,
   `otr rules -field title -action read crypto`, `otr ask "what was said about SQLite?"`. `otr help` lists the rest.
+- **Skills for agents:** two guides that teach an AI agent to use Read well and safely, one for the MCP server and one
+  for `otr` (`otr skill` prints it), attached to each release and kept in [`skills/`](skills/). With Claude Code, the
+  plugin brings the MCP connection, both skills and `/opentodo-read:today`, `/opentodo-read:know` and
+  `/opentodo-read:sources`: see [docs/claude.md](docs/claude.md).
 
 ## Work on it
 

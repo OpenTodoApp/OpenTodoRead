@@ -55,11 +55,12 @@ A tag `vX.Y.Z` on main is a release (`.github/workflows/release.yml`), once ever
 
 1. In a pull request: the version in `web/package.json` and `web/package-lock.json`
    (`npm version X.Y.Z --no-git-tag-version` in `web/`), and the lines under "Unreleased" in `CHANGELOG.md` moved
-   under `## X.Y.Z - YYYY-MM-DD`.
+   under `## X.Y.Z - YYYY-MM-DD`, and the same version in `deploy/claude-plugin/opentodo-read/.claude-plugin/plugin.json`
+   (a test fails otherwise).
 2. Once it is merged, tag main: `git tag vX.Y.Z origin/main && git push origin vX.Y.Z`.
 
 The workflow publishes the image `ghcr.io/opentodoapp/opentodoread` (`X.Y.Z`, `X.Y` and `latest`, amd64 and arm64,
 started once on each, with an SBOM and provenance), the server and `otr` for every platform, `compose.yaml` and
-`SHA256SUMS`, each attested, and the GitHub release with its section of `CHANGELOG.md` (`scripts/release-notes.sh`).
+the agent skills as `opentodo-read-cli-skill.zip` and `opentodo-read-mcp-skill.zip`, `SHA256SUMS`, each attested, and the GitHub release with its section of `CHANGELOG.md` (`scripts/release-notes.sh`).
 The first release fails at "Anyone can download it" while the package on ghcr.io is private: make it public in the
 package's settings, then re-run the job.

@@ -8,6 +8,7 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | Package | What it does |
 | --- | --- |
 | `cmd/opentodoread` | The server: one binary, one SQLite file, the web app embedded. Variables start with `OTR_`; none is required. |
+| `skills` | The agent skills (`opentodo-read-cli`, `opentodo-read-mcp`), embedded for `otr skill`, zipped in each release and copied into the Claude Code plugin in `deploy/claude-plugin/opentodo-read`; tests check they name every MCP tool and `otr` command and nothing else. |
 | `cmd/otr` | The command line: sources, articles, the edition, marking and saving, with a personal token. |
 | `internal/server` | Every route, with its policy (`signedIn`, `ownerOnly`, `public("reason")`, `.demoDenied()`, `.humansOnly()`); the MCP server at `/mcp`; the demo (`demo.go`). |
 | `internal/store` | Everything Read knows, in SQLite with FTS5. Migrations are appended, never changed once released. |
