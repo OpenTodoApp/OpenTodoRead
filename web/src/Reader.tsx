@@ -5,6 +5,7 @@ import {
   type Cited,
   type EntityCount,
   type Item,
+  type Kept,
   type Mark,
   type LabelCount,
   type Person,
@@ -66,6 +67,8 @@ export function Reader({
   const [open, setOpen] = useState<Item | null>(null)
   // Whether the open article is in the person's OpenTodo.
   const [otd, setOtd] = useState<{ id: number; view: OTDItem } | null>(null)
+  // What the person already kept close to the open article.
+  const [known, setKnown] = useState<{ id: number; kept: Kept[] } | null>(null)
   // The memory, in place of the list and the article; open is a kept thing to show first.
   const [memory, setMemory] = useState<{ open?: number } | null>(null)
   // The sources page, in place of the list and the article, at /sources.
@@ -428,6 +431,10 @@ export function Reader({
     api.otdItem(item.id).then(
       (view) => setOtd({ id: item.id, view }),
       () => setOtd(null),
+    )
+    api.known(item.id).then(
+      (r) => setKnown({ id: item.id, kept: r.known }),
+      () => setKnown(null),
     )
     window.scrollTo({ top: 0 }) // on a phone the article replaces the list
     if (!item.read) patch(item.id, { read: true })
@@ -910,6 +917,8 @@ export function Reader({
                   onMarkNote={(id, note) => void changeMarks(() => api.changeMark(id, note))}
                   onUnmark={(id) => void changeMarks(() => api.removeMark(id))}
                   otd={otd?.id === open.id ? otd.view : undefined}
+                  known={known?.id === open.id ? known.kept : []}
+                  onOpenKept={(id) => setMemory({ open: id })}
                   onOpenTodo={() =>
                     void api.otdSend(open.id).then(
                       (view) => setOtd({ id: open.id, view }),

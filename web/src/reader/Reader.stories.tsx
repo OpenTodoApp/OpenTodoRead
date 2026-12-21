@@ -132,6 +132,68 @@ export const Article: StoryObj = {
   ),
 }
 
+// «Lo sai già»: what the person already kept close to the article, with their highlight and note.
+export const ArticleKnown: StoryObj = {
+  render: () => (
+    <article className="bg-surface">
+      <ArticleView
+        words={words}
+        item={article}
+        lang="it"
+        labels={[]}
+        ai={false}
+        similar={[]}
+        known={[
+          {
+            id: 1,
+            url: 'https://example.org/ai-act',
+            title: 'AI Act, cosa cambia davvero per chi scrive software',
+            source: 'Wired Italia',
+            published: article.published,
+            category: 'Europa',
+            keptAt: new Date(Date.UTC(2026, 9, 3)).toISOString(),
+            marks: [
+              {
+                id: 1,
+                quote: 'Le regole più dure valgono solo dove un errore costa caro: scuole, ospedali, tribunali.',
+                note: 'Il punto da ricordare quando ne parlano come di un divieto.',
+                at: 0,
+                createdAt: new Date(Date.UTC(2026, 9, 3)).toISOString(),
+                keptId: 1,
+              },
+            ],
+            markCount: 1,
+            noteCount: 1,
+          },
+          {
+            id: 2,
+            url: 'https://example.org/ai-act-2',
+            title: 'Chi controllerà l’AI Act',
+            source: 'Il Post',
+            published: article.published,
+            category: 'Europa',
+            keptAt: new Date(Date.UTC(2026, 10, 12)).toISOString(),
+            marks: [],
+            markCount: 0,
+            noteCount: 0,
+          },
+        ]}
+        onSummarise={nothing}
+        onAbout={nothing}
+        onOpen={nothing}
+        onBack={nothing}
+        onPatch={nothing}
+        onLabel={nothing}
+        onKeep={nothing}
+        onMark={nothing}
+        onMarkNote={nothing}
+        onUnmark={nothing}
+        onOpenKept={nothing}
+      />
+    </article>
+  ),
+}
+
 // The sidebar, as OpenTodo's (Proposals/shell, A): on a computer it is always there; on a phone it is the drawer.
 export const Sidebar: StoryObj = {
   render: () => (

@@ -16,8 +16,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   meaning), your highlights and notes in them, the categories they are in, when you first and last kept something
   about it, and what is new about it that you have not kept. With an AI set up, a short answer written only from what
   you kept, citing it. An article also names what you already kept close to it. In the API (`POST /api/v1/memory/ask`,
-  `GET /api/v1/items/{id}/known`), MCP (`what_do_i_know`, `known_of_article`) and the CLI (`otr know`). The screen comes
-  next.
+  `GET /api/v1/items/{id}/known`), MCP (`what_do_i_know`, `known_of_article`) and the CLI (`otr know`). In the app,
+  type a subject in Memory and choose «What do I know about…»; an article you open shows «You know this already» with
+  your closest highlight.
 - **Read and OpenTodo, both ways.** Link your own OpenTodo in Settings › OpenTodo (its address and an API token made
   there, tried before saving), then complete two sentences: what sends an article (Later, your five, what you keep, or
   only the «In OpenTodo» button on an article), in which shape (a task per article, or a digest a day or a week with a
