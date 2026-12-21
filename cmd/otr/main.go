@@ -72,9 +72,13 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr opentodo -moments later,five,kept -shape each|day|week -link read|original -project ID -back=BOOL -forth=BOOL
                            change what happens (linking is done in the app, in Settings › OpenTodo)
   otr mcp                  the settings for an MCP client, such as Claude
+  otr version              this otr's version
 
 Every command takes -json for the server's answer as it is. OTR_URL and OTR_TOKEN override what login saved.
 `
+
+// version is set by the release build with -ldflags "-X main.version=…".
+var version = "dev"
 
 func main() {
 	if err := run(context.Background(), os.Args[1:], os.Stdout); err != nil {
@@ -184,6 +188,10 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	if len(args) == 0 || args[0] == "help" || args[0] == "-h" || args[0] == "--help" {
 		fmt.Fprint(out, usage)
 		return nil
+	}
+	if len(args) == 1 && (args[0] == "version" || args[0] == "-version" || args[0] == "--version") {
+		_, err := fmt.Fprintln(out, version)
+		return err
 	}
 	cmd, args := args[0], args[1:]
 	fs := flag.NewFlagSet(cmd, flag.ContinueOnError)
