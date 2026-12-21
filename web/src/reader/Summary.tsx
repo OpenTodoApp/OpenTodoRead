@@ -34,7 +34,7 @@ export function Summary({ words, source }: { words: Words; source: string }) {
             >
               <Icon name={done ? 'check' : w.icon} />
               {/* Both labels hold their place, so that nothing moves when one takes the other's. */}
-              <span className="grid font-normal *:col-start-1 *:row-start-1">
+              <span className="grid text-left font-normal *:col-start-1 *:row-start-1">
                 <span className={done ? 'invisible' : ''}>{w.label}</span>
                 <span aria-hidden className={done ? '' : 'invisible'}>
                   {words.copied}
