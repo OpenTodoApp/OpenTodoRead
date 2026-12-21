@@ -219,7 +219,9 @@ func (s *Server) findEchoes(ctx context.Context, e embed.Embedder) error {
 					best = append(best, found{id, d})
 				}
 			}
-			sort.Slice(best, func(i, j int) bool { return best[i].score > best[j].score })
+			sort.Slice(best, func(i, j int) bool { // equal scores by id, so that a pass finds the same echoes every time
+				return best[i].score > best[j].score || (best[i].score == best[j].score && best[i].item > best[j].item)
+			})
 			echoes = append(echoes, best[:min(echoEach, len(best))])
 		}
 		s.vecs.mu.RUnlock()
@@ -342,7 +344,7 @@ func (s *Server) relatedOf(ctx context.Context, userID string, id int64) ([]stor
 			best = append(best, scored{k.ID, d})
 		}
 	}
-	sort.Slice(best, func(i, j int) bool { return best[i].score > best[j].score })
+	sort.SliceStable(best, func(i, j int) bool { return best[i].score > best[j].score })
 	related := []store.Kept{}
 	for _, b := range best[:min(relatedMost, len(best))] {
 		k, err := s.Store.KeptOne(ctx, userID, b.id)

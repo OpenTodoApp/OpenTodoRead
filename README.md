@@ -97,7 +97,9 @@ Make a token in Settings → Tokens. It reads and orders your articles (sources,
 rules, questions, the five of today, the memory) and cannot change accounts, people, the AI or tokens. Everything the
 app does is also in the API, the MCP server and the CLI.
 
-- **REST:** the app's own API, with `Authorization: Bearer otr_…`.
+- **REST:** the app's own API, with `Authorization: Bearer otr_…`. Every route is described as OpenAPI 3.1 at
+  `https://your-server/api/v1/openapi.json`, in [`docs/openapi.json`](docs/openapi.json) and in each release: see
+  [docs/api.md](docs/api.md).
 - **MCP:** `https://your-server/mcp` (Streamable HTTP), with the same header. With Claude Code:
   `claude mcp add --transport http opentodoread https://your-server/mcp --header "Authorization: Bearer otr_…"`.
 - **CLI:** `otr-<os>-<arch>` from the [releases](https://github.com/OpenTodoApp/OpenTodoRead/releases), or

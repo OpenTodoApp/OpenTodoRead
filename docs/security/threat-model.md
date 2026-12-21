@@ -50,6 +50,8 @@ for people who run Read and the disclosure policy.
   (`internal/store/users.go`, `tokens.go`); 10 attempts a minute per address on setup, sign-in, join and fetching
   routes (`internal/server/limit.go`); the `Origin` check for every non-GET request with a cookie; `SameSite=Lax`
   cookies; `frame-ancestors 'none'`.
+- **Public by design:** `GET /api/v1/openapi.json`, the API's description: routes and shapes, no one's data; without a
+  session or token it says the API's version (1), not the server's (`TestOpenAPIServed`).
 - **Verified by:** `TestEveryRouteHasAPolicy`, `TestSignedOutAndUnknownRoutes`, `TestChangesFromAnotherSiteAreRefused`,
   `TestHealthAndStatus` (`internal/server/server_test.go`).
 - **Not defended:** the rate limit has no test. It counts per address (IPv6 per address, not per `/64`), so many

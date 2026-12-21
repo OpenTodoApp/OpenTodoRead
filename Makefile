@@ -1,5 +1,5 @@
 # What CI runs, in the same order. `make check` before every pull request.
-.PHONY: check web server specs image run storybook proposal-shots ui-check ui-baselines gosec gosec-sarif govulncheck-sarif
+.PHONY: check web server specs openapi image run storybook proposal-shots ui-check ui-baselines gosec gosec-sarif govulncheck-sarif
 
 check: web server specs
 
@@ -8,6 +8,10 @@ web:
 
 server:
 	./scripts/check-go.sh
+
+# The API description, recorded from the server's tests (docs/api.md); `make server` checks it is up to date.
+openapi:
+	UPDATE_OPENAPI=1 go test ./internal/server
 
 specs:
 	OPENSPEC_TELEMETRY=0 npx --yes @fission-ai/openspec@1.14.0 validate --all --strict
