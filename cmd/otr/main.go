@@ -73,7 +73,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr today -how           how your five are chosen: each signal's weight, what your corrections taught it
   otr today -weigh covered=1.5,recent=0   weigh signals from 0 (off) to 2 (twice): covered, echo, taste, rule, recent
   otr keep ID… [-category PATH]   keep articles for good in your memory, in a category like Tecnologia/Database
-  otr memory [words] [-category PATH]   what you kept, newest first; -category - for what is not placed
+  otr memory [words] [-category PATH]   what you kept: newest first, or with words what speaks of them best first,
+                           by words and meaning, in any language; -category - for what is not placed
   otr kept ID              something kept, as text, with your highlights and notes
   otr categories           the places of your memory, with how much each holds
   otr place ID… -category PATH   move kept things to a category
@@ -89,6 +90,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr mail                 newsletters in your mailbox: who sends them, how often, which you follow
   otr mail -follow ADDR,… [-folder NAME] [-dismiss ADDR,…]   follow senders (their last 30 days come at once), or refuse them
   otr mail -check          read the mailbox now (connecting it is done in the app, on the Sources page)
+  otr search [-use builtin|words]   what makes the vectors that search by meaning, and how many are made;
+                           -use chooses (owner only; an external model, such as Ollama, is chosen in the app)
   otr mcp                  the settings for an MCP client, such as Claude
   otr skill [-mcp]         the guide for an AI agent that uses otr (or, with -mcp, the MCP server); no sign-in needed
   otr version              this otr's version
@@ -258,6 +261,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	suggestions := fs.Bool("suggestions", false, "")
 	dismiss := fs.String("dismiss", "", "")
 	follow := fs.String("follow", "", "")
+	use := fs.String("use", "", "")
 	check := fs.Bool("check", false, "")
 	mcp := fs.Bool("mcp", false, "")
 	otd := map[string]any{}
@@ -1274,6 +1278,37 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(t, "%d\t%s\t%s\tfollows up %d %q\n", e.Item.ID, e.Item.Source, e.Item.Title, e.Kept.ID, e.Kept.Title)
 		}
 		return t.Flush()
+	case "search":
+		if *use != "" {
+			if *asJSON {
+				return raw("PUT", "/api/v1/search", map[string]string{"use": *use})
+			}
+			if err := c.call(ctx, "PUT", "/api/v1/search", map[string]string{"use": *use}, nil); err != nil {
+				return err
+			}
+		}
+		if *asJSON {
+			return raw("GET", "/api/v1/search", nil)
+		}
+		var r struct {
+			Use, Model, Name string
+			Days             int
+			Articles, Kept   struct{ Done, All int }
+		}
+		if err := c.call(ctx, "GET", "/api/v1/search", nil, &r); err != nil {
+			return err
+		}
+		switch r.Use {
+		case "builtin":
+			fmt.Fprintln(out, "Search by meaning: the model built into Read (multilingual; nothing leaves the server).")
+		case "external":
+			fmt.Fprintf(out, "Search by meaning: the external model %s.\n", r.Model)
+		default:
+			fmt.Fprintln(out, "Search by words alone: no model.")
+		}
+		fmt.Fprintf(out, "Articles of the last %d days and saved: %d of %d have vectors.\nKept: %d of %d.\n",
+			r.Days, r.Articles.Done, r.Articles.All, r.Kept.Done, r.Kept.All)
+		return nil
 	case "know":
 		if len(words) == 0 {
 			return errors.New(`otr know [-ai] "a subject"`)

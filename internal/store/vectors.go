@@ -13,10 +13,12 @@ type ToEmbed struct {
 	Published                time.Time
 }
 
-// Unembedded lists the newest articles published since then that someone follows and that have no vector of model.
+// Unembedded lists the newest articles published since then, or saved by someone, that someone follows and that
+// have no vectors of model, with their passages.
 func (s *Store) Unembedded(ctx context.Context, model string, since time.Time, limit int) ([]ToEmbed, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT i.id, i.source_id, i.title, i.content, i.published FROM items i
-		WHERE i.published >= ? AND NOT EXISTS (SELECT 1 FROM vectors v WHERE v.item_id = i.id AND v.model = ?)
+		WHERE (i.published >= ? OR i.id IN (SELECT item_id FROM item_states WHERE saved_at > 0))
+		AND NOT EXISTS (SELECT 1 FROM vectors v WHERE v.item_id = i.id AND v.model = ? AND v.passages IS NOT NULL)
 		AND EXISTS (SELECT 1 FROM subscriptions sub WHERE sub.source_id = i.source_id)
 		ORDER BY i.published DESC, i.id DESC LIMIT ?`, since.Unix(), model, limit)
 	if err != nil {
@@ -36,11 +38,23 @@ func (s *Store) Unembedded(ctx context.Context, model string, since time.Time, l
 	return all, rows.Err()
 }
 
-// SetVector keeps the vector model made of an article.
-func (s *Store) SetVector(ctx context.Context, itemID int64, model string, vec []byte) error {
-	_, err := s.db.ExecContext(ctx, `INSERT INTO vectors (item_id, model, vec) VALUES (?, ?, ?)
-		ON CONFLICT DO UPDATE SET model = excluded.model, vec = excluded.vec`, itemID, model, vec)
+// SetVector keeps the vectors model made of an article: of all of it, and of its passages.
+func (s *Store) SetVector(ctx context.Context, itemID int64, model string, vec, passages []byte) error {
+	if passages == nil {
+		passages = []byte{}
+	}
+	_, err := s.db.ExecContext(ctx, `INSERT INTO vectors (item_id, model, vec, passages) VALUES (?, ?, ?, ?)
+		ON CONFLICT DO UPDATE SET model = excluded.model, vec = excluded.vec, passages = excluded.passages`, itemID, model, vec, passages)
 	return err
+}
+
+// VectorCounts says how many articles that someone follows of those published since then, or saved, have vectors of
+// model, of how many.
+func (s *Store) VectorCounts(ctx context.Context, model string, since time.Time) (done, all int, err error) {
+	err = s.db.QueryRowContext(ctx, `SELECT count(*), coalesce(sum(EXISTS (SELECT 1 FROM vectors v WHERE v.item_id = i.id AND v.model = ? AND v.passages IS NOT NULL)), 0)
+		FROM items i WHERE (i.published >= ? OR i.id IN (SELECT item_id FROM item_states WHERE saved_at > 0))
+		AND EXISTS (SELECT 1 FROM subscriptions sub WHERE sub.source_id = i.source_id)`, model, since.Unix()).Scan(&all, &done)
+	return done, all, err
 }
 
 // Vector is one article's vector.
@@ -49,12 +63,18 @@ type Vector struct {
 	SourceID  string
 	Published time.Time
 	Vec       []byte
+	Passages  []byte
+	// Saved says someone saved the article: it is searched however old it is.
+	Saved bool
 }
 
-// Vectors calls each with the vectors of model of the articles published since then, or by itemID when it is not 0.
+// Vectors calls each with the vectors of model of the articles published since then or saved, or by itemID when it is
+// not 0.
 func (s *Store) Vectors(ctx context.Context, model string, since time.Time, itemID int64, each func(Vector)) error {
-	rows, err := s.db.QueryContext(ctx, `SELECT v.item_id, i.source_id, i.published, v.vec FROM vectors v JOIN items i ON i.id = v.item_id
-		WHERE v.model = ? AND (i.published >= ? OR i.id = ?)`, model, since.Unix(), itemID)
+	rows, err := s.db.QueryContext(ctx, `SELECT v.item_id, i.source_id, i.published, v.vec, coalesce(v.passages, x''),
+		i.id IN (SELECT item_id FROM item_states WHERE saved_at > 0) FROM vectors v JOIN items i ON i.id = v.item_id
+		WHERE v.model = ? AND (i.published >= ? OR i.id = ? OR (? = 0 AND i.id IN (SELECT item_id FROM item_states WHERE saved_at > 0)))`,
+		model, since.Unix(), itemID, itemID)
 	if err != nil {
 		return err
 	}
@@ -62,7 +82,7 @@ func (s *Store) Vectors(ctx context.Context, model string, since time.Time, item
 	for rows.Next() {
 		var v Vector
 		var published int64
-		if err := rows.Scan(&v.ItemID, &v.SourceID, &published, &v.Vec); err != nil {
+		if err := rows.Scan(&v.ItemID, &v.SourceID, &published, &v.Vec, &v.Passages, &v.Saved); err != nil {
 			return err
 		}
 		v.Published = time.Unix(published, 0)

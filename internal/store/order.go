@@ -15,9 +15,12 @@ type KeptText struct {
 	PlacedBy string
 }
 
+// keptTextMost is how much of a kept text is read to embed and place it: its passages are searched up to here.
+const keptTextMost = 60000
+
 // KeptToEmbed are kept things without a vector of model, oldest first.
 func (s *Store) KeptToEmbed(ctx context.Context, model string, limit int) ([]KeptText, error) {
-	return s.keptTexts(ctx, "vec_model != ? ORDER BY id LIMIT ?", model, limit)
+	return s.keptTexts(ctx, "(vec_model != ? OR passages IS NULL) ORDER BY id LIMIT ?", model, limit)
 }
 
 // Unordered are kept things not placed by anyone that the reader has not tried to place yet.
@@ -26,7 +29,9 @@ func (s *Store) Unordered(ctx context.Context, model string, limit int) ([]KeptT
 }
 
 func (s *Store) keptTexts(ctx context.Context, where string, args ...any) ([]KeptText, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT id, user_id, title, substr(text, 1, 3000), category, placed_by FROM memory WHERE "+where, args...)
+	// #nosec G202 -- where is a constant from this file's callers; values go in args.
+	rows, err := s.db.QueryContext(ctx, "SELECT id, user_id, title, substr(text, 1, ?), category, placed_by FROM memory WHERE "+where,
+		append([]any{keptTextMost}, args...)...)
 	if err != nil {
 		return nil, err
 	}
@@ -49,9 +54,31 @@ func (s *Store) TryAgain(ctx context.Context, userID string) error {
 }
 
 // SetKeptVector keeps the vector of something kept.
-func (s *Store) SetKeptVector(ctx context.Context, id int64, model string, vec []byte) error {
-	_, err := s.db.ExecContext(ctx, "UPDATE memory SET vec = ?, vec_model = ? WHERE id = ?", vec, model, id)
+func (s *Store) SetKeptVector(ctx context.Context, id int64, model string, vec, passages []byte) error {
+	if passages == nil {
+		passages = []byte{}
+	}
+	_, err := s.db.ExecContext(ctx, "UPDATE memory SET vec = ?, vec_model = ?, passages = ? WHERE id = ?", vec, model, passages, id)
 	return err
+}
+
+// KeptPassages calls each with the vectors of model of everyone's kept things and of their passages.
+func (s *Store) KeptPassages(ctx context.Context, model string, each func(id int64, userID string, vec, passages []byte)) error {
+	rows, err := s.db.QueryContext(ctx, "SELECT id, user_id, vec, coalesce(passages, x'') FROM memory WHERE vec_model = ? AND vec IS NOT NULL", model)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var id int64
+		var user string
+		var vec, passages []byte
+		if err := rows.Scan(&id, &user, &vec, &passages); err != nil {
+			return err
+		}
+		each(id, user, vec, passages)
+	}
+	return rows.Err()
 }
 
 // MarkOrdered says the reader tried to place something kept, so that it does not try again on its own.
@@ -144,4 +171,10 @@ func (s *Store) Echoes(ctx context.Context, userID string, keptID int64, since t
 		all = append(all, e)
 	}
 	return all, rows.Err()
+}
+
+// KeptCounts says how many kept things, of everyone's, have vectors of model, of how many.
+func (s *Store) KeptCounts(ctx context.Context, model string) (done, all int, err error) {
+	err = s.db.QueryRowContext(ctx, "SELECT count(*), coalesce(sum(vec_model = ? AND passages IS NOT NULL), 0) FROM memory", model).Scan(&all, &done)
+	return done, all, err
 }

@@ -179,6 +179,10 @@ type MemoryQuery struct {
 	Limit    int
 	// AnyWord finds what has any of the words, not all of them.
 	AnyWord bool
+	// Ranked lists what has the words best first (bm25), not newest first.
+	Ranked bool
+	// IDs, when not nil, lists only these, in no order: the caller orders them.
+	IDs []int64
 }
 
 // Memory lists what a person kept, newest first, each with its first highlight.
@@ -188,7 +192,20 @@ func (s *Store) Memory(ctx context.Context, q MemoryQuery) ([]Kept, error) {
 	if q.AnyWord {
 		m = strings.ReplaceAll(strings.TrimSuffix(m, "*"), `" "`, `" OR "`)
 	}
-	if m != "" {
+	from, order := "memory m", "m.id DESC"
+	switch {
+	case q.IDs != nil:
+		if len(q.IDs) == 0 {
+			return []Kept{}, nil
+		}
+		where = append(where, "m.id IN (?"+strings.Repeat(", ?", len(q.IDs)-1)+")")
+		for _, id := range q.IDs {
+			args = append(args, id)
+		}
+	case m != "" && q.Ranked:
+		from, order = "memory m JOIN (SELECT rowid, rank FROM memory_fts WHERE memory_fts MATCH ?) f ON f.rowid = m.id", "f.rank, m.id DESC"
+		args = append([]any{m}, args...)
+	case m != "":
 		where = append(where, "m.id IN (SELECT rowid FROM memory_fts WHERE memory_fts MATCH ?)")
 		args = append(args, m)
 	}
@@ -207,8 +224,9 @@ func (s *Store) Memory(ctx context.Context, q MemoryQuery) ([]Kept, error) {
 	if q.Limit <= 0 || q.Limit > 200 {
 		q.Limit = 50
 	}
-	rows, err := s.db.QueryContext(ctx, "SELECT "+keptColumns+" FROM memory m WHERE "+strings.Join(where, " AND ")+
-		" ORDER BY m.id DESC LIMIT ?", append(args, q.Limit)...)
+	// #nosec G202 -- from, order and where are fixed fragments of this function; values go in args.
+	rows, err := s.db.QueryContext(ctx, "SELECT "+keptColumns+" FROM "+from+" WHERE "+strings.Join(where, " AND ")+
+		" ORDER BY "+order+" LIMIT ?", append(args, q.Limit)...)
 	if err != nil {
 		return nil, err
 	}
