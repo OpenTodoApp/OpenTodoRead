@@ -16,6 +16,7 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/fetch"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/observe"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/vindex"
 )
 
 // How the server is doing (OpenSpec: server, "Observability"): a line per request in the log, /metrics for Prometheus,
@@ -248,20 +249,21 @@ type indexStats struct {
 }
 
 func (s *Server) vectorStats() []indexStats {
-	articles, kept := indexStats{Index: "articles"}, indexStats{Index: "memory"}
-	s.vecs.mu.RLock()
-	articles.Model, articles.Items = s.vecs.model, len(s.vecs.byID)
-	for _, e := range s.vecs.byID {
-		articles.Vectors += e.vecs.Len()
-		articles.Bytes += int64(e.vecs.Size())
+	of := func(name, model string, index vindex.Index) indexStats {
+		st := indexStats{Index: name, Model: model}
+		if m, ok := index.(*vindex.Memory); ok {
+			got := m.Stats()
+			st.Items, st.Vectors, st.Bytes = got.IDs, got.Vectors, got.Bytes
+		} else if index != nil {
+			st.Items = index.Len()
+		}
+		return st
 	}
+	s.vecs.mu.RLock()
+	articles := of("articles", s.vecs.model, s.vecs.index)
 	s.vecs.mu.RUnlock()
 	s.kept.mu.RLock()
-	kept.Model, kept.Items = s.kept.model, len(s.kept.byID)
-	for _, e := range s.kept.byID {
-		kept.Vectors += e.vecs.Len()
-		kept.Bytes += int64(e.vecs.Size())
-	}
+	kept := of("memory", s.kept.model, s.kept.index)
 	s.kept.mu.RUnlock()
 	return []indexStats{articles, kept}
 }
