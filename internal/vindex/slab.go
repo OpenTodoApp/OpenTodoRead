@@ -122,12 +122,12 @@ func (s *slab) dot(n uint32, q []float32) float32 {
 	var a, b float32
 	j := 0
 	for _, x := range row[:s.dims/2] {
-		a += q[j] * float32(int8(x<<4)>>4)
-		b += q[j+1] * float32(int8(x)>>4)
+		a += q[j] * float32(lo(x))
+		b += q[j+1] * float32(hi(x))
 		j += 2
 	}
 	if s.dims%2 == 1 {
-		a += q[j] * float32(int8(row[j/2]<<4)>>4)
+		a += q[j] * float32(lo(row[j/2]))
 	}
 	return (a + b) * scale
 }
@@ -139,9 +139,9 @@ func (s *slab) float(n uint32) []float32 {
 	for j := range v {
 		x := row[j/2]
 		if j%2 == 0 {
-			v[j] = float32(int8(x<<4)>>4) * scale
+			v[j] = float32(lo(x)) * scale
 		} else {
-			v[j] = float32(int8(x)>>4) * scale
+			v[j] = float32(hi(x)) * scale
 		}
 	}
 	return v
@@ -156,11 +156,15 @@ func (s *slab) packed(first uint32, n int) embed.Packed {
 		for j := range s.dims {
 			x := row[j/2]
 			if j%2 == 0 {
-				p.Values[i*s.dims+j] = int8(x<<4) >> 4
+				p.Values[i*s.dims+j] = lo(x)
 			} else {
-				p.Values[i*s.dims+j] = int8(x) >> 4
+				p.Values[i*s.dims+j] = hi(x)
 			}
 		}
 	}
 	return p
 }
+
+// lo and hi are the two signed 4-bit values of a byte.
+func lo(x byte) int8 { return int8(x<<4) >> 4 } // #nosec G115 -- the bits, read as two's complement
+func hi(x byte) int8 { return int8(x) >> 4 }    // #nosec G115 -- the bits, read as two's complement

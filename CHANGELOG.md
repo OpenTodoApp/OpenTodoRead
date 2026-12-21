@@ -36,7 +36,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   zip of Markdown files in folders by category, ready for Obsidian or any notes app. On the API
   (`/api/v1/memory/export?format=json|markdown`), MCP (`export_memory`) and the CLI (`otr export [-markdown]`).
 - **Search by meaning stays fast with many articles.** With a few hundred thousand vectors, Read builds a search graph
-  (HNSW) in the background and answers a question in about a millisecond instead of a tenth of a second; until it is
+  (HNSW) in the background and answers a question in a few milliseconds instead of a tenth of a second or more, with
+  vectors kept at 4 bits so the index takes no more memory than before; until it is
   built, and on small servers, it compares every vector on every core. The graph is saved in the data folder
   (`index/`), so a restart does not build it again. Vectors are searched through one interface, so another index can
   take its place.
