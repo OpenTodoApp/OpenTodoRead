@@ -24,6 +24,7 @@ export function Five({
   items,
   rest,
   active,
+  leaving = {},
   onOpen,
   onLater,
   onSkip,
@@ -42,6 +43,8 @@ export function Five({
   /** Unread beyond the five. */
   rest: number
   active?: number
+  /** Articles folding away after a decision, to the side they went. */
+  leaving?: Record<number, 'left' | 'right'>
   onOpen: (item: Item) => void
   onLater: (item: Item) => void
   onSkip: (item: Item) => void
@@ -64,8 +67,11 @@ export function Five({
   const picks = today.picks.map((p) => {
     const now = items.find((i) => i.id === p.id)
     const merged: Chosen = now ? { ...p, ...now, why: p.why, signals: p.signals } : p
-    return { pick: merged, done: !now || now.read || !!now.later }
+    // Skipped or put off, it leaves the page; read, it stays as a line that opens it again.
+    const gone = !now || !!p.skipped || !!now.later
+    return { pick: merged, gone, done: gone || now.read }
   })
+  const visible = picks.filter((p) => !p.gone)
   const done = picks.filter((p) => p.done)
   const minutes = (list: { pick: Chosen }[]) => list.reduce((n, p) => n + (p.pick.minutes ?? 1), 0)
   const date = new Date(today.pickedAt).toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' })
@@ -77,7 +83,8 @@ export function Five({
         words={words}
         picks={picks.map((p) => p.pick)}
         items={items}
-        minutes={minutes(done)}
+        read={visible.length}
+        minutes={minutes(visible)}
         rest={rest}
         onMore={onMore}
         onStop={onStop}
@@ -131,8 +138,8 @@ export function Five({
         {today.note && <p className="text-hint text-muted">{today.note}</p>}
       </header>
       <ol className="flex flex-col gap-3">
-        {picks.map(({ pick: p, done: gone }, i) =>
-          gone ? (
+        {visible.map(({ pick: p, done: read }, i) =>
+          read ? (
             <li key={p.id}>
               <button
                 type="button"
@@ -146,10 +153,17 @@ export function Five({
               </button>
             </li>
           ) : (
-            <li key={p.id}>
+            <li
+              key={p.id}
+              className={`grid transition-[grid-template-rows,opacity,translate,margin] duration-(--duration-emphasis) ease-calm motion-reduce:transition-none ${
+                leaving[p.id]
+                  ? `-mb-3 grid-rows-[0fr] opacity-0 ${leaving[p.id] === 'left' ? '-translate-x-8' : 'translate-x-8'}`
+                  : 'grid-rows-[1fr]'
+              }`}
+            >
               <Swipe
                 words={words}
-                className="rounded-card"
+                className="min-h-0 rounded-card"
                 onLater={swipedOnce(() => onLater(p))}
                 onSkip={swipedOnce(() => onSkip(p))}
               >
@@ -258,7 +272,7 @@ export function Five({
         {today.next && (
           <li className="flex items-center gap-4 rounded-card border border-dashed border-default px-4 py-3 text-meta text-muted">
             <span aria-hidden="true" className="font-serif text-[1.5rem] leading-none text-faint">
-              {picks.length + 1}
+              {visible.length + 1}
             </span>
             <span className="min-w-0 flex-1">
               {words.nextUp}: <span className="text-default">{today.next.title}</span>
@@ -307,6 +321,7 @@ function End({
   words,
   picks,
   items,
+  read,
   minutes,
   rest,
   onMore,
@@ -315,6 +330,8 @@ function End({
   words: Words
   picks: Chosen[]
   items: Item[]
+  /** How many were read, not skipped nor put off. */
+  read: number
   minutes: number
   rest: number
   onMore: () => void
@@ -333,7 +350,7 @@ function End({
       <h2 className="font-serif text-[1.875rem] leading-tight text-strong">{words.doneToday}</h2>
       <dl className="grid w-full grid-cols-3 gap-2">
         {[
-          [picks.length, words.statRead],
+          [read, words.statRead],
           [minutes, words.statMinutes],
           [kept, words.statKept],
         ].map(([v, k]) => (

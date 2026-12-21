@@ -9430,6 +9430,9 @@
                             },
                             "type": "array"
                           },
+                          "skipped": {
+                            "type": "boolean"
+                          },
                           "source": {
                             "type": "string"
                           },
@@ -9583,7 +9586,7 @@
                                 "type": "string"
                               },
                               "weight": {
-                                "type": "integer"
+                                "type": "number"
                               }
                             },
                             "required": [
@@ -9668,7 +9671,7 @@
                                   "type": "string"
                                 },
                                 "weight": {
-                                  "type": "integer"
+                                  "type": "number"
                                 }
                               },
                               "required": [
@@ -9828,7 +9831,7 @@
                                 "type": "string"
                               },
                               "weight": {
-                                "type": "integer"
+                                "type": "number"
                               }
                             },
                             "required": [
@@ -9922,7 +9925,7 @@
                                   "type": "string"
                                 },
                                 "weight": {
-                                  "type": "integer"
+                                  "type": "number"
                                 }
                               },
                               "required": [

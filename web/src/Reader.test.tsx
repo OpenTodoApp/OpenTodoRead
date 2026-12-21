@@ -14,7 +14,7 @@ Element.prototype.scrollIntoView = () => {}
 window.scrollTo = () => {}
 
 /** A server that answers the reader's calls and remembers the ones it was sent. */
-function server(many = 1, picked = false) {
+function server(many = 1, picked = false, picks = 1, skipped = false) {
   const calls: { method: string; url: string; body?: string }[] = []
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     calls.push({ method: init.method ?? 'GET', url, body: init.body as string | undefined })
@@ -155,8 +155,23 @@ function server(many = 1, picked = false) {
               { kind: 'rule', text: 'Your rule: Go', weight: 4 },
               { kind: 'recent', text: 'Out 4 hours ago', weight: 1.9 },
             ],
+            ...(skipped ? { read: true, skipped: true } : {}),
           },
-        ],
+          {
+            id: 8,
+            sourceId: 's1',
+            source: 'Go',
+            url: '',
+            title: 'Article 8',
+            summary: '',
+            published: '2026-12-20T09:00:00Z',
+            read: false,
+            saved: false,
+            labels: [],
+            why: 'Among the newest',
+            signals: [],
+          },
+        ].slice(0, picks),
       })
     if (url === '/api/v1/items/1')
       return json({
@@ -385,6 +400,43 @@ describe('Reader', () => {
     expect(await screen.findByRole('heading', { name: en.doneToday })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.nextFive }))
     expect(await screen.findByText('Article 2')).toBeTruthy()
+  })
+
+  it('takes a skipped article out of the five, and brings it back with undo', async () => {
+    localStorage.clear()
+    const calls = server(12, true, 2)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await screen.findByText('Article 9')
+    fireEvent.click(screen.getAllByRole('button', { name: en.skip })[0])
+    await waitFor(() => expect(screen.queryByText('Article 9')).toBeNull())
+    expect(screen.getByText('Article 8')).toBeTruthy()
+    expect(screen.getByText(en.fiveDone(1, 2))).toBeTruthy()
+    expect(calls.some((c) => c.url === '/api/v1/items/9' && c.body === '{"read":true}')).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: en.undo }))
+    expect(await screen.findByText('Article 9')).toBeTruthy()
+    expect(screen.getByText(en.fiveDone(0, 2))).toBeTruthy()
+  })
+
+  it('leaves out of the five what was skipped before, as the server says', async () => {
+    localStorage.clear()
+    server(12, true, 2, true)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    expect(await screen.findByText('Article 8')).toBeTruthy()
+    expect(screen.queryByText('Article 9')).toBeNull()
+  })
+
+  it('takes an article already opened out of the list to read when it is skipped', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await screen.findByText('Go 2'))
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    const bar = within(await screen.findByRole('toolbar', { name: en.decisions('Go 2') }))
+    fireEvent.click(bar.getByRole('button', { name: en.skip }))
+    await waitFor(() => expect(screen.queryByRole('toolbar', { name: en.decisions('Go 2') })).toBeNull())
+    // Undone, it is back as it was: read.
+    fireEvent.click(screen.getByRole('button', { name: en.undo }))
+    expect(await screen.findByRole('toolbar', { name: en.decisions('Go 2') })).toBeTruthy()
+    expect(calls.some((c) => c.method === 'PATCH' && c.body === '{"read":false}')).toBe(false)
   })
 
   it('corrects a choice: less like this gives its place to another, and the corrections propose a rule', async () => {
