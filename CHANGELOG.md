@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Searching is fast again on a large server.** A search for a common word took most of a second with a few months
+  of articles; it now takes some tens of milliseconds, and lists get faster the more articles they match.
 - **Measured at scale.** Every change to the server is now measured on a realistic database (200 sources for a year
   weekly, in 1 GB of memory and 1 CPU), and so is the upgrade from the last release: the numbers and what does not hold
   yet are in `docs/review/2026-12-21-architecture-review.md`.
