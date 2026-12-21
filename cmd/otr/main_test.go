@@ -27,7 +27,7 @@ func TestCLI(t *testing.T) {
 		}
 		switch {
 		case r.URL.Path == "/api/v1/status":
-			_, _ = io.WriteString(w, `{"me":{"name":"Ada","email":"a@example.com","role":"owner"}}`)
+			_, _ = io.WriteString(w, `{"me":{"name":"Ada","email":"a@example.com"}}`)
 		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("q") == "sqlite db" && r.URL.Query().Get("show") == "all":
 			_, _ = io.WriteString(w, `{"items":[{"id":7,"source":"News","title":"Why SQLite","read":false}]}`)
 		case r.URL.Path == "/api/v1/items/7" && r.Method == "GET":

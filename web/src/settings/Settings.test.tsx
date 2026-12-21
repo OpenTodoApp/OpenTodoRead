@@ -9,7 +9,7 @@ afterEach(() => {
   history.replaceState(null, '', '/')
 })
 
-const owner = { id: 'u1', email: 'a@b.c', name: 'Ada', role: 'owner' as const }
+const me = { email: 'a@b.c', name: 'Ada' }
 
 const go = {
   id: 's1',
@@ -79,13 +79,12 @@ function server(sources: unknown[] = []) {
         kept: { done: 4, all: 4 },
       })
     if (url === '/api/v1/search/try') return json({ ok: true, model: 'embeddinggemma', dims: 768 })
-    if (url === '/api/v1/people') return json({ people: [owner] })
     return json({})
   })
   return calls
 }
 
-const status = async () => ({ version: '0.4.0', demo: false, setup: false, me: owner })
+const status = async () => ({ version: '0.4.0', demo: false, setup: false, me })
 
 describe('Settings', () => {
   it('is a page with its sections, each at its own address', async () => {
@@ -93,7 +92,7 @@ describe('Settings', () => {
     history.replaceState(null, '', '/settings')
     render(<App words={en} load={status} />)
     const list = await screen.findByRole('navigation', { name: en.settingsSections })
-    expect(screen.getByRole('heading', { name: en.groupServer })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: en.groupReading })).toBeTruthy()
     fireEvent.click(list.querySelector('a[href="/settings/rules"]')!)
     expect(location.pathname).toBe('/settings/rules')
     expect(await screen.findByText('sponsor')).toBeTruthy()
@@ -105,14 +104,6 @@ describe('Settings', () => {
     expect(location.pathname).toBe('/settings/account')
     fireEvent.click(await screen.findByRole('button', { name: en.backToReading }))
     expect(location.pathname).toBe('/')
-  })
-
-  it('shows a member no server section', async () => {
-    server()
-    history.replaceState(null, '', '/settings')
-    render(<App words={en} load={async () => ({ ...(await status()), me: { ...owner, role: 'member' as const } })} />)
-    await screen.findByRole('navigation', { name: en.settingsSections })
-    expect(screen.queryByRole('heading', { name: en.groupServer })).toBeNull()
   })
 
   it('chooses how often sources are fetched, and fetches them all now', async () => {

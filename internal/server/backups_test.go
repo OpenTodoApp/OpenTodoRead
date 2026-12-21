@@ -46,13 +46,6 @@ func TestBackups(t *testing.T) {
 	if out, isErr := tool(t, cli, "make_backup", nil); isErr && !strings.Contains(out["message"].(string), "second") {
 		t.Fatalf("make_backup: %v", out)
 	}
-
-	// A member sees none of it.
-	link := b.must(201, "POST", "/api/v1/invites", nil)["link"].(string)
-	m := &browser{t: t, s: s}
-	m.must(200, "POST", "/api/v1/join", map[string]string{"invite": link[strings.LastIndex(link, "/")+1:], "email": "m@example.com", "name": "M", "password": "a long password"})
-	m.must(403, "GET", "/api/v1/backups", nil)
-	m.must(403, "POST", "/api/v1/backups", nil)
 }
 
 func TestNoBackupsOnTheDemo(t *testing.T) {

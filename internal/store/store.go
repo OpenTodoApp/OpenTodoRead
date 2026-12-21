@@ -26,8 +26,8 @@ type Store struct {
 	db, rd *sql.DB
 	// file is the database's address for the driver, up to its options; dir is the data folder.
 	file, dir string
-	// Keys and tokens live outside the database (package secrets): the AI's keys, each person's OpenTodo token, and
-	// the server's own keys.
+	// Keys and tokens live outside the database (package secrets): the AI's keys, the OpenTodo token, the
+	// mailbox's password and the server's own keys.
 	aiKeys, otdTokens, serverKeys, mailPasswords *secrets.File
 }
 
@@ -326,6 +326,10 @@ var migrations = []string{
 	// 19: long articles and kept things are searched passage by passage (embed.Packed: the vectors of their passages).
 	`ALTER TABLE vectors ADD COLUMN passages BLOB;
 	 ALTER TABLE memory ADD COLUMN passages BLOB;`,
+	// 20: Read has one person. The owner stays, or the first account when there is no owner; the others go with all
+	// that was theirs (prepare writes a copy of the database first, when there are others). Then no table says whose a
+	// row is.
+	singlePerson,
 }
 
 const databaseFile = "read.db"
@@ -390,6 +394,11 @@ func (s *Store) prepare(ctx context.Context) error {
 	}
 	if version > len(migrations) {
 		return fmt.Errorf("the database is from a newer version of the app (%d, this one knows %d)", version, len(migrations))
+	}
+	if version > 1 && version < singlePersonVersion {
+		if err := s.copyOthers(ctx); err != nil {
+			return fmt.Errorf("copying the database before it becomes one person's: %w", err)
+		}
 	}
 	for i, migration := range migrations[version:] {
 		err := s.inTx(ctx, func(tx *sql.Tx) error {

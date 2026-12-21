@@ -13,22 +13,11 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
-// demoLasts is how long a demo visitor's sandbox lives.
-const demoLasts = 24 * time.Hour
-
-// inviteLasts is how long an invite link works.
-const inviteLasts = 7 * 24 * time.Hour
-
 func (s *Server) accountRoutes() {
-	s.handle("POST /api/v1/setup", public("the first account is made before anyone can sign in; it needs the code in the log").demoDenied(), s.setup)
+	s.handle("POST /api/v1/setup", public("the account is made before anyone can sign in; it needs the code in the log").demoDenied(), s.setup)
 	s.handle("POST /api/v1/signin", public("signing in").demoDenied(), s.signIn)
 	s.handle("POST /api/v1/signout", signedIn.humansOnly(), s.signOut)
 	s.handle("POST /api/v1/password", signedIn.demoDenied().humansOnly(), s.password)
-	s.handle("GET /api/v1/invites/{secret}", public("the join page checks its link before asking for a name").demoDenied(), s.checkInvite)
-	s.handle("POST /api/v1/join", public("an invited person makes an account; it needs the link").demoDenied(), s.join)
-	s.handle("POST /api/v1/invites", ownerOnly.demoDenied().humansOnly(), s.invite)
-	s.handle("GET /api/v1/people", ownerOnly.humansOnly(), s.people)
-	s.handle("DELETE /api/v1/people/{id}", ownerOnly.demoDenied().humansOnly(), s.removePerson)
 	s.handle("GET /api/v1/tokens", signedIn.humansOnly(), s.tokens)
 	s.handle("POST /api/v1/tokens", signedIn.demoDenied().humansOnly(), s.addToken)
 	s.handle("DELETE /api/v1/tokens/{id}", signedIn.humansOnly(), s.deleteToken)
@@ -49,52 +38,51 @@ func (s *Server) setCookie(w http.ResponseWriter, secret string, lasts time.Dura
 
 func (s *Server) visitor(r *http.Request) (*visitor, error) {
 	if secret, ok := bearerToken(r); ok {
-		u, err := s.Store.TokenUser(r.Context(), secret, s.Now())
+		err := s.Store.UseToken(r.Context(), secret, s.Now())
 		if errors.Is(err, store.ErrNotFound) {
 			return nil, errToken
 		}
 		if err != nil {
 			return nil, err
 		}
-		if !u.DemoUntil.IsZero() && s.Now().After(u.DemoUntil) {
-			return nil, errToken
-		}
-		return &visitor{user: u, token: true}, nil
+		return &visitor{token: true}, nil
 	}
 	c, err := r.Cookie(s.cookieName())
 	if err != nil {
 		return nil, nil
 	}
-	u, h, err := s.Store.Session(r.Context(), c.Value, s.Now())
+	h, err := s.Store.Session(r.Context(), c.Value, s.Now())
 	if errors.Is(err, store.ErrNotFound) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, err
 	}
-	return &visitor{user: u, session: h}, nil
+	return &visitor{session: h}, nil
 }
 
 type person struct {
-	ID    string `json:"id"`
 	Email string `json:"email"`
 	Name  string `json:"name"`
-	Role  string `json:"role"`
 	Demo  bool   `json:"demo,omitempty"`
 }
 
-func personOf(u *store.User) person {
-	return person{ID: u.ID, Email: u.Email, Name: u.Name, Role: u.Role, Demo: !u.DemoUntil.IsZero()}
+func (s *Server) personOf(o *store.Owner) person {
+	return person{Email: o.Email, Name: o.Name, Demo: s.Demo}
 }
 
 func (s *Server) status(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	has, err := s.Store.HasUsers(r.Context())
+	has, err := s.Store.HasOwner(r.Context())
 	if err != nil {
 		return err
 	}
 	body := map[string]any{"version": s.Version, "demo": s.Demo, "setup": !has && !s.Demo}
 	if v != nil {
-		body["me"] = personOf(v.user)
+		owner, err := s.Store.Owner(r.Context())
+		if err != nil {
+			return err
+		}
+		body["me"] = s.personOf(owner)
 		_, ready, err := s.loadAI(r.Context())
 		if err != nil {
 			return err
@@ -109,8 +97,6 @@ var (
 	errSetupCode = &failure{http.StatusForbidden, "wrong_code", "That is not the code in the server's log."}
 	errSetUp     = &failure{http.StatusConflict, "set_up", "This server already has an owner. Sign in."}
 	errSignIn    = &failure{http.StatusUnauthorized, "wrong_sign_in", "The email address or the password is wrong."}
-	errInvite    = &failure{http.StatusNotFound, "invite_gone", "This link has been used or has expired. Ask for a new one."}
-	errTaken     = &failure{http.StatusConflict, "email_taken", "Someone already signs in with this email address."}
 	errEmail     = &failure{http.StatusBadRequest, "email", "Write an email address, such as ada@example.com."}
 	errName      = &failure{http.StatusBadRequest, "name", "Write a name of 1 to 60 characters."}
 	errPassword  = &failure{http.StatusBadRequest, "password", "Choose a password of at least 10 characters."}
@@ -136,13 +122,13 @@ func (a *account) check() error {
 	return nil
 }
 
-func (s *Server) signedInAs(w http.ResponseWriter, r *http.Request, u *store.User, lasts time.Duration) error {
-	secret, err := s.Store.StartSession(r.Context(), u.ID, device(r), s.Now())
+func (s *Server) signedInAs(w http.ResponseWriter, r *http.Request, o *store.Owner, lasts time.Duration) error {
+	secret, err := s.Store.StartSession(r.Context(), device(r), s.Now())
 	if err != nil {
 		return err
 	}
 	s.setCookie(w, secret, lasts)
-	s.answer(w, http.StatusOK, map[string]any{"me": personOf(u)})
+	s.answer(w, http.StatusOK, map[string]any{"me": s.personOf(o)})
 	return nil
 }
 
@@ -174,15 +160,15 @@ func (s *Server) setup(w http.ResponseWriter, r *http.Request, _ *visitor) error
 	if err := in.check(); err != nil {
 		return err
 	}
-	u, err := s.Store.SetupOwner(r.Context(), in.Email, in.Name, in.Password, s.Now())
+	owner, err := s.Store.SetOwner(r.Context(), in.Email, in.Name, in.Password, s.Now())
 	if errors.Is(err, store.ErrTaken) {
 		return errSetUp
 	}
 	if err != nil {
 		return err
 	}
-	s.Log.Info("the owner's account was made", "email", u.Email)
-	return s.signedInAs(w, r, u, store.SessionLasts)
+	s.Log.Info("the owner's account was made", "email", owner.Email)
+	return s.signedInAs(w, r, owner, store.SessionLasts)
 }
 
 // sameCode compares setup codes, ignoring case, spaces and dashes.
@@ -204,14 +190,14 @@ func (s *Server) signIn(w http.ResponseWriter, r *http.Request, _ *visitor) erro
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	u, err := s.Store.SignIn(r.Context(), in.Email, in.Password)
+	owner, err := s.Store.SignIn(r.Context(), in.Email, in.Password)
 	if errors.Is(err, store.ErrNotFound) {
 		return errSignIn
 	}
 	if err != nil {
 		return err
 	}
-	return s.signedInAs(w, r, u, store.SessionLasts)
+	return s.signedInAs(w, r, owner, store.SessionLasts)
 }
 
 func (s *Server) signOut(w http.ResponseWriter, r *http.Request, v *visitor) error {
@@ -234,7 +220,7 @@ func (s *Server) password(w http.ResponseWriter, r *http.Request, v *visitor) er
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	ok, err := s.Store.CheckUserPassword(r.Context(), v.user.ID, in.Old)
+	ok, err := s.Store.PasswordIs(r.Context(), in.Old)
 	if err != nil {
 		return err
 	}
@@ -244,106 +230,11 @@ func (s *Server) password(w http.ResponseWriter, r *http.Request, v *visitor) er
 	if n := utf8.RuneCountInString(in.New); n < 10 || len(in.New) > 1024 {
 		return errPassword
 	}
-	if err := s.Store.SetPassword(r.Context(), v.user.ID, in.New, v.session); err != nil {
+	if err := s.Store.SetPassword(r.Context(), in.New, v.session); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
-}
-
-func (s *Server) invite(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	until := s.Now().Add(inviteLasts)
-	secret, err := s.Store.CreateInvite(r.Context(), v.user.ID, s.Now(), until)
-	if err != nil {
-		return err
-	}
-	// The secret is after the #, so that no server or link preview on the way sees it.
-	s.answer(w, http.StatusCreated, map[string]any{"link": origin(s.PublicURL) + "/#/join/" + secret, "until": until.UTC().Format(time.RFC3339)})
-	return nil
-}
-
-func (s *Server) checkInvite(w http.ResponseWriter, r *http.Request, _ *visitor) error {
-	if err := s.slow(r); err != nil {
-		return err
-	}
-	if err := s.Store.Invite(r.Context(), r.PathValue("secret"), s.Now()); errors.Is(err, store.ErrNotFound) {
-		return errInvite
-	} else if err != nil {
-		return err
-	}
-	w.WriteHeader(http.StatusNoContent)
-	return nil
-}
-
-func (s *Server) join(w http.ResponseWriter, r *http.Request, _ *visitor) error {
-	if err := s.slow(r); err != nil {
-		return err
-	}
-	var in struct {
-		account
-		Invite string `json:"invite"`
-	}
-	if err := read(r, &in); err != nil {
-		return err
-	}
-	if err := in.check(); err != nil {
-		return err
-	}
-	u, err := s.Store.Join(r.Context(), in.Invite, in.Email, in.Name, in.Password, s.Now())
-	switch {
-	case errors.Is(err, store.ErrNotFound):
-		return errInvite
-	case errors.Is(err, store.ErrTaken):
-		return errTaken
-	case err != nil:
-		return err
-	}
-	return s.signedInAs(w, r, u, store.SessionLasts)
-}
-
-func (s *Server) people(w http.ResponseWriter, r *http.Request, _ *visitor) error {
-	users, err := s.Store.Users(r.Context())
-	if err != nil {
-		return err
-	}
-	list := make([]person, 0, len(users))
-	for i := range users {
-		list = append(list, personOf(&users[i]))
-	}
-	s.answer(w, http.StatusOK, map[string]any{"people": list})
-	return nil
-}
-
-func (s *Server) removePerson(w http.ResponseWriter, r *http.Request, _ *visitor) error {
-	if err := s.Store.DeleteUser(r.Context(), r.PathValue("id")); errors.Is(err, store.ErrNotFound) {
-		return errNotFound
-	} else if err != nil {
-		return err
-	}
-	w.WriteHeader(http.StatusNoContent)
-	return nil
-}
-
-// demo gives a visitor of the public demo a sandbox: an account without a password, following the demo's sources.
-func (s *Server) demo(w http.ResponseWriter, r *http.Request, _ *visitor) error {
-	if !s.Demo {
-		return errNotFound
-	}
-	if err := s.slow(r); err != nil {
-		return err
-	}
-	now := s.Now()
-	id := store.NewID()[:10]
-	u, err := s.Store.CreateUser(r.Context(), "visitor-"+id+"@demo.invalid", "Visitor", "", "member", now, now.Add(demoLasts))
-	if err != nil {
-		return err
-	}
-	for _, src := range DemoSources {
-		if _, err := s.Store.Subscribe(r.Context(), u.ID, src.URL, src.Title, src.SiteURL, src.Folder, now); err != nil {
-			return err
-		}
-	}
-	return s.signedInAs(w, r, u, demoLasts)
 }
 
 // Run does the server's work in the background until ctx ends: removing what expired, and the workers. It returns once
@@ -351,6 +242,7 @@ func (s *Server) demo(w http.ResponseWriter, r *http.Request, _ *visitor) error 
 func (s *Server) Run(ctx context.Context) {
 	var workers sync.WaitGroup
 	defer workers.Wait()
+	defer s.closeSandboxes()
 	for _, work := range []func(context.Context){s.tagger, s.vectorizer, s.notifier, s.linker, s.mailReader, s.backupper} {
 		workers.Go(func() { work(ctx) })
 	}
@@ -360,6 +252,7 @@ func (s *Server) Run(ctx context.Context) {
 		if err := s.Store.RemoveExpired(ctx, s.Now()); err != nil && ctx.Err() == nil {
 			s.Log.Error("removing what expired", "error", err)
 		}
+		s.expireSandboxes()
 		select {
 		case <-ctx.Done():
 			return
@@ -381,7 +274,7 @@ func bearerToken(r *http.Request) (string, bool) {
 }
 
 func (s *Server) tokens(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	list, err := s.Store.Tokens(r.Context(), v.user.ID)
+	list, err := s.Store.Tokens(r.Context())
 	if err != nil {
 		return err
 	}
@@ -403,7 +296,7 @@ func (s *Server) addToken(w http.ResponseWriter, r *http.Request, v *visitor) er
 	if in.Name == "" || len([]rune(in.Name)) > 60 {
 		return errTokenName
 	}
-	t, secret, err := s.Store.AddToken(r.Context(), v.user.ID, in.Name, s.Now())
+	t, secret, err := s.Store.AddToken(r.Context(), in.Name, s.Now())
 	if err != nil {
 		return err
 	}
@@ -412,7 +305,7 @@ func (s *Server) addToken(w http.ResponseWriter, r *http.Request, v *visitor) er
 }
 
 func (s *Server) deleteToken(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	if err := s.Store.DeleteToken(r.Context(), v.user.ID, r.PathValue("id")); errors.Is(err, store.ErrNotFound) {
+	if err := s.Store.DeleteToken(r.Context(), r.PathValue("id")); errors.Is(err, store.ErrNotFound) {
 		return errNotFound
 	} else if err != nil {
 		return err

@@ -39,24 +39,24 @@ type howView struct {
 	AI      bool           `json:"ai"`
 }
 
-func (s *Server) howOf(ctx context.Context, userID string) (howView, error) {
+func (s *Server) howOf(ctx context.Context) (howView, error) {
 	out := howView{Signals: []signalWeight{}, Learned: []learned{}}
-	mult, err := s.Store.PickSignals(ctx, userID)
+	mult, err := s.Store.PickSignals(ctx)
 	if err != nil {
 		return out, err
 	}
 	for _, k := range store.SignalKinds {
 		out.Signals = append(out.Signals, signalWeight{k, mult[k]})
 	}
-	subs, err := s.Store.Subscriptions(ctx, userID)
+	subs, err := s.Store.Subscriptions(ctx)
 	if err != nil {
 		return out, err
 	}
-	weights, err := s.Store.PickWeights(ctx, userID)
+	weights, err := s.Store.PickWeights(ctx)
 	if err != nil {
 		return out, err
 	}
-	fb, err := s.Store.Feedbacks(ctx, userID, s.Now().Add(-feedbackWindow))
+	fb, err := s.Store.Feedbacks(ctx, s.Now().Add(-feedbackWindow))
 	if err != nil {
 		return out, err
 	}
@@ -77,7 +77,7 @@ func (s *Server) howOf(ctx context.Context, userID string) (howView, error) {
 		out.Learned = append(out.Learned, learned{sub.ID, sub.Name, w, more[sub.ID], less[sub.ID], 3*float64(w) + said})
 	}
 	sort.SliceStable(out.Learned, func(i, j int) bool { return out.Learned[i].Effect > out.Learned[j].Effect })
-	if out.Prompt, err = s.Store.PickPrompt(ctx, userID); err != nil {
+	if out.Prompt, err = s.Store.PickPrompt(ctx); err != nil {
 		return out, err
 	}
 	_, out.AI, err = s.loadAI(ctx)
@@ -85,7 +85,7 @@ func (s *Server) howOf(ctx context.Context, userID string) (howView, error) {
 }
 
 func (s *Server) how(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	out, err := s.howOf(r.Context(), v.user.ID)
+	out, err := s.howOf(r.Context())
 	if err != nil {
 		return err
 	}
@@ -95,13 +95,13 @@ func (s *Server) how(w http.ResponseWriter, r *http.Request, v *visitor) error {
 
 var errSignal = &failure{http.StatusBadRequest, "signal", "A signal is one of covered, echo, taste, rule, recent, weighing from 0 (off) to 2 (twice)."}
 
-func (s *Server) weigh(ctx context.Context, userID string, in map[string]float64) (howView, error) {
-	if err := s.Store.SetPickSignals(ctx, userID, in); errors.Is(err, store.ErrSignal) {
+func (s *Server) weigh(ctx context.Context, in map[string]float64) (howView, error) {
+	if err := s.Store.SetPickSignals(ctx, in); errors.Is(err, store.ErrSignal) {
 		return howView{}, errSignal
 	} else if err != nil {
 		return howView{}, err
 	}
-	return s.howOf(ctx, userID)
+	return s.howOf(ctx)
 }
 
 func (s *Server) setSignals(w http.ResponseWriter, r *http.Request, v *visitor) error {
@@ -109,7 +109,7 @@ func (s *Server) setSignals(w http.ResponseWriter, r *http.Request, v *visitor) 
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	out, err := s.weigh(r.Context(), v.user.ID, in)
+	out, err := s.weigh(r.Context(), in)
 	if err != nil {
 		return err
 	}

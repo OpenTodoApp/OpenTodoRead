@@ -86,6 +86,11 @@ func serve(ctx context.Context, getenv func(string) string) error {
 		Fetcher: fetcher, Client: client, ModelHTTP: outbound.ForModel("OpenTodoRead/" + version), Signer: signer, App: web.App(),
 		Log: log, Now: time.Now})
 	fetcher.Added = app.Added
+	if set.demo {
+		if err := app.PrepareDemo(ctx); err != nil {
+			return err
+		}
+	}
 	srv := &http.Server{
 		Handler:           app,
 		ReadHeaderTimeout: 10 * time.Second,
@@ -99,7 +104,7 @@ func serve(ctx context.Context, getenv func(string) string) error {
 		return err
 	}
 	log.Info("ready", "address", set.publicURL.String(), "listening", listener.Addr().String(), "demo", set.demo)
-	if has, err := st.HasUsers(ctx); err != nil {
+	if has, err := st.HasOwner(ctx); err != nil {
 		return err
 	} else if !has && !set.demo {
 		log.Warn("open the address and make the owner's account with this code", "code", code)

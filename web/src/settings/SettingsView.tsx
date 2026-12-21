@@ -7,7 +7,6 @@ import { Account } from './Account'
 import { AI } from './AI'
 import { Search } from './Search'
 import { OpenTodo } from './OpenTodo'
-import { People } from './People'
 import { go, useWide } from './route'
 import { Rules } from './Rules'
 import { Today } from './Today'
@@ -37,8 +36,8 @@ export function SettingsView({
   onOut: () => void
 }) {
   const wide = useWide()
-  const first = groups(words, me, demo)[0].sections[0]
-  const shown = find(words, me, demo, section) ?? (wide ? first : undefined)
+  const first = groups(words, demo)[0].sections[0]
+  const shown = find(words, demo, section) ?? (wide ? first : undefined)
   const [note, setNote] = useState('')
   const [problem, setProblem] = useState('')
   const props: PageProps = {
@@ -66,7 +65,7 @@ export function SettingsView({
             </Button>
           </Bar>
           <h1 className="mt-2 mb-6 text-h1 text-strong">{words.settings}</h1>
-          <SettingsList words={words} me={me} demo={demo} version={version} />
+          <SettingsList words={words} demo={demo} version={version} />
         </div>
       </div>
     )
@@ -117,7 +116,7 @@ export function SettingsView({
             aria-label={words.settings}
             className="sticky top-0 max-h-dvh min-h-[calc(100dvh-3.5rem)] self-start overflow-y-auto border-e border-soft py-5 ps-6 pe-4"
           >
-            <SettingsList words={words} me={me} demo={demo} version={version} current={shown.id} compact />
+            <SettingsList words={words} demo={demo} version={version} current={shown.id} compact />
           </aside>
         )}
         <main
@@ -172,8 +171,6 @@ function Page({
       return <AI {...props} />
     case 'tokens':
       return <Tokens {...props} />
-    case 'people':
-      return <People {...props} />
     case 'about':
       return <About {...props} version={version} />
   }
@@ -183,14 +180,12 @@ function Page({
  * the pane beside a section; otherwise each section is a row with its icon, its line and a chevron. */
 export function SettingsList({
   words,
-  me,
   demo,
   version,
   current,
   compact,
 }: {
   words: Words
-  me: Person
   demo: boolean
   version: string
   current?: string
@@ -204,7 +199,7 @@ export function SettingsList({
   return (
     <div className={compact ? 'space-y-4' : 'space-y-6'}>
       <nav aria-label={words.settingsSections} className={compact ? 'space-y-4' : 'space-y-6'}>
-        {groups(words, me, demo).map((g) => (
+        {groups(words, demo).map((g) => (
           <section key={g.id} aria-labelledby={`group-${g.id}`}>
             <h2
               id={`group-${g.id}`}

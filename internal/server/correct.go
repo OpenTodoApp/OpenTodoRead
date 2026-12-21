@@ -52,13 +52,13 @@ func (s *Server) feedback(w http.ResponseWriter, r *http.Request, v *visitor) er
 
 // correct keeps a correction; a "less" on a pick of today gives its place to the best candidate left.
 func (s *Server) correct(ctx context.Context, v *visitor, id int64, more bool, l string) (todayView, error) {
-	it, err := s.Store.Item(ctx, v.user.ID, id)
+	it, err := s.Store.Item(ctx, id)
 	if errors.Is(err, store.ErrNotFound) {
 		return todayView{}, errNotFound
 	} else if err != nil {
 		return todayView{}, err
 	}
-	picks, err := s.Store.Picks(ctx, v.user.ID)
+	picks, err := s.Store.Picks(ctx)
 	if err != nil {
 		return todayView{}, err
 	}
@@ -69,11 +69,11 @@ func (s *Server) correct(ctx context.Context, v *visitor, id int64, more bool, l
 			why, at = p.Why, i
 		}
 	}
-	if err := s.Store.SetFeedback(ctx, v.user.ID, it, more, why, s.Now()); err != nil {
+	if err := s.Store.SetFeedback(ctx, it, more, why, s.Now()); err != nil {
 		return todayView{}, err
 	}
 	if !more && at >= 0 {
-		all, err := s.candidates(ctx, v.user.ID, l)
+		all, err := s.candidates(ctx, l)
 		if err != nil {
 			return todayView{}, err
 		}
@@ -90,10 +90,10 @@ func (s *Server) correct(ctx context.Context, v *visitor, id int64, more bool, l
 		}
 		next = append(next, picks[at+1:]...)
 		by := picks[0].By
-		if err := s.Store.SetPicks(ctx, v.user.ID, next, by, picks[0].PickedAt); err != nil {
+		if err := s.Store.SetPicks(ctx, next, by, picks[0].PickedAt); err != nil {
 			return todayView{}, err
 		}
-		if picks, err = s.Store.Picks(ctx, v.user.ID); err != nil {
+		if picks, err = s.Store.Picks(ctx); err != nil {
 			return todayView{}, err
 		}
 	}
@@ -105,7 +105,7 @@ func (s *Server) unfeedback(w http.ResponseWriter, r *http.Request, v *visitor) 
 	if err != nil {
 		return err
 	}
-	if err := s.Store.ClearFeedback(r.Context(), v.user.ID, id); err != nil {
+	if err := s.Store.ClearFeedback(r.Context(), id); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -113,7 +113,7 @@ func (s *Server) unfeedback(w http.ResponseWriter, r *http.Request, v *visitor) 
 }
 
 func (s *Server) feedbacks(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	all, err := s.Store.Feedbacks(r.Context(), v.user.ID, s.Now().Add(-feedbackWindow))
+	all, err := s.Store.Feedbacks(r.Context(), s.Now().Add(-feedbackWindow))
 	if err != nil {
 		return err
 	}
@@ -141,16 +141,16 @@ type proposal struct {
 // proposalsOf reads the corrections of the last days: a source with two more "less" than "more" since its weight last
 // changed is proposed fewer, and the other way; a word in the titles of two refused articles and of none wanted is
 // proposed as a rule. What the person answered is not proposed again.
-func (s *Server) proposalsOf(ctx context.Context, userID string) ([]proposal, error) {
-	fb, err := s.Store.Feedbacks(ctx, userID, s.Now().Add(-feedbackWindow))
+func (s *Server) proposalsOf(ctx context.Context) ([]proposal, error) {
+	fb, err := s.Store.Feedbacks(ctx, s.Now().Add(-feedbackWindow))
 	if err != nil {
 		return nil, err
 	}
-	weights, err := s.Store.PickWeights(ctx, userID)
+	weights, err := s.Store.PickWeights(ctx)
 	if err != nil {
 		return nil, err
 	}
-	done, err := s.Store.DismissedProposals(ctx, userID)
+	done, err := s.Store.DismissedProposals(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -216,7 +216,7 @@ func (s *Server) proposalsOf(ctx context.Context, userID string) ([]proposal, er
 }
 
 func (s *Server) proposals(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	out, err := s.proposalsOf(r.Context(), v.user.ID)
+	out, err := s.proposalsOf(r.Context())
 	if err != nil {
 		return err
 	}
@@ -245,7 +245,7 @@ func (s *Server) answerProposal(w http.ResponseWriter, r *http.Request, v *visit
 // settle answers a proposal: accepted, it changes the weight of a source or adds the rule (and returns how many
 // unread articles the rule marked read); either way it is not proposed again.
 func (s *Server) settle(ctx context.Context, v *visitor, key string, accept bool) (int, error) {
-	all, err := s.proposalsOf(ctx, v.user.ID)
+	all, err := s.proposalsOf(ctx)
 	if err != nil {
 		return 0, err
 	}
@@ -262,16 +262,16 @@ func (s *Server) settle(ctx context.Context, v *visitor, key string, accept bool
 	if accept {
 		switch p.Kind {
 		case "source":
-			if err := s.Store.SetPickWeight(ctx, v.user.ID, p.SourceID, p.Weight, s.Now()); err != nil {
+			if err := s.Store.SetPickWeight(ctx, p.SourceID, p.Weight, s.Now()); err != nil {
 				return 0, err
 			}
 		case "rule":
-			if applied, err = s.Store.AddRule(ctx, v.user.ID, &store.Rule{Field: "title", Words: []string{p.Word}, Action: "read"}, s.Now()); err != nil {
+			if applied, err = s.Store.AddRule(ctx, &store.Rule{Field: "title", Words: []string{p.Word}, Action: "read"}, s.Now()); err != nil {
 				return 0, err
 			}
 		}
 	}
-	return applied, s.Store.DismissProposal(ctx, v.user.ID, key, s.Now())
+	return applied, s.Store.DismissProposal(ctx, key, s.Now())
 }
 
 // draftPrompt asks the AI for the person's prompt rewritten with what their corrections say. It is only a draft: the
@@ -296,13 +296,13 @@ var errNoFeedback = &failure{http.StatusUnprocessableEntity, "no_feedback", "No 
 
 func (s *Server) drafted(ctx context.Context, v *visitor, prompt, l string) (string, error) {
 	if strings.TrimSpace(prompt) == "" {
-		saved, err := s.Store.PickPrompt(ctx, v.user.ID)
+		saved, err := s.Store.PickPrompt(ctx)
 		if err != nil {
 			return "", err
 		}
 		prompt = saved
 	}
-	fb, err := s.Store.Feedbacks(ctx, v.user.ID, s.Now().Add(-feedbackWindow))
+	fb, err := s.Store.Feedbacks(ctx, s.Now().Add(-feedbackWindow))
 	if err != nil {
 		return "", err
 	}

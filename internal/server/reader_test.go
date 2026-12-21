@@ -96,7 +96,7 @@ func TestReader(t *testing.T) {
 	owner.must(400, "POST", "/api/v1/setup", map[string]string{"code": "abcd efgh jkmn", "email": "ada", "name": "Ada", "password": "a long password"})
 	owner.must(200, "POST", "/api/v1/setup", map[string]string{"code": "abcd efgh jkmn", "email": "ada@example.com", "name": "Ada", "password": "a long password"})
 	owner.must(409, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "bo@example.com", "name": "Bo", "password": "a long password"})
-	if out := owner.must(200, "GET", "/api/v1/status", nil); out["setup"] != false || out["me"].(map[string]any)["role"] != "owner" {
+	if out := owner.must(200, "GET", "/api/v1/status", nil); out["setup"] != false || out["me"].(map[string]any)["name"] != "Ada" {
 		t.Fatalf("status %v", out)
 	}
 
@@ -153,23 +153,12 @@ func TestReader(t *testing.T) {
 		t.Fatalf("import %v", imported)
 	}
 
-	// An invited person sees only what they follow.
-	link := owner.must(201, "POST", "/api/v1/invites", nil)["link"].(string)
-	secret := link[strings.LastIndex(link, "/")+1:]
-	bo := &browser{t: t, s: s}
-	bo.must(204, "GET", "/api/v1/invites/"+secret, nil)
-	bo.must(200, "POST", "/api/v1/join", map[string]string{"invite": secret, "email": "bo@example.com", "name": "Bo", "password": "another long one"})
-	bo.must(404, "GET", "/api/v1/invites/"+secret, nil)
-	bo.must(404, "GET", "/api/v1/items/"+id, nil)
-	bo.must(403, "POST", "/api/v1/invites", nil)
-	bo.must(403, "GET", "/api/v1/people", nil)
-	if n := len(owner.must(200, "GET", "/api/v1/people", nil)["people"].([]any)); n != 2 {
-		t.Fatalf("people %d", n)
-	}
-	bo.must(204, "POST", "/api/v1/signout", nil)
-	bo.must(401, "GET", "/api/v1/items", nil)
-	bo.must(401, "POST", "/api/v1/signin", map[string]string{"email": "bo@example.com", "password": "wrong password"})
-	bo.must(200, "POST", "/api/v1/signin", map[string]string{"email": "BO@example.com", "password": "another long one"})
+	// Out and in again, with the address in any case.
+	owner.must(204, "POST", "/api/v1/signout", nil)
+	owner.must(401, "GET", "/api/v1/items", nil)
+	owner.must(401, "POST", "/api/v1/signin", map[string]string{"email": "ada@example.com", "password": "wrong password"})
+	owner.must(401, "POST", "/api/v1/signin", map[string]string{"email": "bo@example.com", "password": "a long password"})
+	owner.must(200, "POST", "/api/v1/signin", map[string]string{"email": "ADA@example.com", "password": "a long password"})
 
 	// Unfollowing keeps what was saved.
 	owner.must(204, "DELETE", "/api/v1/sources/"+src["id"].(string), nil)
@@ -194,9 +183,13 @@ func TestDemo(t *testing.T) {
 	b := &browser{t: t, s: s}
 	b.must(403, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "A", "password": "a long password"})
 	b.must(403, "POST", "/api/v1/signin", map[string]string{"email": "a@example.com", "password": "x"})
+	b.must(401, "GET", "/api/v1/sources", nil)
 	me := b.must(200, "POST", "/api/v1/demo", nil)["me"].(map[string]any)
 	if me["demo"] != true {
 		t.Fatalf("%v", me)
+	}
+	if st := b.must(200, "GET", "/api/v1/status", nil); st["me"] == nil || st["demo"] != true || st["setup"] != false {
+		t.Fatalf("status %v", st)
 	}
 	if n := len(b.must(200, "GET", "/api/v1/sources", nil)["sources"].([]any)); n != len(DemoSources) {
 		t.Fatalf("sources %d", n)

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { api, Refusal, type Person, type Status } from './api'
 import type { Words } from './i18n/words'
 import { Button, Field, Logo, Problem } from './ui'
@@ -35,33 +35,14 @@ function Frame({
   )
 }
 
-/** Who is not signed in sees this: the first account, an invite, signing in, or the demo. */
-export function Gate({
-  words,
-  status,
-  invite,
-  onIn,
-}: {
-  words: Words
-  status: Status
-  invite: string | null
-  onIn: (me: Person) => void
-}) {
+/** Who is not signed in sees this: the first account, signing in, or the demo. */
+export function Gate({ words, status, onIn }: { words: Words; status: Status; onIn: (me: Person) => void }) {
   const [code, setCode] = useState('')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [problem, setProblem] = useState('')
   const [busy, setBusy] = useState(false)
-  const [inviteOk, setInviteOk] = useState<boolean | null>(null)
-
-  useEffect(() => {
-    if (!invite) return
-    api.checkInvite(invite).then(
-      () => setInviteOk(true),
-      () => setInviteOk(false),
-    )
-  }, [invite])
 
   async function run(e: FormEvent | null, step: () => Promise<{ me: Person }>) {
     e?.preventDefault()
@@ -87,36 +68,6 @@ export function Gate({
     )
   }
 
-  const account = (
-    <>
-      <Field
-        label={words.yourName}
-        value={name}
-        onChange={(e) => setName(e.target.value)}
-        autoComplete="name"
-        required
-      />
-      <Field
-        label={words.email}
-        type="email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        autoComplete="email"
-        required
-      />
-      <Field
-        label={words.password}
-        type="password"
-        hint={words.passwordHint}
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        autoComplete="new-password"
-        minLength={10}
-        required
-      />
-    </>
-  )
-
   if (status.setup) {
     return (
       <Frame words={words} title={words.setupTitle} body={words.setupBody}>
@@ -128,30 +79,36 @@ export function Gate({
             autoComplete="off"
             required
           />
-          {account}
+          <Field
+            label={words.yourName}
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            autoComplete="name"
+            required
+          />
+          <Field
+            label={words.email}
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            autoComplete="email"
+            required
+          />
+          <Field
+            label={words.password}
+            type="password"
+            hint={words.passwordHint}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            autoComplete="new-password"
+            minLength={10}
+            required
+          />
           <Problem>{problem}</Problem>
           <Button variant="primary" type="submit" disabled={busy}>
             {words.create}
           </Button>
         </form>
-      </Frame>
-    )
-  }
-
-  if (invite) {
-    return (
-      <Frame words={words} title={words.joinTitle} body={inviteOk === false ? undefined : words.joinBody}>
-        {inviteOk === false ? (
-          <Problem>{words.inviteGone}</Problem>
-        ) : (
-          <form className="flex flex-col gap-4" onSubmit={(e) => run(e, () => api.join(invite, name, email, password))}>
-            {account}
-            <Problem>{problem}</Problem>
-            <Button variant="primary" type="submit" disabled={busy || inviteOk !== true}>
-              {words.join}
-            </Button>
-          </form>
-        )}
       </Frame>
     )
   }

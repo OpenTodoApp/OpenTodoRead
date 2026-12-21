@@ -19,19 +19,20 @@ for people who run Read and the disclosure policy.
 | --- | --- | --- |
 | What a person follows and reads: sources, folders, read and later states, rules, watchers, the five of today | `<data>/read.db` | Reveals interests, politics, health, work |
 | The memory: kept articles with their full text, highlights, notes, categories | `<data>/read.db` (`memory`, `marks`) | A person's long-term notes |
-| Account credentials | `users` (argon2id), `sessions`, `tokens`, `invites` (SHA-256 of random secrets) | Account takeover |
+| Account credentials | `owner` (argon2id), `sessions`, `tokens` (SHA-256 of random secrets) | Account takeover |
 | The AI provider's keys | `<data>/secrets/ai.json` (0600); the address and model in the `ai` setting | Spending the owner's AI account; a pivot to their provider |
-| A person's OpenTodo token | `<data>/secrets/opentodo.json` (0600); the address in `otd_links` | Reads and writes that person's tasks in their OpenTodo |
+| The owner's OpenTodo token | `<data>/secrets/opentodo.json` (0600); the address in `otd_link` | Reads and writes that person's tasks in their OpenTodo |
 | The image key | `<data>/secrets/server.json` (0600) | Without it the image route is an open proxy |
 | Backups | `<data>/backups/read-*.tar.gz` (0600, folder 0700): the database and every secrets file | Everything above at once |
+| A server that several people shared before it became one person's: the copy made at the update | `<data>/read-before-single-user.db` (0600), only when there were others; the operator deletes it | Everyone's reading and password hashes as they were; no keys |
 | The server's network position | The machine Read runs on | A reader fetches addresses people type: the classic SSRF target |
-| Availability | One process, one SQLite file | Everyone's reading |
+| Availability | One process, one SQLite file | The owner's reading; on the demo, every visitor's |
 
 ## Trust boundaries and entry points
 
 | Boundary | Entry point | Who is on the other side |
 | --- | --- | --- |
-| Internet → server | The app's files, `/api/v1/*`, `/mcp`, `/healthz` | Anyone; signed-in people; tokens of scripts, the CLI and agents |
+| Internet → server | The app's files, `/api/v1/*`, `/mcp`, `/healthz` | Anyone; the owner signed in; tokens of scripts, the CLI and agents |
 | Server → the internet | `internal/outbound`: feeds, sites, images, watcher hooks, previews | Any server a source or a person names, and whoever controls its DNS |
 | Server → a person's OpenTodo | `internal/opentodo` through `outbound` | The OpenTodo the person linked, with their token |
 | Server → a person's mailbox | `internal/mail` through `outbound.Dial`, TLS only, read-only | The IMAP server the person named, with their app password |
@@ -44,41 +45,30 @@ for people who run Read and the disclosure policy.
 
 ### Anonymous internet user
 
-- **Defended:** reading or changing anything without signing in; making the owner's account without the setup code;
-  joining without an invitation; guessing passwords quickly; making a signed-in browser change something from another
+- **Defended:** reading or changing anything without signing in; making the account without the setup code, or a
+  second one with it; guessing passwords quickly; making a signed-in browser change something from another
   site (CSRF); framing the app (clickjacking).
 - **Mechanism:** every route registered with `s.handle(pattern, policy, handler)` (`internal/server/server.go`), public
-  only with a written reason; argon2id passwords and hashed session, token and invitation secrets
-  (`internal/store/users.go`, `tokens.go`); 10 attempts a minute per address on setup, sign-in, join and fetching
+  only with a written reason; argon2id passwords and hashed session and token secrets
+  (`internal/store/owner.go`, `tokens.go`); an `owner` table of at most one row; 10 attempts a minute per address on setup, sign-in, the demo and fetching
   routes (`internal/server/limit.go`); the `Origin` check for every non-GET request with a cookie; `SameSite=Lax`
   cookies; `frame-ancestors 'none'`.
 - **Public by design:** `GET /api/v1/openapi.json`, the API's description: routes and shapes, no one's data; without a
   session or token it says the API's version (1), not the server's (`TestOpenAPIServed`).
 - **Verified by:** `TestEveryRouteHasAPolicy`, `TestSignedOutAndUnknownRoutes`, `TestChangesFromAnotherSiteAreRefused`,
-  `TestHealthAndStatus` (`internal/server/server_test.go`).
-- **Rate limit:** 10 attempts a minute per IPv4 address or IPv6 `/64` on signing in, setup, joining and the demo;
+  `TestHealthAndStatus` (`internal/server/server_test.go`), `TestOneOwner` (`internal/store/single_test.go`).
+- **Rate limit:** 10 attempts a minute per IPv4 address or IPv6 `/64` on signing in, setup and the demo;
   spraying addresses cannot reset it, because a full table refuses new addresses instead of forgetting the old ones
   (`TestLimiterIsNotResetBySprayingAddresses`, `TestLimitsCountAnIPv6NetworkAsOne`).
 - **Not defended:** many networks can still try many passwords; there is no per-account lockout, no second factor and no passkeys yet. Behind a
   proxy on a private network, the last `X-Forwarded-For` hop is believed from any private address, so a client that can
   reach the server directly from a private network can choose its address for the limit.
 
-### Signed-in member
-
-- **Defended:** reading another person's sources, articles, memory or tokens; inviting or removing people; seeing or
-  changing the AI's key, address or embedding settings.
-- **Mechanism:** every store query is scoped by the person's id; `ownerOnly` routes; the AI configuration answers a
-  member without address or key (`internal/server/ai.go`).
-- **Verified by:** `TestTryAndKeys`, `TestAI` (`internal/server/ai_test.go`), the per-person checks in
-  `reader_test.go` and `memory_test.go`.
-- **Not defended:** a member spends the owner's AI (20 requests a minute each, no monthly allowance). Articles are
-  fetched once per source for everyone who follows it, so the owner's server reaches every address a member adds.
-
 ### Backups
 
-- **Defended:** a member, a token or the demo reading a backup; a token downloading one; a crafted or damaged archive
+- **Defended:** someone signed out or the demo reading a backup; a token downloading one; a crafted or damaged archive
   writing outside the data folder or restoring a changed database.
-- **Mechanism:** `/api/v1/backups` routes are `ownerOnly().demoDenied()`, the download also `humansOnly()`; the download
+- **Mechanism:** `/api/v1/backups` routes are signed in and `demoDenied()`, the download also `humansOnly()`; the download
   serves only names that match `read-YYYYMMDD-HHMMSS.tar.gz` in the backups folder (`backup.Path`); restore accepts
   only the database and `secrets/<name>.json` that the manifest names, checks each size and SHA-256, refuses a newer
   database and a database in use, and keeps what it replaces.
@@ -90,7 +80,7 @@ for people who run Read and the disclosure policy.
 
 ### Token holder (script, CLI, agent over MCP)
 
-- **Defended:** changing accounts, people, the AI, or tokens, including making another token; signing out the person;
+- **Defended:** changing the account, the AI, or tokens, including making another token; signing out the person;
   sending articles to an address of the token's choosing by making it the external search model.
 - **Mechanism:** `humansOnly()` on those routes; a request with a bearer token ignores cookies, so a page cannot ride a
   token; MCP accepts the same tokens and calls the same store functions. `PUT /api/v1/search` lets a token choose only
@@ -148,14 +138,14 @@ A feed, a site, or whoever controls its DNS.
 
 - **Defended:** Read changing or deleting mail; the password being shown again, or read or changed by a token; a
   connection without TLS; using the mailbox setting to reach the local network (unless `OTR_ALLOW_PRIVATE`); the demo
-  connecting to any mailbox; mail that is not a newsletter being kept; one person's letters reaching another.
+  connecting to any mailbox; mail that is not a newsletter being kept.
 - **Mechanism:** `internal/mail` speaks only `EXAMINE`, `UID SEARCH` and `UID FETCH BODY.PEEK`, refuses a server
   without TLS (port 993, or `STARTTLS`) and reads at most 10 MB a letter; the connection is dialled by `outbound`
   (`Client.Dial`, same address rules); the password lives in `<data>/secrets/mail.json`, never in the database or in an
   answer; connecting and disconnecting are `humansOnly()` and `demoDenied()`, choosing senders and checking are
   `demoDenied()` (`internal/server/mail.go`); in "senders" mode only letters with `List-Id` or `List-Unsubscribe` from
   senders the person chose are fetched; a letter's HTML goes through `content.Clean` like any article, and its images
-  through the image proxy; mail sources (`mail:<user>:<address>`) belong to one person and are never fetched as feeds.
+  through the image proxy; mail sources (`mail:<address>`) are never fetched as feeds.
 - **Verified by:** `TestReadsWithoutChanging`, `TestWrongPassword` (`internal/mail/mail_test.go`),
   `TestNewslettersFromTheMailbox`, `TestMailboxOfAWholeFolder`, `TestMailClosedToTokensAndTheDemo`
   (`internal/server/mail_test.go`), `TestMailboxPasswordIsASecret` (`internal/store/store_test.go`).
@@ -179,9 +169,9 @@ An operator, a backup, a stolen disk.
 
 - **Defended:** a copy of the database alone (`read.db`, a dump, a table sent along with a bug report) holds no key:
   the AI's keys, OpenTodo tokens and the image key are in `<data>/secrets/` (0600 files in a 0700 folder), and
-  sessions, tokens and invitations are stored only as hashes, so they cannot be replayed from a copy.
+  sessions and tokens are stored only as hashes, so they cannot be replayed from a copy.
 - **Mechanism:** `internal/secrets`, used by `internal/store`; at start the store moves what 0.1.0 kept in the
-  database into the files, and removes tokens of links that no longer exist.
+  database into the files, and removes the keys of people who no longer have an account.
 - **Verified by:** `TestSecretsLeaveTheDatabase` (`internal/store/store_test.go`), `TestTryAndKeys` and `TestAI`
   (`internal/server/ai_test.go`), `TestFile` and `TestValuesAreNeverPrinted` (`internal/secrets/secrets_test.go`).
 - **Not defended:** whoever has the whole data folder has everything in it, keys included: the files are not encrypted,
@@ -190,10 +180,13 @@ An operator, a backup, a stolen disk.
 ### Demo visitor
 
 - **Defended:** making the demo fetch addresses of the visitor's choosing; telling a hook; using a real AI; signing in
-  as anyone else; making tokens.
+  as anyone else; making tokens; seeing or changing what another visitor does; filling the disk with sandboxes.
 - **Mechanism:** `demoDenied()` routes; only `DemoSources` can be followed (`internal/server/demo.go`); a pretend AI
-  (`internal/ai/demo.go`); a sandbox per visitor.
-- **Verified by:** `TestDemo`, `TestAIOnTheDemo`, `TestTokensOnTheDemo`.
+  (`internal/ai/demo.go`); a visitor's cookie leads only to their own `Server`, on their own copy of the demo's database
+  in `<data>/demo/`; at most 40 copies, a day each, removed at every start; the demo's own Read refuses signing in.
+- **Verified by:** `TestDemo`, `TestDemoVisitorsAreApart`, `TestDemoIsBounded`, `TestDemoStartsClean`, `TestAIOnTheDemo`, `TestTokensOnTheDemo`.
+- **Not defended:** 40 busy visitors keep others out (`demo_full`) until one goes idle for 20 minutes; the limit is 10
+  sandboxes a minute per address, so a few addresses can do it.
 
 ## Supply chain
 
@@ -208,8 +201,8 @@ An operator, a backup, a stolen disk.
 | Risk | Why accepted now | Plan |
 | --- | --- | --- |
 | The secrets files are not encrypted | Whoever has `/data` has the articles too; a key for them would sit beside them | Encrypt them if a key can live elsewhere |
-| No second factor, passkeys or audit log | Small instances, invitation only | Follow OpenTodo |
+| No second factor, passkeys or audit log | One person's server | Follow OpenTodo |
 | Tokens have no scopes and no expiry | One person's own scripts and agents | Read-only tokens |
-| Rate limit per address only, untested | Invitation only, argon2id | Per-account lockout and a test |
+| Rate limit per address only, untested | One account, argon2id | Per-account lockout and a test |
 | A copy of the reading data stays on the device for offline (`web/public/sw.js`) | Reading without a network is the point; it is the person's own device | Deleted on signing out and on any 401; a shared computer should sign out |
 | `X-Forwarded-For` believed from any private address | Coolify and Docker proxies are on a private network | A trusted-proxy list, as `OPENTODO_TRUSTED_PROXIES` |

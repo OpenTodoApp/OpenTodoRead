@@ -70,18 +70,6 @@ func TestMemory(t *testing.T) {
 		t.Fatalf("moved with a note: %v", l)
 	}
 
-	// Someone else sees and changes none of it.
-	other := &browser{t: t, s: s}
-	link := b.must(201, "POST", "/api/v1/invites", nil)["link"].(string)
-	other.must(200, "POST", "/api/v1/join", map[string]string{"invite": link[strings.LastIndex(link, "/")+1:], "email": "b@example.com", "name": "B", "password": "a long password"})
-	if l := other.must(200, "GET", "/api/v1/memory", nil)["kept"].([]any); len(l) != 0 {
-		t.Fatalf("memory leak %v", l)
-	}
-	other.must(404, "GET", k, nil)
-	other.must(404, "PATCH", k, map[string]any{"category": "Mine"})
-	other.must(404, "POST", k+"/marks", map[string]any{"quote": quote})
-	other.must(404, "DELETE", fmt.Sprintf("/api/v1/marks/%v", mark["id"]), nil)
-
 	// Forgotten, with its highlights.
 	b.must(204, "DELETE", fmt.Sprintf("/api/v1/marks/%v", mark["id"]), nil)
 	b.must(204, "DELETE", k, nil)

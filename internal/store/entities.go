@@ -37,7 +37,7 @@ type ToTag struct {
 	Title, Content string
 }
 
-// Untagged lists the newest articles published since then that someone follows and the model has not read yet.
+// Untagged lists the newest articles published since then that the person follows and the model has not read yet.
 func (s *Store) Untagged(ctx context.Context, since time.Time, limit int) ([]ToTag, error) {
 	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.title, i.content FROM items i
 		WHERE i.published >= ? AND i.id NOT IN (SELECT item_id FROM tagged)
@@ -134,13 +134,13 @@ func (s *Store) FindEntity(ctx context.Context, name string) (*Entity, error) {
 
 // TopEntities lists what most articles a person follows, published since then, are about. kind may be empty for all.
 // An entity of one article only is left out: it says nothing about what is being talked about.
-func (s *Store) TopEntities(ctx context.Context, userID string, since time.Time, kind string, limit int) ([]EntityCount, error) {
+func (s *Store) TopEntities(ctx context.Context, since time.Time, kind string, limit int) ([]EntityCount, error) {
 	rows, err := s.rd.QueryContext(ctx, `SELECT e.id, e.kind, e.name, count(*) AS n FROM item_entities ie
 		JOIN entities e ON e.id = ie.entity_id
 		JOIN items i ON i.id = ie.item_id
-		JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
+		JOIN subscriptions sub ON sub.source_id = i.source_id
 		WHERE i.published >= ? AND (? = '' OR e.kind = ?)
-		GROUP BY e.id HAVING n > 1 ORDER BY n DESC, e.name COLLATE NOCASE LIMIT ?`, userID, since.Unix(), kind, kind, limit)
+		GROUP BY e.id HAVING n > 1 ORDER BY n DESC, e.name COLLATE NOCASE LIMIT ?`, since.Unix(), kind, kind, limit)
 	if err != nil {
 		return nil, err
 	}

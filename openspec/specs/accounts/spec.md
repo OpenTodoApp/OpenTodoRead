@@ -1,14 +1,15 @@
 # accounts Specification
 
 ## Purpose
-Who can use a server: the owner who sets it up, the members they invite, sign in and sessions.
+Who a server belongs to: the one person who sets it up, signing in and sessions, and a visitor of the demo.
 
 ## Requirements
 
 ### Requirement: The owner is made with the code in the log
 
-While no account exists, the server SHALL print a setup code in its log and accept `POST /api/v1/setup` with that
-code to make the owner's account. Once an owner exists, setup SHALL be refused.
+While no account exists, the server SHALL print a setup code in its log and accept `POST /api/v1/setup` with that code
+to make the account of the person the server belongs to. A server SHALL have one account: once it exists, setup SHALL
+be refused, and no route SHALL make another.
 
 #### Scenario: Wrong code
 
@@ -20,23 +21,9 @@ code to make the owner's account. Once an owner exists, setup SHALL be refused.
 - **WHEN** setup is sent again after the owner exists
 - **THEN** the answer is 409 `set_up`
 
-### Requirement: People join with an invite link
-
-The owner SHALL make invite links that work once, for seven days. The secret SHALL be after `#` in the link.
-
-#### Scenario: A used link
-
-- **WHEN** a link that was used is opened
-- **THEN** the page says it has been used or has expired, and asks for a new one
-
-#### Scenario: Signed out
-
-- **WHEN** someone without a sign-in asks to make an invite
-- **THEN** the answer is 401 `signed_out`
-
 ### Requirement: Signing in
 
-People SHALL sign in with their email address, in any case, and password. Ten attempts a minute per address are
+The owner SHALL sign in with their email address, in any case, and password. Ten attempts a minute per address are
 allowed on each route that takes a secret; more get 429 `slow_down`.
 
 #### Scenario: Wrong password
@@ -46,10 +33,47 @@ allowed on each route that takes a secret; more get 429 `slow_down`.
 
 ### Requirement: The demo gives each visitor a sandbox
 
-On a server with `OTR_DEMO=true`, a visitor SHALL get, with one button, an account of their own without a password
-that follows the demo's feeds and is deleted after a day.
+On a server with `OTR_DEMO=true`, a visitor SHALL get, with one button and without a password, a whole Read of their
+own: a copy of the demo's, with its feeds and articles, apart from every other visitor's, deleted after a day and when
+the server starts. Nobody SHALL sign in to the demo's own Read. At most 40 sandboxes SHALL live at once: a new visitor
+SHALL take the place of the one unused for longest when it has not been used for 20 minutes, and SHALL otherwise be
+asked to come back later.
+
+#### Scenario: Two visitors
+
+- **WHEN** two visitors try the demo and one keeps an article and changes a rule
+- **THEN** the other sees neither
+
+#### Scenario: Too many visitors
+
+- **WHEN** 40 sandboxes are in use and someone tries the demo
+- **THEN** the answer is 503 `demo_full`, and says to try again in a few minutes
 
 #### Scenario: Abuse is closed
 
-- **WHEN** a demo visitor tries to add a feed that is not in the demo's list, import OPML or invite someone
+- **WHEN** a demo visitor tries to add a feed that is not in the demo's list or import OPML
 - **THEN** the answer is 403 and nothing is fetched
+
+### Requirement: A server with several people becomes the owner's
+
+A server that an earlier version shared between several people SHALL, at its first start with this version, keep the
+owner's account and everything of theirs: sources, articles read, saved and labelled, rules, watchers, memory, tokens,
+sign-ins, and the links to their OpenTodo and mailbox. Without an owner, the oldest account SHALL be the one kept. The
+other accounts SHALL be removed with everything of theirs, their keys included. Before that, when there is more than
+one account, the server SHALL copy its database to `read-before-single-user.db` in its data folder, readable only by
+its own user, and SHALL never read it again: it is the operator's to give out or delete.
+
+#### Scenario: The owner notices nothing
+
+- **WHEN** the owner of a server with two members updates it
+- **THEN** they are still signed in, with the same sources, states, memory and tokens
+
+#### Scenario: A member after the update
+
+- **WHEN** a member signs in, or uses their token, after the update
+- **THEN** the answer is 401, and what they had is in `read-before-single-user.db`
+
+#### Scenario: A server of one person
+
+- **WHEN** a server with one account updates
+- **THEN** nothing of theirs changes and no copy is made

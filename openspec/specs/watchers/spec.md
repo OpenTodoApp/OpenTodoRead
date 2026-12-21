@@ -7,8 +7,8 @@ Standing questions over what arrives: words or an entity, counted as new until l
 
 ### Requirement: Keeping watchers
 
-A signed-in person SHALL be able to add, change and remove watchers of their own. A watcher SHALL have a name and at
-least one of: words to look for, an entity. Another person's watchers SHALL NOT be visible or changeable.
+A signed-in person SHALL be able to add, change and remove watchers. A watcher SHALL have a name and at
+least one of: words to look for, an entity.
 
 #### Scenario: Adding one
 

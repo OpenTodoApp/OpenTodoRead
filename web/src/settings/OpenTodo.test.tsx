@@ -8,7 +8,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-const me = { id: 'u1', email: 'a@example.com', name: 'Ada', role: 'owner' as const }
+const me = { email: 'a@example.com', name: 'Ada' }
 const choices = {
   moments: ['later'],
   shape: 'each',

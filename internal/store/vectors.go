@@ -13,7 +13,7 @@ type ToEmbed struct {
 	Published                time.Time
 }
 
-// Unembedded lists the newest articles published since then, or saved by someone, that someone follows and that
+// Unembedded lists the newest articles published since then, or saved, that the person follows and that
 // have no vectors of model, with their passages.
 func (s *Store) Unembedded(ctx context.Context, model string, since time.Time, limit int) ([]ToEmbed, error) {
 	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.source_id, i.title, i.content, i.published FROM items i
@@ -48,7 +48,7 @@ func (s *Store) SetVector(ctx context.Context, itemID int64, model string, vec, 
 	return err
 }
 
-// VectorCounts says how many articles that someone follows of those published since then, or saved, have vectors of
+// VectorCounts says how many articles that the person follows of those published since then, or saved, have vectors of
 // model, of how many.
 func (s *Store) VectorCounts(ctx context.Context, model string, since time.Time) (done, all int, err error) {
 	err = s.rd.QueryRowContext(ctx, `SELECT count(*), coalesce(sum(EXISTS (SELECT 1 FROM vectors v WHERE v.item_id = i.id AND v.model = ? AND v.passages IS NOT NULL)), 0)
@@ -64,7 +64,7 @@ type Vector struct {
 	Published time.Time
 	Vec       []byte
 	Passages  []byte
-	// Saved says someone saved the article: it is searched however old it is.
+	// Saved says the person saved the article: it is searched however old it is.
 	Saved bool
 }
 
@@ -92,18 +92,18 @@ func (s *Store) Vectors(ctx context.Context, model string, since time.Time, item
 }
 
 // ItemsByID reads the items of ids a person can read (from a source they follow, or saved), in the order of ids.
-func (s *Store) ItemsByID(ctx context.Context, userID string, ids []int64) ([]Item, error) {
+func (s *Store) ItemsByID(ctx context.Context, ids []int64) ([]Item, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
-	args := []any{userID, userID, userID}
+	args := make([]any, 0, len(ids))
 	for _, id := range ids {
 		args = append(args, id)
 	}
 	// #nosec G202 -- fixed columns and one placeholder per id
 	rows, err := s.rd.QueryContext(ctx, "SELECT "+itemColumns+` FROM items i JOIN sources s ON s.id = i.source_id
-		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
-		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = ?
+		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id
+		LEFT JOIN item_states st ON st.item_id = i.id
 		WHERE `+visible+` AND i.id IN (?`+strings.Repeat(", ?", len(ids)-1)+")", args...)
 	if err != nil {
 		return nil, err

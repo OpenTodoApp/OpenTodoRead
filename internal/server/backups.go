@@ -23,9 +23,9 @@ var (
 )
 
 func (s *Server) backupRoutes() {
-	s.handle("GET /api/v1/backups", ownerOnly.demoDenied(), s.backups)
-	s.handle("POST /api/v1/backups", ownerOnly.demoDenied(), s.makeBackup)
-	s.handle("GET /api/v1/backups/{name}", ownerOnly.demoDenied().humansOnly(), s.downloadBackup)
+	s.handle("GET /api/v1/backups", signedIn.demoDenied(), s.backups)
+	s.handle("POST /api/v1/backups", signedIn.demoDenied(), s.makeBackup)
+	s.handle("GET /api/v1/backups/{name}", signedIn.demoDenied().humansOnly(), s.downloadBackup)
 }
 
 type backupsView struct {
