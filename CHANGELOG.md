@@ -9,6 +9,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   (`OTR_BACKUPS`, `0` for none). The owner lists them and makes one now from the API, MCP (`list_backups`, `make_backup`)
   and the CLI (`otr backups`, `otr backup`), downloads one in the app, and restores one with the server stopped
   (`opentodoread restore ARCHIVE`), which checks every file first and keeps what it replaces. See `docs/backups.md`.
+- **Take your memory with you.** Export everything you kept, with its text, notes and highlights: one JSON file, or a
+  zip of Markdown files in folders by category, ready for Obsidian or any notes app. On the API
+  (`/api/v1/memory/export?format=json|markdown`), MCP (`export_memory`) and the CLI (`otr export [-markdown]`).
 - **Sturdier limits and a clean stop.** The limit on signing in counts an IPv6 network (`/64`) as one, and can no
   longer be reset by trying from thousands of addresses. On stopping, the server lets its background work (fetching,
   vectors, OpenTodo, mail) finish before it closes the database.

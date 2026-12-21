@@ -318,6 +318,8 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 			_, _ = io.WriteString(w, `{"backups":[{"name":"read-20270101-030000.tar.gz","size":2097152,"createdAt":"2027-01-01T03:00:00Z"}],"keep":7,"folder":"/data/backups"}`)
 		case r.URL.Path == "/api/v1/backups" && r.Method == "POST":
 			_, _ = io.WriteString(w, `{"backup":{"name":"read-20270102-030000.tar.gz","size":1048576,"createdAt":"2027-01-02T03:00:00Z"}}`)
+		case r.URL.Path == "/api/v1/memory/export":
+			_, _ = io.WriteString(w, `{"format":"opentodoread-memory","kept":[]}`+r.URL.Query().Get("format"))
 		default:
 			w.WriteHeader(http.StatusNoContent)
 		}
@@ -393,6 +395,13 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 	}
 	if out := do("backup"); !strings.HasPrefix(out, "Made ") || sent[0] != "POST /api/v1/backups " {
 		t.Fatalf("backup: %q %v", out, sent)
+	}
+	to := filepath.Join(t.TempDir(), "m.zip")
+	if out := do("export", "-markdown", "-o", to); !strings.HasPrefix(out, "Wrote "+to) || sent[0] != "GET /api/v1/memory/export?format=markdown " {
+		t.Fatalf("export: %q %v", out, sent)
+	}
+	if got, _ := os.ReadFile(to); !strings.HasSuffix(string(got), "markdown") {
+		t.Fatalf("exported %q", got)
 	}
 }
 

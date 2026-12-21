@@ -70,6 +70,7 @@ otr search -json                   # what makes search understand meaning, and h
                                    # -use builtin|words only when the owner asks
 otr kept 7                         # something kept, with highlights and notes
 otr categories -json
+otr export -o memory.json          # the whole memory to a file (-markdown: a zip of .md by category), when asked
 otr place 7 8 -category Tecnologia -json
 otr order -json                    # place what is not placed, link it, find news about it now
 otr echoes -json                   # new articles that follow up something kept

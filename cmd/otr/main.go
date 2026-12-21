@@ -77,6 +77,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            by words and meaning, in any language; -category - for what is not placed
   otr kept ID              something kept, as text, with your highlights and notes
   otr categories           the places of your memory, with how much each holds
+  otr export [-markdown] [-o FILE]   your whole memory, with text, highlights and notes, to a file: JSON, or with
+                           -markdown a zip of .md files by category (read-memory-DATE.json or .zip by default)
   otr place ID… -category PATH   move kept things to a category
   otr order                order your memory now: place what is not placed, link it, find news about it
   otr echoes               new articles that follow up something you kept
@@ -146,6 +148,39 @@ func loadConfig() (config, error) {
 type client struct {
 	config
 	http *http.Client
+}
+
+// download saves the answer to a GET in a new file, without holding it in memory.
+func (c *client) download(ctx context.Context, path, to string) (int64, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimRight(c.URL, "/")+path, nil)
+	if err != nil {
+		return 0, err
+	}
+	req.Header.Set("Authorization", "Bearer "+c.Token)
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return 0, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode >= 300 {
+		var e struct {
+			Error struct{ Message string } `json:"error"`
+		}
+		_ = json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&e)
+		return 0, fmt.Errorf("%s: %s", resp.Status, e.Error.Message)
+	}
+	f, err := os.OpenFile(to, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // #nosec G304 G703 -- the person names the file on their own command line
+	if err != nil {
+		return 0, err
+	}
+	n, err := io.Copy(f, resp.Body)
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		_ = os.Remove(to) // #nosec G703 -- the file this command just made
+	}
+	return n, err
 }
 
 func (c *client) call(ctx context.Context, method, path string, body, out any) error {
@@ -264,6 +299,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	dismiss := fs.String("dismiss", "", "")
 	follow := fs.String("follow", "", "")
 	use := fs.String("use", "", "")
+	markdown := fs.Bool("markdown", false, "")
+	outFile := fs.String("o", "", "")
 	check := fs.Bool("check", false, "")
 	mcp := fs.Bool("mcp", false, "")
 	otd := map[string]any{}
@@ -1427,6 +1464,24 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 				fmt.Fprintf(out, "  %d  %s · %s\n", f.ID, f.Title, f.Source)
 			}
 		}
+		return nil
+	case "export":
+		if len(words) > 0 {
+			return errors.New("otr export [-markdown] [-o FILE]")
+		}
+		format, ext := "json", ".json"
+		if *markdown {
+			format, ext = "markdown", ".zip"
+		}
+		to := *outFile
+		if to == "" {
+			to = "read-memory-" + time.Now().Format("2006-01-02") + ext
+		}
+		n, err := c.download(ctx, "/api/v1/memory/export?format="+format, to)
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Wrote %s (%d bytes).\n", to, n)
 		return nil
 	case "categories":
 		if *asJSON {
