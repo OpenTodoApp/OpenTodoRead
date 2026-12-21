@@ -23,6 +23,7 @@ export function ArticleView({
   onOpen,
   onBack,
   onPatch,
+  onCorrect,
   onLabel,
   marks,
   onKeep,
@@ -50,6 +51,8 @@ export function ArticleView({
   onOpen: (it: Item) => void
   onBack: () => void
   onPatch: (id: number, s: Partial<Pick<Item, 'read' | 'saved'>>) => void
+  /** The person's thumb: more like this, or less; the same one again takes it back. */
+  onCorrect?: (more: boolean) => void
   onLabel: (id: number, label: string, on: boolean) => void
   /** The person's highlights, when the article is kept. */
   marks?: Mark[]
@@ -130,6 +133,16 @@ export function ArticleView({
                 <Icon name="list-checks" />
               </Tool>
             ))}
+          {onCorrect && (
+            <div className="me-2 flex items-center gap-1 pointer-coarse:gap-3">
+              <Tool label={words.moreLikeThis} pressed={item.said === true} onClick={() => onCorrect(true)}>
+                <Icon name="thumbs-up" className={item.said === true ? 'fill-current text-accent' : ''} />
+              </Tool>
+              <Tool label={words.lessLikeThis} pressed={item.said === false} onClick={() => onCorrect(false)}>
+                <Icon name="thumbs-down" className={item.said === false ? 'fill-current text-strong' : ''} />
+              </Tool>
+            </div>
+          )}
           <Tool
             label={item.read ? words.markUnread : words.markRead}
             onClick={() => onPatch(item.id, { read: !item.read })}

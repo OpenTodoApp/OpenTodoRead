@@ -11,6 +11,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Similar articles stand apart.** They sit in their own band after the end of the article, no longer in its type and
   on its page.
 - **Copying works over plain http.** Copying a quote on a home server without https said it had copied, and had not.
+- **Thumbs on every article.** "More like this" and "Less like this" are now on every article, in every list and on its
+  page, not only on your five. They teach Read what to choose; pressing one again takes it back. A thumb down does not
+  hide an article: Skip does.
 - **Skip takes the article away.** One of your five that you skip or put off now leaves the page instead of staying as
   a ticked line, and does not come back when you open Read again; Undo brings it back. In the list to read, skipping an
   article you had already opened works too. The end of the day counts as read only what you read.
