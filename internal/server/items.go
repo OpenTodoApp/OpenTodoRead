@@ -276,6 +276,7 @@ func (s *Server) setItem(w http.ResponseWriter, r *http.Request, v *visitor) err
 	} else if err != nil {
 		return err
 	}
+	s.wakeLinker()
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }

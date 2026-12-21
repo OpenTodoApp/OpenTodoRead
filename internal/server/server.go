@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
@@ -53,6 +54,9 @@ type Server struct {
 	// vecWake starts a pass of the vectorizer now; vecs are the vectors of the last days.
 	vecWake chan struct{}
 	vecs    vectors
+	// otdWake starts a pass of the OpenTodo linker now; otdMu keeps two passes from sending the same article.
+	otdWake chan struct{}
+	otdMu   sync.Mutex
 }
 
 type route struct {
@@ -102,7 +106,7 @@ const (
 func New(c Config) *Server {
 	s := &Server{Config: c, mux: http.NewServeMux(), limit: limiter{every: time.Minute, most: 10},
 		aiLimit: limiter{every: time.Minute, most: 20}, tagWake: make(chan struct{}, 1),
-		vecWake: make(chan struct{}, 1)}
+		vecWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1)}
 	s.handle("GET /healthz", public("the container's health check"), s.health)
 	s.handle("GET /api/v1/status", public("the app asks what this server is and who is signed in before anything else"), s.status)
 	s.handle("/api/", signedIn, func(http.ResponseWriter, *http.Request, *visitor) error { return errNotFound })
@@ -118,6 +122,7 @@ func New(c Config) *Server {
 	s.correctRoutes()
 	s.orderRoutes()
 	s.howRoutes()
+	s.opentodoRoutes()
 	s.careRoutes()
 	s.mcpRoutes()
 	return s
