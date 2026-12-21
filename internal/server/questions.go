@@ -13,10 +13,10 @@ import (
 
 // The questions a person carries (OpenSpec change questions): what they think now, and the kept articles and earlier
 // thoughts that led there. What could continue one is found by the search model; no AI is needed.
-func (s *Server) questionRoutes() {
-	s.handle("GET /api/v1/questions", signedIn, s.questions)
+func (s *Server) carriedRoutes() {
+	s.handle("GET /api/v1/questions", signedIn, s.listQuestions)
 	s.handle("POST /api/v1/questions", signedIn, s.addQuestion)
-	s.handle("GET /api/v1/questions/{id}", signedIn, s.question)
+	s.handle("GET /api/v1/questions/{id}", signedIn, s.oneQuestion)
 	s.handle("PATCH /api/v1/questions/{id}", signedIn, s.changeQuestion)
 	s.handle("DELETE /api/v1/questions/{id}", signedIn, s.removeQuestion)
 	s.handle("POST /api/v1/questions/{id}/steps", signedIn, s.addStep)
@@ -181,7 +181,7 @@ func (s *Server) questionsFor(ctx context.Context, keptID int64) ([]questionFor,
 	return out, nil
 }
 
-func (s *Server) questions(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+func (s *Server) listQuestions(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	all, err := s.Store.Questions(r.Context())
 	if err != nil {
 		return err
@@ -227,7 +227,7 @@ func (s *Server) answerQuestion(w http.ResponseWriter, r *http.Request, status i
 	return nil
 }
 
-func (s *Server) question(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+func (s *Server) oneQuestion(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	id, err := pathID(r)
 	if err != nil {
 		return err
