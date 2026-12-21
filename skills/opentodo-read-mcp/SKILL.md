@@ -58,6 +58,10 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 
 `preview_source` before following anything. `follow_newsletters` follows or refuses senders from `mail_newsletters`; `check_mail` reads the mailbox now. Connecting a mailbox is done by the person in the app.
 
+## Backups
+
+For the owner only: `list_backups` shows the server's backups; `make_backup` makes one now, only when the person asks. A backup holds the server's secrets, so it is downloaded in the app, never by an agent.
+
 ## OpenTodo
 
 `send_to_opentodo` sends articles to their OpenTodo now, as a task each or into the digest; tell them what you sent. `sync_opentodo` brings both sides together now. `set_opentodo_choices` replaces every choice at once: read `opentodo_link` first and change only what they asked. Linking is done in the app.

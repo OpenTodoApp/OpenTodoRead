@@ -92,6 +92,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr mail -check          read the mailbox now (connecting it is done in the app, on the Sources page)
   otr search [-use builtin|words]   what makes the vectors that search by meaning, and how many are made;
                            -use chooses (owner only; an external model, such as Ollama, is chosen in the app)
+  otr backups              the backups of the server, newest first (owner only; downloaded in the app)
+  otr backup               make a backup of the server now (owner only)
   otr mcp                  the settings for an MCP client, such as Claude
   otr skill [-mcp]         the guide for an AI agent that uses otr (or, with -mcp, the MCP server); no sign-in needed
   otr version              this otr's version
@@ -669,6 +671,50 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 		fmt.Fprintln(out, r.Summary)
+		return nil
+	case "backups", "backup":
+		if len(words) > 0 {
+			return errors.New("otr " + cmd + " takes no words")
+		}
+		method := "GET"
+		if cmd == "backup" {
+			method = "POST"
+		}
+		if *asJSON {
+			return raw(method, "/api/v1/backups", nil)
+		}
+		type info struct {
+			Name      string    `json:"name"`
+			Size      int64     `json:"size"`
+			CreatedAt time.Time `json:"createdAt"`
+		}
+		show := func(b info) string {
+			return fmt.Sprintf("%s  %s  %.1f MB", b.CreatedAt.Local().Format("2006-01-02 15:04"), b.Name, float64(b.Size)/(1<<20))
+		}
+		if cmd == "backup" {
+			var r struct{ Backup info }
+			if err := c.call(ctx, method, "/api/v1/backups", nil, &r); err != nil {
+				return err
+			}
+			fmt.Fprintln(out, "Made "+show(r.Backup))
+			return nil
+		}
+		var r struct {
+			Backups []info
+			Keep    int
+			Folder  string
+		}
+		if err := c.call(ctx, method, "/api/v1/backups", nil, &r); err != nil {
+			return err
+		}
+		if r.Keep == 0 {
+			fmt.Fprintln(out, "The daily backup is off (OTR_BACKUPS=0).")
+		} else {
+			fmt.Fprintf(out, "One a day, the newest %d kept, in %s on the server.\n", r.Keep, r.Folder)
+		}
+		for _, b := range r.Backups {
+			fmt.Fprintln(out, show(b))
+		}
 		return nil
 	case "fetch":
 		path := "/api/v1/sources/refresh"

@@ -15,6 +15,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/OpenTodoApp/OpenTodoRead/internal/backup"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/fetch"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
@@ -45,8 +46,12 @@ func run(ctx context.Context, args []string, getenv func(string) string) error {
 	case len(args) == 1 && args[0] == "version":
 		fmt.Println(version)
 		return nil
+	case len(args) == 1 && args[0] == "backup":
+		return makeBackup(ctx, getenv)
+	case len(args) == 2 && args[0] == "restore":
+		return restore(args[1], getenv)
 	default:
-		return errors.New("usage: opentodoread [healthcheck | version]")
+		return errors.New("usage: opentodoread [healthcheck | version | backup | restore ARCHIVE]")
 	}
 }
 
@@ -73,7 +78,11 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	if code == "" {
 		code = setupCode()
 	}
-	app := server.New(server.Config{PublicURL: set.publicURL, Demo: set.demo, Version: version, SetupCode: code, Store: st,
+	var backups *backup.Backups
+	if !set.demo && set.backups > 0 {
+		backups = &backup.Backups{Store: st, DataDir: set.dataDir, Keep: set.backups, Version: version}
+	}
+	app := server.New(server.Config{PublicURL: set.publicURL, Demo: set.demo, Backups: backups, Version: version, SetupCode: code, Store: st,
 		Fetcher: fetcher, Client: client, ModelHTTP: outbound.ForModel("OpenTodoRead/" + version), Signer: signer, App: web.App(),
 		Log: log, Now: time.Now})
 	fetcher.Added = app.Added
@@ -114,6 +123,40 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	grace, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	return srv.Shutdown(grace)
+}
+
+// makeBackup makes a backup of the data folder now, beside the daily ones; the server may be running.
+func makeBackup(ctx context.Context, getenv func(string) string) error {
+	set, err := readSettings(getenv)
+	if err != nil {
+		return err
+	}
+	st, err := store.Open(ctx, set.dataDir)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = st.Close() }()
+	made, err := (&backup.Backups{Store: st, DataDir: set.dataDir, Keep: max(set.backups, 1), Version: version}).Make(ctx, time.Now())
+	if err != nil {
+		return err
+	}
+	fmt.Printf("%s/%s/%s (%d bytes)\n", set.dataDir, backup.Folder, made.Name, made.Size)
+	return nil
+}
+
+// restore replaces the data folder's database and secrets with those of an archive; the server must be stopped.
+func restore(archive string, getenv func(string) string) error {
+	set, err := readSettings(getenv)
+	if err != nil {
+		return err
+	}
+	m, err := backup.Restore(archive, set.dataDir, time.Now())
+	if err != nil {
+		return err
+	}
+	fmt.Printf("Restored the backup of %s (app %s). What it replaced is beside it, named *.before-restore-*. Start the server.\n",
+		m.CreatedAt, m.AppVersion)
+	return nil
 }
 
 // setupCode is 12 letters and digits that are hard to mix up, in three groups.

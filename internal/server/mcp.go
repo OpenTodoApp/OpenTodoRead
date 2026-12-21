@@ -283,6 +283,12 @@ var mcpTools = []schema{
 			"dismiss": schema{"type": "array", "items": schema{"type": "string"}, "maxItems": 100},
 			"folder":  str("The sources' folder for those followed."),
 		})},
+	{"name": "list_backups", "title": "Backups", "annotations": readOnly,
+		"description": "Owner only. The backups this server keeps (newest first, with size and time), how many it keeps (one a day; 0 when off) and the folder on the server. A backup holds the database and the secrets; it is downloaded in the app, never through an agent.",
+		"inputSchema": object(nil, schema{})},
+	{"name": "make_backup", "title": "Make a backup now", "annotations": changes,
+		"description": "Owner only. Makes a backup now (the oldest beyond the number kept goes) and says its name and size. Only when the person asks, such as before a big change.",
+		"inputSchema": object(nil, schema{})},
 	{"name": "check_mail", "title": "Read the mailbox now", "annotations": changes,
 		"description": "Reads the person's mailbox now rather than at its next turn (every 10 minutes): new newsletters of the senders they follow become articles. Says what went wrong, if anything.",
 		"inputSchema": object(nil, schema{})},
@@ -841,6 +847,21 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return s.mailViewOf(ctx, v.user.ID)
+	case "list_backups", "make_backup":
+		if s.Demo {
+			return nil, errDemo
+		}
+		if !v.user.Owner() {
+			return nil, errOwner
+		}
+		if name == "make_backup" {
+			made, err := s.backupNow(ctx)
+			if err != nil {
+				return nil, err
+			}
+			return map[string]any{"backup": made}, nil
+		}
+		return s.backupsView()
 	case "check_mail":
 		if err := s.checkMail(ctx, v.user.ID); err != nil {
 			return nil, err

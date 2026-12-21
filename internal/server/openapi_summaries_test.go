@@ -19,9 +19,14 @@ var apiTags = []struct{ name, about string }{
 	{"Edition", "The edition of the day and stories (kept in the API; not in the app for now)."},
 	{"OpenTodo", "The link to the person's own OpenTodo, both ways."},
 	{"Mail", "Newsletters from the person's own mailbox, read over IMAP: never changed, the password never shown."},
+	{"Backups", "Copies of the whole server, made each day; the owner's only, and downloaded only in the app."},
 }
 
 var apiDocs = map[string]apiDoc{
+	"GET /api/v1/backups":        {"Backups", "The backups this server keeps, newest first, how many it keeps (0: the daily backup is off) and their folder. Owner only."},
+	"POST /api/v1/backups":       {"Backups", "Makes a backup now; the oldest beyond the number kept goes. Owner only."},
+	"GET /api/v1/backups/{name}": {"Backups", "Downloads one backup (.tar.gz: manifest, database, secrets). Owner only, in the app: a token cannot."},
+
 	"GET /api/v1/status":       {"Server", "What this server is (name, demo, whether it is set up) and who is signed in."},
 	"GET /api/v1/openapi.json": {"Server", "This description, OpenAPI 3.1. Without a session or token its info.version is the API's (1), not the server's."},
 

@@ -15,6 +15,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/OpenTodoApp/OpenTodoRead/internal/backup"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/fetch"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
@@ -33,6 +34,8 @@ type Config struct {
 	Store     *store.Store
 	Fetcher   *fetch.Fetcher
 	Client    *outbound.Client
+	// Backups makes and lists the archives of the data folder; nil keeps none (the demo, or OTR_BACKUPS=0).
+	Backups *backup.Backups
 	// MailTLS overrides the TLS settings of mail servers (tests); nil verifies them against the system roots.
 	MailTLS *tls.Config
 	// ModelHTTP reaches the AI provider the owner configured (outbound.ForModel).
@@ -64,6 +67,8 @@ type Server struct {
 	otdMu   sync.Mutex
 	// mailMu keeps two passes from reading the same mailbox at once.
 	mailMu sync.Mutex
+	// backupMu keeps the daily backup and one asked for from running together.
+	backupMu sync.Mutex
 	// openAPIAnonymous and openAPISigned are the API description as served, built at the first request.
 	openAPIAnonymous, openAPISigned openAPIServed
 }
@@ -137,6 +142,7 @@ func New(c Config) *Server {
 	s.opentodoRoutes()
 	s.mailRoutes()
 	s.careRoutes()
+	s.backupRoutes()
 	s.mcpRoutes()
 	return s
 }
