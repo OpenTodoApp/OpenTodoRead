@@ -32,6 +32,9 @@ type Item struct {
 	Published time.Time
 	// Enclosure is a file with the item, such as a podcast's episode.
 	EnclosureURL, EnclosureType string
+	// Base is the address relative addresses in Content are read against, when the feed says (Atom's xml:base);
+	// empty means the item's URL.
+	Base string
 }
 
 // ErrNotAFeed says that the body is not a feed this package reads.
@@ -55,14 +58,20 @@ type xmlLink struct {
 
 type xmlText struct {
 	Type  string `xml:"type,attr"`
+	Base  string `xml:"http://www.w3.org/XML/1998/namespace base,attr"`
+	Src   string `xml:"src,attr"`
 	Inner string `xml:",innerxml"`
 	Text  string `xml:",chardata"`
 }
 
-// value is the text of an element: as HTML for Atom's xhtml, else its character data.
+// value is the text of an element as HTML: Atom's xhtml as it is written, its "text" escaped (it is plain text, and
+// a < in it is a character, not a tag), anything else as its character data.
 func (t xmlText) value() string {
-	if t.Type == "xhtml" {
+	switch t.Type {
+	case "xhtml":
 		return strings.TrimSpace(t.Inner)
+	case "text":
+		return html.EscapeString(strings.TrimSpace(t.Text))
 	}
 	return strings.TrimSpace(t.Text)
 }
@@ -83,6 +92,7 @@ type xmlEntry struct {
 	} `xml:"enclosure"`
 	About string `xml:"http://www.w3.org/1999/02/22-rdf-syntax-ns# about,attr"`
 	// Atom
+	Base      string  `xml:"http://www.w3.org/XML/1998/namespace base,attr"`
 	ID        string  `xml:"id"`
 	Content   xmlText `xml:"content"`
 	Summary   xmlText `xml:"summary"`
@@ -112,6 +122,7 @@ type xmlFeed struct {
 		Items       []xmlEntry `xml:"item"`
 	} `xml:"channel"`
 	Items    []xmlEntry `xml:"item"`
+	Base     string     `xml:"http://www.w3.org/XML/1998/namespace base,attr"`
 	Title    xmlText    `xml:"title"`
 	Subtitle xmlText    `xml:"subtitle"`
 	Link     []xmlLink  `xml:"link"`
@@ -141,15 +152,24 @@ func parseXML(body []byte, base *url.URL) (*Feed, error) {
 			f.Items = append(f.Items, it)
 		}
 	case "feed":
+		// xml:base, on the feed, an entry or its content, says what relative addresses below it are relative to.
+		base = rebase(base, x.Base)
 		f.Title = clean(x.Title.value())
 		f.SiteURL = resolve(base, atomLink(x.Link, "alternate"))
 		f.Description = clean(x.Subtitle.value())
 		for _, e := range x.Entries {
-			it := Item{URL: resolve(base, atomLink(e.Link, "alternate")), Title: clean(e.Title.value()),
+			entry := rebase(base, e.Base)
+			it := Item{URL: resolve(entry, atomLink(e.Link, "alternate")), Title: clean(e.Title.value()),
 				Content: firstOf(e.Content.value(), e.Summary.value()), Published: parseTime(firstOf(e.Published, e.Updated))}
+			if it.URL == "" && e.Content.Src != "" { // content elsewhere: that is the article
+				it.URL = resolve(entry, e.Content.Src)
+			}
+			if c := rebase(entry, e.Content.Base); c != base && c != nil {
+				it.Base = c.String()
+			}
 			it.Author = clean(e.author())
 			if enc := atomLink(e.Link, "enclosure"); enc != "" {
-				it.EnclosureURL = resolve(base, enc)
+				it.EnclosureURL = resolve(entry, enc)
 			}
 			it.GUID = firstOf(strings.TrimSpace(e.ID), it.URL)
 			f.Items = append(f.Items, it)
@@ -269,6 +289,16 @@ func atomLink(links []xmlLink, rel string) string {
 	return ""
 }
 
+// rebase is base with xml:base applied, when there is one that reads as an http(s) address.
+func rebase(base *url.URL, xmlBase string) *url.URL {
+	if r := resolve(base, xmlBase); r != "" {
+		if u, err := url.Parse(r); err == nil {
+			return u
+		}
+	}
+	return base
+}
+
 func resolve(base *url.URL, ref string) string {
 	ref = strings.TrimSpace(ref)
 	if ref == "" {
@@ -323,12 +353,24 @@ var layouts = []string{time.RFC3339Nano, time.RFC3339, time.RFC1123Z, time.RFC11
 	"Mon, 2 Jan 2006 15:04:05 -0700", "Mon, 2 Jan 2006 15:04:05 MST", "Mon, 02 Jan 2006 15:04 -0700", "2 Jan 2006 15:04:05 -0700",
 	"Mon, 2 January 2006 15:04:05 MST", "2006-01-02T15:04:05", "2006-01-02 15:04:05", "2006-01-02T15:04:05-0700", "2006-01-02"}
 
+// zones are the abbreviations feeds write for a time zone (RFC 822 names them), with their offset in hours. Go reads
+// an abbreviation it does not know as UTC; these are corrected.
+var zones = map[string]int{"UT": 0, "GMT": 0, "Z": 0, "EST": -5, "EDT": -4, "CST": -6, "CDT": -5, "MST": -7, "MDT": -6,
+	"PST": -8, "PDT": -7, "CET": 1, "CEST": 2, "BST": 1, "IST": 5, "JST": 9, "AEST": 10, "AEDT": 11}
+
 func parseTime(s string) time.Time {
 	s = strings.TrimSpace(s)
 	for _, l := range layouts {
-		if t, err := time.Parse(l, s); err == nil {
-			return t.UTC()
+		t, err := time.Parse(l, s)
+		if err != nil {
+			continue
 		}
+		if name, offset := t.Zone(); offset == 0 {
+			if h, ok := zones[name]; ok && h != 0 {
+				t = time.Date(t.Year(), t.Month(), t.Day(), t.Hour(), t.Minute(), t.Second(), t.Nanosecond(), time.FixedZone(name, h*3600))
+			}
+		}
+		return t.UTC()
 	}
 	return time.Time{}
 }

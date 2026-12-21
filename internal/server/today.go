@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"html"
 	"math"
 	"net/http"
 	"sort"
@@ -447,9 +446,8 @@ func (s *Server) chooseByAI(ctx context.Context, v *visitor, l, prompt string, p
 		if r := []rune(text); len(r) > 300 {
 			text = string(r[:300])
 		}
-		fmt.Fprintf(&data, "<article n=\"%d\" source=\"%s\" date=\"%s\">\n<title>%s</title>\n%s\n</article>\n", i+1,
-			html.EscapeString(c.item.SourceName), c.item.Published.UTC().Format("2006-01-02"),
-			html.EscapeString(c.item.Title), html.EscapeString(content.Text(text, 300)))
+		data.WriteString(ai.Article{N: i + 1, Attrs: [][2]string{{"source", c.item.SourceName}, {"date", c.item.Published.UTC().Format("2006-01-02")}},
+			Title: c.item.Title, Text: content.Text(text, 300)}.String())
 	}
 	out, err := s.complete(ctx, m, ai.Prompt{
 		System: `You choose what a person reads today from the unread articles of their feed reader, by what they ask for.

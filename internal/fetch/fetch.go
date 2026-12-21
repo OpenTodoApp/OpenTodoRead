@@ -106,12 +106,19 @@ func titleOr(title string, u *url.URL) string {
 	return strings.TrimPrefix(u.Hostname(), "www.")
 }
 
+func firstNonEmpty(a, b string) string {
+	if a != "" {
+		return a
+	}
+	return b
+}
+
 // Keep keeps the items of a feed that was just read.
 func (f *Fetcher) Keep(ctx context.Context, sourceID string, parsed *feed.Feed, base *url.URL) (int, error) {
 	items := make([]store.NewItem, 0, len(parsed.Items))
 	for _, it := range parsed.Items {
-		u, _ := url.Parse(it.URL)
-		if u == nil {
+		u, _ := url.Parse(firstNonEmpty(it.Base, it.URL))
+		if u == nil || !u.IsAbs() {
 			u = base
 		}
 		safe, text := content.Clean(it.Content, u, f.Signer)
