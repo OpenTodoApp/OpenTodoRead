@@ -8,6 +8,6 @@
 
 ## 2. App
 
-- [ ] 2.1 The screen chosen among the proposals, at 390 and 1280 px, light and dark
-- [ ] 2.2 Newsletters in the list and the article
-- [ ] 2.3 Stories, baselines
+- [x] 2.1 The screen chosen among the proposals, at 390 and 1280 px, light and dark
+- [x] 2.2 Newsletters in the list and the article
+- [x] 2.3 Stories, baselines

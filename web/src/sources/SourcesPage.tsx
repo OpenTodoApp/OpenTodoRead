@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type CareSummary, type Fetching, type Source } from '../api'
+import { api, type CareSummary, type Fetching, type Mail, type Source } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Icon, Problem } from '../ui'
 import { AddSource } from './AddSource'
@@ -27,7 +27,8 @@ export function SourcesPage({
   const [sources, setSources] = useState<Source[] | null>(null)
   const [care, setCare] = useState<CareSummary | null>(null)
   const [fetching, setFetching] = useState<Fetching | null>(null)
-  const [adding, setAdding] = useState(false)
+  const [adding, setAdding] = useState<false | 'site' | 'mail'>(false)
+  const [mail, setMail] = useState<Mail | null>(null)
   const [note, setNote] = useState('')
   const [problem, setProblem] = useState('')
   const fail = useCallback(
@@ -41,7 +42,10 @@ export function SourcesPage({
   const load = useCallback(() => {
     api.sources().then(changed, fail)
     api.fetching().then(setFetching, fail)
+    // The mailbox is a help here (new newsletters to choose): when it cannot be read, the page says nothing of it.
+    api.mail().then(setMail, () => setMail(null))
   }, [changed, fail])
+  const fresh = mail?.connected ? mail.senders.filter((s) => !s.following && !s.dismissed).length : 0
   // oxlint-disable-next-line react/set-state-in-effect
   useEffect(load, [load])
 
@@ -72,10 +76,19 @@ export function SourcesPage({
             {note}
           </p>
         )}
+        {fresh > 0 && (
+          <div className="flex flex-wrap items-center gap-3 rounded-card border border-default bg-surface px-4 py-3">
+            <Icon name="mail" size="sm" className="text-accent" />
+            <span className="min-w-0 flex-1 text-body text-strong">{words.mailNew(fresh)}</span>
+            <Button size="sm" onClick={() => setAdding('mail')}>
+              {words.mailChoose}
+            </Button>
+          </div>
+        )}
         {sources?.length === 0 && (
           <div className="flex flex-col items-start gap-3 py-6">
             <p className="text-body text-muted">{words.noSourcesBody}</p>
-            <Button variant="primary" onClick={() => setAdding(true)}>
+            <Button variant="primary" onClick={() => setAdding('site')}>
               <Icon name="plus" />
               {words.addSource}
             </Button>
@@ -95,7 +108,7 @@ export function SourcesPage({
             }}
             onNote={setNote}
             onFail={fail}
-            onAdd={() => setAdding(true)}
+            onAdd={() => setAdding('site')}
             onOpenSource={onOpenSource}
           />
         )}
@@ -103,11 +116,19 @@ export function SourcesPage({
       {adding && (
         <AddSource
           words={words}
+          demo={demo}
+          tab={adding}
           folders={[...new Set((sources ?? []).map((s) => s.folder))].filter(Boolean)}
           onClose={() => setAdding(false)}
           onAdded={(s) => {
             setAdding(false)
             setNote(words.nowFollowing(s.name))
+            load()
+            onChanged()
+          }}
+          onMailFollowed={(n) => {
+            setAdding(false)
+            if (n > 0) setNote(words.mailFollowed(n))
             load()
             onChanged()
           }}

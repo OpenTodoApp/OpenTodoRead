@@ -87,6 +87,30 @@ export type PickProposal = {
   count: number
 }
 
+/** A sender of newsletters found in the person's mailbox, with how often it writes. */
+export type MailSender = {
+  address: string
+  name: string
+  perWeek: number
+  lastSubject: string
+  lastAt?: string
+  following: boolean
+  sourceId?: string
+  dismissed: boolean
+}
+/** The person's mailbox, read for newsletters; the password is never in it. */
+export type Mail = {
+  connected: boolean
+  address?: string
+  host?: string
+  login?: string
+  folder?: string
+  mode?: 'senders' | 'folder'
+  checkedAt?: string
+  problem?: string
+  senders: MailSender[]
+}
+export type MailInput = { address: string; host?: string; login?: string; password?: string; folder?: string }
 export type Item = {
   id: number
   /** Why it is among the five of today, when it is, and the person's correction of it. */
@@ -353,6 +377,13 @@ export const api = {
   otdSync: () => call<OTDDone>('POST', '/api/v1/opentodo/sync'),
   otdItem: (id: number) => call<OTDItem>('GET', `/api/v1/items/${id}/opentodo`),
   otdSend: (id: number) => call<OTDItem>('POST', `/api/v1/items/${id}/opentodo`),
+  mail: () => call<Mail>('GET', '/api/v1/mail'),
+  connectMail: (m: MailInput) => call<Mail>('PUT', '/api/v1/mail', { ...m, mode: 'senders' }),
+  disconnectMail: () => call<Mail>('DELETE', '/api/v1/mail'),
+  mailServer: (address: string) =>
+    call<{ host: string }>('GET', `/api/v1/mail/server?address=${encodeURIComponent(address)}`),
+  mailSenders: (follow: string[], dismiss: string[], folder: string) =>
+    call<Mail>('POST', '/api/v1/mail/senders', { follow, dismiss, folder }),
   previewSource: (url: string) => call<{ preview: Preview }>('POST', '/api/v1/sources/preview', { url }),
   addSource: (url: string, folder: string) => call<{ source: Source }>('POST', '/api/v1/sources', { url, folder }),
   renameSource: (id: string, name: string, folder: string) =>

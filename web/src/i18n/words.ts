@@ -634,6 +634,42 @@ export const en = {
   otdInDigest: 'In the digest in OpenTodo',
   otdDone: 'Done in OpenTodo',
   otdLinkFirst: 'Link your OpenTodo in Settings first.',
+  newsletter: 'Newsletter',
+  site: 'A site',
+  mailLead:
+    'Newsletters arrive by mail. Read reads your mailbox over IMAP, as OpenTodo does, and each newsletter becomes a source.',
+  mailDemo: 'Mail is off on the demo: on your own Read you connect your mailbox here.',
+  mailAddress: 'Address',
+  mailServerFound: 'Server found:',
+  mailServerLabel: 'Mail server',
+  mailServerHint: 'The IMAP server, with its port when it is not 993.',
+  mailPassword: 'App password',
+  mailPasswordHint:
+    'Not your mail password: one made for apps, which you can revoke. Find it in your mail provider’s security settings.',
+  mailKeepsPassword: 'The password stays on your server, outside the database, and no API gives it back.',
+  mailOnlyReads: 'Read never writes, sends, moves or deletes anything in your mail.',
+  mailConnect: 'Connect',
+  mailConnecting: 'Connecting…',
+  mailConnectedAs: (address: string) => `Connected to ${address}`,
+  mailDisconnect: 'Disconnect',
+  mailLastRead: 'The last read of the mailbox did not work:',
+  mailNoSenders: 'No newsletter in the last 30 days. As soon as one arrives, you find it here.',
+  mailSendersLead: (n: number) =>
+    `In the last 30 days ${n === 1 ? '1 newsletter wrote' : `${n} newsletters wrote`} to you. Choose those to read in Read: the other mail is never even opened.`,
+  mailFollowing: 'following',
+  mailPerWeek: (n: number) => (n < 1 ? 'less than 1 a week' : `${Math.round(n)} a week`),
+  mailHowFound: 'Read knows a newsletter by its unsubscribe link. Your personal mail does not show here.',
+  mailNewOnes: 'New newsletters that arrive are proposed on the Sources page.',
+  mailFollowN: (n: number) => (n === 0 ? 'Follow' : n === 1 ? 'Follow 1 newsletter' : `Follow ${n} newsletters`),
+  mailFollowed: (n: number) => (n === 1 ? 'Now following 1 newsletter.' : `Now following ${n} newsletters.`),
+  mailNew: (n: number) => (n === 1 ? '1 new newsletter in your mail' : `${n} new newsletters in your mail`),
+  mailChoose: 'Choose',
+  mailSignIn: 'The mail server refused the address or the password. Use a password made for apps, not your mail’s own.',
+  mailTls: 'The mail server offers no encryption on this port, so the password was not sent. Use port 993.',
+  mailPrivate: 'This server may not reach that address. A mail server on the local network needs OTR_ALLOW_PRIVATE.',
+  mailUnreachable: 'The mail server could not be reached. Check its name.',
+  mailFolderMissing: 'There is no such folder in the mailbox.',
+  mailInput: 'Write the address and the app password.',
 }
 
 export type Words = typeof en
@@ -1267,6 +1303,45 @@ export const it: Words = {
   otdInDigest: 'Nel digest in OpenTodo',
   otdDone: 'Fatto in OpenTodo',
   otdLinkFirst: 'Prima collega il tuo OpenTodo nelle Impostazioni.',
+  newsletter: 'Newsletter',
+  site: 'Un sito',
+  mailLead:
+    'Le newsletter arrivano per posta. Read legge la tua casella con IMAP, come fa OpenTodo, e ogni newsletter diventa una fonte.',
+  mailDemo: 'Sul demo la posta è spenta: sul tuo Read colleghi qui la tua casella.',
+  mailAddress: 'Indirizzo',
+  mailServerFound: 'Server trovato:',
+  mailServerLabel: 'Server di posta',
+  mailServerHint: 'Il server IMAP, con la porta se non è 993.',
+  mailPassword: 'Password per le app',
+  mailPasswordHint:
+    'Non la password della posta: una creata apposta, che puoi revocare. La trovi nelle impostazioni di sicurezza della tua posta.',
+  mailKeepsPassword: 'La password resta sul tuo server, fuori dal database, e nessuna API la restituisce.',
+  mailOnlyReads: 'Read non scrive, non invia, non sposta e non cancella mai niente nella tua posta.',
+  mailConnect: 'Collega',
+  mailConnecting: 'Collego…',
+  mailConnectedAs: (address: string) => `Collegata a ${address}`,
+  mailDisconnect: 'Scollega',
+  mailLastRead: 'L’ultima lettura della casella non è riuscita:',
+  mailNoSenders: 'Nessuna newsletter negli ultimi 30 giorni. Appena ne arriva una, la trovi qui.',
+  mailSendersLead: (n: number) =>
+    `Negli ultimi 30 giorni ${n === 1 ? 'ti ha scritto 1 newsletter' : `ti hanno scritto ${n} newsletter`}. Scegli quelle da leggere in Read: le altre mail non le apriamo nemmeno.`,
+  mailFollowing: 'già la segui',
+  mailPerWeek: (n: number) => (n < 1 ? 'meno di 1 a settimana' : `${Math.round(n)} a settimana`),
+  mailHowFound: 'Read riconosce una newsletter dal link per disiscriversi. Le tue mail personali non compaiono qui.',
+  mailNewOnes: 'Le nuove newsletter che arrivano te le proponiamo in Fonti.',
+  mailFollowN: (n: number) => (n === 0 ? 'Segui' : n === 1 ? 'Segui 1 newsletter' : `Segui ${n} newsletter`),
+  mailFollowed: (n: number) => (n === 1 ? 'Ora segui 1 newsletter.' : `Ora segui ${n} newsletter.`),
+  mailNew: (n: number) => (n === 1 ? '1 nuova newsletter nella tua posta' : `${n} nuove newsletter nella tua posta`),
+  mailChoose: 'Scegli',
+  mailSignIn:
+    'Il server di posta ha rifiutato indirizzo o password. Usa una password per le app, non quella della posta.',
+  mailTls:
+    'Il server di posta non cifra la connessione su questa porta, così la password non è stata inviata. Usa la porta 993.',
+  mailPrivate:
+    'Questo server non può raggiungere quell’indirizzo. Un server di posta nella rete locale richiede OTR_ALLOW_PRIVATE.',
+  mailUnreachable: 'Il server di posta non risponde. Controlla il nome.',
+  mailFolderMissing: 'Nella casella non c’è una cartella con questo nome.',
+  mailInput: 'Scrivi l’indirizzo e la password per le app.',
 }
 
 /** The language of the device, when the app speaks it; else English. */

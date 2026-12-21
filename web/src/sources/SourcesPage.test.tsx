@@ -47,7 +47,7 @@ const preview = {
   cites: [{ site: 'example.org', times: 4 }],
 }
 
-function server(sources: unknown[] = []) {
+function server(sources: unknown[] = [], mail: unknown = { connected: false, senders: [] }) {
   const calls: string[] = []
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     calls.push(`${init.method ?? 'GET'} ${url}${init.body ? ` ${String(init.body)}` : ''}`)
@@ -56,13 +56,52 @@ function server(sources: unknown[] = []) {
       return json({ source: { ...go, id: 's2', name: 'Ocean Daily' } }, 201)
     if (url === '/api/v1/sources' || url === '/api/v1/sources/bulk') return json({ sources, care })
     if (url === '/api/v1/sources/preview') return json({ preview })
+    if (url === '/api/v1/mail' || url === '/api/v1/mail/senders') return json(mail)
     if (url === '/api/v1/fetching') return json({ every: 30, choices: [15, 30, 60, 180, 360, 720, 1440] })
     return json({})
   })
   return calls
 }
 
+const sender = (address: string, name: string) => ({
+  address,
+  name,
+  perWeek: 2,
+  lastSubject: 'Hello',
+  following: false,
+  dismissed: false,
+})
+
 describe('SourcesPage', () => {
+  it('proposes the new newsletters of the mailbox, and follows those picked', async () => {
+    const mail = {
+      connected: true,
+      address: 'me@example.com',
+      senders: [sender('a@news.test', 'Alpha'), sender('b@news.test', 'Beta')],
+    }
+    const calls = server([go], mail)
+    render(
+      <SourcesPage
+        words={en}
+        demo={false}
+        onMenu={nothing}
+        onOpenSource={opened}
+        onSettings={nothing}
+        onChanged={nothing}
+      />,
+    )
+    expect(await screen.findByText(en.mailNew(2))).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.mailChoose }))
+    fireEvent.click(await screen.findByRole('checkbox', { name: /Beta/ }))
+    fireEvent.click(screen.getByRole('button', { name: en.mailFollowN(1) }))
+    await waitFor(() =>
+      expect(calls).toContain(
+        'POST /api/v1/mail/senders {"follow":["a@news.test"],"dismiss":["b@news.test"],"folder":"Newsletter"}',
+      ),
+    )
+    expect(await screen.findByText(en.mailFollowed(1))).toBeTruthy()
+  })
+
   it('shows the sources with care, explains one, and changes it', async () => {
     const calls = server([go])
     render(

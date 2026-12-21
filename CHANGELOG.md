@@ -40,10 +40,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   five or sent to OpenTodo stays, however many new ones its source brings, and also after you unfollow the source.
   Before, unfollowing removed even saved articles within minutes, and a busy source could push out an article you had
   put off until the weekend.
-- **Newsletters from your mailbox.** Connect a mailbox over IMAP (with an app password, kept in `/data/secrets`):
-  Read finds the senders that look like newsletters and you choose which to follow, or you give it a whole folder.
-  Read only reads, never moves or deletes mail. Also on the API (`/api/v1/mail`), MCP (`mail_newsletters`,
-  `follow_newsletters`, `check_mail`) and the CLI (`otr mail`).
+- **Newsletters from your mailbox.** On the Sources page, Add a source › Newsletter: connect your mailbox over IMAP
+  (with an app password, kept in `/data/secrets`), and Read lists the senders that send newsletters for you to choose
+  which to read; new ones are proposed on the Sources page. Read only reads, and never moves or deletes mail. Also on
+  the API (`/api/v1/mail`), MCP (`mail_newsletters`, `follow_newsletters`, `check_mail`) and the CLI (`otr mail`).
 - **Keys out of the database.** The AI's keys, OpenTodo tokens and the image key are kept in files of their own in
   `/data/secrets`, readable only by the server, as OpenTodo does: a copy of the database holds no key. On the first
   start of this version they are moved there by themselves; nothing to do.
