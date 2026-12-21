@@ -10,6 +10,7 @@ import (
 	"errors"
 	"html"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -214,15 +215,13 @@ func parseJSON(body []byte, base *url.URL) (*Feed, error) {
 		case string:
 			it.GUID = id
 		case float64:
-			it.GUID = strings.TrimSuffix(strings.TrimRight(json.Number(jsonNumber(id)).String(), "0"), ".")
+			it.GUID = strconv.FormatFloat(id, 'f', -1, 64)
 		}
 		it.GUID = firstOf(it.GUID, it.URL)
 		f.Items = append(f.Items, it)
 	}
 	return finish(f), nil
 }
-
-func jsonNumber(f float64) string { b, _ := json.Marshal(f); return string(b) }
 
 // finish gives every item a GUID, so that an item without id, link or title is still seen once.
 func finish(f *Feed) *Feed {

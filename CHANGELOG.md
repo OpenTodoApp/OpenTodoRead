@@ -17,6 +17,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   vectors are made again in the background. The binary is about 26 MB larger. Also on the API (`/api/v1/search`), MCP
   (`search_model`, `set_search_model`; `search_memory` finds by meaning) and the CLI (`otr search`, `otr memory`). An
   embedding model set up with the AI before keeps working, now under Search.
+- **Fetching that lasts.** A feed that moved for good is followed to its new address; a feed that says it is gone, or
+  a server that asks to wait, is left alone as long as it asks; sources no longer all ask at the same second; and a
+  JSON Feed with numeric ids no longer loses articles (ids 10 and 100 were taken for 1).
 - **Skills for agents, and a Claude Code plugin.** Two guides teach an AI agent to use Read well and safely, as
   OpenTodo's do: one for the MCP server, one for `otr` (`otr skill` prints it, `otr skill -mcp` the other). Each
   release attaches them as zips. In Claude Code, `/plugin marketplace add OpenTodoApp/OpenTodoRead` then

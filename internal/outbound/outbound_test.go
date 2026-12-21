@@ -7,11 +7,13 @@ import (
 	"net/netip"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestPublic(t *testing.T) {
 	for _, s := range []string{"127.0.0.1", "10.1.2.3", "192.168.1.1", "172.16.0.1", "169.254.169.254", "::1", "fd00::1",
-		"0.0.0.0", "100.64.0.1", "::ffff:127.0.0.1", "64:ff9b::7f00:1", "fe80::1", "224.0.0.1"} {
+		"0.0.0.0", "100.64.0.1", "::ffff:127.0.0.1", "64:ff9b::7f00:1", "fe80::1", "224.0.0.1",
+		"2001:0:4136:e378:8000:63bf:3fff:fdd2", "::7f00:1"} {
 		if Public(netip.MustParseAddr(s)) {
 			t.Errorf("%s is public", s)
 		}
@@ -62,5 +64,48 @@ func TestLimitsAndConditionalRequests(t *testing.T) {
 	}
 	if _, err := c.Get(t.Context(), Request{URL: srv.URL + "/big", Limit: 100}); !errors.Is(err, ErrTooLarge) {
 		t.Fatalf("got %v", err)
+	}
+}
+
+// A redirect is checked like the first address: no other scheme (the dialer checks the address it reaches).
+func TestRedirectIsChecked(t *testing.T) {
+	c := New("test", true)
+	first := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "ftp://example.com/x", http.StatusFound)
+	}))
+	defer first.Close()
+	if _, err := c.Get(t.Context(), Request{URL: first.URL}); !errors.Is(err, ErrRefused) {
+		t.Fatalf("redirect to ftp: %v", err)
+	}
+}
+
+func TestMovedAndRetryAfter(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/a", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/b", http.StatusPermanentRedirect) })
+	mux.HandleFunc("/b", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/c", http.StatusMovedPermanently) })
+	mux.HandleFunc("/t", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/c", http.StatusTemporaryRedirect) })
+	mux.HandleFunc("/m", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/t", http.StatusMovedPermanently) })
+	mux.HandleFunc("/c", func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Retry-After", "120")
+		_, _ = w.Write([]byte("ok"))
+	})
+	srv := httptest.NewServer(mux)
+	defer srv.Close()
+	c := New("test", true)
+	for path, want := range map[string]bool{"/a": true, "/t": false, "/m": false, "/c": false} {
+		a, err := c.Get(t.Context(), Request{URL: srv.URL + path})
+		if err != nil || a.Moved != want || a.URL.Path != "/c" {
+			t.Errorf("%s: moved %v at %v (%v), want moved %v", path, a.Moved, a.URL, err, want)
+		}
+		if got := RetryAfter(a.RetryAfter, time.Now()); got != 2*time.Minute {
+			t.Errorf("%s: retry after %v", path, got)
+		}
+	}
+	now := time.Date(2027, 1, 1, 12, 0, 0, 0, time.UTC)
+	for h, want := range map[string]time.Duration{"": 0, "x": 0, "-5": 0, "30": 30 * time.Second,
+		"Fri, 01 Jan 2027 13:00:00 GMT": time.Hour, "Fri, 01 Jan 2027 11:00:00 GMT": 0} {
+		if got := RetryAfter(h, now); got != want {
+			t.Errorf("Retry-After %q: %v, want %v", h, got, want)
+		}
 	}
 }

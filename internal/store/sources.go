@@ -251,9 +251,12 @@ func (s *Store) FetchNow(ctx context.Context, sourceID string, now time.Time) er
 
 // Fetched records the result of a fetch: what the server said to keep, when to ask again, and the error if any.
 func (s *Store) Fetched(ctx context.Context, src *Source) error {
+	// A new address (the feed moved for good) is taken unless another source already has it.
 	_, err := s.db.ExecContext(ctx, `UPDATE sources SET title = ?, site_url = ?, etag = ?, last_modified = ?, every = ?, next_fetch = ?,
-		last_fetch = ?, failures = ?, last_error = ? WHERE id = ?`, src.Title, src.SiteURL, src.ETag, src.LastModified,
-		int64(src.Every/time.Second), src.NextFetch.Unix(), src.LastFetch.Unix(), src.Failures, src.LastError, src.ID)
+		last_fetch = ?, failures = ?, last_error = ?,
+		url = CASE WHEN NOT EXISTS (SELECT 1 FROM sources o WHERE o.url = ?) THEN ? ELSE url END
+		WHERE id = ?`, src.Title, src.SiteURL, src.ETag, src.LastModified,
+		int64(src.Every/time.Second), src.NextFetch.Unix(), src.LastFetch.Unix(), src.Failures, src.LastError, src.URL, src.URL, src.ID)
 	return err
 }
 

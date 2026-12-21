@@ -67,7 +67,7 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	}
 	signer := content.Signer{Key: key}
 	client := outbound.New("OpenTodoRead/"+version+" (+https://github.com/OpenTodoApp/OpenTodoRead)", set.allowPrivate)
-	fetcher := &fetch.Fetcher{Store: st, Client: client, Signer: signer, Log: log, Now: time.Now}
+	fetcher := &fetch.Fetcher{Store: st, Client: client, Signer: signer, Log: log, Now: time.Now, Spread: fetch.RandomSpread}
 	code := set.setupCode
 	if code == "" {
 		code = setupCode()

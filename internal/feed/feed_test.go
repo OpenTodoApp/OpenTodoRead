@@ -92,3 +92,19 @@ func TestDiscover(t *testing.T) {
 		t.Fatalf("%q %v", title, feeds)
 	}
 }
+
+// Numeric ids stay apart: 1, 10 and 100 were all read as "1", and each new item replaced the first.
+func TestJSONFeedNumericIDs(t *testing.T) {
+	f, err := Parse([]byte(`{"version":"https://jsonfeed.org/version/1.1","items":[{"id":1,"title":"a"},{"id":10,"title":"b"},
+		{"id":100,"title":"c"},{"id":2.5,"title":"d"},{"id":"x","title":"e"}]}`), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var got []string
+	for _, it := range f.Items {
+		got = append(got, it.GUID)
+	}
+	if strings.Join(got, ",") != "1,10,100,2.5,x" {
+		t.Fatalf("ids %v", got)
+	}
+}
