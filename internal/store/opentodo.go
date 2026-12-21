@@ -190,6 +190,7 @@ func (s *Store) OTDSent(ctx context.Context, userID string, openOnly bool, limit
 }
 
 func (s *Store) otdArticles(ctx context.Context, from string, args ...any) ([]OTDArticle, error) {
+	// #nosec G202 -- from is a constant of this package; values are parameters
 	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.title, i.url, coalesce(nullif(sub.title, ''), s.title, ''),
 		coalesce(st.later_until, 0), coalesce(st.read_at, 0) > 0, coalesce(t.task_id, ''), coalesce(t.digest, ''),
 		coalesce(t.closed_by, ''), coalesce(t.sent_at, 0), coalesce(t.closed_at, 0) `+from, args...)

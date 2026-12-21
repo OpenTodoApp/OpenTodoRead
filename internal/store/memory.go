@@ -150,6 +150,7 @@ func (s *Store) KeptOne(ctx context.Context, userID string, id int64) (*Kept, er
 }
 
 func (s *Store) marks(ctx context.Context, where string, args ...any) ([]Mark, error) {
+	// #nosec G202 -- where is a constant of this package; values are parameters
 	rows, err := s.rd.QueryContext(ctx, `SELECT k.id, k.quote, k.at, k.note, k.created_at, k.memory_id, m.title
 		FROM marks k JOIN memory m ON m.id = k.memory_id `+where, args...)
 	if err != nil {

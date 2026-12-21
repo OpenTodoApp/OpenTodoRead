@@ -242,6 +242,7 @@ func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 		limit = 50
 	}
 	args = append(append([]any{q.UserID}, args...), limit) // labels first, as itemColumns asks
+	// #nosec G202 -- fixed columns and the filter of Query.where, whose values are parameters
 	rows, err := s.rd.QueryContext(ctx, "SELECT "+strings.Replace(itemColumns, "i.content", "''", 1)+" "+from+
 		" ORDER BY i.published DESC, i.id DESC LIMIT ?", args...)
 	if err != nil {

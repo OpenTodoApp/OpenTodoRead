@@ -55,6 +55,7 @@ func (s *Store) Stories(ctx context.Context, ids []int64) (map[int64]int64, erro
 	for i, id := range ids {
 		args[i] = id
 	}
+	// #nosec G202 -- only placeholders are added, one per id
 	rows, err := s.rd.QueryContext(ctx, "SELECT item_id, story_id FROM story_items WHERE item_id IN (?"+strings.Repeat(", ?", len(ids)-1)+")", args...)
 	if err != nil {
 		return nil, err
@@ -72,6 +73,7 @@ func (s *Store) Stories(ctx context.Context, ids []int64) (map[int64]int64, erro
 
 // StoryItems lists the articles of a story a person can read, newest first.
 func (s *Store) StoryItems(ctx context.Context, userID string, story int64) ([]Item, error) {
+	// #nosec G202 -- fixed columns and conditions; values are parameters
 	rows, err := s.rd.QueryContext(ctx, "SELECT "+strings.Replace(itemColumns, "i.content", "''", 1)+`
 		FROM story_items si JOIN items i ON i.id = si.item_id JOIN sources s ON s.id = i.source_id
 		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?

@@ -95,6 +95,7 @@ func (s *Store) newest(ctx context.Context) (int64, error) {
 }
 
 func (s *Store) watchers(ctx context.Context, where string, args ...any) ([]Watcher, error) {
+	// #nosec G202 -- where is a constant of this package; values are parameters
 	rows, err := s.rd.QueryContext(ctx, "SELECT "+watcherColumns+" FROM watchers "+where, args...)
 	if err != nil {
 		return nil, err
