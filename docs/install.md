@@ -11,7 +11,7 @@ Read is one program with its database inside. Pick the row that is yours.
 | A Kubernetes cluster | [Kubernetes](#kubernetes) |
 | No Docker | [Linux packages](#linux-packages), [Homebrew](#homebrew), [Uberspace](#uberspace), [Windows](#windows), [the program alone](#the-program-alone) |
 
-These ways need **version 0.2.0 or later**, the next release. An app marked *not in the store yet* installs from the file named beside it.
+These ways need **version 0.2.0 or later**. An app marked *not in the store yet* installs from the file named beside it.
 
 ## The first visit
 
