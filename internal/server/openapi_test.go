@@ -633,7 +633,7 @@ func TestMain(m *testing.M) {
 }
 
 func checkOpenAPI() error {
-	s := New(Config{})
+	s := New(Config{Now: time.Now})
 	doc, missing := buildOpenAPI(s.routes)
 	if len(missing) > 0 {
 		return fmt.Errorf("incomplete:\n  %s", strings.Join(missing, "\n  "))

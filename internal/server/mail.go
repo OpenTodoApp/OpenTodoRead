@@ -331,7 +331,7 @@ func (s *Server) mailReader(ctx context.Context) {
 	tick := time.NewTicker(mailEvery)
 	defer tick.Stop()
 	for {
-		if err := s.mailPass(ctx, nil); err != nil && ctx.Err() == nil {
+		if err := s.Observe.Run(ctx, jobMail, func(ctx context.Context) error { return s.mailPass(ctx, nil) }); err != nil && ctx.Err() == nil {
 			s.Log.Warn("reading the mailbox", "error", err)
 		}
 		select {

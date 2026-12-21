@@ -40,6 +40,11 @@ The demo at `demo-read.open-todo.app` is the same resource with one more variabl
    deploy. Signing in with a password and adding other feeds are off. At most 40 visitors at once: leave room on the
    disk for 40 copies of the database (`/data/demo`).
 
+## Watch it
+
+Set `OTR_METRICS_TOKEN` in **Environment Variables** to let your Prometheus read `/metrics`, and point your uptime
+monitor at `/readyz`. Everything else: [observability.md](observability.md).
+
 ## Back up
 
 The server writes a backup of the database and its secrets to `/data/backups` once a day and keeps the newest 7

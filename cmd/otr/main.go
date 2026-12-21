@@ -96,6 +96,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            -use chooses (an external model, such as Ollama, is chosen in the app)
   otr backups              the backups of the server, newest first (downloaded in the app)
   otr backup               make a backup of the server now
+  otr health               how the server is: speed, sizes, failing sources, background jobs
   otr mcp                  the settings for an MCP client, such as Claude
   otr skill [-mcp]         the guide for an AI agent that uses otr (or, with -mcp, the MCP server); no sign-in needed
   otr version              this otr's version
@@ -753,6 +754,14 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintln(out, show(b))
 		}
 		return nil
+	case "health":
+		if len(words) > 0 {
+			return errors.New("otr health takes no words")
+		}
+		if *asJSON {
+			return raw("GET", "/api/v1/health", nil)
+		}
+		return showHealth(ctx, c, out)
 	case "fetch":
 		path := "/api/v1/sources/refresh"
 		if len(words) == 1 {

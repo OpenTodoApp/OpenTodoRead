@@ -1380,6 +1380,256 @@
         ]
       }
     },
+    "/api/v1/health": {
+      "get": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "checks": {
+                      "properties": {
+                        "database": {
+                          "type": "string"
+                        },
+                        "fetcher": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "database",
+                        "fetcher"
+                      ],
+                      "type": "object"
+                    },
+                    "database": {
+                      "properties": {
+                        "articles": {
+                          "type": "integer"
+                        },
+                        "bytes": {
+                          "type": "integer"
+                        },
+                        "freeBytes": {
+                          "type": "integer"
+                        },
+                        "kept": {
+                          "type": "integer"
+                        },
+                        "schema": {
+                          "type": "integer"
+                        },
+                        "waitMs": {
+                          "type": "integer"
+                        },
+                        "walBytes": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "articles",
+                        "bytes",
+                        "freeBytes",
+                        "kept",
+                        "schema",
+                        "waitMs",
+                        "walBytes"
+                      ],
+                      "type": "object"
+                    },
+                    "diskFreeBytes": {
+                      "type": "integer"
+                    },
+                    "jobs": {
+                      "items": {
+                        "properties": {
+                          "everySeconds": {
+                            "type": "integer"
+                          },
+                          "failures": {
+                            "type": "integer"
+                          },
+                          "lastSeconds": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "runs": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "everySeconds",
+                          "failures",
+                          "lastSeconds",
+                          "name",
+                          "runs"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "memoryBytes": {
+                      "type": "integer"
+                    },
+                    "ready": {
+                      "type": "boolean"
+                    },
+                    "requests": {
+                      "properties": {
+                        "count": {
+                          "type": "integer"
+                        },
+                        "failed": {
+                          "type": "integer"
+                        },
+                        "medianMs": {
+                          "type": "number"
+                        },
+                        "p95Ms": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "failed",
+                        "medianMs",
+                        "p95Ms"
+                      ],
+                      "type": "object"
+                    },
+                    "search": {
+                      "items": {
+                        "properties": {
+                          "bytes": {
+                            "type": "integer"
+                          },
+                          "index": {
+                            "type": "string"
+                          },
+                          "items": {
+                            "type": "integer"
+                          },
+                          "model": {
+                            "type": "string"
+                          },
+                          "vectors": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "bytes",
+                          "index",
+                          "items",
+                          "model",
+                          "vectors"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "sources": {
+                      "properties": {
+                        "all": {
+                          "type": "integer"
+                        },
+                        "due": {
+                          "type": "integer"
+                        },
+                        "failed": {
+                          "type": "integer"
+                        },
+                        "failing": {
+                          "type": "integer"
+                        },
+                        "fetches": {
+                          "type": "integer"
+                        },
+                        "lagSeconds": {
+                          "type": "integer"
+                        },
+                        "troubled": {
+                          "items": {},
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "all",
+                        "due",
+                        "failed",
+                        "failing",
+                        "fetches",
+                        "lagSeconds",
+                        "troubled"
+                      ],
+                      "type": "object"
+                    },
+                    "startedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "tracing": {
+                      "type": "boolean"
+                    },
+                    "uptimeSeconds": {
+                      "type": "integer"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "checks",
+                    "database",
+                    "diskFreeBytes",
+                    "jobs",
+                    "memoryBytes",
+                    "ready",
+                    "requests",
+                    "search",
+                    "sources",
+                    "startedAt",
+                    "tracing",
+                    "uptimeSeconds",
+                    "version"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`, `token`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          }
+        },
+        "summary": "How the server is doing: whether it is ready, requests and their speed since the start, the database's size, failing sources, the indexes that search by meaning, and what each background job did last.",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
     "/api/v1/image": {
       "get": {
         "description": "Signed in, with a session or a token.",
@@ -6903,7 +7153,7 @@
                 }
               }
             },
-            "description": "Unauthorized: `signed_out`"
+            "description": "Unauthorized: `signed_out`, `token`"
           }
         },
         "summary": "The sources the person follows, with their folder, last fetch and its error.",
@@ -10540,6 +10790,10 @@
     {
       "description": "Newsletters from the person's own mailbox, read over IMAP: never changed, the password never shown.",
       "name": "Mail"
+    },
+    {
+      "description": "How the server is doing.",
+      "name": "Health"
     },
     {
       "description": "Copies of the whole server, made each day; downloaded only in the app.",

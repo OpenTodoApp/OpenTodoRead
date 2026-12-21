@@ -19,10 +19,12 @@ var apiTags = []struct{ name, about string }{
 	{"Edition", "The edition of the day and stories (kept in the API; not in the app for now)."},
 	{"OpenTodo", "The link to the person's own OpenTodo, both ways."},
 	{"Mail", "Newsletters from the person's own mailbox, read over IMAP: never changed, the password never shown."},
+	{"Health", "How the server is doing."},
 	{"Backups", "Copies of the whole server, made each day; downloaded only in the app."},
 }
 
 var apiDocs = map[string]apiDoc{
+	"GET /api/v1/health":         {"Health", "How the server is doing: whether it is ready, requests and their speed since the start, the database's size, failing sources, the indexes that search by meaning, and what each background job did last."},
 	"GET /api/v1/backups":        {"Backups", "The backups this server keeps, newest first, how many it keeps (0: the daily backup is off) and their folder."},
 	"POST /api/v1/backups":       {"Backups", "Makes a backup now; the oldest beyond the number kept goes."},
 	"GET /api/v1/backups/{name}": {"Backups", "Downloads one backup (.tar.gz: manifest, database, secrets). In the app: a token cannot."},

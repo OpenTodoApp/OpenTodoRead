@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/embed"
 	"github.com/anthropics/anthropic-sdk-go/v2"
@@ -128,23 +129,56 @@ const (
 )
 
 // Model answers prompts.
-type Model interface {
-	Complete(ctx context.Context, p Prompt) (string, error)
+type Model struct {
+	asker
+	name string
+	used func(Use)
 }
 
-// New makes the model of c, reaching it through h.
-func New(c Config, h *http.Client) (Model, error) {
+// asker is one provider's way of answering, with the tokens it counted.
+type asker interface {
+	ask(ctx context.Context, p Prompt) (string, Tokens, error)
+}
+
+// Tokens are what a provider counted for an answer; zero when it does not say.
+type Tokens struct{ In, Out int64 }
+
+// Use is one request made to a model.
+type Use struct {
+	Task, Model string
+	Tokens
+	Took time.Duration
+	// Err is why it failed; declined is not a failure of the model.
+	Err error
+}
+
+// Complete answers p.
+func (m *Model) Complete(ctx context.Context, p Prompt) (string, error) {
+	start := time.Now()
+	out, tokens, err := m.ask(ctx, p)
+	if m.used != nil {
+		u := Use{Task: p.Task, Model: m.name, Tokens: tokens, Took: time.Since(start), Err: err}
+		if errors.Is(err, ErrDeclined) {
+			u.Err = nil
+		}
+		m.used(u)
+	}
+	return out, err
+}
+
+// New makes the model of c, reaching it through h. used, when not nil, is told of every request.
+func New(c Config, h *http.Client, used func(Use)) (*Model, error) {
 	if c.Provider == Demo {
-		return demo{}, nil
+		return &Model{demo{}, "demo", used}, nil
 	}
 	if err := c.Check(); err != nil {
 		return nil, err
 	}
 	if c.Provider == Anthropic {
 		opts := []option.RequestOption{option.WithHTTPClient(h), option.WithAPIKey(c.Key), option.WithBaseURL(c.BaseURL)}
-		return &claude{client: anthropic.NewClient(opts...), model: c.Model}, nil
+		return &Model{&claude{client: anthropic.NewClient(opts...), model: c.Model}, c.Model, used}, nil
 	}
-	return &chat{http: h, config: c}, nil
+	return &Model{&chat{http: h, config: c}, c.Model, used}, nil
 }
 
 // user is the person's message: the fetched material first, inside tags, then the request.
@@ -184,7 +218,7 @@ var effortModels = map[string]bool{"claude-opus-5-5": true, "claude-opus-5": tru
 var fallbackModels = map[string]bool{"claude-opus-5-5": true, "claude-opus-5": true, "claude-sonnet-5-5": true,
 	"claude-fable-5-1": true, "claude-fable-5-2": true}
 
-func (m *claude) Complete(ctx context.Context, p Prompt) (string, error) {
+func (m *claude) ask(ctx context.Context, p Prompt) (string, Tokens, error) {
 	params := anthropic.BetaMessageNewParams{
 		Model:     anthropic.Model(m.model),
 		MaxTokens: p.maxTokens(),
@@ -203,12 +237,14 @@ func (m *claude) Complete(ctx context.Context, p Prompt) (string, error) {
 	if err != nil {
 		var apiErr *anthropic.Error
 		if errors.As(err, &apiErr) {
-			return "", fmt.Errorf("anthropic answered %d", apiErr.StatusCode)
+			return "", Tokens{}, fmt.Errorf("anthropic answered %d", apiErr.StatusCode)
 		}
-		return "", err
+		return "", Tokens{}, err
 	}
+	// What was read from or written to the cache is input too.
+	used := Tokens{In: msg.Usage.InputTokens + msg.Usage.CacheCreationInputTokens + msg.Usage.CacheReadInputTokens, Out: msg.Usage.OutputTokens}
 	if msg.StopReason == anthropic.BetaStopReasonRefusal {
-		return "", ErrDeclined
+		return "", used, ErrDeclined
 	}
 	var out strings.Builder
 	for _, b := range msg.Content {
@@ -216,7 +252,7 @@ func (m *claude) Complete(ctx context.Context, p Prompt) (string, error) {
 			out.WriteString(t.Text)
 		}
 	}
-	return strings.TrimSpace(out.String()), nil
+	return strings.TrimSpace(out.String()), used, nil
 }
 
 type chat struct {
@@ -224,7 +260,7 @@ type chat struct {
 	config Config
 }
 
-func (m *chat) Complete(ctx context.Context, p Prompt) (string, error) {
+func (m *chat) ask(ctx context.Context, p Prompt) (string, Tokens, error) {
 	type message struct {
 		Role    string `json:"role"`
 		Content string `json:"content"`
@@ -235,11 +271,11 @@ func (m *chat) Complete(ctx context.Context, p Prompt) (string, error) {
 		"messages":   []message{{"system", p.system()}, {"user", p.user()}},
 	})
 	if err != nil {
-		return "", err
+		return "", Tokens{}, err
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPost, m.config.BaseURL+"/chat/completions", bytes.NewReader(body))
 	if err != nil {
-		return "", err
+		return "", Tokens{}, err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	if m.config.Key != "" {
@@ -247,15 +283,15 @@ func (m *chat) Complete(ctx context.Context, p Prompt) (string, error) {
 	}
 	resp, err := m.http.Do(req)
 	if err != nil {
-		return "", err
+		return "", Tokens{}, err
 	}
 	defer func() { _ = resp.Body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 4<<20))
 	if err != nil {
-		return "", err
+		return "", Tokens{}, err
 	}
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("%s answered %d", m.config.Provider, resp.StatusCode)
+		return "", Tokens{}, fmt.Errorf("%s answered %d", m.config.Provider, resp.StatusCode)
 	}
 	var out struct {
 		Choices []struct {
@@ -264,12 +300,16 @@ func (m *chat) Complete(ctx context.Context, p Prompt) (string, error) {
 				Refusal string `json:"refusal"`
 			} `json:"message"`
 		} `json:"choices"`
+		Usage struct {
+			In  int64 `json:"prompt_tokens"`
+			Out int64 `json:"completion_tokens"`
+		} `json:"usage"`
 	}
 	if err := json.Unmarshal(raw, &out); err != nil || len(out.Choices) == 0 {
-		return "", fmt.Errorf("%s answered something unreadable", m.config.Provider)
+		return "", Tokens{}, fmt.Errorf("%s answered something unreadable", m.config.Provider)
 	}
 	if out.Choices[0].Message.Refusal != "" {
-		return "", ErrDeclined
+		return "", Tokens(out.Usage), ErrDeclined
 	}
-	return strings.TrimSpace(out.Choices[0].Message.Content), nil
+	return strings.TrimSpace(out.Choices[0].Message.Content), Tokens(out.Usage), nil
 }

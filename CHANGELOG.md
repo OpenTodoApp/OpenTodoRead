@@ -13,6 +13,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
   everyone has what is theirs. Each person can run a Read of their own. In the API, `/api/v1/invites`, `/join` and
   `/people` are gone, and `me` no longer has `id` and `role`.
 - **A demo apart for each visitor.** Everyone who tries the demo gets a whole Read of their own for a day.
+- **Watch your server.** `/metrics` for Prometheus (requests, sources, background jobs, the database, the search
+  indexes, AI tokens), opened by your token or by one of its own (`OTR_METRICS_TOKEN`); `/readyz` for uptime monitors;
+  `otr health`, `GET /api/v1/health` and the MCP tool `server_health` for how it is now; traces to your OpenTelemetry
+  collector (`OTR_OTLP_URL`); a line per request with `OTR_LOG_LEVEL=debug`, and `OTR_LOG_FORMAT=json`. Alerts and a
+  Grafana dashboard are in `deploy/observability`. See `docs/observability.md`.
 - **Backups.** The server copies its database and secrets to `/data/backups` once a day and keeps the newest 7
   (`OTR_BACKUPS`, `0` for none). List them and make one now from the API, MCP (`list_backups`, `make_backup`)
   and the CLI (`otr backups`, `otr backup`), download one in the app, and restore one with the server stopped
