@@ -198,7 +198,7 @@ func retrievalQuality(t *testing.T, graph bool) {
 			m := index.(*vindex.Memory)
 			m.Tidy()
 			m.Wait()
-			if _, _, built := m.Stats(); !built {
+			if !m.Stats().Graph {
 				t.Fatal("no graph")
 			}
 		}

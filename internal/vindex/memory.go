@@ -14,8 +14,13 @@ import (
 // (about 5 ms for 30,000 vectors of 256 dimensions) and finds the true best.
 var GraphFrom = 30000
 
-// EfSearch is how many candidates a graph search weighs at least; more finds more of the true best, slower.
-var EfSearch = 160
+// EfSearch is how many candidates a graph search of the whole texts weighs at least, and EfParts one of every vector,
+// where several passages of one id compete; more finds more of the true best, slower. At 200,000 articles of 8 vectors
+// (TestScale), EfParts 160 finds 0.80 of the exact ten, 320 finds 0.94, 640 finds 0.98.
+var (
+	EfSearch = 160
+	EfParts  = 640
+)
 
 // Memory is an Index in the server's memory. Vectors are int8 with a scale each, in one slab. Once it holds GraphFrom
 // vectors, Tidy builds two graphs in the background, one of the whole texts and one of every vector; until they are
@@ -105,11 +110,33 @@ func (m *Memory) Len() int {
 	return len(m.st.ids)
 }
 
-// Stats says how many vectors the index holds, how many of them are dead, and whether it searches by graph.
-func (m *Memory) Stats() (vectors, dead int, graph bool) {
+// Stats is what an index holds.
+type Stats struct {
+	IDs     int  // articles or kept things
+	Vectors int  // their vectors, whole texts and passages
+	Dead    int  // vectors removed and not yet rebuilt away
+	Graph   bool // it searches by graph
+	Bytes   int64
+}
+
+// Stats says what the index holds, and about how many bytes of memory it takes.
+func (m *Memory) Stats() Stats {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	return int(m.st.s.n) - m.st.deadN, m.st.deadN, m.st.parts != nil
+	st := m.st
+	var bytes int64
+	for _, c := range st.s.chunks {
+		if c != nil {
+			bytes += int64(len(c.values) + 4*len(c.scales))
+		}
+	}
+	bytes += int64(len(st.owner)*11) + int64(len(st.ids)*24)
+	for _, g := range []*graph{st.whole, st.parts} {
+		if g != nil {
+			bytes += int64(4*len(g.links0)+len(g.count0)+4*len(g.nodes)) + int64(len(g.upper)*48)
+		}
+	}
+	return Stats{IDs: len(st.ids), Vectors: int(st.s.n) - st.deadN, Dead: st.deadN, Graph: st.parts != nil, Bytes: bytes}
 }
 
 func (st *state) put(id int64, vecs embed.Packed) {
@@ -167,21 +194,22 @@ func (m *Memory) Tidy() bool {
 		return false
 	}
 	m.busy, m.log = true, nil
-	// What is live now. The vectors are read without the lock: the slab never changes what it already holds.
+	// What is live now, as views taken under the lock: what they show is never written again.
 	type entry struct {
-		id int64
-		sp span
+		id    int64
+		first uint32
+		vecs  embed.Packed
 	}
 	all := make([]entry, 0, len(st.ids))
 	for id, sp := range st.ids {
-		all = append(all, entry{id, sp})
+		all = append(all, entry{id, sp.first, st.s.view(sp.first, int(sp.n))})
 	}
 	m.mu.Unlock()
-	slices.SortFunc(all, func(a, b entry) int { return int(a.sp.first) - int(b.sp.first) }) // the order they came
+	slices.SortFunc(all, func(a, b entry) int { return int(a.first) - int(b.first) }) // the order they came
 	go func() {
 		next := newState()
 		for _, e := range all {
-			next.put(e.id, st.s.view(e.sp.first, int(e.sp.n)))
+			next.put(e.id, e.vecs)
 		}
 		if int(next.s.n)-next.deadN >= GraphFrom {
 			next.build(m.seed)
@@ -260,11 +288,9 @@ func (m *Memory) Search(q []float32, k int, o Options) []Hit {
 		at := g.nodes[n]
 		return !st.dead[at] && (o.Keep == nil || o.Keep(st.owner[at]))
 	}
-	ef := EfSearch
+	ef := max(EfSearch, k)
 	if !o.Whole {
-		ef = max(ef, 4*k) // several passages of one id may come first
-	} else {
-		ef = max(ef, k)
+		ef = max(EfParts, 4*k) // several passages of one id may come first
 	}
 	var top topK
 	top.k = k

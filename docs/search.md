@@ -31,8 +31,24 @@ search works meanwhile.
 - Each article as a whole (its title and first 2,000 characters), and each passage of a long one (about 700
   characters, cut at paragraphs and sentences, each with the title): at most 24 passages of an article, 96 of a kept
   thing. A question finds the tenth paragraph of a newsletter by that paragraph.
-- Vectors are in the database (`vectors`, `memory`) and, packed as int8, in memory: a year of a busy reader's articles
-  is some tens of megabytes, searched in milliseconds.
+- Vectors are in the database (`vectors`, `memory`) and, packed as int8, in the vector index in memory (see below).
+
+## The vector index
+
+SQLite is not a vector database here: it keeps the vectors as blobs, and the server searches them in memory, through
+one interface, `vindex.Index` (put, remove, get, search). `vindex.Memory` is the index Read ships, in pure Go:
+
+- Below 30,000 vectors (`GraphFrom`), a question is compared with every vector, on every core: exact, and a few
+  milliseconds.
+- Above, it builds two HNSW graphs in the background on every core, one of the whole texts and one of every vector, and
+  searches them once built; until then it scans exactly. Removed articles are skipped, and the graphs are built again
+  without them when a third of what the index holds is dead.
+- The article graphs are saved in `<data>/index/` (after a build, hourly when they changed, and when the server stops)
+  and used again at the next start if they still fit the vectors in the store; otherwise they are built again.
+
+Another index (a file, Qdrant, pgvector) can take its place by implementing `Index`.
+
+SCALE_TABLE
 
 ## How a question is answered
 

@@ -39,6 +39,7 @@ const (
 )
 
 func newGraph(s *slab, seed uint64) *graph {
+	// #nosec G404 -- the levels of a graph's nodes, not a secret
 	return &graph{s: s, m: graphM, m0: 2 * graphM, efBuild: graphEfBuild, mult: 1 / math.Log(graphM),
 		rng: rand.New(rand.NewPCG(seed, 0x0d1e)), upper: map[uint32][][]uint32{}, top: -1}
 }

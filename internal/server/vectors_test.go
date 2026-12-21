@@ -116,7 +116,7 @@ func TestTheSearchGraphIsSavedAndUsedAgain(t *testing.T) {
 	if err := s.loadVectors(t.Context(), s.embedder(t.Context()).Name(), s.Now().Add(-vecDays*24*time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, graph := s.vecs.index.(*vindex.Memory).Stats(); !graph {
+	if !s.vecs.index.(*vindex.Memory).Stats().Graph {
 		t.Fatal("the saved graph was not used")
 	}
 }

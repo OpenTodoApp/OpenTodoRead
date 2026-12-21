@@ -5,8 +5,7 @@ import "github.com/OpenTodoApp/OpenTodoRead/internal/embed"
 // chunkSize is how many vectors a chunk of the slab holds. The vectors of one id are always in one chunk.
 const chunkSize = 1 << 14
 
-// maxChunks bounds the slab: 4,096 chunks of 16,384 vectors are 67 million vectors, far more than a server holds. The
-// chunks are an array, never moved, so a graph being built can read the vectors without a lock.
+// maxChunks bounds the slab: 4,096 chunks of 16,384 vectors are 67 million vectors, far more than a server holds.
 const maxChunks = 1 << 12
 
 // slab is where the vectors live, int8 with a scale each, numbered in the order they came.
@@ -33,13 +32,22 @@ func (s *slab) add(p embed.Packed) (uint32, bool) {
 		return 0, false
 	}
 	if s.chunks[c] == nil {
-		s.chunks[c] = &chunk{scales: make([]float32, chunkSize), values: make([]int8, chunkSize*s.dims)}
+		s.chunks[c] = &chunk{}
 	}
 	ch := s.chunks[c]
+	if need := at + p.Len(); need > len(ch.scales) {
+		// A chunk grows as it fills, so that a small index stays small. Views of the old arrays stay right: what was
+		// written is never written again.
+		size := min(chunkSize, max(need, 2*len(ch.scales), 64))
+		scales, values := make([]float32, size), make([]int8, size*s.dims)
+		copy(scales, ch.scales)
+		copy(values, ch.values)
+		ch.scales, ch.values = scales, values
+	}
 	copy(ch.scales[at:], p.Scales)
 	copy(ch.values[at*s.dims:], p.Values)
 	first := s.n
-	s.n += uint32(p.Len())
+	s.n += uint32(p.Len()) // #nosec G115 -- at most chunkSize
 	return first, true
 }
 

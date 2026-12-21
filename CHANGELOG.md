@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Search by meaning stays fast with many articles.** With a few hundred thousand vectors, Read builds a search graph
+  (HNSW) in the background and answers a question in about a millisecond instead of a tenth of a second; until it is
+  built, and on small servers, it compares every vector on every core. The graph is saved in the data folder
+  (`index/`), so a restart does not build it again. Vectors are searched through one interface, so another index can
+  take its place.
 - **Sturdier limits and a clean stop.** The limit on signing in counts an IPv6 network (`/64`) as one, and can no
   longer be reset by trying from thousands of addresses. On stopping, the server lets its background work (fetching,
   vectors, OpenTodo, mail) finish before it closes the database.

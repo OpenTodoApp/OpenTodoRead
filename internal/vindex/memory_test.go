@@ -147,7 +147,7 @@ func TestGraphFindsWhatTheScanFinds(t *testing.T) {
 	}
 	m.Remove(3)
 	m.Wait()
-	if _, _, graph := m.Stats(); !graph {
+	if !m.Stats().Graph {
 		t.Fatal("no graph")
 	}
 	if m.Len() != 4199 {
@@ -189,8 +189,8 @@ func TestTidyCompactsWhatIsDead(t *testing.T) {
 		t.Fatal("no compaction")
 	}
 	m.Wait()
-	if vectors, dead, _ := m.Stats(); vectors != 10000 || dead > chunkSize {
-		t.Fatalf("after: %d vectors, %d dead", vectors, dead)
+	if st := m.Stats(); st.Vectors != 10000 || st.Dead > chunkSize {
+		t.Fatalf("after: %+v", st)
 	}
 	if v, ok := m.Get(30000); !ok || v.Len() != 2 {
 		t.Fatal("lost a live id")
@@ -264,19 +264,23 @@ func TestScale(t *testing.T) {
 				qs[i] = c.question(m)
 			}
 			for _, ef := range splitInts(efs) {
-				defer func(e int) { EfSearch = e }(EfSearch)
-				EfSearch = ef
+				defer func(e int) { EfParts = e }(EfParts)
+				EfParts = ef
 				var r float64
-				t0 := time.Now()
+				var took time.Duration
 				for _, q := range qs {
-					r += recall(m.Search(q, 10, Options{}), exact(m, q, 10, Options{}))
+					t0 := time.Now()
+					got := m.Search(q, 10, Options{})
+					took += time.Since(t0)
+					r += recall(got, exact(m, q, 10, Options{}))
 				}
-				fmt.Printf("ef %d: recall@10 %.3f, %v a question with the scan\n", ef, r/n, time.Since(t0)/n)
+				fmt.Printf("ef %d: recall@10 %.3f, %v a question\n", ef, r/n, took/n)
 			}
 		}
-		vectors, _, graph := m.Stats()
+		stats := m.Stats()
+		vectors := stats.Vectors
 		g := "no graph"
-		if graph {
+		if stats.Graph {
 			g = built.Round(time.Second).String()
 		}
 		fmt.Printf("| %d | %d | %.0f MB | %s | %.0f MB | %v | %v | %v | %.3f | %.3f |\n", s, vectors, float64(m1.HeapAlloc-m0.HeapAlloc)/1e6, g,
@@ -337,7 +341,7 @@ func TestASavedGraphIsUsedAgain(t *testing.T) {
 	if err := again.Load(bytes.NewReader(saved)); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, graph := again.Stats(); !graph {
+	if !again.Stats().Graph {
 		t.Fatal("no graph after loading")
 	}
 	var sum float64
@@ -365,5 +369,16 @@ func TestASavedGraphIsUsedAgain(t *testing.T) {
 	}
 	if err := other.Load(bytes.NewReader([]byte("nonsense"))); err != ErrStale {
 		t.Fatalf("nonsense: %v", err)
+	}
+}
+
+func TestASmallIndexIsSmall(t *testing.T) {
+	m := NewMemory(1)
+	c := newCorpus(256, 10)
+	for id := range int64(50) {
+		m.Put(id+1, c.article(7))
+	}
+	if b := m.Stats().Bytes; b > 1<<20 {
+		t.Fatalf("50 articles take %d bytes", b)
 	}
 }
