@@ -1,0 +1,81 @@
+name: Scale
+# Read measured at the size it promises to hold (internal/scale, internal/server/scale_test.go): on a pull request
+# that touches what it measures, the "ci" plan; every week and by hand, the "full" plan (200 sources for a year) in a
+# container of a small server (1 GB of memory, 1 CPU), and an upgrade from the last release on a large database.
+# Each job writes its table to the run's summary; a target missed that no finding of docs/review tracks fails it.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 3 * * 1"
+  pull_request:
+    paths:
+      - internal/store/**
+      - internal/server/**
+      - internal/fetch/**
+      - internal/feed/**
+      - internal/embed/**
+      - internal/backup/**
+      - internal/scale/**
+      - .github/workflows/scale.yml
+permissions:
+  contents: read
+concurrency:
+  group: scale-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ci:
+    name: Scale (ci plan)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Measure
+        run: |
+          mkdir -p web/dist && touch web/dist/.keep
+          OTR_SCALE=ci OTR_SCALE_OUT=$RUNNER_TEMP/scale.md go test ./internal/server -run 'TestScale$' -count=1 -timeout 25m -v | tail -60
+      - name: Summary
+        if: always()
+        run: cat "$RUNNER_TEMP/scale.md" >>"$GITHUB_STEP_SUMMARY" || true
+  full:
+    name: Scale (full plan, 1 GB, 1 CPU)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Measure in a small server's container
+        run: |
+          mkdir -p web/dist && touch web/dist/.keep
+          go=$(sed -n 's/^go //p' go.mod)
+          docker run --rm --memory=1g --memory-swap=1g --cpus=1 -v "$PWD:/src" -v "$RUNNER_TEMP:/out" -w /src \
+            -e OTR_SCALE=full -e OTR_SCALE_OUT=/out/scale.md "golang:$go" \
+            sh -c "go test -c -o /tmp/server.test ./internal/server && /tmp/server.test -test.run 'TestScale$' -test.count=1 -test.timeout 110m -test.v" | tail -80
+      - name: Summary
+        if: always()
+        run: cat "$RUNNER_TEMP/scale.md" >>"$GITHUB_STEP_SUMMARY" || true
+  upgrade:
+    name: Scale (upgrade from the last release)
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Upgrade
+        run: OTR_SCALE_OUT=$RUNNER_TEMP/scale.md ./scripts/scale-upgrade.sh
+      - name: Summary
+        if: always()
+        run: cat "$RUNNER_TEMP/scale.md" >>"$GITHUB_STEP_SUMMARY" || true

@@ -20,7 +20,8 @@ Because it holds the secrets, treat a backup like a password file.
 A backup in the same volume does not survive the loss of that volume. Copy `/data/backups` somewhere else on a schedule,
 with whatever you already use (restic, rsync, your host's volume backups). You can also:
 
-- in the app, download one (the API, `GET /api/v1/backups/{name}`, answers only a signed-in person, never a token);
+- download one: open `/api/v1/backups/{name}` in a browser where you are signed in (it answers only a signed-in
+  person, never a token; the app has no button for it yet);
 - list them and make one now: `GET` and `POST /api/v1/backups`, MCP `list_backups` and `make_backup`, `otr backups`
   and `otr backup`;
 - on the server, make one now: `docker exec <container> /opentodoread backup` (or `opentodoread backup` from the
