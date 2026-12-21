@@ -170,6 +170,7 @@ func (s *Store) ChooseEvery(ctx context.Context, sourceID string, every time.Dur
 // bringForward makes the sources of the subscriptions in where due no later than their last fetch and what
 // the person now wants. A source fetched less often is left to its turn: its next fetch reschedules it.
 func bringForward(ctx context.Context, tx *sql.Tx, where string, args ...any) error {
+	// #nosec G202 -- where is a constant of this package; values are parameters
 	_, err := tx.ExecContext(ctx, `UPDATE sources SET next_fetch = min(next_fetch, last_fetch + (SELECT `+wantedSQL()+`
 		FROM subscriptions sub WHERE sub.source_id = sources.id))
 		WHERE last_fetch > 0 AND id IN (SELECT sub.source_id FROM subscriptions sub WHERE `+where+`)`, args...)

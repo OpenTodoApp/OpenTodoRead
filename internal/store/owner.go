@@ -69,10 +69,10 @@ func CheckPassword(encoded, password string) bool {
 	}
 	salt, err1 := base64.RawStdEncoding.DecodeString(parts[4])
 	key, err2 := base64.RawStdEncoding.DecodeString(parts[5])
-	if err1 != nil || err2 != nil || len(key) == 0 {
+	if err1 != nil || err2 != nil || len(key) != argonLen {
 		return false
 	}
-	got := argon2.IDKey([]byte(password), salt, t, m, p, uint32(len(key)))
+	got := argon2.IDKey([]byte(password), salt, t, m, p, argonLen)
 	return subtle.ConstantTimeCompare(got, key) == 1
 }
 
