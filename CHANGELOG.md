@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Signed watcher calls.** What a watcher sends to its address is signed with Standard Webhooks headers, so the
+  receiver can check it came from your server; the key is in the watcher's dialog, with a button for a new one.
 - **Atom feeds read as written.** Plain-text entries keep their `<` and `&` as characters, relative links and images
   follow `xml:base`, entries whose content lives elsewhere link to it, and dates in EST, PST, CET and the like are no
   longer read as UTC.

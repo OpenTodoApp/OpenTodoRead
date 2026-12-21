@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { api, Refusal, type Watcher } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Field, Problem } from '../ui'
@@ -31,6 +31,16 @@ export function WatcherDialog({
   const [busy, setBusy] = useState(false)
   const [sure, setSure] = useState(false)
   const [problem, setProblem] = useState('')
+  // The key that signs what the address receives, once there is an address.
+  const [key, setKey] = useState('')
+  const wantsKey = !demo && hook.trim() !== ''
+  useEffect(() => {
+    if (wantsKey && !key)
+      api.hookKey().then(
+        (k) => setKey(k.key),
+        () => {},
+      )
+  }, [wantsKey, key])
 
   async function run(work: () => Promise<void>) {
     setBusy(true)
@@ -84,6 +94,27 @@ export function WatcherDialog({
             inputMode="url"
             maxLength={500}
           />
+        )}
+        {wantsKey && key && (
+          <div className="flex flex-col gap-1.5 text-meta text-muted">
+            <p>{words.watcherSigned}</p>
+            <div className="flex items-center gap-2">
+              <input
+                readOnly
+                value={key}
+                aria-label={words.watcherKey}
+                className="ui-input min-w-0 flex-1 font-mono text-meta"
+                onFocus={(e) => e.target.select()}
+              />
+              <Button
+                variant="ghost"
+                disabled={busy}
+                onClick={() => void run(async () => setKey((await api.renewHookKey()).key))}
+              >
+                {words.watcherNewKey}
+              </Button>
+            </div>
+          </div>
         )}
         <Problem>{problem}</Problem>
         <div className="flex items-center gap-2">

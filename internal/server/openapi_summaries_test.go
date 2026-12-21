@@ -80,6 +80,8 @@ var apiDocs = map[string]apiDoc{
 	"GET /api/v1/suggestions":          {"Rules", "Rules Read suggests from what the person skips."},
 	"POST /api/v1/suggestions/dismiss": {"Rules", "Dismisses a suggested rule."},
 
+	"GET /api/v1/watchers/key":        {"Watchers", "The key that signs what watchers' addresses receive (Standard Webhooks), in the app only."},
+	"POST /api/v1/watchers/key":       {"Watchers", "Makes a new signing key for watchers' addresses; the old one stops working."},
 	"GET /api/v1/watchers":            {"Watchers", "The person's watchers, with how many articles are new for each."},
 	"POST /api/v1/watchers":           {"Watchers", "Watches for articles with some words from now on."},
 	"PATCH /api/v1/watchers/{id}":     {"Watchers", "Changes a watcher's words or name."},
