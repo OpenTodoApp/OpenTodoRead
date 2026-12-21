@@ -17,12 +17,15 @@ export function useList({
   onOut,
   onWatcherSeen,
   onRulesChanged,
+  onSaid,
 }: {
   place: Place
   words: Words
   onOut: () => void
   onWatcherSeen: (w: Watcher) => void
   onRulesChanged: () => Promise<unknown>
+  /** The thumb on an article changed: the open article shows it too. */
+  onSaid: (id: number, said?: boolean) => void
 }) {
   const [items, setItems] = useState<Item[]>([])
   const [next, setNext] = useState<string | undefined>()
@@ -155,9 +158,14 @@ export function useList({
     setBatch(first)
   }
 
-  /** More or less like this: a "less" gives its place to the next; what they say may make a proposal. */
+  /** More or less like this, on any article: a "less" on one of the five in view gives its place to the next; what
+   * they say may make a proposal. */
   async function correct(item: Item, more: boolean) {
-    const mark = (said?: boolean) => setItems((list) => list.map((i) => (i.id === item.id ? { ...i, said } : i)))
+    const mark = (said?: boolean) => {
+      setItems((list) => list.map((i) => (i.id === item.id ? { ...i, said } : i)))
+      onSaid(item.id, said)
+    }
+    const chosen = batch.includes(item.id) && !!today?.picks.some((p) => p.id === item.id)
     if (item.said === more) {
       // Pressed again: taken back.
       mark(undefined)
@@ -166,16 +174,23 @@ export function useList({
     }
     try {
       const t = await api.correct(item.id, more)
-      if (more) {
-        setToday(t)
-        mark(true)
+      mark(more)
+      if (more || !chosen) {
+        if (today) setToday(t)
       } else {
         setLeaving((l) => ({ ...l, [item.id]: 'left' }))
         setTimeout(() => {
           setLeaving(({ [item.id]: _, ...rest }) => rest)
           showToday(t)
         }, 260)
-        setUndo({ text: words.replaced, run: () => void api.uncorrect(item.id).then(reload) })
+        setUndo({
+          text: words.replaced,
+          run: () => {
+            onSaid(item.id, undefined)
+            setUndo(null)
+            void api.uncorrect(item.id).then(reload)
+          },
+        })
       }
       setProposals((await api.pickProposals())?.proposals ?? [])
     } catch {

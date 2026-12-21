@@ -94,14 +94,37 @@ func TestCorrectTheFive(t *testing.T) {
 		t.Fatalf("after undo %v", fb)
 	}
 
-	// An agent, through MCP.
+	// Any article takes a thumb, chosen or not: the choice stays, and the list and the article say it until taken back.
+	b.must(200, "PUT", "/api/v1/today", map[string]any{"picks": []any{map[string]any{"id": picks[0].(map[string]any)["id"], "why": "mine"}}})
+	other := fmt.Sprint(picks[1].(map[string]any)["id"])
+	b.must(204, "DELETE", "/api/v1/today/feedback/"+other, nil)
+	said := func() string {
+		for _, it := range b.must(200, "GET", "/api/v1/items?show=all", nil)["items"].([]any) {
+			if it := it.(map[string]any); fmt.Sprint(it["id"]) == other {
+				return fmt.Sprint(it["said"], b.must(200, "GET", "/api/v1/items/"+other, nil)["item"].(map[string]any)["said"])
+			}
+		}
+		return "not listed"
+	}
+	if got := said(); got != "<nil> <nil>" {
+		t.Fatalf("before a thumb: %s", got)
+	}
+	if left := b.must(200, "POST", "/api/v1/today/feedback/"+other, map[string]bool{"more": false})["picks"].([]any); len(left) != 1 || left[0].(map[string]any)["why"] != "mine" {
+		t.Fatalf("a thumb on another article changed the choice: %v", left)
+	}
+	if got := said(); got != "false false" {
+		t.Fatalf("thumb down: %s", got)
+	}
+	b.must(204, "DELETE", "/api/v1/today/feedback/"+other, nil)
+
+	// An agent, through MCP: its thumb replaces the one the article had.
 	agent := &browser{t: t, s: s, token: b.must(201, "POST", "/api/v1/tokens", map[string]string{"name": "agent"})["secret"].(string)}
 	now := b.must(200, "GET", "/api/v1/today", nil)["picks"].([]any)
 	id := now[0].(map[string]any)["id"]
 	if out, failed := tool(t, agent, "correct_pick", map[string]any{"id": id, "more": true}); failed || len(out["picks"].([]any)) == 0 {
 		t.Fatalf("correct_pick %v", out)
 	}
-	if out, _ := tool(t, agent, "list_corrections", map[string]any{}); len(out["corrections"].([]any)) != 2 {
+	if out, _ := tool(t, agent, "list_corrections", map[string]any{}); len(out["corrections"].([]any)) != 1 || out["corrections"].([]any)[0].(map[string]any)["more"] != true {
 		t.Fatalf("list_corrections %v", out)
 	}
 	if out, _ := tool(t, agent, "pick_proposals", map[string]any{}); out["proposals"] == nil {
