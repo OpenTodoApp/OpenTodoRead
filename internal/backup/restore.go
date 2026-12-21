@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strings"
 	"time"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/secrets"
@@ -100,6 +101,9 @@ func extract(archive, dir string) (Manifest, error) {
 		}
 		if err != nil {
 			return Manifest{}, err
+		}
+		if !filepath.IsLocal(h.Name) || strings.Contains(h.Name, "..") {
+			return Manifest{}, fmt.Errorf("the backup holds a file outside its folder: %q", h.Name)
 		}
 		f, ok := want[h.Name]
 		if !ok || h.Typeflag != tar.TypeReg || h.Size != f.Size {
