@@ -141,12 +141,13 @@ function TabBar() {
           </span>
         ))}
       </nav>
-      <span
+      <button
+        type="button"
         aria-label="Chiedi o cerca"
         className="relative grid size-14 shrink-0 place-items-center rounded-full bg-accent text-on-accent shadow-3"
       >
         <Icon name="search" size="md" />
-      </span>
+      </button>
     </div>
   )
 }
@@ -375,12 +376,12 @@ function BToday() {
           <Icon name="list" size="sm" />
           Il resto
         </span>
-        <span className="grid size-10 place-items-center text-muted" aria-label="Memoria">
+        <button type="button" className="grid size-10 place-items-center text-muted" aria-label="Memoria">
           <Icon name="library" size="sm" />
-        </span>
-        <span className="grid size-10 place-items-center text-muted" aria-label="Chiedi">
+        </button>
+        <button type="button" className="grid size-10 place-items-center text-muted" aria-label="Chiedi">
           <Icon name="search" size="sm" />
-        </span>
+        </button>
       </nav>
     </Phone>
   )
@@ -402,13 +403,15 @@ function BArticle() {
             ['external-link', 'Apri', false],
           ] as [IconName, string, boolean][]
         ).map(([icon, label, on]) => (
-          <span
+          <button
+            type="button"
             key={label}
             aria-label={label}
+            aria-pressed={on}
             className={`grid size-11 place-items-center rounded-full ${on ? 'bg-accent text-on-accent' : 'text-muted'}`}
           >
             <Icon name={icon} />
-          </span>
+          </button>
         ))}
       </div>
       <div className="absolute inset-x-0 bottom-6 z-bar flex justify-center">
@@ -524,7 +527,7 @@ function CArticle() {
 function Shared() {
   return (
     <Phone className="bg-scrim">
-      <div className="px-4 pt-14 opacity-60">
+      <div aria-hidden="true" className="px-4 pt-14">
         <div className="rounded-surface bg-surface p-4">
           <span className="text-meta text-muted">ilpost.it</span>
           <p className="pt-1 font-serif text-[1.25rem] leading-[1.25] text-strong">
