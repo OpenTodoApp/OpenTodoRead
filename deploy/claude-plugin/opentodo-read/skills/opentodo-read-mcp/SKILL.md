@@ -60,7 +60,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 
 ## Backups
 
-For the owner only: `list_backups` shows the server's backups; `make_backup` makes one now, only when the person asks. A backup holds the server's secrets, so it is downloaded in the app, never by an agent.
+For the owner only: `server_health` says how the server is (ready or not, speed, failing sources, background jobs): call it when something seems slow, late or missing. `list_backups` shows the server's backups; `make_backup` makes one now, only when the person asks. A backup holds the server's secrets, so it is downloaded in the app, never by an agent.
 
 ## Taking the memory elsewhere
 

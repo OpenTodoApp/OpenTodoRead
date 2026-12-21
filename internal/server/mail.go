@@ -331,14 +331,14 @@ func (s *Server) mailReader(ctx context.Context) {
 	tick := time.NewTicker(mailEvery)
 	defer tick.Stop()
 	for {
-		ids, err := s.Store.MailboxOwners(ctx)
-		if err != nil && ctx.Err() == nil {
-			s.Log.Warn("listing mailboxes", "error", err)
-		}
-		for _, id := range ids {
-			if err := s.mailPass(ctx, id, nil); err != nil && ctx.Err() == nil {
-				s.Log.Warn("reading a mailbox", "error", err)
+		if err := s.Observe.Run(ctx, jobMail, func(ctx context.Context) error {
+			ids, err := s.Store.MailboxOwners(ctx)
+			for _, id := range ids {
+				err = errors.Join(err, s.mailPass(ctx, id, nil))
 			}
+			return err
+		}); err != nil && ctx.Err() == nil {
+			s.Log.Warn("reading a mailbox", "error", err)
 		}
 		select {
 		case <-ctx.Done():

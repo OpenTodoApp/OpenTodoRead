@@ -484,14 +484,15 @@ func (s *Server) linker(ctx context.Context) {
 	tick := time.NewTicker(otdEvery)
 	defer tick.Stop()
 	for {
-		ids, err := s.Store.OTDLinked(ctx)
-		if err != nil && ctx.Err() == nil {
-			s.Log.Warn("listing OpenTodo links", "error", err)
-		}
-		for _, id := range ids {
-			if _, err := s.otdPass(ctx, id); err != nil && ctx.Err() == nil {
-				s.Log.Warn("passing to OpenTodo", "error", err)
+		if err := s.Observe.Run(ctx, jobOpenTodo, func(ctx context.Context) error {
+			ids, err := s.Store.OTDLinked(ctx)
+			for _, id := range ids {
+				_, failed := s.otdPass(ctx, id)
+				err = errors.Join(err, failed)
 			}
+			return err
+		}); err != nil && ctx.Err() == nil {
+			s.Log.Warn("passing to OpenTodo", "error", err)
 		}
 		select {
 		case <-ctx.Done():

@@ -85,6 +85,11 @@ func (s *Server) mcp(w http.ResponseWriter, r *http.Request, v *visitor) error {
 			break
 		}
 		out, err := s.mcpCall(r.Context(), v, p.Name, p.Arguments)
+		if errors.Is(err, errUnknownTool) {
+			s.Observe.Tool("unknown", err) // the name is the caller's: any number of them could be made up
+		} else {
+			s.Observe.Tool(p.Name, err)
+		}
 		var f *failure
 		switch {
 		case errors.As(err, &f):
@@ -289,6 +294,9 @@ var mcpTools = []schema{
 		})},
 	{"name": "list_backups", "title": "Backups", "annotations": readOnly,
 		"description": "Owner only. The backups this server keeps (newest first, with size and time), how many it keeps (one a day; 0 when off) and the folder on the server. A backup holds the database and the secrets; it is downloaded in the app, never through an agent.",
+		"inputSchema": object(nil, schema{})},
+	{"name": "server_health", "title": "How the server is", "annotations": readOnly,
+		"description": "Owner only. How the server is doing: whether it is ready, how fast and how often it answers, the database's size, the sources that fail, what each background job did last, the search index and memory used. Use it when something seems slow, late or missing.",
 		"inputSchema": object(nil, schema{})},
 	{"name": "make_backup", "title": "Make a backup now", "annotations": changes,
 		"description": "Owner only. Makes a backup now (the oldest beyond the number kept goes) and says its name and size. Only when the person asks, such as before a big change.",
@@ -876,6 +884,11 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return s.mailViewOf(ctx, v.user.ID)
+	case "server_health":
+		if !v.user.Owner() {
+			return nil, errOwner
+		}
+		return s.healthOf(ctx)
 	case "list_backups", "make_backup":
 		if s.Demo {
 			return nil, errDemo

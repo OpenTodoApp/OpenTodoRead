@@ -145,7 +145,7 @@ func (s *Server) placeByAI(ctx context.Context, k store.KeptText) (string, error
 	if err != nil || !ok {
 		return "", err
 	}
-	m, err := ai.New(c, s.ModelHTTP)
+	m, err := s.newModel(c)
 	if err != nil {
 		return "", err
 	}

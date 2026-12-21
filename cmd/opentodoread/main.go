@@ -6,6 +6,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -18,6 +19,7 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/backup"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/fetch"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/observe"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/server"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
@@ -60,7 +62,7 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	if err != nil {
 		return err
 	}
-	log := slog.New(slog.NewTextHandler(os.Stderr, nil))
+	log := logger(set, os.Stderr)
 	st, err := store.Open(ctx, set.dataDir)
 	if err != nil {
 		return err
@@ -73,7 +75,13 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	}
 	signer := content.Signer{Key: key}
 	client := outbound.New("OpenTodoRead/"+version+" (+https://github.com/OpenTodoApp/OpenTodoRead)", set.allowPrivate)
-	fetcher := &fetch.Fetcher{Store: st, Client: client, Signer: signer, Log: log, Now: time.Now, Spread: fetch.RandomSpread}
+	var tracer *observe.Tracer
+	if set.otlpURL != nil {
+		tracer = &observe.Tracer{URL: set.otlpURL.String(), Header: set.otlpHeader, Client: outbound.ForCollector("OpenTodoRead/" + version),
+			Version: version, Log: log, Now: time.Now}
+	}
+	watch := observe.New(time.Now, tracer)
+	fetcher := &fetch.Fetcher{Store: st, Client: client, Signer: signer, Log: log, Now: time.Now, Spread: fetch.RandomSpread, Observe: watch}
 	code := set.setupCode
 	if code == "" {
 		code = setupCode()
@@ -84,7 +92,7 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	}
 	app := server.New(server.Config{PublicURL: set.publicURL, Demo: set.demo, Backups: backups, Version: version, SetupCode: code, Store: st,
 		Fetcher: fetcher, Client: client, ModelHTTP: outbound.ForModel("OpenTodoRead/" + version), Signer: signer, App: web.App(),
-		Log: log, Now: time.Now})
+		Log: log, Observe: watch, MetricsToken: set.metricsToken, Now: time.Now})
 	fetcher.Added = app.Added
 	srv := &http.Server{
 		Handler:           app,
@@ -98,7 +106,7 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	if err != nil {
 		return err
 	}
-	log.Info("ready", "address", set.publicURL.String(), "listening", listener.Addr().String(), "demo", set.demo)
+	log.Info("ready", "address", set.publicURL.String(), "listening", listener.Addr().String(), "demo", set.demo, "traces", set.otlpURL != nil)
 	if has, err := st.HasUsers(ctx); err != nil {
 		return err
 	} else if !has && !set.demo {
@@ -113,6 +121,7 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	}()
 	workers.Go(func() { fetcher.Run(work) })
 	workers.Go(func() { app.Run(work) })
+	workers.Go(func() { tracer.Run(work) })
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(listener) }()
 	select {
@@ -123,6 +132,15 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	grace, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	return srv.Shutdown(grace)
+}
+
+// logger writes the log as the owner asked: text or JSON, from the level they chose.
+func logger(set settings, out io.Writer) *slog.Logger {
+	options := &slog.HandlerOptions{Level: set.logLevel}
+	if set.logJSON {
+		return slog.New(slog.NewJSONHandler(out, options))
+	}
+	return slog.New(slog.NewTextHandler(out, options))
 }
 
 // makeBackup makes a backup of the data folder now, beside the daily ones; the server may be running.

@@ -318,6 +318,13 @@ func ForModel(userAgent string) *http.Client {
 	return &h
 }
 
+// ForCollector is the client for the trace collector the owner named, which is usually on the same machine.
+func ForCollector(userAgent string) *http.Client {
+	h := *New(userAgent, true).http
+	h.Transport = agent{h.Transport, userAgent}
+	return &h
+}
+
 type agent struct {
 	next      http.RoundTripper
 	userAgent string

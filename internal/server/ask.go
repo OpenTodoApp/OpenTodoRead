@@ -227,7 +227,7 @@ func rankQuotes(marks []store.Mark, words []string) []store.Mark {
 }
 
 // answerFrom asks the AI for a short answer written only from what was kept, citing each kept thing by its number.
-func (s *Server) answerFrom(ctx context.Context, m ai.Model, userID string, d *dossier, language string) error {
+func (s *Server) answerFrom(ctx context.Context, m *ai.Model, userID string, d *dossier, language string) error {
 	ids := make([]int64, len(d.Kept))
 	for i, k := range d.Kept {
 		ids[i] = k.ID
@@ -294,7 +294,7 @@ func (s *Server) whatIKnow(ctx context.Context, v *visitor, rawSubject string, a
 	if err != nil {
 		return nil, err
 	}
-	var m ai.Model
+	var m *ai.Model
 	if answer { // asked before gathering, so that no AI answers at once and a limit is counted once
 		if m, _, err = s.model(ctx, v); err != nil {
 			return nil, err

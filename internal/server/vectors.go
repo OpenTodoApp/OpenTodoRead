@@ -62,10 +62,10 @@ func (s *Server) vectorizer(ctx context.Context) {
 	tick := time.NewTicker(vecEvery)
 	defer tick.Stop()
 	for {
-		if _, err := s.vectorPass(ctx); err != nil && ctx.Err() == nil {
+		if err := s.Observe.Run(ctx, jobVectors, func(ctx context.Context) error { _, err := s.vectorPass(ctx); return err }); err != nil && ctx.Err() == nil {
 			s.Log.Warn("making vectors", "error", err)
 		}
-		if _, err := s.memoryPass(ctx); err != nil && ctx.Err() == nil {
+		if err := s.Observe.Run(ctx, jobMemory, func(ctx context.Context) error { _, err := s.memoryPass(ctx); return err }); err != nil && ctx.Err() == nil {
 			s.Log.Warn("ordering the memory", "error", err)
 		}
 		select {

@@ -66,7 +66,7 @@ func (s *Server) loadAI(ctx context.Context) (c ai.Config, ok bool, err error) {
 }
 
 // model is the configured model, counting one use by v against the limit.
-func (s *Server) model(ctx context.Context, v *visitor) (ai.Model, ai.Config, error) {
+func (s *Server) model(ctx context.Context, v *visitor) (*ai.Model, ai.Config, error) {
 	c, ok, err := s.loadAI(ctx)
 	if err != nil {
 		return nil, c, err
@@ -77,11 +77,16 @@ func (s *Server) model(ctx context.Context, v *visitor) (ai.Model, ai.Config, er
 	if !s.aiLimit.allow(v.user.ID, s.Now()) {
 		return nil, c, errAILimit
 	}
-	m, err := ai.New(c, s.ModelHTTP)
+	m, err := s.newModel(c)
 	return m, c, err
 }
 
-func (s *Server) complete(ctx context.Context, m ai.Model, p ai.Prompt) (string, error) {
+// newModel makes the model of c; every request to it is counted.
+func (s *Server) newModel(c ai.Config) (*ai.Model, error) {
+	return ai.New(c, s.ModelHTTP, func(u ai.Use) { s.Observe.Model(u.Task, u.In, u.Out, u.Took, u.Err) })
+}
+
+func (s *Server) complete(ctx context.Context, m *ai.Model, p ai.Prompt) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 	defer cancel()
 	out, err := m.Complete(ctx, p)
@@ -248,7 +253,7 @@ func (s *Server) tryAI(w http.ResponseWriter, r *http.Request, v *visitor) error
 	defer cancel()
 	out := map[string]tried{}
 	chat := tried{Model: c.Model}
-	if m, err := ai.New(c, s.ModelHTTP); err != nil {
+	if m, err := s.newModel(c); err != nil {
 		chat.failed(err)
 	} else if answer, err := m.Complete(ctx, ai.Prompt{System: "You check that a connection works.", Ask: "Answer with the word OK.", Quick: true, Task: ai.TaskTest}); err != nil {
 		chat.failed(err)

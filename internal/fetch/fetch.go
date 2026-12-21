@@ -15,6 +15,7 @@ import (
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/feed"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/observe"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
@@ -35,8 +36,10 @@ type Fetcher struct {
 	// Spread, when set, is added to each wait, so that sources added or failing together are not fetched together
 	// for ever (RandomSpread). Tests leave it out.
 	Spread func(every time.Duration) time.Duration
-	wake   chan struct{}
-	once   sync.Once
+	// Observe is told of every fetch; nil listens to nothing.
+	Observe *observe.Observer
+	wake    chan struct{}
+	once    sync.Once
 	// busy holds the sources being fetched now: the background round and a person's "Refresh" never fetch one twice.
 	mu   sync.Mutex
 	busy map[string]bool
@@ -116,6 +119,7 @@ func (f *Fetcher) Keep(ctx context.Context, sourceID string, parsed *feed.Feed, 
 			Summary: content.Shorten(text, 280), Text: text, Published: it.Published, EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType})
 	}
 	added, err := f.Store.AddItems(ctx, sourceID, items, f.Now())
+	f.Observe.Added(added)
 	if added > 0 && err == nil && f.Added != nil {
 		f.Added()
 	}
@@ -136,10 +140,17 @@ func (f *Fetcher) One(ctx context.Context, src store.Source) error {
 	} else if src.Every <= 0 {
 		src.Every = store.DefaultEvery
 	}
-	asked, err := f.fetch(ctx, &src)
+	asked, same, err := f.fetch(ctx, &src)
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
+	result := "ok"
+	if err != nil {
+		result = "error"
+	} else if same {
+		result = "not_modified"
+	}
+	f.Observe.Fetch(result, f.Now().Sub(now))
 	var wait time.Duration
 	switch {
 	case errors.Is(err, errGone):
@@ -187,28 +198,31 @@ func (f *Fetcher) release(id string) {
 	delete(f.busy, id)
 }
 
-// fetch reads the source and keeps what is new. It returns how long the server asked to wait, if it did.
-func (f *Fetcher) fetch(ctx context.Context, src *store.Source) (time.Duration, error) {
+// fetch reads the source and keeps what is new. It returns how long the server asked to wait, if it did, and whether
+// it said that nothing changed (304).
+func (f *Fetcher) fetch(ctx context.Context, src *store.Source) (wait time.Duration, same bool, err error) {
+	ctx, span := f.Observe.Trace(ctx, "fetch", observe.Client)
+	defer func() { span.End(err) }()
 	a, err := f.Client.Get(ctx, outbound.Request{URL: src.URL, ETag: src.ETag, LastModified: src.LastModified, Accept: accept})
 	if err != nil {
-		return 0, err
+		return 0, false, err
 	}
 	if a.Moved && a.Status < 400 { // the feed moved for good: ask the new address from now on
 		src.URL = a.URL.String()
 	}
 	switch {
 	case a.Status == 304:
-		return 0, nil
+		return 0, true, nil
 	case a.Status == 410:
-		return 0, errGone
+		return 0, false, errGone
 	case a.Status == 429 || a.Status == 503:
-		return outbound.RetryAfter(a.RetryAfter, f.Now()), fmt.Errorf("the server answered %d", a.Status)
+		return outbound.RetryAfter(a.RetryAfter, f.Now()), false, fmt.Errorf("the server answered %d", a.Status)
 	case a.Status != 200:
-		return 0, fmt.Errorf("the server answered %d", a.Status)
+		return 0, false, fmt.Errorf("the server answered %d", a.Status)
 	}
 	parsed, err := feed.Parse(a.Body, a.URL)
 	if err != nil {
-		return 0, err
+		return 0, false, err
 	}
 	src.ETag, src.LastModified = a.ETag, a.LastModified
 	if parsed.Title != "" {
@@ -221,7 +235,7 @@ func (f *Fetcher) fetch(ctx context.Context, src *store.Source) (time.Duration, 
 	if err == nil && added > 0 {
 		f.Log.Debug("fetched", "source", src.URL, "new", added)
 	}
-	return 0, err
+	return 0, false, err
 }
 
 // Wake asks for a look now, as after a source was added.
@@ -242,13 +256,14 @@ func (f *Fetcher) Run(ctx context.Context) {
 	if every <= 0 {
 		every = 30 * time.Second
 	}
+	f.Observe.Expect(Job, every)
 	if parallel <= 0 {
 		parallel = 4
 	}
 	tick := time.NewTicker(every)
 	defer tick.Stop()
 	for {
-		f.round(ctx, parallel)
+		_ = f.Observe.Run(ctx, Job, func(ctx context.Context) error { return f.round(ctx, parallel) })
 		select {
 		case <-ctx.Done():
 			return
@@ -258,11 +273,14 @@ func (f *Fetcher) Run(ctx context.Context) {
 	}
 }
 
-func (f *Fetcher) round(ctx context.Context, parallel int) {
+// Job is the name of the fetcher among the background jobs.
+const Job = "fetch"
+
+func (f *Fetcher) round(ctx context.Context, parallel int) error {
 	due, err := f.Store.DueSources(ctx, f.Now(), parallel*4)
 	if err != nil {
 		f.Log.Error("due sources", "error", err)
-		return
+		return err
 	}
 	work := make(chan store.Source)
 	var wg sync.WaitGroup
@@ -280,4 +298,5 @@ func (f *Fetcher) round(ctx context.Context, parallel int) {
 	}
 	close(work)
 	wg.Wait()
+	return nil
 }

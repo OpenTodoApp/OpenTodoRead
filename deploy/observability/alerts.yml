@@ -1,0 +1,33 @@
+# What is worth waking up for. docs/observability.md
+groups:
+  - name: opentodo-read
+    rules:
+      - alert: ReadDown
+        expr: up{job="opentodo-read"} == 0 or otr_database_up == 0
+        for: 5m
+        annotations:
+          summary: Read does not answer, or cannot read its database.
+      - alert: ReadFetcherLate
+        expr: time() - otr_job_last_run_seconds{job="fetch"} > 900
+        for: 5m
+        annotations:
+          summary: No round of fetching has ended for 15 minutes.
+      - alert: ReadJobFailing
+        expr: otr_job_failures >= 5
+        annotations:
+          summary: The job {{ $labels.job }} failed {{ $value }} times in a row. otr health says why.
+      - alert: ReadManySourcesFailing
+        expr: otr_sources{state="failing"} / ignoring(state) sum without (state) (otr_sources) > 0.3
+        for: 2h
+        annotations:
+          summary: Almost a third of the sources cannot be fetched. Is it the server's network?
+      - alert: ReadErrors
+        expr: sum(rate(otr_http_request_duration_seconds_count{status=~"5.."}[10m])) > 0.05
+        for: 10m
+        annotations:
+          summary: Requests fail with a server error.
+      - alert: ReadDiskAlmostFull
+        expr: otr_disk_free_bytes < 1e9
+        for: 30m
+        annotations:
+          summary: Less than 1 GB left where the data folder is.

@@ -38,6 +38,11 @@ The demo at `demo-read.open-todo.app` is the same resource with one more variabl
 5. Deploy. https://demo-read.open-todo.app offers **Try the demo**: each visitor gets a sandbox with a fixed list of
    public feeds, deleted after a day. Signing in with a password, invites and adding other feeds are off.
 
+## Watch it
+
+Set `OTR_METRICS_TOKEN` in **Environment Variables** to let your Prometheus read `/metrics`, and point your uptime
+monitor at `/readyz`. Everything else: [observability.md](observability.md).
+
 ## Back up
 
 The server writes a backup of the database and its secrets to `/data/backups` once a day and keeps the newest 7

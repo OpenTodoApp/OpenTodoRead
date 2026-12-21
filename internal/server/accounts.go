@@ -351,13 +351,14 @@ func (s *Server) demo(w http.ResponseWriter, r *http.Request, _ *visitor) error 
 func (s *Server) Run(ctx context.Context) {
 	var workers sync.WaitGroup
 	defer workers.Wait()
+	s.expectJobs()
 	for _, work := range []func(context.Context){s.tagger, s.vectorizer, s.notifier, s.linker, s.mailReader, s.backupper} {
 		workers.Go(func() { work(ctx) })
 	}
-	tick := time.NewTicker(10 * time.Minute)
+	tick := time.NewTicker(sweepEvery)
 	defer tick.Stop()
 	for {
-		if err := s.Store.RemoveExpired(ctx, s.Now()); err != nil && ctx.Err() == nil {
+		if err := s.Observe.Run(ctx, jobSweep, func(ctx context.Context) error { return s.Store.RemoveExpired(ctx, s.Now()) }); err != nil && ctx.Err() == nil {
 			s.Log.Error("removing what expired", "error", err)
 		}
 		select {
