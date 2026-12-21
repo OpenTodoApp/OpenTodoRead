@@ -30,7 +30,7 @@ func (s *Store) AddToken(ctx context.Context, userID, name string, now time.Time
 
 // Tokens lists a person's tokens, newest first.
 func (s *Store) Tokens(ctx context.Context, userID string) ([]Token, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT id, name, created_at, used_at FROM tokens WHERE user_id = ? ORDER BY created_at DESC, rowid DESC", userID)
+	rows, err := s.rd.QueryContext(ctx, "SELECT id, name, created_at, used_at FROM tokens WHERE user_id = ? ORDER BY created_at DESC, rowid DESC", userID)
 	if err != nil {
 		return nil, err
 	}
@@ -71,14 +71,14 @@ func (s *Store) TokenUser(ctx context.Context, secret string, now time.Time) (*U
 	h := hash(secret)
 	var used int64
 	var userID string
-	err := s.db.QueryRowContext(ctx, "SELECT user_id, used_at FROM tokens WHERE hash = ?", h).Scan(&userID, &used)
+	err := s.rd.QueryRowContext(ctx, "SELECT user_id, used_at FROM tokens WHERE hash = ?", h).Scan(&userID, &used)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
 	if err != nil {
 		return nil, err
 	}
-	u, err := scanUser(s.db.QueryRowContext(ctx, "SELECT "+userColumns+" FROM users WHERE id = ?", userID))
+	u, err := scanUser(s.rd.QueryRowContext(ctx, "SELECT "+userColumns+" FROM users WHERE id = ?", userID))
 	if err != nil {
 		return nil, err
 	}

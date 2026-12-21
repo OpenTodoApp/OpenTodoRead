@@ -30,7 +30,7 @@ func (s *Store) Unordered(ctx context.Context, model string, limit int) ([]KeptT
 
 func (s *Store) keptTexts(ctx context.Context, where string, args ...any) ([]KeptText, error) {
 	// #nosec G202 -- where is a constant from this file's callers; values go in args.
-	rows, err := s.db.QueryContext(ctx, "SELECT id, user_id, title, substr(text, 1, ?), category, placed_by FROM memory WHERE "+where,
+	rows, err := s.rd.QueryContext(ctx, "SELECT id, user_id, title, substr(text, 1, ?), category, placed_by FROM memory WHERE "+where,
 		append([]any{keptTextMost}, args...)...)
 	if err != nil {
 		return nil, err
@@ -64,7 +64,7 @@ func (s *Store) SetKeptVector(ctx context.Context, id int64, model string, vec, 
 
 // KeptPassages calls each with the vectors of model of everyone's kept things and of their passages.
 func (s *Store) KeptPassages(ctx context.Context, model string, each func(id int64, userID string, vec, passages []byte)) error {
-	rows, err := s.db.QueryContext(ctx, "SELECT id, user_id, vec, coalesce(passages, x'') FROM memory WHERE vec_model = ? AND vec IS NOT NULL", model)
+	rows, err := s.rd.QueryContext(ctx, "SELECT id, user_id, vec, coalesce(passages, x'') FROM memory WHERE vec_model = ? AND vec IS NOT NULL", model)
 	if err != nil {
 		return err
 	}
@@ -99,7 +99,7 @@ type KeptVector struct {
 
 // KeptVectors are the vectors of model of what a person kept, or of everyone's when userID is empty.
 func (s *Store) KeptVectors(ctx context.Context, userID, model string) ([]KeptVector, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT id, user_id, item_id, title, category, vec FROM memory
+	rows, err := s.rd.QueryContext(ctx, `SELECT id, user_id, item_id, title, category, vec FROM memory
 		WHERE vec_model = ? AND (? = '' OR user_id = ?) ORDER BY id`, model, userID, userID)
 	if err != nil {
 		return nil, err
@@ -118,7 +118,7 @@ func (s *Store) KeptVectors(ctx context.Context, userID, model string) ([]KeptVe
 
 // Followed are the sources a person follows.
 func (s *Store) Followed(ctx context.Context, userID string) (map[string]bool, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT source_id FROM subscriptions WHERE user_id = ?", userID)
+	rows, err := s.rd.QueryContext(ctx, "SELECT source_id FROM subscriptions WHERE user_id = ?", userID)
 	if err != nil {
 		return nil, err
 	}
@@ -153,7 +153,7 @@ type Echo struct {
 // Echoes are the articles related to what the person kept, found since a time, newest first; with keptID, only those
 // related to it.
 func (s *Store) Echoes(ctx context.Context, userID string, keptID int64, since time.Time, limit int) ([]Echo, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT e.memory_id, m.title, e.item_id, e.score, e.found_at FROM memory_echoes e
+	rows, err := s.rd.QueryContext(ctx, `SELECT e.memory_id, m.title, e.item_id, e.score, e.found_at FROM memory_echoes e
 		JOIN memory m ON m.id = e.memory_id WHERE e.user_id = ? AND (? = 0 OR e.memory_id = ?) AND e.found_at >= ?
 		ORDER BY e.found_at DESC, e.item_id DESC, e.score DESC LIMIT ?`, userID, keptID, keptID, since.Unix(), limit)
 	if err != nil {
@@ -175,6 +175,6 @@ func (s *Store) Echoes(ctx context.Context, userID string, keptID int64, since t
 
 // KeptCounts says how many kept things, of everyone's, have vectors of model, of how many.
 func (s *Store) KeptCounts(ctx context.Context, model string) (done, all int, err error) {
-	err = s.db.QueryRowContext(ctx, "SELECT count(*), coalesce(sum(vec_model = ? AND passages IS NOT NULL), 0) FROM memory", model).Scan(&all, &done)
+	err = s.rd.QueryRowContext(ctx, "SELECT count(*), coalesce(sum(vec_model = ? AND passages IS NOT NULL), 0) FROM memory", model).Scan(&all, &done)
 	return done, all, err
 }

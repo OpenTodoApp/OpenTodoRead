@@ -242,7 +242,8 @@ func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 		limit = 50
 	}
 	args = append(append([]any{q.UserID}, args...), limit) // labels first, as itemColumns asks
-	rows, err := s.db.QueryContext(ctx, "SELECT "+strings.Replace(itemColumns, "i.content", "''", 1)+" "+from+
+	// #nosec G202 -- fixed columns and the filter of Query.where, whose values are parameters
+	rows, err := s.rd.QueryContext(ctx, "SELECT "+strings.Replace(itemColumns, "i.content", "''", 1)+" "+from+
 		" ORDER BY i.published DESC, i.id DESC LIMIT ?", args...)
 	if err != nil {
 		return nil, err
@@ -263,7 +264,7 @@ func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 func (s *Store) CountItems(ctx context.Context, q Query) (int, error) {
 	from, args := q.where()
 	var n int
-	err := s.db.QueryRowContext(ctx, "SELECT count(*) "+from, args...).Scan(&n)
+	err := s.rd.QueryRowContext(ctx, "SELECT count(*) "+from, args...).Scan(&n)
 	return n, err
 }
 
@@ -283,7 +284,7 @@ func matchQuery(typed string) string {
 
 // Item reads one item with its content, if userID may see it.
 func (s *Store) Item(ctx context.Context, userID string, id int64) (*Item, error) {
-	return scanItem(s.db.QueryRowContext(ctx, "SELECT "+itemColumns+`
+	return scanItem(s.rd.QueryRowContext(ctx, "SELECT "+itemColumns+`
 		FROM items i JOIN sources s ON s.id = i.source_id
 		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
 		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = ?

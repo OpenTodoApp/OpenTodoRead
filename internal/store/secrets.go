@@ -93,7 +93,7 @@ func (s *Store) moveSecrets(ctx context.Context) error {
 
 	tokens := map[string]*string{}
 	linked := map[string]bool{}
-	rows, err := s.db.QueryContext(ctx, "SELECT user_id, token FROM otd_links")
+	rows, err := s.rd.QueryContext(ctx, "SELECT user_id, token FROM otd_links")
 	if err != nil {
 		return err
 	}

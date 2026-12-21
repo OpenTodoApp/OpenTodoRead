@@ -25,7 +25,7 @@ const MaxPickPrompt = 2000
 
 // Picks are the person's current picks, best first.
 func (s *Store) Picks(ctx context.Context, userID string) ([]Pick, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT item_id, rank, why, picked_by, picked_at FROM picks WHERE user_id = ?
+	rows, err := s.rd.QueryContext(ctx, `SELECT item_id, rank, why, picked_by, picked_at FROM picks WHERE user_id = ?
 		ORDER BY rank, item_id`, userID)
 	if err != nil {
 		return nil, err
@@ -71,7 +71,7 @@ func (s *Store) SetPicks(ctx context.Context, userID string, picks []Pick, by st
 // PickPrompt is what the person asks the AI to choose their five by; empty when they asked nothing.
 func (s *Store) PickPrompt(ctx context.Context, userID string) (string, error) {
 	var p string
-	err := s.db.QueryRowContext(ctx, "SELECT pick_prompt FROM users WHERE id = ?", userID).Scan(&p)
+	err := s.rd.QueryRowContext(ctx, "SELECT pick_prompt FROM users WHERE id = ?", userID).Scan(&p)
 	return p, err
 }
 
@@ -88,7 +88,7 @@ func (s *Store) SetPickPrompt(ctx context.Context, userID, prompt string) error 
 // Taste is, per source the person follows, the share of its articles of the last days that they opened: what they
 // tend to read, a signal for choosing without a model.
 func (s *Store) Taste(ctx context.Context, userID string, since time.Time) (map[string]float64, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT i.source_id, count(*), sum(coalesce(st.opened_at, 0) > 0)
+	rows, err := s.rd.QueryContext(ctx, `SELECT i.source_id, count(*), sum(coalesce(st.opened_at, 0) > 0)
 		FROM items i JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
 		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = sub.user_id
 		WHERE i.published >= ? GROUP BY i.source_id`, userID, since.Unix())
@@ -137,7 +137,7 @@ func (s *Store) ClearFeedback(ctx context.Context, userID string, itemID int64) 
 
 // Feedbacks are the person's corrections since a time, newest first.
 func (s *Store) Feedbacks(ctx context.Context, userID string, since time.Time) ([]Feedback, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT f.item_id, f.source_id, coalesce(nullif(sub.title, ''), so.title, ''), f.title,
+	rows, err := s.rd.QueryContext(ctx, `SELECT f.item_id, f.source_id, coalesce(nullif(sub.title, ''), so.title, ''), f.title,
 		f.more, f.why, f.at FROM pick_feedback f
 		LEFT JOIN subscriptions sub ON sub.user_id = f.user_id AND sub.source_id = f.source_id
 		LEFT JOIN sources so ON so.id = f.source_id
@@ -167,7 +167,7 @@ type Weight struct {
 
 // PickWeights are the weights of the sources the person follows.
 func (s *Store) PickWeights(ctx context.Context, userID string) (map[string]Weight, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT source_id, pick_weight, pick_weight_at FROM subscriptions WHERE user_id = ?", userID)
+	rows, err := s.rd.QueryContext(ctx, "SELECT source_id, pick_weight, pick_weight_at FROM subscriptions WHERE user_id = ?", userID)
 	if err != nil {
 		return nil, err
 	}
@@ -208,7 +208,7 @@ func (s *Store) DismissProposal(ctx context.Context, userID, key string, now tim
 
 // DismissedProposals are the proposals the person answered.
 func (s *Store) DismissedProposals(ctx context.Context, userID string) (map[string]bool, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT key FROM pick_dismissed WHERE user_id = ?", userID)
+	rows, err := s.rd.QueryContext(ctx, "SELECT key FROM pick_dismissed WHERE user_id = ?", userID)
 	if err != nil {
 		return nil, err
 	}
@@ -233,7 +233,7 @@ const MaxSignal = 2.0
 // PickSignals is how much each signal weighs for the person, 1 when they did not change it.
 func (s *Store) PickSignals(ctx context.Context, userID string) (map[string]float64, error) {
 	var raw string
-	if err := s.db.QueryRowContext(ctx, "SELECT pick_signals FROM users WHERE id = ?", userID).Scan(&raw); err != nil {
+	if err := s.rd.QueryRowContext(ctx, "SELECT pick_signals FROM users WHERE id = ?", userID).Scan(&raw); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			err = ErrNotFound
 		}
