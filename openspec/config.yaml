@@ -13,7 +13,7 @@ context: |
   - Useful without AI. A model makes it better; Ollama counts as a model, no paid key required.
   - Privacy as in OpenTodo: no telemetry, no third-party resources, images through a proxy,
     outbound requests only to the sources and the provider the owner configured.
-  - Alone or with invited people, like OpenTodo.
+  - One server, one person. No accounts for others, no roles; a household runs a Read each.
   Stack: Go (standard library HTTP) and SQLite (modernc, no cgo); React, TypeScript, Vite,
   Tailwind, Dexie; one container. CLI, MCP and a REST API are first-class.
   Artifacts, code and commits are in English; the app is in English and Italian.

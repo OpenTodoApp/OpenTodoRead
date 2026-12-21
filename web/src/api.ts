@@ -1,6 +1,6 @@
 /** The server's API, as the app uses it. Every call is same-origin; the cookie signs in. */
 
-export type Person = { id: string; email: string; name: string; role: 'owner' | 'member'; demo?: boolean }
+export type Person = { email: string; name: string; demo?: boolean }
 export type Status = { version: string; demo: boolean; setup: boolean; me?: Person; ai?: boolean }
 export type Source = {
   id: string
@@ -87,6 +87,30 @@ export type PickProposal = {
   count: number
 }
 
+/** A sender of newsletters found in the person's mailbox, with how often it writes. */
+export type MailSender = {
+  address: string
+  name: string
+  perWeek: number
+  lastSubject: string
+  lastAt?: string
+  following: boolean
+  sourceId?: string
+  dismissed: boolean
+}
+/** The person's mailbox, read for newsletters; the password is never in it. */
+export type Mail = {
+  connected: boolean
+  address?: string
+  host?: string
+  login?: string
+  folder?: string
+  mode?: 'senders' | 'folder'
+  checkedAt?: string
+  problem?: string
+  senders: MailSender[]
+}
+export type MailInput = { address: string; host?: string; login?: string; password?: string; folder?: string }
 export type Item = {
   id: number
   /** Why it is among the five of today, when it is, and the person's correction of it. */
@@ -141,7 +165,7 @@ export type Suggestion = { key: string; sourceId: string; source: string; word: 
 export type LabelCount = { label: string; unread: number }
 
 export type Provider = 'anthropic' | 'openai' | 'gemini' | 'ollama' | 'compatible' | 'demo'
-/** The AI the owner set up. The key is never sent back: hasKey says whether one is saved. */
+/** The AI the person set up. The key is never sent back: hasKey says whether one is saved. */
 export type AIConfig = {
   provider: Provider | ''
   baseUrl: string
@@ -152,7 +176,7 @@ export type AIConfig = {
   /** What makes the vectors: the external model's name, 'builtin' or 'words' (the search settings say more). */
   embed: string
 }
-/** The configuration the owner sends: a key left out keeps the saved one, an empty key removes it. */
+/** The configuration the app sends: a key left out keeps the saved one, an empty key removes it. */
 export type AIInput = {
   provider: Provider
   baseUrl: string
@@ -169,7 +193,7 @@ export type SearchModel = {
   use: SearchUse
   /** The external model's name. */
   model?: string
-  /** For the owner: where the external model answers, and whether a key is saved. */
+  /** Not on the demo: where the external model answers, and whether a key is saved. */
   url?: string
   hasKey?: boolean
   /** The vectors' name: they are made again when it changes. */
@@ -334,12 +358,6 @@ export const api = {
   signOut: () => call<void>('POST', '/api/v1/signout'),
   demo: () => call<{ me: Person }>('POST', '/api/v1/demo'),
   password: (old: string, next: string) => call<void>('POST', '/api/v1/password', { old, new: next }),
-  checkInvite: (secret: string) => call<void>('GET', `/api/v1/invites/${encodeURIComponent(secret)}`),
-  join: (invite: string, name: string, email: string, password: string) =>
-    call<{ me: Person }>('POST', '/api/v1/join', { invite, name, email, password }),
-  invite: () => call<{ link: string; until: string }>('POST', '/api/v1/invites'),
-  people: () => call<{ people: Person[] }>('GET', '/api/v1/people'),
-  removePerson: (id: string) => call<void>('DELETE', `/api/v1/people/${encodeURIComponent(id)}`),
   sources: () => call<{ sources: Source[]; care?: CareSummary }>('GET', '/api/v1/sources'),
   changeSources: (ids: string[], change: SourcesChange) =>
     call<{ sources: Source[]; care: CareSummary }>('POST', '/api/v1/sources/bulk', { ids, ...change }),
@@ -353,6 +371,13 @@ export const api = {
   otdSync: () => call<OTDDone>('POST', '/api/v1/opentodo/sync'),
   otdItem: (id: number) => call<OTDItem>('GET', `/api/v1/items/${id}/opentodo`),
   otdSend: (id: number) => call<OTDItem>('POST', `/api/v1/items/${id}/opentodo`),
+  mail: () => call<Mail>('GET', '/api/v1/mail'),
+  connectMail: (m: MailInput) => call<Mail>('PUT', '/api/v1/mail', { ...m, mode: 'senders' }),
+  disconnectMail: () => call<Mail>('DELETE', '/api/v1/mail'),
+  mailServer: (address: string) =>
+    call<{ host: string }>('GET', `/api/v1/mail/server?address=${encodeURIComponent(address)}`),
+  mailSenders: (follow: string[], dismiss: string[], folder: string) =>
+    call<Mail>('POST', '/api/v1/mail/senders', { follow, dismiss, folder }),
   previewSource: (url: string) => call<{ preview: Preview }>('POST', '/api/v1/sources/preview', { url }),
   addSource: (url: string, folder: string) => call<{ source: Source }>('POST', '/api/v1/sources', { url, folder }),
   renameSource: (id: string, name: string, folder: string) =>

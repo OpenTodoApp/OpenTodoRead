@@ -29,7 +29,7 @@ func (s *Store) SetSummary(ctx context.Context, itemID int64, lang, text, model 
 
 // Related lists the items a person can read that share the most words with question, best first, with their
 // content. It is how a question finds its material without a model.
-func (s *Store) Related(ctx context.Context, userID, question string, limit int) ([]Item, error) {
+func (s *Store) Related(ctx context.Context, question string, limit int) ([]Item, error) {
 	var terms []string
 	seen := map[string]bool{}
 	for _, w := range strings.FieldsFunc(fold(question), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
@@ -45,10 +45,10 @@ func (s *Store) Related(ctx context.Context, userID, question string, limit int)
 	rows, err := s.rd.QueryContext(ctx, "SELECT "+itemColumns+`
 		FROM (SELECT rowid, rank FROM items_fts WHERE items_fts MATCH ? ORDER BY rank LIMIT 200) f
 		JOIN items i ON i.id = f.rowid JOIN sources s ON s.id = i.source_id
-		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
-		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = ?
+		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id
+		LEFT JOIN item_states st ON st.item_id = i.id
 		WHERE `+visible+`
-		ORDER BY f.rank LIMIT ?`, userID, strings.Join(terms, " OR "), userID, userID, limit)
+		ORDER BY f.rank LIMIT ?`, strings.Join(terms, " OR "), limit)
 	if err != nil {
 		return nil, err
 	}

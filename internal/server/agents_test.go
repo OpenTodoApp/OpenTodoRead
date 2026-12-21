@@ -33,11 +33,10 @@ func TestTokens(t *testing.T) {
 	if items := cli.must(200, "GET", "/api/v1/items", nil)["items"].([]any); len(items) == 0 {
 		t.Fatal("no items")
 	}
-	// It cannot touch accounts, people, the AI or tokens.
+	// It cannot touch the account, the AI or tokens.
 	cli.must(403, "POST", "/api/v1/tokens", map[string]string{"name": "another"})
 	cli.must(403, "GET", "/api/v1/tokens", nil)
 	cli.must(403, "POST", "/api/v1/password", map[string]string{"old": "a long password", "new": "another long one"})
-	cli.must(403, "POST", "/api/v1/invites", nil)
 	cli.must(403, "PUT", "/api/v1/ai", map[string]string{"provider": "ollama", "model": "x"})
 
 	// A wrong token is refused everywhere, also where a cookie would be enough.

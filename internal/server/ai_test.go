@@ -149,18 +149,6 @@ func TestAI(t *testing.T) {
 		t.Fatalf("a draft was saved: %v", r)
 	}
 
-	// Someone invited uses the owner's AI but cannot change it or see its address.
-	other := &browser{t: t, s: s}
-	link := b.must(201, "POST", "/api/v1/invites", nil)["link"].(string)
-	other.must(200, "POST", "/api/v1/join", map[string]string{"invite": link[strings.LastIndex(link, "/")+1:], "email": "b@example.com", "name": "B", "password": "a long password"})
-	if view := other.must(200, "GET", "/api/v1/ai", nil); view["baseUrl"] != "" || view["ready"] != true {
-		t.Fatalf("member view %v", view)
-	}
-	other.must(403, "PUT", "/api/v1/ai", map[string]string{"provider": "ollama", "model": "x"})
-	other.must(403, "POST", "/api/v1/ai/test", nil)
-	other.must(404, "POST", "/api/v1/items/"+id+"/summary", map[string]string{"lang": "en"}) // not a source B follows
-	other.must(422, "POST", "/api/v1/ask", map[string]string{"question": "sqlite"})          // B follows nothing
-
 	b.must(204, "DELETE", "/api/v1/ai", nil)
 	if key, _, _ := s.Store.AIKeys(); key != "" {
 		t.Fatal("the key outlived the AI")

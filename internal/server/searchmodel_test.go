@@ -57,7 +57,7 @@ func TestSearchModel(t *testing.T) {
 	if raw, _ := s.Store.Setting(t.Context(), "search"); strings.Contains(string(raw), "sk-test") {
 		t.Fatalf("a key in the database: %s", raw)
 	}
-	// Agents and other people see which model, not where it is.
+	// Agents see which model, not where it is.
 	if out, _ := tool(t, agent, "search_model", nil); out["url"] != nil || out["hasKey"] != nil || out["model"] != "nomic" {
 		t.Fatalf("search_model for an agent %v", out)
 	}

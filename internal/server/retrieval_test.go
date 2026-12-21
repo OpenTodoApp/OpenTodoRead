@@ -125,11 +125,11 @@ func retrievalQuality(t *testing.T, graph bool) {
 	s := newServer(t, "http://localhost:8080", false)
 	ctx := t.Context()
 	now := s.Now()
-	user, err := s.Store.SetupOwner(ctx, "a@example.com", "A", "a long password", now)
+	_, err := s.Store.SetOwner(ctx, "a@example.com", "A", "a long password", now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	src, err := s.Store.Subscribe(ctx, user.ID, "https://example.com/feed", "Eval", "https://example.com", "", now)
+	src, err := s.Store.Subscribe(ctx, "https://example.com/feed", "Eval", "https://example.com", "", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -143,7 +143,7 @@ func retrievalQuality(t *testing.T, graph bool) {
 		t.Fatal(err)
 	}
 	keyOfItem, keyOfKept := map[int64]string{}, map[int64]string{}
-	list, err := s.Store.Items(ctx, store.Query{UserID: user.ID, Limit: 500})
+	list, err := s.Store.Items(ctx, store.Query{Limit: 500})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,11 +162,11 @@ func retrievalQuality(t *testing.T, graph bool) {
 			if d.Key != key || !d.Kept {
 				continue
 			}
-			it, err := s.Store.Item(ctx, user.ID, id)
+			it, err := s.Store.Item(ctx, id)
 			if err != nil {
 				t.Fatal(err)
 			}
-			k, err := s.Store.Keep(ctx, user.ID, it, d.Text, "", "person", now)
+			k, err := s.Store.Keep(ctx, it, d.Text, "", "person", now)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -216,7 +216,7 @@ func retrievalQuality(t *testing.T, graph bool) {
 		var got []string
 		switch q.In {
 		case "memory":
-			ids, err := s.findKept(ctx, user.ID, q.Q, 10)
+			ids, err := s.findKept(ctx, q.Q, 10)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -224,7 +224,7 @@ func retrievalQuality(t *testing.T, graph bool) {
 				got = append(got, keyOfKept[id])
 			}
 		case "articles":
-			found, err := s.material(ctx, user.ID, q.Q, 10)
+			found, err := s.material(ctx, q.Q, 10)
 			if err != nil {
 				t.Fatal(err)
 			}

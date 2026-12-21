@@ -71,38 +71,21 @@ func TestMentions(t *testing.T) {
 func TestSecretsLeaveTheDatabase(t *testing.T) {
 	dir := t.TempDir()
 	ctx := t.Context()
-	s, err := Open(ctx, dir)
-	if err != nil {
-		t.Fatal(err)
-	}
-	owner, err := s.SetupOwner(ctx, "a@example.com", "A", "a long password", time.Now())
-	if err != nil {
-		t.Fatal(err)
-	}
-	member, err := s.CreateUser(ctx, "b@example.com", "B", "a long password", "member", time.Now(), time.Time{})
-	if err != nil {
-		t.Fatal(err)
-	}
 	// As 0.1.0 kept them: in the database.
-	for _, q := range []string{
+	oldDatabase(t, dir, 17,
+		`INSERT INTO users (id, email, name, password, role, created_at) VALUES ('ada', 'a@example.com', 'A', 'x', 'owner', 1), ('bo', 'b@example.com', 'B', 'x', 'member', 2)`,
 		`INSERT INTO settings VALUES ('ai', CAST('{"provider":"openai","model":"m","key":"sk-old","embedKey":"ek-old"}' AS BLOB))`,
 		`INSERT INTO settings VALUES ('image_key', CAST('img-old' AS BLOB))`,
-		`INSERT INTO otd_links (user_id, url, token, account, created_at) VALUES ('` + owner.ID + `', 'https://todo.example', 'ot-owner', 'A', 1)`,
-		`INSERT INTO otd_links (user_id, url, token, account, created_at) VALUES ('` + member.ID + `', 'https://todo.example', 'ot-member', 'B', 1)`,
-	} {
-		if _, err := s.db.Exec(q); err != nil {
-			t.Fatal(err)
-		}
-	}
-	_ = s.Close()
-	if s, err = Open(ctx, dir); err != nil {
+		`INSERT INTO otd_links (user_id, url, token, account, created_at) VALUES ('ada', 'https://todo.example', 'ot-owner', 'A', 1), ('bo', 'https://todo.example', 'ot-member', 'B', 1)`)
+	s, err := Open(ctx, dir)
+	if err != nil {
 		t.Fatal(err)
 	}
 	defer func() { _ = s.Close() }()
 
 	var left int
 	if err := s.db.QueryRow(`SELECT (SELECT count(*) FROM settings WHERE CAST(value AS TEXT) LIKE '%-old%' OR name = 'image_key')
-		+ (SELECT count(*) FROM otd_links WHERE token != '')`).Scan(&left); err != nil || left != 0 {
+		+ (SELECT count(*) FROM otd_link WHERE token != '')`).Scan(&left); err != nil || left != 0 {
 		t.Fatalf("%d secrets left in the database, %v", left, err)
 	}
 	if raw, _ := s.Setting(ctx, "ai"); string(raw) != `{"model":"m","provider":"openai"}` {
@@ -114,7 +97,7 @@ func TestSecretsLeaveTheDatabase(t *testing.T) {
 	if key, err := s.Key(ctx, "image_key"); string(key) != "img-old" || err != nil {
 		t.Fatalf("image key %q %v", key, err)
 	}
-	if l, err := s.OTDLink(ctx, owner.ID); err != nil || l.Token != "ot-owner" {
+	if l, err := s.OTDLink(ctx); err != nil || l.Token != "ot-owner" {
 		t.Fatalf("owner's link %+v %v", l, err)
 	}
 	for _, f := range []string{"ai", "opentodo", "server"} {
@@ -123,27 +106,24 @@ func TestSecretsLeaveTheDatabase(t *testing.T) {
 		}
 	}
 
-	// A new token goes to the file; the account's removal takes its token with it; reopening moves nothing twice.
-	if err := s.SetOTDLink(ctx, OTDLink{UserID: owner.ID, URL: "https://todo.example", Token: "ot-new", Account: "A", Choices: "{}", CreatedAt: time.Now()}); err != nil {
-		t.Fatal(err)
-	}
-	if err := s.DeleteUser(ctx, member.ID); err != nil {
+	// A new token goes to the file; reopening moves nothing twice.
+	if err := s.SetOTDLink(ctx, OTDLink{URL: "https://todo.example", Token: "ot-new", Account: "A", Choices: "{}", CreatedAt: time.Now()}); err != nil {
 		t.Fatal(err)
 	}
 	_ = s.Close()
 	if s, err = Open(ctx, dir); err != nil {
 		t.Fatal(err)
 	}
-	if l, _ := s.OTDLink(ctx, owner.ID); l.Token != "ot-new" {
+	if l, _ := s.OTDLink(ctx); l.Token != "ot-new" {
 		t.Fatalf("token %q", l.Token)
 	}
 	if v, _ := s.otdTokens.Load(); len(v) != 1 {
-		t.Fatalf("tokens of %d people", len(v))
+		t.Fatalf("%d tokens kept", len(v))
 	}
 	if key, _, _ := s.AIKeys(); key != "sk-old" {
 		t.Fatalf("AI key %q after reopening", key)
 	}
-	if err := s.DeleteOTDLink(ctx, owner.ID); err != nil {
+	if err := s.DeleteOTDLink(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if v, _ := s.otdTokens.Load(); len(v) != 0 {
@@ -159,11 +139,7 @@ func TestMailboxPasswordIsASecret(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = s.Close() }()
-	u, err := s.CreateUser(ctx, "a@example.com", "A", "a long password", "owner", time.Now(), time.Time{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	m := Mailbox{UserID: u.ID, Address: "a@example.com", Host: "imap.example.com:993", Login: "a@example.com",
+	m := Mailbox{Address: "a@example.com", Host: "imap.example.com:993", Login: "a@example.com",
 		Password: "app-password-1", Folder: "INBOX", Mode: MailSenders}
 	if err := s.SetMailbox(ctx, m, time.Now()); err != nil {
 		t.Fatal(err)
@@ -173,10 +149,10 @@ func TestMailboxPasswordIsASecret(t *testing.T) {
 		t.Fatalf("in the secrets file: %v", err)
 	}
 	var inDB int
-	if err := s.db.QueryRow("SELECT count(*) FROM mailboxes WHERE address LIKE '%app-password%' OR login LIKE '%app-password%'").Scan(&inDB); err != nil || inDB != 0 {
+	if err := s.db.QueryRow("SELECT count(*) FROM mailbox WHERE address LIKE '%app-password%' OR login LIKE '%app-password%'").Scan(&inDB); err != nil || inDB != 0 {
 		t.Fatalf("in the database: %d %v", inDB, err)
 	}
-	if err := s.RemoveMailbox(ctx, u.ID); err != nil {
+	if err := s.RemoveMailbox(ctx); err != nil {
 		t.Fatal(err)
 	}
 	if raw, _ := os.ReadFile(filepath.Join(dir, "secrets", "mail.json")); strings.Contains(string(raw), "app-password-1") {

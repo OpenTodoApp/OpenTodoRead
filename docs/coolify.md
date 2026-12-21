@@ -22,7 +22,7 @@ app accepts changes only from that one.
 ## 3. Make your account
 
 Open the **Logs** of the service and look for `code=`. Open the domain, enter the code, your name, email address and a
-password. That is the owner's account. Invite others from **Settings → People**.
+password. That is the server's one account: Read is for one person, and somebody else runs their own.
 
 To choose the code yourself, set `OTR_SETUP_CODE` (12 characters or more) in **Environment Variables**. To read feeds
 on your own network, set `OTR_ALLOW_PRIVATE` to `true`.
@@ -35,12 +35,16 @@ The demo at `demo-read.open-todo.app` is the same resource with one more variabl
 2. In Coolify, add the resource as above, with the domain `https://demo-read.open-todo.app:8080`.
 3. In **Environment Variables**, set `OTR_DEMO` to `true`.
 4. Turn on **Auto Deploy** so that every merge to `main` updates the demo.
-5. Deploy. https://demo-read.open-todo.app offers **Try the demo**: each visitor gets a sandbox with a fixed list of
-   public feeds, deleted after a day. Signing in with a password, invites and adding other feeds are off.
+5. Deploy. https://demo-read.open-todo.app offers **Try the demo**: each visitor gets a whole Read of their
+   own, on a temporary copy of the demo's database, with a fixed list of public feeds, deleted after a day and at each
+   deploy. Signing in with a password and adding other feeds are off. At most 40 visitors at once: leave room on the
+   disk for 40 copies of the database (`/data/demo`).
 
 ## Back up
 
-The volume `read-data` holds the database. Let Coolify stop the container while it copies the volume.
+The server writes a backup of the database and its secrets to `/data/backups` once a day and keeps the newest 7
+(`OTR_BACKUPS` changes how many). Copy that folder off the server too, for example with Coolify's volume backups, which
+should stop the container while they copy. Restoring and a drill: [backups.md](backups.md).
 
 ## If something is wrong
 

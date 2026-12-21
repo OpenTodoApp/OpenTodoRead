@@ -2,8 +2,11 @@ package store
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/secrets"
 )
 
 // The names of the AI's keys in their file.
@@ -91,34 +94,41 @@ func (s *Store) moveSecrets(ctx context.Context) error {
 		return err
 	}
 
-	tokens := map[string]*string{}
-	linked := map[string]bool{}
-	rows, err := s.rd.QueryContext(ctx, "SELECT user_id, token FROM otd_links")
+	// An OpenTodo token left in the database by an earlier version.
+	var token string
+	err = s.rd.QueryRowContext(ctx, "SELECT token FROM otd_link").Scan(&token)
+	linked := err == nil
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return err
+	}
+	if token != "" {
+		if err := s.otdTokens.Set(otdToken, token); err != nil {
+			return err
+		}
+		if _, err := s.db.ExecContext(ctx, "UPDATE otd_link SET token = ''"); err != nil {
+			return err
+		}
+	}
+	var mailbox bool
+	if err := s.rd.QueryRowContext(ctx, "SELECT count(*) > 0 FROM mailbox").Scan(&mailbox); err != nil {
+		return err
+	}
+	return errors.Join(s.ownSecret(ctx, s.otdTokens, otdToken, linked), s.ownSecret(ctx, s.mailPasswords, mailPassword, mailbox))
+}
+
+// ownSecret leaves in f only the value under name, and that only while it is used. When Read had several people, the
+// values were kept by the person's id: the owner's is taken over, the others' go.
+func (s *Store) ownSecret(ctx context.Context, f *secrets.File, name string, used bool) error {
+	have, err := f.Load()
 	if err != nil {
 		return err
 	}
-	for rows.Next() {
-		var id, token string
-		if err := rows.Scan(&id, &token); err != nil {
-			return errors.Join(err, rows.Close())
+	if o, err := s.Owner(ctx); err == nil && have.Get(name) == "" && have.Get(o.ID) != "" {
+		if err := f.Set(name, have.Get(o.ID)); err != nil {
+			return err
 		}
-		linked[id] = true
-		if token != "" {
-			tokens[id] = ptr(token)
-		}
-	}
-	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+	} else if err != nil && !errors.Is(err, ErrNotFound) {
 		return err
 	}
-	if len(tokens) > 0 {
-		if err := s.otdTokens.Update(tokens); err != nil {
-			return err
-		}
-		if _, err := s.db.ExecContext(ctx, "UPDATE otd_links SET token = '' WHERE token != ''"); err != nil {
-			return err
-		}
-	}
-	return s.otdTokens.Sweep(func(id string) bool { return linked[id] })
+	return f.Sweep(func(n string) bool { return used && n == name })
 }
-
-func ptr(s string) *string { return &s }

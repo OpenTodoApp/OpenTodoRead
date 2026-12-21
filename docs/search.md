@@ -48,7 +48,20 @@ one interface, `vindex.Index` (put, remove, get, search). `vindex.Memory` is the
 
 Another index (a file, Qdrant, pgvector) can take its place by implementing `Index`.
 
-SCALE_TABLE
+Measured by `TestScale` (`OTR_SCALE=10000,50000,200000 go test ./internal/vindex -run TestScale -v`) on 4 cores, with
+8 vectors of 256 dimensions an article (the whole and 7 passages), as the built-in model makes them. Recall is how
+many of the ten the exact scan finds the graph also finds. Before this index, a question scanned every vector on one
+core: 14 ms at 10,000 articles, 75 ms at 50,000, 300 ms at 200,000.
+
+| Articles | Vectors | Memory | Graph built in | Graph file | Graph read at start | Exact scan | Graph search | Recall@10 | Recall@10, whole texts |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10,000 | 80,000 | 33 MB | 8 s | 5 MB | 0.05 s | 5.8 ms | 1.6 ms | 0.99 | 1.00 |
+| 50,000 | 400,000 | 130 MB | 1 min | 24 MB | 0.3 s | 27 ms | 2.6 ms | 1.00 | 1.00 |
+| 200,000 | 1,600,000 | 646 MB | 6 min | 102 MB | 1.4 s | 98 ms | 3.9 ms | 0.99 | 0.98 |
+
+The graph costs memory (about 40% more than the vectors alone) and a build in the background once; a search walks
+about a thousand vectors instead of all of them. `EfParts` (640) trades recall for time: 320 finds 0.94 of the ten in
+1.7 ms at 200,000 articles. The retrieval evaluation runs by scan and by graph and reaches the same floors.
 
 ## How a question is answered
 

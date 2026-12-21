@@ -6,7 +6,7 @@ prefer the MCP server at `/mcp`, which offers the same as tools.
 ## Signing in
 
 Make a token in Settings › Tokens (or `otr login`) and send it as `Authorization: Bearer otr_…`. A token reads and
-orders a person's articles; routes that change accounts, people, keys or tokens are for a person in the app only.
+orders your articles; routes that change the account, keys or tokens are for you in the app only.
 The app itself uses a session cookie.
 
 ## Requests and answers

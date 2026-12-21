@@ -98,8 +98,8 @@ func scanRule(row interface{ Scan(...any) error }) (*Rule, error) {
 }
 
 // Rules lists a person's rules, oldest first.
-func (s *Store) Rules(ctx context.Context, userID string) ([]Rule, error) {
-	rows, err := s.rd.QueryContext(ctx, "SELECT id, source_id, field, words, action, label, hits FROM rules WHERE user_id = ? ORDER BY created_at, rowid", userID)
+func (s *Store) Rules(ctx context.Context) ([]Rule, error) {
+	rows, err := s.rd.QueryContext(ctx, "SELECT id, source_id, field, words, action, label, hits FROM rules ORDER BY created_at, rowid")
 	if err != nil {
 		return nil, err
 	}
@@ -117,20 +117,20 @@ func (s *Store) Rules(ctx context.Context, userID string) ([]Rule, error) {
 
 // AddRule keeps a new rule and applies it to the person's unread items, so that it shows what it does at once. It
 // returns how many items it changed.
-func (s *Store) AddRule(ctx context.Context, userID string, r *Rule, now time.Time) (int, error) {
-	if err := s.checkRule(ctx, userID, r); err != nil {
+func (s *Store) AddRule(ctx context.Context, r *Rule, now time.Time) (int, error) {
+	if err := s.checkRule(ctx, r); err != nil {
 		return 0, err
 	}
 	r.ID = NewID()
 	words, _ := json.Marshal(r.Words)
 	n := 0
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, "INSERT INTO rules (id, user_id, source_id, field, words, action, label, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-			r.ID, userID, r.SourceID, r.Field, string(words), r.Action, r.Label, now.Unix()); err != nil {
+		if _, err := tx.ExecContext(ctx, "INSERT INTO rules (id, source_id, field, words, action, label, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+			r.ID, r.SourceID, r.Field, string(words), r.Action, r.Label, now.Unix()); err != nil {
 			return err
 		}
 		var err error
-		n, err = applyToUnread(ctx, tx, userID, r, now)
+		n, err = applyToUnread(ctx, tx, r, now)
 		return err
 	})
 	r.Hits = n
@@ -139,19 +139,19 @@ func (s *Store) AddRule(ctx context.Context, userID string, r *Rule, now time.Ti
 
 // ChangeRule keeps a rule's new words, field, source and action, and applies it to the person's unread items. What
 // it did before stays. It returns how many items it changed now.
-func (s *Store) ChangeRule(ctx context.Context, userID string, r *Rule, now time.Time) (int, error) {
-	if err := s.checkRule(ctx, userID, r); err != nil {
+func (s *Store) ChangeRule(ctx context.Context, r *Rule, now time.Time) (int, error) {
+	if err := s.checkRule(ctx, r); err != nil {
 		return 0, err
 	}
 	words, _ := json.Marshal(r.Words)
 	n := 0
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, "UPDATE rules SET source_id = ?, field = ?, words = ?, action = ?, label = ? WHERE id = ? AND user_id = ?",
-			r.SourceID, r.Field, string(words), r.Action, r.Label, r.ID, userID)
+		res, err := tx.ExecContext(ctx, "UPDATE rules SET source_id = ?, field = ?, words = ?, action = ?, label = ? WHERE id = ?",
+			r.SourceID, r.Field, string(words), r.Action, r.Label, r.ID)
 		if err := affected(res, err); err != nil {
 			return err
 		}
-		n, err = applyToUnread(ctx, tx, userID, r, now)
+		n, err = applyToUnread(ctx, tx, r, now)
 		if err != nil {
 			return err
 		}
@@ -160,12 +160,12 @@ func (s *Store) ChangeRule(ctx context.Context, userID string, r *Rule, now time
 	return n, err
 }
 
-func (s *Store) checkRule(ctx context.Context, userID string, r *Rule) error {
+func (s *Store) checkRule(ctx context.Context, r *Rule) error {
 	if err := r.Check(); err != nil {
 		return err
 	}
 	if r.SourceID != "" {
-		if ok, err := s.Follows(ctx, userID, r.SourceID); err != nil || !ok {
+		if ok, err := s.Follows(ctx, r.SourceID); err != nil || !ok {
 			return errors.Join(ErrNotFound, err)
 		}
 	}
@@ -173,11 +173,11 @@ func (s *Store) checkRule(ctx context.Context, userID string, r *Rule) error {
 }
 
 // applyToUnread applies a kept rule to the person's unread items, counts them among its hits, and says how many.
-func applyToUnread(ctx context.Context, tx *sql.Tx, userID string, r *Rule, now time.Time) (int, error) {
+func applyToUnread(ctx context.Context, tx *sql.Tx, r *Rule, now time.Time) (int, error) {
 	rows, err := tx.QueryContext(ctx, `SELECT i.id, i.source_id, i.title, i.summary, i.author FROM items i
-		JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
-		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = sub.user_id
-		WHERE coalesce(st.read_at, 0) = 0`, userID)
+		JOIN subscriptions sub ON sub.source_id = i.source_id
+		LEFT JOIN item_states st ON st.item_id = i.id
+		WHERE coalesce(st.read_at, 0) = 0`)
 	if err != nil {
 		return 0, err
 	}
@@ -197,7 +197,7 @@ func applyToUnread(ctx context.Context, tx *sql.Tx, userID string, r *Rule, now 
 		return 0, err
 	}
 	for _, id := range hits {
-		if err := applyRule(ctx, tx, userID, r, id, now); err != nil {
+		if err := applyRule(ctx, tx, r, id, now); err != nil {
 			return 0, err
 		}
 	}
@@ -207,13 +207,13 @@ func applyToUnread(ctx context.Context, tx *sql.Tx, userID string, r *Rule, now 
 
 // PreviewRule says what a rule would match among the articles of the person's sources fetched since then, read or not:
 // how many, and the newest few. Nothing is kept.
-func (s *Store) PreviewRule(ctx context.Context, userID string, r *Rule, since time.Time, most int) (int, []Item, error) {
-	if err := s.checkRule(ctx, userID, r); err != nil {
+func (s *Store) PreviewRule(ctx context.Context, r *Rule, since time.Time, most int) (int, []Item, error) {
+	if err := s.checkRule(ctx, r); err != nil {
 		return 0, nil, err
 	}
 	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), i.title, i.summary, i.author, i.published
-		FROM items i JOIN sources s ON s.id = i.source_id JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
-		WHERE i.fetched_at >= ? ORDER BY i.published DESC, i.id DESC`, userID, since.Unix())
+		FROM items i JOIN sources s ON s.id = i.source_id JOIN subscriptions sub ON sub.source_id = i.source_id
+		WHERE i.fetched_at >= ? ORDER BY i.published DESC, i.id DESC`, since.Unix())
 	if err != nil {
 		return 0, nil, err
 	}
@@ -239,8 +239,8 @@ func (s *Store) PreviewRule(ctx context.Context, userID string, r *Rule, since t
 }
 
 // DeleteRule removes a rule. What it did stays: a person can undo each item.
-func (s *Store) DeleteRule(ctx context.Context, userID, id string) error {
-	res, err := s.db.ExecContext(ctx, "DELETE FROM rules WHERE id = ? AND user_id = ?", id, userID)
+func (s *Store) DeleteRule(ctx context.Context, id string) error {
+	res, err := s.db.ExecContext(ctx, "DELETE FROM rules WHERE id = ?", id)
 	if err != nil {
 		return err
 	}
@@ -250,72 +250,63 @@ func (s *Store) DeleteRule(ctx context.Context, userID, id string) error {
 	return nil
 }
 
-func applyRule(ctx context.Context, tx *sql.Tx, userID string, r *Rule, itemID int64, now time.Time) error {
+func applyRule(ctx context.Context, tx *sql.Tx, r *Rule, itemID int64, now time.Time) error {
 	var err error
 	switch r.Action {
 	case "read":
-		_, err = tx.ExecContext(ctx, `INSERT INTO item_states (user_id, item_id, read_at) VALUES (?, ?, ?)
-			ON CONFLICT DO UPDATE SET read_at = CASE WHEN read_at = 0 THEN excluded.read_at ELSE read_at END`, userID, itemID, now.Unix())
+		_, err = tx.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at) VALUES (?, ?)
+			ON CONFLICT DO UPDATE SET read_at = CASE WHEN read_at = 0 THEN excluded.read_at ELSE read_at END`, itemID, now.Unix())
 	case "save":
-		_, err = tx.ExecContext(ctx, `INSERT INTO item_states (user_id, item_id, saved_at) VALUES (?, ?, ?)
-			ON CONFLICT DO UPDATE SET saved_at = CASE WHEN saved_at = 0 THEN excluded.saved_at ELSE saved_at END`, userID, itemID, now.Unix())
+		_, err = tx.ExecContext(ctx, `INSERT INTO item_states (item_id, saved_at) VALUES (?, ?)
+			ON CONFLICT DO UPDATE SET saved_at = CASE WHEN saved_at = 0 THEN excluded.saved_at ELSE saved_at END`, itemID, now.Unix())
 	case "label":
-		_, err = tx.ExecContext(ctx, "INSERT INTO item_labels (user_id, item_id, label, rule_id) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
-			userID, itemID, r.Label, r.ID)
+		_, err = tx.ExecContext(ctx, "INSERT INTO item_labels (item_id, label, rule_id) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+			itemID, r.Label, r.ID)
 	}
 	return err
 }
 
-// applyRules runs the rules of everyone who follows a source on its new items, inside the fetch's transaction.
+// applyRules runs the rules on the new items of a source, inside the fetch's transaction. A source no longer followed
+// has none.
 func applyRules(ctx context.Context, tx *sql.Tx, sourceID string, items []storedItem, now time.Time) error {
 	if len(items) == 0 {
 		return nil
 	}
-	rows, err := tx.QueryContext(ctx, `SELECT r.user_id, r.id, r.source_id, r.field, r.words, r.action, r.label, r.hits FROM rules r
-		JOIN subscriptions sub ON sub.user_id = r.user_id AND sub.source_id = ?
-		WHERE r.source_id IN ('', ?)`, sourceID, sourceID)
+	rows, err := tx.QueryContext(ctx, `SELECT id, source_id, field, words, action, label, hits FROM rules
+		WHERE source_id IN ('', ?) AND EXISTS (SELECT 1 FROM subscriptions WHERE source_id = ?)`, sourceID, sourceID)
 	if err != nil {
 		return err
 	}
-	type owned struct {
-		user string
-		rule *Rule
-	}
-	var rules []owned
+	var rules []*Rule
 	for rows.Next() {
-		var user string
-		r, err := scanRule(scannerFunc(func(dest ...any) error { return rows.Scan(append([]any{&user}, dest...)...) }))
+		r, err := scanRule(rows)
 		if err != nil {
 			_ = rows.Close()
 			return err
 		}
-		rules = append(rules, owned{user, r})
+		rules = append(rules, r)
 	}
 	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
 		return err
 	}
-	for _, o := range rules {
+	for _, r := range rules {
 		hits := 0
 		for _, it := range items {
-			if o.rule.Matches(sourceID, it.Title, it.Text, it.Author) {
-				if err := applyRule(ctx, tx, o.user, o.rule, it.id, now); err != nil {
+			if r.Matches(sourceID, it.Title, it.Text, it.Author) {
+				if err := applyRule(ctx, tx, r, it.id, now); err != nil {
 					return err
 				}
 				hits++
 			}
 		}
 		if hits > 0 {
-			if _, err := tx.ExecContext(ctx, "UPDATE rules SET hits = hits + ? WHERE id = ?", hits, o.rule.ID); err != nil {
+			if _, err := tx.ExecContext(ctx, "UPDATE rules SET hits = hits + ? WHERE id = ?", hits, r.ID); err != nil {
 				return err
 			}
 		}
 	}
 	return nil
 }
-
-type scannerFunc func(dest ...any) error
-
-func (f scannerFunc) Scan(dest ...any) error { return f(dest...) }
 
 // Suggestion is a rule proposed from what a person does: items of a source with a word in the title that they mark
 // read without opening them.
@@ -335,11 +326,11 @@ const SuggestAfter = 5
 var stopwords = words.Stop
 
 // Suggestions looks at the last 30 days of a person's reading.
-func (s *Store) Suggestions(ctx context.Context, userID string, now time.Time) ([]Suggestion, error) {
+func (s *Store) Suggestions(ctx context.Context, now time.Time) ([]Suggestion, error) {
 	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.source_id, coalesce(nullif(sub.title, ''), so.title), i.title, st.opened_at > 0
 		FROM item_states st JOIN items i ON i.id = st.item_id JOIN sources so ON so.id = i.source_id
-		JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = st.user_id
-		WHERE st.user_id = ? AND st.read_at > ? `, userID, now.Add(-30*24*time.Hour).Unix())
+		JOIN subscriptions sub ON sub.source_id = i.source_id
+		WHERE st.read_at > ? `, now.Add(-30*24*time.Hour).Unix())
 	if err != nil {
 		return nil, err
 	}
@@ -378,7 +369,7 @@ func (s *Store) Suggestions(ctx context.Context, userID string, now time.Time) (
 		return nil, err
 	}
 	known := map[string]bool{}
-	drows, err := s.rd.QueryContext(ctx, "SELECT key FROM dismissed WHERE user_id = ?", userID)
+	drows, err := s.rd.QueryContext(ctx, "SELECT key FROM dismissed")
 	if err != nil {
 		return nil, err
 	}
@@ -391,7 +382,7 @@ func (s *Store) Suggestions(ctx context.Context, userID string, now time.Time) (
 		known[k] = true
 	}
 	_ = drows.Close()
-	rules, err := s.Rules(ctx, userID)
+	rules, err := s.Rules(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -444,16 +435,15 @@ func (s *Store) Suggestions(ctx context.Context, userID string, now time.Time) (
 }
 
 // Dismiss remembers that a person does not want a suggestion.
-func (s *Store) Dismiss(ctx context.Context, userID, key string) error {
-	_, err := s.db.ExecContext(ctx, "INSERT INTO dismissed (user_id, key) VALUES (?, ?) ON CONFLICT DO NOTHING", userID, key)
+func (s *Store) Dismiss(ctx context.Context, key string) error {
+	_, err := s.db.ExecContext(ctx, "INSERT INTO dismissed (key) VALUES (?) ON CONFLICT DO NOTHING", key)
 	return err
 }
 
 // Labels lists a person's labels with how many unread items each has.
-func (s *Store) Labels(ctx context.Context, userID string) ([]LabelCount, error) {
+func (s *Store) Labels(ctx context.Context) ([]LabelCount, error) {
 	rows, err := s.rd.QueryContext(ctx, `SELECT l.label, count(*) FILTER (WHERE coalesce(st.read_at, 0) = 0) FROM item_labels l
-		LEFT JOIN item_states st ON st.item_id = l.item_id AND st.user_id = l.user_id
-		WHERE l.user_id = ? GROUP BY l.label ORDER BY l.label COLLATE NOCASE`, userID)
+		LEFT JOIN item_states st ON st.item_id = l.item_id GROUP BY l.label ORDER BY l.label COLLATE NOCASE`)
 	if err != nil {
 		return nil, err
 	}
@@ -476,22 +466,22 @@ type LabelCount struct {
 }
 
 // SetLabel gives an item a label, or takes it away.
-func (s *Store) SetLabel(ctx context.Context, userID string, itemID int64, label string, on bool) error {
-	if _, err := s.Item(ctx, userID, itemID); err != nil {
+func (s *Store) SetLabel(ctx context.Context, itemID int64, label string, on bool) error {
+	if _, err := s.Item(ctx, itemID); err != nil {
 		return err
 	}
 	var err error
 	if on {
-		_, err = s.db.ExecContext(ctx, "INSERT INTO item_labels (user_id, item_id, label) VALUES (?, ?, ?) ON CONFLICT DO NOTHING", userID, itemID, label)
+		_, err = s.db.ExecContext(ctx, "INSERT INTO item_labels (item_id, label) VALUES (?, ?) ON CONFLICT DO NOTHING", itemID, label)
 	} else {
-		_, err = s.db.ExecContext(ctx, "DELETE FROM item_labels WHERE user_id = ? AND item_id = ? AND label = ?", userID, itemID, label)
+		_, err = s.db.ExecContext(ctx, "DELETE FROM item_labels WHERE item_id = ? AND label = ?", itemID, label)
 	}
 	return err
 }
 
 // Opened notes that a person opened an item, which tells suggestions what they read.
-func (s *Store) Opened(ctx context.Context, userID string, itemID int64, now time.Time) error {
-	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (user_id, item_id, opened_at) VALUES (?, ?, ?)
-		ON CONFLICT DO UPDATE SET opened_at = excluded.opened_at`, userID, itemID, now.Unix())
+func (s *Store) Opened(ctx context.Context, itemID int64, now time.Time) error {
+	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, opened_at) VALUES (?, ?)
+		ON CONFLICT DO UPDATE SET opened_at = excluded.opened_at`, itemID, now.Unix())
 	return err
 }

@@ -13,10 +13,10 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/vindex"
 )
 
-// Every article someone follows of the last vecDays, and every article someone saved, gets vectors: one of the whole
+// Every article of a followed source of the last vecDays, and every article saved, gets vectors: one of the whole
 // article, and one of each of its passages when it is long, made by the built-in model, or by the model the owner set
-// up, or from its words. Those vectors are also kept in memory, packed (embed.Packed), where searching all of them
-// takes milliseconds: a year of a busy reader's articles fits in some tens of megabytes.
+// up, or from its words. Those vectors are also in the vector index in memory (package vindex): an exact scan while
+// there are few, a graph once there are many, saved in the data folder (graphs.go).
 const (
 	vecEvery = 5 * time.Minute
 	vecDays  = 365
@@ -260,7 +260,7 @@ func (s *Server) loadVectors(ctx context.Context, model string, since time.Time)
 	s.vecs.mu.Lock()
 	defer s.vecs.mu.Unlock()
 	if s.vecs.model == model {
-		// What is older is forgotten, except what someone saved.
+		// What is older is forgotten, except what is saved.
 		for id, v := range s.vecs.about {
 			if v.published.Before(since) && !v.saved {
 				delete(s.vecs.about, id)
@@ -301,14 +301,14 @@ func (s *Server) nearest(vec []float32, threshold float32, leaveOut int64, limit
 }
 
 // similar lists up to limit articles a person can read that are similar to the article id.
-func (s *Server) similar(ctx context.Context, userID string, id int64, limit int) ([]store.Item, error) {
+func (s *Server) similar(ctx context.Context, id int64, limit int) ([]store.Item, error) {
 	e := s.embedder(ctx)
 	vec, err := s.itemVector(ctx, e, id)
 	if err != nil || vec == nil {
 		return nil, err
 	}
 	// More than asked for: some may be of sources the person does not follow.
-	items, err := s.Store.ItemsByID(ctx, userID, s.nearest(vec, e.Threshold(), id, 50))
+	items, err := s.Store.ItemsByID(ctx, s.nearest(vec, e.Threshold(), id, 50))
 	if err != nil {
 		return nil, err
 	}

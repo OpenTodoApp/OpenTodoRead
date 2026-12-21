@@ -86,7 +86,7 @@ func (s *Server) todayAgain(w http.ResponseWriter, r *http.Request, v *visitor) 
 
 // todayOf is the person's choice of today: the one made, unless it is old or again asks for a new one.
 func (s *Server) todayOf(ctx context.Context, v *visitor, l string, again bool) (todayView, error) {
-	picks, err := s.Store.Picks(ctx, v.user.ID)
+	picks, err := s.Store.Picks(ctx)
 	if err != nil {
 		return todayView{}, err
 	}
@@ -120,11 +120,11 @@ func (s *Server) pickByHand(ctx context.Context, v *visitor, in []pickIn, l stri
 	if err != nil {
 		return todayView{}, err
 	}
-	if err := s.Store.SetPicks(ctx, v.user.ID, picks, "agent", s.Now()); err != nil {
+	if err := s.Store.SetPicks(ctx, picks, "agent", s.Now()); err != nil {
 		return todayView{}, err
 	}
 	s.wakeLinker() // the five may go to OpenTodo
-	saved, err := s.Store.Picks(ctx, v.user.ID)
+	saved, err := s.Store.Picks(ctx)
 	if err != nil {
 		return todayView{}, err
 	}
@@ -154,7 +154,7 @@ func agentPicks(in []pickIn) ([]store.Pick, error) {
 }
 
 func (s *Server) todayPrompt(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	p, err := s.Store.PickPrompt(r.Context(), v.user.ID)
+	p, err := s.Store.PickPrompt(r.Context())
 	if err != nil {
 		return err
 	}
@@ -176,7 +176,7 @@ func (s *Server) setTodayPrompt(w http.ResponseWriter, r *http.Request, v *visit
 	if len([]rune(strings.TrimSpace(in.Prompt))) > store.MaxPickPrompt {
 		return errQuestion
 	}
-	if err := s.Store.SetPickPrompt(r.Context(), v.user.ID, in.Prompt); err != nil {
+	if err := s.Store.SetPickPrompt(r.Context(), in.Prompt); err != nil {
 		return err
 	}
 	return s.todayPrompt(w, r, v)
@@ -186,7 +186,7 @@ func (s *Server) setTodayPrompt(w http.ResponseWriter, r *http.Request, v *visit
 // are left out. It also tells what would come next and what came in the last day.
 func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, note, l string) (todayView, error) {
 	out := todayView{Picks: []pickView{}, Note: note}
-	fb, err := s.Store.Feedbacks(ctx, v.user.ID, s.Now().Add(-feedbackWindow))
+	fb, err := s.Store.Feedbacks(ctx, s.Now().Add(-feedbackWindow))
 	if err != nil {
 		return out, err
 	}
@@ -194,7 +194,7 @@ func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, 
 	for _, f := range fb {
 		said[f.ItemID] = f.More
 	}
-	all, err := s.candidates(ctx, v.user.ID, l)
+	all, err := s.candidates(ctx, l)
 	if err != nil {
 		return out, err
 	}
@@ -211,7 +211,7 @@ func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, 
 	taken := map[int64]bool{}
 	for _, p := range picks {
 		taken[p.ItemID] = true
-		it, err := s.Store.Item(ctx, v.user.ID, p.ItemID)
+		it, err := s.Store.Item(ctx, p.ItemID)
 		if errors.Is(err, store.ErrNotFound) {
 			continue
 		} else if err != nil {
@@ -271,27 +271,27 @@ var pickWords = map[string]pickWording{
 // candidates are the person's unread articles of the last days, best first by the signals: how many sources cover
 // the news, whether it follows up something they kept, how often the person opens its source, a rule that collected
 // it, how new it is; each signal weighed as the person set it (Settings › Your five), and their corrections on top.
-func (s *Server) candidates(ctx context.Context, userID, l string) ([]candidate, error) {
+func (s *Server) candidates(ctx context.Context, l string) ([]candidate, error) {
 	now := s.Now()
-	list, err := s.Store.Items(ctx, store.Query{UserID: userID, Unread: true, Now: now, Limit: 200})
+	list, err := s.Store.Items(ctx, store.Query{Unread: true, Now: now, Limit: 200})
 	if err != nil {
 		return nil, err
 	}
-	taste, err := s.Store.Taste(ctx, userID, now.Add(-30*24*time.Hour))
+	taste, err := s.Store.Taste(ctx, now.Add(-30*24*time.Hour))
 	if err != nil {
 		return nil, err
 	}
-	mult, err := s.Store.PickSignals(ctx, userID)
+	mult, err := s.Store.PickSignals(ctx)
 	if err != nil {
 		return nil, err
 	}
 	// The person's corrections: a refused article is not chosen again; a source's weight, and what they said of its
 	// articles lately, move it up or down.
-	weights, err := s.Store.PickWeights(ctx, userID)
+	weights, err := s.Store.PickWeights(ctx)
 	if err != nil {
 		return nil, err
 	}
-	fb, err := s.Store.Feedbacks(ctx, userID, now.Add(-feedbackWindow))
+	fb, err := s.Store.Feedbacks(ctx, now.Add(-feedbackWindow))
 	if err != nil {
 		return nil, err
 	}
@@ -396,11 +396,11 @@ func byRules(all []candidate) []store.Pick {
 // choose makes the person's choice of today and keeps it: by the AI when they wrote a prompt and the AI is set up,
 // otherwise (or when the AI fails) by the signals. note says why the AI did not choose when it was asked to.
 func (s *Server) choose(ctx context.Context, v *visitor, l string) ([]store.Pick, string, error) {
-	all, err := s.candidates(ctx, v.user.ID, l)
+	all, err := s.candidates(ctx, l)
 	if err != nil {
 		return nil, "", err
 	}
-	prompt, err := s.Store.PickPrompt(ctx, v.user.ID)
+	prompt, err := s.Store.PickPrompt(ctx)
 	if err != nil {
 		return nil, "", err
 	}
@@ -419,11 +419,11 @@ func (s *Server) choose(ctx context.Context, v *visitor, l string) ([]store.Pick
 			note = errAI.Message
 		}
 	}
-	if err := s.Store.SetPicks(ctx, v.user.ID, picks, by, s.Now()); err != nil {
+	if err := s.Store.SetPicks(ctx, picks, by, s.Now()); err != nil {
 		return nil, "", err
 	}
 	s.wakeLinker() // the five may go to OpenTodo
-	saved, err := s.Store.Picks(ctx, v.user.ID)
+	saved, err := s.Store.Picks(ctx)
 	return saved, note, err
 }
 
@@ -436,7 +436,7 @@ func (s *Server) chooseByAI(ctx context.Context, v *visitor, l, prompt string, p
 	}
 	// What they said of earlier choices tells what the prompt means to them.
 	corrections := ""
-	if fb, err := s.Store.Feedbacks(ctx, v.user.ID, s.Now().Add(-feedbackWindow)); err != nil {
+	if fb, err := s.Store.Feedbacks(ctx, s.Now().Add(-feedbackWindow)); err != nil {
 		return nil, err
 	} else if len(fb) > 0 {
 		corrections = "Their corrections of earlier choices, newest first:\n" + feedbackData(fb)

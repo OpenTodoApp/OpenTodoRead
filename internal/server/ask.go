@@ -86,14 +86,14 @@ func cleanSubject(raw string) (string, error) {
 }
 
 // keptByWords finds kept things with all the subject's words, or, when none has them all, with any of its longer ones.
-func (s *Server) keptByWords(ctx context.Context, userID, subject string) ([]int64, error) {
-	list, err := s.Store.Memory(ctx, store.MemoryQuery{UserID: userID, Search: subject, Limit: 30, Ranked: true})
+func (s *Server) keptByWords(ctx context.Context, subject string) ([]int64, error) {
+	list, err := s.Store.Memory(ctx, store.MemoryQuery{Search: subject, Limit: 30, Ranked: true})
 	if err != nil {
 		return nil, err
 	}
 	if len(list) == 0 {
 		if words := words.Content(subject); len(words) > 0 {
-			if list, err = s.Store.Memory(ctx, store.MemoryQuery{UserID: userID, Search: strings.Join(words, " "), AnyWord: true, Limit: 30, Ranked: true}); err != nil {
+			if list, err = s.Store.Memory(ctx, store.MemoryQuery{Search: strings.Join(words, " "), AnyWord: true, Limit: 30, Ranked: true}); err != nil {
 				return nil, err
 			}
 		}
@@ -106,12 +106,12 @@ func (s *Server) keptByWords(ctx context.Context, userID, subject string) ([]int
 }
 
 // findKept finds what a person kept about a subject, best first: by its words and by its vector.
-func (s *Server) findKept(ctx context.Context, userID, subject string, limit int) ([]int64, error) {
-	byWords, err := s.keptByWords(ctx, userID, subject)
+func (s *Server) findKept(ctx context.Context, subject string, limit int) ([]int64, error) {
+	byWords, err := s.keptByWords(ctx, subject)
 	if err != nil {
 		return nil, err
 	}
-	byVector, err := s.keptByVector(ctx, userID, subject)
+	byVector, err := s.keptByVector(ctx, subject)
 	if err != nil {
 		return nil, err
 	}
@@ -135,17 +135,17 @@ func fuseIDs(limit int, lists ...[]int64) []int64 {
 }
 
 // knownOf gathers what a person kept about a subject.
-func (s *Server) knownOf(ctx context.Context, userID, subject string) (*dossier, error) {
+func (s *Server) knownOf(ctx context.Context, subject string) (*dossier, error) {
 	d := &dossier{Subject: subject, Kept: []store.Kept{}, Quotes: []store.Mark{}, Categories: []store.Category{},
 		Fresh: []itemView{}, words: subjectWords(subject)}
-	ids, err := s.findKept(ctx, userID, subject, knownMost)
+	ids, err := s.findKept(ctx, subject, knownMost)
 	if err != nil {
 		return nil, err
 	}
 	kept := map[int64]bool{}
 	categories := map[string]int{}
 	for _, id := range ids {
-		k, err := s.Store.KeptOne(ctx, userID, id)
+		k, err := s.Store.KeptOne(ctx, id)
 		if errors.Is(err, store.ErrNotFound) {
 			continue
 		} else if err != nil {
@@ -176,7 +176,7 @@ func (s *Server) knownOf(ctx context.Context, userID, subject string) (*dossier,
 		a, b := d.Categories[i], d.Categories[j]
 		return a.N > b.N || (a.N == b.N && a.Path < b.Path)
 	})
-	marks, err := s.Store.MarksOf(ctx, userID, ids)
+	marks, err := s.Store.MarksOf(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +190,7 @@ func (s *Server) knownOf(ctx context.Context, userID, subject string) (*dossier,
 	if len(d.Quotes) == 0 {
 		d.Quotes = []store.Mark{}
 	}
-	fresh, err := s.material(ctx, userID, subject, 2*freshMost)
+	fresh, err := s.material(ctx, subject, 2*freshMost)
 	if err != nil {
 		return nil, err
 	}
@@ -227,16 +227,16 @@ func rankQuotes(marks []store.Mark, words []string) []store.Mark {
 }
 
 // answerFrom asks the AI for a short answer written only from what was kept, citing each kept thing by its number.
-func (s *Server) answerFrom(ctx context.Context, m ai.Model, userID string, d *dossier, language string) error {
+func (s *Server) answerFrom(ctx context.Context, m ai.Model, d *dossier, language string) error {
 	ids := make([]int64, len(d.Kept))
 	for i, k := range d.Kept {
 		ids[i] = k.ID
 	}
-	texts, err := s.Store.KeptPlain(ctx, userID, ids)
+	texts, err := s.Store.KeptPlain(ctx, ids)
 	if err != nil {
 		return err
 	}
-	marks, err := s.Store.MarksOf(ctx, userID, ids)
+	marks, err := s.Store.MarksOf(ctx, ids)
 	if err != nil {
 		return err
 	}
@@ -300,12 +300,12 @@ func (s *Server) whatIKnow(ctx context.Context, v *visitor, rawSubject string, a
 			return nil, err
 		}
 	}
-	d, err := s.knownOf(ctx, v.user.ID, subject)
+	d, err := s.knownOf(ctx, subject)
 	if err != nil {
 		return nil, err
 	}
 	if answer && len(d.Kept) > 0 {
-		if err := s.answerFrom(ctx, m, v.user.ID, d, language); err != nil {
+		if err := s.answerFrom(ctx, m, d, language); err != nil {
 			return nil, err
 		}
 	}
@@ -330,8 +330,8 @@ func (s *Server) askMemory(w http.ResponseWriter, r *http.Request, v *visitor) e
 }
 
 // knownOfArticle are the kept things closest to an article, other than itself, each with its highlights.
-func (s *Server) knownOfArticle(ctx context.Context, userID string, id int64) ([]store.Kept, error) {
-	if _, err := s.Store.Item(ctx, userID, id); err != nil {
+func (s *Server) knownOfArticle(ctx context.Context, id int64) ([]store.Kept, error) {
+	if _, err := s.Store.Item(ctx, id); err != nil {
 		return nil, memoryErr(err)
 	}
 	out := []store.Kept{}
@@ -340,7 +340,7 @@ func (s *Server) knownOfArticle(ctx context.Context, userID string, id int64) ([
 	if err != nil || vec == nil {
 		return out, err
 	}
-	kept, err := s.Store.KeptVectors(ctx, userID, e.Name())
+	kept, err := s.Store.KeptVectors(ctx, e.Name())
 	if err != nil {
 		return nil, err
 	}
@@ -359,7 +359,7 @@ func (s *Server) knownOfArticle(ctx context.Context, userID string, id int64) ([
 	}
 	sort.SliceStable(best, func(i, j int) bool { return best[i].score > best[j].score })
 	for _, b := range best[:min(knownNear, len(best))] {
-		k, err := s.Store.KeptOne(ctx, userID, b.id)
+		k, err := s.Store.KeptOne(ctx, b.id)
 		if err != nil {
 			return nil, err
 		}
@@ -374,7 +374,7 @@ func (s *Server) knownOfItem(w http.ResponseWriter, r *http.Request, v *visitor)
 	if err != nil {
 		return err
 	}
-	known, err := s.knownOfArticle(r.Context(), v.user.ID, id)
+	known, err := s.knownOfArticle(r.Context(), id)
 	if err != nil {
 		return err
 	}

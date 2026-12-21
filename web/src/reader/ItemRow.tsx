@@ -101,6 +101,7 @@ export function ItemRow({
                     data-hue={hueOf(item.source)}
                     className="size-2 shrink-0 rounded-full bg-hue-solid"
                   />
+                  {!item.url && <Icon name="mail" size="xs" label={words.newsletter} className="text-muted" />}
                   <span className="truncate text-default">{item.source}</span>
                   <span aria-hidden="true">·</span>
                   <time dateTime={item.published} className="shrink-0 tabular-nums">

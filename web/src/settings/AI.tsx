@@ -43,8 +43,7 @@ function draftOf(c: AIConfig | null): Draft {
 
 const input = (d: Draft): AIInput => ({ ...d, model: d.model.trim(), baseUrl: d.baseUrl.trim() })
 
-export function AI({ words, me, demo, onNote, onFail }: PageProps) {
-  const owner = me.role === 'owner' && !demo
+export function AI({ words, demo, onNote, onFail }: PageProps) {
   const [config, setConfig] = useState<AIConfig | null>(null)
   const saved = useMemo(() => draftOf(config), [config])
   const { draft: d, set, dirty, reset } = useDraft<Draft>(saved)
@@ -64,20 +63,10 @@ export function AI({ words, me, demo, onNote, onFail }: PageProps) {
     api.ai().then(setConfig, () => setConfig(off))
   }, [])
 
-  const name = (p: string) => providers.find((x) => x.id === p)?.name ?? p
-  if (!owner)
+  if (demo)
     return (
       <SettingsSection title={words.modelSection}>
-        <SettingRow
-          label={words.ai}
-          description={
-            config?.provider === 'demo'
-              ? words.aiDemo
-              : config?.ready
-                ? words.aiMember(name(config.provider), config.model)
-                : words.aiNone
-          }
-        />
+        <SettingRow label={words.ai} description={words.aiDemo} />
       </SettingsSection>
     )
 

@@ -71,15 +71,15 @@ func (s *Store) Stories(ctx context.Context, ids []int64) (map[int64]int64, erro
 	return out, rows.Err()
 }
 
-// StoryItems lists the articles of a story a person can read, newest first.
-func (s *Store) StoryItems(ctx context.Context, userID string, story int64) ([]Item, error) {
+// StoryItems lists the articles of a story the person can read, newest first.
+func (s *Store) StoryItems(ctx context.Context, story int64) ([]Item, error) {
 	// #nosec G202 -- fixed columns and conditions; values are parameters
 	rows, err := s.rd.QueryContext(ctx, "SELECT "+strings.Replace(itemColumns, "i.content", "''", 1)+`
 		FROM story_items si JOIN items i ON i.id = si.item_id JOIN sources s ON s.id = i.source_id
-		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
-		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = ?
+		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id
+		LEFT JOIN item_states st ON st.item_id = i.id
 		WHERE si.story_id = ? AND `+visible+`
-		ORDER BY i.published DESC, i.id DESC`, userID, userID, userID, story)
+		ORDER BY i.published DESC, i.id DESC`, story)
 	if err != nil {
 		return nil, err
 	}
@@ -103,9 +103,9 @@ func (s *Store) ForgetStories(ctx context.Context) error {
 }
 
 // EditionAt is when a person last finished an edition; zero if never.
-func (s *Store) EditionAt(ctx context.Context, userID string) (time.Time, error) {
+func (s *Store) EditionAt(ctx context.Context) (time.Time, error) {
 	var at int64
-	err := s.rd.QueryRowContext(ctx, "SELECT edition_at FROM users WHERE id = ?", userID).Scan(&at)
+	err := s.rd.QueryRowContext(ctx, "SELECT edition_at FROM owner").Scan(&at)
 	if errors.Is(err, sql.ErrNoRows) {
 		return time.Time{}, ErrNotFound
 	}
@@ -116,16 +116,16 @@ func (s *Store) EditionAt(ctx context.Context, userID string) (time.Time, error)
 }
 
 // FinishEdition marks read the articles of an edition a person finished, and remembers when.
-func (s *Store) FinishEdition(ctx context.Context, userID string, ids []int64, now time.Time) error {
+func (s *Store) FinishEdition(ctx context.Context, ids []int64, now time.Time) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
 		for _, id := range ids {
-			if _, err := tx.ExecContext(ctx, `INSERT INTO item_states (user_id, item_id, read_at) SELECT ?, ?, ?
-				WHERE EXISTS (SELECT 1 FROM items i JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ? WHERE i.id = ?)
-				ON CONFLICT DO UPDATE SET read_at = excluded.read_at WHERE read_at = 0`, userID, id, now.Unix(), userID, id); err != nil {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at) SELECT ?, ?
+				WHERE EXISTS (SELECT 1 FROM items i JOIN subscriptions sub ON sub.source_id = i.source_id WHERE i.id = ?)
+				ON CONFLICT DO UPDATE SET read_at = excluded.read_at WHERE read_at = 0`, id, now.Unix(), id); err != nil {
 				return err
 			}
 		}
-		_, err := tx.ExecContext(ctx, "UPDATE users SET edition_at = ? WHERE id = ?", now.Unix(), userID)
+		_, err := tx.ExecContext(ctx, "UPDATE owner SET edition_at = ?", now.Unix())
 		return err
 	})
 }

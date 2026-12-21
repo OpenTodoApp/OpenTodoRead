@@ -1,9 +1,7 @@
-import type { Person } from '../api'
 import type { Words } from '../i18n/words'
 import type { IconName } from '../ui'
 
-export type SectionId =
-  'account' | 'sources' | 'rules' | 'today' | 'opentodo' | 'search' | 'ai' | 'tokens' | 'people' | 'about'
+export type SectionId = 'account' | 'sources' | 'rules' | 'today' | 'opentodo' | 'search' | 'ai' | 'tokens' | 'about'
 
 /** A section of the settings: its address, icon, words, and the group it is listed under (as OpenTodo's
  * settingsSections). */
@@ -11,10 +9,9 @@ export type SectionId =
 export type Section = { id: SectionId; icon: IconName; label: string; line: string; lead?: string }
 export type Group = { id: string; label: string; sections: Section[] }
 
-/** The groups of sections this person sees: the server's only for the owner, nothing that the demo refuses. */
-export function groups(words: Words, me: Person, demo: boolean): Group[] {
-  const owner = me.role === 'owner' && !demo
-  const list: Group[] = [
+/** The groups of sections: nothing that the demo refuses. */
+export function groups(words: Words, demo: boolean): Group[] {
+  return [
     {
       id: 'you',
       label: words.groupYou,
@@ -60,13 +57,6 @@ export function groups(words: Words, me: Person, demo: boolean): Group[] {
       ],
     },
   ]
-  if (owner)
-    list.push({
-      id: 'server',
-      label: words.groupServer,
-      sections: [{ id: 'people', icon: 'users', label: words.people, line: words.peopleLine }],
-    })
-  return list
 }
 
 /** About is set apart, at the end of the list, as in OpenTodo. */
@@ -74,9 +64,9 @@ export function about(words: Words): Section {
   return { id: 'about', icon: 'heart', label: words.aboutApp, line: words.aboutLine }
 }
 
-export function find(words: Words, me: Person, demo: boolean, id?: string): Section | undefined {
+export function find(words: Words, demo: boolean, id?: string): Section | undefined {
   if (id === 'about') return about(words)
-  return groups(words, me, demo)
+  return groups(words, demo)
     .flatMap((g) => g.sections)
     .find((s) => s.id === id)
 }

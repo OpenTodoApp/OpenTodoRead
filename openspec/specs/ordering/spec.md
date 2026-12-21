@@ -24,7 +24,7 @@ search syntax.
 ### Requirement: Labels
 
 A person SHALL add and remove their own labels on an article, list the articles of a label, and see each label with
-its count of unread articles. Labels of one person SHALL NOT be seen by another.
+its count of unread articles.
 
 #### Scenario: Listing a label
 
@@ -40,7 +40,7 @@ unread articles, and SHALL count how many articles it matched. Case and accents 
 #### Scenario: A new article
 
 - **WHEN** a person has a rule "sponsor" in the title, mark read, and an article "Sponsored: a VPN" arrives
-- **THEN** the article is read for that person and unread for everyone else
+- **THEN** the article is read
 
 #### Scenario: Made on what is there
 

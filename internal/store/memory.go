@@ -74,21 +74,21 @@ func CleanCategory(path string) (string, error) {
 }
 
 // Keep copies an item into the person's memory, with its plain text; keeping it again gives the same one back.
-func (s *Store) Keep(ctx context.Context, userID string, it *Item, text, category, placedBy string, now time.Time) (*Kept, error) {
+func (s *Store) Keep(ctx context.Context, it *Item, text, category, placedBy string, now time.Time) (*Kept, error) {
 	category, err := CleanCategory(category)
 	if err != nil {
 		return nil, err
 	}
 	var id int64
 	err = s.inTx(ctx, func(tx *sql.Tx) error {
-		err := tx.QueryRowContext(ctx, "SELECT id FROM memory WHERE user_id = ? AND item_id = ?", userID, it.ID).Scan(&id)
+		err := tx.QueryRowContext(ctx, "SELECT id FROM memory WHERE item_id = ?", it.ID).Scan(&id)
 		if err == nil {
 			return nil
 		} else if !errors.Is(err, sql.ErrNoRows) {
 			return err
 		}
-		res, err := tx.ExecContext(ctx, `INSERT INTO memory (user_id, item_id, url, title, author, source, published, content,
-			text, category, placed_by, kept_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, userID, it.ID, it.URL, it.Title,
+		res, err := tx.ExecContext(ctx, `INSERT INTO memory (item_id, url, title, author, source, published, content,
+			text, category, placed_by, kept_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, it.ID, it.URL, it.Title,
 			it.Author, it.SourceName, it.Published.Unix(), it.Content, text, category, placedBy, now.Unix())
 		if err != nil {
 			return err
@@ -101,7 +101,7 @@ func (s *Store) Keep(ctx context.Context, userID string, it *Item, text, categor
 	if err != nil {
 		return nil, err
 	}
-	return s.KeptOne(ctx, userID, id)
+	return s.KeptOne(ctx, id)
 }
 
 // reindexKept writes what search finds of a kept thing: its title, its text, and its highlights and notes.
@@ -137,10 +137,10 @@ func scanKept(row interface{ Scan(...any) error }, content *string) (*Kept, erro
 }
 
 // KeptOne reads one kept thing with its content and every highlight.
-func (s *Store) KeptOne(ctx context.Context, userID string, id int64) (*Kept, error) {
+func (s *Store) KeptOne(ctx context.Context, id int64) (*Kept, error) {
 	var content string
-	k, err := scanKept(s.rd.QueryRowContext(ctx, "SELECT "+keptColumns+", m.content FROM memory m WHERE m.id = ? AND m.user_id = ?",
-		id, userID), &content)
+	k, err := scanKept(s.rd.QueryRowContext(ctx, "SELECT "+keptColumns+", m.content FROM memory m WHERE m.id = ?",
+		id), &content)
 	if err != nil {
 		return nil, err
 	}
@@ -173,7 +173,6 @@ func (s *Store) marks(ctx context.Context, where string, args ...any) ([]Mark, e
 // MemoryQuery is what to list of a person's memory: words searched in titles, texts, highlights and notes; a category
 // and what is below it ("-" for what is not placed yet); and the page, kept before Before (an id).
 type MemoryQuery struct {
-	UserID   string
 	Search   string
 	Category string
 	Before   int64
@@ -188,7 +187,7 @@ type MemoryQuery struct {
 
 // Memory lists what a person kept, newest first, each with its first highlight.
 func (s *Store) Memory(ctx context.Context, q MemoryQuery) ([]Kept, error) {
-	where, args := []string{"m.user_id = ?"}, []any{q.UserID}
+	where, args := []string{"1"}, []any{}
 	m := matchQuery(q.Search)
 	if q.AnyWord {
 		m = strings.ReplaceAll(strings.TrimSuffix(m, "*"), `" "`, `" OR "`)
@@ -257,8 +256,8 @@ func (s *Store) Memory(ctx context.Context, q MemoryQuery) ([]Kept, error) {
 
 // Categories lists the places in a person's memory, each with what it holds, its own and below it, by path; the
 // parents of a path are listed even when they hold nothing of their own.
-func (s *Store) Categories(ctx context.Context, userID string) (all []Category, unplaced int, err error) {
-	rows, err := s.rd.QueryContext(ctx, "SELECT category, count(*) FROM memory WHERE user_id = ? GROUP BY category", userID)
+func (s *Store) Categories(ctx context.Context) (all []Category, unplaced int, err error) {
+	rows, err := s.rd.QueryContext(ctx, "SELECT category, count(*) FROM memory GROUP BY category")
 	if err != nil {
 		return nil, 0, err
 	}
@@ -299,7 +298,7 @@ func sortCategories(all []Category) {
 }
 
 // ChangeKept places a kept thing in a category, or changes its note. nil leaves that one as it is.
-func (s *Store) ChangeKept(ctx context.Context, userID string, id int64, category *string, placedBy string, note *string) error {
+func (s *Store) ChangeKept(ctx context.Context, id int64, category *string, placedBy string, note *string) error {
 	if category != nil {
 		c, err := CleanCategory(*category)
 		if err != nil {
@@ -312,8 +311,8 @@ func (s *Store) ChangeKept(ctx context.Context, userID string, id int64, categor
 	}
 	return s.inTx(ctx, func(tx *sql.Tx) error {
 		res, err := tx.ExecContext(ctx, `UPDATE memory SET category = coalesce(?, category),
-			placed_by = CASE WHEN ? IS NULL THEN placed_by ELSE ? END, note = coalesce(?, note) WHERE id = ? AND user_id = ?`,
-			category, category, placedBy, note, id, userID)
+			placed_by = CASE WHEN ? IS NULL THEN placed_by ELSE ? END, note = coalesce(?, note) WHERE id = ?`,
+			category, category, placedBy, note, id)
 		if err != nil {
 			return err
 		}
@@ -325,8 +324,8 @@ func (s *Store) ChangeKept(ctx context.Context, userID string, id int64, categor
 }
 
 // Forget takes something out of the memory, with its highlights.
-func (s *Store) Forget(ctx context.Context, userID string, id int64) error {
-	res, err := s.db.ExecContext(ctx, "DELETE FROM memory WHERE id = ? AND user_id = ?", id, userID)
+func (s *Store) Forget(ctx context.Context, id int64) error {
+	res, err := s.db.ExecContext(ctx, "DELETE FROM memory WHERE id = ?", id)
 	if err != nil {
 		return err
 	}
@@ -338,7 +337,7 @@ func (s *Store) Forget(ctx context.Context, userID string, id int64) error {
 
 // AddMark highlights a quote in something kept, with an optional note. The quote must be in its text; at is where
 // the person saw it start, and the nearest place it is found is kept.
-func (s *Store) AddMark(ctx context.Context, userID string, keptID int64, quote string, at int, note string, now time.Time) (*Mark, error) {
+func (s *Store) AddMark(ctx context.Context, keptID int64, quote string, at int, note string, now time.Time) (*Mark, error) {
 	quote = strings.Join(strings.Fields(quote), " ")
 	note = strings.TrimSpace(note)
 	if quote == "" || len(quote) > MaxQuote || len(note) > MaxNote {
@@ -347,7 +346,7 @@ func (s *Store) AddMark(ctx context.Context, userID string, keptID int64, quote 
 	var m Mark
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
 		var text, title string
-		err := tx.QueryRowContext(ctx, "SELECT text, title FROM memory WHERE id = ? AND user_id = ?", keptID, userID).Scan(&text, &title)
+		err := tx.QueryRowContext(ctx, "SELECT text, title FROM memory WHERE id = ?", keptID).Scan(&text, &title)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		} else if err != nil {
@@ -394,15 +393,14 @@ func nearest(text, quote string, at int) int {
 }
 
 // ChangeMark changes the note beside a highlight.
-func (s *Store) ChangeMark(ctx context.Context, userID string, id int64, note string) error {
+func (s *Store) ChangeMark(ctx context.Context, id int64, note string) error {
 	note = strings.TrimSpace(note)
 	if len(note) > MaxNote {
 		return ErrMemory
 	}
 	return s.inTx(ctx, func(tx *sql.Tx) error {
 		var keptID int64
-		err := tx.QueryRowContext(ctx, `UPDATE marks SET note = ? WHERE id = ? AND memory_id IN
-			(SELECT id FROM memory WHERE user_id = ?) RETURNING memory_id`, note, id, userID).Scan(&keptID)
+		err := tx.QueryRowContext(ctx, `UPDATE marks SET note = ? WHERE id = ? RETURNING memory_id`, note, id).Scan(&keptID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		} else if err != nil {
@@ -413,11 +411,10 @@ func (s *Store) ChangeMark(ctx context.Context, userID string, id int64, note st
 }
 
 // RemoveMark takes a highlight away.
-func (s *Store) RemoveMark(ctx context.Context, userID string, id int64) error {
+func (s *Store) RemoveMark(ctx context.Context, id int64) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
 		var keptID int64
-		err := tx.QueryRowContext(ctx, `DELETE FROM marks WHERE id = ? AND memory_id IN
-			(SELECT id FROM memory WHERE user_id = ?) RETURNING memory_id`, id, userID).Scan(&keptID)
+		err := tx.QueryRowContext(ctx, `DELETE FROM marks WHERE id = ? RETURNING memory_id`, id).Scan(&keptID)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		} else if err != nil {

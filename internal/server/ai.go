@@ -20,10 +20,10 @@ import (
 
 func (s *Server) aiRoutes() {
 	s.handle("GET /api/v1/ai", signedIn, s.aiConfig)
-	s.handle("PUT /api/v1/ai", ownerOnly.demoDenied().humansOnly(), s.setAIConfig)
-	s.handle("DELETE /api/v1/ai", ownerOnly.demoDenied().humansOnly(), s.deleteAIConfig)
-	s.handle("POST /api/v1/ai/test", ownerOnly.demoDenied().humansOnly(), s.testAI)
-	s.handle("POST /api/v1/ai/try", ownerOnly.demoDenied().humansOnly(), s.tryAI)
+	s.handle("PUT /api/v1/ai", signedIn.demoDenied().humansOnly(), s.setAIConfig)
+	s.handle("DELETE /api/v1/ai", signedIn.demoDenied().humansOnly(), s.deleteAIConfig)
+	s.handle("POST /api/v1/ai/test", signedIn.demoDenied().humansOnly(), s.testAI)
+	s.handle("POST /api/v1/ai/try", signedIn.demoDenied().humansOnly(), s.tryAI)
 	s.handle("POST /api/v1/ask", signedIn, s.ask)
 	s.handle("POST /api/v1/items/{id}/summary", signedIn, s.summary)
 	s.handle("POST /api/v1/rules/draft", signedIn, s.draftRule)
@@ -74,7 +74,7 @@ func (s *Server) model(ctx context.Context, v *visitor) (ai.Model, ai.Config, er
 	if !ok {
 		return nil, c, errNoAI
 	}
-	if !s.aiLimit.allow(v.user.ID, s.Now()) {
+	if !s.aiLimit.allow("ai", s.Now()) {
 		return nil, c, errAILimit
 	}
 	m, err := ai.New(c, s.ModelHTTP)
@@ -116,10 +116,10 @@ func (s *Server) aiConfig(w http.ResponseWriter, r *http.Request, v *visitor) er
 		return err
 	}
 	view := aiView{Provider: c.Provider, Model: c.Model, Ready: ok, Tag: ok && c.Tag}
-	if v.user.Owner() {
+	if !s.Demo {
 		view.BaseURL, view.HasKey = c.BaseURL, c.Key != ""
 	}
-	if err := s.embedView(r.Context(), &view, v.user.Owner()); err != nil {
+	if err := s.embedView(r.Context(), &view, !s.Demo); err != nil {
 		return err
 	}
 	s.answer(w, http.StatusOK, view)
@@ -241,7 +241,7 @@ func (s *Server) tryAI(w http.ResponseWriter, r *http.Request, v *visitor) error
 	if err != nil {
 		return err
 	}
-	if !s.aiLimit.allow(v.user.ID, s.Now()) {
+	if !s.aiLimit.allow("ai", s.Now()) {
 		return errAILimit
 	}
 	ctx, cancel := context.WithTimeout(r.Context(), time.Minute)
@@ -389,7 +389,7 @@ func (s *Server) askFollowed(ctx context.Context, v *visitor, question, language
 	if err != nil {
 		return "", nil, err
 	}
-	found, err := s.material(ctx, v.user.ID, question, 12)
+	found, err := s.material(ctx, question, 12)
 	if err != nil {
 		return "", nil, err
 	}
@@ -456,7 +456,7 @@ func (s *Server) summary(w http.ResponseWriter, r *http.Request, v *visitor) err
 // summaryOf is a short summary of an article, made by the AI once per language and kept.
 func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, language string) (string, error) {
 	l := lang(language)
-	it, err := s.Store.Item(ctx, v.user.ID, id)
+	it, err := s.Store.Item(ctx, id)
 	if errors.Is(err, store.ErrNotFound) {
 		return "", errNotFound
 	} else if err != nil {
@@ -504,7 +504,7 @@ func (s *Server) draftRule(w http.ResponseWriter, r *http.Request, v *visitor) e
 	if in.Text == "" || len([]rune(in.Text)) > 500 {
 		return errQuestion
 	}
-	subs, err := s.Store.Subscriptions(r.Context(), v.user.ID)
+	subs, err := s.Store.Subscriptions(r.Context())
 	if err != nil {
 		return err
 	}

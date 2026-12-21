@@ -8,13 +8,11 @@ import { SettingsList } from './SettingsView'
 const meta: Meta = { title: 'Settings/Page', parameters: { layout: 'fullscreen' } }
 export default meta
 
-const owner = { id: 'u1', email: 'ada@example.com', name: 'Ada', role: 'owner' as const }
-
 export const List: StoryObj = {
   render: () => (
     <div className="min-h-dvh bg-canvas px-4 py-6">
       <div className="mx-auto max-w-[45rem]">
-        <SettingsList words={words} me={owner} demo={false} version="0.4.0" />
+        <SettingsList words={words} demo={false} version="0.4.0" />
       </div>
     </div>
   ),
@@ -25,7 +23,7 @@ function Sections() {
   return (
     <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[16rem_minmax(0,1fr)]">
       <aside className="hidden border-e border-soft py-5 ps-6 pe-4 lg:block">
-        <SettingsList words={words} me={owner} demo={false} version="0.4.0" current="ai" compact />
+        <SettingsList words={words} demo={false} version="0.4.0" current="ai" compact />
       </aside>
       <main className="min-w-0 space-y-8 px-4 pt-6 pb-16 lg:max-w-[49rem] lg:ps-8">
         <div>

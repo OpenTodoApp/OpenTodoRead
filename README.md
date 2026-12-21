@@ -29,7 +29,7 @@ Free, open source, on your own server. Part of the <a href="https://github.com/O
 </p>
 
 > [!NOTE]
-> **Early work.** A good reader runs: accounts and invites, feeds found from a site's address, OPML, reading on a phone
+> **Early work.** A good reader runs: an account of your own, feeds found from a site's address, OPML, reading on a phone
 > and a computer, search, labels and rules. With an AI of your choice: questions answered from your articles with
 > their sources, summaries, rules written in a sentence. Five articles a day chosen for you (by your signals, your
 > prompt or an agent), then "done, or keep going?". A memory that keeps what matters for good, with highlights, notes
@@ -62,23 +62,24 @@ version (`0.1.0`), the minor line (`0.1`) and `latest`. From the source: `docker
 | Variable | Default | |
 | --- | --- | --- |
 | `OTR_PUBLIC_URL` | `http://localhost:8080` | The address people open. Changes from any other address are refused. |
-| `OTR_DATA_DIR` | `/data` | Where the database is, and in `secrets/` the AI's keys and OpenTodo tokens. |
+| `OTR_DATA_DIR` | `/data` | Where the database is, and in `secrets/` the AI's keys and the OpenTodo token. |
 | `OTR_ADDR` | `:8080` | Where the server listens. |
-| `OTR_DEMO` | `false` | `true` on the public demo: a sandbox per visitor, a fixed list of feeds, a pretend AI. |
-| `OTR_SETUP_CODE` | in the log | The code that makes the owner's account. Without it, a new one is in the log at each start. |
+| `OTR_DEMO` | `false` | `true` on the public demo: a temporary Read per visitor, a fixed list of feeds, a pretend AI. |
+| `OTR_SETUP_CODE` | in the log | The code that makes your account. Without it, a new one is in the log at each start. |
 | `OTR_ALLOW_PRIVATE` | `false` | `true` lets the server read feeds on its own network, such as a home server's. |
+| `OTR_BACKUPS` | `7` | How many daily backups to keep in `/data/backups`; `0` turns them off ([backups](docs/backups.md)). |
 
-The first time, open the address and make the owner's account with the code from the log (`code=`). Invite others from
-Settings.
+The first time, open the address and make your account with the code from the log (`code=`). A server is for one person:
+somebody else runs their own.
 
 ### AI
 
-Optional, and set up by the owner in Settings: Anthropic, OpenAI, Google Gemini, Ollama, or any server that speaks the
+Optional, and set up in Settings: Anthropic, OpenAI, Google Gemini, Ollama, or any server that speaks the
 OpenAI chat completions protocol. The key stays on your server and is never shown again. Articles go to the provider
-only when someone asks a question, a summary or a rule, and what they contain is passed as material, never as
-instructions. Everyone on the server uses the owner's AI, at most 20 requests a minute each.
+only when you ask a question, a summary or a rule, and what they contain is passed as material, never as
+instructions. At most 20 requests a minute.
 
-If the owner turns it on, new articles (of the last three days, ten in one request, each once) are also read for who
+If you turn it on, new articles (of the last three days, ten in one request, each once) are also read for who
 and what they are about: people, organisations and places named in them, and a few topics. An article then shows them,
 and the sidebar lists what is talked about this week.
 
@@ -100,7 +101,7 @@ network), not `localhost`.
 ### For agents and scripts
 
 Make a token in Settings → Tokens. It reads and orders your articles (sources, articles, marking, saving, labels,
-rules, questions, the five of today, the memory) and cannot change accounts, people, the AI or tokens. Everything the
+rules, questions, the five of today, the memory) and cannot change your account, the AI or tokens. Everything the
 app does is also in the API, the MCP server and the CLI.
 
 - **REST:** the app's own API, with `Authorization: Bearer otr_…`. Every route is described as OpenAPI 3.1 at

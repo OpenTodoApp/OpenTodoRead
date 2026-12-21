@@ -24,14 +24,12 @@ type Store struct {
 	// reader sees every transaction committed before its read began, so a read after one's own write sees it. This is
 	// OpenTodo's split (its internal/store/store.go).
 	db, rd *sql.DB
-	// Keys and tokens live outside the database (package secrets): the AI's keys, each person's OpenTodo token, and
-	// the server's own keys.
+	// file is the database's address for the driver, up to its options; dir is the data folder.
+	file, dir string
+	// Keys and tokens live outside the database (package secrets): the AI's keys, the OpenTodo token, the
+	// mailbox's password and the server's own keys.
 	aiKeys, otdTokens, serverKeys, mailPasswords *secrets.File
-	dir                                          string
 }
-
-// Dir is the folder of the database, where the server may keep other files of its own.
-func (s *Store) Dir() string { return s.dir }
 
 // ErrNotFound says that there is no such row.
 var ErrNotFound = errors.New("not found")
@@ -328,6 +326,10 @@ var migrations = []string{
 	// 19: long articles and kept things are searched passage by passage (embed.Packed: the vectors of their passages).
 	`ALTER TABLE vectors ADD COLUMN passages BLOB;
 	 ALTER TABLE memory ADD COLUMN passages BLOB;`,
+	// 20: Read has one person. The owner stays, or the first account when there is no owner; the others go with all
+	// that was theirs (prepare writes a copy of the database first, when there are others). Then no table says whose a
+	// row is.
+	singlePerson,
 }
 
 const databaseFile = "read.db"
@@ -351,7 +353,7 @@ func Open(ctx context.Context, dir string) (*Store, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
-	s := &Store{db: db, aiKeys: secrets.Open(dir, "ai"), otdTokens: secrets.Open(dir, "opentodo"), serverKeys: secrets.Open(dir, "server"), mailPasswords: secrets.Open(dir, "mail"), dir: dir}
+	s := &Store{db: db, file: file, dir: dir, aiKeys: secrets.Open(dir, "ai"), otdTokens: secrets.Open(dir, "opentodo"), serverKeys: secrets.Open(dir, "server"), mailPasswords: secrets.Open(dir, "mail")}
 	if err := s.prepare(ctx); err != nil {
 		return nil, errors.Join(err, db.Close())
 	}
@@ -393,6 +395,11 @@ func (s *Store) prepare(ctx context.Context) error {
 	if version > len(migrations) {
 		return fmt.Errorf("the database is from a newer version of the app (%d, this one knows %d)", version, len(migrations))
 	}
+	if version > 1 && version < singlePersonVersion {
+		if err := s.copyOthers(ctx); err != nil {
+			return fmt.Errorf("copying the database before it becomes one person's: %w", err)
+		}
+	}
 	for i, migration := range migrations[version:] {
 		err := s.inTx(ctx, func(tx *sql.Tx) error {
 			if _, err := tx.ExecContext(ctx, migration); err != nil {
@@ -406,6 +413,27 @@ func (s *Store) prepare(ctx context.Context) error {
 		}
 	}
 	return nil
+}
+
+// File is the name of the database file in the data folder.
+const File = databaseFile
+
+// Dir is the data folder the store was opened in.
+func (s *Store) Dir() string { return s.dir }
+
+// SchemaVersion is the version of the database this app makes: the number of its migrations.
+func SchemaVersion() int { return len(migrations) }
+
+// Snapshot writes a consistent copy of the database to path (VACUUM INTO), which must not exist. It reads a snapshot
+// on a connection of its own, so the writer and the readers go on meanwhile.
+func (s *Store) Snapshot(ctx context.Context, path string) error {
+	db, err := sql.Open("sqlite", s.file+url.Values{"_pragma": {"busy_timeout(5000)", "temp_store(MEMORY)"}}.Encode())
+	if err != nil {
+		return err
+	}
+	defer func() { _ = db.Close() }()
+	_, err = db.ExecContext(ctx, "VACUUM INTO ?", path)
+	return err
 }
 
 // ReaderConns is the size of the reader pool.

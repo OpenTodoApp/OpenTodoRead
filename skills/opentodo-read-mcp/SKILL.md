@@ -9,7 +9,7 @@ OpenTodo Read is a self-hosted reader of the OpenTodo family. It fetches the sit
 
 ## Setup (once, done by the user)
 
-The connection is `https://<their server>/mcp` over Streamable HTTP with `Authorization: Bearer <token>`. The user makes the token in **Settings → Tokens**; `otr mcp` prints the settings for a client. A token reads and orders their reading (sources, articles, rules, the five, the memory) and can never change accounts, people, the AI or tokens. The public demo makes no tokens.
+The connection is `https://<their server>/mcp` over Streamable HTTP with `Authorization: Bearer <token>`. The user makes the token in **Settings → Tokens**; `otr mcp` prints the settings for a client. A token reads and orders their reading (sources, articles, rules, the five, the memory) and can never change the account, the AI or tokens. The public demo makes no tokens.
 
 ## Which tool for which question
 
@@ -20,7 +20,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | The same news elsewhere | `similar_articles` |
 | What is unread since they last caught up, as stories | `get_edition` |
 | Their sources, folders and labels | `list_sources`, `list_labels` |
-| Who and what their articles are about | `list_entities` (empty when the owner did not turn tagging on) |
+| Who and what their articles are about | `list_entities` (empty when they did not turn tagging on) |
 | "What do I know about X?" | `what_do_i_know` (`answer: true` adds a cited answer, with the AI); for an article, `known_of_article` |
 | Something they kept | `search_memory` (by words and meaning, any language: search in the words they use), `read_kept`, `list_categories`, `related_kept` |
 | What moved on subjects they kept | `memory_echoes` |
@@ -32,7 +32,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | Their rules, and rules Read suggests | `list_rules`, `rule_suggestions` |
 | How their five are chosen | `how_five_are_chosen`, `get_pick_prompt`, `list_corrections`, `pick_proposals` |
 | Their link to OpenTodo, their newsletters | `opentodo_link`, `mail_newsletters` |
-| What makes search understand meaning, and whether its vectors are ready | `search_model`; `set_search_model` (built in or words) only when the owner asks |
+| What makes search understand meaning, and whether its vectors are ready | `search_model`; `set_search_model` (built in or words) only when they ask |
 
 `list_articles` returns 20 by default and 50 at most (`limit`); narrow it with `show` (`unread`, `all`, `saved`, `later`), `source`, `folder`, `label`, `about` or `query` rather than paging. `search_memory` returns 50 at most; pass the last id as `before` for the next ones.
 
@@ -45,7 +45,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 5. **Keep, don't hoard.** `keep_articles` puts a full copy in their memory for good; keep what they ask for. `place_kept` and `order_memory` place kept things in categories, marked as placed by an AI: prefer their existing categories from `list_categories`, and tell them where you put what.
 6. **Their five are theirs.** `get_today` returns today's choice with why. To choose for them, read their prompt (`get_pick_prompt`) and corrections (`list_corrections`), pick from `today_candidates`, and set about five with a few words each on why with `pick_today`: it replaces today's choice. Record "more like this" or "less like this" with `correct_pick` only when they say so. Change how the five are chosen (`set_pick_prompt`, `weigh_signals`, `answer_pick_proposal`) only when they ask; `draft_pick_prompt` is a draft to show, not to save.
 7. **Sources in bulk need a yes.** `change_sources` changes folder, how often, weight in the five, or unfollows, for up to 500 sources at once: one kind of change per call. `source_care` tells you which are broken, quiet or never opened. Unfollowing loses nothing kept, but propose it first.
-8. **The AI may be off.** `ask_articles`, `summarize_article` and `draft_pick_prompt` need the AI the owner set up and answer with an error without one: say so; the rest works without it.
+8. **The AI may be off.** `ask_articles`, `summarize_article` and `draft_pick_prompt` need the AI set up in Settings and answer with an error without one: say so; the rest works without it.
 9. **Report what you changed,** with the ids, so the user can check it in the app: a read article can be marked unread (`mark_read` with `read: false`), an unsaved one saved again, a put-off one taken back (`read_later` with `until: ""`), a label taken off (`remove: true`).
 
 ## Triage
@@ -57,6 +57,14 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 ## Sources and newsletters
 
 `preview_source` before following anything. `follow_newsletters` follows or refuses senders from `mail_newsletters`; `check_mail` reads the mailbox now. Connecting a mailbox is done by the person in the app.
+
+## Backups
+
+`list_backups` shows the server's backups; `make_backup` makes one now, only when the person asks. A backup holds the server's secrets, so it is downloaded in the app, never by an agent.
+
+## Taking the memory elsewhere
+
+`export_memory` gives everything kept, 20 at a time with `next`, with full text, notes and highlights: only when the person asks to move or copy their memory. For one file, they use the app or `otr export`.
 
 ## OpenTodo
 
