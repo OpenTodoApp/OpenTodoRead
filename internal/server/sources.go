@@ -106,6 +106,12 @@ func (s *Server) addSource(w http.ResponseWriter, r *http.Request, v *visitor) e
 	if known, err := s.Store.SourceByURL(r.Context(), in.URL); err == nil {
 		return s.subscribed(w, r, v, known.URL, known.Title, known.SiteURL, in.Folder, nil)
 	}
+	// Full already: say so before asking the site.
+	if n, err := s.Store.Following(r.Context()); err != nil {
+		return err
+	} else if n >= store.MaxSources {
+		return errTooManySources
+	}
 	found, err := s.Fetcher.Find(r.Context(), in.URL)
 	if err != nil {
 		return findError(err)
@@ -141,7 +147,9 @@ func shortError(err error) string {
 
 func (s *Server) subscribed(w http.ResponseWriter, r *http.Request, v *visitor, feedURL, title, site, folder string, found *fetch.Found) error {
 	src, err := s.Store.Subscribe(r.Context(), feedURL, title, site, folder, s.Now())
-	if err != nil {
+	if errors.Is(err, store.ErrTooManySources) {
+		return errTooManySources
+	} else if err != nil {
 		return err
 	}
 	if found != nil && src.LastFetch.IsZero() {
@@ -252,10 +260,12 @@ func (s *Server) importOPML(w http.ResponseWriter, r *http.Request, v *visitor) 
 	if err != nil {
 		return &failure{http.StatusBadRequest, "not_opml", "This file is not an OPML list of feeds."}
 	}
-	added, skipped := 0, 0
-	for _, e := range entries {
+	added, skipped, full := 0, 0, false
+	for i, e := range entries {
 		u, err := url.Parse(e.URL)
-		if err != nil || outbound.CheckURL(u) != nil {
+		// An address the fetcher would refuse (another scheme, or a private one when the local network is not
+		// allowed) is skipped now, not kept as a source that fails for ever.
+		if err != nil || s.Client.Check(u) != nil {
 			skipped++
 			continue
 		}
@@ -263,15 +273,27 @@ func (s *Server) importOPML(w http.ResponseWriter, r *http.Request, v *visitor) 
 		if title == "" {
 			title = u.Hostname()
 		}
-		if _, err := s.Store.Subscribe(r.Context(), u.String(), title, e.SiteURL, e.Folder, s.Now()); err != nil {
+		_, err = s.Store.Subscribe(r.Context(), u.String(), title, e.SiteURL, e.Folder, s.Now())
+		if errors.Is(err, store.ErrTooManySources) {
+			skipped += len(entries) - i
+			full = true
+			break
+		} else if err != nil {
 			return err
 		}
 		added++
 	}
 	s.Fetcher.Wake()
-	s.answer(w, http.StatusOK, map[string]any{"added": added, "skipped": skipped, "message": fmt.Sprintf("%d sources added", added)})
+	msg := fmt.Sprintf("%d sources added", added)
+	if full {
+		msg += fmt.Sprintf("; the rest were not, because Read follows at most %d sources", store.MaxSources)
+	}
+	s.answer(w, http.StatusOK, map[string]any{"added": added, "skipped": skipped, "full": full, "message": msg})
 	return nil
 }
+
+var errTooManySources = &failure{http.StatusConflict, "too_many_sources",
+	fmt.Sprintf("Read follows at most %d sources. Unfollow some first.", store.MaxSources)}
 
 var errEvery = &failure{http.StatusBadRequest, "every", "Choose one of the offered intervals."}
 

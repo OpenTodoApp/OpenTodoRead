@@ -121,8 +121,12 @@ A feed, a site, or whoever controls its DNS.
   size; `internal/content` sanitises with bluemonday's user-content policy and rewrites images to the signed image
   route; the image route serves only `image/*` and an SVG opened alone runs in a sandbox; the AI gets fetched text only
   inside `<material>`, which it cannot close, with `ai.Guard` in every system prompt.
+- **Defended, too:** a list of feeds that would turn the server into a fetcher of thousands of addresses, or keep
+  private addresses as sources: an OPML import checks each address as the fetcher will (`Client.Check`) and skips the
+  refused ones, and the server follows at most `store.MaxSources` (2,000) sources, by hand or by import.
 - **Verified by:** `TestPublic`, `TestRefusesLocalAddresses`, `TestLimitsAndConditionalRequests`
-  `TestRedirectIsChecked` (`internal/outbound/outbound_test.go`), `TestPrivateAddressesAreRefused` (`internal/server/reader_test.go`),
+  `TestRedirectIsChecked`, `TestRedirectsEndAndDialIsChecked` (`internal/outbound/outbound_test.go`),
+  `TestImportChecksAddressesAndStopsAtTheLimit` (`internal/server/sources_limits_test.go`), `TestPrivateAddressesAreRefused` (`internal/server/reader_test.go`),
   `TestClean` (`internal/content/content_test.go`), `TestReader` (images through the server, only with their
   signature), `TestChat` (`internal/ai/ai_test.go`: the guard and a stray `</material>`).
 - **Not defended:** a feed can lie (titles, dates, authors) and flood a person's list. Prompt injection is reduced, not

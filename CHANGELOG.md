@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **At most 2,000 sources.** Following one more, or importing a list past that, says so instead of making the server
+  fetch thousands of feeds. An imported list also skips feeds at private addresses the server would not fetch.
 - **A slow feed no longer holds the others.** Sources are fetched as soon as a worker is free, instead of in rounds
   that waited for their slowest feed: 200 feeds with a few slow ones take a third of the time, and there is no longer
   a ceiling of 32 sources a minute.

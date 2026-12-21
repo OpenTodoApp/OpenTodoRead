@@ -88,3 +88,19 @@ func TestBackupAndRestoreCommands(t *testing.T) {
 		t.Fatal("restored nothing")
 	}
 }
+
+func TestSetupCode(t *testing.T) {
+	seen := map[rune]int{}
+	for range 2000 {
+		code := setupCode()
+		if len(code) != 14 || code[4] != '-' || code[9] != '-' {
+			t.Fatalf("code %q", code)
+		}
+		for _, r := range strings.ReplaceAll(code, "-", "") {
+			seen[r]++
+		}
+	}
+	if len(seen) != 31 {
+		t.Fatalf("%d letters used, want 31", len(seen))
+	}
+}
