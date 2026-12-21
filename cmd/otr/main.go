@@ -169,7 +169,7 @@ func (c *client) download(ctx context.Context, path, to string) (int64, error) {
 		_ = json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&e)
 		return 0, fmt.Errorf("%s: %s", resp.Status, e.Error.Message)
 	}
-	f, err := os.OpenFile(to, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	f, err := os.OpenFile(to, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600) // #nosec G304 G703 -- the person names the file on their own command line
 	if err != nil {
 		return 0, err
 	}
@@ -178,7 +178,7 @@ func (c *client) download(ctx context.Context, path, to string) (int64, error) {
 		err = cerr
 	}
 	if err != nil {
-		_ = os.Remove(to)
+		_ = os.Remove(to) // #nosec G703 -- the file this command just made
 	}
 	return n, err
 }
