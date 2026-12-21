@@ -20,6 +20,8 @@ type Item struct {
 	Read, Saved                          bool
 	// Opened is whether the person ever opened it: read without it is an article they skipped.
 	Opened bool
+	// Said is the person's thumb on it: true for more like this, false for less, nil when they gave none.
+	Said   *bool
 	Labels []string
 	// LaterAt is when the person put it off to read later (zero: not put off), LaterUntil when it comes back among
 	// the unread (zero: when they have time).
@@ -164,14 +166,15 @@ const itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title,
 	coalesce((SELECT e.memory_id FROM memory_echoes e WHERE e.item_id = i.id
 	 ORDER BY e.score DESC LIMIT 1), 0),
 	coalesce((SELECT m.title FROM memory_echoes e JOIN memory m ON m.id = e.memory_id
-	 WHERE e.item_id = i.id ORDER BY e.score DESC LIMIT 1), ''), coalesce(st.opened_at, 0) > 0`
+	 WHERE e.item_id = i.id ORDER BY e.score DESC LIMIT 1), ''), coalesce(st.opened_at, 0) > 0,
+	(SELECT f.more FROM pick_feedback f WHERE f.item_id = i.id)`
 
 func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	var it Item
 	var published, laterAt, laterUntil int64
 	var labels string
 	err := row.Scan(&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
-		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &it.Saved, &labels, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.Echo, &it.EchoTitle, &it.Opened)
+		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &it.Saved, &labels, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.Echo, &it.EchoTitle, &it.Opened, &it.Said)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
