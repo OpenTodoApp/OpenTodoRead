@@ -484,7 +484,7 @@ func (s *Server) linker(ctx context.Context) {
 	tick := time.NewTicker(otdEvery)
 	defer tick.Stop()
 	for {
-		if _, err := s.otdPass(ctx); err != nil && ctx.Err() == nil {
+		if err := s.Observe.Run(ctx, jobOpenTodo, func(ctx context.Context) error { _, err := s.otdPass(ctx); return err }); err != nil && ctx.Err() == nil {
 			s.Log.Warn("passing to OpenTodo", "error", err)
 		}
 		select {

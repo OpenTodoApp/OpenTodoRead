@@ -32,10 +32,11 @@ for people who run Read and the disclosure policy.
 
 | Boundary | Entry point | Who is on the other side |
 | --- | --- | --- |
-| Internet → server | The app's files, `/api/v1/*`, `/mcp`, `/healthz` | Anyone; the owner signed in; tokens of scripts, the CLI and agents |
+| Internet → server | The app's files, `/api/v1/*`, `/mcp`, `/healthz`, `/readyz`, `/metrics` | Anyone; the owner signed in; tokens of scripts, the CLI and agents |
 | Server → the internet | `internal/outbound`: feeds, sites, images, watcher hooks, previews | Any server a source or a person names, and whoever controls its DNS |
 | Server → a person's OpenTodo | `internal/opentodo` through `outbound` | The OpenTodo the person linked, with their token |
 | Server → a person's mailbox | `internal/mail` through `outbound.Dial`, TLS only, read-only | The IMAP server the person named, with their app password |
+| Server → trace collector | `internal/observe` through `outbound.ForCollector` | The collector in `OTR_OTLP_URL`, only when the owner sets it |
 | Server → AI provider | `internal/ai`, `internal/embed` through `outbound.ForModel` | The provider the owner configured; the external search model, only when the owner chose one (the built-in model makes no request) |
 | Fetched text → browser | Article HTML, letters, titles, summaries | Whoever wrote the feed or the newsletter |
 | Fetched text → AI | Questions, summaries, tags, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
@@ -63,6 +64,20 @@ for people who run Read and the disclosure policy.
 - **Not defended:** many networks can still try many passwords; there is no per-account lockout, no second factor and no passkeys yet. Behind a
   proxy on a private network, the last `X-Forwarded-For` hop is believed from any private address, so a client that can
   reach the server directly from a private network can choose its address for the limit.
+
+### Whoever reads the metrics, traces or log
+
+- **Defended:** learning what a person reads, searches or follows from them; opening anything else with the metrics
+  token; reading them without a token.
+- **Mechanism:** `/metrics` answers the owner, or the bearer token `OTR_METRICS_TOKEN` compared in constant time, which no
+  other route accepts (`policy.orSecret`); labels, spans and request lines carry the route's pattern, never the address,
+  the query or a source; a made-up tool name is counted as `unknown`; a span that failed has no error text.
+  `/healthz` and `/readyz` are public and say only which part is not working.
+- **Verified by:** `TestMetrics`, `TestReadyAndHealth`, `TestTheRequestLog` (`internal/server/observe_test.go`),
+  `TestSpansReachTheCollector` (`internal/observe/observe_test.go`).
+- **Not defended:** the counts themselves say when someone reads and how much. The log names the address of a source that
+  cannot be fetched, and `GET /api/v1/health`, for whoever is signed in, names failing sources. The collector's address is the
+  owner's choice and may be on the local network.
 
 ### Backups
 

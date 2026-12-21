@@ -108,6 +108,14 @@ otr opentodo 42 -json              # send articles to OpenTodo now
 otr opentodo -sync -json
 ```
 
+## The server
+
+```bash
+otr health -json                   # ready or not, speed, sizes, failing sources, each background job's last run
+```
+
+Run it when something seems slow, late or missing, before guessing.
+
 ## Backups
 
 ```bash

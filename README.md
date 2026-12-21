@@ -68,6 +68,9 @@ version (`0.1.0`), the minor line (`0.1`) and `latest`. From the source: `docker
 | `OTR_SETUP_CODE` | in the log | The code that makes your account. Without it, a new one is in the log at each start. |
 | `OTR_ALLOW_PRIVATE` | `false` | `true` lets the server read feeds on its own network, such as a home server's. |
 | `OTR_BACKUPS` | `7` | How many daily backups to keep in `/data/backups`; `0` turns them off ([backups](docs/backups.md)). |
+| `OTR_LOG_LEVEL`, `OTR_LOG_FORMAT` | `info`, `text` | `debug` adds a line per request; `json` for log collectors. |
+| `OTR_METRICS_TOKEN` | none | A token that reads `/metrics`, for Prometheus, and nothing else ([watching the server](docs/observability.md)). |
+| `OTR_OTLP_URL`, `OTR_OTLP_HEADERS` | none | An OpenTelemetry collector to send traces to. |
 
 The first time, open the address and make your account with the code from the log (`code=`). A server is for one person:
 somebody else runs their own.

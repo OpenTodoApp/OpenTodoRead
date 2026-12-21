@@ -1,0 +1,14 @@
+# A Prometheus that watches Read. docs/observability.md
+global:
+  scrape_interval: 30s
+
+rule_files: [alerts.yml]
+
+scrape_configs:
+  - job_name: opentodo-read
+    scheme: https
+    authorization:
+      # The value of OTR_METRICS_TOKEN, in a file only Prometheus can read.
+      credentials_file: /etc/prometheus/read-token
+    static_configs:
+      - targets: [read.example.com]
