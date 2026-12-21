@@ -15,6 +15,7 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/ai"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/embed"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/words"
 )
 
 // Asking the memory what a person knows of a subject, and what they already know of an article (OpenSpec change
@@ -91,7 +92,7 @@ func (s *Server) keptByWords(ctx context.Context, userID, subject string) ([]int
 		return nil, err
 	}
 	if len(list) == 0 {
-		if words := subjectWords(subject); len(words) > 0 {
+		if words := words.Content(subject); len(words) > 0 {
 			if list, err = s.Store.Memory(ctx, store.MemoryQuery{UserID: userID, Search: strings.Join(words, " "), AnyWord: true, Limit: 30}); err != nil {
 				return nil, err
 			}
@@ -104,37 +105,17 @@ func (s *Server) keptByWords(ctx context.Context, userID, subject string) ([]int
 	return ids, nil
 }
 
-// keptByVector finds kept things whose vector is close to the subject's, best first.
-func (s *Server) keptByVector(ctx context.Context, userID, subject string) ([]int64, error) {
-	e := s.embedder(ctx)
-	kept, err := s.Store.KeptVectors(ctx, userID, e.Name())
-	if err != nil || len(kept) == 0 {
+// findKept finds what a person kept about a subject, best first: by its words and by its vector.
+func (s *Server) findKept(ctx context.Context, userID, subject string, limit int) ([]int64, error) {
+	byWords, err := s.keptByWords(ctx, userID, subject)
+	if err != nil {
 		return nil, err
 	}
-	ectx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	q, err := e.Embed(ectx, []string{subject})
-	cancel()
+	byVector, err := s.keptByVector(ctx, userID, subject)
 	if err != nil {
-		s.Log.Warn("a subject's vector", "error", err)
-		return nil, nil
+		return nil, err
 	}
-	type scored struct {
-		id    int64
-		score float32
-	}
-	// A subject is short: it is compared with half the threshold of two articles.
-	var best []scored
-	for _, k := range kept {
-		if d := embed.Dot(q[0], embed.Decode(k.Vec)); d >= e.Threshold()/2 {
-			best = append(best, scored{k.ID, d})
-		}
-	}
-	sort.SliceStable(best, func(i, j int) bool { return best[i].score > best[j].score })
-	ids := make([]int64, 0, min(30, len(best)))
-	for _, b := range best[:min(30, len(best))] {
-		ids = append(ids, b.id)
-	}
-	return ids, nil
+	return fuseIDs(limit, byWords, byVector), nil
 }
 
 // fuseIDs merges ranked lists of ids by reciprocal rank fusion, as fuse does for articles.
@@ -157,15 +138,10 @@ func fuseIDs(limit int, lists ...[]int64) []int64 {
 func (s *Server) knownOf(ctx context.Context, userID, subject string) (*dossier, error) {
 	d := &dossier{Subject: subject, Kept: []store.Kept{}, Quotes: []store.Mark{}, Categories: []store.Category{},
 		Fresh: []itemView{}, words: subjectWords(subject)}
-	byWords, err := s.keptByWords(ctx, userID, subject)
+	ids, err := s.findKept(ctx, userID, subject, knownMost)
 	if err != nil {
 		return nil, err
 	}
-	byVector, err := s.keptByVector(ctx, userID, subject)
-	if err != nil {
-		return nil, err
-	}
-	ids := fuseIDs(knownMost, byWords, byVector)
 	kept := map[int64]bool{}
 	categories := map[string]int{}
 	for _, id := range ids {

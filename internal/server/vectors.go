@@ -12,15 +12,20 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
-// Every article someone follows of the last vecDays gets a vector: from its words when no embedding model is set up,
-// from the model otherwise. The vectors of those days are also kept in memory, where comparing all of them takes
-// milliseconds.
+// Every article someone follows of the last vecDays, and every article someone saved, gets vectors: one of the whole
+// article, and one of each of its passages when it is long, made by the built-in model, or by the model the owner set
+// up, or from its words. Those vectors are also kept in memory, packed (embed.Packed), where searching all of them
+// takes milliseconds: a year of a busy reader's articles fits in some tens of megabytes.
 const (
 	vecEvery = 5 * time.Minute
-	vecDays  = 30
+	vecDays  = 365
 	vecBatch = 32
-	vecMost  = 1000 // articles in one pass
-	vecText  = 2000 // characters of an article's text that go into its vector
+	vecMost  = 1000  // articles in one pass
+	vecText  = 2000  // characters of an article's text that go into the vector of the whole article
+	vecRead  = 30000 // characters of an article's text that are searched, passage by passage
+	// passagesMost is how many passages of an article are searched; of a kept thing, keptPassagesMost.
+	passagesMost     = 24
+	keptPassagesMost = 96
 )
 
 // vectors is the in-memory copy of the vectors of the last vecDays, all of one embedder.
@@ -32,10 +37,12 @@ type vectors struct {
 	fresh bool
 }
 
+// vectorEntry is an article's vectors: the first of the whole article, then those of its passages.
 type vectorEntry struct {
 	source    string
 	published time.Time
-	vec       []float32
+	saved     bool
+	vecs      embed.Packed
 }
 
 // Added says that a fetch kept new articles: their vectors are made now, and the tagger reads them.
@@ -51,15 +58,15 @@ func (s *Server) wakeVectors() {
 	}
 }
 
-// embedder is the embedding model the owner set up, or Words.
+// embedder is the embedding model the owner set up, or the built-in one.
 func (s *Server) embedder(ctx context.Context) embed.Embedder {
 	c, ok, err := s.loadAI(ctx)
 	if err != nil || !ok || c.EmbedModel == "" {
-		return embed.Words{}
+		return embed.Builtin{}
 	}
 	e, err := embed.NewRemote(c.EmbedConfig(), s.ModelHTTP)
 	if err != nil {
-		return embed.Words{}
+		return embed.Builtin{}
 	}
 	return e
 }
@@ -108,24 +115,22 @@ func (s *Server) vectorPass(ctx context.Context) (int, error) {
 	for len(waiting) > 0 {
 		batch := waiting[:min(vecBatch, len(waiting))]
 		waiting = waiting[len(batch):]
-		texts := make([]string, len(batch))
+		texts := make([]articleText, len(batch))
 		for i, it := range batch {
-			texts[i] = it.Title + "\n\n" + content.Text(it.Content, vecText)
+			texts[i] = articleText{it.Title, content.Text(it.Content, vecRead)}
 		}
-		ectx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-		vecs, err := e.Embed(ectx, texts)
-		cancel()
+		docs, passages, err := embedArticles(ctx, e, texts, passagesMost)
 		if err != nil {
 			return done, err
 		}
 		for i, it := range batch {
-			if err := s.Store.SetVector(ctx, it.ID, e.Name(), embed.Encode(vecs[i])); err != nil {
+			if err := s.Store.SetVector(ctx, it.ID, e.Name(), embed.Encode(docs[i]), passages[i].Bytes()); err != nil {
 				return done, err
 			}
 		}
 		s.vecs.mu.Lock()
 		for i, it := range batch {
-			s.vecs.byID[it.ID] = vectorEntry{source: it.SourceID, published: it.Published, vec: vecs[i]}
+			s.vecs.byID[it.ID] = vectorEntry{source: it.SourceID, published: it.Published, saved: it.Published.Before(since), vecs: embed.Pack([][]float32{docs[i]}).Join(passages[i])}
 		}
 		s.vecs.mu.Unlock()
 		for _, it := range batch {
@@ -135,10 +140,48 @@ func (s *Server) vectorPass(ctx context.Context) (int, error) {
 		}
 		done += len(batch)
 	}
+	if done == vecMost {
+		s.wakeVectors() // more are waiting: the next pass starts at once
+	}
 	if done > 0 {
 		return done, s.Store.ForgetStories(ctx)
 	}
 	return done, nil
+}
+
+// articleText is what an article's vectors are made of.
+type articleText struct{ title, text string }
+
+// embedArticles makes the vector of each whole article, of its title and the start of its text, and those of its
+// passages when it has more than one, at most most of them.
+func embedArticles(ctx context.Context, e embed.Embedder, articles []articleText, most int) ([][]float32, []embed.Packed, error) {
+	var texts []string
+	starts := make([]int, len(articles)+1)
+	for i, a := range articles {
+		texts = append(texts, a.title+"\n\n"+truncate(a.text, vecText))
+		if ps := embed.Passages(a.title, a.text, embed.PassageSize, most); len(ps) > 1 {
+			texts = append(texts, ps...)
+		}
+		starts[i+1] = len(texts)
+	}
+	vecs := make([][]float32, 0, len(texts))
+	for len(vecs) < len(texts) {
+		batch := texts[len(vecs):min(len(texts), len(vecs)+vecBatch)]
+		ectx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+		got, err := e.Embed(ectx, batch)
+		cancel()
+		if err != nil {
+			return nil, nil, err
+		}
+		vecs = append(vecs, got...)
+	}
+	docs := make([][]float32, len(articles))
+	passages := make([]embed.Packed, len(articles))
+	for i := range articles {
+		docs[i] = vecs[starts[i]]
+		passages[i] = embed.Pack(vecs[starts[i]+1 : starts[i+1]])
+	}
+	return docs, passages, nil
 }
 
 // storyHours is how far apart two articles on the same news can be published.
@@ -151,12 +194,13 @@ func (s *Server) cluster(ctx context.Context, id int64, same float32) error {
 	me, ok := s.vecs.byID[id]
 	var best int64
 	bestScore := same
-	if ok {
+	if ok && me.vecs.Len() > 0 {
+		mine := me.vecs.Vec(0)
 		for other, v := range s.vecs.byID {
 			if other == id || v.source == me.source || absHours(v.published.Sub(me.published)) > storyHours {
 				continue
 			}
-			if d := embed.Dot(me.vec, v.vec); d >= bestScore {
+			if d := v.vecs.DotAt(0, mine); d >= bestScore {
 				best, bestScore = other, d
 			}
 		}
@@ -208,8 +252,9 @@ func (s *Server) loadVectors(ctx context.Context, model string, since time.Time)
 	s.vecs.mu.Lock()
 	defer s.vecs.mu.Unlock()
 	if s.vecs.model == model {
+		// What is older is forgotten, except what someone saved.
 		for id, v := range s.vecs.byID {
-			if v.published.Before(since) {
+			if v.published.Before(since) && !v.saved {
 				delete(s.vecs.byID, id)
 			}
 		}
@@ -217,7 +262,7 @@ func (s *Server) loadVectors(ctx context.Context, model string, since time.Time)
 	}
 	byID := map[int64]vectorEntry{}
 	err := s.Store.Vectors(ctx, model, since, 0, func(v store.Vector) {
-		byID[v.ItemID] = vectorEntry{source: v.SourceID, published: v.Published, vec: embed.Decode(v.Vec)}
+		byID[v.ItemID] = vectorEntry{source: v.SourceID, published: v.Published, saved: v.Saved, vecs: embed.Pack([][]float32{embed.Decode(v.Vec)}).Join(embed.Unpack(v.Passages))}
 	})
 	if err != nil {
 		return err
@@ -238,7 +283,7 @@ func (s *Server) nearest(vec []float32, threshold float32, leaveOut int64, limit
 		if id == leaveOut {
 			continue
 		}
-		if d := embed.Dot(vec, v.vec); d >= threshold {
+		if d := v.vecs.DotAt(0, vec); d >= threshold {
 			best = append(best, scored{id, d})
 		}
 	}
@@ -276,39 +321,13 @@ func (s *Server) itemVector(ctx context.Context, e embed.Embedder, id int64) ([]
 	s.vecs.mu.RLock()
 	v, ok := s.vecs.byID[id]
 	s.vecs.mu.RUnlock()
-	if ok {
-		return v.vec, nil
+	if ok && v.vecs.Len() > 0 {
+		return v.vecs.Vec(0), nil
 	}
 	// Older than the days in memory, or not made yet.
 	var vec []float32
 	err := s.Store.Vectors(ctx, e.Name(), s.Now(), id, func(found store.Vector) { vec = embed.Decode(found.Vec) })
 	return vec, err
-}
-
-// material finds the articles a question is about: by its words (FTS5) and by its vector, merged by reciprocal rank
-// fusion. Without vectors it is the words alone.
-func (s *Server) material(ctx context.Context, userID, question string, limit int) ([]store.Item, error) {
-	byWords, err := s.Store.Related(ctx, userID, question, limit)
-	if err != nil {
-		return nil, err
-	}
-	e := s.embedder(ctx)
-	if err := s.loadVectors(ctx, e.Name(), s.Now().Add(-vecDays*24*time.Hour)); err != nil {
-		return nil, err
-	}
-	ectx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	q, err := e.Embed(ectx, []string{question})
-	cancel()
-	if err != nil {
-		s.Log.Warn("a question's vector", "error", err)
-		return byWords, nil
-	}
-	// A question is short, so it is compared without the threshold of two articles; the fusion keeps the best.
-	byVector, err := s.Store.ItemsByID(ctx, userID, s.nearest(q[0], 0.05, 0, 50))
-	if err != nil {
-		return nil, err
-	}
-	return fuse(limit, byWords, byVector[:min(limit, len(byVector))]), nil
 }
 
 // fuse merges ranked lists by reciprocal rank fusion (k = 60): an article high in either list, or in both, comes first.

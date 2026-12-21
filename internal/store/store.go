@@ -316,6 +316,9 @@ var migrations = []string{
 	   dismissed_at INTEGER NOT NULL DEFAULT 0, -- the person said no
 	   PRIMARY KEY (user_id, address)
 	 ) STRICT, WITHOUT ROWID;`,
+	// 19: long articles and kept things are searched passage by passage (embed.Packed: the vectors of their passages).
+	`ALTER TABLE vectors ADD COLUMN passages BLOB;
+	 ALTER TABLE memory ADD COLUMN passages BLOB;`,
 }
 
 const databaseFile = "read.db"

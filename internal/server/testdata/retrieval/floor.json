@@ -1,0 +1,11 @@
+{
+  "builtin:multilingual-256": {
+    "all": {"Recall5": 0.90, "MRR10": 0.85},
+    "memory": {"Recall5": 0.93, "MRR10": 0.86},
+    "articles": {"Recall5": 0.87, "MRR10": 0.83},
+    "language": {"Recall5": 0.85, "MRR10": 0.70},
+    "deep": {"Recall5": 0.95, "MRR10": 0.80},
+    "old": {"Recall5": 0.95, "MRR10": 0.85},
+    "nothing": {"Recall5": 0.75, "MRR10": 0.75}
+  }
+}
