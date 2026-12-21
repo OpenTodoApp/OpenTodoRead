@@ -13,7 +13,8 @@ Free, open source, on your own server. Part of the <a href="https://github.com/O
   <a href="PLAN.md"><strong>Plan</strong></a> ·
   <a href="docs/coolify.md"><strong>Coolify</strong></a> ·
   <a href="https://read.open-todo.app"><strong>Website</strong></a> ·
-  <a href="https://github.com/OpenTodoApp/OpenTodoRead/releases"><strong>Releases</strong></a>
+  <a href="https://github.com/OpenTodoApp/OpenTodoRead/releases"><strong>Releases</strong></a> ·
+  <a href="SECURITY.md"><strong>Security</strong></a>
 </p>
 
 <p align="center">

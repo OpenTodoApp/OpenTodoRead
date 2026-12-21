@@ -33,9 +33,17 @@ form; [the design system](docs/design-system.md) is how screens are built.
 | UI | the workbench build, axe on every story in light and dark, visual regression against `web/src/ui/__screenshots__` |
 | Image | builds the container and starts it read-only |
 | Pull request title | Conventional Commits |
+| Security scans | CodeQL (Go, TypeScript), gosec, govulncheck, results on the Security tab (`.github/workflows/security.yml`) |
 
 Visual baselines change with `make ui-baselines` (Docker, the pinned Playwright image); commit the new images with the
 change that moved them.
+
+## Security
+
+A change to signing in, route policies, fetching, fetched content or the AI updates the
+[threat model](docs/security/threat-model.md) in the same pull request: what it defends, the mechanism, the test, and
+what it does not defend. Vulnerabilities are reported privately ([SECURITY.md](SECURITY.md)). Everyone follows the
+[code of conduct](CODE_OF_CONDUCT.md).
 
 ## Commits
 

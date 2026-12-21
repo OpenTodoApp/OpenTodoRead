@@ -1,0 +1,147 @@
+# Threat model
+
+This page says what an OpenTodo Read server protects, from whom, and how we know. It follows
+[OpenTodo's threat model](https://github.com/OpenTodoApp/OpenTodo/blob/main/docs/security/threat-model.md) in shape.
+Each attacker profile lists:
+
+- **Defended:** what the attacker cannot do.
+- **Mechanism:** the code that stops them.
+- **Verified by:** the tests that fail if the mechanism breaks.
+- **Not defended:** what remains possible, said plainly.
+
+Where a control has no automated test, the page says so. It describes the code on `main` at the time of writing and is
+reviewed by the project's maintainer; an independent review is welcome. [SECURITY.md](../../SECURITY.md) is the summary
+for people who run Read and the disclosure policy.
+
+## Assets
+
+| Asset | Where it lives | Why it matters |
+| --- | --- | --- |
+| What a person follows and reads: sources, folders, read and later states, rules, watchers, the five of today | `<data>/read.db` | Reveals interests, politics, health, work |
+| The memory: kept articles with their full text, highlights, notes, categories | `<data>/read.db` (`memory`, `marks`) | A person's long-term notes |
+| Account credentials | `users` (argon2id), `sessions`, `tokens`, `invites` (SHA-256 of random secrets) | Account takeover |
+| The AI provider's key and address | `settings` row `ai` in the database, not encrypted | Spending the owner's AI account; a pivot to their provider |
+| The image key | `settings` row `image_key` | Without it the image route is an open proxy |
+| The server's network position | The machine Read runs on | A reader fetches addresses people type: the classic SSRF target |
+| Availability | One process, one SQLite file | Everyone's reading |
+
+## Trust boundaries and entry points
+
+| Boundary | Entry point | Who is on the other side |
+| --- | --- | --- |
+| Internet → server | The app's files, `/api/v1/*`, `/mcp`, `/healthz` | Anyone; signed-in people; tokens of scripts, the CLI and agents |
+| Server → the internet | `internal/outbound`: feeds, sites, images, watcher hooks, previews | Any server a source or a person names, and whoever controls its DNS |
+| Server → AI provider | `internal/ai`, `internal/embed` through `outbound.ForModel` | The provider the owner configured |
+| Fetched text → browser | Article HTML, titles, summaries | Whoever wrote the feed |
+| Fetched text → AI | Questions, summaries, tags, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
+| Host → data | `/data` volume | The operator, a backup, a stolen disk |
+
+## Attacker profiles
+
+### Anonymous internet user
+
+- **Defended:** reading or changing anything without signing in; making the owner's account without the setup code;
+  joining without an invitation; guessing passwords quickly; making a signed-in browser change something from another
+  site (CSRF); framing the app (clickjacking).
+- **Mechanism:** every route registered with `s.handle(pattern, policy, handler)` (`internal/server/server.go`), public
+  only with a written reason; argon2id passwords and hashed session, token and invitation secrets
+  (`internal/store/users.go`, `tokens.go`); 10 attempts a minute per address on setup, sign-in, join and fetching
+  routes (`internal/server/limit.go`); the `Origin` check for every non-GET request with a cookie; `SameSite=Lax`
+  cookies; `frame-ancestors 'none'`.
+- **Verified by:** `TestEveryRouteHasAPolicy`, `TestSignedOutAndUnknownRoutes`, `TestChangesFromAnotherSiteAreRefused`,
+  `TestHealthAndStatus` (`internal/server/server_test.go`).
+- **Not defended:** the rate limit has no test. It counts per address (IPv6 per address, not per `/64`), so many
+  addresses can try many passwords; there is no per-account lockout, no second factor and no passkeys yet. Behind a
+  proxy on a private network, the last `X-Forwarded-For` hop is believed from any private address, so a client that can
+  reach the server directly from a private network can choose its address for the limit.
+
+### Signed-in member
+
+- **Defended:** reading another person's sources, articles, memory or tokens; inviting or removing people; seeing or
+  changing the AI's key, address or embedding settings.
+- **Mechanism:** every store query is scoped by the person's id; `ownerOnly` routes; the AI configuration answers a
+  member without address or key (`internal/server/ai.go`).
+- **Verified by:** `TestTryAndKeys`, `TestAI` (`internal/server/ai_test.go`), the per-person checks in
+  `reader_test.go` and `memory_test.go`.
+- **Not defended:** a member spends the owner's AI (20 requests a minute each, no monthly allowance). Articles are
+  fetched once per source for everyone who follows it, so the owner's server reaches every address a member adds.
+
+### Token holder (script, CLI, agent over MCP)
+
+- **Defended:** changing accounts, people, the AI, or tokens, including making another token; signing out the person.
+- **Mechanism:** `humansOnly()` on those routes; a request with a bearer token ignores cookies, so a page cannot ride a
+  token; MCP accepts the same tokens and calls the same store functions.
+- **Verified by:** `TestTokens`, `TestTokensOnTheDemo`, `TestMCP` (`internal/server/agents_test.go`).
+- **Not defended:** a token has no scopes: it reads and orders everything its person can (sources, memory, rules,
+  watchers, the five). It does not expire; revoke it in Settings → Tokens.
+
+### Malicious or compromised source
+
+A feed, a site, or whoever controls its DNS.
+
+- **Defended:** making the server reach its own machine, the local network or cloud metadata (SSRF), including through
+  redirects or a name that answers differently later (DNS rebinding); filling the disk or memory with an endless
+  answer; running script in readers' browsers; learning who reads through images; steering the AI with text in an
+  article.
+- **Mechanism:** `internal/outbound` checks the address at connection time in the dialer's `Control`, refuses
+  non-http(s) schemes and user info, follows at most 5 redirects and checks each, uses no proxy, and limits time and
+  size; `internal/content` sanitises with bluemonday's user-content policy and rewrites images to the signed image
+  route; the image route serves only `image/*` and an SVG opened alone runs in a sandbox; the AI gets fetched text only
+  inside `<material>`, which it cannot close, with `ai.Guard` in every system prompt.
+- **Verified by:** `TestPublic`, `TestRefusesLocalAddresses`, `TestLimitsAndConditionalRequests`
+  (`internal/outbound/outbound_test.go`), `TestPrivateAddressesAreRefused` (`internal/server/reader_test.go`),
+  `TestClean` (`internal/content/content_test.go`), `TestReader` (images through the server, only with their
+  signature), `TestChat` (`internal/ai/ai_test.go`: the guard and a stray `</material>`).
+- **Not defended:** a feed can lie (titles, dates, authors) and flood a person's list. Prompt injection is reduced, not
+  removed: a convincing article can still bias a summary, a tag, the five of today or where a kept article goes. Those
+  are all things the person sees and can change; no AI action reaches accounts, tokens, settings or the network.
+
+### Watcher hooks
+
+- **Defended:** using a watcher to call the local network, or any address on the demo.
+- **Mechanism:** `checkHook` (`internal/server/watchers.go`) and the same `outbound` rules when it is called.
+- **Verified by:** `TestWatchers`, `TestWatcherHooksArePublic`.
+- **Not defended:** a hook can call any public address with a small JSON body when a watcher finds something.
+
+### Malicious or compromised AI provider
+
+- **Defended:** reaching anything but the answer to the request it got.
+- **Mechanism:** the provider receives only the request's material (articles a person asked about, or new articles to
+  tag when the owner turned that on); answers are parsed as data and checked (ids that exist, categories, at most what
+  was asked).
+- **Not defended:** the provider sees the text of those articles and the questions people ask. The owner chooses the
+  provider; `ForModel` may reach the local network because the owner may run Ollama at home.
+
+### Someone with the data directory
+
+An operator, a backup, a stolen disk.
+
+- **Not defended:** everything in `/data` is readable: articles, the memory, and the AI key, which is stored in the
+  database without encryption. Secrets (sessions, tokens, invitations) are stored only as hashes, so they cannot be
+  replayed from a copy. Planned: the AI key in a separate secrets file outside backups, as OpenTodo does.
+
+### Demo visitor
+
+- **Defended:** making the demo fetch addresses of the visitor's choosing; telling a hook; using a real AI; signing in
+  as anyone else; making tokens.
+- **Mechanism:** `demoDenied()` routes; only `DemoSources` can be followed (`internal/server/demo.go`); a pretend AI
+  (`internal/ai/demo.go`); a sandbox per visitor.
+- **Verified by:** `TestDemo`, `TestAIOnTheDemo`, `TestTokensOnTheDemo`.
+
+## Supply chain
+
+- Actions pinned by commit, a 7-day Dependabot cooldown, base images pinned by digest (`Dockerfile`).
+- A dependency needs an AGPL-compatible licence and no network calls of its own, and the pull request names it.
+- Releases are built in GitHub Actions only from a tag on main, after every check passed, with an SBOM and build
+  provenance for the image and each binary (`.github/workflows/release.yml`). The image is not signed with cosign yet.
+- CodeQL, gosec and govulncheck on every pull request, on main and weekly (`.github/workflows/security.yml`).
+
+## Accepted risks and what is planned
+
+| Risk | Why accepted now | Plan |
+| --- | --- | --- |
+| The AI key is in the database, not encrypted | One file to back up; whoever has `/data` has the articles too | A secrets file outside backups |
+| No second factor, passkeys or audit log | Small instances, invitation only | Follow OpenTodo |
+| Tokens have no scopes and no expiry | One person's own scripts and agents | Read-only tokens |
+| Rate limit per address only, untested | Invitation only, argon2id | Per-account lockout and a test |
+| `X-Forwarded-For` believed from any private address | Coolify and Docker proxies are on a private network | A trusted-proxy list, as `OPENTODO_TRUSTED_PROXIES` |
