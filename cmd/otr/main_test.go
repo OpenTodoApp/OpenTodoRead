@@ -44,6 +44,18 @@ func TestCLI(t *testing.T) {
 		case r.URL.Path == "/api/v1/watchers/w1/seen":
 			patched = append(patched, r.URL.Path)
 			w.WriteHeader(http.StatusNoContent)
+		case r.URL.Path == "/api/v1/today" && r.Method == "GET", r.URL.Path == "/api/v1/today/again":
+			_, _ = io.WriteString(w, `{"picks":[{"id":7,"source":"News","title":"Why SQLite","why":"Ne parlano 3 delle tue fonti"}],"by":"rules"}`)
+		case r.URL.Path == "/api/v1/today/prompt" || (r.URL.Path == "/api/v1/today" && r.Method == "PUT") || (r.URL.Path == "/api/v1/memory" && r.Method == "POST"):
+			raw, _ := io.ReadAll(r.Body)
+			patched = append(patched, r.Method+" "+r.URL.Path+" "+string(raw))
+			_, _ = io.WriteString(w, `{"prompt":"databases","ai":true,"kept":{"id":4,"category":"Tech"}}`)
+		case r.URL.Path == "/api/v1/memory" && r.URL.Query().Get("category") == "Tech":
+			_, _ = io.WriteString(w, `{"kept":[{"id":4,"title":"Why SQLite","source":"News","category":"Tech","markCount":2}]}`)
+		case r.URL.Path == "/api/v1/memory/4" && r.Method == "GET":
+			_, _ = io.WriteString(w, `{"kept":{"id":4,"title":"Why SQLite","source":"News","category":"Tech","note":"for the talk","content":"<p>One file.</p>","marks":[{"quote":"One file","note":"cite"}]}}`)
+		case r.URL.Path == "/api/v1/memory/categories":
+			_, _ = io.WriteString(w, `{"categories":[{"path":"Tech","n":1}],"unplaced":2}`)
 		case r.Method == "PATCH":
 			raw, _ := io.ReadAll(r.Body)
 			patched = append(patched, r.URL.Path+" "+string(raw))
@@ -107,6 +119,37 @@ func TestCLI(t *testing.T) {
 	patched = nil
 	if out, err := do("watch", "-news", "w1"); err != nil || !strings.Contains(out, "Why SQLite") || strings.Join(patched, ";") != "/api/v1/watchers/w1/seen" {
 		t.Fatalf("watch -news: %q %v %v", out, err, patched)
+	}
+	if out, err := do("today"); err != nil || !strings.Contains(out, "Why SQLite  Ne parlano 3") || !strings.Contains(out, "your signals") {
+		t.Fatalf("today: %q %v", out, err)
+	}
+	if out, err := do("today", "-again"); err != nil || !strings.Contains(out, "Why SQLite") {
+		t.Fatalf("today -again: %q %v", out, err)
+	}
+	patched = nil
+	if out, err := do("today", "-prompt", "databases"); err != nil || !strings.Contains(out, "-again") || patched[0] != `PUT /api/v1/today/prompt {"prompt":"databases"}` {
+		t.Fatalf("today -prompt: %q %v %v", out, err, patched)
+	}
+	patched = nil
+	if _, err := do("today", "-pick", "7:on SQLite", "-pick", "9"); err != nil || patched[0] != `PUT /api/v1/today {"picks":[{"id":7,"why":"on SQLite"},{"id":9,"why":""}]}` {
+		t.Fatalf("today -pick: %v %v", err, patched)
+	}
+	patched = nil
+	if out, err := do("keep", "7", "-category", "Tech"); err != nil || !strings.Contains(out, "7 kept as 4 (Tech)") || patched[0] != `POST /api/v1/memory {"category":"Tech","itemId":7}` {
+		t.Fatalf("keep: %q %v %v", out, err, patched)
+	}
+	if out, err := do("memory", "-category", "Tech"); err != nil || !strings.Contains(out, "Why SQLite  2 highlights") {
+		t.Fatalf("memory: %q %v", out, err)
+	}
+	if out, err := do("kept", "4"); err != nil || !strings.Contains(out, "“One file”\n    cite") || !strings.Contains(out, "Note: for the talk") {
+		t.Fatalf("kept: %q %v", out, err)
+	}
+	if out, err := do("categories"); err != nil || !strings.Contains(out, "1  Tech") || !strings.Contains(out, "2  (not placed") {
+		t.Fatalf("categories: %q %v", out, err)
+	}
+	patched = nil
+	if _, err := do("place", "4", "-category", "Science"); err != nil || patched[0] != `/api/v1/memory/4 {"category":"Science"}` {
+		t.Fatalf("place: %v %v", err, patched)
 	}
 	if _, err := do("mark", "seven"); err == nil {
 		t.Fatal("a word taken as an id")

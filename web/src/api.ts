@@ -17,8 +17,13 @@ export type Source = {
   error?: string
 }
 export type Fetching = { every: number; choices: number[] }
+/** The five of today: what chose them, and why the AI did not when it was asked to. */
+export type Today = { picks: (Item & { why: string })[]; by: 'rules' | 'ai' | 'agent'; pickedAt: string; note?: string }
+
 export type Item = {
   id: number
+  /** Why it is among the five of today, when it is. */
+  why?: string
   sourceId: string
   source: string
   url: string
@@ -244,6 +249,13 @@ export const api = {
   keep: (itemId: number, category = '') => call<{ kept: Kept }>('POST', '/api/v1/memory', { itemId, category }),
   kept: (id: number) => call<{ kept: Kept }>('GET', `/api/v1/memory/${id}`),
   categories: () => call<{ categories: Category[]; unplaced: number }>('GET', '/api/v1/memory/categories'),
+  today: (again = false) =>
+    call<Today>(
+      again ? 'POST' : 'GET',
+      `/api/v1/today${again ? '/again' : ''}?lang=${document.documentElement.lang || 'en'}`,
+    ),
+  pickPrompt: () => call<{ prompt: string; ai: boolean }>('GET', '/api/v1/today/prompt'),
+  setPickPrompt: (prompt: string) => call<{ prompt: string; ai: boolean }>('PUT', '/api/v1/today/prompt', { prompt }),
   changeKept: (id: number, c: { category?: string; note?: string }) => call<void>('PATCH', `/api/v1/memory/${id}`, c),
   forget: (id: number) => call<void>('DELETE', `/api/v1/memory/${id}`),
   mark: (id: number, m: { quote: string; at: number; note?: string }) =>

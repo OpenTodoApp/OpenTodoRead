@@ -67,6 +67,8 @@ func fakeModel(t *testing.T) (*httptest.Server, *atomic.Int32, *atomic.Value) {
 			}
 			raw, _ := json.Marshal(out)
 			answer = "Here you are:\n" + string(raw)
+		case strings.Contains(system, "what a person reads today"):
+			answer = "Sure:\n[{\"n\": 2, \"why\": \"fits the prompt\"}, {\"n\": 2, \"why\": \"twice\"}, {\"n\": 99, \"why\": \"nowhere\"}]"
 		case strings.Contains(system, "into one rule"):
 			answer = "```json\n{\"words\": [\"funding\", \"raises\"], \"field\": \"title\", \"source\": \"News\", \"action\": \"read\", \"label\": \"\"}\n```"
 		}

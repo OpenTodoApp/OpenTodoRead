@@ -14,7 +14,7 @@ Element.prototype.scrollIntoView = () => {}
 window.scrollTo = () => {}
 
 /** A server that answers the reader's calls and remembers the ones it was sent. */
-function server(many = 1) {
+function server(many = 1, picked = false) {
   const calls: { method: string; url: string; body?: string }[] = []
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     calls.push({ method: init.method ?? 'GET', url, body: init.body as string | undefined })
@@ -66,6 +66,26 @@ function server(many = 1) {
       return json({
         answer: 'Go 2 is out [1].',
         sources: [{ n: 1, id: 1, title: 'Go 2', source: 'Go', url: 'https://go.dev' }],
+      })
+    if (url.startsWith('/api/v1/today') && picked)
+      return json({
+        by: init.method === 'POST' ? 'ai' : 'rules',
+        pickedAt: '2026-12-21T07:00:00Z',
+        picks: [
+          {
+            id: 9,
+            sourceId: 's1',
+            source: 'Go',
+            url: '',
+            title: 'Article 9',
+            summary: '',
+            published: '2026-12-20T09:00:00Z',
+            read: false,
+            saved: false,
+            labels: [],
+            why: 'Your rule: Go',
+          },
+        ],
       })
     if (url === '/api/v1/items/1')
       return json({
@@ -263,6 +283,21 @@ describe('Reader', () => {
     expect(screen.queryByText('Article 6')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: en.keepGoing }))
     expect(await screen.findByText('Article 6')).toBeTruthy()
+  })
+
+  it('puts the five of today first, with why, and chooses again', async () => {
+    localStorage.clear()
+    const calls = server(12, true)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    expect(await screen.findByText('Your rule: Go')).toBeTruthy()
+    expect(screen.getByText('Article 9')).toBeTruthy()
+    expect(screen.queryByText('Article 2')).toBeNull()
+    expect(screen.getByText(en.chosenByRules)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.chooseAgain }))
+    expect(await screen.findByText(en.chosenByAI)).toBeTruthy()
+    expect(calls.some((c) => c.method === 'POST' && c.url.startsWith('/api/v1/today/again'))).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: en.nextFive }))
+    expect(await screen.findByText('Article 2')).toBeTruthy()
   })
 
   it('keeps an article from its page', async () => {

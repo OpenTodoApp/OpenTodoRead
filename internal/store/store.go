@@ -222,6 +222,16 @@ var migrations = []string{
 	 CREATE INDEX marks_memory ON marks(memory_id);
 	 CREATE VIRTUAL TABLE memory_fts USING fts5(title, body, marks, content='', contentless_delete=1, tokenize='unicode61 remove_diacritics 2');
 	 CREATE TRIGGER memory_fts_delete AFTER DELETE ON memory BEGIN DELETE FROM memory_fts WHERE rowid = old.id; END;`,
+	`ALTER TABLE users ADD COLUMN pick_prompt TEXT NOT NULL DEFAULT ''; -- what the person asks the AI to choose their five by
+	 CREATE TABLE picks ( -- the few articles chosen for a person today, and why
+	   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+	   rank INTEGER NOT NULL,
+	   why TEXT NOT NULL DEFAULT '',
+	   picked_by TEXT NOT NULL, -- 'rules', 'ai' or 'agent'
+	   picked_at INTEGER NOT NULL,
+	   PRIMARY KEY (user_id, item_id)
+	 ) STRICT, WITHOUT ROWID;`,
 }
 
 const databaseFile = "read.db"

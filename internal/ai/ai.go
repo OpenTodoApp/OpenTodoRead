@@ -122,6 +122,7 @@ const (
 	TaskSummary = "summary"
 	TaskRule    = "rule"
 	TaskTag     = "tag"
+	TaskPick    = "pick"
 )
 
 // Model answers prompts.

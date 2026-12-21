@@ -23,8 +23,10 @@ Free, open source, on your own server. Part of the <a href="https://github.com/O
 > [!NOTE]
 > **Early work.** A good reader runs: accounts and invites, feeds found from a site's address, OPML, reading on a phone
 > and a computer, search, labels and rules. With an AI of your choice: questions answered from your articles with
-> their sources, summaries, rules written in a sentence. Decide in the list before reading, stories (the same news from
-> every source) and watchers. Editors and the blind spot come next: see [PLAN.md](PLAN.md).
+> their sources, summaries, rules written in a sentence. Five articles a day chosen for you (by your signals, your
+> prompt or an agent), then "done, or keep going?". A memory that keeps what matters for good, with highlights, notes
+> and categories. Decide in the list before reading, stories (the same news from every source) and watchers. See
+> [PLAN.md](PLAN.md).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/reader-1280-dark.png"><img src="docs/images/reader-1280-light.png" alt="Sources on the left, the list of articles in the middle and an article on the right, in a serif."></picture>
 
@@ -81,13 +83,15 @@ network), not `localhost`.
 ### For agents and scripts
 
 Make a token in Settings → Tokens. It reads and orders your articles (sources, articles, marking, saving, labels,
-rules, questions) and cannot change accounts, people, the AI or tokens.
+rules, questions, the five of today, the memory) and cannot change accounts, people, the AI or tokens. Everything the
+app does is also in the API, the MCP server and the CLI.
 
 - **REST:** the app's own API, with `Authorization: Bearer otr_…`.
 - **MCP:** `https://your-server/mcp` (Streamable HTTP), with the same header. With Claude Code:
   `claude mcp add --transport http opentodoread https://your-server/mcp --header "Authorization: Bearer otr_…"`.
 - **CLI:** `go install github.com/OpenTodoApp/OpenTodoRead/cmd/otr@latest`, then `otr login https://your-server otr_…`,
-  `otr list`, `otr edition`, `otr watch sqlite`, `otr read 42`, `otr mark 42`, `otr ask "what was said about SQLite?"`. `otr help` lists the rest.
+  `otr today`, `otr list`, `otr read 42`, `otr keep 42 -category Tecnologia/Database`, `otr memory sqlite`,
+  `otr watch sqlite`, `otr mark 42`, `otr ask "what was said about SQLite?"`. `otr help` lists the rest.
 
 ## Work on it
 

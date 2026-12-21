@@ -10,6 +10,7 @@ import {
   type Person,
   type Source,
   type Suggestion,
+  type Today,
   type Watcher,
 } from './api'
 import type { Words } from './i18n/words'
@@ -25,7 +26,7 @@ import { Sidebar } from './reader/Sidebar'
 import { WatcherDialog } from './reader/WatcherDialog'
 import { Memory } from './memory/Memory'
 import { go } from './settings/route'
-import { Button, Field, Problem } from './ui'
+import { Button, Field, Icon, Problem } from './ui'
 
 /** The reader: OpenTodo's sidebar (design A), then the list as "Quiete" (search and, on a phone, pills on the canvas),
  * then the article on a quiet page in large type. On a phone the sidebar is a drawer that the logo opens. */
@@ -49,7 +50,9 @@ export function Reader({
   const [next, setNext] = useState<string | undefined>()
   // Five at a time (the maintainer chose C): the articles in view, and whether the person said enough for today.
   const [batch, setBatch] = useState<number[]>([])
-  const [enough, setEnough] = useState(() => localStorage.getItem(enoughKey) === today())
+  // The five of today, chosen for the person, which come first in the plain list to read.
+  const [today, setToday] = useState<Today | null>(null)
+  const [enough, setEnough] = useState(() => localStorage.getItem(enoughKey) === dayKey())
   const [open, setOpen] = useState<Item | null>(null)
   // The memory, in place of the list and the article; open is a kept thing to show first.
   const [memory, setMemory] = useState<{ open?: number } | null>(null)
@@ -105,10 +108,14 @@ export function Reader({
   const load = useCallback(
     async (p: Place) => {
       try {
-        const r = await api.items(p)
-        setItems(r.items)
+        const chosen = plain(p) && p.show === 'unread' && !p.q
+        const [r, t] = await Promise.all([api.items(p), chosen ? api.today().catch(() => null) : null])
+        setToday(t)
+        const picks = t?.picks ?? []
+        const first = picks.map((x) => x.id)
+        setItems([...picks, ...r.items.filter((i) => !first.includes(i.id))])
         setNext(r.next)
-        setBatch(r.items.slice(0, pace).map((i) => i.id))
+        setBatch(first.length ? first : r.items.slice(0, pace).map((i) => i.id))
         setProblem('')
         // Looking at a watcher: what it found is no longer new.
         const w = p.watcher
@@ -408,8 +415,22 @@ export function Reader({
     window.scrollTo({ top: 0 })
   }
 
+  /** Asks for a new choice of today, and shows it first. */
+  async function chooseAgain() {
+    try {
+      const t = await api.today(true)
+      setToday(t)
+      const first = t.picks.map((x) => x.id)
+      setItems((list) => [...t.picks, ...list.filter((i) => !first.includes(i.id))])
+      setBatch(first)
+      setPeek(null)
+    } catch {
+      setProblem(words.offline)
+    }
+  }
+
   function stop(yes: boolean) {
-    if (yes) localStorage.setItem(enoughKey, today())
+    if (yes) localStorage.setItem(enoughKey, dayKey())
     else localStorage.removeItem(enoughKey)
     setEnough(yes)
   }
@@ -619,6 +640,29 @@ export function Reader({
               {resting && (
                 <Pause words={words} rest={count} enough onGo={() => stop(false)} onStop={() => stop(true)} />
               )}
+              {paced &&
+                !resting &&
+                today &&
+                today.picks.length > 0 &&
+                batch.join() === today.picks.map((x) => x.id).join() && (
+                  <div className="mx-4 mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-muted">
+                    <span className="inline-flex items-center gap-1.5">
+                      <Icon name="sparkles" size="xs" />
+                      {today.by === 'ai'
+                        ? words.chosenByAI
+                        : today.by === 'agent'
+                          ? words.chosenByAgent
+                          : words.chosenByRules}
+                    </span>
+                    <Button variant="link" onClick={() => void chooseAgain()}>
+                      {words.chooseAgain}
+                    </Button>
+                    <Button variant="link" onClick={() => go({ view: 'settings', section: 'today' })}>
+                      {words.pickSettings}
+                    </Button>
+                    {today.note && <span className="w-full text-hint">{today.note}</span>}
+                  </div>
+                )}
               <ul ref={listRef} className="flex-1 overflow-y-auto px-2 pb-4">
                 {(resting ? [] : shown).map((item) => (
                   <ItemRow
@@ -848,7 +892,7 @@ const pace = 5
 const enoughKey = 'otr.enough'
 
 /** The person's own day, as the key that "enough for today" holds. */
-function today(): string {
+function dayKey(): string {
   return new Date().toLocaleDateString('en-CA')
 }
 

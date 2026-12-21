@@ -7,6 +7,8 @@
 //	otr mark 42 43           mark read
 //	otr edition              the edition: stories first
 //	otr ask "what was said about SQLite?"
+//	otr today                your five of today
+//	otr keep 42 -category Tecnologia/Database
 package main
 
 import (
@@ -45,6 +47,14 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr watch WORDS          watch for articles with these words from now on
   otr watch -news ID       what a watcher found since you last looked, then marks it seen
   otr ask QUESTION         an answer from what you follow, with its sources (needs the AI set up)
+  otr today [-again]       your five of today, with why each was chosen; -again chooses anew
+  otr today -prompt TEXT   how you want them chosen (the AI reads it); -prompt "" chooses by your signals only
+  otr today -pick ID:WHY…  choose them yourself (or as an agent), best first
+  otr keep ID… [-category PATH]   keep articles for good in your memory, in a category like Tecnologia/Database
+  otr memory [words] [-category PATH]   what you kept, newest first; -category - for what is not placed
+  otr kept ID              something kept, as text, with your highlights and notes
+  otr categories           the places of your memory, with how much each holds
+  otr place ID… -category PATH   move kept things to a category
   otr mcp                  the settings for an MCP client, such as Claude
 
 Every command takes -json for the server's answer as it is. OTR_URL and OTR_TOKEN override what login saved.
@@ -172,6 +182,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	unread := fs.Bool("unread", false, "")
 	done := fs.Bool("done", false, "")
 	news := fs.String("news", "", "")
+	again := fs.Bool("again", false, "")
+	category := fs.String("category", "", "")
+	var prompt *string
+	fs.Func("prompt", "", func(v string) error { prompt = &v; return nil })
+	var picks []string
+	fs.Func("pick", "", func(v string) error { picks = append(picks, v); return nil })
 	// Flags may come after the words, as people type them.
 	var words []string
 	for {
@@ -508,6 +524,190 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(out, "[%d] %s · %s (otr read %d)\n", s.N, s.Title, s.Source, s.ID)
 		}
 		return nil
+	case "today":
+		l := url.QueryEscape(language())
+		switch {
+		case prompt != nil:
+			if *asJSON {
+				return raw("PUT", "/api/v1/today/prompt", map[string]string{"prompt": *prompt})
+			}
+			var r struct {
+				Prompt string
+				AI     bool
+			}
+			if err := c.call(ctx, "PUT", "/api/v1/today/prompt", map[string]string{"prompt": *prompt}, &r); err != nil {
+				return err
+			}
+			switch {
+			case r.Prompt == "":
+				fmt.Fprintln(out, "Your five are chosen by your signals: sources covering the same news, your rules, what you open.")
+			case !r.AI:
+				fmt.Fprintln(out, "Saved. The AI is not set up on this server, so your signals choose until it is.")
+			default:
+				fmt.Fprintln(out, "Saved. otr today -again chooses by it now.")
+			}
+			return nil
+		case len(picks) > 0 || len(words) > 0:
+			var body []map[string]any
+			for _, p := range append(picks, words...) {
+				idText, why, _ := strings.Cut(p, ":")
+				id, err := strconv.ParseInt(strings.TrimSpace(idText), 10, 64)
+				if err != nil {
+					return fmt.Errorf("%q is not ID or ID:why", p)
+				}
+				body = append(body, map[string]any{"id": id, "why": strings.TrimSpace(why)})
+			}
+			if *asJSON {
+				return raw("PUT", "/api/v1/today", map[string]any{"picks": body})
+			}
+			return printToday(out, c.call(ctx, "PUT", "/api/v1/today", map[string]any{"picks": body}, nil), nil)
+		}
+		method, path := "GET", "/api/v1/today?lang="+l
+		if *again {
+			method, path = "POST", "/api/v1/today/again?lang="+l
+		}
+		if *asJSON {
+			return raw(method, path, nil)
+		}
+		var t today
+		return printToday(out, c.call(ctx, method, path, nil, &t), &t)
+	case "keep":
+		list, err := ids()
+		if err != nil {
+			return err
+		}
+		for _, id := range list {
+			var r struct {
+				Kept struct {
+					ID       int64
+					Category string
+				}
+			}
+			if err := c.call(ctx, "POST", "/api/v1/memory", map[string]any{"itemId": id, "category": *category}, &r); err != nil {
+				return fmt.Errorf("%d: %w", id, err)
+			}
+			if *asJSON {
+				if err := json.NewEncoder(out).Encode(r); err != nil {
+					return err
+				}
+				continue
+			}
+			where := r.Kept.Category
+			if where == "" {
+				where = "not placed yet"
+			}
+			fmt.Fprintf(out, "%d kept as %d (%s).\n", id, r.Kept.ID, where)
+		}
+		return nil
+	case "memory":
+		q := url.Values{}
+		if len(words) > 0 {
+			q.Set("q", strings.Join(words, " "))
+		}
+		if *category != "" {
+			q.Set("category", *category)
+		}
+		path := "/api/v1/memory?" + q.Encode()
+		if *asJSON {
+			return raw("GET", path, nil)
+		}
+		var r struct {
+			Kept []struct {
+				ID                   int64
+				Title, Source        string
+				Category             string
+				MarkCount, NoteCount int
+			}
+		}
+		if err := c.call(ctx, "GET", path, nil, &r); err != nil {
+			return err
+		}
+		if len(r.Kept) == 0 {
+			fmt.Fprintln(out, "Nothing kept here.")
+			return nil
+		}
+		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		for i, k := range r.Kept {
+			if i == *n {
+				break
+			}
+			marks := ""
+			if k.MarkCount > 0 {
+				marks = fmt.Sprintf("%d highlights", k.MarkCount)
+			}
+			fmt.Fprintf(t, "%d\t%s\t%s\t%s\t%s\n", k.ID, k.Category, k.Source, k.Title, marks)
+		}
+		return t.Flush()
+	case "kept":
+		list, err := ids()
+		if err != nil {
+			return err
+		}
+		path := fmt.Sprintf("/api/v1/memory/%d", list[0])
+		if *asJSON {
+			return raw("GET", path, nil)
+		}
+		var r struct {
+			Kept struct {
+				Title, Source, URL, Category, Note, Content string
+				Marks                                       []struct{ Quote, Note string }
+			}
+		}
+		if err := c.call(ctx, "GET", path, nil, &r); err != nil {
+			return err
+		}
+		k := r.Kept
+		fmt.Fprintf(out, "%s\n%s · %s\n%s\n", k.Title, k.Source, k.Category, k.URL)
+		if k.Note != "" {
+			fmt.Fprintf(out, "\nNote: %s\n", k.Note)
+		}
+		if len(k.Marks) > 0 {
+			fmt.Fprintln(out, "\nHighlights:")
+			for _, m := range k.Marks {
+				fmt.Fprintf(out, "  “%s”\n", m.Quote)
+				if m.Note != "" {
+					fmt.Fprintf(out, "    %s\n", m.Note)
+				}
+			}
+		}
+		fmt.Fprintf(out, "\n%s\n", content.Text(k.Content, 200000))
+		return nil
+	case "categories":
+		if *asJSON {
+			return raw("GET", "/api/v1/memory/categories", nil)
+		}
+		var r struct {
+			Categories []struct {
+				Path string
+				N    int
+			}
+			Unplaced int
+		}
+		if err := c.call(ctx, "GET", "/api/v1/memory/categories", nil, &r); err != nil {
+			return err
+		}
+		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		for _, cat := range r.Categories {
+			fmt.Fprintf(t, "%d\t%s\n", cat.N, cat.Path)
+		}
+		if r.Unplaced > 0 {
+			fmt.Fprintf(t, "%d\t(not placed: otr memory -category -)\n", r.Unplaced)
+		}
+		return t.Flush()
+	case "place":
+		list, err := ids()
+		if err != nil {
+			return err
+		}
+		for _, id := range list {
+			if err := c.call(ctx, "PATCH", fmt.Sprintf("/api/v1/memory/%d", id), map[string]any{"category": *category}, nil); err != nil {
+				return fmt.Errorf("%d: %w", id, err)
+			}
+		}
+		if !*asJSON {
+			fmt.Fprintf(out, "%d placed in %q.\n", len(list), *category)
+		}
+		return nil
 	case "mcp":
 		snippet := map[string]any{"mcpServers": map[string]any{"opentodoread": map[string]any{
 			"type": "http", "url": strings.TrimRight(c.URL, "/") + "/mcp",
@@ -527,4 +727,45 @@ func language() string {
 		return "it"
 	}
 	return "en"
+}
+
+// today is the answer of /api/v1/today.
+type today struct {
+	Picks []struct {
+		article
+		Why string `json:"why"`
+	} `json:"picks"`
+	By   string `json:"by"`
+	Note string `json:"note"`
+}
+
+func printToday(out io.Writer, err error, t *today) error {
+	if err != nil {
+		return err
+	}
+	if t == nil {
+		fmt.Fprintln(out, "Chosen. otr today shows them.")
+		return nil
+	}
+	if len(t.Picks) == 0 {
+		fmt.Fprintln(out, "Nothing unread to choose from.")
+		return nil
+	}
+	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+	for _, p := range t.Picks {
+		mark := " "
+		if p.Read {
+			mark = "✓"
+		}
+		fmt.Fprintf(tw, "%d\t%s\t%s\t%s\t%s\n", p.ID, mark, p.Source, p.Title, p.Why)
+	}
+	if err := tw.Flush(); err != nil {
+		return err
+	}
+	by := map[string]string{"rules": "your signals", "ai": "the AI, by your prompt", "agent": "an agent, or you"}[t.By]
+	fmt.Fprintf(out, "\nChosen by %s. otr read ID to read one.\n", by)
+	if t.Note != "" {
+		fmt.Fprintf(out, "The AI did not choose: %s\n", t.Note)
+	}
+	return nil
 }
