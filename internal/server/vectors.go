@@ -10,6 +10,7 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/embed"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/vindex"
 )
 
 // Every article someone follows of the last vecDays, and every article someone saved, gets vectors: one of the whole
@@ -28,21 +29,31 @@ const (
 	keptPassagesMost = 96
 )
 
-// vectors is the in-memory copy of the vectors of the last vecDays, all of one embedder.
+// vectors are the vectors of the articles of the last vecDays and of those saved, all of one embedder: in index, the
+// first of the whole article, then those of its passages; in about, what is known of each article.
 type vectors struct {
 	mu    sync.RWMutex
 	model string
-	byID  map[int64]vectorEntry
+	index vindex.Index
+	about map[int64]articleAbout
 	// fresh says the copy was just read from the store: its recent articles may need stories.
 	fresh bool
 }
 
-// vectorEntry is an article's vectors: the first of the whole article, then those of its passages.
-type vectorEntry struct {
+type articleAbout struct {
 	source    string
 	published time.Time
 	saved     bool
-	vecs      embed.Packed
+}
+
+// vectorsOf is the vectors of the article id, if it has some.
+func (s *Server) vectorsOf(id int64) (embed.Packed, bool) {
+	s.vecs.mu.RLock()
+	defer s.vecs.mu.RUnlock()
+	if s.vecs.index == nil {
+		return embed.Packed{}, false
+	}
+	return s.vecs.index.Get(id)
 }
 
 // Added says that a fetch kept new articles: their vectors are made now, and the tagger reads them.
@@ -70,6 +81,10 @@ func (s *Server) vectorizer(ctx context.Context) {
 		}
 		select {
 		case <-ctx.Done():
+			s.vecs.mu.RLock()
+			index, model := s.vecs.index, s.vecs.model
+			s.vecs.mu.RUnlock()
+			s.saveGraph(index, model)
 			return
 		case <-tick.C:
 		case <-s.vecWake:
@@ -117,7 +132,8 @@ func (s *Server) vectorPass(ctx context.Context) (int, error) {
 		}
 		s.vecs.mu.Lock()
 		for i, it := range batch {
-			s.vecs.byID[it.ID] = vectorEntry{source: it.SourceID, published: it.Published, saved: it.Published.Before(since), vecs: embed.Pack([][]float32{docs[i]}).Join(passages[i])}
+			s.vecs.about[it.ID] = articleAbout{source: it.SourceID, published: it.Published, saved: it.Published.Before(since)}
+			s.vecs.index.Put(it.ID, embed.Pack([][]float32{docs[i]}).Join(passages[i]))
 		}
 		s.vecs.mu.Unlock()
 		for _, it := range batch {
@@ -129,6 +145,8 @@ func (s *Server) vectorPass(ctx context.Context) (int, error) {
 	}
 	if done == vecMost {
 		s.wakeVectors() // more are waiting: the next pass starts at once
+	} else {
+		s.tidyVectors()
 	}
 	if done > 0 {
 		return done, s.Store.ForgetStories(ctx)
@@ -177,18 +195,21 @@ const storyHours = 48
 // cluster puts an article in the story of the closest article of another source published near it, when the two are
 // on the same news.
 func (s *Server) cluster(ctx context.Context, id int64, same float32) error {
+	// Only the articles published near it are compared: an exact scan of a few days, not a search of the year.
 	s.vecs.mu.RLock()
-	me, ok := s.vecs.byID[id]
+	me, ok := s.vecs.about[id]
 	var best int64
 	bestScore := same
-	if ok && me.vecs.Len() > 0 {
-		mine := me.vecs.Vec(0)
-		for other, v := range s.vecs.byID {
+	if mine, has := s.vecs.index.Get(id); ok && has {
+		q := mine.Vec(0)
+		for other, v := range s.vecs.about {
 			if other == id || v.source == me.source || absHours(v.published.Sub(me.published)) > storyHours {
 				continue
 			}
-			if d := v.vecs.DotAt(0, mine); d >= bestScore {
-				best, bestScore = other, d
+			if vecs, has := s.vecs.index.Get(other); has {
+				if d := vecs.DotAt(0, q); d >= bestScore {
+					best, bestScore = other, d
+				}
 			}
 		}
 	}
@@ -204,7 +225,7 @@ func (s *Server) clusterRecent(ctx context.Context, same float32) error {
 	floor := s.Now().Add(-storyHours * time.Hour)
 	var ids []int64
 	s.vecs.mu.RLock()
-	for id, v := range s.vecs.byID {
+	for id, v := range s.vecs.about {
 		if !v.published.Before(floor) {
 			ids = append(ids, id)
 		}
@@ -233,54 +254,48 @@ func absHours(d time.Duration) float64 {
 	return d.Hours()
 }
 
-// loadVectors reads the vectors of model from the store when the copy in memory is of another model, and forgets
-// those older than since.
+// loadVectors reads the vectors of model from the store when those in memory are of another model, and forgets those
+// older than since.
 func (s *Server) loadVectors(ctx context.Context, model string, since time.Time) error {
 	s.vecs.mu.Lock()
 	defer s.vecs.mu.Unlock()
 	if s.vecs.model == model {
 		// What is older is forgotten, except what someone saved.
-		for id, v := range s.vecs.byID {
+		for id, v := range s.vecs.about {
 			if v.published.Before(since) && !v.saved {
-				delete(s.vecs.byID, id)
+				delete(s.vecs.about, id)
+				s.vecs.index.Remove(id)
 			}
 		}
 		return nil
 	}
-	byID := map[int64]vectorEntry{}
+	index := vindex.NewMemory(1)
+	about := map[int64]articleAbout{}
 	err := s.Store.Vectors(ctx, model, since, 0, func(v store.Vector) {
-		byID[v.ItemID] = vectorEntry{source: v.SourceID, published: v.Published, saved: v.Saved, vecs: embed.Pack([][]float32{embed.Decode(v.Vec)}).Join(embed.Unpack(v.Passages))}
+		about[v.ItemID] = articleAbout{source: v.SourceID, published: v.Published, saved: v.Saved}
+		index.Put(v.ItemID, embed.Pack([][]float32{embed.Decode(v.Vec)}).Join(embed.Unpack(v.Passages)))
 	})
 	if err != nil {
 		return err
 	}
-	s.vecs.model, s.vecs.byID, s.vecs.fresh = model, byID, true
+	s.loadGraph(index, model)
+	s.vecs.model, s.vecs.index, s.vecs.about, s.vecs.fresh = model, index, about, true
 	return nil
 }
 
 // nearest lists the ids of the articles whose vectors are closest to vec, at least as close as threshold, best first.
 func (s *Server) nearest(vec []float32, threshold float32, leaveOut int64, limit int) []int64 {
-	type scored struct {
-		id    int64
-		score float32
-	}
-	var best []scored
 	s.vecs.mu.RLock()
-	for id, v := range s.vecs.byID {
-		if id == leaveOut {
-			continue
-		}
-		if d := v.vecs.DotAt(0, vec); d >= threshold {
-			best = append(best, scored{id, d})
-		}
-	}
+	index := s.vecs.index
 	s.vecs.mu.RUnlock()
-	sort.Slice(best, func(i, j int) bool {
-		return best[i].score > best[j].score || (best[i].score == best[j].score && best[i].id > best[j].id)
-	})
-	ids := make([]int64, 0, min(limit, len(best)))
-	for _, b := range best[:min(limit, len(best))] {
-		ids = append(ids, b.id)
+	if index == nil {
+		return nil
+	}
+	var ids []int64
+	for _, h := range index.Search(vec, limit, vindex.Options{Whole: true, Keep: func(id int64) bool { return id != leaveOut }}) {
+		if h.Score >= threshold {
+			ids = append(ids, h.ID)
+		}
 	}
 	return ids
 }
@@ -305,11 +320,8 @@ func (s *Server) itemVector(ctx context.Context, e embed.Embedder, id int64) ([]
 	if err := s.loadVectors(ctx, e.Name(), s.Now().Add(-vecDays*24*time.Hour)); err != nil {
 		return nil, err
 	}
-	s.vecs.mu.RLock()
-	v, ok := s.vecs.byID[id]
-	s.vecs.mu.RUnlock()
-	if ok && v.vecs.Len() > 0 {
-		return v.vecs.Vec(0), nil
+	if v, ok := s.vectorsOf(id); ok {
+		return v.Vec(0), nil
 	}
 	// Older than the days in memory, or not made yet.
 	var vec []float32

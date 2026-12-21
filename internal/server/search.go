@@ -9,6 +9,7 @@ import (
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/embed"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/vindex"
 )
 
 // Search by meaning (OpenSpec change semantic-search): a question finds articles and kept things by its words (FTS5)
@@ -27,41 +28,45 @@ const (
 // to nothing in particular.
 var standOut = 2.0
 
-// keptVectors is the in-memory copy of the vectors of everything kept, by everyone, of one embedder.
+// keptVectors are the vectors of everything kept, by everyone, of one embedder: in index, the first of the whole kept
+// thing, then those of its passages; in owner, whose it is.
 type keptVectors struct {
 	mu    sync.RWMutex
 	model string
-	byID  map[int64]keptEntry
-}
-
-type keptEntry struct {
-	user string
-	vecs embed.Packed // the whole kept thing, then its passages
+	index vindex.Index
+	owner map[int64]string
 }
 
 func (k *keptVectors) add(id int64, user string, vecs embed.Packed) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
-	if k.byID != nil {
-		k.byID[id] = keptEntry{user, vecs}
+	if k.index != nil {
+		k.owner[id] = user
+		k.index.Put(id, vecs)
+		if t, ok := k.index.(vindex.Tidier); ok {
+			t.Tidy()
+		}
 	}
 }
 
-// loadKept reads the vectors of what is kept from the store when the copy in memory is of another model.
+// loadKept reads the vectors of what is kept from the store when those in memory are of another model.
 func (s *Server) loadKept(ctx context.Context, model string) error {
 	s.kept.mu.Lock()
 	defer s.kept.mu.Unlock()
-	if s.kept.model == model && s.kept.byID != nil {
+	if s.kept.model == model && s.kept.index != nil {
 		return nil
 	}
-	byID := map[int64]keptEntry{}
+	index := vindex.NewMemory(2)
+	owner := map[int64]string{}
 	err := s.Store.KeptPassages(ctx, model, func(id int64, user string, vec, passages []byte) {
-		byID[id] = keptEntry{user, embed.Pack([][]float32{embed.Decode(vec)}).Join(embed.Unpack(passages))}
+		owner[id] = user
+		index.Put(id, embed.Pack([][]float32{embed.Decode(vec)}).Join(embed.Unpack(passages)))
 	})
 	if err != nil {
 		return err
 	}
-	s.kept.model, s.kept.byID = model, byID
+	index.Tidy()
+	s.kept.model, s.kept.index, s.kept.owner = model, index, owner
 	return nil
 }
 
@@ -74,6 +79,14 @@ type scored struct {
 }
 
 // best keeps the scores at least least, best first, at most searchMost, and within searchSpread of the first.
+func hits(found []vindex.Hit) []scored {
+	all := make([]scored, len(found))
+	for i, h := range found {
+		all[i] = scored{h.ID, h.Score}
+	}
+	return all
+}
+
 func best(all []scored, least float32) []int64 {
 	sort.Slice(all, func(i, j int) bool {
 		return all[i].score > all[j].score || (all[i].score == all[j].score && all[i].id > all[j].id)
@@ -177,15 +190,10 @@ func (s *Server) articlesByVector(ctx context.Context, e embed.Embedder, questio
 	if q == nil {
 		return nil, nil
 	}
-	var all []scored
 	s.vecs.mu.RLock()
-	for id, v := range s.vecs.byID {
-		if d, at := v.vecs.Best(q); at >= 0 {
-			all = append(all, scored{id, d})
-		}
-	}
+	index := s.vecs.index
 	s.vecs.mu.RUnlock()
-	return best(all, s.standing(ctx, e, q)), nil
+	return best(hits(index.Search(q, searchMost, vindex.Options{})), s.standing(ctx, e, q)), nil
 }
 
 // material finds the articles a question is about, best first: by its words and by its vector.
@@ -216,16 +224,8 @@ func (s *Server) keptByVector(ctx context.Context, userID, subject string) ([]in
 	if q == nil {
 		return nil, nil
 	}
-	var all []scored
 	s.kept.mu.RLock()
-	for id, k := range s.kept.byID {
-		if k.user != userID {
-			continue
-		}
-		if d, at := k.vecs.Best(q); at >= 0 {
-			all = append(all, scored{id, d})
-		}
-	}
+	found := s.kept.index.Search(q, searchMost, vindex.Options{Keep: func(id int64) bool { return s.kept.owner[id] == userID }})
 	s.kept.mu.RUnlock()
-	return best(all, s.standing(ctx, e, q)), nil
+	return best(hits(found), s.standing(ctx, e, q)), nil
 }

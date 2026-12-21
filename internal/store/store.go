@@ -27,7 +27,11 @@ type Store struct {
 	// Keys and tokens live outside the database (package secrets): the AI's keys, each person's OpenTodo token, and
 	// the server's own keys.
 	aiKeys, otdTokens, serverKeys, mailPasswords *secrets.File
+	dir                                          string
 }
+
+// Dir is the folder of the database, where the server may keep other files of its own.
+func (s *Store) Dir() string { return s.dir }
 
 // ErrNotFound says that there is no such row.
 var ErrNotFound = errors.New("not found")
@@ -347,7 +351,7 @@ func Open(ctx context.Context, dir string) (*Store, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
-	s := &Store{db: db, aiKeys: secrets.Open(dir, "ai"), otdTokens: secrets.Open(dir, "opentodo"), serverKeys: secrets.Open(dir, "server"), mailPasswords: secrets.Open(dir, "mail")}
+	s := &Store{db: db, aiKeys: secrets.Open(dir, "ai"), otdTokens: secrets.Open(dir, "opentodo"), serverKeys: secrets.Open(dir, "server"), mailPasswords: secrets.Open(dir, "mail"), dir: dir}
 	if err := s.prepare(ctx); err != nil {
 		return nil, errors.Join(err, db.Close())
 	}

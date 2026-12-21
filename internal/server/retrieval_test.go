@@ -11,6 +11,7 @@ import (
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/ai"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/vindex"
 )
 
 // The retrieval evaluation: articles and questions written for it (testdata/retrieval), searched the way the app
@@ -105,10 +106,21 @@ func readEval(t *testing.T) ([]evalDoc, []evalQuery) {
 	return c.Docs, q.Queries
 }
 
+// TestRetrievalQuality measures search twice: with the exact scan the index uses below vindex.GraphFrom vectors, and
+// with the graph it uses above. Both must reach the floors.
 func TestRetrievalQuality(t *testing.T) {
 	if testing.Short() {
 		t.Skip("the evaluation is not short")
 	}
+	t.Run("scan", func(t *testing.T) { retrievalQuality(t, false) })
+	t.Run("graph", func(t *testing.T) {
+		defer func(from int) { vindex.GraphFrom = from }(vindex.GraphFrom)
+		vindex.GraphFrom = 1
+		retrievalQuality(t, true)
+	})
+}
+
+func retrievalQuality(t *testing.T, graph bool) {
 	docs, queries := readEval(t)
 	s := newServer(t, "http://localhost:8080", false)
 	ctx := t.Context()
@@ -181,6 +193,16 @@ func TestRetrievalQuality(t *testing.T) {
 			break
 		}
 	}
+	if graph {
+		for _, index := range []vindex.Index{s.vecs.index, s.kept.index} {
+			m := index.(*vindex.Memory)
+			m.Tidy()
+			m.Wait()
+			if _, _, built := m.Stats(); !built {
+				t.Fatal("no graph")
+			}
+		}
+	}
 
 	scores := map[string]*evalScore{}
 	score := func(k string) *evalScore {
@@ -227,7 +249,11 @@ func TestRetrievalQuality(t *testing.T) {
 	}
 
 	var table strings.Builder
-	fmt.Fprintf(&table, "Retrieval with %s, %d articles, %d questions\n\n", name, len(docs), len(queries))
+	how := "exact scan"
+	if graph {
+		how = "graph"
+	}
+	fmt.Fprintf(&table, "Retrieval with %s (%s), %d articles, %d questions\n\n", name, how, len(docs), len(queries))
 	table.WriteString("| | questions | hit@1 | recall@5 | recall@10 | MRR@10 |\n|---|---:|---:|---:|---:|---:|\n")
 	keys := make([]string, 0, len(scores))
 	for k := range scores {
@@ -253,7 +279,7 @@ func TestRetrievalQuality(t *testing.T) {
 	if testing.Verbose() {
 		t.Log("missed in the first five:\n" + strings.Join(misses, "\n"))
 	}
-	if out := os.Getenv("OTR_EVAL_OUT"); out != "" {
+	if out := os.Getenv("OTR_EVAL_OUT"); out != "" && !graph {
 		if err := os.WriteFile(out, []byte(table.String()), 0o600); err != nil {
 			t.Fatal(err)
 		}

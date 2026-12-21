@@ -208,17 +208,29 @@ func (s *Server) findEchoes(ctx context.Context, e embed.Embedder) error {
 		for _, k := range kept {
 			keptItems[k.ItemID] = true
 		}
-		var echoes [][]found
+		// The articles of the last echoDays of sources the person follows: an exact scan of a few days.
+		type recent struct {
+			id   int64
+			vecs embed.Packed
+		}
+		var candidates []recent
 		s.vecs.mu.RLock()
+		for id, v := range s.vecs.about {
+			if keptItems[id] || v.published.Before(floor) || !follows[v.source] {
+				continue
+			}
+			if vecs, ok := s.vecs.index.Get(id); ok {
+				candidates = append(candidates, recent{id, vecs})
+			}
+		}
+		s.vecs.mu.RUnlock()
+		var echoes [][]found
 		for _, k := range kept {
 			me := embed.Decode(k.Vec)
 			var best []found
-			for id, v := range s.vecs.byID {
-				if keptItems[id] || v.published.Before(floor) || !follows[v.source] {
-					continue
-				}
-				if d := v.vecs.DotAt(0, me); d >= near(e) {
-					best = append(best, found{id, d})
+			for _, c := range candidates {
+				if d := c.vecs.DotAt(0, me); d >= near(e) {
+					best = append(best, found{c.id, d})
 				}
 			}
 			sort.Slice(best, func(i, j int) bool { // equal scores by id, so that a pass finds the same echoes every time
@@ -226,7 +238,6 @@ func (s *Server) findEchoes(ctx context.Context, e embed.Embedder) error {
 			})
 			echoes = append(echoes, best[:min(echoEach, len(best))])
 		}
-		s.vecs.mu.RUnlock()
 		for i, k := range kept {
 			for _, f := range echoes[i] {
 				if err := s.Store.AddEcho(ctx, user, k.ID, f.item, f.score, s.Now()); err != nil {

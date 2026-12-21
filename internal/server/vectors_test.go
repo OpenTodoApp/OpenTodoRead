@@ -2,10 +2,13 @@ package server
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/vindex"
 )
 
 func TestSimilar(t *testing.T) {
@@ -80,5 +83,40 @@ func TestFuse(t *testing.T) {
 	}
 	if len(fuse(3, nil, nil)) != 0 {
 		t.Fatal("fused nothing into something")
+	}
+}
+
+func TestTheSearchGraphIsSavedAndUsedAgain(t *testing.T) {
+	defer func(from int) { vindex.GraphFrom = from }(vindex.GraphFrom)
+	vindex.GraphFrom = 1
+	s := newServer(t, "http://localhost:8080", false)
+	feeds, _ := growingFeed(t)
+	b := &browser{t: t, s: s}
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "A", "password": "a long password"})
+	b.must(201, "POST", "/api/v1/sources", map[string]string{"url": feeds.URL})
+	if n, err := s.vectorPass(t.Context()); n == 0 || err != nil {
+		t.Fatalf("vectors: %d %v", n, err)
+	}
+	index := s.vecs.index.(*vindex.Memory)
+	index.Tidy()
+	index.Wait()
+	path := s.graphFile(s.vecs.model)
+	for range 200 { // saved by the rebuild, a moment after it is in place
+		if _, err := os.Stat(path); err == nil {
+			break
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	if _, err := os.Stat(path); err != nil {
+		t.Fatalf("not saved: %v", err)
+	}
+
+	// The next start reads the vectors from the store and the graph from the file: no build.
+	s.vecs.model = ""
+	if err := s.loadVectors(t.Context(), s.embedder(t.Context()).Name(), s.Now().Add(-vecDays*24*time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, graph := s.vecs.index.(*vindex.Memory).Stats(); !graph {
+		t.Fatal("the saved graph was not used")
 	}
 }

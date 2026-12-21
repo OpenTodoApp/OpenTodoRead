@@ -13,6 +13,7 @@ import (
 	"path"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
@@ -59,6 +60,8 @@ type Server struct {
 	vecs    vectors
 	// kept are the vectors of everything kept, to search the memory by meaning.
 	kept keptVectors
+	// graphSaved is when the article index's graphs were last saved or loaded, in seconds.
+	graphSaved atomic.Int64
 	// otdWake starts a pass of the OpenTodo linker now; otdMu keeps two passes from sending the same article.
 	otdWake chan struct{}
 	otdMu   sync.Mutex
