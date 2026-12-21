@@ -8937,7 +8937,7 @@
         },
         "summary": "Keeps the price of a million tokens in and out of each model, by its name, replacing those there were. The statistics count the cost with them.",
         "tags": [
-          "Set the AI's prices"
+          "Statistics"
         ]
       }
     },
@@ -11478,6 +11478,10 @@
     {
       "description": "Newsletters from the person's own mailbox, read over IMAP: never changed, the password never shown.",
       "name": "Mail"
+    },
+    {
+      "description": "What came in, was read and was kept over a period, and what the AI cost at the prices the person writes.",
+      "name": "Statistics"
     },
     {
       "description": "How the server is doing.",
