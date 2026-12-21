@@ -1,0 +1,26 @@
+# Review owners for sensitive paths. With branch protection requiring code owner review, changes here wait for the
+# maintainer. Later lines win, so the catch-all comes first.
+*                               @pixari
+
+# CI, release, dependency updates and the image build
+/.github/                       @pixari
+/Dockerfile                     @pixari
+/Makefile                       @pixari
+/go.mod                         @pixari
+/go.sum                         @pixari
+/web/package.json               @pixari
+/web/package-lock.json          @pixari
+/scripts/                       @pixari
+
+# Signing in, route policies, the network, fetched content, the AI and the data
+/internal/server/server.go      @pixari
+/internal/server/accounts.go    @pixari
+/internal/server/limit.go       @pixari
+/internal/server/demo.go        @pixari
+/internal/server/mcp.go         @pixari
+/internal/outbound/             @pixari
+/internal/content/              @pixari
+/internal/ai/                   @pixari
+/internal/store/                @pixari
+/SECURITY.md                    @pixari
+/docs/security/                 @pixari

@@ -10,3 +10,4 @@ web/playwright-report/
 .data/
 web/storybook-static/
 shots/
+*.sarif

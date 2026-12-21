@@ -1,0 +1,50 @@
+# Dependency updates, as in OpenTodo: weekly, one grouped pull request per ecosystem, so pinned versions, action SHAs
+# and base-image digests do not go stale. Every update is a normal pull request: CI runs in full and the maintainer
+# merges. Cooldown (supply-chain hardening): a version is proposed only once it has been public for 7 days (30 for a
+# new major), so a hijacked release that is yanked within days never reaches a pull request. Security updates are not
+# delayed. Not covered: Playwright (.playwright-version, repeated in the workflows' container lines; bumped together
+# with new UI baselines) and the OpenSpec CLI (Makefile, ci.yml).
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    groups:
+      go:
+        patterns: ['*']
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+      semver-major-days: 30
+    open-pull-requests-limit: 5
+    groups:
+      web-minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ['*']
+
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      base-images:
+        patterns: ['*']

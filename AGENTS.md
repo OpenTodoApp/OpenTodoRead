@@ -31,6 +31,8 @@ improve the experience of the people who use it (UX), of those who build it (DX)
 
 - `make check` is what CI runs (web, server, specs). `make image` builds and starts the image read-only.
 - Migrations in `internal/store` are only added at the end, never changed once released.
+- A change to signing in, route policies, fetching, fetched content or the AI updates
+  `docs/security/threat-model.md` (defended, mechanism, test, not defended) in the same pull request.
 - Time in request logic comes from `Server.Now`, never `time.Now()`, so tests can set it.
 - A change a person sees: follow the `ui` skill (`.claude/skills/ui`). Use the tokens and primitives
   (`docs/design-system.md`); a new screen or layout starts as a proposal in the workbench (`web/src/proposals/`,

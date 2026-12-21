@@ -1,5 +1,5 @@
 # What CI runs, in the same order. `make check` before every pull request.
-.PHONY: check web server specs image run storybook proposal-shots ui-check ui-baselines
+.PHONY: check web server specs image run storybook proposal-shots ui-check ui-baselines gosec gosec-sarif govulncheck-sarif
 
 check: web server specs
 
@@ -39,3 +39,21 @@ ui-check:
 ui-baselines:
 	cd web && STORYBOOK_DISABLE_TELEMETRY=1 npm run build-storybook
 	./scripts/ui-check/run.sh baselines
+
+# gosec, security analysis of the Go code, pinned like staticcheck. G101 (names like secrets that hold none) and G304
+# (files opened from the data directory) are left out as false positives, as in OpenTodo. CI
+# (.github/workflows/security.yml) runs gosec-sarif and sends the findings to the Security tab.
+GOSEC := GOTOOLCHAIN=$$(go env GOVERSION) go run github.com/securego/gosec/v2/cmd/gosec@v2.29.0 -exclude=G101,G304 -exclude-generated
+
+gosec:
+	mkdir -p web/dist && touch web/dist/.keep
+	$(GOSEC) -quiet ./...
+
+gosec-sarif:
+	mkdir -p web/dist && touch web/dist/.keep
+	$(GOSEC) -quiet -no-fail -fmt sarif -out gosec.sarif ./...
+
+# govulncheck for the Security tab; scripts/check-go.sh runs the same version and fails on any finding.
+govulncheck-sarif:
+	mkdir -p web/dist && touch web/dist/.keep
+	GOTOOLCHAIN=$$(go env GOVERSION) go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 -format sarif ./... >govulncheck.sarif

@@ -12,6 +12,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   (ticked in OpenTodo is read here; read here completes the task). A task takes its due date from Later's «when». The
   page shows the tasks as OpenTodo will, and the latest passages both ways. Also in the API (`/api/v1/opentodo`), MCP
   (`opentodo_link`, `set_opentodo_choices`, `send_to_opentodo`, `sync_opentodo`) and the CLI (`otr opentodo`).
+- **Security, written down.** [SECURITY.md](SECURITY.md) says how to report a problem, what to expect and what Read
+  protects; the [threat model](docs/security/threat-model.md) says from whom, how, which test proves it and what is not
+  defended yet (the AI key and OpenTodo tokens are stored in the database without encryption). CodeQL, gosec and govulncheck run on every
+  change and weekly; Dependabot proposes updates after a 7-day cooldown.
 
 ## 0.1.0 - 2026-12-21
 

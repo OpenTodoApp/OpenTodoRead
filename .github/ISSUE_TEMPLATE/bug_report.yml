@@ -1,0 +1,60 @@
+name: Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! Please never paste passwords, tokens, setup codes or AI keys here.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open …
+        2. Tap …
+        3. See …
+  - type: input
+    id: source
+    attributes:
+      label: The source, if it is about one
+      description: The address of the feed or site, when a source is not read as it should be.
+      placeholder: https://example.com/feed.xml
+  - type: input
+    id: version
+    attributes:
+      label: OpenTodo Read version
+      description: Shown by `opentodoread version`, or `version` in `GET /api/v1/status`.
+      placeholder: 0.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run it?
+      options: [Docker, Docker Compose, Coolify, Binary, Other]
+    validations:
+      required: true
+  - type: input
+    id: ai
+    attributes:
+      label: AI provider, if it is about the AI
+      placeholder: Ollama, llama3.1
+  - type: input
+    id: client
+    attributes:
+      label: Device and browser, or otr or the MCP client
+      placeholder: iPhone 15, Safari 18
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or console output
+      description: Server log lines (`docker logs`) or browser console errors, with anything private removed.
+      render: text

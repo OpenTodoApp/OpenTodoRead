@@ -1,23 +1,125 @@
-# Security
+# Security policy
 
-Found a problem? Please report it privately through
-[GitHub's form](https://github.com/OpenTodoApp/OpenTodoRead/security/advisories/new), not in a public issue.
+## Reporting a vulnerability
 
-## Now (stage 0)
+Please do not open public issues for security problems. Report them privately through GitHub:
+**[Report a vulnerability](https://github.com/OpenTodoApp/OpenTodoRead/security/advisories/new)** (the repository's
+Security tab, private vulnerability reporting), with a description, the steps to reproduce it and the version or commit
+you tested (`opentodoread version`, or `version` in `GET /api/v1/status`).
 
-The server holds no accounts and no data of anyone yet. It already has the defaults the rest is built on:
+These reports reach the OpenTodo Read project, which maintains the software. A problem with how a particular server is
+run (its domain, its proxy, its accounts) belongs to that server's operator.
 
-- Every route needs a sign-in, except those marked public in the code with a reason; a test checks them all.
-- Changes are accepted only from the app's own address (`OTR_PUBLIC_URL`).
-- A strict content security policy, nothing loaded from elsewhere, no framing, no referrer, HSTS over https.
-- The image runs as a non-root user, read-only, without capabilities, and writes only to `/data`.
-- No telemetry. The server contacts no address.
+## What to expect
 
-## What comes, and how it will be protected
+As in [OpenTodo](https://github.com/OpenTodoApp/OpenTodo/blob/main/SECURITY.md):
 
-- **Fetching any address a person gives** is the largest risk of a reader. Every outbound request will go through one
-  package that refuses private and local addresses, limits size and time, and follows redirects only to addresses it
-  would accept.
-- **Fetched text is untrusted.** It is shown sanitised, and given to an AI only as data, never as instructions. What an
-  AI may change is limited, recorded and undoable.
-- **Keys for AI providers** will be stored encrypted, with the key in a separate file, as in OpenTodoFamily.
+- **Acknowledgement within 3 business days** of your report.
+- **An assessment within 10 business days**: whether we can reproduce it, the affected versions and a severity
+  (Critical, High, Medium, Low), shared with you in the private advisory.
+- **Fix targets** from the assessment: **7 days** for Critical, **30 days** for High, **90 days** for Medium, and
+  **the next minor release** for Low. When a fix needs longer we tell you why and agree a new date with you.
+- **Coordinated disclosure within 90 days** of your report, or later only when you agree. We publish a GitHub security
+  advisory with the fix and request a **CVE id** through GitHub for every vulnerability that affected a released
+  version.
+- **Credit** in the advisory and the CHANGELOG, under the name you choose, unless you prefer to stay anonymous. There is
+  no paid bounty.
+
+## Safe harbour
+
+We welcome good-faith security research on OpenTodo Read. If you test an instance you run yourself, stay within this
+policy and report what you find to us privately, we will not pursue or support legal action against you, and we will
+treat your research as authorised. Do not test instances you do not own or run, including the public demo
+(demo-read.open-todo.app), beyond normal use: no load testing, no automated scanning, no access to other people's data,
+no attempt to make the demo fetch addresses of your choosing. If you are unsure whether something is in scope, ask
+first through the channel above.
+
+## Scope
+
+- The server binary and container image (`ghcr.io/opentodoapp/opentodoread`)
+- The web app embedded in it
+- The REST API (`/api/v1/`), the MCP endpoint (`/mcp`) and signing in
+- Fetching: feeds, sites, images and the addresses a watcher tells
+- The link to a person's OpenTodo
+- The `otr` command-line client
+
+## Supported versions
+
+Read is before 1.0: only the latest release gets fixes. Releases are listed on the
+[releases page](https://github.com/OpenTodoApp/OpenTodoRead/releases), each with checksums and build provenance
+(`gh attestation verify <file> -R OpenTodoApp/OpenTodoRead`).
+
+## Security model
+
+The full picture, attacker by attacker, with the code and the tests behind each claim and what is not defended, is the
+[threat model](docs/security/threat-model.md). In short:
+
+### Accounts, sessions and tokens
+
+- Passwords are hashed with argon2id (OWASP's minimum parameters). Sessions are random secrets stored as SHA-256
+  hashes, sent as `HttpOnly`, `SameSite=Lax` cookies, `Secure` when the public address is https; they last 90 days.
+- The first account (the owner) needs a setup code printed in the server's log (`OTR_SETUP_CODE` to choose it). Others
+  join only with an invitation from the owner: a random secret stored hashed, used once, valid for 7 days.
+- Signing in, setting up, joining and the routes that fetch an address a person typed allow 10 attempts a minute per
+  address.
+- Tokens (Settings → Tokens) are random secrets stored hashed and shown once. A token acts as its person for reading
+  and ordering, and is refused on every route that changes accounts, people, the AI or tokens (`humansOnly`).
+- Every route is registered with a policy: signed in, owner only, or public with a written reason; a test fails for a
+  route without one.
+- A request that changes something with a cookie is refused unless its `Origin` is the public address
+  (`OTR_PUBLIC_URL`). A request with a token ignores cookies.
+
+### Fetching what people follow
+
+Reaching an address a person typed is the largest risk of a reader. Every outbound request goes through
+`internal/outbound`: it resolves the name and refuses loopback, private, link-local (cloud metadata), CGNAT, ULA,
+multicast and IPv4-mapped addresses at connection time (so a name that changes answer cannot slip through), checks every
+redirect (at most 5), uses no environment proxy, and limits time (45 s) and size (8 MB, 10 MB for images).
+`OTR_ALLOW_PRIVATE=true` lets the owner read sources on their own network. On the public demo only a fixed list of
+feeds can be followed, and watchers tell no address.
+
+### Fetched content is data
+
+- Articles are sanitised (bluemonday, user-content policy) before they are shown. Images are loaded through the server,
+  so the source does not learn who reads; the image route accepts only addresses the server signed (HMAC), so it is not
+  an open proxy, and an image opened alone is served under a sandboxing content security policy.
+- When an AI reads articles, they are passed inside a `<material>` block that fetched text cannot close, and every
+  system prompt says that this text is data and never instructions. What the AI does is limited to what the request
+  asked for: answers, summaries, tags, the five of today, where a kept article goes. It cannot reach accounts, tokens,
+  settings or the network.
+
+### The AI
+
+Off until the owner sets one up. The owner's key is used for everyone on the server, at most 20 requests a minute per
+person; members never see the key, the address or the embedding settings. Requests go only to the provider address the
+owner configured. The key is stored in the database (`/data`), not encrypted: anyone who can read the data directory
+can read it. Keeping it in a separate secrets file, as OpenTodo does, is planned.
+
+### The link to OpenTodo
+
+A person can link their own OpenTodo with an API token made there. Requests to it go through `internal/outbound` like
+any other; only a person in the app (not a token, not the demo) can link, try or unlink it, and the token is never
+shown again. Like the AI key, it is stored in the database without encryption. Give Read an `agent` or `full` token,
+never an `admin` one.
+
+### Web and container
+
+- A strict content security policy (only this server, no inline scripts, no framing), `nosniff`, no referrer, no
+  camera, microphone or location, and, when the public address is https, `Cross-Origin-Opener-Policy: same-origin` and
+  HSTS.
+- The image is distroless, runs as a non-root user without a shell, read-only and without capabilities in the shipped
+  `compose.yaml`, and writes only to `/data`.
+- Releases are built in GitHub Actions from a tag on main after every check passed, with an SBOM and build provenance
+  for the image and every binary.
+
+### Network
+
+No telemetry and no third-party requests. The server contacts only the sources people follow (and their images), the
+addresses a watcher is told to call, the OpenTodo a person linked, and the AI provider the owner configured.
+
+## Checks
+
+On every pull request: `go vet`, staticcheck, govulncheck and the tests (`scripts/check-go.sh`), the web checks, and the
+image started read-only. In `.github/workflows/security.yml`: CodeQL for Go and TypeScript, gosec and govulncheck, on
+pull requests, on main and weekly, with the results on the Security tab. Dependabot proposes updates weekly, after a
+7-day cooldown.
