@@ -98,6 +98,8 @@ export function ItemRow({
   if (item.covered && !item.why?.includes(String(item.covered)))
     why.push({ icon: 'newspaper', text: words.coveredBy(item.covered) })
   if (item.byRule) why.push({ icon: 'layers', text: words.byRule(item.byRule) })
+  if (item.echo && !item.why?.includes(item.echo.title))
+    why.push({ icon: 'library', text: words.echoOf(item.echo.title) })
   const chips = item.labels.filter((l) => l !== item.byRule)
 
   const swipe = offset > 0 ? 'later' : offset < 0 ? 'skip' : null

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, Refusal, type Category, type Kept } from '../api'
+import { api, Refusal, type Category, type Echo, type Kept } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Icon, Problem } from '../ui'
 import { CategoryTree, KeptRow } from './MemoryList'
@@ -14,6 +14,7 @@ export function Memory({
   open: opened,
   onMenu,
   onOut,
+  onOpenItem,
 }: {
   words: Words
   lang: string
@@ -21,6 +22,8 @@ export function Memory({
   open?: number
   onMenu: () => void
   onOut: () => void
+  /** Opens an article in the reader. */
+  onOpenItem?: (id: number) => void
 }) {
   const [category, setCategory] = useState('')
   const [typed, setTyped] = useState('')
@@ -32,7 +35,10 @@ export function Memory({
   const [unplaced, setUnplaced] = useState(0)
   const [total, setTotal] = useState<number>()
   const [open, setOpen] = useState<Kept | null>(null)
+  const [links, setLinks] = useState<{ related: Kept[]; echoes: Echo[] }>({ related: [], echoes: [] })
   const [problem, setProblem] = useState('')
+  const [ordering, setOrdering] = useState(false)
+  const [ordered, setOrdered] = useState('')
 
   const failed = useCallback(
     (e: unknown) => {
@@ -84,9 +90,24 @@ export function Memory({
 
   async function show(id: number) {
     try {
-      setOpen((await api.kept(id)).kept)
+      const [k, l] = await Promise.all([api.kept(id), api.related(id)])
+      setOpen(k.kept)
+      setLinks(l)
     } catch (e) {
       failed(e)
+    }
+  }
+
+  async function order() {
+    setOrdering(true)
+    try {
+      const r = await api.orderMemory()
+      setOrdered(words.ordered(r.placed))
+      await Promise.all([load(), loadCategories(), open ? show(open.id) : null])
+    } catch (e) {
+      failed(e)
+    } finally {
+      setOrdering(false)
     }
   }
   useEffect(() => {
@@ -168,6 +189,25 @@ export function Memory({
             {total !== undefined && total > 0 && (
               <span className="mt-1 text-meta text-muted tabular-nums">{total}</span>
             )}
+            {total !== undefined && total > 0 && (
+              <span className="ml-auto flex items-center gap-2">
+                {ordered && (
+                  <span role="status" className="text-meta text-muted">
+                    {ordered}
+                  </span>
+                )}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  title={words.orderMemoryHint}
+                  disabled={ordering}
+                  onClick={() => void order()}
+                >
+                  <Icon name="sparkles" size="sm" />
+                  {words.orderMemory}
+                </Button>
+              </span>
+            )}
           </div>
           <label className="flex items-center gap-2 rounded-control bg-sunken px-3 py-2 text-body">
             <Icon name="search" size="sm" className="text-muted" />
@@ -232,6 +272,10 @@ export function Memory({
             onMark={(quote, at, note) => void change(() => api.mark(open.id, { quote, at, note }), open.id)}
             onMarkNote={(id, note) => void change(() => api.changeMark(id, note), open.id)}
             onUnmark={(id) => void change(() => api.removeMark(id), open.id)}
+            related={links.related}
+            echoes={links.echoes}
+            onOpenKept={(id) => void show(id)}
+            onOpenItem={onOpenItem}
           />
         ) : (
           <p className="flex h-full items-center justify-center p-10 text-center text-meta text-faint">

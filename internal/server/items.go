@@ -53,10 +53,18 @@ type itemView struct {
 	ByRule  string `json:"byRule,omitempty"`
 	// Kept is the id of its copy in the person's memory, when kept.
 	Kept int64 `json:"kept,omitempty"`
+	// Echo is the kept article this one follows up, closest first, when there is one.
+	Echo *echoOf `json:"echo,omitempty"`
 	// Later is when a put-off article comes back among the unread, or "someday" when the person has time.
 	Later string `json:"later,omitempty"`
 	// Entities are who and what the article is about; only an article read on its own has them.
 	Entities []store.Entity `json:"entities,omitempty"`
+}
+
+// echoOf names a kept article.
+type echoOf struct {
+	ID    int64  `json:"id"`
+	Title string `json:"title"`
 }
 
 func itemOf(it *store.Item) itemView {
@@ -65,6 +73,9 @@ func itemOf(it *store.Item) itemView {
 		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept}
 	if v.Labels == nil {
 		v.Labels = []string{}
+	}
+	if it.Echo != 0 {
+		v.Echo = &echoOf{ID: it.Echo, Title: it.EchoTitle}
 	}
 	if it.Content != "" {
 		// Reading time at 230 words a minute, counted roughly from the HTML.

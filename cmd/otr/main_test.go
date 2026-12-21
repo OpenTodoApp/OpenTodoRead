@@ -66,6 +66,12 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"kept":[{"id":4,"title":"Why SQLite","source":"News","category":"Tech","markCount":2}]}`)
 		case r.URL.Path == "/api/v1/memory/4" && r.Method == "GET":
 			_, _ = io.WriteString(w, `{"kept":{"id":4,"title":"Why SQLite","source":"News","category":"Tech","note":"for the talk","content":"<p>One file.</p>","marks":[{"quote":"One file","note":"cite"}]}}`)
+		case r.URL.Path == "/api/v1/memory/4/related":
+			_, _ = io.WriteString(w, `{"related":[{"id":5,"title":"Postgres too"}],"echoes":[{"kept":{"id":4,"title":"Why SQLite"},"item":{"id":9,"title":"SQLite 4","source":"News"}}]}`)
+		case r.URL.Path == "/api/v1/memory/echoes":
+			_, _ = io.WriteString(w, `{"echoes":[{"kept":{"id":4,"title":"Why SQLite"},"item":{"id":9,"title":"SQLite 4","source":"News"}}]}`)
+		case r.URL.Path == "/api/v1/memory/order":
+			_, _ = io.WriteString(w, `{"placed":2,"unplaced":1}`)
 		case r.URL.Path == "/api/v1/memory/categories":
 			_, _ = io.WriteString(w, `{"categories":[{"path":"Tech","n":1}],"unplaced":2}`)
 		case r.Method == "PATCH":
@@ -169,6 +175,15 @@ func TestCLI(t *testing.T) {
 	}
 	if out, err := do("kept", "4"); err != nil || !strings.Contains(out, "“One file”\n    cite") || !strings.Contains(out, "Note: for the talk") {
 		t.Fatalf("kept: %q %v", out, err)
+	}
+	if out, err := do("kept", "4"); err != nil || !strings.Contains(out, "Related in your memory:\n  5  Postgres too") || !strings.Contains(out, "New about it:\n  9  SQLite 4 · News") {
+		t.Fatalf("kept related: %q %v", out, err)
+	}
+	if out, err := do("order"); err != nil || out != "2 placed; 1 not placed yet.\n" {
+		t.Fatalf("order: %q %v", out, err)
+	}
+	if out, err := do("echoes"); err != nil || !strings.Contains(out, `follows up 4 "Why SQLite"`) {
+		t.Fatalf("echoes: %q %v", out, err)
 	}
 	if out, err := do("categories"); err != nil || !strings.Contains(out, "1  Tech") || !strings.Contains(out, "2  (not placed") {
 		t.Fatalf("categories: %q %v", out, err)

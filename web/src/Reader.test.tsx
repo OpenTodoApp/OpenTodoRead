@@ -59,6 +59,30 @@ function server(many = 1, picked = false) {
       })
     if (url === '/api/v1/memory' && init.method === 'POST') return json({ kept })
     if (url.startsWith('/api/v1/memory?')) return json({ kept: [kept] })
+    if (url === '/api/v1/memory/9/related' || url === '/api/v1/memory/8/related')
+      return json({
+        related: url.includes('/9/') ? [{ ...kept, id: 8, title: 'Kept Rust', marks: [] }] : [],
+        echoes: [
+          {
+            kept: { id: 9, title: 'Kept Go' },
+            item: {
+              id: 1,
+              sourceId: 's1',
+              source: 'Go',
+              url: '',
+              title: 'Go 2',
+              summary: '',
+              published: '2026-12-20T10:00:00Z',
+              read: false,
+              saved: false,
+              labels: [],
+            },
+            foundAt: '2026-12-21T07:00:00Z',
+          },
+        ],
+      })
+    if (url === '/api/v1/memory/order') return json({ placed: 2, categories: [], unplaced: 0 })
+    if (url === '/api/v1/memory/8') return json({ kept: { ...kept, id: 8, title: 'Kept Rust', marks: [] } })
     if (url === '/api/v1/memory/9') return json({ kept: { ...kept, content: '<p>Go is small and fast.</p>' } })
     if (url === '/api/v1/ai')
       return json({ provider: 'ollama', baseUrl: '', model: 'llama3.2', hasKey: false, ready: true, tag: true })
@@ -143,6 +167,7 @@ function server(many = 1, picked = false) {
             read: false,
             saved: false,
             labels: ['later'],
+            echo: { id: 9, title: 'Kept Go' },
           },
           ...Array.from({ length: many - 1 }, (_, i) => ({
             id: i + 2,
@@ -367,7 +392,29 @@ describe('Reader', () => {
     fireEvent.click(row)
     expect(await screen.findByRole('heading', { name: 'Kept Go' })).toBeTruthy()
     await waitFor(() => expect(document.querySelector('mark[data-mark="3"]')?.textContent).toBe('small and fast'))
+    // Linked: what is new about it, and what else kept is close to it; each opens.
+    expect(screen.getByRole('heading', { name: en.echoesOfKept })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Kept Rust/ }))
+    expect(await screen.findByRole('heading', { name: 'Kept Rust' })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.orderMemory }))
+    expect(await screen.findByText(en.ordered(2))).toBeTruthy()
     fireEvent.click(screen.getAllByRole('button', { name: /Tech/ })[0])
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/memory?category=Tech')).toBe(true))
+  })
+
+  it('says when an article follows up something kept', async () => {
+    server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    expect(await screen.findByText(en.echoOf('Kept Go'))).toBeTruthy()
+  })
+
+  it('opens an article that follows up something kept, from its kept page', async () => {
+    server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
+    fireEvent.click(await screen.findByRole('button', { name: /Kept Go/ }))
+    const echoes = await screen.findByRole('region', { name: en.echoesOfKept })
+    fireEvent.click(within(echoes).getByRole('button', { name: /Go 2/ }))
+    expect(await screen.findByRole('heading', { name: 'Go 2' })).toBeTruthy()
   })
 })

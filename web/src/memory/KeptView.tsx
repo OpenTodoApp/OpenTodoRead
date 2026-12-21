@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import type { Category, Kept } from '../api'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import type { Category, Echo, Kept } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Icon } from '../ui'
 import { Prose } from './Prose'
@@ -18,6 +18,10 @@ export function KeptView({
   onMark,
   onMarkNote,
   onUnmark,
+  related = [],
+  echoes = [],
+  onOpenKept,
+  onOpenItem,
 }: {
   words: Words
   kept: Kept
@@ -30,6 +34,11 @@ export function KeptView({
   onMark: (quote: string, at: number, note: string) => void
   onMarkNote: (id: number, note: string) => void
   onUnmark: (id: number) => void
+  /** The kept things closest to this one, and the new articles that follow it up. */
+  related?: Kept[]
+  echoes?: Echo[]
+  onOpenKept?: (id: number) => void
+  onOpenItem?: (id: number) => void
 }) {
   const [placing, setPlacing] = useState(false)
   const [path, setPath] = useState(k.category)
@@ -116,6 +125,11 @@ export function KeptView({
                 <Icon name="sparkles" size="xs" />
               </span>
             )}
+            {k.placedBy === 'rule' && (
+              <span title={words.placedByRule} className="text-faint">
+                <Icon name="layers" size="xs" />
+              </span>
+            )}
           </button>
         )}
         <textarea
@@ -167,7 +181,57 @@ export function KeptView({
             </ul>
           </section>
         )}
+        {echoes.length > 0 && (
+          <Linked id="echoes" title={words.echoesOfKept}>
+            {echoes.map((e) => (
+              <LinkedRow
+                key={e.item.id}
+                title={e.item.title}
+                meta={`${e.item.source} · ${new Date(e.item.published).toLocaleDateString(lang, { day: 'numeric', month: 'short' })}`}
+                onOpen={() => onOpenItem?.(e.item.id)}
+              />
+            ))}
+          </Linked>
+        )}
+        {related.length > 0 && (
+          <Linked id="related" title={words.relatedKept}>
+            {related.map((r) => (
+              <LinkedRow
+                key={r.id}
+                title={r.title}
+                meta={[r.source, r.category.split('/').join(' › ')].filter(Boolean).join(' · ')}
+                onOpen={() => onOpenKept?.(r.id)}
+              />
+            ))}
+          </Linked>
+        )}
       </div>
     </>
+  )
+}
+
+function Linked({ id, title, children }: { id: string; title: string; children: ReactNode }) {
+  return (
+    <section aria-labelledby={id} className="mt-12">
+      <h2 id={id} className="text-hint font-semibold tracking-wide text-muted uppercase">
+        {title}
+      </h2>
+      <ul className="mt-2 -mx-2 flex flex-col">{children}</ul>
+    </section>
+  )
+}
+
+function LinkedRow({ title, meta, onOpen }: { title: string; meta: string; onOpen: () => void }) {
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="flex w-full cursor-pointer flex-col gap-0.5 rounded-control px-2 py-2 text-left hover:bg-hover"
+      >
+        <span className="font-serif text-[1.0625rem] leading-snug text-strong">{title}</span>
+        <span className="text-meta text-muted">{meta}</span>
+      </button>
+    </li>
   )
 }

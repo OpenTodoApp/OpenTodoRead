@@ -67,6 +67,8 @@ func fakeModel(t *testing.T) (*httptest.Server, *atomic.Int32, *atomic.Value) {
 			}
 			raw, _ := json.Marshal(out)
 			answer = "Here you are:\n" + string(raw)
+		case strings.Contains(system, "You file what a person keeps"):
+			answer = "{\"category\": \" Tecnologia / Database \"}"
 		case strings.Contains(system, "help a person write the prompt"):
 			answer = "\"More databases, fewer startups.\""
 		case strings.Contains(system, "what a person reads today"):

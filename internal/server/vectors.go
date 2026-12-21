@@ -71,6 +71,9 @@ func (s *Server) vectorizer(ctx context.Context) {
 		if _, err := s.vectorPass(ctx); err != nil && ctx.Err() == nil {
 			s.Log.Warn("making vectors", "error", err)
 		}
+		if _, err := s.memoryPass(ctx); err != nil && ctx.Err() == nil {
+			s.Log.Warn("ordering the memory", "error", err)
+		}
 		select {
 		case <-ctx.Done():
 			return
