@@ -4,8 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
-	"html"
 	"strings"
 	"time"
 
@@ -94,8 +92,7 @@ func (s *Server) tagBatch(ctx context.Context, m *ai.Model, model string, batch 
 	texts := make([]string, len(batch))
 	for i, it := range batch {
 		texts[i] = it.Title + "\n" + content.Text(it.Content, 2500)
-		fmt.Fprintf(&data, "<article n=\"%d\">\n<title>%s</title>\n%s\n</article>\n", i+1, html.EscapeString(it.Title),
-			html.EscapeString(content.Text(it.Content, 2500)))
+		data.WriteString(ai.Article{N: i + 1, Title: it.Title, Text: content.Text(it.Content, 2500)}.String())
 	}
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 	defer cancel()

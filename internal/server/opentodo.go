@@ -581,7 +581,7 @@ func (s *Server) otdBothWays(ctx context.Context, c *opentodo.Client, l *store.O
 			}
 			ticked := tickedLinks(deref(t.Description))
 			for _, i := range idx {
-				if t.CompletedAt != nil || ticked[s.otdLinkOf(ch, open[i])] {
+				if t.CompletedAt != nil || ticked[s.otdLinkOf(ctx, ch, open[i])] {
 					if err := s.otdReadHere(ctx, &open[i], now); err != nil {
 						return err
 					}
@@ -628,15 +628,11 @@ func deref(s *string) string {
 }
 
 // otdLinkOf is where an article's link points, as the person chose.
-func (s *Server) otdLinkOf(ch otdChoices, a store.OTDArticle) string {
+func (s *Server) otdLinkOf(ctx context.Context, ch otdChoices, a store.OTDArticle) string {
 	if ch.Link == "original" && strings.HasPrefix(a.URL, "http") {
 		return a.URL
 	}
-	base := "http://localhost"
-	if s.PublicURL != nil {
-		base = strings.TrimRight(s.PublicURL.String(), "/")
-	}
-	return fmt.Sprintf("%s/?item=%d", base, a.ItemID)
+	return fmt.Sprintf("%s/?item=%d", s.address(ctx), a.ItemID)
 }
 
 // otdSend sends one article: a task of its own, or an item of the digest of today or this week.
@@ -651,7 +647,7 @@ func (s *Server) otdSend(ctx context.Context, c *opentodo.Client, ch otdChoices,
 		task, err := s.Store.OTDDigestTask(ctx, key)
 		if errors.Is(err, store.ErrNotFound) {
 			t := opentodo.Task{Title: digestTitle(ch, key, now), Labels: ch.Labels,
-				Origin: &opentodo.Origin{Kind: "url", Provider: opentodo.Provider, URL: s.otdReaderURL(), Title: "OpenTodo Read"}}
+				Origin: &opentodo.Origin{Kind: "url", Provider: opentodo.Provider, URL: s.address(ctx) + "/", Title: "OpenTodo Read"}}
 			if ch.Project != "" {
 				t.ProjectID = &ch.Project
 			}
@@ -669,7 +665,7 @@ func (s *Server) otdSend(ctx context.Context, c *opentodo.Client, ch otdChoices,
 		touched[key] = true
 		return s.Store.OTDSentTo(ctx, a.ItemID, task, key, now)
 	}
-	link := s.otdLinkOf(ch, a)
+	link := s.otdLinkOf(ctx, ch, a)
 	title := a.Title
 	if strings.TrimSpace(title) == "" {
 		title = link
@@ -694,13 +690,6 @@ func (s *Server) otdSend(ctx context.Context, c *opentodo.Client, ch otdChoices,
 	return s.Store.OTDSentTo(ctx, a.ItemID, made.ID, "", now)
 }
 
-func (s *Server) otdReaderURL() string {
-	if s.PublicURL != nil {
-		return strings.TrimRight(s.PublicURL.String(), "/") + "/"
-	}
-	return "http://localhost/"
-}
-
 // otdDigests writes the note of each digest that changed: a checklist of its articles, ticked when done on either
 // side (ticks made in OpenTodo are kept), and completes it once every article is done and the person chose so.
 func (s *Server) otdDigests(ctx context.Context, c *opentodo.Client, ch otdChoices, touched map[string]bool) error {
@@ -720,7 +709,7 @@ func (s *Server) otdDigests(ctx context.Context, c *opentodo.Client, ch otdChoic
 		var b strings.Builder
 		all := true
 		for _, a := range list {
-			link := s.otdLinkOf(ch, a)
+			link := s.otdLinkOf(ctx, ch, a)
 			mark := " "
 			if a.Closed != "" || ticked[link] {
 				mark = "x"

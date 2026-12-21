@@ -62,6 +62,11 @@ for people who run Read and the disclosure policy.
 - **Rate limit:** 10 attempts a minute per IPv4 address or IPv6 `/64` on signing in, setup and the demo;
   spraying addresses cannot reset it, because a full table refuses new addresses instead of forgetting the old ones
   (`TestLimiterIsNotResetBySprayingAddresses`, `TestLimitsCountAnIPv6NetworkAsOne`).
+- **Without `OTR_PUBLIC_URL`** the `Origin` must be the request's own `Host` (`ownOrigin`,
+  `TestWithoutAPublicAddressTheOneInUseCounts`). A page whose name is made to resolve to the server (DNS rebinding) passes
+  that check, but holds no cookie, so it can only try the setup code or a password, 10 times a minute. A server the
+  internet reaches should set it. `X-Forwarded-Proto` is believed only from a private network, and decides only whether
+  the visitor's own cookie is `Secure`.
 - **Not defended:** many networks can still try many passwords; there is no per-account lockout, no second factor and no passkeys yet. Behind a
   proxy on a private network, the last `X-Forwarded-For` hop is believed from any private address, so a client that can
   reach the server directly from a private network can choose its address for the limit.
@@ -120,11 +125,17 @@ A feed, a site, or whoever controls its DNS.
   non-http(s) schemes and user info, follows at most 5 redirects and checks each, uses no proxy, and limits time and
   size; `internal/content` sanitises with bluemonday's user-content policy and rewrites images to the signed image
   route; the image route serves only `image/*` and an SVG opened alone runs in a sandbox; the AI gets fetched text only
-  inside `<material>`, which it cannot close, with `ai.Guard` in every system prompt.
+  inside `<material>`, which it cannot close, each article written by `ai.Article` (every value escaped), with
+  `ai.Guard` in every system prompt; an Atom `xml:base` only ever resolves to an http(s) address, and the images it
+  points at still go through the signed image route.
+- **Defended, too:** a list of feeds that would turn the server into a fetcher of thousands of addresses, or keep
+  private addresses as sources: an OPML import checks each address as the fetcher will (`Client.Check`) and skips the
+  refused ones, and the server follows at most `store.MaxSources` (2,000) sources, by hand or by import.
 - **Verified by:** `TestPublic`, `TestRefusesLocalAddresses`, `TestLimitsAndConditionalRequests`
-  `TestRedirectIsChecked` (`internal/outbound/outbound_test.go`), `TestPrivateAddressesAreRefused` (`internal/server/reader_test.go`),
+  `TestRedirectIsChecked`, `TestRedirectsEndAndDialIsChecked` (`internal/outbound/outbound_test.go`),
+  `TestImportChecksAddressesAndStopsAtTheLimit` (`internal/server/sources_limits_test.go`), `TestPrivateAddressesAreRefused` (`internal/server/reader_test.go`),
   `TestClean` (`internal/content/content_test.go`), `TestReader` (images through the server, only with their
-  signature), `TestChat` (`internal/ai/ai_test.go`: the guard and a stray `</material>`).
+  signature), `TestChat` (`internal/ai/ai_test.go`: the guard and a stray `</material>`), `TestArticleEscapesEverything`.
 - **Not defended:** a feed can lie (titles, dates, authors) and flood a person's list. Prompt injection is reduced, not
   removed: a convincing article can still bias a summary, a tag, the five of today or where a kept article goes. Those
   are all things the person sees and can change; no AI action reaches accounts, tokens, settings or the network.

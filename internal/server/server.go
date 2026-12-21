@@ -26,7 +26,7 @@ import (
 
 // Config is what a Server needs.
 type Config struct {
-	// PublicURL is the address people open.
+	// PublicURL is the address people open; nil takes the address each request came to.
 	PublicURL *url.URL
 	// Demo says that this is the public demo: a banner, and what could be abused is off.
 	Demo    bool
@@ -212,7 +212,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.Set("X-Content-Type-Options", "nosniff")
 	h.Set("Referrer-Policy", "no-referrer")
 	h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-	if s.secure() { // browsers ignore both over http
+	if s.secure(r) { // browsers ignore both over http
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
 		h.Set("Strict-Transport-Security", "max-age=31536000")
 	}
@@ -230,7 +230,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		// A browser sends the cookie by itself, so a change must come from this app's page. A token is sent only by
 		// the program that holds it, and a request with one ignores the cookie (visitor), so it needs no Origin.
-		if _, bearer := bearerToken(r); !bearer && r.Header.Get("Origin") != origin(s.PublicURL) {
+		if _, bearer := bearerToken(r); !bearer && !s.ownOrigin(r) {
 			s.fail(w, r, errOrigin)
 			return
 		}
@@ -245,7 +245,36 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func origin(u *url.URL) string { return u.Scheme + "://" + u.Host }
 
-func (s *Server) secure() bool { return s.PublicURL.Scheme == "https" }
+// ownOrigin says whether a request comes from this app's own page: one at the public address or, when none is set, one
+// at the very host the request was sent to, so that a home server works at its IP address, its name and its domain.
+func (s *Server) ownOrigin(r *http.Request) bool {
+	from := r.Header.Get("Origin")
+	if s.PublicURL != nil {
+		return from == origin(s.PublicURL)
+	}
+	return r.Host != "" && (strings.EqualFold(from, "http://"+r.Host) || strings.EqualFold(from, "https://"+r.Host))
+}
+
+// secure says whether people reach the app over https: as the public address says or, when none is set, as the proxy on
+// a private network in front of the server does.
+func (s *Server) secure(r *http.Request) bool {
+	if s.PublicURL != nil {
+		return s.PublicURL.Scheme == "https"
+	}
+	return fromPrivate(r) && strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https")
+}
+
+// address is where links from elsewhere point, without a "/" at the end: the public address or, when none is set, the
+// one the owner last signed in at.
+func (s *Server) address(ctx context.Context) string {
+	if s.PublicURL != nil {
+		return origin(s.PublicURL)
+	}
+	if at, err := s.Store.Setting(ctx, "address"); err == nil {
+		return string(at)
+	}
+	return "http://localhost:8080"
+}
 
 // failure is an error for a person: a short code for the app and a plain sentence.
 type failure struct {

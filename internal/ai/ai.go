@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"html"
 	"io"
 	"net/http"
 	"net/url"
@@ -312,4 +313,31 @@ func (m *chat) ask(ctx context.Context, p Prompt) (string, Tokens, error) {
 		return "", Tokens(out.Usage), ErrDeclined
 	}
 	return strings.TrimSpace(out.Choices[0].Message.Content), Tokens(out.Usage), nil
+}
+
+// Article is one piece of fetched material as the model reads it inside <material>: an <article> element whose every
+// value is escaped, so nothing a feed wrote can open or close a tag. Attrs are name and value pairs (source, date);
+// Inside are elements between the title and the text (the person's notes and highlights).
+type Article struct {
+	N           int // its number, for citations; 0 for none
+	Attrs       [][2]string
+	Title, Text string
+	Inside      [][2]string // tag and text
+}
+
+func (a Article) String() string {
+	var b strings.Builder
+	b.WriteString("<article")
+	if a.N > 0 {
+		fmt.Fprintf(&b, ` n="%d"`, a.N)
+	}
+	for _, at := range a.Attrs {
+		fmt.Fprintf(&b, ` %s="%s"`, at[0], html.EscapeString(at[1]))
+	}
+	b.WriteString(">\n<title>" + html.EscapeString(a.Title) + "</title>\n")
+	for _, in := range a.Inside {
+		b.WriteString("<" + in[0] + ">" + html.EscapeString(in[1]) + "</" + in[0] + ">\n")
+	}
+	b.WriteString(html.EscapeString(a.Text) + "\n</article>\n")
+	return b.String()
 }

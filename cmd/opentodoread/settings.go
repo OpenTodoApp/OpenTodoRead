@@ -12,6 +12,7 @@ import (
 )
 
 type settings struct {
+	// publicURL is the address people open; nil when it is not set.
 	publicURL                *url.URL
 	dataDir, addr, setupCode string
 	demo, allowPrivate       bool
@@ -40,10 +41,11 @@ func readSettings(getenv func(string) string) (settings, error) {
 	if _, port, err := net.SplitHostPort(s.addr); err != nil || port == "" {
 		errs = append(errs, fmt.Errorf("OTR_ADDR must look like :8080, not %q", s.addr))
 	}
-	public := or(getenv("OTR_PUBLIC_URL"), "http://localhost"+s.addr)
-	if u, err := parseAddress(public); err != nil {
-		errs = append(errs, fmt.Errorf("OTR_PUBLIC_URL %w", err))
-	} else {
+	if v := strings.TrimSpace(getenv("OTR_PUBLIC_URL")); v != "" {
+		u, err := parseAddress(v)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("OTR_PUBLIC_URL %w", err))
+		}
 		s.publicURL = u
 	}
 	flag := func(name string) bool {

@@ -13,7 +13,7 @@ func TestSettingsDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.dataDir != "/data" || s.addr != ":8080" || s.demo || s.publicURL.String() != "http://localhost:8080" || s.backups != 7 {
+	if s.dataDir != "/data" || s.addr != ":8080" || s.demo || s.publicURL != nil || s.backups != 7 {
 		t.Fatalf("defaults: %+v", s)
 	}
 }
@@ -86,5 +86,21 @@ func TestBackupAndRestoreCommands(t *testing.T) {
 	}
 	if err := run(t.Context(), []string{"restore", filepath.Join(data, "nothing.tar.gz")}, e); err == nil {
 		t.Fatal("restored nothing")
+	}
+}
+
+func TestSetupCode(t *testing.T) {
+	seen := map[rune]int{}
+	for range 2000 {
+		code := setupCode()
+		if len(code) != 14 || code[4] != '-' || code[9] != '-' {
+			t.Fatalf("code %q", code)
+		}
+		for _, r := range strings.ReplaceAll(code, "-", "") {
+			seen[r]++
+		}
+	}
+	if len(seen) != 31 {
+		t.Fatalf("%d letters used, want 31", len(seen))
 	}
 }
