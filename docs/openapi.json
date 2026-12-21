@@ -4709,6 +4709,102 @@
         ]
       }
     },
+    "/api/v1/memory/{id}/questions": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getMemoryIdQuestions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "questions": {
+                      "items": {
+                        "properties": {
+                          "answer": {
+                            "type": "string"
+                          },
+                          "articles": {
+                            "type": "integer"
+                          },
+                          "changedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "in": {
+                            "type": "boolean"
+                          },
+                          "question": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "articles",
+                          "changedAt",
+                          "createdAt",
+                          "id",
+                          "in",
+                          "question"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "questions"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "The questions, closest to a kept thing first, saying which it is already in.",
+        "tags": [
+          "Questions"
+        ]
+      }
+    },
     "/api/v1/memory/{id}/related": {
       "get": {
         "description": "Signed in, with a session or a token.",
@@ -5891,6 +5987,806 @@
         "summary": "Changes the password ; other sessions end.",
         "tags": [
           "Account"
+        ]
+      }
+    },
+    "/api/v1/questions": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getQuestions",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "questions": {
+                      "items": {
+                        "properties": {
+                          "articles": {
+                            "type": "integer"
+                          },
+                          "changedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "question": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "articles",
+                          "changedAt",
+                          "createdAt",
+                          "id",
+                          "question"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "questions"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "The person's questions, the last changed first, each with what they think now and how many kept articles bear on it.",
+        "tags": [
+          "Questions"
+        ]
+      },
+      "post": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "postQuestions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "answer": {
+                    "type": "string"
+                  },
+                  "question": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "next": {
+                      "items": {
+                        "properties": {
+                          "author": {
+                            "type": "string"
+                          },
+                          "category": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "itemId": {
+                            "type": "integer"
+                          },
+                          "keptAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "markCount": {
+                            "type": "integer"
+                          },
+                          "marks": {
+                            "items": {},
+                            "type": "array"
+                          },
+                          "noteCount": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "author",
+                          "category",
+                          "id",
+                          "itemId",
+                          "keptAt",
+                          "markCount",
+                          "marks",
+                          "noteCount",
+                          "published",
+                          "source",
+                          "title",
+                          "url"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "question": {
+                      "properties": {
+                        "answer": {
+                          "type": "string"
+                        },
+                        "articles": {
+                          "type": "integer"
+                        },
+                        "changedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "integer"
+                        },
+                        "question": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "articles",
+                        "changedAt",
+                        "createdAt",
+                        "id",
+                        "question"
+                      ],
+                      "type": "object"
+                    },
+                    "steps": {
+                      "items": {
+                        "properties": {
+                          "at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "id",
+                          "text"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "next",
+                    "question",
+                    "steps"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `question`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "Opens a question, with what the person thinks of it so far if they say.",
+        "tags": [
+          "Questions"
+        ]
+      }
+    },
+    "/api/v1/questions/{id}": {
+      "delete": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "deleteQuestionsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "Removes a question with its steps; what was kept stays.",
+        "tags": [
+          "Questions"
+        ]
+      },
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getQuestionsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "next": {
+                      "items": {
+                        "properties": {
+                          "category": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "itemId": {
+                            "type": "integer"
+                          },
+                          "keptAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "markCount": {
+                            "type": "integer"
+                          },
+                          "marks": {
+                            "items": {},
+                            "type": "array"
+                          },
+                          "noteCount": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "category",
+                          "id",
+                          "itemId",
+                          "keptAt",
+                          "markCount",
+                          "marks",
+                          "noteCount",
+                          "published",
+                          "source",
+                          "title",
+                          "url"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "question": {
+                      "properties": {
+                        "answer": {
+                          "type": "string"
+                        },
+                        "articles": {
+                          "type": "integer"
+                        },
+                        "changedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "integer"
+                        },
+                        "question": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "answer",
+                        "articles",
+                        "changedAt",
+                        "createdAt",
+                        "id",
+                        "question"
+                      ],
+                      "type": "object"
+                    },
+                    "steps": {
+                      "items": {
+                        "properties": {
+                          "at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "bond": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "kept": {
+                            "properties": {
+                              "category": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "integer"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "category",
+                              "id",
+                              "source",
+                              "title"
+                            ],
+                            "type": "object"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "id",
+                          "text"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "next",
+                    "question",
+                    "steps"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "A question with its steps in order (kept articles and thoughts; the last thought is the answer), and kept things that could continue it.",
+        "tags": [
+          "Questions"
+        ]
+      },
+      "patch": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "patchQuestionsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "question": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `question`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "Rewords a question.",
+        "tags": [
+          "Questions"
+        ]
+      }
+    },
+    "/api/v1/questions/{id}/steps": {
+      "post": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "postQuestionsIdSteps",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "bond": {
+                    "type": "string"
+                  },
+                  "keptId": {
+                    "type": "integer"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "next": {
+                      "items": {
+                        "properties": {
+                          "category": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "itemId": {
+                            "type": "integer"
+                          },
+                          "keptAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "markCount": {
+                            "type": "integer"
+                          },
+                          "marks": {
+                            "items": {},
+                            "type": "array"
+                          },
+                          "noteCount": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "category",
+                          "id",
+                          "itemId",
+                          "keptAt",
+                          "markCount",
+                          "marks",
+                          "noteCount",
+                          "published",
+                          "source",
+                          "title",
+                          "url"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "question": {
+                      "properties": {
+                        "answer": {
+                          "type": "string"
+                        },
+                        "articles": {
+                          "type": "integer"
+                        },
+                        "changedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "integer"
+                        },
+                        "question": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "articles",
+                        "changedAt",
+                        "createdAt",
+                        "id",
+                        "question"
+                      ],
+                      "type": "object"
+                    },
+                    "steps": {
+                      "items": {
+                        "properties": {
+                          "at": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "bond": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "kept": {
+                            "properties": {
+                              "category": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "integer"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "category",
+                              "id",
+                              "source",
+                              "title"
+                            ],
+                            "type": "object"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "id",
+                          "text"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "next",
+                    "question",
+                    "steps"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `question`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `twice`"
+          }
+        },
+        "summary": "Adds a step: a kept article (keptId) with how it bears on the question (supports, deepens, contradicts) and why, or without one a thought, which becomes the answer.",
+        "tags": [
+          "Questions"
         ]
       }
     },
@@ -9021,6 +9917,123 @@
         ]
       }
     },
+    "/api/v1/steps/{id}": {
+      "delete": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "deleteStepsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "Takes a step out of its question.",
+        "tags": [
+          "Questions"
+        ]
+      },
+      "patch": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "patchStepsId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "bond": {
+                    "type": "string"
+                  },
+                  "text": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `question`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "Changes how an article bears on its question, or a step's text.",
+        "tags": [
+          "Questions"
+        ]
+      }
+    },
     "/api/v1/stories/{id}": {
       "get": {
         "description": "Signed in, with a session or a token.",
@@ -11605,6 +12618,10 @@
     {
       "description": "What a person keeps for good: full text, highlights, notes, categories, and asking what they know.",
       "name": "Memory"
+    },
+    {
+      "description": "The questions a person carries, with the kept articles that bear on them and how their answer changed.",
+      "name": "Questions"
     },
     {
       "description": "What makes the vectors that search by meaning: the model built into Read, an external one, or words alone.",

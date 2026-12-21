@@ -30,7 +30,7 @@ const nextMost = 3
 
 var (
 	errCarried = &failure{http.StatusBadRequest, "question",
-		"A question has 1 to 200 characters; a thought or a why at most 4000; an article supports, deepens or contradicts it."}
+		"A title has 1 to 200 characters; a thought or a why at most 4000; an article supports, deepens or contradicts it."}
 	errTwice = &failure{http.StatusConflict, "twice", "This article is already in the question."}
 )
 
@@ -75,7 +75,7 @@ func (s *Server) continues(ctx context.Context, q *store.Question, steps []store
 			in[st.Kept.ID] = true
 		}
 	}
-	byWords, err := s.findKept(ctx, q.Question, nextMost+len(in))
+	byWords, err := s.findKept(ctx, q.Title, nextMost+len(in))
 	if err != nil {
 		return nil, err
 	}
@@ -133,7 +133,8 @@ type questionFor struct {
 
 // questionsFor lists the questions, those whose articles are closest to a kept thing first, then the last changed.
 func (s *Server) questionsFor(ctx context.Context, keptID int64) ([]questionFor, error) {
-	if _, err := s.Store.KeptOne(ctx, keptID); err != nil {
+	k, err := s.Store.KeptOne(ctx, keptID)
+	if err != nil {
 		return nil, questionErr(err)
 	}
 	all, err := s.Store.Questions(ctx)
@@ -148,13 +149,20 @@ func (s *Server) questionsFor(ctx context.Context, keptID int64) ([]questionFor,
 	if err != nil {
 		return nil, err
 	}
-	kept, err := s.Store.KeptVectors(ctx, s.embedder(ctx).Name())
+	model := s.embedder(ctx).Name()
+	kept, err := s.Store.KeptVectors(ctx, model)
 	if err != nil {
 		return nil, err
 	}
 	vecs := map[int64][]float32{}
-	for _, k := range kept {
-		vecs[k.ID] = embed.Decode(k.Vec)
+	for _, v := range kept {
+		vecs[v.ID] = embed.Decode(v.Vec)
+	}
+	if vecs[keptID] == nil { // just kept: its article has a vector already
+		err := s.Store.VectorsOf(ctx, model, []int64{k.ItemID}, func(_ int64, vec, _ []byte) { vecs[keptID] = embed.Decode(vec) })
+		if err != nil {
+			return nil, err
+		}
 	}
 	score := map[int64]float32{}
 	for i, q := range all {
@@ -197,13 +205,13 @@ func (s *Server) questionsOfKept(w http.ResponseWriter, r *http.Request, _ *visi
 
 func (s *Server) addQuestion(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	var in struct {
-		Question string `json:"question"`
-		Answer   string `json:"answer"`
+		Title  string `json:"title"`
+		Answer string `json:"answer"`
 	}
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	id, err := s.Store.AddQuestion(r.Context(), in.Question, in.Answer, "", s.Now())
+	id, err := s.Store.AddQuestion(r.Context(), in.Title, in.Answer, "", s.Now())
 	if err != nil {
 		return questionErr(err)
 	}
@@ -233,12 +241,12 @@ func (s *Server) changeQuestion(w http.ResponseWriter, r *http.Request, _ *visit
 		return err
 	}
 	var in struct {
-		Question string `json:"question"`
+		Title string `json:"title"`
 	}
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	if err := s.Store.ChangeQuestion(r.Context(), id, in.Question, s.Now()); err != nil {
+	if err := s.Store.ChangeQuestion(r.Context(), id, in.Title, s.Now()); err != nil {
 		return questionErr(err)
 	}
 	w.WriteHeader(http.StatusNoContent)

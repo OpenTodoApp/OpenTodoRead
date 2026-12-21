@@ -30,16 +30,22 @@ func memoryOf(t *testing.T) (*Server, *browser, func(title string) string) {
 
 func TestQuestions(t *testing.T) {
 	s, b, keep := memoryOf(t)
+	// A subject is as good as a question, and nothing has to be thought of it.
+	if c := b.must(201, "POST", "/api/v1/questions", map[string]string{"title": "French cooking"}); len(c["steps"].([]any)) != 0 {
+		t.Fatalf("a subject %v", c)
+	} else {
+		b.must(204, "DELETE", fmt.Sprintf("/api/v1/questions/%v", c["question"].(map[string]any)["id"]), nil)
+	}
 	first, second, sqlite := keep("Startup 0 raises funding round"), keep("Startup 1 raises funding round"), keep("Why SQLite is enough")
 	if _, err := s.memoryPass(t.Context()); err != nil {
 		t.Fatal(err)
 	}
 
-	b.must(400, "POST", "/api/v1/questions", map[string]string{"question": "  "})
-	b.must(400, "POST", "/api/v1/questions", map[string]string{"question": strings.Repeat("x", 201)})
-	made := b.must(201, "POST", "/api/v1/questions", map[string]string{"question": " Do small  teams win? ", "answer": "Yes."})
+	b.must(400, "POST", "/api/v1/questions", map[string]string{"title": "  "})
+	b.must(400, "POST", "/api/v1/questions", map[string]string{"title": strings.Repeat("x", 201)})
+	made := b.must(201, "POST", "/api/v1/questions", map[string]string{"title": " Do small  teams win? ", "answer": "Yes."})
 	q := made["question"].(map[string]any)
-	if q["question"] != "Do small teams win?" || q["answer"] != "Yes." || len(made["steps"].([]any)) != 1 {
+	if q["title"] != "Do small teams win?" || q["answer"] != "Yes." || len(made["steps"].([]any)) != 1 {
 		t.Fatalf("made %v", made)
 	}
 	path := "/api/v1/questions/" + fmt.Sprint(q["id"])
@@ -69,7 +75,7 @@ func TestQuestions(t *testing.T) {
 	}
 
 	// The closest questions to a kept thing, and whether it is in them.
-	other := b.must(201, "POST", "/api/v1/questions", map[string]string{"question": "Is one file enough?"})["question"].(map[string]any)
+	other := b.must(201, "POST", "/api/v1/questions", map[string]string{"title": "Is one file enough?"})["question"].(map[string]any)
 	b.must(201, "POST", fmt.Sprintf("/api/v1/questions/%v/steps", other["id"]), map[string]any{"keptId": num(sqlite)})
 	near := b.must(200, "GET", "/api/v1/memory/"+second+"/questions", nil)["questions"].([]any)
 	if len(near) != 2 || near[0].(map[string]any)["id"] != q["id"] || near[0].(map[string]any)["in"] != false {
@@ -85,8 +91,8 @@ func TestQuestions(t *testing.T) {
 	b.must(204, "PATCH", "/api/v1/steps/"+step(1), map[string]any{"bond": "supports"})
 	b.must(400, "PATCH", "/api/v1/steps/"+step(2), map[string]any{"bond": "supports"}) // a thought bears on nothing
 	b.must(404, "PATCH", "/api/v1/steps/999", map[string]any{"text": "x"})
-	b.must(204, "PATCH", path, map[string]string{"question": "Do small teams last?"})
-	b.must(400, "PATCH", path, map[string]string{"question": ""})
+	b.must(204, "PATCH", path, map[string]string{"title": "Do small teams last?"})
+	b.must(400, "PATCH", path, map[string]string{"title": ""})
 
 	// The export has them.
 	w, _ := b.call("GET", "/api/v1/memory/export", nil)
@@ -122,7 +128,7 @@ func TestQuestions(t *testing.T) {
 	b.must(204, "DELETE", path, nil)
 	b.must(404, "GET", path, nil)
 	b.must(404, "DELETE", path, nil)
-	b.must(404, "PATCH", path, map[string]string{"question": "x"})
+	b.must(404, "PATCH", path, map[string]string{"title": "x"})
 	b.must(200, "GET", "/api/v1/memory/"+second, nil)
 	if all := b.must(200, "GET", "/api/v1/questions", nil)["questions"].([]any); len(all) != 1 {
 		t.Fatalf("all %v", all)
@@ -141,7 +147,7 @@ func TestQuestionsForAgents(t *testing.T) {
 		}
 		return out
 	}
-	q := do("open_question", map[string]any{"question": "Is one file enough?"})["question"].(map[string]any)["id"]
+	q := do("open_question", map[string]any{"title": "Is one file enough?"})["question"].(map[string]any)["id"]
 	page := do("add_to_question", map[string]any{"id": q, "kept": kept, "bond": "supports", "text": "One file, no server."})
 	step := page["steps"].([]any)[0].(map[string]any)
 	if step["addedBy"] != "ai" || step["bond"] != "supports" {
@@ -160,8 +166,8 @@ func TestQuestionsForAgents(t *testing.T) {
 	}
 	do("change_step", map[string]any{"step": step["id"], "bond": "deepens"})
 	do("change_step", map[string]any{"step": step["id"], "remove": true})
-	do("change_question", map[string]any{"id": q, "question": "Is a file enough?"})
-	if all := do("list_questions", nil)["questions"].([]any); len(all) != 1 || all[0].(map[string]any)["question"] != "Is a file enough?" {
+	do("change_question", map[string]any{"id": q, "title": "Is a file enough?"})
+	if all := do("list_questions", nil)["questions"].([]any); len(all) != 1 || all[0].(map[string]any)["title"] != "Is a file enough?" {
 		t.Fatalf("all %v", all)
 	}
 	do("change_question", map[string]any{"id": q, "remove": true})

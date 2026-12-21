@@ -49,6 +49,37 @@ function server(many = 1, picked = false, picks = 1, skipped = false) {
       markCount: 1,
       noteCount: 1,
     }
+    // One question, with a thought and a kept article; what is added to it is told by the calls.
+    const carried = {
+      id: 5,
+      title: 'Does small last?',
+      answer: 'Yes, if you can fix it',
+      articles: 1,
+      createdAt: '2026-12-01T10:00:00Z',
+      changedAt: '2026-12-01T10:00:00Z',
+    }
+    if (url === '/api/v1/questions' && init.method === 'POST')
+      return json({ question: { ...carried, id: 6, title: 'French cooking', answer: '' }, steps: [], next: [] })
+    if (url === '/api/v1/questions') return json({ questions: [carried] })
+    if (url === '/api/v1/questions/6')
+      return json({ question: { ...carried, id: 6, title: 'French cooking', answer: '' }, steps: [], next: [] })
+    if (url.startsWith('/api/v1/questions/5'))
+      return json({
+        question: carried,
+        steps: [
+          { id: 1, text: 'Yes, always', at: '2026-12-01T10:00:00Z' },
+          {
+            id: 2,
+            kept: { id: 8, title: 'Kept Rust', source: 'Rust', category: '' },
+            bond: 'contradicts',
+            text: 'It grew.',
+            at: '2026-12-02T10:00:00Z',
+          },
+          { id: 3, text: 'Yes, if you can fix it', at: '2026-12-03T10:00:00Z' },
+        ],
+        next: [kept],
+      })
+    if (/\/memory\/\d+\/questions$/.test(url)) return json({ questions: [{ ...carried, in: url.includes('/8/') }] })
     if (url === '/api/v1/memory/categories')
       return json({
         categories: [
@@ -556,6 +587,62 @@ describe('Reader', () => {
     expect(await screen.findByText(en.ordered(2))).toBeTruthy()
     fireEvent.click(screen.getAllByRole('button', { name: /Tech/ })[0])
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/memory?category=Tech')).toBe(true))
+  })
+
+  it('carries a question: what I think now, how I got there, and what could continue it', async () => {
+    const calls = server()
+    const sent = (method: string, url: string) => calls.find((c) => c.method === method && c.url === url)?.body
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
+    fireEvent.click((await screen.findAllByRole('button', { name: /Does small last/ }))[0])
+    expect(await screen.findByRole('heading', { name: 'Does small last?' })).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: en.thinkNow })).getByText('Yes, if you can fix it')).toBeTruthy()
+    expect(screen.getByText('Yes, always')).toBeTruthy()
+    expect(screen.getByText(en.contradicts)).toBeTruthy()
+
+    // Another kept article, with how it bears on it.
+    fireEvent.click(screen.getByRole('button', { name: `${en.add}: Kept Go` }))
+    fireEvent.click(screen.getByRole('radio', { name: en.supports }))
+    fireEvent.change(screen.getByRole('textbox', { name: en.whyHint }), { target: { value: 'Small and fast' } })
+    fireEvent.click(screen.getByRole('button', { name: en.add }))
+    await waitFor(() =>
+      expect(sent('POST', '/api/v1/questions/5/steps')).toBe('{"keptId":9,"bond":"supports","text":"Small and fast"}'),
+    )
+
+    // Correcting the words changes the thought; changing one's mind would add one.
+    fireEvent.click(screen.getByRole('button', { name: en.changeStep('Yes, if you can fix it') }))
+    fireEvent.change(screen.getByRole('textbox', { name: en.thinkNow }), { target: { value: 'Yes, if fixable' } })
+    fireEvent.click(screen.getByRole('button', { name: en.onlyFix }))
+    await waitFor(() => expect(sent('PATCH', '/api/v1/steps/3')).toBe('{"text":"Yes, if fixable"}'))
+  })
+
+  it('opens a subject as well as a question, with nothing to answer', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
+    fireEvent.click((await screen.findAllByRole('button', { name: en.newQuestion }))[0])
+    fireEvent.change(await screen.findByRole('textbox', { name: en.newQuestion }), {
+      target: { value: 'French cooking' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: en.openQuestion }))
+    expect(await screen.findByRole('heading', { name: 'French cooking' })).toBeTruthy()
+    expect(calls.find((c) => c.method === 'POST' && c.url === '/api/v1/questions')?.body).toBe(
+      '{"title":"French cooking","answer":""}',
+    )
+    expect(screen.queryByRole('region', { name: en.thinkNow })).toBeNull()
+  })
+
+  it('offers to continue a question after keeping an article', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click((await screen.findAllByText('Go 2'))[0])
+    const bar = await screen.findByRole('toolbar', { name: en.articleActions })
+    fireEvent.click(within(bar).getByRole('button', { name: en.keep }))
+    const card = await screen.findByRole('form', { name: en.continueQuestion })
+    expect(within(card).getByRole('button', { name: 'Does small last?' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(within(card).getByRole('button', { name: en.addToQuestion }))
+    await waitFor(() => expect(screen.queryByRole('form', { name: en.continueQuestion })).toBeNull())
+    expect(calls.find((c) => c.url === '/api/v1/questions/5/steps')?.body).toBe('{"keptId":9,"text":""}')
   })
 
   it('says when an article follows up something kept', async () => {

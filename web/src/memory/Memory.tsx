@@ -1,10 +1,21 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, Refusal, type Category, type Dossier, type Echo, type Kept } from '../api'
+import {
+  api,
+  Refusal,
+  type Category,
+  type Dossier,
+  type Echo,
+  type Kept,
+  type Question,
+  type QuestionFor,
+} from '../api'
 import type { Words } from '../i18n/words'
-import { Button, Icon, Problem } from '../ui'
+import { Button, hueOf, Icon, Problem, SIDEBAR_HEADING, SidebarGroup, SidebarItem } from '../ui'
+import { ContinueQuestion } from './ContinueQuestion'
 import { CategoryTree, KeptRow } from './MemoryList'
 import { DossierView } from './Dossier'
 import { KeptView } from './KeptView'
+import { QuestionPane } from './QuestionPane'
 
 /** The memory as a library (design A, "Biblioteca", chosen by the maintainer): on a computer the categories as a tree
  * beside the list and the kept page on the right; on a phone the top categories as pills above the list, and the page
@@ -48,13 +59,29 @@ export function Memory({
   const [dossier, setDossier] = useState<Dossier>()
   const [answering, setAnswering] = useState(false)
 
-  const failed = useCallback(
-    (e: unknown) => {
+  // The questions the person carries. The page of one (or of a new one) takes the place of the list and the page too.
+  const [questions, setQuestions] = useState<Question[]>([])
+  const [question, setQuestion] = useState<number | 'new' | null>(null)
+  // The questions of the open kept thing, and whether it is being added to one.
+  const [its, setIts] = useState<QuestionFor[]>([])
+  const [continuing, setContinuing] = useState(false)
+
+  const reason = useCallback(
+    (e: unknown): string => {
       if (e instanceof Refusal && e.status === 401) onOut()
-      else setProblem(e instanceof Refusal && e.message ? e.message : words.offline)
+      return e instanceof Refusal && e.message ? e.message : words.offline
     },
     [onOut, words.offline],
   )
+  const failed = useCallback((e: unknown) => setProblem(reason(e)), [reason])
+
+  const loadQuestions = useCallback(async () => {
+    try {
+      setQuestions((await api.questions()).questions)
+    } catch (e) {
+      failed(e)
+    }
+  }, [failed])
 
   const loadCategories = useCallback(async () => {
     try {
@@ -86,7 +113,9 @@ export function Memory({
     // Reading the server is the external system these effects follow; the state is set when it answers.
     // oxlint-disable-next-line react/set-state-in-effect
     void loadCategories()
-  }, [loadCategories])
+    // oxlint-disable-next-line react/set-state-in-effect
+    void loadQuestions()
+  }, [loadCategories, loadQuestions])
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect
     void load()
@@ -98,9 +127,11 @@ export function Memory({
 
   async function show(id: number) {
     try {
-      const [k, l] = await Promise.all([api.kept(id), api.related(id)])
+      const [k, l, q] = await Promise.all([api.kept(id), api.related(id), api.questionsFor(id)])
       setOpen(k.kept)
       setLinks(l)
+      setIts(q.questions)
+      setContinuing(false)
     } catch (e) {
       failed(e)
     }
@@ -160,10 +191,17 @@ export function Memory({
     try {
       await api.forget(id)
       setOpen(null)
-      await Promise.all([load(), loadCategories()])
+      await Promise.all([load(), loadCategories(), loadQuestions()])
     } catch (e) {
       failed(e)
     }
+  }
+
+  function goQuestion(to: number | 'new') {
+    setAsking(null)
+    setOpen(null)
+    setQuestion(to)
+    window.scrollTo({ top: 0 }) // on a phone the question replaces the list
   }
 
   const tops = categories.filter((c) => !c.path.includes('/'))
@@ -187,20 +225,68 @@ export function Memory({
         aria-label={words.memory}
         className="hidden w-56 shrink-0 overflow-y-auto border-r border-default px-3 pt-6 lg:block lg:min-h-0"
       >
+        <SidebarGroup
+          title={words.questions}
+          actions={
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ui-btn--icon"
+              aria-label={words.newQuestion}
+              title={words.newQuestion}
+              onClick={() => goQuestion('new')}
+            >
+              <Icon name="plus" size="sm" />
+            </Button>
+          }
+        >
+          {questions.map((q) => (
+            <SidebarItem
+              key={q.id}
+              label={q.title}
+              title={q.title}
+              leading={
+                <span aria-hidden="true" data-hue={hueOf(q.title)} className="size-2 rounded-full bg-hue-solid" />
+              }
+              count={q.articles}
+              active={question === q.id}
+              onClick={() => goQuestion(q.id)}
+            />
+          ))}
+        </SidebarGroup>
+        <h2 className={`px-2 pt-4 pb-1 ${SIDEBAR_HEADING}`}>{words.category}</h2>
         <CategoryTree
           words={words}
           categories={categories}
           unplaced={unplaced}
           total={total}
-          category={category}
+          category={question === null && asking === null ? category : undefined}
           onCategory={(c) => {
             setAsking(null)
+            setQuestion(null)
             setCategory(c)
             setOpen(null)
           }}
         />
       </nav>
-      {asking !== null ? (
+      {question !== null ? (
+        <section aria-label={words.questions} className="min-w-0 flex-1 bg-surface lg:min-h-0 lg:overflow-y-auto">
+          <QuestionPane
+            key={question}
+            words={words}
+            lang={lang}
+            id={question === 'new' ? undefined : question}
+            reason={reason}
+            onOpened={goQuestion}
+            onChanged={() => void loadQuestions()}
+            onBack={() => setQuestion(null)}
+            onOpenKept={(id) => {
+              setQuestion(null)
+              void show(id)
+            }}
+          />
+        </section>
+      ) : asking !== null ? (
         <DossierView
           key={asking}
           words={words}
@@ -287,6 +373,27 @@ export function Memory({
                   <span className="min-w-0 truncate">{words.askAbout(typed.trim())}</span>
                 </button>
               )}
+              <nav aria-label={words.questions} className="-mx-4 flex gap-1.5 overflow-x-auto px-4 lg:hidden">
+                {questions.map((q) => (
+                  <button
+                    key={q.id}
+                    type="button"
+                    onClick={() => goQuestion(q.id)}
+                    className="flex min-h-11 max-w-64 shrink-0 cursor-pointer items-center gap-2 rounded-control border border-default bg-surface px-3 text-body text-default"
+                  >
+                    <span
+                      aria-hidden="true"
+                      data-hue={hueOf(q.title)}
+                      className="size-2 shrink-0 rounded-full bg-hue-solid"
+                    />
+                    <span className="truncate">{q.title}</span>
+                  </button>
+                ))}
+                <Button variant="ghost" className="min-h-11 shrink-0" onClick={() => goQuestion('new')}>
+                  <Icon name="plus" size="sm" />
+                  {words.newQuestion}
+                </Button>
+              </nav>
               {tops.length > 0 && (
                 <nav aria-label={words.category} className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 lg:hidden">
                   {pill('', words.memoryAll)}
@@ -340,6 +447,9 @@ export function Memory({
                 onUnmark={(id) => void change(() => api.removeMark(id), open.id)}
                 related={links.related}
                 echoes={links.echoes}
+                questions={its.filter((q) => q.in)}
+                onQuestion={goQuestion}
+                onContinue={() => setContinuing(true)}
                 onOpenKept={(id) => void show(id)}
                 onOpenItem={onOpenItem}
               />
@@ -349,6 +459,18 @@ export function Memory({
               </p>
             )}
           </article>
+          {open && continuing && (
+            <ContinueQuestion
+              key={open.id}
+              words={words}
+              keptId={open.id}
+              onAdded={() => {
+                void loadQuestions()
+                void show(open.id)
+              }}
+              onClose={() => setContinuing(false)}
+            />
+          )}
         </>
       )}
     </>

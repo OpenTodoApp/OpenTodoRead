@@ -1,7 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import type { Category, Echo, Kept } from '../api'
+import type { Category, Echo, Kept, Question } from '../api'
 import type { Words } from '../i18n/words'
-import { Button, Icon } from '../ui'
+import { Button, hueOf, Icon } from '../ui'
 import { Prose } from './Prose'
 
 /** Something kept, on a quiet page like an article: its place in the memory, a note on the whole, the kept text with
@@ -22,6 +22,9 @@ export function KeptView({
   echoes = [],
   onOpenKept,
   onOpenItem,
+  questions = [],
+  onQuestion,
+  onContinue,
 }: {
   words: Words
   kept: Kept
@@ -39,6 +42,11 @@ export function KeptView({
   echoes?: Echo[]
   onOpenKept?: (id: number) => void
   onOpenItem?: (id: number) => void
+  /** The questions it is in. */
+  questions?: Question[]
+  onQuestion?: (id: number) => void
+  /** Adds it to a question. */
+  onContinue?: () => void
 }) {
   const [placing, setPlacing] = useState(false)
   const [path, setPath] = useState(k.category)
@@ -131,6 +139,33 @@ export function KeptView({
               </span>
             )}
           </button>
+        )}
+        {onContinue && (
+          <div className="mt-1 flex flex-col items-start">
+            {questions.map((q) => (
+              <button
+                key={q.id}
+                type="button"
+                onClick={() => onQuestion?.(q.id)}
+                className="flex min-h-7 cursor-pointer items-center gap-1.5 rounded-chip px-1 text-left text-meta text-default hover:bg-hover hover:text-strong max-lg:min-h-11"
+              >
+                <span
+                  aria-hidden="true"
+                  data-hue={hueOf(q.title)}
+                  className="mx-0.5 size-2 shrink-0 rounded-full bg-hue-solid"
+                />
+                {q.title}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={onContinue}
+              className="flex min-h-7 cursor-pointer items-center gap-1.5 rounded-chip px-1 text-meta text-muted hover:bg-hover hover:text-strong max-lg:min-h-11"
+            >
+              <Icon name="plus" size="xs" />
+              {words.continueQuestion}
+            </button>
+          </div>
         )}
         <textarea
           value={note}

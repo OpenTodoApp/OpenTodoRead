@@ -10,10 +10,10 @@ import (
 	"unicode/utf8"
 )
 
-// Question is something a person keeps asking themselves, with what they think now (OpenSpec change questions).
+// Question is a question or a subject a person carries, with what they think now, if they said (OpenSpec change questions).
 type Question struct {
-	ID       int64  `json:"id"`
-	Question string `json:"question"`
+	ID    int64  `json:"id"`
+	Title string `json:"title"`
 	// Answer is what the person thinks now: the last thought among the steps.
 	Answer string `json:"answer,omitempty"`
 	// Articles is how many kept articles bear on it.
@@ -53,10 +53,10 @@ var (
 	ErrTwice    = errors.New("already in the question")
 )
 
-// MaxQuestion is the longest question, in characters.
+// MaxQuestion is the longest title, in characters.
 const MaxQuestion = 200
 
-func cleanQuestion(q string) (string, error) {
+func cleanTitle(q string) (string, error) {
 	q = strings.Join(strings.Fields(q), " ")
 	if q == "" || utf8.RuneCountInString(q) > MaxQuestion {
 		return "", ErrQuestion
@@ -64,7 +64,7 @@ func cleanQuestion(q string) (string, error) {
 	return q, nil
 }
 
-const questionColumns = `q.id, q.question, q.created_at, q.changed_at,
+const questionColumns = `q.id, q.title, q.created_at, q.changed_at,
 	(SELECT count(*) FROM question_steps s WHERE s.question_id = q.id AND s.memory_id IS NOT NULL),
 	coalesce((SELECT s.text FROM question_steps s WHERE s.question_id = q.id AND s.memory_id IS NULL
 		ORDER BY s.id DESC LIMIT 1), '')`
@@ -72,7 +72,7 @@ const questionColumns = `q.id, q.question, q.created_at, q.changed_at,
 func scanQuestion(row interface{ Scan(...any) error }) (*Question, error) {
 	var q Question
 	var created, changed int64
-	if err := row.Scan(&q.ID, &q.Question, &created, &changed, &q.Articles, &q.Answer); errors.Is(err, sql.ErrNoRows) {
+	if err := row.Scan(&q.ID, &q.Title, &created, &changed, &q.Articles, &q.Answer); errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	} else if err != nil {
 		return nil, err
@@ -150,8 +150,8 @@ func (s *Store) QuestionArticles(ctx context.Context) (map[int64][]int64, error)
 }
 
 // AddQuestion opens a question, with what the person thinks of it so far, when they say.
-func (s *Store) AddQuestion(ctx context.Context, question, answer, by string, now time.Time) (int64, error) {
-	question, err := cleanQuestion(question)
+func (s *Store) AddQuestion(ctx context.Context, title, answer, by string, now time.Time) (int64, error) {
+	title, err := cleanTitle(title)
 	if err != nil {
 		return 0, err
 	}
@@ -161,7 +161,7 @@ func (s *Store) AddQuestion(ctx context.Context, question, answer, by string, no
 	}
 	var id int64
 	err = s.inTx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, "INSERT INTO questions (question, created_at, changed_at) VALUES (?, ?, ?)", question, now.Unix(), now.Unix())
+		res, err := tx.ExecContext(ctx, "INSERT INTO questions (title, created_at, changed_at) VALUES (?, ?, ?)", title, now.Unix(), now.Unix())
 		if err != nil {
 			return err
 		}
@@ -175,12 +175,12 @@ func (s *Store) AddQuestion(ctx context.Context, question, answer, by string, no
 }
 
 // ChangeQuestion rewords a question.
-func (s *Store) ChangeQuestion(ctx context.Context, id int64, question string, now time.Time) error {
-	question, err := cleanQuestion(question)
+func (s *Store) ChangeQuestion(ctx context.Context, id int64, title string, now time.Time) error {
+	title, err := cleanTitle(title)
 	if err != nil {
 		return err
 	}
-	return s.one(ctx, "UPDATE questions SET question = ?, changed_at = ? WHERE id = ?", question, now.Unix(), id)
+	return s.one(ctx, "UPDATE questions SET title = ?, changed_at = ? WHERE id = ?", title, now.Unix(), id)
 }
 
 // RemoveQuestion removes a question with its steps; what was kept stays.

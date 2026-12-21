@@ -6,7 +6,8 @@ collection, but a conceptual thread" (2026-12-21), and chose proposal A of `Prop
 
 ## What Changes
 
-- A question the person carries ("Do simple things last longer?"), with what they think now and how they got there: the
+- A question or a subject the person carries ("Do simple things last longer?", "French cooking"), with what they think
+  now, if they want to say, and how they got there: the
   kept articles that bear on it, each with how it does (supports, deepens, contradicts) and why, and their earlier
   answers where they changed their mind. An article can bear on several questions, whatever its category.
 - Read suggests kept articles that could continue a question, and the questions closest to a kept article, by the

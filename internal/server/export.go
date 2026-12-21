@@ -68,7 +68,7 @@ func (s *Server) exportedQuestions(ctx context.Context) ([]exportedQuestion, err
 // questionMarkdown is a question as Markdown: what the person thinks now, then how they got there.
 func questionMarkdown(q exportedQuestion) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "# %s\n\n", oneLine(q.Question.Question))
+	fmt.Fprintf(&b, "# %s\n\n", oneLine(q.Title))
 	if q.Answer != "" {
 		fmt.Fprintf(&b, "%s\n\n", q.Answer)
 	}
@@ -155,7 +155,7 @@ func (s *Server) exportMarkdown(ctx context.Context, w http.ResponseWriter) erro
 		return nil
 	}
 	for _, q := range questions {
-		f, err := z.CreateHeader(&zip.FileHeader{Name: fmt.Sprintf("questions/%s (%d).md", safeName(q.Question.Question, 80), q.ID),
+		f, err := z.CreateHeader(&zip.FileHeader{Name: fmt.Sprintf("questions/%s (%d).md", safeName(q.Title, 80), q.ID),
 			Method: zip.Deflate, Modified: q.ChangedAt})
 		if err == nil {
 			_, err = f.Write([]byte(questionMarkdown(q)))

@@ -31,10 +31,10 @@ func (q *questionFlags) define(fs *flag.FlagSet) {
 }
 
 type question struct {
-	ID               int64
-	Question, Answer string
-	Articles         int
-	In               bool
+	ID            int64
+	Title, Answer string
+	Articles      int
+	In            bool
 }
 
 type questionPage struct {
@@ -78,7 +78,7 @@ func (q *questionFlags) run(ctx context.Context, c *client, words []string, asJS
 	}
 	switch {
 	case q.open != nil:
-		body := map[string]string{"question": *q.open}
+		body := map[string]string{"title": *q.open}
 		if q.think != nil {
 			body["answer"] = *q.think
 		}
@@ -125,7 +125,7 @@ func (q *questionFlags) run(ctx context.Context, c *client, words []string, asJS
 	path := fmt.Sprintf("/api/v1/questions/%d", id)
 	switch {
 	case q.rename != nil:
-		return change("PATCH", path, map[string]string{"question": *q.rename}, "Question reworded.")
+		return change("PATCH", path, map[string]string{"title": *q.rename}, "Question reworded.")
 	case q.add != 0:
 		body := map[string]any{"keptId": q.add}
 		if q.bond != nil {
@@ -156,13 +156,13 @@ func listQuestions(ctx context.Context, c *client, path string, out io.Writer) e
 		if q.In {
 			in = "already in it"
 		}
-		fmt.Fprintf(t, "%d\t%s\t%d articles\t%s\t%s\n", q.ID, q.Question, q.Articles, q.Answer, in)
+		fmt.Fprintf(t, "%d\t%s\t%d articles\t%s\t%s\n", q.ID, q.Title, q.Articles, q.Answer, in)
 	}
 	return t.Flush()
 }
 
 func (p *questionPage) print(out io.Writer) error {
-	fmt.Fprintf(out, "%d  %s\n", p.Question.ID, p.Question.Question)
+	fmt.Fprintf(out, "%d  %s\n", p.Question.ID, p.Question.Title)
 	if p.Question.Answer != "" {
 		fmt.Fprintf(out, "\nNow: %s\n", p.Question.Answer)
 	}

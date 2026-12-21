@@ -341,7 +341,7 @@ var migrations = []string{
 	// 23: the questions a person carries, with the kept articles that bear on them and what they thought along the way.
 	`CREATE TABLE questions (
 	   id INTEGER PRIMARY KEY,
-	   question TEXT NOT NULL,
+	   title TEXT NOT NULL, -- a question or a subject, in the person's words
 	   created_at INTEGER NOT NULL,
 	   changed_at INTEGER NOT NULL
 	 ) STRICT;

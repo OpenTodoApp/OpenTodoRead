@@ -2,12 +2,18 @@
 
 ### Requirement: Questions
 
-A signed-in person SHALL be able to carry questions of up to 200 characters in their memory. A question SHALL hold
+A signed-in person SHALL be able to carry questions in their memory, each under a title of up to
+200 characters: a question or just a subject, in any words. A question SHALL hold
 steps in the order they were added: a kept article, with how it bears on the question (supports, deepens, contradicts,
-or not said) and why; or a thought, what the person thinks from then on. What they think now SHALL be the last thought,
+or not said) and why; or a thought, what the person thinks from then on. A question SHALL need neither. What they think now SHALL be the last thought,
 and earlier ones SHALL stay where they were. An article SHALL be in a question at most once, and in any number of
 questions. The person SHALL be able to reword or remove a question, and to change or remove a step. Removing a question
 SHALL remove nothing kept; forgetting a kept article SHALL take it out of its questions.
+
+#### Scenario: Only a subject
+
+- **WHEN** a person opens "French cooking" and adds an article without saying how it bears on it
+- **THEN** both are kept as they are, and nothing asks them for an answer
 
 #### Scenario: Changing one's mind
 
@@ -21,7 +27,7 @@ SHALL remove nothing kept; forgetting a kept article SHALL take it out of its qu
 
 #### Scenario: Not well formed
 
-- **WHEN** a question is empty or too long, or an article bears on it in a way that is not one of the three
+- **WHEN** a title is empty or too long, or an article bears on it in a way that is not one of the three
 - **THEN** the server answers 400
 
 #### Scenario: Not there

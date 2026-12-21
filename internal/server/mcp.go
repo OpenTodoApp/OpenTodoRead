@@ -247,17 +247,17 @@ var mcpTools = []schema{
 		"description": "The kept articles (at most 3) closest to an article, other than itself, each with the person's highlights and notes: what they already know before reading it.",
 		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer", "description": "An article id."}})},
 	{"name": "list_questions", "title": "Questions", "annotations": readOnly,
-		"description": "The questions the person carries in their memory (\"Do simple things last longer?\"), the last changed first, each with what they think now (answer) and how many kept articles bear on it. With kept, those closest to that kept thing first, in saying which it is already in: use it to find where an article belongs.",
+		"description": "What the person carries in their memory: questions (\"Do simple things last longer?\") or subjects (\"French cooking\"), the last changed first, each with what they think now (answer, when they said) and how many kept articles bear on it. With kept, those closest to that kept thing first, in saying which it is already in: use it to find where an article belongs.",
 		"inputSchema": object(nil, schema{"kept": schema{"type": "integer", "description": "A kept id from search_memory."}})},
 	{"name": "read_question", "title": "Read a question", "annotations": readOnly,
 		"description": "One question with its steps in the order they were added: kept articles, each with how it bears on the question (bond) and why (text), and thoughts (steps without kept), which are what the person thought from then on; the last thought is what they think now. next are kept things that could continue it. addedBy ai marks what an agent added.",
 		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer", "description": "A question id from list_questions."}})},
 	{"name": "open_question", "title": "Open a question", "annotations": changes,
-		"description": "Opens a question in the person's memory. Only when they ask, in their words; answer is what they think so far, only if they said it.",
-		"inputSchema": object([]string{"question"}, schema{"question": str("The question, at most 200 characters."), "answer": str("What the person thinks so far, in their words.")})},
+		"description": "Opens a question or a subject in the person's memory. Only when they ask, in their words; answer is what they think so far, only if they said it.",
+		"inputSchema": object([]string{"title"}, schema{"title": str("A question or a subject, at most 200 characters."), "answer": str("What the person thinks so far, in their words.")})},
 	{"name": "change_question", "title": "Reword or remove a question", "annotations": changes,
 		"description": "Rewords a question, or removes it with its steps (remove true: what was kept stays, the thoughts are gone for good). Only when the person asks.",
-		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer"}, "question": str("The new words."), "remove": schema{"type": "boolean"}})},
+		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer"}, "title": str("The new words."), "remove": schema{"type": "boolean"}})},
 	{"name": "add_to_question", "title": "Add to a question", "annotations": changes,
 		"description": "Adds a step to a question, marked as added by an AI: a kept article (kept) with how it bears on the question and why in a sentence, or, without kept, a thought (text), which becomes what the person thinks now: write one only in their own words. Read the article and the question first; tell the person what you added.",
 		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer", "description": "A question id."},
@@ -853,20 +853,20 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		}
 		return s.questionOf(ctx, in.ID)
 	case "open_question":
-		var in struct{ Question, Answer string }
+		var in struct{ Title, Answer string }
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		id, err := s.Store.AddQuestion(ctx, in.Question, in.Answer, "ai", s.Now())
+		id, err := s.Store.AddQuestion(ctx, in.Title, in.Answer, "ai", s.Now())
 		if err != nil {
 			return nil, questionErr(err)
 		}
 		return s.questionOf(ctx, id)
 	case "change_question":
 		var in struct {
-			ID       int64
-			Question string
-			Remove   bool
+			ID     int64
+			Title  string
+			Remove bool
 		}
 		if err := decode(&in); err != nil {
 			return nil, err
@@ -874,7 +874,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		if in.Remove {
 			return map[string]any{"removed": in.ID}, questionErr(s.Store.RemoveQuestion(ctx, in.ID))
 		}
-		if err := s.Store.ChangeQuestion(ctx, in.ID, in.Question, s.Now()); err != nil {
+		if err := s.Store.ChangeQuestion(ctx, in.ID, in.Title, s.Now()); err != nil {
 			return nil, questionErr(err)
 		}
 		return s.questionOf(ctx, in.ID)

@@ -251,6 +251,34 @@ export type Kept = {
   noteCount: number
 }
 export type Category = { path: string; n: number }
+/** A question or a subject the person carries, with what they think now (the last thought among its steps). */
+export type Question = {
+  id: number
+  title: string
+  answer?: string
+  /** How many kept articles bear on it. */
+  articles: number
+  createdAt: string
+  changedAt: string
+}
+/** A question beside something kept: whether it is already in it. */
+export type QuestionFor = Question & { in: boolean }
+export type Bond = 'supports' | 'deepens' | 'contradicts'
+/** A step of a question: a kept article that bears on it, or, without one, a thought. */
+export type Step = {
+  id: number
+  kept?: { id: number; title: string; source: string; category: string; quote?: string }
+  bond?: Bond
+  text: string
+  addedBy?: '' | 'ai'
+  at: string
+}
+export type QuestionPage = {
+  question: Question
+  steps: Step[]
+  /** Kept things that could continue it, best first. */
+  next: Kept[]
+}
 /** What a person knows of a subject: what they kept about it, their highlights and notes, where and when they kept
  * it, and what is new about it. With an AI and when asked, a short answer from what was kept, citing it. */
 export type Dossier = {
@@ -564,6 +592,18 @@ export const api = {
     ),
   setPrices: (prices: Record<string, Price>) =>
     call<{ prices: Record<string, Price> }>('PUT', '/api/v1/stats/prices', { prices }),
+  questions: () => call<{ questions: Question[] }>('GET', '/api/v1/questions'),
+  question: (id: number) => call<QuestionPage>('GET', `/api/v1/questions/${id}`),
+  /** The questions, closest to something kept first. */
+  questionsFor: (keptId: number) => call<{ questions: QuestionFor[] }>('GET', `/api/v1/memory/${keptId}/questions`),
+  addQuestion: (title: string, answer = '') => call<QuestionPage>('POST', '/api/v1/questions', { title, answer }),
+  changeQuestion: (id: number, title: string) => call<void>('PATCH', `/api/v1/questions/${id}`, { title }),
+  removeQuestion: (id: number) => call<void>('DELETE', `/api/v1/questions/${id}`),
+  /** Adds a kept article to a question, or, without keptId, a thought: what the person thinks now. */
+  addStep: (id: number, s: { keptId?: number; bond?: Bond; text: string }) =>
+    call<QuestionPage>('POST', `/api/v1/questions/${id}/steps`, s),
+  changeStep: (id: number, s: { bond?: Bond; text?: string }) => call<void>('PATCH', `/api/v1/steps/${id}`, s),
+  removeStep: (id: number) => call<void>('DELETE', `/api/v1/steps/${id}`),
   forget: (id: number) => call<void>('DELETE', `/api/v1/memory/${id}`),
   mark: (id: number, m: { quote: string; at: number; note?: string }) =>
     call<{ mark: Mark }>('POST', `/api/v1/memory/${id}/marks`, m),

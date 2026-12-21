@@ -18,7 +18,8 @@ export function CategoryTree({
   categories: Category[]
   unplaced: number
   total?: number
-  category: string
+  /** Undefined when something else is shown. */
+  category?: string
   onCategory: (c: string) => void
 }) {
   const item = (key: string, label: string, n: number | undefined, depth: number, icon?: 'folder' | 'sparkles') => (
