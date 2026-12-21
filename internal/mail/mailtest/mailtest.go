@@ -308,7 +308,7 @@ func (s *Server) search(folder, rest string) []string {
 		if m := reFrom.FindStringSubmatch(rest); m != nil && !strings.Contains(strings.ToLower(msg.Header.Get("From")), strings.ToLower(m[1])) {
 			continue
 		}
-		out = append(out, strconv.Itoa(int(u)))
+		out = append(out, strconv.FormatUint(uint64(u), 10))
 	}
 	return out
 }
