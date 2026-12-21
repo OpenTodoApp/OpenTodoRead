@@ -153,7 +153,8 @@ func (f *File) write(v Values) error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	if err := os.Chmod(dir, 0o700); err != nil {
+	// A folder made by an earlier version or by hand is closed too. 0700, not 0600: a folder needs its x bit.
+	if err := os.Chmod(dir, 0o700); err != nil { // #nosec G302 -- a folder, not a file
 		return err
 	}
 	raw, err := json.Marshal(map[string]string(v))
