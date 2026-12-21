@@ -93,6 +93,7 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 			return err
 		}
 		// The oldest go, except what someone chose to keep.
+		// #nosec G202 -- chosen is fixed SQL with a fixed column name; the values are parameters
 		_, err := tx.ExecContext(ctx, `DELETE FROM items WHERE source_id = ? AND id NOT IN (
 			SELECT id FROM items WHERE source_id = ? ORDER BY published DESC, id DESC LIMIT ?)
 			AND NOT `+chosen("items.id"), sourceID, sourceID, KeepItems)

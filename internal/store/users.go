@@ -307,6 +307,7 @@ func (s *Store) RemoveExpired(ctx context.Context, now time.Time) error {
 	}
 	// A source no one follows any more goes with its articles, except those someone chose: the source stays, unfetched,
 	// as long as one of them does.
+	// #nosec G202 -- chosen is fixed SQL with a fixed column name
 	_, err := s.db.ExecContext(ctx, `DELETE FROM items WHERE source_id IN (SELECT id FROM sources WHERE id NOT IN
 		(SELECT source_id FROM subscriptions)) AND NOT `+chosen("items.id"))
 	if err != nil {
