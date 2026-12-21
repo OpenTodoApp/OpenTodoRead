@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-21
+
+The first release: a reader that ends. Published as the image `ghcr.io/opentodoapp/opentodoread`, with the
+server and the `otr` command for Linux, macOS and Windows.
+
 - **Sources have a page of their own**, under Memory in the sidebar (`/sources`); Settings › Sources keeps how often
   they are fetched and OPML.
 - **Sources, with care.** Settings › Sources shows the whole in a sentence (how much came in last week, how much you
