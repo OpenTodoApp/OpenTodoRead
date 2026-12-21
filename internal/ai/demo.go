@@ -80,9 +80,9 @@ func (demo) ask(_ context.Context, p Prompt) (string, Tokens, error) {
 		if len(pieces) == 0 {
 			return "", Tokens{}, nil
 		}
-		lines := []string{"• (Demo) " + map[bool]string{true: "Le prime frasi dell'articolo, senza modello:", false: "The article's first sentences, without a model:"}[it]}
+		lines := []string{map[bool]string{true: "**Demo:** le prime frasi dell'articolo, senza modello.", false: "**Demo:** the article's first sentences, without a model."}[it], ""}
 		for _, s := range sentences(pieces[0].text, 3) {
-			lines = append(lines, "• "+s)
+			lines = append(lines, "- "+s)
 		}
 		return strings.Join(lines, "\n"), Tokens{}, nil
 	case TaskRule:

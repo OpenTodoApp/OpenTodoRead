@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Mark } from '../api'
 import type { Words } from '../i18n/words'
-import { Button, Icon } from '../ui'
+import { Button, copyText, Icon } from '../ui'
 import { paint, selected, unpaint } from './marks'
 
 type Bar = { quote: string; at: number; x: number; y: number; writing: boolean }
@@ -80,8 +80,7 @@ export function Prose({
 
   async function copy() {
     if (!bar) return
-    await navigator.clipboard?.writeText(`“${bar.quote}” — ${cite}`)
-    setCopied(true)
+    setCopied(await copyText(`“${bar.quote}” — ${cite}`))
   }
 
   const below = (x: number, y: number) => ({ left: `clamp(0px, ${x}px - 9rem, 100% - 18rem)`, top: y + 6 })

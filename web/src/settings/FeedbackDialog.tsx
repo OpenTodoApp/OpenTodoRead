@@ -1,20 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
-import { Icon } from '../ui'
+import { copyText, Icon } from '../ui'
 import { browserName, contextBlock, door, githubUrl, mailtoUrl } from './feedback'
-
-/** Puts the text on the clipboard. Over plain http there is no Clipboard API: the text stays selected, and the older
- * copy command is tried. */
-async function copy(field: HTMLTextAreaElement): Promise<boolean> {
-  field.select()
-  try {
-    await navigator.clipboard.writeText(field.value)
-    return true
-  } catch {
-    return document.execCommand?.('copy') ?? false
-  }
-}
 
 /** "Something isn't working", as OpenTodo's: one text and two doors, a GitHub issue or an email. Below the person's
  * words is what the app knows of itself, to edit or delete. Nothing is sent from here. */
@@ -38,8 +26,11 @@ export function FeedbackDialog({ words, version, onClose }: { words: Words; vers
   const email = door(mailtoUrl, text)
   const github = door(githubUrl(version), text)
   // The link opens by itself; a text it could not carry is copied, to paste there.
-  const carry = (cut: boolean) => {
-    if (cut && box.current) void copy(box.current).then((ok) => setNote(ok ? words.feedbackCopied : words.feedbackCopy))
+  const carry = async (cut: boolean) => {
+    if (!cut) return
+    const copied = await copyText(text)
+    if (!copied) box.current?.select()
+    setNote(copied ? words.feedbackCopied : words.feedbackCopy)
   }
 
   return (
@@ -62,7 +53,7 @@ export function FeedbackDialog({ words, version, onClose }: { words: Words; vers
         </p>
       )}
       <div className="flex flex-wrap justify-end gap-2">
-        <a className="ui-btn ui-btn--secondary ui-btn--md" href={email.url} onClick={() => carry(email.cut)}>
+        <a className="ui-btn ui-btn--secondary ui-btn--md" href={email.url} onClick={() => void carry(email.cut)}>
           <Icon name="mail" /> {words.feedbackEmail}
         </a>
         <a
@@ -70,7 +61,7 @@ export function FeedbackDialog({ words, version, onClose }: { words: Words; vers
           href={github.url}
           target="_blank"
           rel="noopener noreferrer"
-          onClick={() => carry(github.cut)}
+          onClick={() => void carry(github.cut)}
         >
           <Icon name="messages-square" /> {words.feedbackGitHub}
         </a>
