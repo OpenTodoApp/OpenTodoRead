@@ -516,7 +516,7 @@ export function Reader({
                 onTyped={setTyped}
                 onAsk={() => aiReady && void asker.ask(typed.trim())}
                 onMenu={() => setMenu(true)}
-                columns={open ? undefined : room}
+                columns={{ ...room, away: !!open }}
                 onMarkAll={canMarkAll ? () => void markAll() : undefined}
                 onWatch={place.watcher ? undefined : () => void watch()}
                 onEdit={
