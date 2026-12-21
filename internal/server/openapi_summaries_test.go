@@ -17,6 +17,7 @@ var apiTags = []struct{ name, about string }{
 	{"AI", "The model the owner sets up, and what it does when asked: answers, summaries, rules from a sentence."},
 	{"Edition", "The edition of the day and stories (kept in the API; not in the app for now)."},
 	{"OpenTodo", "The link to the person's own OpenTodo, both ways."},
+	{"Mail", "Newsletters from the person's own mailbox, read over IMAP: never changed, the password never shown."},
 }
 
 var apiDocs = map[string]apiDoc{
@@ -128,4 +129,11 @@ var apiDocs = map[string]apiDoc{
 	"POST /api/v1/opentodo/sync":       {"OpenTodo", "Brings both sides together now."},
 	"GET /api/v1/items/{id}/opentodo":  {"OpenTodo", "Whether an article went to OpenTodo, and its task."},
 	"POST /api/v1/items/{id}/opentodo": {"OpenTodo", "Sends an article to OpenTodo now."},
+	"GET /api/v1/mail":                 {"Mail", "The person's mailbox, how it is read, and who sends newsletters there."},
+	"PUT /api/v1/mail":                 {"Mail", "Connects a mailbox, tried first; the password goes to the secrets file and is never shown."},
+	"DELETE /api/v1/mail":              {"Mail", "Disconnects the mailbox and forgets its password; what was read stays."},
+	"GET /api/v1/mail/server":          {"Mail", "The IMAP server of an address, guessed."},
+	"GET /api/v1/mail/folders":         {"Mail", "The folders of the connected mailbox."},
+	"POST /api/v1/mail/senders":        {"Mail", "Follows senders (their last 30 days are read at once) and refuses others."},
+	"POST /api/v1/mail/check":          {"Mail", "Reads the mailbox now."},
 }

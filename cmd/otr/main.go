@@ -84,6 +84,9 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr opentodo -sync       bring both sides together now: done there is read here, and back
   otr opentodo -moments later,five,kept -shape each|day|week -link read|original -project ID -back=BOOL -forth=BOOL
                            change what happens (linking is done in the app, in Settings › OpenTodo)
+  otr mail                 newsletters in your mailbox: who sends them, how often, which you follow
+  otr mail -follow ADDR,… [-folder NAME] [-dismiss ADDR,…]   follow senders (their last 30 days come at once), or refuse them
+  otr mail -check          read the mailbox now (connecting it is done in the app, on the Sources page)
   otr mcp                  the settings for an MCP client, such as Claude
   otr version              this otr's version
 
@@ -251,6 +254,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	rm := fs.String("rm", "", "")
 	suggestions := fs.Bool("suggestions", false, "")
 	dismiss := fs.String("dismiss", "", "")
+	follow := fs.String("follow", "", "")
+	check := fs.Bool("check", false, "")
 	otd := map[string]any{}
 	fs.Func("moments", "", func(v string) error {
 		list := []string{}
@@ -1360,6 +1365,57 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(out, "%d placed in %q.\n", len(list), *category)
 		}
 		return nil
+	case "mail":
+		path, method, body := "/api/v1/mail", "GET", any(nil)
+		switch {
+		case *check:
+			path, method = "/api/v1/mail/check", "POST"
+		case *follow != "" || *dismiss != "":
+			in := map[string]any{"follow": splitList(*follow), "dismiss": splitList(*dismiss)}
+			if folder != nil {
+				in["folder"] = *folder
+			}
+			path, method, body = "/api/v1/mail/senders", "POST", in
+		}
+		if *asJSON {
+			return raw(method, path, body)
+		}
+		var v struct {
+			Connected                      bool
+			Address, Folder, Mode, Problem string
+			CheckedAt                      *time.Time
+			Senders                        []struct {
+				Address, Name, LastSubject string
+				PerWeek                    float64
+				Following, Dismissed       bool
+			}
+		}
+		if err := c.call(ctx, method, path, body, &v); err != nil {
+			return err
+		}
+		if !v.Connected {
+			fmt.Fprintln(out, "No mailbox is connected. Connect one in the app, on the Sources page.")
+			return nil
+		}
+		fmt.Fprintf(out, "%s, %s (%s)", v.Address, v.Folder, v.Mode)
+		if v.CheckedAt != nil {
+			fmt.Fprintf(out, ", read %s", v.CheckedAt.Local().Format("2 Jan 15:04"))
+		}
+		fmt.Fprintln(out)
+		if v.Problem != "" {
+			fmt.Fprintln(out, v.Problem)
+		}
+		for _, x := range v.Senders {
+			mark := "  "
+			switch {
+			case x.Following:
+				mark = "✓ "
+			case x.Dismissed:
+				mark = "× "
+			}
+			fmt.Fprintf(out, "%s%s <%s>  %.1f a week  «%s»\n", mark, x.Name, x.Address, x.PerWeek, x.LastSubject)
+		}
+		return nil
 	case "opentodo":
 		switch {
 		case *sync:
@@ -1568,4 +1624,15 @@ type echo struct {
 		ID            int64
 		Title, Source string
 	}
+}
+
+// splitList reads "a, b,c" as its items.
+func splitList(v string) []string {
+	out := []string{}
+	for x := range strings.SplitSeq(v, ",") {
+		if x = strings.TrimSpace(x); x != "" {
+			out = append(out, x)
+		}
+	}
+	return out
 }

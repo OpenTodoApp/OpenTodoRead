@@ -267,6 +267,19 @@ var mcpTools = []schema{
 	{"name": "sync_opentodo", "title": "Bring Read and OpenTodo together now", "annotations": changes,
 		"description": "Does now what happens every few minutes: what was done in OpenTodo becomes read here, what was read here is completed there, and what waits is sent. Says how many of each, and what went wrong.",
 		"inputSchema": object(nil, schema{})},
+	{"name": "mail_newsletters", "title": "Newsletters from the mailbox", "annotations": readOnly,
+		"description": "Whether the person connected their mailbox (read only, over IMAP) and how: senders (only the senders they follow) or folder (every message of one folder). Lists who sends newsletters there in the last 30 days: name, address, how many a week, the last subject, and whether the person follows it (then it is a source, with sourceId) or said no. Connecting is done by the person in the app.",
+		"inputSchema": object(nil, schema{})},
+	{"name": "follow_newsletters", "title": "Follow or refuse newsletters", "annotations": changes,
+		"description": "Follows senders of the person's mailbox (each becomes a source in folder, default Newsletter, and its newsletters of the last 30 days are read at once) and refuses others (no longer proposed). Addresses come from mail_newsletters. Only when the person asks; tell them what changed.",
+		"inputSchema": object(nil, schema{
+			"follow":  schema{"type": "array", "items": schema{"type": "string"}, "maxItems": 100},
+			"dismiss": schema{"type": "array", "items": schema{"type": "string"}, "maxItems": 100},
+			"folder":  str("The sources' folder for those followed."),
+		})},
+	{"name": "check_mail", "title": "Read the mailbox now", "annotations": changes,
+		"description": "Reads the person's mailbox now rather than at its next turn (every 10 minutes): new newsletters of the senders they follow become articles. Says what went wrong, if anything.",
+		"inputSchema": object(nil, schema{})},
 	{"name": "get_today", "title": "Your five of today", "annotations": changes,
 		"description": "The few unread articles chosen for the person today, best first, each with why: chosen by the reader's signals (how many sources cover it, the person's rules, the sources they open most), by the AI with the person's prompt, or by an agent with pick_today. The same choice stands for the day; again true chooses anew. by says what chose them; note says why the AI did not choose when the person asked it to.",
 		"inputSchema": object(nil, schema{"again": schema{"type": "boolean"}, "lang": schema{"type": "string", "enum": []string{"en", "it"}, "description": "The language of the reasons. Default en."}})},
@@ -790,6 +803,22 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, errNotLinked
 		}
 		return s.otdPass(ctx, v.user.ID)
+	case "mail_newsletters":
+		return s.mailViewOf(ctx, v.user.ID)
+	case "follow_newsletters":
+		var in sendersInput
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if err := s.chooseSenders(ctx, v.user.ID, in); err != nil {
+			return nil, err
+		}
+		return s.mailViewOf(ctx, v.user.ID)
+	case "check_mail":
+		if err := s.checkMail(ctx, v.user.ID); err != nil {
+			return nil, err
+		}
+		return s.mailViewOf(ctx, v.user.ID)
 	case "how_five_are_chosen":
 		return s.howOf(ctx, v.user.ID)
 	case "weigh_signals":

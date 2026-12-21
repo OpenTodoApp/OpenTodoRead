@@ -212,7 +212,10 @@ func (s *Store) DeleteUser(ctx context.Context, id string) error {
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrNotFound
 	}
-	return s.otdTokens.Delete(id) // the link went with the account
+	if err := s.otdTokens.Delete(id); err != nil { // the link went with the account
+		return err
+	}
+	return s.mailPasswords.Delete(id) // and so did the mailbox
 }
 
 // StartSession signs a user in on a device and returns the cookie's secret.

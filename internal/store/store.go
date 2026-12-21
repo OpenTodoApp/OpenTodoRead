@@ -21,7 +21,7 @@ type Store struct {
 	db *sql.DB
 	// Keys and tokens live outside the database (package secrets): the AI's keys, each person's OpenTodo token, and
 	// the server's own keys.
-	aiKeys, otdTokens, serverKeys *secrets.File
+	aiKeys, otdTokens, serverKeys, mailPasswords *secrets.File
 }
 
 // ErrNotFound says that there is no such row.
@@ -291,6 +291,31 @@ var migrations = []string{
 	   PRIMARY KEY (user_id, item_id)
 	 ) STRICT, WITHOUT ROWID;
 	 CREATE INDEX otd_tasks_task ON otd_tasks(user_id, task_id);`,
+	// 18: newsletters from a person's own mailbox, read over IMAP. The password is in the secrets file "mail".
+	`CREATE TABLE mailboxes (
+	   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+	   address TEXT NOT NULL,
+	   host TEXT NOT NULL, -- host:port
+	   login TEXT NOT NULL,
+	   folder TEXT NOT NULL DEFAULT 'INBOX',
+	   mode TEXT NOT NULL CHECK (mode IN ('senders', 'folder')), -- only the senders followed, or all of the folder
+	   validity INTEGER NOT NULL DEFAULT 0, -- the folder's UIDVALIDITY when last_uid was read
+	   last_uid INTEGER NOT NULL DEFAULT 0, -- the last message looked at
+	   created_at INTEGER NOT NULL,
+	   checked_at INTEGER NOT NULL DEFAULT 0,
+	   problem TEXT NOT NULL DEFAULT ''
+	 ) STRICT;
+	 CREATE TABLE mail_senders ( -- who sends newsletters to the mailbox, followed or not
+	   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   address TEXT NOT NULL, -- lowercased
+	   name TEXT NOT NULL,
+	   source_id TEXT REFERENCES sources(id) ON DELETE SET NULL, -- its source once followed
+	   letters TEXT NOT NULL DEFAULT '[]', -- seconds of the letters of the last 30 days, to tell how often it writes
+	   last_subject TEXT NOT NULL DEFAULT '',
+	   last_at INTEGER NOT NULL DEFAULT 0,
+	   dismissed_at INTEGER NOT NULL DEFAULT 0, -- the person said no
+	   PRIMARY KEY (user_id, address)
+	 ) STRICT, WITHOUT ROWID;`,
 }
 
 const databaseFile = "read.db"
@@ -310,7 +335,7 @@ func Open(ctx context.Context, dir string) (*Store, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1) // one writer is what SQLite allows; reads get their own pool when they need one
-	s := &Store{db: db, aiKeys: secrets.Open(dir, "ai"), otdTokens: secrets.Open(dir, "opentodo"), serverKeys: secrets.Open(dir, "server")}
+	s := &Store{db: db, aiKeys: secrets.Open(dir, "ai"), otdTokens: secrets.Open(dir, "opentodo"), serverKeys: secrets.Open(dir, "server"), mailPasswords: secrets.Open(dir, "mail")}
 	if err := s.prepare(ctx); err != nil {
 		return nil, errors.Join(err, db.Close())
 	}

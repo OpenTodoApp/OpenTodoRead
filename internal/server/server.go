@@ -3,6 +3,7 @@ package server
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -32,6 +33,8 @@ type Config struct {
 	Store     *store.Store
 	Fetcher   *fetch.Fetcher
 	Client    *outbound.Client
+	// MailTLS overrides the TLS settings of mail servers (tests); nil verifies them against the system roots.
+	MailTLS *tls.Config
 	// ModelHTTP reaches the AI provider the owner configured (outbound.ForModel).
 	ModelHTTP *http.Client
 	Signer    content.Signer
@@ -57,6 +60,8 @@ type Server struct {
 	// otdWake starts a pass of the OpenTodo linker now; otdMu keeps two passes from sending the same article.
 	otdWake chan struct{}
 	otdMu   sync.Mutex
+	// mailMu keeps two passes from reading the same mailbox at once.
+	mailMu sync.Mutex
 	// openAPIAnonymous and openAPISigned are the API description as served, built at the first request.
 	openAPIAnonymous, openAPISigned openAPIServed
 }
@@ -127,6 +132,7 @@ func New(c Config) *Server {
 	s.orderRoutes()
 	s.howRoutes()
 	s.opentodoRoutes()
+	s.mailRoutes()
 	s.careRoutes()
 	s.mcpRoutes()
 	return s

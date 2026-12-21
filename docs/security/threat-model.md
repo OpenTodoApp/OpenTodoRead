@@ -33,8 +33,9 @@ for people who run Read and the disclosure policy.
 | Internet → server | The app's files, `/api/v1/*`, `/mcp`, `/healthz` | Anyone; signed-in people; tokens of scripts, the CLI and agents |
 | Server → the internet | `internal/outbound`: feeds, sites, images, watcher hooks, previews | Any server a source or a person names, and whoever controls its DNS |
 | Server → a person's OpenTodo | `internal/opentodo` through `outbound` | The OpenTodo the person linked, with their token |
+| Server → a person's mailbox | `internal/mail` through `outbound.Dial`, TLS only, read-only | The IMAP server the person named, with their app password |
 | Server → AI provider | `internal/ai`, `internal/embed` through `outbound.ForModel` | The provider the owner configured |
-| Fetched text → browser | Article HTML, titles, summaries | Whoever wrote the feed |
+| Fetched text → browser | Article HTML, letters, titles, summaries | Whoever wrote the feed or the newsletter |
 | Fetched text → AI | Questions, summaries, tags, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
 | Host → data | `/data` volume | The operator, a backup, a stolen disk |
 
@@ -120,6 +121,26 @@ A feed, a site, or whoever controls its DNS.
 - **Not defended:** whoever can read `/data/secrets` can act in that OpenTodo with the token (the file is not
   encrypted). A person should give Read an `agent` or a `full` token of their own
   OpenTodo, never an `admin` one. A compromised OpenTodo can answer with titles and states that Read shows as text.
+
+### The mailbox a person connects
+
+- **Defended:** Read changing or deleting mail; the password being shown again, or read or changed by a token; a
+  connection without TLS; using the mailbox setting to reach the local network (unless `OTR_ALLOW_PRIVATE`); the demo
+  connecting to any mailbox; mail that is not a newsletter being kept; one person's letters reaching another.
+- **Mechanism:** `internal/mail` speaks only `EXAMINE`, `UID SEARCH` and `UID FETCH BODY.PEEK`, refuses a server
+  without TLS (port 993, or `STARTTLS`) and reads at most 10 MB a letter; the connection is dialled by `outbound`
+  (`Client.Dial`, same address rules); the password lives in `<data>/secrets/mail.json`, never in the database or in an
+  answer; connecting and disconnecting are `humansOnly()` and `demoDenied()`, choosing senders and checking are
+  `demoDenied()` (`internal/server/mail.go`); in "senders" mode only letters with `List-Id` or `List-Unsubscribe` from
+  senders the person chose are fetched; a letter's HTML goes through `content.Clean` like any article, and its images
+  through the image proxy; mail sources (`mail:<user>:<address>`) belong to one person and are never fetched as feeds.
+- **Verified by:** `TestReadsWithoutChanging`, `TestWrongPassword` (`internal/mail/mail_test.go`),
+  `TestNewslettersFromTheMailbox`, `TestMailboxOfAWholeFolder`, `TestMailClosedToTokensAndTheDemo`
+  (`internal/server/mail_test.go`), `TestMailboxPasswordIsASecret` (`internal/store/store_test.go`).
+- **Not defended:** whoever can read `/data/secrets` can read the whole mailbox with the password (the file is not
+  encrypted): a person should give Read an app password, never their main one. Read sees the senders and subjects of
+  the last 30 days of the folder it reads, to find newsletters. A newsletter's text is shown and may reach the AI like
+  any article (as data, never as an instruction).
 
 ### Malicious or compromised AI provider
 

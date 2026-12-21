@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Newsletters from your mailbox.** Connect a mailbox over IMAP (with an app password, kept in `/data/secrets`):
+  Read finds the senders that look like newsletters and you choose which to follow, or you give it a whole folder.
+  Read only reads, never moves or deletes mail. Also on the API (`/api/v1/mail`), MCP (`mail_newsletters`,
+  `follow_newsletters`, `check_mail`) and the CLI (`otr mail`).
 - **Keys out of the database.** The AI's keys, OpenTodo tokens and the image key are kept in files of their own in
   `/data/secrets`, readable only by the server, as OpenTodo does: a copy of the database holds no key. On the first
   start of this version they are moved there by themselves; nothing to do.
