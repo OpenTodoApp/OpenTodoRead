@@ -46,23 +46,25 @@ func (s *Server) memoryPass(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	if err := s.loadKept(ctx, e.Name()); err != nil {
+		return 0, err
+	}
 	for len(waiting) > 0 {
 		batch := waiting[:min(vecBatch, len(waiting))]
 		waiting = waiting[len(batch):]
-		texts := make([]string, len(batch))
+		texts := make([]articleText, len(batch))
 		for i, k := range batch {
-			texts[i] = k.Title + "\n\n" + truncate(k.Text, vecText)
+			texts[i] = articleText{k.Title, k.Text}
 		}
-		ectx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-		vecs, err := e.Embed(ectx, texts)
-		cancel()
+		docs, passages, err := embedArticles(ctx, e, texts, keptPassagesMost)
 		if err != nil {
 			return 0, err
 		}
 		for i, k := range batch {
-			if err := s.Store.SetKeptVector(ctx, k.ID, e.Name(), embed.Encode(vecs[i])); err != nil {
+			if err := s.Store.SetKeptVector(ctx, k.ID, e.Name(), embed.Encode(docs[i]), passages[i].Bytes()); err != nil {
 				return 0, err
 			}
+			s.kept.add(k.ID, k.UserID, embed.Pack([][]float32{docs[i]}).Join(passages[i]))
 		}
 	}
 	placed, err := s.placeUnordered(ctx, e)
@@ -215,7 +217,7 @@ func (s *Server) findEchoes(ctx context.Context, e embed.Embedder) error {
 				if keptItems[id] || v.published.Before(floor) || !follows[v.source] {
 					continue
 				}
-				if d := embed.Dot(me, v.vec); d >= near(e) {
+				if d := v.vecs.DotAt(0, me); d >= near(e) {
 					best = append(best, found{id, d})
 				}
 			}

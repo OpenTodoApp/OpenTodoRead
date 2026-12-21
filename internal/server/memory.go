@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"sort"
 	"strconv"
 	"strings"
 
@@ -92,16 +93,39 @@ func (s *Server) memory(w http.ResponseWriter, r *http.Request, v *visitor) erro
 		}
 	}
 	q.Limit = 50
-	list, err := s.Store.Memory(r.Context(), q)
+	list, err := s.searchMemory(r.Context(), q)
 	if err != nil {
 		return err
 	}
 	out := map[string]any{"kept": list}
-	if len(list) == q.Limit {
+	if len(list) == q.Limit && q.Search == "" {
 		out["next"] = strconv.FormatInt(list[len(list)-1].ID, 10)
 	}
 	s.answer(w, http.StatusOK, out)
 	return nil
+}
+
+// searchMemory lists what a person kept: newest first, or, with words to search, what speaks of them best first, by
+// its words and by its meaning (findKept), in one page.
+func (s *Server) searchMemory(ctx context.Context, q store.MemoryQuery) ([]store.Kept, error) {
+	if strings.TrimSpace(q.Search) == "" || q.Before > 0 {
+		return s.Store.Memory(ctx, q)
+	}
+	ids, err := s.findKept(ctx, q.UserID, q.Search, q.Limit)
+	if err != nil {
+		return nil, err
+	}
+	q.Search, q.IDs = "", append([]int64{}, ids...) // never nil: nil would list everything
+	list, err := s.Store.Memory(ctx, q)
+	if err != nil {
+		return nil, err
+	}
+	at := map[int64]int{}
+	for i, id := range ids {
+		at[id] = i
+	}
+	sort.Slice(list, func(i, j int) bool { return at[list[i].ID] < at[list[j].ID] })
+	return list, nil
 }
 
 func (s *Server) categories(w http.ResponseWriter, r *http.Request, v *visitor) error {

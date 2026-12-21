@@ -8,12 +8,25 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **An Android app.** A small app (in `mobile/android`) that opens your own Read server: it asks for the address once,
   puts Read in the phone's share menu, and Back closes an article before leaving. CI builds the APK; signed releases
   come later.
+- **Search that understands, in any language, with nothing to install.** A multilingual model is now built into Read:
+  "electric cars" finds what you kept about "veicoli a batteria", a question finds the tenth paragraph of a long
+  newsletter, and a search with no answer stays empty. What you keep is searched forever, articles for a year (they
+  were 30 days), and the memory's search box finds by meaning too. Measured on a set of questions in the repository:
+  the right article is in the first five 96% of the time, against 59% before (Italian↔English: 95% against 23%).
+  Settings → Search chooses, for each server, the built-in model, an external one such as Ollama, or words alone; the
+  vectors are made again in the background. The binary is about 26 MB larger. Also on the API (`/api/v1/search`), MCP
+  (`search_model`, `set_search_model`; `search_memory` finds by meaning) and the CLI (`otr search`, `otr memory`). An
+  embedding model set up with the AI before keeps working, now under Search.
 - **Skills for agents, and a Claude Code plugin.** Two guides teach an AI agent to use Read well and safely, as
   OpenTodo's do: one for the MCP server, one for `otr` (`otr skill` prints it, `otr skill -mcp` the other). Each
   release attaches them as zips. In Claude Code, `/plugin marketplace add OpenTodoApp/OpenTodoRead` then
   `/plugin install opentodo-read@opentodo-read` connects Claude to your server with your token and adds
   `/opentodo-read:today` (your five), `/opentodo-read:know` (what you know about a subject) and
   `/opentodo-read:sources` (care of your sources).
+- **Nothing you chose is lost.** An article you saved, put in a collection, put off until later, have among today's
+  five or sent to OpenTodo stays, however many new ones its source brings, and also after you unfollow the source.
+  Before, unfollowing removed even saved articles within minutes, and a busy source could push out an article you had
+  put off until the weekend.
 - **Newsletters from your mailbox.** Connect a mailbox over IMAP (with an app password, kept in `/data/secrets`):
   Read finds the senders that look like newsletters and you choose which to follow, or you give it a whole folder.
   Read only reads, never moves or deletes mail. Also on the API (`/api/v1/mail`), MCP (`mail_newsletters`,

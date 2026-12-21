@@ -22,7 +22,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | Their sources, folders and labels | `list_sources`, `list_labels` |
 | Who and what their articles are about | `list_entities` (empty when the owner did not turn tagging on) |
 | "What do I know about X?" | `what_do_i_know` (`answer: true` adds a cited answer, with the AI); for an article, `known_of_article` |
-| Something they kept | `search_memory`, `read_kept`, `list_categories`, `related_kept` |
+| Something they kept | `search_memory` (by words and meaning, any language: search in the words they use), `read_kept`, `list_categories`, `related_kept` |
 | What moved on subjects they kept | `memory_echoes` |
 | A question answered from what they follow | `ask_articles` (needs the AI); for what they kept, `what_do_i_know` |
 | A short summary of an article | `summarize_article` (needs the AI) |
@@ -32,6 +32,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | Their rules, and rules Read suggests | `list_rules`, `rule_suggestions` |
 | How their five are chosen | `how_five_are_chosen`, `get_pick_prompt`, `list_corrections`, `pick_proposals` |
 | Their link to OpenTodo, their newsletters | `opentodo_link`, `mail_newsletters` |
+| What makes search understand meaning, and whether its vectors are ready | `search_model`; `set_search_model` (built in or words) only when the owner asks |
 
 `list_articles` returns 20 by default and 50 at most (`limit`); narrow it with `show` (`unread`, `all`, `saved`, `later`), `source`, `folder`, `label`, `about` or `query` rather than paging. `search_memory` returns 50 at most; pass the last id as `before` for the next ones.
 

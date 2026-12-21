@@ -57,6 +57,8 @@ type Server struct {
 	// vecWake starts a pass of the vectorizer now; vecs are the vectors of the last days.
 	vecWake chan struct{}
 	vecs    vectors
+	// kept are the vectors of everything kept, to search the memory by meaning.
+	kept keptVectors
 	// otdWake starts a pass of the OpenTodo linker now; otdMu keeps two passes from sending the same article.
 	otdWake chan struct{}
 	otdMu   sync.Mutex
@@ -123,6 +125,7 @@ func New(c Config) *Server {
 	s.sourceRoutes()
 	s.itemRoutes()
 	s.aiRoutes()
+	s.searchModelRoutes()
 	s.editionRoutes()
 	s.watcherRoutes()
 	s.memoryRoutes()

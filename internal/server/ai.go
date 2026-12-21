@@ -104,7 +104,7 @@ type aiView struct {
 	HasKey   bool   `json:"hasKey"`
 	Ready    bool   `json:"ready"`
 	Tag      bool   `json:"tag"`
-	// Embed names what makes the vectors of articles: the model, or "words" when the server makes them itself.
+	// Embed names what makes the vectors of articles (GET /api/v1/search says more).
 	Embed       string `json:"embed"`
 	EmbedURL    string `json:"embedUrl,omitempty"`
 	HasEmbedKey bool   `json:"hasEmbedKey,omitempty"`
@@ -115,9 +115,12 @@ func (s *Server) aiConfig(w http.ResponseWriter, r *http.Request, v *visitor) er
 	if err != nil {
 		return err
 	}
-	view := aiView{Provider: c.Provider, Model: c.Model, Ready: ok, Tag: ok && c.Tag, Embed: embedName(c, ok)}
+	view := aiView{Provider: c.Provider, Model: c.Model, Ready: ok, Tag: ok && c.Tag}
 	if v.user.Owner() {
-		view.BaseURL, view.HasKey, view.EmbedURL, view.HasEmbedKey = c.BaseURL, c.Key != "", c.EmbedURL, c.EmbedKey != ""
+		view.BaseURL, view.HasKey = c.BaseURL, c.Key != ""
+	}
+	if err := s.embedView(r.Context(), &view, v.user.Owner()); err != nil {
+		return err
 	}
 	s.answer(w, http.StatusOK, view)
 	return nil
@@ -164,7 +167,7 @@ func (s *Server) setAIConfig(w http.ResponseWriter, r *http.Request, _ *visitor)
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	old, _, err := s.loadAI(r.Context())
+	old, err := s.aiAndEmbed(r.Context())
 	if err != nil {
 		return err
 	}
@@ -172,11 +175,23 @@ func (s *Server) setAIConfig(w http.ResponseWriter, r *http.Request, _ *visitor)
 	if err != nil {
 		return err
 	}
+	if c.EmbedModel != "" && (c.EmbedModel != old.EmbedModel || c.EmbedConfig().URL != old.EmbedURL || c.EmbedKey != old.EmbedKey) {
+		// An embedding model sent here, as before the search model had a setting of its own, is chosen there.
+		if err := s.saveSearch(r.Context(), searchConfig{Use: useExternal, URL: c.EmbedConfig().URL, Model: c.EmbedModel, Key: c.EmbedConfig().Key}); err != nil {
+			return err
+		}
+	} else if err := s.keepSearch(r.Context()); err != nil {
+		return err
+	}
+	c.EmbedModel, c.EmbedURL, c.EmbedKey = "", "", ""
 	if err := s.saveAI(r.Context(), c); err != nil {
 		return err
 	}
-	s.answer(w, http.StatusOK, aiView{Provider: c.Provider, BaseURL: c.BaseURL, Model: c.Model, HasKey: c.Key != "", Ready: true, Tag: c.Tag,
-		Embed: embedName(c, true), EmbedURL: c.EmbedURL, HasEmbedKey: c.EmbedKey != ""})
+	view := aiView{Provider: c.Provider, BaseURL: c.BaseURL, Model: c.Model, HasKey: c.Key != "", Ready: true, Tag: c.Tag}
+	if err := s.embedView(r.Context(), &view, true); err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, view)
 	s.wakeTagger()
 	s.wakeVectors()
 	return nil
@@ -218,7 +233,7 @@ func (s *Server) tryAI(w http.ResponseWriter, r *http.Request, v *visitor) error
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	old, _, err := s.loadAI(r.Context())
+	old, err := s.aiAndEmbed(r.Context())
 	if err != nil {
 		return err
 	}
@@ -256,17 +271,43 @@ func (s *Server) tryAI(w http.ResponseWriter, r *http.Request, v *visitor) error
 	return nil
 }
 
-// embedName is the embedding model of c, or "words" when the server makes vectors itself.
-func embedName(c ai.Config, ok bool) string {
-	if !ok || c.EmbedModel == "" {
-		return "words"
+// aiAndEmbed is the AI's configuration with the external search model as its embedding model: these routes still
+// take it, as before the search model had a setting of its own (searchmodel.go).
+func (s *Server) aiAndEmbed(ctx context.Context) (ai.Config, error) {
+	c, _, err := s.loadAI(ctx)
+	if err != nil {
+		return c, err
 	}
-	return c.EmbedModel
+	search, err := s.loadSearch(ctx)
+	if err != nil {
+		return c, err
+	}
+	c.EmbedModel, c.EmbedURL, c.EmbedKey = "", "", ""
+	if search.Use == useExternal {
+		c.EmbedModel, c.EmbedURL, c.EmbedKey = search.Model, search.URL, search.Key
+	}
+	return c, nil
+}
+
+// embedView says in view what makes the vectors: the external model's name, or builtin, or words.
+func (s *Server) embedView(ctx context.Context, view *aiView, owner bool) error {
+	c, err := s.loadSearch(ctx)
+	if err != nil {
+		return err
+	}
+	view.Embed = c.Use
+	if c.Use == useExternal {
+		view.Embed = c.Model
+		if owner {
+			view.EmbedURL, view.HasEmbedKey = c.URL, c.Key != ""
+		}
+	}
+	return nil
 }
 
 // saveAI keeps a configuration: the keys in their file, the rest in the database.
 func (s *Server) saveAI(ctx context.Context, c ai.Config) error {
-	if err := s.Store.SetAIKeys(c.Key, c.EmbedKey); err != nil {
+	if err := s.Store.SetAIKey(c.Key); err != nil {
 		return err
 	}
 	c.Key, c.EmbedKey = "", ""
@@ -278,10 +319,13 @@ func (s *Server) saveAI(ctx context.Context, c ai.Config) error {
 }
 
 func (s *Server) deleteAIConfig(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	if err := s.keepSearch(r.Context()); err != nil {
+		return err
+	}
 	if err := s.Store.DeleteSetting(r.Context(), aiSetting); err != nil {
 		return err
 	}
-	if err := s.Store.SetAIKeys("", ""); err != nil {
+	if err := s.Store.SetAIKey(""); err != nil {
 		return err
 	}
 	s.wakeVectors()

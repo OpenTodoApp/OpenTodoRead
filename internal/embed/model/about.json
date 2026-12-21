@@ -1,0 +1,25 @@
+{
+  "model": "sentence-transformers/static-similarity-mrl-multilingual-v1",
+  "revision": "b68f4122911bcffcd6e1f695f2d99cd6788972d8",
+  "license": "Apache-2.0",
+  "dims": 256,
+  "vocab": 105879,
+  "quantisation": "int8, one float32 scale per piece",
+  "sha256": "4db85e4624755045d57d4e086bb0e93ed49811205409815bfa8629efa2df64de",
+  "normalizer": {
+    "type": "BertNormalizer",
+    "clean_text": true,
+    "handle_chinese_chars": true,
+    "strip_accents": null,
+    "lowercase": true
+  },
+  "pre_tokenizer": {
+    "type": "BertPreTokenizer"
+  },
+  "tokenizer": {
+    "type": "WordPiece",
+    "unk_token": "[UNK]",
+    "continuing_subword_prefix": "##",
+    "max_input_chars_per_word": 100
+  }
+}

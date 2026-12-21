@@ -64,7 +64,10 @@ Choose with `-pick` only when the user asks you to; change the prompt, weights a
 
 ```bash
 otr keep 42 -category Tecnologia/Database -json   # keep for good; the category is optional
-otr memory sqlite -json            # what was kept; -category PATH, -category - for what is not placed
+otr memory sqlite -json            # what was kept, best first, by words and meaning in any language;
+                                   # -category PATH, -category - for what is not placed
+otr search -json                   # what makes search understand meaning, and how many vectors are ready;
+                                   # -use builtin|words only when the owner asks
 otr kept 7                         # something kept, with highlights and notes
 otr categories -json
 otr place 7 8 -category Tecnologia -json

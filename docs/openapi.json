@@ -277,7 +277,7 @@
             "session": []
           }
         ],
-        "summary": "Sets up the AI: provider, model, address, key, limit, and the embedding model (owner only).",
+        "summary": "Sets up the AI: provider, model, address, key, limit (owner only). An embedding model sent here becomes the external search model.",
         "tags": [
           "AI"
         ]
@@ -3231,6 +3231,9 @@
                     "kept": {
                       "items": {
                         "properties": {
+                          "author": {
+                            "type": "string"
+                          },
                           "category": {
                             "type": "string"
                           },
@@ -6310,6 +6313,318 @@
         "summary": "Changes a rule.",
         "tags": [
           "Rules"
+        ]
+      }
+    },
+    "/api/v1/search": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getSearch",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "articles": {
+                      "properties": {
+                        "all": {
+                          "type": "integer"
+                        },
+                        "done": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "all",
+                        "done"
+                      ],
+                      "type": "object"
+                    },
+                    "days": {
+                      "type": "integer"
+                    },
+                    "hasKey": {
+                      "type": "boolean"
+                    },
+                    "kept": {
+                      "properties": {
+                        "all": {
+                          "type": "integer"
+                        },
+                        "done": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "all",
+                        "done"
+                      ],
+                      "type": "object"
+                    },
+                    "model": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "use": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "articles",
+                    "days",
+                    "kept",
+                    "name",
+                    "use"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "What makes the vectors (builtin, external or words) and how many articles and kept things have them yet.",
+        "tags": [
+          "Search"
+        ]
+      },
+      "put": {
+        "description": "The owner of the server only. Closed on the public demo.",
+        "operationId": "putSearch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "model": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "use": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "articles": {
+                      "properties": {
+                        "all": {
+                          "type": "integer"
+                        },
+                        "done": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "all",
+                        "done"
+                      ],
+                      "type": "object"
+                    },
+                    "days": {
+                      "type": "integer"
+                    },
+                    "hasKey": {
+                      "type": "boolean"
+                    },
+                    "kept": {
+                      "properties": {
+                        "all": {
+                          "type": "integer"
+                        },
+                        "done": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "all",
+                        "done"
+                      ],
+                      "type": "object"
+                    },
+                    "model": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string"
+                    },
+                    "use": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "articles",
+                    "days",
+                    "kept",
+                    "name",
+                    "use"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `search_model`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`, `owner_only`"
+          }
+        },
+        "summary": "Chooses what makes the vectors; all are made again by it in the background (owner only; an agent may choose builtin or words).",
+        "tags": [
+          "Search"
+        ]
+      }
+    },
+    "/api/v1/search/try": {
+      "post": {
+        "description": "The owner of the server only. A person in the app, not a token. Closed on the public demo.",
+        "operationId": "postSearchTry",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "key": {
+                    "type": "string"
+                  },
+                  "model": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  },
+                  "use": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "dims": {
+                      "type": "integer"
+                    },
+                    "model": {
+                      "type": "string"
+                    },
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "problem": {
+                      "type": "string"
+                    },
+                    "why": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "model",
+                    "ok"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`, `owner_only`"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Makes one vector with a choice, saved or not, and says whether it worked and its dimensions (owner only).",
+        "tags": [
+          "Search"
         ]
       }
     },
@@ -10342,6 +10657,10 @@
     {
       "description": "What a person keeps for good: full text, highlights, notes, categories, and asking what they know.",
       "name": "Memory"
+    },
+    {
+      "description": "What makes the vectors that search by meaning: the model built into Read, an external one, or words alone.",
+      "name": "Search"
     },
     {
       "description": "The model the owner sets up, and what it does when asked: answers, summaries, rules from a sentence.",

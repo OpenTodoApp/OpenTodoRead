@@ -18,7 +18,7 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | `internal/outbound` | The only way out to another server: refuses private and local addresses unless `OTR_ALLOW_PRIVATE`. |
 | `internal/opml` | OPML in and out. |
 | `internal/words` | Splits text into the words search, rules and vectors share. |
-| `internal/embed` | Vectors: hashed words without a model, or an embedding model the owner configured. |
+| `internal/embed` | Vectors: the built-in multilingual model (`model/`, rebuilt by `scripts/model/build.py`), an external embedding model, or hashed words; passages of long texts, packed int8 vectors. |
 | `internal/ai` | The model the owner configured (BYOK); the pretend model of the demo. Fetched text is always data. |
 
 ## Web app (React, TypeScript)

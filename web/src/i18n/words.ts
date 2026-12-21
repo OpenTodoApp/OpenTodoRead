@@ -215,12 +215,31 @@ export const en = {
   baseUrl: 'Address',
   baseUrlHint:
     'Where the model answers: Ollama on another machine, or any server that speaks the OpenAI protocol (/chat/completions).',
-  embedModel: 'Embedding model',
-  embedHint:
-    'It finds articles that say the same thing in other words, for “Similar” and for questions. Empty, Read compares the words of articles itself: free, and good enough for most.',
-  embedUrl: 'Embedding address',
-  embedUrlHint:
-    'Empty, the same address and key as the model above. Anthropic has no embedding model: give another, such as Ollama’s (http://localhost:11434/v1).',
+  // Search by meaning
+  searchSettings: 'Search',
+  searchLine: 'How Read finds what you mean, not only the words you type.',
+  searchSection: 'Search by meaning',
+  searchBody:
+    'Read compares what texts mean, in Italian, English and 48 other languages: “electric cars” finds “veicoli a batteria”. It searches what you kept, always, and the articles of the last year.',
+  searchUse: 'Search with',
+  useBuiltin: 'Built in',
+  useExternal: 'External',
+  useWords: 'Words only',
+  builtinLine: 'A multilingual model inside Read. Nothing leaves your server, nothing to install.',
+  externalLine:
+    'An embedding model you run or pay for, such as Ollama with embeddinggemma. More precise; your articles are sent to it.',
+  wordsLine: 'No model: Read finds the words you type, not their meaning.',
+  embedAddress: 'Address',
+  embedAddressHint: 'Where the model answers, over the OpenAI protocol (/embeddings).',
+  embedName: 'Model',
+  vectors: 'Ready',
+  vectorsDone: (articles: number, kept: number) =>
+    `${articles.toLocaleString()} ${articles === 1 ? 'article' : 'articles'} and ${kept.toLocaleString()} kept ${kept === 1 ? 'thing' : 'things'}.`,
+  vectorsMaking: (done: number, all: number) =>
+    `Making the vectors: ${done.toLocaleString()} of ${all.toLocaleString()}. Search works meanwhile, and gets better.`,
+  saveSearch: 'Save',
+  searchSaved: 'Saved. The vectors are made again in the background.',
+  searchOwner: 'The owner of this server chooses it.',
   similar: 'Similar',
   // The edition
   edition: 'Edition',
@@ -433,8 +452,6 @@ export const en = {
   newRuleLine: 'It acts on every article that arrives, and now on those still unread. Nothing is sent to an AI.',
   modelSection: 'Model',
   modelLine: 'The provider and model that read, summarise and answer.',
-  embedding: 'Embedding',
-  embeddingLine: 'Optional. How Read tells which articles talk about the same thing.',
   readingSection: 'Analysis of new articles',
   newToken: 'New token',
   licence: 'Licence',
@@ -832,12 +849,31 @@ export const it: Words = {
   baseUrl: 'Indirizzo',
   baseUrlHint:
     'Dove risponde il modello: Ollama su un’altra macchina, o un server qualsiasi che parla il protocollo di OpenAI (/chat/completions).',
-  embedModel: 'Modello di embedding',
-  embedHint:
-    'Trova gli articoli che dicono la stessa cosa con altre parole, per “Simili” e per le domande. Se vuoto, Read confronta da sé le parole degli articoli: gratis, e basta quasi sempre.',
-  embedUrl: 'Indirizzo per l’embedding',
-  embedUrlHint:
-    'Se vuoto, lo stesso indirizzo e la stessa chiave del modello qui sopra. Anthropic non ha un modello di embedding: indicane un altro, come quello di Ollama (http://localhost:11434/v1).',
+  // Search by meaning
+  searchSettings: 'Ricerca',
+  searchLine: 'Come Read trova ciò che intendi, non solo le parole che scrivi.',
+  searchSection: 'Ricerca per significato',
+  searchBody:
+    'Read confronta il significato dei testi, in italiano, inglese e altre 48 lingue: «auto elettriche» trova «battery vehicles». Cerca in ciò che hai conservato, sempre, e negli articoli dell’ultimo anno.',
+  searchUse: 'Cerca con',
+  useBuiltin: 'Incorporato',
+  useExternal: 'Esterno',
+  useWords: 'Solo parole',
+  builtinLine: 'Un modello multilingue dentro Read. Nulla lascia il tuo server, niente da installare.',
+  externalLine:
+    'Un modello di embedding che gestisci o paghi tu, come Ollama con embeddinggemma. Più preciso; i tuoi articoli gli vengono inviati.',
+  wordsLine: 'Nessun modello: Read trova le parole che scrivi, non il loro significato.',
+  embedAddress: 'Indirizzo',
+  embedAddressHint: 'Dove risponde il modello, con il protocollo di OpenAI (/embeddings).',
+  embedName: 'Modello',
+  vectors: 'Pronti',
+  vectorsDone: (articles: number, kept: number) =>
+    `${articles.toLocaleString('it')} ${articles === 1 ? 'articolo' : 'articoli'} e ${kept.toLocaleString('it')} ${kept === 1 ? 'cosa conservata' : 'cose conservate'}.`,
+  vectorsMaking: (done: number, all: number) =>
+    `Sto preparando i vettori: ${done.toLocaleString('it')} di ${all.toLocaleString('it')}. Intanto la ricerca funziona, e migliora.`,
+  saveSearch: 'Salva',
+  searchSaved: 'Salvato. I vettori vengono rifatti in background.',
+  searchOwner: 'Lo sceglie chi gestisce questo server.',
   similar: 'Simili',
   edition: 'Edizione',
   editionTitle: 'L’edizione',
@@ -1049,8 +1085,6 @@ export const it: Words = {
   newRuleLine: 'Agisce su ogni articolo che arriva, e subito su quelli ancora da leggere. Niente va a un’AI.',
   modelSection: 'Modello',
   modelLine: 'Il fornitore e il modello che leggono, riassumono e rispondono.',
-  embedding: 'Embedding',
-  embeddingLine: 'Facoltativo. Come Read capisce quali articoli parlano della stessa cosa.',
   readingSection: 'Analisi dei nuovi articoli',
   newToken: 'Nuovo token',
   licence: 'Licenza',
