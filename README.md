@@ -82,11 +82,17 @@ If the owner turns it on, new articles (of the last three days, ten in one reque
 and what they are about: people, organisations and places named in them, and a few topics. An article then shows them,
 and the sidebar lists what is talked about this week.
 
-Under every article, Read lists similar ones from the last 30 days: the same news from another source, or the same
-subject. Without any AI it compares the articles' words itself. With an embedding model (Settings → Embedding model:
-`nomic-embed-text` on Ollama, `text-embedding-3-small` on OpenAI, or any server with `/embeddings`) it compares their
-meaning, and questions find articles written in other words. Anthropic has no embedding model, so next to it give the
-address of one, such as Ollama's.
+Read searches by meaning, out of the box. A multilingual model is built into the binary (50 languages, Italian and
+English among them; about 26 MB, pure Go, no GPU, no network): "electric cars" finds an article about "veicoli a
+batteria", and a question finds the tenth paragraph of a long newsletter, because long texts are searched passage by
+passage. Everything you keep is searched forever; articles for a year, and always when saved. Words and meaning are
+searched together, and a match must stand out from texts on nothing in particular, so a search with no answer stays
+empty. Under every article, Read lists similar ones, and the same news from other sources is grouped.
+
+Each server chooses what makes the vectors in Settings → Search: the built-in model (the default), an external
+embedding model (Ollama with `embeddinggemma`, OpenAI's `text-embedding-3-small`, or any server with `/embeddings`),
+which is more precise but receives your articles, or words alone. When the choice changes, every vector is made again
+in the background, and the page says how far it got. `docs/search.md` says how search works and how good it is.
 
 For Ollama in Docker, the address is usually `http://host.docker.internal:11434/v1` (or the machine's address on your
 network), not `localhost`.

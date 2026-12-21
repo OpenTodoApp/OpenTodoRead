@@ -1,0 +1,30 @@
+name: TEMP UI baselines
+# Temporary: rewrites the visual baselines on this branch after a wanted change (make ui-baselines needs Docker, which
+# a cloud session has not). Removed before merging.
+on:
+  push:
+    branches: [claude/project-thread-l1bbcp]
+    paths: [.github/workflows/ui-baselines-temp.yml]
+permissions:
+  contents: read
+jobs:
+  baselines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+    container: mcr.microsoft.com/playwright:v1.56.1-noble@sha256:f1e7e01021efd65dd1a2c56064be399f3e4de00fd021ac561325f2bfbb2b837a
+    steps:
+      - run: apt-get update -qq && apt-get install -y -qq git >/dev/null
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: npm i -g --no-audit --no-fund playwright@"$(cat .playwright-version)" @playwright/test@"$(cat .playwright-version)"
+      - run: npm ci --no-audit --no-fund && STORYBOOK_DISABLE_TELEMETRY=1 npm run build-storybook
+        working-directory: web
+      - working-directory: scripts/ui-check
+        run: NODE_PATH=$(npm root -g) playwright test -c playwright.config.ts --workers=100% --update-snapshots
+      - run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/src/ui/__screenshots__
+          git diff --cached --quiet || { git commit -m "test(ui): new baselines for Settings › Search"; git push; }

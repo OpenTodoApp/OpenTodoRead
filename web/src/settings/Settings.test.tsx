@@ -61,6 +61,24 @@ function server(sources: unknown[] = []) {
         tag: false,
         embed: 'words',
       })
+    if (url === '/api/v1/search' && init.method === 'PUT')
+      return json({
+        ...JSON.parse(String(init.body)),
+        name: 'remote:embeddinggemma',
+        hasKey: true,
+        days: 365,
+        articles: { done: 0, all: 120 },
+        kept: { done: 0, all: 4 },
+      })
+    if (url === '/api/v1/search')
+      return json({
+        use: 'builtin',
+        name: 'builtin:multilingual-256',
+        days: 365,
+        articles: { done: 120, all: 120 },
+        kept: { done: 4, all: 4 },
+      })
+    if (url === '/api/v1/search/try') return json({ ok: true, model: 'embeddinggemma', dims: 768 })
     if (url === '/api/v1/people') return json({ people: [owner] })
     return json({})
   })
@@ -126,6 +144,27 @@ describe('Settings', () => {
     expect(calls.find((c) => c.startsWith('PUT /api/v1/ai'))).not.toContain('"key"')
     // Saved, it is tried at once.
     await waitFor(() => expect(calls.filter((c) => c.startsWith('POST /api/v1/ai/try')).length).toBe(2))
+  })
+  it('chooses what searches by meaning, tries an external model and says how far the vectors got', async () => {
+    const calls = server()
+    history.replaceState(null, '', '/settings/search')
+    render(<App words={en} load={status} />)
+    expect(await screen.findByText(en.vectorsDone(120, 4))).toBeTruthy()
+    expect(screen.getByText(en.builtinLine)).toBeTruthy()
+    fireEvent.click(screen.getByRole('radio', { name: en.useExternal }))
+    expect(screen.getByText(en.externalLine)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText(en.embedAddress), { target: { value: 'http://localhost:11434/v1' } })
+    fireEvent.change(screen.getByLabelText(en.embedName), { target: { value: 'embeddinggemma' } })
+    fireEvent.click(screen.getByRole('button', { name: en.testAI }))
+    expect(await screen.findByText(en.embedWorks('embeddinggemma', 768) + ` ${en.saveToUse}`)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.saveSearch }))
+    await waitFor(() =>
+      expect(calls).toContain(
+        'PUT /api/v1/search {"use":"external","url":"http://localhost:11434/v1","model":"embeddinggemma"}',
+      ),
+    )
+    expect(await screen.findByText(en.vectorsMaking(0, 124))).toBeTruthy()
+    expect(screen.getByRole('progressbar', { name: en.vectors })).toBeTruthy()
   })
   it('builds a rule from words, shows what it would take, and takes a suggestion', async () => {
     const calls = server([go])

@@ -1,0 +1,47 @@
+name: Search quality
+# The retrieval evaluation (internal/server/retrieval_test.go) with the built-in model, and with an external one
+# through Ollama, as the owner of a server can choose. The built-in model's floors are also checked by every test run;
+# this job writes both tables to the run's summary, so a pull request that touches search shows what it changed.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - internal/embed/**
+      - internal/server/search*.go
+      - internal/server/vectors.go
+      - internal/server/ask.go
+      - internal/server/testdata/retrieval/**
+      - internal/store/memory.go
+      - internal/store/ai.go
+permissions:
+  contents: read
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [builtin, embeddinggemma]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Ollama
+        if: matrix.model != 'builtin'
+        env:
+          MODEL: ${{ matrix.model }}
+        run: |
+          docker run -d --name ollama -p 11434:11434 ollama/ollama:latest
+          for i in $(seq 30); do curl -sf http://localhost:11434/api/version && break; sleep 2; done
+          docker exec ollama ollama pull "$MODEL"
+          echo "OTR_EVAL_EMBED_URL=http://localhost:11434/v1" >>"$GITHUB_ENV"
+          echo "OTR_EVAL_EMBED_MODEL=$MODEL" >>"$GITHUB_ENV"
+      - name: Evaluate
+        run: |
+          mkdir -p web/dist && touch web/dist/.keep
+          OTR_EVAL_OUT=$RUNNER_TEMP/eval.md go test ./internal/server -run TestRetrievalQuality -count=1 -v | tail -40
+          cat "$RUNNER_TEMP/eval.md" >>"$GITHUB_STEP_SUMMARY"

@@ -149,10 +149,8 @@ export type AIConfig = {
   hasKey: boolean
   ready: boolean
   tag: boolean
-  /** What makes the vectors of articles: the embedding model, or 'words' when Read makes them itself. */
+  /** What makes the vectors: the external model's name, 'builtin' or 'words' (the search settings say more). */
   embed: string
-  embedUrl?: string
-  hasEmbedKey?: boolean
 }
 /** The configuration the owner sends: a key left out keeps the saved one, an empty key removes it. */
 export type AIInput = {
@@ -161,10 +159,28 @@ export type AIInput = {
   model: string
   key?: string
   tag: boolean
-  embedModel: string
-  embedUrl: string
-  embedKey?: string
 }
+
+/** What makes the vectors that search by meaning: the model inside Read, an external one, or words alone. */
+export type SearchUse = 'builtin' | 'external' | 'words'
+/** How many of the articles searched, or of the things kept, have vectors of the model yet. */
+export type SearchProgress = { done: number; all: number }
+export type SearchModel = {
+  use: SearchUse
+  /** The external model's name. */
+  model?: string
+  /** For the owner: where the external model answers, and whether a key is saved. */
+  url?: string
+  hasKey?: boolean
+  /** The vectors' name: they are made again when it changes. */
+  name: string
+  articles: SearchProgress
+  kept: SearchProgress
+  /** How far back articles are searched by meaning; what is kept and saved always is. */
+  days: number
+}
+/** A key left out keeps the saved one for the same address; '' removes it. */
+export type SearchInput = { use: SearchUse; url?: string; model?: string; key?: string }
 /** What trying a model found: it answers (or makes vectors of dims numbers), or the problem. */
 export type Tried = { ok: boolean; model: string; answer?: string; dims?: number; problem?: string; why?: string }
 /** An article an answer cites, by its number in the answer. */
@@ -444,6 +460,10 @@ export const api = {
   setAI: (c: AIInput) => call<AIConfig>('PUT', '/api/v1/ai', c),
   /** Tries the configuration on screen without saving it; a key left out is the saved one. */
   tryAI: (c: AIInput) => call<{ chat: Tried; embed?: Tried }>('POST', '/api/v1/ai/try', c),
+  search: () => call<SearchModel>('GET', '/api/v1/search'),
+  setSearch: (c: SearchInput) => call<SearchModel>('PUT', '/api/v1/search', c),
+  /** Makes one vector with the choice on screen, saved or not. */
+  trySearch: (c: SearchInput) => call<Tried>('POST', '/api/v1/search/try', c),
   edition: () => call<Edition>('GET', '/api/v1/edition'),
   finishEdition: (ids: number[]) => call<void>('POST', '/api/v1/edition/done', { ids }),
   similar: (id: number) => call<{ items: Item[] }>('GET', `/api/v1/items/${id}/similar`),

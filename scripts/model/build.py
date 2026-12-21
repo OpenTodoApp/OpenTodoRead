@@ -21,7 +21,7 @@ from huggingface_hub import HfApi
 from sentence_transformers import SentenceTransformer
 
 MODEL = "sentence-transformers/static-similarity-mrl-multilingual-v1"
-REVISION = os.environ.get("MODEL_REVISION", "main")
+REVISION = os.environ.get("MODEL_REVISION", "b68f4122911bcffcd6e1f695f2d99cd6788972d8")
 DIMS = int(os.environ.get("MODEL_DIMS", "256"))
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "internal", "embed", "model")
 

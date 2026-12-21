@@ -5,6 +5,7 @@ import { Button, Icon, Problem } from '../ui'
 import { About } from './About'
 import { Account } from './Account'
 import { AI } from './AI'
+import { Search } from './Search'
 import { OpenTodo } from './OpenTodo'
 import { People } from './People'
 import { go, useWide } from './route'
@@ -165,6 +166,8 @@ function Page({
       return <Today {...props} />
     case 'opentodo':
       return <OpenTodo {...props} />
+    case 'search':
+      return <Search {...props} />
     case 'ai':
       return <AI {...props} />
     case 'tokens':

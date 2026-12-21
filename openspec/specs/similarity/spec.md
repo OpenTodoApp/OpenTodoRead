@@ -7,23 +7,25 @@ Similar articles and vectors, without a model or with an embedding model the own
 
 ### Requirement: Vectors without a paid key
 
-The server SHALL give every article someone follows of the last 30 days a vector. Without a configured embedding
-model it SHALL make the vector itself from the article's words, sending nothing anywhere; with one, the configured
-model SHALL make it. Vectors of a model other than the current one SHALL be redone.
+The server SHALL give vectors to every article someone follows of the last year, to every saved article and to
+everything kept, of the whole text and of each passage of a long one. By default the multilingual model built into
+the server SHALL make them, sending nothing anywhere and needing nothing installed. The owner SHALL be able to choose
+instead an external embedding model or the words alone; vectors of a model other than the current one SHALL be
+redone in the background, and how many are done SHALL be said.
 
 #### Scenario: No model
 
-- **WHEN** no AI is configured
-- **THEN** articles still get vectors, and no request leaves the server
+- **WHEN** no AI and no external model are configured
+- **THEN** articles get vectors of the built-in model, and no request leaves the server
 
 #### Scenario: A new model
 
-- **WHEN** the owner changes the embedding model
-- **THEN** the vectors of the old model are redone with the new one
+- **WHEN** the owner changes the search model
+- **THEN** the vectors of the old model are redone with the new one, and the search settings say how many are done
 
 ### Requirement: Similar articles
 
-An article SHALL list up to five articles of the last 30 days similar to it that the person can read, most similar
+An article SHALL list up to five articles of the last year similar to it that the person can read, most similar
 first, leaving out the article itself and those below the embedder's threshold.
 
 #### Scenario: Two articles on the same news
@@ -38,12 +40,24 @@ first, leaving out the article itself and those below the embedder's threshold.
 
 ### Requirement: Questions find their material by meaning
 
-A question to the AI SHALL find its articles by words and by vector together.
+A question SHALL find its articles by words and by vector together, compared with each article as a whole and with
+each of its passages, in any language the model knows. A match by vector alone SHALL stand out from the question's
+similarity to texts on nothing in particular.
 
 #### Scenario: Other words
 
 - **WHEN** a question uses words no article has, and an article's vector is close to the question's
 - **THEN** that article is given to the model
+
+#### Scenario: Another language
+
+- **WHEN** a question in Italian is about what an English article says
+- **THEN** that article is found
+
+#### Scenario: Deep in a long article
+
+- **WHEN** what a question asks is only in a late paragraph of a long article
+- **THEN** that article is found by that passage
 
 ### Requirement: Similar articles for agents
 
@@ -53,3 +67,32 @@ Agents SHALL list the articles similar to one with the `similar_articles` tool.
 
 - **WHEN** an agent calls `similar_articles` with an article's id
 - **THEN** it gets the same articles the app lists
+
+### Requirement: Choosing the search model
+
+The owner SHALL choose for the server what makes the vectors: the built-in model, an external embedding model (an
+address, a model and a key, which can be tried before saving), or words. The choice SHALL be on the API, MCP and the
+CLI; a token SHALL be able to choose only the built-in model or words. The external model's key SHALL be kept in the
+secrets file, never in the database, and shown to nobody. An embedding model set up with the AI before the choice
+existed SHALL be kept as the external model.
+
+#### Scenario: An agent tries to send articles elsewhere
+
+- **WHEN** an agent with a token sets an external model
+- **THEN** it is refused, and the model in use does not change
+
+#### Scenario: An external model
+
+- **WHEN** the owner sets Ollama's address and embeddinggemma and saves
+- **THEN** every vector is redone by it in the background
+
+### Requirement: Search quality is measured
+
+The server's tests SHALL measure search on a set of articles and questions kept in the repository, including
+questions in another language, questions answered deep in long articles and questions with no answer, and SHALL fail
+when a measure falls below its floor.
+
+#### Scenario: A change makes search worse
+
+- **WHEN** a change lowers recall in the first five below its floor
+- **THEN** the server's tests fail

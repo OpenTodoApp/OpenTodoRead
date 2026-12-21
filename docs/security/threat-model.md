@@ -34,7 +34,7 @@ for people who run Read and the disclosure policy.
 | Server → the internet | `internal/outbound`: feeds, sites, images, watcher hooks, previews | Any server a source or a person names, and whoever controls its DNS |
 | Server → a person's OpenTodo | `internal/opentodo` through `outbound` | The OpenTodo the person linked, with their token |
 | Server → a person's mailbox | `internal/mail` through `outbound.Dial`, TLS only, read-only | The IMAP server the person named, with their app password |
-| Server → AI provider | `internal/ai`, `internal/embed` through `outbound.ForModel` | The provider the owner configured |
+| Server → AI provider | `internal/ai`, `internal/embed` through `outbound.ForModel` | The provider the owner configured; the external search model, only when the owner chose one (the built-in model makes no request) |
 | Fetched text → browser | Article HTML, letters, titles, summaries | Whoever wrote the feed or the newsletter |
 | Fetched text → AI | Questions, summaries, tags, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
 | Host → data | `/data` volume | The operator, a backup, a stolen disk |
@@ -73,10 +73,14 @@ for people who run Read and the disclosure policy.
 
 ### Token holder (script, CLI, agent over MCP)
 
-- **Defended:** changing accounts, people, the AI, or tokens, including making another token; signing out the person.
+- **Defended:** changing accounts, people, the AI, or tokens, including making another token; signing out the person;
+  sending articles to an address of the token's choosing by making it the external search model.
 - **Mechanism:** `humansOnly()` on those routes; a request with a bearer token ignores cookies, so a page cannot ride a
-  token; MCP accepts the same tokens and calls the same store functions.
-- **Verified by:** `TestTokens`, `TestTokensOnTheDemo`, `TestMCP` (`internal/server/agents_test.go`).
+  token; MCP accepts the same tokens and calls the same store functions. `PUT /api/v1/search` lets a token choose only
+  the built-in model or words, which send nothing anywhere, or keep the external model as it is (`setSearchModel`);
+  trying an external model is `humansOnly()`.
+- **Verified by:** `TestTokens`, `TestTokensOnTheDemo`, `TestMCP` (`internal/server/agents_test.go`), `TestSearchModel`
+  (`internal/server/searchmodel_test.go`).
 - **Not defended:** a token has no scopes: it reads and orders everything its person can (sources, memory, rules,
   watchers, the five). It does not expire; revoke it in Settings → Tokens.
 
