@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"sync"
 	"syscall"
 	"time"
 
@@ -94,8 +95,15 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	} else if !has && !set.demo {
 		log.Warn("open the address and make the owner's account with this code", "code", code)
 	}
-	go fetcher.Run(ctx)
-	go app.Run(ctx)
+	// The background work ends before the store closes (defers run last first): it is told to stop and waited for.
+	work, stopWork := context.WithCancel(ctx)
+	var workers sync.WaitGroup
+	defer func() {
+		stopWork()
+		workers.Wait()
+	}()
+	workers.Go(func() { fetcher.Run(work) })
+	workers.Go(func() { app.Run(work) })
 	failed := make(chan error, 1)
 	go func() { failed <- srv.Serve(listener) }()
 	select {

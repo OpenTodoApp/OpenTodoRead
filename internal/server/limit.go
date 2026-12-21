@@ -11,7 +11,11 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 )
 
-// limiter allows `most` attempts per address in each window of `every`.
+// limiterKeys is the most keys a limiter remembers. When it is full of windows still open, a new key is refused rather
+// than everyone forgotten: spraying addresses must not reset the limit of the address being attacked.
+const limiterKeys = 10000
+
+// limiter allows `most` attempts per key in each window of `every`.
 type limiter struct {
 	every time.Duration
 	most  int
@@ -28,10 +32,20 @@ type window struct {
 func (l *limiter) allow(key string, now time.Time) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if l.seen == nil || len(l.seen) > 10000 {
+	if l.seen == nil {
 		l.seen = map[string]*window{}
 	}
 	w := l.seen[key]
+	if w == nil && len(l.seen) >= limiterKeys {
+		for k, old := range l.seen {
+			if now.Sub(old.start) > l.every {
+				delete(l.seen, k)
+			}
+		}
+		if len(l.seen) >= limiterKeys {
+			return false
+		}
+	}
 	if w == nil || now.Sub(w.start) > l.every {
 		w = &window{start: now}
 		l.seen[key] = w
@@ -58,8 +72,21 @@ func clientAddress(r *http.Request) string {
 	return host
 }
 
+// network is whom a limit counts: an IPv4 address, or the /64 of an IPv6 address, which one person usually holds whole.
+func network(address string) string {
+	ip, err := netip.ParseAddr(address)
+	if err != nil || ip.Unmap().Is4() {
+		return address
+	}
+	p, err := ip.Prefix(64)
+	if err != nil {
+		return address
+	}
+	return p.String()
+}
+
 func (s *Server) slow(r *http.Request) error {
-	if !s.limit.allow(r.Pattern+" "+clientAddress(r), s.Now()) {
+	if !s.limit.allow(r.Pattern+" "+network(clientAddress(r)), s.Now()) {
 		return errSlowDown
 	}
 	return nil
