@@ -1,0 +1,42 @@
+import { useCallback, useEffect, useState } from 'react'
+import { api, Refusal, type EntityCount, type LabelCount, type Source, type Suggestion, type Watcher } from '../api'
+
+/** What the sidebar lists, read together and again every minute while the app is in view: the sources with their
+ * unread counts, the collections, the rules proposed from skipped articles, what is talked about and the watchers. */
+export function useFollowed(onOut: () => void) {
+  const [sources, setSources] = useState<Source[]>([])
+  const [labels, setLabels] = useState<LabelCount[]>([])
+  const [suggestions, setSuggestions] = useState<Suggestion[]>([])
+  const [talked, setTalked] = useState<EntityCount[]>([])
+  const [watchers, setWatchers] = useState<Watcher[]>([])
+
+  const reload = useCallback(async () => {
+    try {
+      const [s, l, g, e, w] = await Promise.all([
+        api.sources(),
+        api.labels(),
+        api.suggestions(),
+        api.entities(),
+        api.watchers(),
+      ])
+      setSources(s.sources)
+      setWatchers(w.watchers)
+      setLabels(l.labels)
+      setSuggestions(g.suggestions)
+      setTalked(e.entities.slice(0, 8))
+    } catch (e) {
+      if (e instanceof Refusal && e.status === 401) onOut()
+    }
+  }, [onOut])
+
+  useEffect(() => {
+    // Reading the server is the external system this effect follows; the state is set when it answers.
+    // oxlint-disable-next-line react/set-state-in-effect
+    void reload()
+    // New articles arrive in the background: look again now and then, while the app is open.
+    const t = setInterval(() => document.visibilityState === 'visible' && void reload(), 60_000)
+    return () => clearInterval(t)
+  }, [reload])
+
+  return { sources, setSources, labels, setLabels, suggestions, setSuggestions, talked, watchers, setWatchers, reload }
+}
