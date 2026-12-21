@@ -58,6 +58,10 @@ func (s *Server) loadAI(ctx context.Context) (c ai.Config, ok bool, err error) {
 	if err := json.Unmarshal(raw, &c); err != nil {
 		return c, false, err
 	}
+	// The keys are not in the database but in their own file (store.AIKeys).
+	if c.Key, c.EmbedKey, err = s.Store.AIKeys(); err != nil {
+		return c, false, err
+	}
 	return c, c.Check() == nil, nil
 }
 
@@ -168,11 +172,7 @@ func (s *Server) setAIConfig(w http.ResponseWriter, r *http.Request, _ *visitor)
 	if err != nil {
 		return err
 	}
-	raw, err := json.Marshal(c)
-	if err != nil {
-		return err
-	}
-	if err := s.Store.SetSetting(r.Context(), aiSetting, raw); err != nil {
+	if err := s.saveAI(r.Context(), c); err != nil {
 		return err
 	}
 	s.answer(w, http.StatusOK, aiView{Provider: c.Provider, BaseURL: c.BaseURL, Model: c.Model, HasKey: c.Key != "", Ready: true, Tag: c.Tag,
@@ -264,8 +264,24 @@ func embedName(c ai.Config, ok bool) string {
 	return c.EmbedModel
 }
 
+// saveAI keeps a configuration: the keys in their file, the rest in the database.
+func (s *Server) saveAI(ctx context.Context, c ai.Config) error {
+	if err := s.Store.SetAIKeys(c.Key, c.EmbedKey); err != nil {
+		return err
+	}
+	c.Key, c.EmbedKey = "", ""
+	raw, err := json.Marshal(c)
+	if err != nil {
+		return err
+	}
+	return s.Store.SetSetting(ctx, aiSetting, raw)
+}
+
 func (s *Server) deleteAIConfig(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	if err := s.Store.DeleteSetting(r.Context(), aiSetting); err != nil {
+		return err
+	}
+	if err := s.Store.SetAIKeys("", ""); err != nil {
 		return err
 	}
 	s.wakeVectors()

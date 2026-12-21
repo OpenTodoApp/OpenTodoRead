@@ -162,6 +162,9 @@ func TestAI(t *testing.T) {
 	other.must(422, "POST", "/api/v1/ask", map[string]string{"question": "sqlite"})          // B follows nothing
 
 	b.must(204, "DELETE", "/api/v1/ai", nil)
+	if key, _, _ := s.Store.AIKeys(); key != "" {
+		t.Fatal("the key outlived the AI")
+	}
 	b.must(409, "POST", "/api/v1/ask", map[string]string{"question": "sqlite"})
 }
 
@@ -220,6 +223,13 @@ func TestTryAndKeys(t *testing.T) {
 	cfg := b.must(200, "PUT", "/api/v1/ai", with(map[string]any{"model": "tiny2", "embedModel": "vec", "embedUrl": model.URL + "/v1/"}))
 	if cfg["hasKey"] != true || cfg["hasEmbedKey"] != true {
 		t.Fatalf("keys kept: %v", cfg)
+	}
+	// The keys are kept in their file, never in the database.
+	if raw, _ := s.Store.Setting(t.Context(), "ai"); strings.Contains(string(raw), "sk-test") {
+		t.Fatalf("a key in the database: %s", raw)
+	}
+	if key, embed, _ := s.Store.AIKeys(); key != "sk-test" || embed != "sk-test" {
+		t.Fatalf("keys in their file: %q %q", key, embed)
 	}
 	n := calls.Load()
 	if got := b.must(200, "POST", "/api/v1/ai/try", with(map[string]any{"embedModel": "vec", "embedUrl": model.URL + "/v1"})); got["embed"].(map[string]any)["ok"] != true || calls.Load() != n+1 {

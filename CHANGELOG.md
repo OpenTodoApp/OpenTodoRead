@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Keys out of the database.** The AI's keys, OpenTodo tokens and the image key are kept in files of their own in
+  `/data/secrets`, readable only by the server, as OpenTodo does: a copy of the database holds no key. On the first
+  start of this version they are moved there by themselves; nothing to do.
 - **What do I know about…?** Ask your memory about a subject: the articles you kept about it (found by words and by
   meaning), your highlights and notes in them, the categories they are in, when you first and last kept something
   about it, and what is new about it that you have not kept. With an AI set up, a short answer written only from what
@@ -20,8 +23,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
   (`opentodo_link`, `set_opentodo_choices`, `send_to_opentodo`, `sync_opentodo`) and the CLI (`otr opentodo`).
 - **Security, written down.** [SECURITY.md](SECURITY.md) says how to report a problem, what to expect and what Read
   protects; the [threat model](docs/security/threat-model.md) says from whom, how, which test proves it and what is not
-  defended yet (the AI key and OpenTodo tokens are stored in the database without encryption). CodeQL, gosec and govulncheck run on every
-  change and weekly; Dependabot proposes updates after a 7-day cooldown.
+  defended yet. CodeQL, gosec and govulncheck run on every change and weekly; Dependabot proposes updates after a 7-day cooldown.
 
 ## 0.1.0 - 2026-12-21
 
