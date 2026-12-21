@@ -236,7 +236,7 @@ function Library() {
           <Icon name="plus" size="xs" /> Nuova categoria
         </span>
       </nav>
-      <section className="flex min-w-0 flex-1 flex-col lg:overflow-y-auto">
+      <section tabIndex={0} aria-label="Memoria" className="flex min-w-0 flex-1 flex-col lg:overflow-y-auto">
         <Header title="Memoria">
           <Search wide />
           <div className="flex gap-2 overflow-x-auto lg:hidden">
