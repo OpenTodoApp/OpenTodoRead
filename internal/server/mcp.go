@@ -411,7 +411,7 @@ var mcpTools = []schema{
 			"lang":     schema{"type": "string", "enum": []string{"en", "it"}, "description": "The language of the answer. Default en."},
 		})},
 	{"name": "summarize_article", "title": "Summarise an article", "annotations": readOnly,
-		"description": "Three to five short points on what an article says, by the AI the person set up; made once per language and kept. Needs an AI.",
+		"description": "Three to five short points on what an article says, by the AI the person set up; made once per language and kept. When the feed gave little or no text, it is read from the article's page. Needs an AI.",
 		"inputSchema": object([]string{"id"}, schema{
 			"id":   schema{"type": "integer", "description": "An article id."},
 			"lang": schema{"type": "string", "enum": []string{"en", "it"}, "description": "Default en."},
