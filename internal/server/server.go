@@ -118,6 +118,7 @@ func New(c Config) *Server {
 	s.correctRoutes()
 	s.orderRoutes()
 	s.howRoutes()
+	s.careRoutes()
 	s.mcpRoutes()
 	return s
 }

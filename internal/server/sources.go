@@ -43,6 +43,16 @@ type sourceView struct {
 	// Every is how often the person chose, in minutes; 0 follows their default.
 	Every int    `json:"every"`
 	Error string `json:"error,omitempty"`
+	// Weeks are its articles in each of the last 8 weeks, oldest first, and OpenedWeeks those the person opened;
+	// Articles30 and Opened30 count the last 30 days; Last is when its newest article came out.
+	Weeks       []int  `json:"weeks,omitempty"`
+	OpenedWeeks []int  `json:"openedWeeks,omitempty"`
+	Articles30  int    `json:"articles30"`
+	Opened30    int    `json:"opened30"`
+	Last        string `json:"last,omitempty"`
+	// Weight is its room in the five, from -2 to 2; Care is its care group: broken, quiet, never, loved or empty.
+	Weight int    `json:"weight"`
+	Care   string `json:"care,omitempty"`
 }
 
 func viewOf(sub store.Subscription) sourceView {
@@ -59,15 +69,11 @@ func viewOf(sub store.Subscription) sourceView {
 }
 
 func (s *Server) sources(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	subs, err := s.Store.Subscriptions(r.Context(), v.user.ID)
+	list, care, err := s.sourceList(r.Context(), v.user.ID)
 	if err != nil {
 		return err
 	}
-	list := make([]sourceView, 0, len(subs))
-	for _, sub := range subs {
-		list = append(list, viewOf(sub))
-	}
-	s.answer(w, http.StatusOK, map[string]any{"sources": list})
+	s.answer(w, http.StatusOK, map[string]any{"sources": list, "care": care})
 	return nil
 }
 

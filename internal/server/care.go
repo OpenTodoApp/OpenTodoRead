@@ -1,0 +1,409 @@
+package server
+
+import (
+	"context"
+	"math"
+	"net/http"
+	"net/url"
+	"sort"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+)
+
+// Care: with two hundred sources, a person needs to see which ones work, which they read, which they never open, and
+// to change many at once. A source is in one care group at most, the first that fits: broken (its last fetch failed),
+// quiet (nothing in 30 days), never (at least 3 articles in 30 days and none opened), loved (opened 2 or more and at
+// least 40% of them, or given more room in the five).
+
+func (s *Server) careRoutes() {
+	s.handle("POST /api/v1/sources/bulk", signedIn, s.bulkSources)
+	s.handle("POST /api/v1/sources/preview", signedIn, s.previewSource)
+}
+
+const (
+	careBroken = "broken"
+	careQuiet  = "quiet"
+	careNever  = "never"
+	careLoved  = "loved"
+)
+
+// careSummary is the whole of what a person follows, in numbers.
+type careSummary struct {
+	All     int            `json:"all"`
+	Folders int            `json:"folders"`
+	Groups  map[string]int `json:"groups"`
+	// Week is the last 7 days: articles that came in, articles opened, and how many sources gave 80% of those opened.
+	Week struct {
+		Articles int `json:"articles"`
+		Opened   int `json:"opened"`
+		Few      int `json:"few"`
+	} `json:"week"`
+}
+
+func careOf(sub store.Subscription, st *store.SourceStats, weight int, now time.Time) string {
+	switch {
+	case sub.Failures > 0:
+		return careBroken
+	case st.Last.IsZero() || now.Sub(st.Last) > 30*24*time.Hour:
+		return careQuiet
+	case st.Articles30 >= 3 && st.Opened30 == 0:
+		return careNever
+	case weight > 0 || st.Opened30 >= 2 && float64(st.Opened30) >= 0.4*float64(st.Articles30):
+		return careLoved
+	}
+	return ""
+}
+
+// sourceList is every source the person follows with how it writes and how they read it, and the summary.
+func (s *Server) sourceList(ctx context.Context, userID string) ([]sourceView, careSummary, error) {
+	var sum careSummary
+	subs, err := s.Store.Subscriptions(ctx, userID)
+	if err != nil {
+		return nil, sum, err
+	}
+	now := s.Now()
+	stats, err := s.Store.SourceStats(ctx, userID, now)
+	if err != nil {
+		return nil, sum, err
+	}
+	weights, err := s.Store.PickWeights(ctx, userID)
+	if err != nil {
+		return nil, sum, err
+	}
+	sum.Groups = map[string]int{careBroken: 0, careQuiet: 0, careNever: 0, careLoved: 0}
+	folders := map[string]bool{}
+	var opens []int
+	list := make([]sourceView, 0, len(subs))
+	for _, sub := range subs {
+		st := stats[sub.ID]
+		if st == nil {
+			st = &store.SourceStats{}
+		}
+		v := viewOf(sub)
+		v.Weeks, v.OpenedWeeks = st.Weeks[:], st.Opened[:]
+		v.Articles30, v.Opened30, v.Weight = st.Articles30, st.Opened30, weights[sub.ID].N
+		if !st.Last.IsZero() {
+			v.Last = st.Last.UTC().Format(time.RFC3339)
+		}
+		v.Care = careOf(sub, st, v.Weight, now)
+		if v.Care != "" {
+			sum.Groups[v.Care]++
+		}
+		if sub.Folder != "" {
+			folders[strings.ToLower(sub.Folder)] = true
+		}
+		sum.Week.Articles += st.Weeks[store.Weeks-1]
+		sum.Week.Opened += st.Opened[store.Weeks-1]
+		opens = append(opens, st.Opened[store.Weeks-1])
+		list = append(list, v)
+	}
+	sum.All, sum.Folders = len(list), len(folders)
+	sort.Sort(sort.Reverse(sort.IntSlice(opens)))
+	for got := 0; sum.Week.Few < len(opens) && float64(got) < 0.8*float64(sum.Week.Opened); sum.Week.Few++ {
+		got += opens[sum.Week.Few]
+	}
+	return list, sum, nil
+}
+
+var (
+	errBulk       = &failure{http.StatusBadRequest, "bulk", "Name from 1 to 500 sources, and one change: a folder, how often, a weight from -2 to 2, or unfollow."}
+	errDemoChange = &failure{http.StatusForbidden, "demo", "The public demo does not change how often sources are fetched."}
+)
+
+// bulkSources makes one change to many sources: their folder, how often they are fetched, their weight in the five,
+// or unfollows them. It answers with the list, as GET /api/v1/sources does.
+func (s *Server) bulkSources(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	var in bulkChange
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	if err := s.changeSources(r.Context(), v.user.ID, in); err != nil {
+		return err
+	}
+	return s.sources(w, r, v)
+}
+
+// bulkChange is one change to many sources.
+type bulkChange struct {
+	IDs      []string `json:"ids"`
+	Folder   *string  `json:"folder"`
+	Every    *int     `json:"every"`
+	Weight   *int     `json:"weight"`
+	Unfollow bool     `json:"unfollow"`
+}
+
+func (s *Server) changeSources(ctx context.Context, userID string, in bulkChange) error {
+	changes := 0
+	for _, set := range []bool{in.Folder != nil, in.Every != nil, in.Weight != nil, in.Unfollow} {
+		if set {
+			changes++
+		}
+	}
+	if len(in.IDs) == 0 || len(in.IDs) > 500 || changes != 1 ||
+		in.Folder != nil && utf8.RuneCountInString(*in.Folder) > 60 || in.Weight != nil && (*in.Weight < -2 || *in.Weight > 2) {
+		return errBulk
+	}
+	var every time.Duration
+	if in.Every != nil {
+		if s.Demo {
+			return errDemoChange
+		}
+		var err error
+		if every, err = everyOf(*in.Every); err != nil {
+			return err
+		}
+	}
+	for _, id := range in.IDs {
+		if ok, err := s.Store.Follows(ctx, userID, id); err != nil {
+			return err
+		} else if !ok {
+			return errNotFound
+		}
+	}
+	for _, id := range in.IDs {
+		var err error
+		switch {
+		case in.Folder != nil:
+			err = s.Store.MoveSubscription(ctx, userID, id, *in.Folder)
+		case in.Every != nil:
+			err = s.Store.ChooseEvery(ctx, userID, id, every)
+		case in.Weight != nil:
+			err = s.Store.SetPickWeight(ctx, userID, id, *in.Weight, s.Now())
+		default:
+			err = s.Store.Unsubscribe(ctx, userID, id)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// preview is what a source would bring before a person follows it.
+type preview struct {
+	URL         string `json:"url"`
+	Title       string `json:"title"`
+	SiteURL     string `json:"siteUrl"`
+	Description string `json:"description,omitempty"`
+	// Following says the person already follows it.
+	Following bool `json:"following"`
+	// PerDay is how many articles it writes a day, over the span of its feed; Minutes is how long they take to read.
+	PerDay   float64          `json:"perDay"`
+	Minutes  int              `json:"minutes"`
+	Articles []previewArticle `json:"articles"`
+	// Folder is where it would fit among the person's folders, with the sources there that write about the same.
+	Folder string   `json:"folder,omitempty"`
+	Alike  []string `json:"alike"`
+	Cites  []cited  `json:"cites"`
+}
+
+type previewArticle struct {
+	Title     string `json:"title"`
+	URL       string `json:"url"`
+	Published string `json:"published,omitempty"`
+}
+
+// cited is a site the source links to often: a source the person may want to follow too.
+type cited struct {
+	Site  string `json:"site"`
+	Times int    `json:"times"`
+}
+
+// previewSource reads an address as add would, but follows nothing: what the source is, how much it writes, its last
+// articles, the folder it would fit in and the sites it cites. Its text is data, never sent to an AI.
+func (s *Server) previewSource(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	var in struct {
+		URL string `json:"url"`
+	}
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	if err := s.slow(r); err != nil {
+		return err
+	}
+	p, err := s.preview(r.Context(), v.user.ID, in.URL)
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]any{"preview": p})
+	return nil
+}
+
+func (s *Server) preview(ctx context.Context, userID, address string) (*preview, error) {
+	address = strings.TrimSpace(address)
+	if address == "" || len(address) > 2048 {
+		return nil, errAddress
+	}
+	if s.Demo && !demoAllows(address) {
+		return nil, errDemoURL
+	}
+	found, err := s.Fetcher.Find(ctx, address)
+	if err != nil {
+		return nil, findError(err)
+	}
+	if s.Demo && !demoAllows(found.URL) {
+		return nil, errDemoURL
+	}
+	p := preview{URL: found.URL, Title: found.Title, SiteURL: found.SiteURL, Articles: []previewArticle{}, Alike: []string{}, Cites: []cited{}}
+	if found.Feed != nil {
+		p.Description = content.Shorten(strings.TrimSpace(found.Feed.Description), 280)
+	}
+	if known, err := s.Store.SourceByURL(ctx, found.URL); err == nil {
+		p.Following, _ = s.Store.Follows(ctx, userID, known.ID)
+	}
+	base, _ := url.Parse(found.URL)
+	self := hostOf(found.SiteURL)
+	if self == "" {
+		self = hostOf(found.URL)
+	}
+	var texts []string
+	var oldest, newest time.Time
+	words, counted := 0, 0
+	sites := map[string]int{}
+	if found.Feed != nil {
+		for _, it := range found.Feed.Items {
+			safe, text := content.Clean(it.Content, base, s.Signer)
+			if n := len(strings.Fields(text)); n > 0 {
+				words += n
+				counted++
+			}
+			for site := range linkedSites(safe) {
+				if site != self {
+					sites[site]++
+				}
+			}
+			texts = append(texts, it.Title+". "+content.Shorten(text, 600))
+			if !it.Published.IsZero() {
+				if oldest.IsZero() || it.Published.Before(oldest) {
+					oldest = it.Published
+				}
+				if it.Published.After(newest) {
+					newest = it.Published
+				}
+			}
+			if len(p.Articles) < 5 {
+				a := previewArticle{Title: content.Shorten(it.Title, 200), URL: it.URL}
+				if !it.Published.IsZero() {
+					a.Published = it.Published.UTC().Format(time.RFC3339)
+				}
+				p.Articles = append(p.Articles, a)
+			}
+		}
+		if n := len(found.Feed.Items); n > 0 {
+			days := max(1, newest.Sub(oldest).Hours()/24)
+			if oldest.IsZero() {
+				days = 1
+			}
+			p.PerDay = math.Round(float64(n)/days*10) / 10
+		}
+	}
+	if counted > 0 {
+		p.Minutes = max(1, int(math.Round(float64(words)/float64(counted)/220)))
+	}
+	for site, n := range sites {
+		if n >= 2 {
+			p.Cites = append(p.Cites, cited{site, n})
+		}
+	}
+	sort.Slice(p.Cites, func(i, j int) bool {
+		return p.Cites[i].Times > p.Cites[j].Times || p.Cites[i].Times == p.Cites[j].Times && p.Cites[i].Site < p.Cites[j].Site
+	})
+	p.Cites = p.Cites[:min(3, len(p.Cites))]
+	p.Folder, p.Alike = s.fitFolder(ctx, userID, texts)
+	return &p, nil
+}
+
+// fitFolder finds the folder of the person's sources that write most about the same things as texts, by the vectors
+// of the articles of the last days; empty when nothing is close.
+func (s *Server) fitFolder(ctx context.Context, userID string, texts []string) (string, []string) {
+	if len(texts) == 0 {
+		return "", []string{}
+	}
+	e := s.embedder(ctx)
+	if err := s.loadVectors(ctx, e.Name(), s.Now().Add(-vecDays*24*time.Hour)); err != nil {
+		return "", []string{}
+	}
+	vecs, err := e.Embed(ctx, texts[:min(10, len(texts))])
+	if err != nil {
+		return "", []string{}
+	}
+	var ids []int64
+	for _, vec := range vecs {
+		ids = append(ids, s.nearest(vec, e.Threshold(), 0, 5)...)
+	}
+	items, err := s.Store.ItemsByID(ctx, userID, ids)
+	if err != nil || len(items) == 0 {
+		return "", []string{}
+	}
+	subs, err := s.Store.Subscriptions(ctx, userID)
+	if err != nil {
+		return "", []string{}
+	}
+	folderOf := map[string]string{}
+	for _, sub := range subs {
+		folderOf[sub.ID] = sub.Folder
+	}
+	votes, names := map[string]int{}, map[string][]string{}
+	for _, it := range items {
+		f, ok := folderOf[it.SourceID]
+		if !ok || f == "" {
+			continue
+		}
+		votes[f]++
+		if !containsString(names[f], it.SourceName) {
+			names[f] = append(names[f], it.SourceName)
+		}
+	}
+	best := ""
+	for f, n := range votes {
+		if best == "" || n > votes[best] || n == votes[best] && f < best {
+			best = f
+		}
+	}
+	if best == "" {
+		return "", []string{}
+	}
+	return best, names[best][:min(3, len(names[best]))]
+}
+
+func containsString(list []string, s string) bool {
+	for _, x := range list {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}
+
+// hostOf is the host of an address without "www.", or empty.
+func hostOf(address string) string {
+	u, err := url.Parse(address)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
+}
+
+// linkedSites are the hosts that safe HTML links to, each once.
+func linkedSites(safe string) map[string]bool {
+	sites := map[string]bool{}
+	for rest := safe; ; {
+		i := strings.Index(rest, `href="`)
+		if i < 0 {
+			return sites
+		}
+		rest = rest[i+6:]
+		j := strings.IndexByte(rest, '"')
+		if j < 0 {
+			return sites
+		}
+		if h := hostOf(rest[:j]); h != "" {
+			sites[h] = true
+		}
+		rest = rest[j:]
+	}
+}

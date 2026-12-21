@@ -118,7 +118,9 @@ export function SettingsView({
             <SettingsList words={words} me={me} demo={demo} version={version} current={shown.id} compact />
           </aside>
         )}
-        <main className="min-w-0 space-y-8 px-4 pt-4 pb-16 lg:max-w-[49rem] lg:ps-8 lg:pt-6">
+        <main
+          className={`min-w-0 space-y-8 px-4 pt-4 pb-16 lg:ps-8 lg:pt-6 ${shown.id === 'sources' ? 'lg:max-w-[76rem]' : 'lg:max-w-[49rem]'}`}
+        >
           <div>
             <h1 className="text-h1 text-strong">{shown.label}</h1>
             <p className="mt-2 max-w-[72ch] text-body text-muted">{shown.lead ?? shown.line}</p>

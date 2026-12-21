@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   api,
   Refusal,
@@ -17,7 +17,6 @@ import {
 import type { Words } from './i18n/words'
 import { AnswerPanel } from './reader/AnswerPanel'
 import { ArticleView } from './reader/ArticleView'
-import { Dialog } from './reader/Dialog'
 import { Drawer } from './reader/Drawer'
 import { ItemRow } from './reader/ItemRow'
 import { ListHeader } from './reader/ListHeader'
@@ -27,8 +26,9 @@ import { Sidebar } from './reader/Sidebar'
 import { WatcherDialog } from './reader/WatcherDialog'
 import { Memory } from './memory/Memory'
 import { Five } from './reader/Five'
+import { AddSource } from './sources/AddSource'
 import { go } from './settings/route'
-import { Button, Field, Problem } from './ui'
+import { Button, Problem } from './ui'
 
 /** The reader: OpenTodo's sidebar (design A), then the list as "Quiete" (search and, on a phone, pills on the canvas),
  * then the article on a quiet page in large type. On a phone the sidebar is a drawer that the logo opens. */
@@ -47,7 +47,11 @@ export function Reader({
 }) {
   const lang = document.documentElement.lang || 'en'
   const [sources, setSources] = useState<Source[]>([])
-  const [place, setPlaceOnly] = useState<Place>({ show: 'unread' })
+  // /?source=ID opens the reader on one source, all of its articles: Settings › Sources links there.
+  const [place, setPlaceOnly] = useState<Place>(() => {
+    const source = new URLSearchParams(location.search).get('source')
+    return source ? { show: 'all', source } : { show: 'unread' }
+  })
   const [items, setItems] = useState<Item[]>([])
   const [next, setNext] = useState<string | undefined>()
   // Five at a time (the maintainer chose C): the articles in view, and whether the person said enough for today.
@@ -910,70 +914,6 @@ function Empty({ title, body, children }: { title: string; body: string; childre
       <p className="max-w-[40ch] text-body text-muted">{body}</p>
       {children}
     </div>
-  )
-}
-
-function AddSource({
-  words,
-  folders,
-  onClose,
-  onAdded,
-}: {
-  words: Words
-  folders: string[]
-  onClose: () => void
-  onAdded: (s: Source) => void
-}) {
-  const [url, setUrl] = useState('')
-  const [folder, setFolder] = useState('')
-  const [busy, setBusy] = useState(false)
-  const [problem, setProblem] = useState('')
-  async function submit(e: FormEvent) {
-    e.preventDefault()
-    setBusy(true)
-    setProblem('')
-    try {
-      onAdded((await api.addSource(url, folder)).source)
-    } catch (err) {
-      setProblem(err instanceof Refusal && err.message ? err.message : words.offline)
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <Dialog title={words.addSource} onClose={onClose} words={words}>
-      <p className="text-muted">{words.addSourceBody}</p>
-      <form className="flex flex-col gap-4" onSubmit={submit}>
-        <Field
-          label={words.address}
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder="https://go.dev/blog"
-          inputMode="url"
-          autoFocus
-          required
-        />
-        <Field
-          label={words.folder}
-          hint={words.folderHint}
-          value={folder}
-          onChange={(e) => setFolder(e.target.value)}
-          list="folders"
-        />
-        <datalist id="folders">
-          {folders.map((f) => (
-            <option key={f} value={f} />
-          ))}
-        </datalist>
-        <Problem>{problem}</Problem>
-        <div className="flex justify-end gap-2">
-          <Button onClick={onClose}>{words.cancel}</Button>
-          <Button variant="primary" type="submit" disabled={busy}>
-            {busy ? words.adding : words.add}
-          </Button>
-        </div>
-      </form>
-    </Dialog>
   )
 }
 

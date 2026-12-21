@@ -1,0 +1,93 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import type { CareSummary, Source } from '../api'
+import { it as words } from '../i18n/words'
+import { NOW } from '../proposals/api-fixtures'
+import { Care } from './Care'
+
+// The sources as "Tutto insieme", the design the maintainer chose (Proposals/sources, D).
+const meta: Meta = { title: 'Sources/Tutto insieme', parameters: { layout: 'fullscreen' } }
+export default meta
+
+const nothing = () => {}
+const ago = (h: number) => new Date(NOW - h * 3_600_000).toISOString()
+
+function source(
+  id: string,
+  name: string,
+  folder: string,
+  weeks: number[],
+  openedShare: number,
+  more: Partial<Source> = {},
+): Source {
+  const openedWeeks = weeks.map((w) => Math.round(w * openedShare))
+  const articles30 = weeks.slice(-4).reduce((a, b) => a + b, 0)
+  return {
+    id,
+    url: `https://${id}.example/feed`,
+    name,
+    title: name,
+    siteUrl: `https://${id}.example`,
+    folder,
+    unread: 3,
+    lastFetch: ago(1),
+    every: 0,
+    weeks,
+    openedWeeks,
+    articles30,
+    opened30: openedWeeks.slice(-4).reduce((a, b) => a + b, 0),
+    last: ago(5),
+    weight: 0,
+    ...more,
+  }
+}
+
+const sources: Source[] = [
+  source('ilpost', 'Il Post', 'Notizie', [62, 70, 66, 71, 68, 75, 69, 72], 0.2),
+  source('internazionale', 'Internazionale', 'Notizie', [24, 28, 26, 30, 27, 25, 29, 28], 0.35),
+  source('valigiablu', 'Valigia Blu', 'Notizie', [6, 8, 7, 5, 9, 6, 7, 8], 0.85, { care: 'loved', weight: 1 }),
+  source('reuters', 'Reuters World', 'Notizie', [98, 102, 95, 110, 104, 99, 101, 97], 0, { care: 'never' }),
+  source('goblog', 'The Go Blog', 'Tecnologia', [1, 0, 2, 0, 1, 1, 0, 2], 1, { care: 'loved' }),
+  source('sqlite', 'SQLite News', 'Tecnologia', [0, 0, 0, 0, 0, 0, 0, 0], 0, {
+    care: 'broken',
+    error: 'the server answered 404',
+  }),
+  source('hn', 'Hacker News Best', 'Tecnologia', [84, 80, 88, 79, 85, 90, 82, 86], 0, { care: 'never', weight: -1 }),
+  source('quanta', 'Quanta Magazine', 'Scienza', [5, 6, 4, 7, 5, 6, 8, 6], 0.9, { care: 'loved' }),
+  source('lescienze', 'Le Scienze', 'Scienza', [12, 14, 13, 11, 15, 12, 13, 14], 0.1),
+  source('olddesk', 'Old Desk', '', [3, 2, 1, 0, 0, 0, 0, 0], 0, { care: 'quiet' }),
+]
+
+const care: CareSummary = {
+  all: 214,
+  folders: 12,
+  groups: { broken: 3, quiet: 9, never: 27, loved: 12 },
+  week: { articles: 1840, opened: 63, few: 20 },
+}
+const fetching = { every: 30, choices: [15, 30, 60, 180, 360, 720, 1440] }
+
+const props = {
+  words,
+  demo: false,
+  sources,
+  care,
+  fetching,
+  onChanged: nothing,
+  onNote: nothing,
+  onFail: nothing,
+  onAdd: nothing,
+}
+
+export const List: StoryObj = {
+  render: () => (
+    <div className="bg-canvas p-4 lg:p-8">
+      <Care {...props} />
+    </div>
+  ),
+}
+export const Card: StoryObj = {
+  render: () => (
+    <div className="bg-canvas p-4 lg:p-8">
+      <Care {...props} opened="quanta" />
+    </div>
+  ),
+}

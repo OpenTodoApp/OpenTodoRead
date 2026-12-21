@@ -5,6 +5,14 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Sources, with care.** Settings › Sources shows the whole in a sentence (how much came in last week, how much you
+  opened, from how few sources), the sources that need care (not working, gone quiet, never read, loved), search and
+  folders, and for each source eight weeks of articles and how much of it you open. Select many to move them, change
+  their room in your five or how often they are checked, or unfollow them; a card explains one in words. "Add a source"
+  shows what it would bring first: how much it writes, its latest articles, the folder it fits and the sites it cites.
+  API `/api/v1/sources` (stats and summary), `/api/v1/sources/bulk`, `/api/v1/sources/preview`; MCP `source_care`,
+  `change_sources`, `preview_source`; CLI `otr sources -care`, `otr sources ID… -folder/-every/-weight/-unfollow`,
+  `otr preview`.
 - **Your five explain themselves.** The five of today open as a morning page: what came out overnight, the five
   numbered, "Why?" on each with its signals as bars and what a thumb would change, the next one waiting, and at the end
   of the five what you read, kept and taught. Settings › Your five shows how they are chosen: turn each signal from off
