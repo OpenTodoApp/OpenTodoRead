@@ -5,6 +5,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **"Done, or keep going?" waits for you.** It shows once the five in view are read, put off or skipped, not before.
 - **The memory orders itself.** What you keep goes beside the closest thing you already placed, or where the AI says
   when you set one up (never moving what you placed yourself); each kept page shows what is related in your memory and
   the new articles about it. In the list, an article that follows up something you kept says so, and the five of today
