@@ -10,7 +10,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path"
 	"path/filepath"
 	"regexp"
 	"time"
@@ -107,7 +106,12 @@ func extract(archive, dir string) (Manifest, error) {
 			return Manifest{}, fmt.Errorf("the backup holds a file its manifest does not name or describes otherwise: %q", h.Name)
 		}
 		delete(want, h.Name)
-		if err := save(tr, filepath.Join(dir, filepath.FromSlash(path.Clean(h.Name))), f); err != nil {
+		// Only two kinds of file, each to a place made here: the database, or a secrets file by its base name.
+		to := filepath.Join(dir, store.File)
+		if h.Name != store.File {
+			to = filepath.Join(dir, secrets.Dir, filepath.Base(h.Name))
+		}
+		if err := save(tr, to, f); err != nil {
 			return Manifest{}, err
 		}
 	}
