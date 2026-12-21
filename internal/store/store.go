@@ -251,6 +251,19 @@ var migrations = []string{
 	   at INTEGER NOT NULL,
 	   PRIMARY KEY (user_id, key)
 	 ) STRICT, WITHOUT ROWID;`,
+	`ALTER TABLE memory ADD COLUMN vec BLOB; -- what it is about, to place it and to find what relates to it
+	 ALTER TABLE memory ADD COLUMN vec_model TEXT NOT NULL DEFAULT '';
+	 ALTER TABLE memory ADD COLUMN ordered_at INTEGER NOT NULL DEFAULT 0; -- when the reader last tried to place it
+	 CREATE TABLE memory_echoes ( -- new articles related to something a person kept
+	   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   memory_id INTEGER NOT NULL REFERENCES memory(id) ON DELETE CASCADE,
+	   item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+	   score REAL NOT NULL,
+	   found_at INTEGER NOT NULL,
+	   PRIMARY KEY (memory_id, item_id)
+	 ) STRICT, WITHOUT ROWID;
+	 CREATE INDEX memory_echoes_user ON memory_echoes(user_id, found_at);
+	 CREATE INDEX memory_echoes_item ON memory_echoes(item_id);`,
 }
 
 const databaseFile = "read.db"

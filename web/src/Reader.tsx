@@ -204,9 +204,10 @@ export function Reader({
     }
   }
 
-  async function openCited(c: Cited) {
+  /** Opens an article by its id: one cited by an answer, or one that follows up something kept. */
+  async function openById(id: number) {
     try {
-      void show((await api.item(c.id)).item)
+      void show((await api.item(id)).item)
     } catch {
       setProblem(words.offline)
     }
@@ -612,7 +613,17 @@ export function Reader({
       <div className="flex w-full flex-1 lg:min-h-0">
         <aside className="hidden w-60 shrink-0 border-r border-default lg:block lg:min-h-0">{sidebar()}</aside>
         {memory ? (
-          <Memory words={words} lang={lang} open={memory.open} onMenu={() => setMenu(true)} onOut={onOut} />
+          <Memory
+            words={words}
+            lang={lang}
+            open={memory.open}
+            onMenu={() => setMenu(true)}
+            onOut={onOut}
+            onOpenItem={(id) => {
+              setMemory(null)
+              void openById(id)
+            }}
+          />
         ) : (
           <>
             <section
@@ -646,7 +657,7 @@ export function Reader({
                   words={words}
                   asking={asking}
                   answer={answer}
-                  onOpen={(c) => void openCited(c)}
+                  onOpen={(c) => void openById(c.id)}
                   onClose={() => setAnswer(null)}
                 />
               )}

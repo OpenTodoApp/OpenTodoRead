@@ -100,6 +100,19 @@ func (demo) Complete(_ context.Context, p Prompt) (string, error) {
 			return strings.TrimSpace(now + " (Demo) Più articoli come quelli che hai voluto, meno come quelli che hai scartato."), nil
 		}
 		return strings.TrimSpace(now + " (Demo) More like the ones you wanted, fewer like the ones you refused."), nil
+	case TaskPlace:
+		// The demo files a kept article under the most frequent word of its title.
+		title := p.Data
+		if a, b := strings.Index(title, "<title>"), strings.Index(title, "</title>"); a >= 0 && b > a {
+			title = title[a+len("<title>") : b]
+		}
+		category := "Demo"
+		if w := frequent(title, 1); len(w) > 0 {
+			r := []rune(w[0])
+			category += "/" + strings.ToUpper(string(r[:1])) + string(r[1:])
+		}
+		raw, err := json.Marshal(map[string]string{"category": category})
+		return string(raw), err
 	case TaskTag:
 		var out []map[string]any
 		for _, a := range pieces {

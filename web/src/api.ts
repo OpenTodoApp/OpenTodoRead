@@ -64,6 +64,8 @@ export type Item = {
   covered?: number
   /** The collection a rule put it in. */
   byRule?: string
+  /** The kept article it follows up, when there is one. */
+  echo?: { id: number; title: string }
   /** Who and what the article is about, found by the AI; only on an article read on its own. */
   entities?: Entity[]
 }
@@ -131,6 +133,9 @@ export type Mark = {
   keptId: number
   title?: string
 }
+/** A new article that follows up something kept. */
+export type Echo = { kept: { id: number; title: string }; item: Item; foundAt: string }
+
 /** Something kept for good: a copy of an article, its category and note, and the person's highlights. */
 export type Kept = {
   id: number
@@ -286,6 +291,12 @@ export const api = {
   pickPrompt: () => call<{ prompt: string; ai: boolean }>('GET', '/api/v1/today/prompt'),
   setPickPrompt: (prompt: string) => call<{ prompt: string; ai: boolean }>('PUT', '/api/v1/today/prompt', { prompt }),
   changeKept: (id: number, c: { category?: string; note?: string }) => call<void>('PATCH', `/api/v1/memory/${id}`, c),
+  /** Orders the memory now: places what has no place, links it, finds what is new about it. */
+  orderMemory: () => call<{ placed: number; categories: Category[]; unplaced: number }>('POST', '/api/v1/memory/order'),
+  /** New articles that follow up something kept, newest first. */
+  echoes: () => call<{ echoes: Echo[] }>('GET', '/api/v1/memory/echoes'),
+  /** The kept things closest to one, and the new articles that follow it up. */
+  related: (id: number) => call<{ related: Kept[]; echoes: Echo[] }>('GET', `/api/v1/memory/${id}/related`),
   forget: (id: number) => call<void>('DELETE', `/api/v1/memory/${id}`),
   mark: (id: number, m: { quote: string; at: number; note?: string }) =>
     call<{ mark: Mark }>('POST', `/api/v1/memory/${id}/marks`, m),

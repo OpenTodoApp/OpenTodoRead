@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The memory orders itself.** What you keep goes beside the closest thing you already placed, or where the AI says
+  when you set one up (never moving what you placed yourself); each kept page shows what is related in your memory and
+  the new articles about it. In the list, an article that follows up something you kept says so, and the five of today
+  favour it. "Order" in the memory does it at once. API `/api/v1/memory/order`, `/api/v1/memory/echoes`,
+  `/api/v1/memory/{id}/related`; MCP `order_memory`, `related_kept`, `memory_echoes`; CLI `otr order`, `otr echoes`.
 - **Correct the five.** "More like this" or "less like this" on each of the five of today: a refused article gives
   its place to another and does not come back, and what you say weighs on the next choices. Your corrections propose
   fewer or more from a source, or a rule for a word you keep refusing; with an AI, Settings › Your five rewrites your

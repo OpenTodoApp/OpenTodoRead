@@ -58,6 +58,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr kept ID              something kept, as text, with your highlights and notes
   otr categories           the places of your memory, with how much each holds
   otr place ID… -category PATH   move kept things to a category
+  otr order                order your memory now: place what is not placed, link it, find news about it
+  otr echoes               new articles that follow up something you kept
   otr mcp                  the settings for an MCP client, such as Claude
 
 Every command takes -json for the server's answer as it is. OTR_URL and OTR_TOKEN override what login saved.
@@ -756,7 +758,62 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 		}
 		fmt.Fprintf(out, "\n%s\n", content.Text(k.Content, 200000))
+		var rel struct {
+			Related []struct {
+				ID    int64
+				Title string
+			}
+			Echoes []echo
+		}
+		if err := c.call(ctx, "GET", path+"/related", nil, &rel); err != nil {
+			return err
+		}
+		if len(rel.Related) > 0 {
+			fmt.Fprintln(out, "\nRelated in your memory:")
+			for _, k := range rel.Related {
+				fmt.Fprintf(out, "  %d  %s\n", k.ID, k.Title)
+			}
+		}
+		if len(rel.Echoes) > 0 {
+			fmt.Fprintln(out, "\nNew about it:")
+			for _, e := range rel.Echoes {
+				fmt.Fprintf(out, "  %d  %s · %s\n", e.Item.ID, e.Item.Title, e.Item.Source)
+			}
+		}
 		return nil
+	case "order":
+		if *asJSON {
+			return raw("POST", "/api/v1/memory/order", nil)
+		}
+		var r struct {
+			Placed   int
+			Unplaced int
+		}
+		if err := c.call(ctx, "POST", "/api/v1/memory/order", nil, &r); err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "%d placed; %d not placed yet.\n", r.Placed, r.Unplaced)
+		return nil
+	case "echoes":
+		if *asJSON {
+			return raw("GET", "/api/v1/memory/echoes", nil)
+		}
+		var r struct{ Echoes []echo }
+		if err := c.call(ctx, "GET", "/api/v1/memory/echoes", nil, &r); err != nil {
+			return err
+		}
+		if len(r.Echoes) == 0 {
+			fmt.Fprintln(out, "Nothing new about what you kept.")
+			return nil
+		}
+		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		for i, e := range r.Echoes {
+			if i == *n {
+				break
+			}
+			fmt.Fprintf(t, "%d\t%s\t%s\tfollows up %d %q\n", e.Item.ID, e.Item.Source, e.Item.Title, e.Kept.ID, e.Kept.Title)
+		}
+		return t.Flush()
 	case "categories":
 		if *asJSON {
 			return raw("GET", "/api/v1/memory/categories", nil)
@@ -853,4 +910,16 @@ func printToday(out io.Writer, err error, t *today) error {
 		fmt.Fprintf(out, "The AI did not choose: %s\n", t.Note)
 	}
 	return nil
+}
+
+// echo is a new article that follows up something kept.
+type echo struct {
+	Kept struct {
+		ID    int64
+		Title string
+	}
+	Item struct {
+		ID            int64
+		Title, Source string
+	}
 }

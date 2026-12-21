@@ -124,6 +124,7 @@ const (
 	TaskTag         = "tag"
 	TaskPick        = "pick"
 	TaskDraftPrompt = "draft-prompt"
+	TaskPlace       = "place"
 )
 
 // Model answers prompts.

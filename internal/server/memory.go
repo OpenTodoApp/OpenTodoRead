@@ -57,6 +57,9 @@ func (s *Server) keepItem(ctx context.Context, userID string, itemID int64, cate
 		text = it.Summary
 	}
 	k, err := s.Store.Keep(ctx, userID, it, text, category, "", s.Now())
+	if err == nil {
+		s.wakeVectors() // what is kept gets its vector, a place and its echoes soon
+	}
 	return k, memoryErr(err)
 }
 

@@ -205,6 +205,15 @@ var mcpTools = []schema{
 		"description": "Puts kept things in a category of the memory, marked as placed by an AI so the person can tell. Prefer the person's existing categories (list_categories); a new path is created by using it. Tell the person where you put what.",
 		"inputSchema": object([]string{"ids", "category"}, schema{"ids": schema{"type": "array", "items": schema{"type": "integer"}, "minItems": 1, "maxItems": 200},
 			"category": str("A path of up to 4 levels, parts separated by /; empty takes them out of any category.")})},
+	{"name": "order_memory", "title": "Order the memory", "annotations": changes,
+		"description": "Orders the person's memory now, as Read does by itself every few minutes: what is kept gets its vector, what is not placed goes beside the closest kept thing that is (placedBy rule) or where the AI the owner set up says (placedBy ai), and new articles close to something kept become its echoes. Answers how many it placed and the categories now.",
+		"inputSchema": object(nil, schema{})},
+	{"name": "related_kept", "title": "Related to something kept", "annotations": readOnly,
+		"description": "The kept things closest to one the person kept, best first (at most 5), and the new articles of the last days that follow it up (its echoes).",
+		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer", "description": "A kept id from search_memory."}})},
+	{"name": "memory_echoes", "title": "News about what was kept", "annotations": readOnly,
+		"description": "New articles of the last days that follow up something the person kept, newest first, each with the kept thing it echoes. Good for telling the person what moved on a subject they cared about.",
+		"inputSchema": object(nil, schema{})},
 	{"name": "get_today", "title": "Your five of today", "annotations": changes,
 		"description": "The few unread articles chosen for the person today, best first, each with why: chosen by the reader's signals (how many sources cover it, the person's rules, the sources they open most), by the AI with the person's prompt, or by an agent with pick_today. The same choice stands for the day; again true chooses anew. by says what chose them; note says why the AI did not choose when the person asked it to.",
 		"inputSchema": object(nil, schema{"again": schema{"type": "boolean"}, "lang": schema{"type": "string", "enum": []string{"en", "it"}, "description": "The language of the reasons. Default en."}})},
@@ -561,6 +570,24 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			done++
 		}
 		return map[string]any{"changed": done, "notFound": missing}, nil
+	case "order_memory":
+		return s.orderFor(ctx, v.user.ID)
+	case "related_kept":
+		var in struct{ ID int64 }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		related, echoes, err := s.relatedOf(ctx, v.user.ID, in.ID)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"related": related, "echoes": echoes}, nil
+	case "memory_echoes":
+		echoes, err := s.echoesOf(ctx, v.user.ID, 0)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"echoes": echoes}, nil
 	case "get_today":
 		var in struct {
 			Again bool

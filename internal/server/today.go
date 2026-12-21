@@ -207,13 +207,14 @@ type candidate struct {
 	why   string
 }
 
-var pickWords = map[string]struct{ covered, rule, taste, recent string }{
-	"en": {"%d of your sources cover it", "Your rule: %s", "You often read %s", "Among the newest"},
-	"it": {"Ne parlano %d delle tue fonti", "Regola: %s", "Leggi spesso %s", "Tra i più recenti"},
+var pickWords = map[string]struct{ covered, rule, taste, recent, echo string }{
+	"en": {"%d of your sources cover it", "Your rule: %s", "You often read %s", "Among the newest", "Follows up “%s”, which you kept"},
+	"it": {"Ne parlano %d delle tue fonti", "Regola: %s", "Leggi spesso %s", "Tra i più recenti", "Riprende «%s», che hai conservato"},
 }
 
 // candidates are the person's unread articles of the last days, best first by the signals: how many sources cover
-// the news, a rule that collected it, how often the person opens its source, how new it is.
+// the news, a rule that collected it, how often the person opens its source, whether it follows up something they
+// kept, how new it is.
 func (s *Server) candidates(ctx context.Context, userID, l string) ([]candidate, error) {
 	now := s.Now()
 	list, err := s.Store.Items(ctx, store.Query{UserID: userID, Unread: true, Now: now, Limit: 200})
@@ -272,7 +273,14 @@ func (s *Server) candidates(ctx context.Context, userID, l string) ([]candidate,
 		if t := taste[it.SourceID]; t > 0 {
 			c.score += 6 * t
 			if t >= 0.3 && 6*t > best {
-				c.why = fmt.Sprintf(words.taste, it.SourceName)
+				best, c.why = 6*t, fmt.Sprintf(words.taste, it.SourceName)
+			}
+		}
+		// An article that follows up something the person kept is what memory is for.
+		if it.Echo != 0 {
+			c.score += 5
+			if 5 > best {
+				c.why = fmt.Sprintf(words.echo, it.EchoTitle)
 			}
 		}
 		c.score += 3*float64(weights[it.SourceID].N) + max(-2, min(2, said[it.SourceID]))

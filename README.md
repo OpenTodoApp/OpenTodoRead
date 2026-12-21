@@ -25,7 +25,7 @@ Free, open source, on your own server. Part of the <a href="https://github.com/O
 > and a computer, search, labels and rules. With an AI of your choice: questions answered from your articles with
 > their sources, summaries, rules written in a sentence. Five articles a day chosen for you (by your signals, your
 > prompt or an agent), then "done, or keep going?". A memory that keeps what matters for good, with highlights, notes
-> and categories. Decide in the list before reading, stories (the same news from every source) and watchers. See
+> and categories, orders itself and tells you when something new follows up what you kept. Decide in the list before reading, stories (the same news from every source) and watchers. See
 > [PLAN.md](PLAN.md).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/reader-1280-dark.png"><img src="docs/images/reader-1280-light.png" alt="Sources on the left, the list of articles in the middle and an article on the right, in a serif."></picture>
@@ -91,7 +91,7 @@ app does is also in the API, the MCP server and the CLI.
   `claude mcp add --transport http opentodoread https://your-server/mcp --header "Authorization: Bearer otr_…"`.
 - **CLI:** `go install github.com/OpenTodoApp/OpenTodoRead/cmd/otr@latest`, then `otr login https://your-server otr_…`,
   `otr today`, `otr list`, `otr read 42`, `otr keep 42 -category Tecnologia/Database`, `otr memory sqlite`,
-  `otr watch sqlite`, `otr mark 42`, `otr ask "what was said about SQLite?"`. `otr help` lists the rest.
+  `otr echoes`, `otr watch sqlite`, `otr mark 42`, `otr ask "what was said about SQLite?"`. `otr help` lists the rest.
 
 ## Work on it
 
