@@ -8,6 +8,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Keys out of the database.** The AI's keys, OpenTodo tokens and the image key are kept in files of their own in
   `/data/secrets`, readable only by the server, as OpenTodo does: a copy of the database holds no key. On the first
   start of this version they are moved there by themselves; nothing to do.
+- **The API, described.** Every route of the REST API is described as OpenAPI 3.1, like OpenTodo's: served by every
+  server at `/api/v1/openapi.json` (no sign-in, readable from any site), in the repository as `docs/openapi.json`, and
+  attached to each release. It is recorded from the server's own tests, so it says what the server really does; a
+  route without a test or a summary fails the build. See [docs/api.md](docs/api.md).
 - **What do I know about…?** Ask your memory about a subject: the articles you kept about it (found by words and by
   meaning), your highlights and notes in them, the categories they are in, when you first and last kept something
   about it, and what is new about it that you have not kept. With an AI set up, a short answer written only from what

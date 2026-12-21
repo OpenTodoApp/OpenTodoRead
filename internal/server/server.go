@@ -57,6 +57,8 @@ type Server struct {
 	// otdWake starts a pass of the OpenTodo linker now; otdMu keeps two passes from sending the same article.
 	otdWake chan struct{}
 	otdMu   sync.Mutex
+	// openAPIAnonymous and openAPISigned are the API description as served, built at the first request.
+	openAPIAnonymous, openAPISigned openAPIServed
 }
 
 type route struct {
@@ -109,6 +111,7 @@ func New(c Config) *Server {
 		vecWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1)}
 	s.handle("GET /healthz", public("the container's health check"), s.health)
 	s.handle("GET /api/v1/status", public("the app asks what this server is and who is signed in before anything else"), s.status)
+	s.handle("GET /api/v1/openapi.json", public("the API's description: it describes routes, not anyone's data"), s.openAPI)
 	s.handle("/api/", signedIn, func(http.ResponseWriter, *http.Request, *visitor) error { return errNotFound })
 	s.handle("/", public("the app's files hold no data"), s.app)
 	s.accountRoutes()

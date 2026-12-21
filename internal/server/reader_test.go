@@ -22,17 +22,16 @@ type browser struct {
 
 func (b *browser) call(method, target string, body any) (*httptest.ResponseRecorder, map[string]any) {
 	b.t.Helper()
-	var reader *strings.Reader
+	var sent string
 	switch v := body.(type) {
 	case nil:
-		reader = strings.NewReader("")
 	case string:
-		reader = strings.NewReader(v)
+		sent = v
 	default:
 		j, _ := json.Marshal(v)
-		reader = strings.NewReader(string(j))
+		sent = string(j)
 	}
-	r := httptest.NewRequest(method, target, reader)
+	r := httptest.NewRequest(method, target, strings.NewReader(sent))
 	switch {
 	case b.token != "":
 		r.Header.Set("Authorization", "Bearer "+b.token)
@@ -44,6 +43,7 @@ func (b *browser) call(method, target string, body any) (*httptest.ResponseRecor
 	}
 	w := httptest.NewRecorder()
 	b.s.ServeHTTP(w, r)
+	record(b.s, r, []byte(sent), w)
 	for _, c := range w.Result().Cookies() {
 		b.cookie = c.Name + "=" + c.Value
 	}

@@ -129,7 +129,7 @@ func (s *Server) keptByVector(ctx context.Context, userID, subject string) ([]in
 			best = append(best, scored{k.ID, d})
 		}
 	}
-	sort.Slice(best, func(i, j int) bool { return best[i].score > best[j].score })
+	sort.SliceStable(best, func(i, j int) bool { return best[i].score > best[j].score })
 	ids := make([]int64, 0, min(30, len(best)))
 	for _, b := range best[:min(30, len(best))] {
 		ids = append(ids, b.id)
@@ -381,7 +381,7 @@ func (s *Server) knownOfArticle(ctx context.Context, userID string, id int64) ([
 			best = append(best, scored{k.ID, d})
 		}
 	}
-	sort.Slice(best, func(i, j int) bool { return best[i].score > best[j].score })
+	sort.SliceStable(best, func(i, j int) bool { return best[i].score > best[j].score })
 	for _, b := range best[:min(knownNear, len(best))] {
 		k, err := s.Store.KeptOne(ctx, userID, b.id)
 		if err != nil {

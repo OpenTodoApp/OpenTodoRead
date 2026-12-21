@@ -73,7 +73,7 @@ type KeptVector struct {
 // KeptVectors are the vectors of model of what a person kept, or of everyone's when userID is empty.
 func (s *Store) KeptVectors(ctx context.Context, userID, model string) ([]KeptVector, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT id, user_id, item_id, title, category, vec FROM memory
-		WHERE vec_model = ? AND (? = '' OR user_id = ?)`, model, userID, userID)
+		WHERE vec_model = ? AND (? = '' OR user_id = ?) ORDER BY id`, model, userID, userID)
 	if err != nil {
 		return nil, err
 	}
