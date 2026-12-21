@@ -5,10 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
-- **Arrange the columns.** On a computer, drag the edge between two columns to make the sidebar, the list or the
-  article wider; fold the sidebar to icons with the button on its edge or `[`; and hide the list or the article's column
-  with the button at their top or `]`, so an open article has the whole window and Back returns to the list. Each device
-  remembers its own. Columns also no longer overflow in a window of about 1024 px. (#60)
+- **Summaries of articles whose feed gives no text.** When a feed gives only a title and “Read more…”, or a few
+  lines, the AI summary now reads the article from its page, without the page's menus and ads around it.
 - **The AI fills your collections.** Turn on "Put new articles in your collections" in Settings → AI, and each new
   article goes into the collection it belongs in, if one fits. Rarely (two a day at most) the AI makes a new one: it has
   a dashed outline, goes away once empty, and is yours when you keep it or use it. One button on an article takes
@@ -25,6 +23,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Faster with a year of articles.** With 200 sources and a year of reading, lists open in under 10 ms, a search
   in about 20 ms, your five in about 30 ms and the sources page in under 100 ms (were 0.2 to 0.5 s). Stories now
   span at most three days; longer ones made by earlier versions are broken up when you upgrade.
+- **Arrange the columns.** On a computer, drag the edge between two columns to make the sidebar, the list or the
+  article wider; fold the sidebar to icons with the button on its edge or `[`; and hide the list or the article's column
+  with the button at their top or `]`, so an open article has the whole window and Back returns to the list. Each device
+  remembers its own. Columns also no longer overflow in a window of about 1024 px. (#60)
 
 ## 0.2.0 - 2026-12-21
 
