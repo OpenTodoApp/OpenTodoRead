@@ -5,6 +5,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Read and OpenTodo, both ways.** Link your own OpenTodo in Settings › OpenTodo (its address and an API token made
+  there, tried before saving), then complete two sentences: what sends an article (Later, your five, what you keep, or
+  only the «In OpenTodo» button on an article), in which shape (a task per article, or a digest a day or a week with a
+  checklist of links), the project, where the link points (the article in Read or the original), and what comes back
+  (ticked in OpenTodo is read here; read here completes the task). A task takes its due date from Later's «when». The
+  page shows the tasks as OpenTodo will, and the latest passages both ways. Also in the API (`/api/v1/opentodo`), MCP
+  (`opentodo_link`, `set_opentodo_choices`, `send_to_opentodo`, `sync_opentodo`) and the CLI (`otr opentodo`).
 - **Sources have a page of their own**, under Memory in the sidebar (`/sources`); Settings › Sources keeps how often
   they are fetched and OPML.
 - **Sources, with care.** Settings › Sources shows the whole in a sentence (how much came in last week, how much you

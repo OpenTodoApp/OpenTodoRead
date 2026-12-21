@@ -5,6 +5,7 @@ import { Button, Icon, Problem } from '../ui'
 import { About } from './About'
 import { Account } from './Account'
 import { AI } from './AI'
+import { OpenTodo } from './OpenTodo'
 import { People } from './People'
 import { go, useWide } from './route'
 import { Rules } from './Rules'
@@ -119,7 +120,7 @@ export function SettingsView({
           </aside>
         )}
         <main
-          className={`min-w-0 space-y-8 px-4 pt-4 pb-16 lg:ps-8 lg:pt-6 ${shown.id === 'sources' ? 'lg:max-w-[76rem]' : 'lg:max-w-[49rem]'}`}
+          className={`min-w-0 space-y-8 px-4 pt-4 pb-16 lg:ps-8 lg:pt-6 ${shown.id === 'sources' || shown.id === 'opentodo' ? 'lg:max-w-[76rem]' : 'lg:max-w-[49rem]'}`}
         >
           <div>
             <h1 className="text-h1 text-strong">{shown.label}</h1>
@@ -162,6 +163,8 @@ function Page({
       return <Rules {...props} />
     case 'today':
       return <Today {...props} />
+    case 'opentodo':
+      return <OpenTodo {...props} />
     case 'ai':
       return <AI {...props} />
     case 'tokens':
