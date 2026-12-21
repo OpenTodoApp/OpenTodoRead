@@ -11284,6 +11284,114 @@
         ]
       }
     },
+    "/api/v1/watchers/key": {
+      "get": {
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
+        "operationId": "getWatchersKey",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "The key that signs what watchers' addresses receive (Standard Webhooks), in the app only.",
+        "tags": [
+          "Watchers"
+        ]
+      },
+      "post": {
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
+        "operationId": "postWatchersKey",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Makes a new signing key for watchers' addresses; the old one stops working.",
+        "tags": [
+          "Watchers"
+        ]
+      }
+    },
     "/api/v1/watchers/{id}": {
       "delete": {
         "description": "Signed in, with a session or a token.",

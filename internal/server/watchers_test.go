@@ -1,10 +1,14 @@
 package server
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -23,12 +27,14 @@ func TestWatchers(t *testing.T) {
 	// A hook that keeps what it is told.
 	var mu sync.Mutex
 	var got []told
+	var headers []http.Header
+	var bodies [][]byte
 	hook := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var m told
 		body, _ := io.ReadAll(r.Body)
 		_ = json.Unmarshal(body, &m)
 		mu.Lock()
-		got = append(got, m)
+		got, headers, bodies = append(got, m), append(headers, r.Header.Clone()), append(bodies, body)
 		mu.Unlock()
 	}))
 	t.Cleanup(hook.Close)
@@ -68,7 +74,25 @@ func TestWatchers(t *testing.T) {
 	if len(got) != 1 || got[0].Watcher != "funding" || len(got[0].Articles) != 2 {
 		t.Fatalf("told %+v", got)
 	}
+	// Signed as Standard Webhooks sign: a receiver checks it with the key the app shows.
+	secret := b.must(200, "GET", "/api/v1/watchers/key", nil)["key"].(string)
+	key, err := base64.StdEncoding.DecodeString(strings.TrimPrefix(secret, "whsec_"))
+	if err != nil || !strings.HasPrefix(secret, "whsec_") {
+		t.Fatalf("key %q: %v", secret, err)
+	}
+	h := headers[0]
+	mac := hmac.New(sha256.New, key)
+	mac.Write([]byte(h.Get("Webhook-Id") + "." + h.Get("Webhook-Timestamp") + "."))
+	mac.Write(bodies[0])
+	if want := "v1," + base64.StdEncoding.EncodeToString(mac.Sum(nil)); h.Get("Webhook-Signature") != want || h.Get("Webhook-Id") == "" {
+		t.Fatalf("signature %q, want %q (id %q)", h.Get("Webhook-Signature"), want, h.Get("Webhook-Id"))
+	}
 	mu.Unlock()
+	if renewed := b.must(200, "POST", "/api/v1/watchers/key", nil)["key"].(string); renewed == secret {
+		t.Fatal("the key was not renewed")
+	}
+	tok := &browser{t: t, s: s, token: b.must(201, "POST", "/api/v1/tokens", map[string]string{"name": "script"})["secret"].(string)}
+	tok.must(403, "GET", "/api/v1/watchers/key", nil)
 
 	// Looking at it: nothing new.
 	b.must(204, "POST", "/api/v1/watchers/"+id+"/seen", nil)

@@ -147,24 +147,6 @@ func (s *slab) float(n uint32) []float32 {
 	return v
 }
 
-// packed is n vectors from first as int8, for those who read them.
-func (s *slab) packed(first uint32, n int) embed.Packed {
-	p := embed.Packed{Dims: s.dims, Scales: make([]float32, n), Values: make([]int8, n*s.dims)}
-	for i := range n {
-		row, scale := s.vec(first + uint32(i)) // #nosec G115 -- i < n, fewer than a chunk
-		p.Scales[i] = scale
-		for j := range s.dims {
-			x := row[j/2]
-			if j%2 == 0 {
-				p.Values[i*s.dims+j] = lo(x)
-			} else {
-				p.Values[i*s.dims+j] = hi(x)
-			}
-		}
-	}
-	return p
-}
-
 // lo and hi are the two signed 4-bit values of a byte.
 func lo(x byte) int8 { return int8(x<<4) >> 4 } // #nosec G115 -- the bits, read as two's complement
 func hi(x byte) int8 { return int8(x) >> 4 }    // #nosec G115 -- the bits, read as two's complement

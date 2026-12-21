@@ -267,7 +267,7 @@ func (s *Server) loadVectors(ctx context.Context, model string, since time.Time)
 		}
 		return nil
 	}
-	index := vindex.NewMemory(1)
+	index := vindex.NewMemory(1, s.articleVectors(model))
 	about := map[int64]articleAbout{}
 	err := s.Store.Vectors(ctx, model, since, 0, func(v store.Vector) {
 		about[v.ItemID] = articleAbout{source: v.SourceID, published: v.Published, saved: v.Saved}
@@ -347,4 +347,20 @@ func fuse(limit int, lists ...[]store.Item) []store.Item {
 		out = append(out, item[id])
 	}
 	return out
+}
+
+// articleVectors reads the exact vectors of articles for the index, which keeps only what finds them in memory.
+func (s *Server) articleVectors(model string) vindex.Loader {
+	return func(ids []int64) map[int64]embed.Packed {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		out := make(map[int64]embed.Packed, len(ids))
+		err := s.Store.VectorsOf(ctx, model, ids, func(id int64, vec, passages []byte) {
+			out[id] = embed.Pack([][]float32{embed.Decode(vec)}).Join(embed.Unpack(passages))
+		})
+		if err != nil {
+			s.Log.Warn("reading vectors", "error", err)
+		}
+		return out
+	}
 }
