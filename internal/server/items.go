@@ -337,7 +337,8 @@ func serveImage(w http.ResponseWriter, ct string, body []byte) error {
 	// An SVG could carry a script: shown as an image it cannot run, opened alone it could.
 	h.Set("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'; sandbox")
 	h.Set("Content-Disposition", "inline")
-	_, err := w.Write(body)
+	_, err := w.Write(body) // #nosec G705 -- an image only (type checked above), sandboxed by the CSP set here
+
 	return err
 }
 
