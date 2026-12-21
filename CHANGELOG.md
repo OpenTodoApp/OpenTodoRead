@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Sturdier limits and a clean stop.** The limit on signing in counts an IPv6 network (`/64`) as one, and can no
+  longer be reset by trying from thousands of addresses. On stopping, the server lets its background work (fetching,
+  vectors, OpenTodo, mail) finish before it closes the database.
 - **Faster under load.** Lists, searches and the memory read from their own pool of database connections, so they no
   longer wait behind a fetch, the vectors or another person's search; the database also writes with less waiting
   (`synchronous=NORMAL` in WAL mode, as OpenTodo does).

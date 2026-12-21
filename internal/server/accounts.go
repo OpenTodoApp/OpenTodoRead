@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/mail"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -345,13 +346,14 @@ func (s *Server) demo(w http.ResponseWriter, r *http.Request, _ *visitor) error 
 	return s.signedInAs(w, r, u, demoLasts)
 }
 
-// Run does the server's work in the background until ctx ends: removing what expired.
+// Run does the server's work in the background until ctx ends: removing what expired, and the workers. It returns once
+// every worker has, so that the store can be closed after it.
 func (s *Server) Run(ctx context.Context) {
-	go s.tagger(ctx)
-	go s.vectorizer(ctx)
-	go s.notifier(ctx)
-	go s.linker(ctx)
-	go s.mailReader(ctx)
+	var workers sync.WaitGroup
+	defer workers.Wait()
+	for _, work := range []func(context.Context){s.tagger, s.vectorizer, s.notifier, s.linker, s.mailReader} {
+		workers.Go(func() { work(ctx) })
+	}
 	tick := time.NewTicker(10 * time.Minute)
 	defer tick.Stop()
 	for {

@@ -55,8 +55,10 @@ for people who run Read and the disclosure policy.
   session or token it says the API's version (1), not the server's (`TestOpenAPIServed`).
 - **Verified by:** `TestEveryRouteHasAPolicy`, `TestSignedOutAndUnknownRoutes`, `TestChangesFromAnotherSiteAreRefused`,
   `TestHealthAndStatus` (`internal/server/server_test.go`).
-- **Not defended:** the rate limit has no test. It counts per address (IPv6 per address, not per `/64`), so many
-  addresses can try many passwords; there is no per-account lockout, no second factor and no passkeys yet. Behind a
+- **Rate limit:** 10 attempts a minute per IPv4 address or IPv6 `/64` on signing in, setup, joining and the demo;
+  spraying addresses cannot reset it, because a full table refuses new addresses instead of forgetting the old ones
+  (`TestLimiterIsNotResetBySprayingAddresses`, `TestLimitsCountAnIPv6NetworkAsOne`).
+- **Not defended:** many networks can still try many passwords; there is no per-account lockout, no second factor and no passkeys yet. Behind a
   proxy on a private network, the last `X-Forwarded-For` hop is believed from any private address, so a client that can
   reach the server directly from a private network can choose its address for the limit.
 
