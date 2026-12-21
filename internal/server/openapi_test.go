@@ -15,6 +15,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -456,6 +457,9 @@ func buildOpenAPI(routes []route) (map[string]any, []string) {
 		if !ok {
 			missing = append(missing, rt.pattern+": no summary in openapi_summaries_test.go")
 			continue
+		}
+		if !slices.ContainsFunc(apiTags, func(t apiTag) bool { return t.name == doc.tag }) {
+			missing = append(missing, fmt.Sprintf("%s: %q is not one of the groups in apiTags", rt.pattern, doc.tag))
 		}
 		c := recorded.calls[rt.pattern]
 		if c == nil || !c.succeeded {
