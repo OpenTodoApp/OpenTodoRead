@@ -16,9 +16,12 @@ export function Memory({
   onMenu,
   onOut,
   onOpenItem,
+  about,
 }: {
   words: Words
   lang: string
+  /** A subject to ask about at once: what the person knows of a page shared to Read. */
+  about?: string
   /** A kept thing to open first. */
   open?: number
   onMenu: () => void
@@ -102,6 +105,13 @@ export function Memory({
       failed(e)
     }
   }
+
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (about) void ask(about)
+    // Once, for the address it opened with.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [about])
 
   async function ask(subject: string, answer = false) {
     setAsking(subject)

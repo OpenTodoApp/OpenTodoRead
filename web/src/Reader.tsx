@@ -26,6 +26,7 @@ import { ListHeader } from './reader/ListHeader'
 import { Pills } from './reader/Pills'
 import { plain, type Place } from './reader/place'
 import { Sidebar } from './reader/Sidebar'
+import { ShareSheet, sharedFrom, type Shared } from './reader/ShareSheet'
 import { TabBar, tabBarRoom, type Tab } from './reader/TabBar'
 import { WatcherDialog } from './reader/WatcherDialog'
 import { Memory } from './memory/Memory'
@@ -72,7 +73,12 @@ export function Reader({
   // What the person already kept close to the open article.
   const [known, setKnown] = useState<{ id: number; kept: Kept[] } | null>(null)
   // The memory, in place of the list and the article; open is a kept thing to show first.
-  const [memory, setMemory] = useState<{ open?: number } | null>(null)
+  const [memory, setMemory] = useState<{ open?: number; about?: string } | null>(null)
+  // A page shared to Read from the phone's share menu, until the person chooses what to do with it.
+  const [shared, setShared] = useState<Shared | null>(() => sharedFrom(location.pathname, location.search))
+  useEffect(() => {
+    if (location.pathname === '/share') history.replaceState(null, '', '/')
+  }, [])
   // The sources page, in place of the list and the article, at /sources.
   const [sourcesPage, setSourcesPageOnly] = useState(() => location.pathname === '/sources')
   function setSourcesPage(on: boolean) {
@@ -94,8 +100,20 @@ export function Reader({
   const [menu, setMenu] = useState(false)
   // On a phone the search shows once the tab bar's round button asks for it.
   const [searching, setSearching] = useState(false)
-  const [adding, setAdding] = useState(false)
+  // Adding a source; a string is an address to look at at once (a shared page).
+  const [adding, setAdding] = useState<boolean | string>(false)
   const [loaded, setLoaded] = useState(false)
+  // Without a network the service worker answers with the copy on the device: the person is told so.
+  const [online, setOnline] = useState(() => navigator.onLine)
+  useEffect(() => {
+    const on = () => setOnline(navigator.onLine)
+    addEventListener('online', on)
+    addEventListener('offline', on)
+    return () => {
+      removeEventListener('online', on)
+      removeEventListener('offline', on)
+    }
+  }, [])
   const [problem, setProblem] = useState('')
   const [labels, setLabels] = useState<LabelCount[]>([])
   const [talked, setTalked] = useState<EntityCount[]>([])
@@ -148,6 +166,8 @@ export function Reader({
             () => {},
           )
         const picks = t?.picks ?? []
+        // The five are on the device whole, to read them offline: the service worker keeps each answer.
+        if (navigator.serviceWorker?.controller) for (const x of picks) api.item(x.id).catch(() => {})
         const first = picks.map((x) => x.id)
         setItems([...picks, ...r.items.filter((i) => !first.includes(i.id))])
         setNext(r.next)
@@ -703,6 +723,11 @@ export function Reader({
 
   return (
     <div className={`flex min-h-dvh flex-col bg-canvas lg:h-dvh ${open ? '' : tabBarRoom}`}>
+      {!online && (
+        <p role="status" className="bg-info-soft px-4 py-1.5 text-center text-meta text-on-info-soft">
+          {words.offlineCopy}
+        </p>
+      )}
       {demo && (
         <p role="status" className="bg-warning-soft px-4 py-1.5 text-center text-meta text-on-warning-soft">
           {words.demo}
@@ -724,6 +749,7 @@ export function Reader({
             words={words}
             lang={lang}
             open={memory.open}
+            about={memory.about}
             onMenu={() => setMenu(true)}
             onOut={onOut}
             onOpenItem={(id) => {
@@ -1005,6 +1031,29 @@ export function Reader({
           {sidebar(() => setMenu(false))}
         </Drawer>
       )}
+      {shared && (
+        <ShareSheet
+          words={words}
+          shared={shared}
+          onClose={() => setShared(null)}
+          onFollow={() => {
+            setShared(null)
+            setAdding(shared.url)
+          }}
+          onKnow={() => {
+            setShared(null)
+            setOpen(null)
+            setSourcesPage(false)
+            setMemory({ about: shared.title || new URL(shared.url).hostname })
+          }}
+          onSearch={() => {
+            setShared(null)
+            setPlace({ show: 'all' })
+            setTyped(shared.title || new URL(shared.url).hostname)
+            setSearching(true)
+          }}
+        />
+      )}
       {editing && (
         <WatcherDialog
           words={words}
@@ -1019,6 +1068,7 @@ export function Reader({
         <AddSource
           words={words}
           folders={folders}
+          address={typeof adding === 'string' ? adding : undefined}
           onClose={() => setAdding(false)}
           onAdded={(s) => {
             setAdding(false)
