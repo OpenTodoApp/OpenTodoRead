@@ -151,6 +151,7 @@ func New(c Config) *Server {
 	s.accountRoutes()
 	s.sourceRoutes()
 	s.itemRoutes()
+	s.collectRoutes()
 	s.aiRoutes()
 	s.searchModelRoutes()
 	s.editionRoutes()

@@ -134,6 +134,8 @@ export type Item = {
   enclosureType?: string
   minutes?: number
   labels: string[]
+  /** Those of labels the AI put on it. */
+  aiLabels?: AILabel[]
   /** The id of its copy in the memory, when kept. */
   kept?: number
   /** Put off to read later: when it comes back among the unread, or "someday" when there is time. */
@@ -166,7 +168,9 @@ export type Rule = {
 }
 /** A rule the reader proposes, from what is skipped: a word of a source that is never opened. */
 export type Suggestion = { key: string; sourceId: string; source: string; word: string; skipped: number }
-export type LabelCount = { label: string; unread: number }
+/** A collection the AI put an article in; temporary when the AI made it too and the person has not made it theirs. */
+export type AILabel = { label: string; temporary?: boolean }
+export type LabelCount = AILabel & { unread: number }
 
 export type Provider = 'anthropic' | 'openai' | 'gemini' | 'ollama' | 'compatible' | 'demo'
 /** The AI the person set up. The key is never sent back: hasKey says whether one is saved. */
@@ -177,6 +181,7 @@ export type AIConfig = {
   hasKey: boolean
   ready: boolean
   tag: boolean
+  collect: boolean
   /** What makes the vectors: the external model's name, 'builtin' or 'words' (the search settings say more). */
   embed: string
 }
@@ -187,6 +192,7 @@ export type AIInput = {
   model: string
   key?: string
   tag: boolean
+  collect: boolean
 }
 
 /** What makes the vectors that search by meaning: the model inside Read, an external one, or words alone. */
@@ -498,6 +504,8 @@ export const api = {
     call<{ marked: number }>('POST', '/api/v1/items/read', p),
   label: (id: number, label: string, on: boolean) =>
     call<void>(on ? 'PUT' : 'DELETE', `/api/v1/items/${id}/labels/${encodeURIComponent(label)}`),
+  removeAILabels: (id: number) => call<{ removed: number }>('DELETE', `/api/v1/items/${id}/ai-labels`),
+  keepLabel: (label: string) => call<void>('POST', `/api/v1/labels/${encodeURIComponent(label)}/keep`),
   labels: () => call<{ labels: LabelCount[] }>('GET', '/api/v1/labels'),
   entities: () => call<{ entities: EntityCount[] }>('GET', '/api/v1/entities'),
   rules: () => call<{ rules: Rule[] }>('GET', '/api/v1/rules'),

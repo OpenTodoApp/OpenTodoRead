@@ -174,12 +174,105 @@ export const Article: StoryObj = {
         onBack={nothing}
         onPatch={nothing}
         onLabel={nothing}
+        onRemoveAILabels={nothing}
         onKeep={nothing}
         onMark={nothing}
         onMarkNote={nothing}
         onUnmark={nothing}
       />
     </article>
+  ),
+}
+
+// Collections by the AI: a small spark on what it put there, a dashed outline on one it made, and one button to take
+// them all off. In the list only the made one looks different; opened, it can be kept.
+export const CollectedArticle: StoryObj = {
+  render: () => (
+    <article className="bg-surface">
+      <ArticleView
+        words={words}
+        item={{
+          ...article,
+          labels: ['da rileggere', 'lavoro', 'Europa'],
+          aiLabels: [{ label: 'lavoro' }, { label: 'Europa', temporary: true }],
+        }}
+        lang="it"
+        labels={labels.map((l) => l.label)}
+        ai
+        similar={[]}
+        onSummarise={nothing}
+        onAbout={nothing}
+        onOpen={nothing}
+        onBack={nothing}
+        onPatch={nothing}
+        onLabel={nothing}
+        onRemoveAILabels={nothing}
+        onKeep={nothing}
+        onMark={nothing}
+        onMarkNote={nothing}
+        onUnmark={nothing}
+      />
+    </article>
+  ),
+}
+
+export const CollectedList: StoryObj = {
+  render: () => (
+    <div className="flex h-dvh bg-canvas">
+      <div className="w-60 border-r border-default max-lg:hidden">
+        <AppSidebar
+          words={words}
+          me={{ email: 'ada@example.com', name: 'Ada' }}
+          version="0.4.0"
+          place={{ show: 'all', label: 'Europa' }}
+          sources={sources.slice(0, 2)}
+          labels={[...labels, { label: 'Europa', unread: 2, temporary: true }]}
+          talked={[]}
+          watchers={[]}
+          onPlace={nothing}
+          onNewWatcher={nothing}
+          onMemory={nothing}
+          onStatsPage={nothing}
+          onSourcesPage={nothing}
+          onSearch={nothing}
+          onAdd={nothing}
+          onSettings={nothing}
+        />
+      </div>
+      <section className="w-full max-w-[400px]">
+        <ListHeader
+          words={words}
+          title="Europa"
+          count={0}
+          typed=""
+          canAsk
+          asking={false}
+          onTyped={nothing}
+          onAsk={nothing}
+          onMenu={nothing}
+          onKeep={nothing}
+        >
+          {null}
+        </ListHeader>
+        <ul className="px-2 pb-4">
+          {[items[0], items[3]].map((it, i) => (
+            <ItemRow
+              key={it.id}
+              item={{
+                ...it,
+                labels: i ? ['Europa'] : ['Europa', 'lavoro'],
+                aiLabels: [{ label: 'Europa', temporary: true }],
+              }}
+              words={words}
+              lang="it"
+              active={false}
+              now={NOW}
+              onOpen={nothing}
+            />
+          ))}
+        </ul>
+      </section>
+    </div>
   ),
 }
 
@@ -235,6 +328,7 @@ export const ArticleKnown: StoryObj = {
         onBack={nothing}
         onPatch={nothing}
         onLabel={nothing}
+        onRemoveAILabels={nothing}
         onKeep={nothing}
         onMark={nothing}
         onMarkNote={nothing}

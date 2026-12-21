@@ -129,6 +129,9 @@ func (s *Store) AddRule(ctx context.Context, r *Rule, now time.Time) (int, error
 			r.ID, r.SourceID, r.Field, string(words), r.Action, r.Label, now.Unix()); err != nil {
 			return err
 		}
+		if err := ownLabel(ctx, tx, r.Label, now); err != nil {
+			return err
+		}
 		var err error
 		n, err = applyToUnread(ctx, tx, r, now)
 		return err
@@ -149,6 +152,9 @@ func (s *Store) ChangeRule(ctx context.Context, r *Rule, now time.Time) (int, er
 		res, err := tx.ExecContext(ctx, "UPDATE rules SET source_id = ?, field = ?, words = ?, action = ?, label = ? WHERE id = ?",
 			r.SourceID, r.Field, string(words), r.Action, r.Label, r.ID)
 		if err := affected(res, err); err != nil {
+			return err
+		}
+		if err := ownLabel(ctx, tx, r.Label, now); err != nil {
 			return err
 		}
 		n, err = applyToUnread(ctx, tx, r, now)
@@ -442,7 +448,8 @@ func (s *Store) Dismiss(ctx context.Context, key string) error {
 
 // Labels lists a person's labels with how many unread items each has.
 func (s *Store) Labels(ctx context.Context) ([]LabelCount, error) {
-	rows, err := s.rd.QueryContext(ctx, `SELECT l.label, count(*) FILTER (WHERE coalesce(st.read_at, 0) = 0) FROM item_labels l
+	// #nosec G202 -- temporary is fixed SQL with a fixed column name
+	rows, err := s.rd.QueryContext(ctx, `SELECT l.label, count(*) FILTER (WHERE coalesce(st.read_at, 0) = 0), `+temporary("l.label")+` FROM item_labels l
 		LEFT JOIN item_states st ON st.item_id = l.item_id GROUP BY l.label ORDER BY l.label COLLATE NOCASE`)
 	if err != nil {
 		return nil, err
@@ -451,7 +458,7 @@ func (s *Store) Labels(ctx context.Context) ([]LabelCount, error) {
 	var all []LabelCount
 	for rows.Next() {
 		var l LabelCount
-		if err := rows.Scan(&l.Label, &l.Unread); err != nil {
+		if err := rows.Scan(&l.Label, &l.Unread, &l.Temporary); err != nil {
 			return nil, err
 		}
 		all = append(all, l)
@@ -463,18 +470,27 @@ func (s *Store) Labels(ctx context.Context) ([]LabelCount, error) {
 type LabelCount struct {
 	Label  string `json:"label"`
 	Unread int    `json:"unread"`
+	// Temporary says that the AI made it, and the person has not made it theirs yet.
+	Temporary bool `json:"temporary,omitempty"`
 }
 
-// SetLabel gives an item a label, or takes it away.
-func (s *Store) SetLabel(ctx context.Context, itemID int64, label string, on bool) error {
+// SetLabel puts an item in a collection for the person, or takes it out. A collection they use themselves is theirs,
+// whoever made it.
+func (s *Store) SetLabel(ctx context.Context, itemID int64, label string, on bool, now time.Time) error {
 	if _, err := s.Item(ctx, itemID); err != nil {
 		return err
 	}
-	var err error
-	if on {
-		_, err = s.db.ExecContext(ctx, "INSERT INTO item_labels (item_id, label) VALUES (?, ?) ON CONFLICT DO NOTHING", itemID, label)
-	} else {
-		_, err = s.db.ExecContext(ctx, "DELETE FROM item_labels WHERE item_id = ? AND label = ?", itemID, label)
-	}
-	return err
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		if !on {
+			if _, err := tx.ExecContext(ctx, "DELETE FROM item_labels WHERE item_id = ? AND label = ?", itemID, label); err != nil {
+				return err
+			}
+			return refuseEmptied(ctx, tx, now)
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO item_labels (item_id, label) VALUES (?, ?)
+			ON CONFLICT DO UPDATE SET by_ai = 0`, itemID, label); err != nil {
+			return err
+		}
+		return ownLabel(ctx, tx, label, now)
+	})
 }

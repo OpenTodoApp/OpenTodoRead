@@ -49,7 +49,7 @@ var (
 func (s *Server) loadAI(ctx context.Context) (c ai.Config, ok bool, err error) {
 	if s.Demo {
 		// The demo's AI is pretend: it answers from the articles, reaches no one and costs nothing.
-		return ai.Config{Provider: ai.Demo, Model: ai.Demo, Tag: true}, true, nil
+		return ai.Config{Provider: ai.Demo, Model: ai.Demo, Tag: true, Collect: true}, true, nil
 	}
 	raw, err := s.Store.Setting(ctx, aiSetting)
 	if errors.Is(err, store.ErrNotFound) {
@@ -112,6 +112,7 @@ type aiView struct {
 	HasKey   bool   `json:"hasKey"`
 	Ready    bool   `json:"ready"`
 	Tag      bool   `json:"tag"`
+	Collect  bool   `json:"collect"`
 	// Embed names what makes the vectors of articles (GET /api/v1/search says more).
 	Embed       string `json:"embed"`
 	EmbedURL    string `json:"embedUrl,omitempty"`
@@ -123,7 +124,7 @@ func (s *Server) aiConfig(w http.ResponseWriter, r *http.Request, v *visitor) er
 	if err != nil {
 		return err
 	}
-	view := aiView{Provider: c.Provider, Model: c.Model, Ready: ok, Tag: ok && c.Tag}
+	view := aiView{Provider: c.Provider, Model: c.Model, Ready: ok, Tag: ok && c.Tag, Collect: ok && c.Collect}
 	if !s.Demo {
 		view.BaseURL, view.HasKey = c.BaseURL, c.Key != ""
 	}
@@ -195,7 +196,7 @@ func (s *Server) setAIConfig(w http.ResponseWriter, r *http.Request, _ *visitor)
 	if err := s.saveAI(r.Context(), c); err != nil {
 		return err
 	}
-	view := aiView{Provider: c.Provider, BaseURL: c.BaseURL, Model: c.Model, HasKey: c.Key != "", Ready: true, Tag: c.Tag}
+	view := aiView{Provider: c.Provider, BaseURL: c.BaseURL, Model: c.Model, HasKey: c.Key != "", Ready: true, Tag: c.Tag, Collect: c.Collect}
 	if err := s.embedView(r.Context(), &view, true); err != nil {
 		return err
 	}
