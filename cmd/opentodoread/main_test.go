@@ -13,7 +13,7 @@ func TestSettingsDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if s.dataDir != "/data" || s.addr != ":8080" || s.demo || s.publicURL.String() != "http://localhost:8080" || s.backups != 7 {
+	if s.dataDir != "/data" || s.addr != ":8080" || s.demo || s.publicURL != nil || s.backups != 7 {
 		t.Fatalf("defaults: %+v", s)
 	}
 }

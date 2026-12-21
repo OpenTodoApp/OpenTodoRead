@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Works at whatever address you open.** Without `OTR_PUBLIC_URL`, Read refused every address but `localhost`, so on a
+  home server you could not even make your account. It now works at the server's IP address, its name or its domain with
+  nothing to set. With `OTR_PUBLIC_URL` set, as a server on the internet should, it is as strict as before.
 - **Searching is fast again on a large server.** A search for a common word took most of a second with a few months
   of articles; it now takes some tens of milliseconds, and lists get faster the more articles they match.
 - **Measured at scale.** Every change to the server is now measured on a realistic database (200 sources for a year

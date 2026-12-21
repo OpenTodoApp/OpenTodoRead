@@ -62,6 +62,11 @@ for people who run Read and the disclosure policy.
 - **Rate limit:** 10 attempts a minute per IPv4 address or IPv6 `/64` on signing in, setup and the demo;
   spraying addresses cannot reset it, because a full table refuses new addresses instead of forgetting the old ones
   (`TestLimiterIsNotResetBySprayingAddresses`, `TestLimitsCountAnIPv6NetworkAsOne`).
+- **Without `OTR_PUBLIC_URL`** the `Origin` must be the request's own `Host` (`ownOrigin`,
+  `TestWithoutAPublicAddressTheOneInUseCounts`). A page whose name is made to resolve to the server (DNS rebinding) passes
+  that check, but holds no cookie, so it can only try the setup code or a password, 10 times a minute. A server the
+  internet reaches should set it. `X-Forwarded-Proto` is believed only from a private network, and decides only whether
+  the visitor's own cookie is `Secure`.
 - **Not defended:** many networks can still try many passwords; there is no per-account lockout, no second factor and no passkeys yet. Behind a
   proxy on a private network, the last `X-Forwarded-For` hop is believed from any private address, so a client that can
   reach the server directly from a private network can choose its address for the limit.

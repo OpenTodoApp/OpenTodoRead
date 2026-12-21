@@ -61,7 +61,7 @@ func clientAddress(r *http.Request) string {
 	if err != nil {
 		host = r.RemoteAddr
 	}
-	if ip, err := netip.ParseAddr(host); err == nil && !outbound.Public(ip) {
+	if fromPrivate(r) {
 		if f := r.Header.Get("X-Forwarded-For"); f != "" {
 			parts := strings.Split(f, ",")
 			if last := strings.TrimSpace(parts[len(parts)-1]); last != "" {
@@ -70,6 +70,12 @@ func clientAddress(r *http.Request) string {
 		}
 	}
 	return host
+}
+
+// fromPrivate says whether the connection comes from a private network, as a proxy's in front of the server does.
+func fromPrivate(r *http.Request) bool {
+	at, err := netip.ParseAddrPort(r.RemoteAddr)
+	return err == nil && !outbound.Public(at.Addr())
 }
 
 // network is whom a limit counts: an IPv4 address, or the /64 of an IPv6 address, which one person usually holds whole.

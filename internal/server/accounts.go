@@ -24,16 +24,16 @@ func (s *Server) accountRoutes() {
 	s.handle("POST /api/v1/demo", public("a visitor of the public demo gets a sandbox of their own"), s.demo)
 }
 
-func (s *Server) cookieName() string {
-	if s.secure() {
+func (s *Server) cookieName(r *http.Request) string {
+	if s.secure(r) {
 		return "__Host-read" // the browser takes it only over https and for this host alone
 	}
 	return "read"
 }
 
-func (s *Server) setCookie(w http.ResponseWriter, secret string, lasts time.Duration) {
-	http.SetCookie(w, &http.Cookie{Name: s.cookieName(), Value: secret, Path: "/", MaxAge: int(lasts / time.Second),
-		HttpOnly: true, Secure: s.secure(), SameSite: http.SameSiteLaxMode})
+func (s *Server) setCookie(w http.ResponseWriter, r *http.Request, secret string, lasts time.Duration) {
+	http.SetCookie(w, &http.Cookie{Name: s.cookieName(r), Value: secret, Path: "/", MaxAge: int(lasts / time.Second),
+		HttpOnly: true, Secure: s.secure(r), SameSite: http.SameSiteLaxMode})
 }
 
 func (s *Server) visitor(r *http.Request) (*visitor, error) {
@@ -47,7 +47,7 @@ func (s *Server) visitor(r *http.Request) (*visitor, error) {
 		}
 		return &visitor{token: true}, nil
 	}
-	c, err := r.Cookie(s.cookieName())
+	c, err := r.Cookie(s.cookieName(r))
 	if err != nil {
 		return nil, nil
 	}
@@ -127,7 +127,12 @@ func (s *Server) signedInAs(w http.ResponseWriter, r *http.Request, o *store.Own
 	if err != nil {
 		return err
 	}
-	s.setCookie(w, secret, lasts)
+	if s.PublicURL == nil {
+		if err := s.Store.SetSetting(r.Context(), "address", []byte(r.Header.Get("Origin"))); err != nil {
+			return err
+		}
+	}
+	s.setCookie(w, r, secret, lasts)
 	s.answer(w, http.StatusOK, map[string]any{"me": s.personOf(o)})
 	return nil
 }
@@ -204,7 +209,7 @@ func (s *Server) signOut(w http.ResponseWriter, r *http.Request, v *visitor) err
 	if err := s.Store.EndSession(r.Context(), v.session); err != nil {
 		return err
 	}
-	s.setCookie(w, "", -time.Second)
+	s.setCookie(w, r, "", -time.Second)
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }

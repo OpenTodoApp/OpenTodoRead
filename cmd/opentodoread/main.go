@@ -112,7 +112,11 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	if err != nil {
 		return err
 	}
-	log.Info("ready", "address", set.publicURL.String(), "listening", listener.Addr().String(), "demo", set.demo, "traces", set.otlpURL != nil)
+	address := "any this server is reached at"
+	if set.publicURL != nil {
+		address = set.publicURL.String()
+	}
+	log.Info("ready", "address", address, "listening", listener.Addr().String(), "demo", set.demo, "traces", set.otlpURL != nil)
 	if has, err := st.HasOwner(ctx); err != nil {
 		return err
 	} else if !has && !set.demo {
