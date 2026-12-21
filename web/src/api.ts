@@ -33,6 +33,8 @@ export type Item = {
   enclosureType?: string
   minutes?: number
   labels: string[]
+  /** The id of its copy in the memory, when kept. */
+  kept?: number
   /** Put off to read later: when it comes back among the unread, or "someday" when there is time. */
   later?: string
   /** How many other sources write about the same news. */
@@ -96,6 +98,37 @@ export type Cited = { n: number; id: number; title: string; source: string; url:
 /** One news in the edition: its newest article and the same news from other sources. Story is 0 for an article
  * that no other source covered. */
 export type EditionStory = { story?: number; lead: Item; also: Item[]; sources: number }
+/** A highlight in something kept, with the note beside it. */
+export type Mark = {
+  id: number
+  quote: string
+  at: number
+  note?: string
+  createdAt: string
+  keptId: number
+  title?: string
+}
+/** Something kept for good: a copy of an article, its category and note, and the person's highlights. */
+export type Kept = {
+  id: number
+  itemId?: number
+  url: string
+  title: string
+  author?: string
+  source: string
+  published: string
+  /** Only on something read on its own. */
+  content?: string
+  category: string
+  placedBy?: '' | 'rule' | 'ai'
+  note?: string
+  keptAt: string
+  /** Every highlight when read on its own; in a list, the first. */
+  marks: Mark[]
+  markCount: number
+  noteCount: number
+}
+export type Category = { path: string; n: number }
 /** A standing question over what arrives: words as search finds them, or an entity. */
 export type Watcher = { id: string; name: string; words: string; entityId?: number; hook?: string; new: number }
 /** What arrived unread since the last finished edition, the news most sources cover first; more counts the rest. */
@@ -201,6 +234,22 @@ export const api = {
     call<void>('PATCH', `/api/v1/watchers/${encodeURIComponent(id)}`, w),
   removeWatcher: (id: string) => call<void>('DELETE', `/api/v1/watchers/${encodeURIComponent(id)}`),
   seeWatcher: (id: string) => call<void>('POST', `/api/v1/watchers/${encodeURIComponent(id)}/seen`),
+  memory: (p: { q?: string; category?: string; before?: string } = {}) => {
+    const q = new URLSearchParams()
+    if (p.q) q.set('q', p.q)
+    if (p.category) q.set('category', p.category)
+    if (p.before) q.set('before', p.before)
+    return call<{ kept: Kept[]; next?: string }>('GET', `/api/v1/memory?${q}`)
+  },
+  keep: (itemId: number, category = '') => call<{ kept: Kept }>('POST', '/api/v1/memory', { itemId, category }),
+  kept: (id: number) => call<{ kept: Kept }>('GET', `/api/v1/memory/${id}`),
+  categories: () => call<{ categories: Category[]; unplaced: number }>('GET', '/api/v1/memory/categories'),
+  changeKept: (id: number, c: { category?: string; note?: string }) => call<void>('PATCH', `/api/v1/memory/${id}`, c),
+  forget: (id: number) => call<void>('DELETE', `/api/v1/memory/${id}`),
+  mark: (id: number, m: { quote: string; at: number; note?: string }) =>
+    call<{ mark: Mark }>('POST', `/api/v1/memory/${id}/marks`, m),
+  changeMark: (id: number, note: string) => call<void>('PATCH', `/api/v1/marks/${id}`, { note }),
+  removeMark: (id: number) => call<void>('DELETE', `/api/v1/marks/${id}`),
   suggestions: () => call<{ suggestions: Suggestion[] }>('GET', '/api/v1/suggestions'),
   dismiss: (key: string) => call<void>('POST', '/api/v1/suggestions/dismiss', { key }),
   ai: () => call<AIConfig>('GET', '/api/v1/ai'),

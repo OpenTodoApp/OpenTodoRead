@@ -1,0 +1,403 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+	"time"
+	"unicode/utf8"
+)
+
+// Kept is something a person keeps for good: a copy of an article, its place among their categories, their note, and
+// what they highlighted in it (OpenSpec change memory).
+type Kept struct {
+	ID        int64     `json:"id"`
+	ItemID    int64     `json:"itemId,omitempty"`
+	URL       string    `json:"url"`
+	Title     string    `json:"title"`
+	Author    string    `json:"author,omitempty"`
+	Source    string    `json:"source"`
+	Published time.Time `json:"published"`
+	// Content is the safe HTML; only a thing read on its own has it.
+	Content  string    `json:"content,omitempty"`
+	Category string    `json:"category"`
+	PlacedBy string    `json:"placedBy,omitempty"`
+	Note     string    `json:"note,omitempty"`
+	KeptAt   time.Time `json:"keptAt"`
+	// Marks are all its highlights when read on its own; in a list, only the first.
+	Marks []Mark `json:"marks"`
+	// Counts, for a list.
+	MarkCount int `json:"markCount"`
+	NoteCount int `json:"noteCount"`
+}
+
+// Mark is a highlight in something kept, with the note beside it.
+type Mark struct {
+	ID    int64     `json:"id"`
+	Quote string    `json:"quote"`
+	At    int       `json:"at"`
+	Note  string    `json:"note,omitempty"`
+	When  time.Time `json:"createdAt"`
+	Kept  int64     `json:"keptId"`
+	Title string    `json:"title,omitempty"` // of what it is in, in a list of marks
+}
+
+// Category is a place in the memory and how many things it holds, its own and those below it.
+type Category struct {
+	Path string `json:"path"`
+	N    int    `json:"n"`
+}
+
+// ErrMemory says that what was asked of the memory is not well formed.
+var ErrMemory = errors.New("memory")
+
+// MaxNote is the longest note, and MaxQuote the longest highlight.
+const (
+	MaxNote  = 4000
+	MaxQuote = 4000
+)
+
+// CleanCategory turns "Tecnologia / Database" into "Tecnologia/Database": parts trimmed, empty parts dropped.
+func CleanCategory(path string) (string, error) {
+	var parts []string
+	for _, p := range strings.Split(path, "/") {
+		if p = strings.Join(strings.Fields(p), " "); p != "" {
+			parts = append(parts, p)
+		}
+	}
+	c := strings.Join(parts, "/")
+	if len(parts) > 4 || len(c) > 120 {
+		return "", ErrMemory
+	}
+	return c, nil
+}
+
+// Keep copies an item into the person's memory, with its plain text; keeping it again gives the same one back.
+func (s *Store) Keep(ctx context.Context, userID string, it *Item, text, category, placedBy string, now time.Time) (*Kept, error) {
+	category, err := CleanCategory(category)
+	if err != nil {
+		return nil, err
+	}
+	var id int64
+	err = s.inTx(ctx, func(tx *sql.Tx) error {
+		err := tx.QueryRowContext(ctx, "SELECT id FROM memory WHERE user_id = ? AND item_id = ?", userID, it.ID).Scan(&id)
+		if err == nil {
+			return nil
+		} else if !errors.Is(err, sql.ErrNoRows) {
+			return err
+		}
+		res, err := tx.ExecContext(ctx, `INSERT INTO memory (user_id, item_id, url, title, author, source, published, content,
+			text, category, placed_by, kept_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, userID, it.ID, it.URL, it.Title,
+			it.Author, it.SourceName, it.Published.Unix(), it.Content, text, category, placedBy, now.Unix())
+		if err != nil {
+			return err
+		}
+		if id, err = res.LastInsertId(); err != nil {
+			return err
+		}
+		return reindexKept(ctx, tx, id)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return s.KeptOne(ctx, userID, id)
+}
+
+// reindexKept writes what search finds of a kept thing: its title, its text, and its highlights and notes.
+func reindexKept(ctx context.Context, tx *sql.Tx, id int64) error {
+	if _, err := tx.ExecContext(ctx, "DELETE FROM memory_fts WHERE rowid = ?", id); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, `INSERT INTO memory_fts (rowid, title, body, marks)
+		SELECT m.id, m.title, m.text, m.note || ' ' || coalesce((SELECT group_concat(k.quote || ' ' || k.note, ' ')
+		FROM marks k WHERE k.memory_id = m.id), '') FROM memory m WHERE m.id = ?`, id)
+	return err
+}
+
+const keptColumns = `m.id, m.item_id, m.url, m.title, m.author, m.source, m.published, m.category, m.placed_by, m.note, m.kept_at,
+	(SELECT count(*) FROM marks k WHERE k.memory_id = m.id),
+	(SELECT count(*) FROM marks k WHERE k.memory_id = m.id AND k.note != '') + (m.note != '')`
+
+func scanKept(row interface{ Scan(...any) error }, content *string) (*Kept, error) {
+	var k Kept
+	var published, keptAt int64
+	dest := []any{&k.ID, &k.ItemID, &k.URL, &k.Title, &k.Author, &k.Source, &published, &k.Category, &k.PlacedBy,
+		&k.Note, &keptAt, &k.MarkCount, &k.NoteCount}
+	if content != nil {
+		dest = append(dest, content)
+	}
+	if err := row.Scan(dest...); errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	} else if err != nil {
+		return nil, err
+	}
+	k.Published, k.KeptAt = time.Unix(published, 0), time.Unix(keptAt, 0)
+	return &k, nil
+}
+
+// KeptOne reads one kept thing with its content and every highlight.
+func (s *Store) KeptOne(ctx context.Context, userID string, id int64) (*Kept, error) {
+	var content string
+	k, err := scanKept(s.db.QueryRowContext(ctx, "SELECT "+keptColumns+", m.content FROM memory m WHERE m.id = ? AND m.user_id = ?",
+		id, userID), &content)
+	if err != nil {
+		return nil, err
+	}
+	k.Content = content
+	k.Marks, err = s.marks(ctx, "WHERE k.memory_id = ? ORDER BY k.at, k.id", id)
+	return k, err
+}
+
+func (s *Store) marks(ctx context.Context, where string, args ...any) ([]Mark, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT k.id, k.quote, k.at, k.note, k.created_at, k.memory_id, m.title
+		FROM marks k JOIN memory m ON m.id = k.memory_id `+where, args...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	all := []Mark{}
+	for rows.Next() {
+		var m Mark
+		var at int64
+		if err := rows.Scan(&m.ID, &m.Quote, &m.At, &m.Note, &at, &m.Kept, &m.Title); err != nil {
+			return nil, err
+		}
+		m.When = time.Unix(at, 0)
+		all = append(all, m)
+	}
+	return all, rows.Err()
+}
+
+// MemoryQuery is what to list of a person's memory: words searched in titles, texts, highlights and notes; a category
+// and what is below it ("-" for what is not placed yet); and the page, kept before Before (an id).
+type MemoryQuery struct {
+	UserID   string
+	Search   string
+	Category string
+	Before   int64
+	Limit    int
+}
+
+// Memory lists what a person kept, newest first, each with its first highlight.
+func (s *Store) Memory(ctx context.Context, q MemoryQuery) ([]Kept, error) {
+	where, args := []string{"m.user_id = ?"}, []any{q.UserID}
+	if m := matchQuery(q.Search); m != "" {
+		where = append(where, "m.id IN (SELECT rowid FROM memory_fts WHERE memory_fts MATCH ?)")
+		args = append(args, m)
+	}
+	switch q.Category {
+	case "":
+	case "-":
+		where = append(where, "m.category = ''")
+	default:
+		where = append(where, "(m.category = ? OR m.category LIKE ? ESCAPE '\\')")
+		args = append(args, q.Category, strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(q.Category)+"/%")
+	}
+	if q.Before > 0 {
+		where = append(where, "m.id < ?")
+		args = append(args, q.Before)
+	}
+	if q.Limit <= 0 || q.Limit > 200 {
+		q.Limit = 50
+	}
+	rows, err := s.db.QueryContext(ctx, "SELECT "+keptColumns+" FROM memory m WHERE "+strings.Join(where, " AND ")+
+		" ORDER BY m.id DESC LIMIT ?", append(args, q.Limit)...)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	all := []Kept{}
+	for rows.Next() {
+		k, err := scanKept(rows, nil)
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, *k)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for i := range all {
+		if all[i].MarkCount == 0 {
+			all[i].Marks = []Mark{}
+			continue
+		}
+		if all[i].Marks, err = s.marks(ctx, "WHERE k.memory_id = ? ORDER BY k.at, k.id LIMIT 1", all[i].ID); err != nil {
+			return nil, err
+		}
+	}
+	return all, nil
+}
+
+// Categories lists the places in a person's memory, each with what it holds, its own and below it, by path; the
+// parents of a path are listed even when they hold nothing of their own.
+func (s *Store) Categories(ctx context.Context, userID string) (all []Category, unplaced int, err error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT category, count(*) FROM memory WHERE user_id = ? GROUP BY category", userID)
+	if err != nil {
+		return nil, 0, err
+	}
+	defer func() { _ = rows.Close() }()
+	n := map[string]int{}
+	for rows.Next() {
+		var path string
+		var c int
+		if err := rows.Scan(&path, &c); err != nil {
+			return nil, 0, err
+		}
+		if path == "" {
+			unplaced = c
+			continue
+		}
+		parts := strings.Split(path, "/")
+		for i := range parts {
+			n[strings.Join(parts[:i+1], "/")] += c
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, 0, err
+	}
+	all = []Category{}
+	for p, c := range n {
+		all = append(all, Category{p, c})
+	}
+	sortCategories(all)
+	return all, unplaced, nil
+}
+
+func sortCategories(all []Category) {
+	for i := 1; i < len(all); i++ {
+		for j := i; j > 0 && strings.ToLower(all[j].Path) < strings.ToLower(all[j-1].Path); j-- {
+			all[j], all[j-1] = all[j-1], all[j]
+		}
+	}
+}
+
+// ChangeKept places a kept thing in a category, or changes its note. nil leaves that one as it is.
+func (s *Store) ChangeKept(ctx context.Context, userID string, id int64, category *string, placedBy string, note *string) error {
+	if category != nil {
+		c, err := CleanCategory(*category)
+		if err != nil {
+			return err
+		}
+		category = &c
+	}
+	if note != nil && len(*note) > MaxNote {
+		return ErrMemory
+	}
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, `UPDATE memory SET category = coalesce(?, category),
+			placed_by = CASE WHEN ? IS NULL THEN placed_by ELSE ? END, note = coalesce(?, note) WHERE id = ? AND user_id = ?`,
+			category, category, placedBy, note, id, userID)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return ErrNotFound
+		}
+		return reindexKept(ctx, tx, id)
+	})
+}
+
+// Forget takes something out of the memory, with its highlights.
+func (s *Store) Forget(ctx context.Context, userID string, id int64) error {
+	res, err := s.db.ExecContext(ctx, "DELETE FROM memory WHERE id = ? AND user_id = ?", id, userID)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// AddMark highlights a quote in something kept, with an optional note. The quote must be in its text; at is where
+// the person saw it start, and the nearest place it is found is kept.
+func (s *Store) AddMark(ctx context.Context, userID string, keptID int64, quote string, at int, note string, now time.Time) (*Mark, error) {
+	quote = strings.Join(strings.Fields(quote), " ")
+	note = strings.TrimSpace(note)
+	if quote == "" || len(quote) > MaxQuote || len(note) > MaxNote {
+		return nil, ErrMemory
+	}
+	var m Mark
+	err := s.inTx(ctx, func(tx *sql.Tx) error {
+		var text, title string
+		err := tx.QueryRowContext(ctx, "SELECT text, title FROM memory WHERE id = ? AND user_id = ?", keptID, userID).Scan(&text, &title)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		} else if err != nil {
+			return err
+		}
+		found := nearest(text, quote, at)
+		if found < 0 {
+			return ErrMemory
+		}
+		res, err := tx.ExecContext(ctx, "INSERT INTO marks (memory_id, quote, at, note, created_at) VALUES (?, ?, ?, ?, ?)",
+			keptID, quote, found, note, now.Unix())
+		if err != nil {
+			return err
+		}
+		id, err := res.LastInsertId()
+		m = Mark{ID: id, Quote: quote, At: found, Note: note, When: time.Unix(now.Unix(), 0), Kept: keptID, Title: title}
+		if err != nil {
+			return err
+		}
+		return reindexKept(ctx, tx, keptID)
+	})
+	return &m, err
+}
+
+// nearest is where quote starts in text, in characters, closest to at; -1 when it is not there.
+func nearest(text, quote string, at int) int {
+	best, bestDist := -1, -1
+	for from := 0; from <= len(text); {
+		i := strings.Index(text[from:], quote)
+		if i < 0 {
+			break
+		}
+		pos := utf8.RuneCountInString(text[:from+i])
+		d := pos - at
+		if d < 0 {
+			d = -d
+		}
+		if best < 0 || d < bestDist {
+			best, bestDist = pos, d
+		}
+		from += i + 1
+	}
+	return best
+}
+
+// ChangeMark changes the note beside a highlight.
+func (s *Store) ChangeMark(ctx context.Context, userID string, id int64, note string) error {
+	note = strings.TrimSpace(note)
+	if len(note) > MaxNote {
+		return ErrMemory
+	}
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		var keptID int64
+		err := tx.QueryRowContext(ctx, `UPDATE marks SET note = ? WHERE id = ? AND memory_id IN
+			(SELECT id FROM memory WHERE user_id = ?) RETURNING memory_id`, note, id, userID).Scan(&keptID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		} else if err != nil {
+			return err
+		}
+		return reindexKept(ctx, tx, keptID)
+	})
+}
+
+// RemoveMark takes a highlight away.
+func (s *Store) RemoveMark(ctx context.Context, userID string, id int64) error {
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		var keptID int64
+		err := tx.QueryRowContext(ctx, `DELETE FROM marks WHERE id = ? AND memory_id IN
+			(SELECT id FROM memory WHERE user_id = ?) RETURNING memory_id`, id, userID).Scan(&keptID)
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrNotFound
+		} else if err != nil {
+			return err
+		}
+		return reindexKept(ctx, tx, keptID)
+	})
+}

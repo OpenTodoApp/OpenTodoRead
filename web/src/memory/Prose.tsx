@@ -1,0 +1,193 @@
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import type { Mark } from '../api'
+import type { Words } from '../i18n/words'
+import { Button, Icon } from '../ui'
+import { paint, selected, unpaint } from './marks'
+
+type Bar = { quote: string; at: number; x: number; y: number; writing: boolean }
+
+/** The text of an article, sanitised by the server, with the person's highlights painted in it. Selecting words shows
+ * a small bar: highlight, highlight with a note, copy as a quote. A highlight, clicked, shows its note to change or the
+ * way to take it away. Without onMark the text is only shown. */
+export function Prose({
+  words,
+  html,
+  marks = [],
+  cite,
+  onMark,
+  onNote,
+  onUnmark,
+}: {
+  words: Words
+  html: string
+  marks?: Mark[]
+  /** How a copied quote names where it is from. */
+  cite: string
+  onMark?: (quote: string, at: number, note: string) => void
+  onNote?: (id: number, note: string) => void
+  onUnmark?: (id: number) => void
+}) {
+  const text = useRef<HTMLDivElement>(null)
+  const box = useRef<HTMLDivElement>(null)
+  const [bar, setBar] = useState<Bar | null>(null)
+  const [note, setNote] = useState('')
+  const [open, setOpen] = useState<{ mark: Mark; x: number; y: number } | null>(null)
+  const [copied, setCopied] = useState(false)
+
+  useLayoutEffect(() => {
+    const root = text.current
+    if (!root) return
+    unpaint(root)
+    paint(root, marks)
+  }, [html, marks])
+
+  // A selection that ends inside the text shows the bar near it; any other click hides it.
+  useEffect(() => {
+    if (!onMark) return
+    const show = () => {
+      const root = text.current
+      const at = root && selected(root)
+      if (!at || !box.current) {
+        setBar((b) => (b?.writing ? b : null))
+        return
+      }
+      const r = window.getSelection()!.getRangeAt(0).getBoundingClientRect()
+      const o = box.current.getBoundingClientRect()
+      setBar({ ...at, x: r.left - o.left + r.width / 2, y: r.top - o.top, writing: false })
+      setNote('')
+      setCopied(false)
+    }
+    document.addEventListener('selectionchange', show)
+    return () => document.removeEventListener('selectionchange', show)
+  }, [onMark])
+
+  function clickMark(e: React.MouseEvent) {
+    const el = (e.target as HTMLElement).closest('mark[data-mark]') as HTMLElement | null
+    const m = el && marks.find((x) => String(x.id) === el.dataset.mark)
+    if (!m || !box.current) return
+    const r = el.getBoundingClientRect()
+    const o = box.current.getBoundingClientRect()
+    setOpen({ mark: m, x: r.left - o.left + r.width / 2, y: r.bottom - o.top })
+    setNote(m.note ?? '')
+  }
+
+  function mark(withNote: string) {
+    if (!bar || !onMark) return
+    onMark(bar.quote, bar.at, withNote.trim())
+    setBar(null)
+    window.getSelection()?.removeAllRanges()
+  }
+
+  async function copy() {
+    if (!bar) return
+    await navigator.clipboard?.writeText(`“${bar.quote}” — ${cite}`)
+    setCopied(true)
+  }
+
+  const below = (x: number, y: number) => ({ left: `clamp(0px, ${x}px - 9rem, 100% - 18rem)`, top: y + 6 })
+
+  return (
+    <div ref={box} className="relative">
+      {/* Sanitised by the server (internal/content); the content policy blocks any script besides. */}
+      <div ref={text} className="article text-default" onClick={clickMark} dangerouslySetInnerHTML={{ __html: html }} />
+      {bar && (
+        <div
+          role="toolbar"
+          aria-label={words.selection}
+          style={{ '--x': `${bar.x}px`, '--y': `${bar.y}px` } as React.CSSProperties}
+          className="fixed inset-x-4 bottom-6 z-overlay flex flex-col gap-2 rounded-control border border-default bg-surface p-1 shadow-2 lg:absolute lg:right-auto lg:bottom-[calc(100%_-_var(--y)_+_6px)] lg:left-[clamp(0px,calc(var(--x)_-_9rem),calc(100%_-_18rem))] lg:w-[18rem]"
+        >
+          {bar.writing ? (
+            <form
+              className="flex flex-col gap-2 p-1"
+              onSubmit={(e) => {
+                e.preventDefault()
+                mark(note)
+              }}
+            >
+              <textarea
+                autoFocus
+                value={note}
+                onChange={(e) => setNote(e.target.value)}
+                aria-label={words.note}
+                placeholder={words.notePlaceholder}
+                maxLength={4000}
+                rows={3}
+                className="w-full resize-none rounded-control bg-sunken px-2 py-1.5 text-body outline-none"
+              />
+              <div className="flex justify-end gap-1">
+                <Button size="sm" variant="ghost" onClick={() => setBar(null)}>
+                  {words.cancel}
+                </Button>
+                <Button size="sm" variant="primary" type="submit">
+                  {words.save}
+                </Button>
+              </div>
+            </form>
+          ) : (
+            <div className="flex items-center justify-center gap-0.5">
+              <Button size="sm" variant="ghost" onClick={() => mark('')}>
+                <Icon name="highlighter" size="sm" /> {words.highlight}
+              </Button>
+              <Button size="sm" variant="ghost" onClick={() => setBar({ ...bar, writing: true })}>
+                <Icon name="pencil" size="sm" /> {words.note}
+              </Button>
+              <Button
+                size="sm"
+                variant="ghost"
+                className="ui-btn--icon"
+                aria-label={copied ? words.quoteCopied : words.copyQuote}
+                title={copied ? words.quoteCopied : words.copyQuote}
+                onClick={() => void copy()}
+              >
+                <Icon name={copied ? 'check' : 'text-quote'} />
+              </Button>
+            </div>
+          )}
+        </div>
+      )}
+      {open && (
+        <form
+          aria-label={words.highlightNote}
+          style={below(open.x, open.y)}
+          className="absolute z-overlay flex w-[18rem] flex-col gap-2 rounded-control border border-default bg-surface p-2 shadow-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            onNote?.(open.mark.id, note.trim())
+            setOpen(null)
+          }}
+        >
+          <textarea
+            autoFocus
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            aria-label={words.note}
+            placeholder={words.notePlaceholder}
+            maxLength={4000}
+            rows={3}
+            className="w-full resize-none rounded-control bg-sunken px-2 py-1.5 text-body outline-none"
+          />
+          <div className="flex items-center gap-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              onClick={() => {
+                onUnmark?.(open.mark.id)
+                setOpen(null)
+              }}
+            >
+              {words.unhighlight}
+            </Button>
+            <span className="flex-1" />
+            <Button size="sm" variant="ghost" onClick={() => setOpen(null)}>
+              {words.cancel}
+            </Button>
+            <Button size="sm" variant="primary" type="submit">
+              {words.save}
+            </Button>
+          </div>
+        </form>
+      )}
+    </div>
+  )
+}

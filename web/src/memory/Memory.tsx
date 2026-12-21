@@ -1,0 +1,244 @@
+import { useCallback, useEffect, useState } from 'react'
+import { api, Refusal, type Category, type Kept } from '../api'
+import type { Words } from '../i18n/words'
+import { Button, Icon, Problem } from '../ui'
+import { CategoryTree, KeptRow } from './MemoryList'
+import { KeptView } from './KeptView'
+
+/** The memory as a library (design A, "Biblioteca", chosen by the maintainer): on a computer the categories as a tree
+ * beside the list and the kept page on the right; on a phone the top categories as pills above the list, and the page
+ * over it. It takes the place of the list and the article. */
+export function Memory({
+  words,
+  lang,
+  open: opened,
+  onMenu,
+  onOut,
+}: {
+  words: Words
+  lang: string
+  /** A kept thing to open first. */
+  open?: number
+  onMenu: () => void
+  onOut: () => void
+}) {
+  const [category, setCategory] = useState('')
+  const [typed, setTyped] = useState('')
+  const [q, setQ] = useState('')
+  const [list, setList] = useState<Kept[]>([])
+  const [next, setNext] = useState<string>()
+  const [loaded, setLoaded] = useState(false)
+  const [categories, setCategories] = useState<Category[]>([])
+  const [unplaced, setUnplaced] = useState(0)
+  const [total, setTotal] = useState<number>()
+  const [open, setOpen] = useState<Kept | null>(null)
+  const [problem, setProblem] = useState('')
+
+  const failed = useCallback(
+    (e: unknown) => {
+      if (e instanceof Refusal && e.status === 401) onOut()
+      else setProblem(e instanceof Refusal && e.message ? e.message : words.offline)
+    },
+    [onOut, words.offline],
+  )
+
+  const loadCategories = useCallback(async () => {
+    try {
+      const c = await api.categories()
+      setCategories(c.categories)
+      setUnplaced(c.unplaced)
+      setTotal(c.unplaced + c.categories.filter((x) => !x.path.includes('/')).reduce((n, x) => n + x.n, 0))
+    } catch (e) {
+      failed(e)
+    }
+  }, [failed])
+
+  const load = useCallback(
+    async (before?: string) => {
+      try {
+        const r = await api.memory({ q, category, before })
+        setList((l) => (before ? [...l, ...r.kept] : r.kept))
+        setNext(r.next)
+        setLoaded(true)
+        setProblem('')
+      } catch (e) {
+        failed(e)
+      }
+    },
+    [q, category, failed],
+  )
+
+  useEffect(() => {
+    // Reading the server is the external system these effects follow; the state is set when it answers.
+    // oxlint-disable-next-line react/set-state-in-effect
+    void loadCategories()
+  }, [loadCategories])
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    void load()
+  }, [load])
+  useEffect(() => {
+    const t = setTimeout(() => setQ(typed.trim()), 250)
+    return () => clearTimeout(t)
+  }, [typed])
+
+  async function show(id: number) {
+    try {
+      setOpen((await api.kept(id)).kept)
+    } catch (e) {
+      failed(e)
+    }
+  }
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (opened) void show(opened)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opened])
+
+  /** Changes something, then reads the open page, the list and the categories again. */
+  async function change(work: () => Promise<unknown>, id: number) {
+    try {
+      await work()
+      const [k] = await Promise.all([api.kept(id), load(), loadCategories()])
+      setOpen(k.kept)
+    } catch (e) {
+      failed(e)
+    }
+  }
+
+  async function forget(id: number) {
+    try {
+      await api.forget(id)
+      setOpen(null)
+      await Promise.all([load(), loadCategories()])
+    } catch (e) {
+      failed(e)
+    }
+  }
+
+  const tops = categories.filter((c) => !c.path.includes('/'))
+  const pill = (key: string, label: string) => (
+    <button
+      key={key}
+      type="button"
+      aria-current={category === key ? 'page' : undefined}
+      onClick={() => setCategory(key)}
+      className={`shrink-0 cursor-pointer rounded-full px-3 py-1 text-meta ${
+        category === key ? 'bg-accent text-on-accent' : 'bg-surface text-default hover:bg-hover'
+      }`}
+    >
+      {label}
+    </button>
+  )
+
+  return (
+    <>
+      <nav
+        aria-label={words.memory}
+        className="hidden w-56 shrink-0 overflow-y-auto border-r border-default px-3 pt-6 lg:block lg:min-h-0"
+      >
+        <CategoryTree
+          words={words}
+          categories={categories}
+          unplaced={unplaced}
+          total={total}
+          category={category}
+          onCategory={(c) => {
+            setCategory(c)
+            setOpen(null)
+          }}
+        />
+      </nav>
+      <section
+        aria-label={words.memory}
+        className={`w-full flex-col lg:flex lg:min-h-0 lg:w-[24rem] lg:flex-none lg:overflow-y-auto lg:border-r lg:border-default ${open ? 'hidden' : 'flex'}`}
+      >
+        <header className="flex flex-col gap-3 px-4 pt-4 pb-3 lg:px-6 lg:pt-6">
+          <div className="flex items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ui-btn--icon -ml-2 lg:hidden"
+              aria-label={words.menu}
+              onClick={onMenu}
+            >
+              <Icon name="menu" />
+            </Button>
+            <h1 className="text-h1 text-strong">{words.memory}</h1>
+            {total !== undefined && total > 0 && (
+              <span className="mt-1 text-meta text-muted tabular-nums">{total}</span>
+            )}
+          </div>
+          <label className="flex items-center gap-2 rounded-control bg-sunken px-3 py-2 text-body">
+            <Icon name="search" size="sm" className="text-muted" />
+            <input
+              type="search"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              aria-label={words.searchMemory}
+              placeholder={words.searchMemory}
+              maxLength={200}
+              className="min-w-0 flex-1 bg-transparent text-body text-default outline-none placeholder:text-faint"
+            />
+          </label>
+          {tops.length > 0 && (
+            <nav aria-label={words.category} className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 lg:hidden">
+              {pill('', words.memoryAll)}
+              {tops.map((c) => pill(c.path, c.path))}
+              {unplaced > 0 && pill('-', words.unplaced)}
+            </nav>
+          )}
+        </header>
+        <Problem>{problem}</Problem>
+        <ul className="flex flex-col gap-1 px-2 pb-10 lg:px-4">
+          {list.map((k) => (
+            <KeptRow
+              key={k.id}
+              words={words}
+              kept={k}
+              lang={lang}
+              active={open?.id === k.id}
+              onOpen={() => void show(k.id)}
+            />
+          ))}
+        </ul>
+        {next && (
+          <div className="px-6 pb-10">
+            <Button onClick={() => void load(next)}>{words.more}</Button>
+          </div>
+        )}
+        {loaded && list.length === 0 && (
+          <div className="flex flex-col gap-1 px-6 py-10 text-center">
+            <p className="text-body font-semibold text-strong">{q ? words.noKeptFound : words.nothingKept}</p>
+            {!q && <p className="text-meta text-muted">{words.nothingKeptBody}</p>}
+          </div>
+        )}
+      </section>
+      <article
+        aria-label={open?.title}
+        className={`min-w-0 flex-1 overflow-y-auto bg-surface lg:block lg:min-h-0 lg:min-w-0 lg:flex-1 ${open ? 'block' : 'hidden'}`}
+      >
+        {open ? (
+          <KeptView
+            key={open.id}
+            words={words}
+            kept={open}
+            lang={lang}
+            categories={categories}
+            onBack={() => setOpen(null)}
+            onPlace={(c) => void change(() => api.changeKept(open.id, { category: c }), open.id)}
+            onNote={(n) => void change(() => api.changeKept(open.id, { note: n }), open.id)}
+            onForget={() => void forget(open.id)}
+            onMark={(quote, at, note) => void change(() => api.mark(open.id, { quote, at, note }), open.id)}
+            onMarkNote={(id, note) => void change(() => api.changeMark(id, note), open.id)}
+            onUnmark={(id) => void change(() => api.removeMark(id), open.id)}
+          />
+        ) : (
+          <p className="flex h-full items-center justify-center p-10 text-center text-meta text-faint">
+            {words.keepHint}
+          </p>
+        )}
+      </article>
+    </>
+  )
+}

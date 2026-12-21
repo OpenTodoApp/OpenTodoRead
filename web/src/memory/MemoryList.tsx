@@ -1,0 +1,135 @@
+import type { Category, Kept } from '../api'
+import type { Words } from '../i18n/words'
+import { hueOf, Icon } from '../ui'
+import { when } from '../reader/place'
+
+/** The categories of the memory as a tree (design A, "Biblioteca", chosen by the maintainer): everything, each path
+ * with what it holds and below, and what is not placed yet. category is the one shown: "" for everything, "-" for
+ * what is not placed. */
+export function CategoryTree({
+  words,
+  categories,
+  unplaced,
+  total,
+  category,
+  onCategory,
+}: {
+  words: Words
+  categories: Category[]
+  unplaced: number
+  total?: number
+  category: string
+  onCategory: (c: string) => void
+}) {
+  const item = (key: string, label: string, n: number | undefined, depth: number, icon?: 'folder' | 'sparkles') => (
+    <li key={key}>
+      <button
+        type="button"
+        aria-current={category === key ? 'page' : undefined}
+        onClick={() => onCategory(key)}
+        style={{ paddingInlineStart: `${0.5 + depth * 1.25}rem` }}
+        className={`flex w-full cursor-pointer items-center gap-1.5 rounded-control py-1.5 pr-2 text-left text-body ${
+          category === key ? 'bg-selected text-strong' : 'text-default hover:bg-hover'
+        }`}
+      >
+        {icon && <Icon name={icon} size="sm" className="shrink-0 text-muted" />}
+        <span className="min-w-0 flex-1 truncate">{label}</span>
+        {n !== undefined && n > 0 && <span className="text-meta text-muted tabular-nums">{n}</span>}
+      </button>
+    </li>
+  )
+  return (
+    <nav aria-label={words.category} className="flex flex-col">
+      <ul className="flex flex-col gap-0.5">
+        {item('', words.memoryAll, total, 0)}
+        {categories.map((c) => {
+          const parts = c.path.split('/')
+          return item(c.path, parts[parts.length - 1], c.n, parts.length - 1, parts.length === 1 ? 'folder' : undefined)
+        })}
+        {unplaced > 0 && item('-', words.unplaced, unplaced, 0, 'sparkles')}
+      </ul>
+    </nav>
+  )
+}
+
+/** One kept thing in the list: its source, when it was kept, the title, its first highlight with its note, its place
+ * and how many highlights and notes it has. */
+export function KeptRow({
+  words,
+  kept: k,
+  lang,
+  now,
+  active,
+  onOpen,
+}: {
+  words: Words
+  kept: Kept
+  lang: string
+  now?: number
+  active: boolean
+  onOpen: () => void
+}) {
+  const first = k.marks[0]
+  return (
+    <li>
+      <button
+        type="button"
+        onClick={onOpen}
+        aria-current={active ? 'true' : undefined}
+        className={`flex w-full cursor-pointer flex-col gap-2 rounded-card px-4 py-3 text-left ${active ? 'bg-surface shadow-2' : 'hover:bg-hover'}`}
+      >
+        <span className="flex min-w-0 items-center gap-2 text-meta text-muted">
+          <span aria-hidden="true" data-hue={hueOf(k.source)} className="size-2 shrink-0 rounded-full bg-hue-solid" />
+          <span className="truncate text-default">{k.source}</span>
+          <span aria-hidden="true">·</span>
+          <span className="shrink-0">{words.keptOn(when(k.keptAt, lang, now))}</span>
+        </span>
+        <span className="line-clamp-2 text-[0.9375rem] leading-[1.35] font-semibold text-strong">{k.title}</span>
+        {first && (
+          <span className="flex flex-col gap-1">
+            <span className="line-clamp-3 border-l-2 border-accent pl-3 font-serif text-[0.9375rem] leading-[1.5] text-default">
+              {first.quote}
+            </span>
+            {first.note && (
+              <span className="flex items-start gap-1.5 pl-3 text-meta text-muted">
+                <Icon name="pencil" size="xs" className="mt-0.5 shrink-0" />
+                <span className="line-clamp-2">{first.note}</span>
+              </span>
+            )}
+          </span>
+        )}
+        <span className="flex flex-wrap items-center justify-between gap-2 text-meta text-muted">
+          <span className="flex min-w-0 items-center gap-1">
+            {k.category ? (
+              <>
+                <Icon name="folder" size="xs" className="shrink-0" />
+                <span className="truncate">{k.category.split('/').join(' › ')}</span>
+              </>
+            ) : (
+              <span className="text-faint">{words.unplaced}</span>
+            )}
+            {k.placedBy === 'ai' && (
+              <span title={words.placedByAi} aria-label={words.placedByAi} className="text-faint">
+                <Icon name="sparkles" size="xs" />
+              </span>
+            )}
+          </span>
+          <span className="flex items-center gap-3 text-faint tabular-nums">
+            {k.markCount > 0 && (
+              <span className="flex items-center gap-1" title={words.highlights(k.markCount)}>
+                <Icon name="highlighter" size="xs" />
+                <span aria-label={words.highlights(k.markCount)}>{k.markCount}</span>
+              </span>
+            )}
+            {k.noteCount > 0 && (
+              <span className="flex items-center gap-1" title={words.notes(k.noteCount)}>
+                <Icon name="pencil" size="xs" />
+                <span aria-label={words.notes(k.noteCount)}>{k.noteCount}</span>
+              </span>
+            )}
+          </span>
+        </span>
+      </button>
+    </li>
+  )
+}

@@ -28,6 +28,8 @@ type Item struct {
 	// why it is in front of the person.
 	Covered int
 	ByRule  string
+	// Kept is the id of its copy in the person's memory; 0 when not kept.
+	Kept int64
 }
 
 // NewItem is an item as a fetch found it, already sanitised. Text is its plain text, for search and rules.
@@ -128,14 +130,15 @@ const itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title,
 	(SELECT count(DISTINCT o.source_id) FROM story_items a JOIN story_items b ON b.story_id = a.story_id
 	 JOIN items o ON o.id = b.item_id WHERE a.item_id = i.id AND o.source_id != i.source_id),
 	coalesce((SELECT l.label FROM item_labels l WHERE l.user_id = coalesce(sub.user_id, st.user_id) AND l.item_id = i.id
-	 AND l.rule_id != '' ORDER BY l.label LIMIT 1), '')`
+	 AND l.rule_id != '' ORDER BY l.label LIMIT 1), ''),
+	coalesce((SELECT m.id FROM memory m WHERE m.user_id = coalesce(sub.user_id, st.user_id) AND m.item_id = i.id), 0)`
 
 func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	var it Item
 	var published, laterAt, laterUntil int64
 	var labels string
 	err := row.Scan(&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
-		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &it.Saved, &labels, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule)
+		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &it.Saved, &labels, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}

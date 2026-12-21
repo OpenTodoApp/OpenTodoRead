@@ -193,6 +193,35 @@ var migrations = []string{
 	 ALTER TABLE subscriptions ADD COLUMN every INTEGER NOT NULL DEFAULT 0; -- seconds for this source; 0 is the person's`,
 	`ALTER TABLE item_states ADD COLUMN later_at INTEGER NOT NULL DEFAULT 0; -- put off to read later, when
 	 ALTER TABLE item_states ADD COLUMN later_until INTEGER NOT NULL DEFAULT 0; -- back among the unread then; 0 when there is time`,
+	`CREATE TABLE memory ( -- what a person keeps for good: a copy of the article, which outlives its source
+	   id INTEGER PRIMARY KEY,
+	   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   item_id INTEGER NOT NULL DEFAULT 0, -- the article it was kept from; it may be gone since
+	   url TEXT NOT NULL,
+	   title TEXT NOT NULL,
+	   author TEXT NOT NULL DEFAULT '',
+	   source TEXT NOT NULL DEFAULT '', -- the source's name then
+	   published INTEGER NOT NULL,
+	   content TEXT NOT NULL, -- sanitised HTML, safe to show
+	   text TEXT NOT NULL, -- plain text, for search and highlights
+	   category TEXT NOT NULL DEFAULT '', -- a path, "Tecnologia/Database"; empty when not placed yet
+	   placed_by TEXT NOT NULL DEFAULT '', -- '' the person, 'rule' or 'ai'
+	   note TEXT NOT NULL DEFAULT '',
+	   kept_at INTEGER NOT NULL
+	 ) STRICT;
+	 CREATE UNIQUE INDEX memory_item ON memory(user_id, item_id) WHERE item_id > 0;
+	 CREATE INDEX memory_user ON memory(user_id, kept_at);
+	 CREATE TABLE marks ( -- what a person highlighted in something kept, and what they noted beside it
+	   id INTEGER PRIMARY KEY,
+	   memory_id INTEGER NOT NULL REFERENCES memory(id) ON DELETE CASCADE,
+	   quote TEXT NOT NULL,
+	   at INTEGER NOT NULL DEFAULT 0, -- where the quote starts in the plain text, to tell it from the same words elsewhere
+	   note TEXT NOT NULL DEFAULT '',
+	   created_at INTEGER NOT NULL
+	 ) STRICT;
+	 CREATE INDEX marks_memory ON marks(memory_id);
+	 CREATE VIRTUAL TABLE memory_fts USING fts5(title, body, marks, content='', contentless_delete=1, tokenize='unicode61 remove_diacritics 2');
+	 CREATE TRIGGER memory_fts_delete AFTER DELETE ON memory BEGIN DELETE FROM memory_fts WHERE rowid = old.id; END;`,
 }
 
 const databaseFile = "read.db"
