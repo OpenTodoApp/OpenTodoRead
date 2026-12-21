@@ -69,7 +69,10 @@ var apiDocs = map[string]apiDoc{
 	"GET /api/v1/image":                        {"Articles", "An image of an article, through the server, so that no source sees who reads it."},
 	"PUT /api/v1/items/{id}/labels/{label}":    {"Articles", "Puts a label (a collection) on an article."},
 	"DELETE /api/v1/items/{id}/labels/{label}": {"Articles", "Takes a label off an article."},
-	"GET /api/v1/labels":                       {"Articles", "The person's labels (collections), with how many articles each holds."},
+	"POST /api/v1/items/{id}/ai-labels":        {"Articles", "Asks the AI to put an article in the labels (collections) it belongs in; rarely in a new, temporary one."},
+	"DELETE /api/v1/items/{id}/ai-labels":      {"Articles", "Takes off an article every label the AI put on it."},
+	"GET /api/v1/labels":                       {"Articles", "The person's labels (collections), with how many unread articles each holds; temporary ones the AI made."},
+	"POST /api/v1/labels/{label}/keep":         {"Articles", "Makes a temporary label, which the AI made, the person's own."},
 	"GET /api/v1/entities":                     {"Articles", "People, organisations, places and topics found in recent articles, when the owner turned it on."},
 	"GET /api/v1/entities/{id}":                {"Articles", "One entity with the articles that name it."},
 

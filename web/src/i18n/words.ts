@@ -142,6 +142,10 @@ export const en = {
   topic: 'Topic',
   addLabel: 'Collection',
   newLabel: 'New collection',
+  labelByAI: 'Put here by the AI',
+  temporaryLabel: 'Temporary: made by the AI, gone once empty',
+  keepLabel: 'Keep collection',
+  removeAILabels: 'Remove the AI’s',
   removeLabel: (l: string) => `Take it out of ${l}`,
   rules: 'Rules',
   rulesBody: 'Each new article is checked against these rules as it arrives.',
@@ -194,6 +198,9 @@ export const en = {
   tagNew: 'Find people, organisations, places and topics',
   tagLine:
     'The model reads every new article of the last three days, ten at a time, and notes who and what it is about. Then the sidebar shows what is talked about, and each article lists its people and places, to follow with one click. It costs tokens for every article.',
+  collectNew: 'Put new articles in your collections',
+  collectLine:
+    'The model reads the start of every new article of the last three days, twenty at a time, and puts it in the collection it belongs in. Rarely it makes a new one, temporary until you keep it. It costs tokens for every article.',
   tryWhy: (why?: string) =>
     ({
       key: 'The provider refused the key.',
@@ -814,6 +821,7 @@ export const en = {
       tag: 'Who and what articles are about',
       pick: 'Choosing your five',
       'draft-prompt': 'Rewriting your instructions',
+      collect: 'Putting articles in collections',
       place: 'Placing what you keep',
     } as Record<string, string>,
     writePrices: 'Write the prices',
@@ -971,6 +979,10 @@ export const it: Words = {
   topic: 'Tema',
   addLabel: 'Raccolta',
   newLabel: 'Nuova raccolta',
+  labelByAI: 'Messo qui dall’AI',
+  temporaryLabel: 'Temporanea: creata dall’AI, sparisce quando è vuota',
+  keepLabel: 'Tieni la raccolta',
+  removeAILabels: 'Togli quelle dell’AI',
   removeLabel: (l: string) => `Togli da ${l}`,
   rules: 'Regole',
   rulesBody: 'Ogni nuovo articolo passa da queste regole quando arriva.',
@@ -1024,6 +1036,9 @@ export const it: Words = {
   tagNew: 'Trova persone, organizzazioni, luoghi e temi',
   tagLine:
     'Il modello legge ogni nuovo articolo degli ultimi tre giorni, dieci alla volta, e annota di chi e di cosa parla. Così la barra mostra di cosa si parla, e ogni articolo elenca le sue persone e i suoi luoghi, da seguire con un clic. Costa token per ogni articolo.',
+  collectNew: 'Metti i nuovi articoli nelle tue raccolte',
+  collectLine:
+    'Il modello legge l’inizio di ogni nuovo articolo degli ultimi tre giorni, venti alla volta, e lo mette nella raccolta giusta. In rari casi ne crea una nuova, temporanea finché non la tieni. Costa token per ogni articolo.',
   tryWhy: (why?: string) =>
     ({
       key: 'Il fornitore ha rifiutato la chiave.',
@@ -1644,6 +1659,7 @@ export const it: Words = {
       tag: 'Di chi e di cosa parlano gli articoli',
       pick: 'Scegliere i tuoi 5',
       'draft-prompt': 'Riscrivere le tue istruzioni',
+      collect: 'Mettere gli articoli nelle raccolte',
       place: 'Ordinare la memoria',
     } as Record<string, string>,
     writePrices: 'Scrivi i prezzi',

@@ -47,6 +47,8 @@ type Config struct {
 	Key      string `json:"key,omitempty"`
 	// Tag says to read new articles for the people, organisations, places and topics they are about.
 	Tag bool `json:"tag"`
+	// Collect says to put new articles in the person's collections.
+	Collect bool `json:"collect"`
 	// EmbedModel names the model that makes the vectors of articles; empty, the server makes them from their words.
 	// It answers at EmbedURL with EmbedKey, or, when EmbedURL is empty, at the chat provider's address with its key.
 	EmbedModel string `json:"embedModel,omitempty"`
@@ -127,6 +129,7 @@ const (
 	TaskPick        = "pick"
 	TaskDraftPrompt = "draft-prompt"
 	TaskPlace       = "place"
+	TaskCollect     = "collect"
 )
 
 // Model answers prompts.
@@ -339,5 +342,22 @@ func (a Article) String() string {
 		b.WriteString("<" + in[0] + ">" + html.EscapeString(in[1]) + "</" + in[0] + ">\n")
 	}
 	b.WriteString(html.EscapeString(a.Text) + "\n</article>\n")
+	return b.String()
+}
+
+// Collection is one of the person's collections as the model reads it inside <material>: its name and the titles of
+// some of its articles, escaped as in Article.
+type Collection struct {
+	Name   string
+	Titles []string
+}
+
+func (c Collection) String() string {
+	var b strings.Builder
+	b.WriteString(`<collection name="` + html.EscapeString(c.Name) + "\">\n")
+	for _, t := range c.Titles {
+		b.WriteString("<holds>" + html.EscapeString(t) + "</holds>\n")
+	}
+	b.WriteString("</collection>\n")
 	return b.String()
 }

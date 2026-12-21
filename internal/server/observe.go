@@ -26,6 +26,7 @@ import (
 // The background jobs, by the name metrics and the health view give them. The fetcher is fetch.Job.
 const (
 	jobTag      = "tag"
+	jobCollect  = "collect"
 	jobVectors  = "vectors"
 	jobMemory   = "memory"
 	jobWatchers = "watchers"
@@ -51,7 +52,7 @@ func (s *Server) observeRoutes() {
 // one that never runs is seen as late. A visitor's sandbox on the demo does neither: its requests count with the rest.
 func (s *Server) observeSelf() {
 	s.Observe.Gauges(s.gauges)
-	for name, every := range map[string]time.Duration{jobTag: tagEvery, jobVectors: vecEvery, jobMemory: vecEvery,
+	for name, every := range map[string]time.Duration{jobTag: tagEvery, jobCollect: tagEvery, jobVectors: vecEvery, jobMemory: vecEvery,
 		jobWatchers: tellPass, jobOpenTodo: otdEvery, jobMail: mailEvery, jobSweep: sweepEvery} {
 		s.Observe.Expect(name, every)
 	}

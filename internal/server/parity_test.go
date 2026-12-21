@@ -18,7 +18,7 @@ type way struct {
 }
 
 // maxGaps only goes down: close a gap, then lower it.
-const maxGaps = 14
+const maxGaps = 13
 
 // ways is every /api/v1 route, by its pattern (finding M9 of docs/review/2026-12-21-architecture-review.md).
 var ways = map[string]way{
@@ -75,7 +75,10 @@ var ways = map[string]way{
 	"POST /api/v1/items/{id}/summary":          {mcp: "summarize_article", cli: "summary"},
 	"PUT /api/v1/items/{id}/labels/{label}":    {mcp: "label_articles", cli: "label"},
 	"DELETE /api/v1/items/{id}/labels/{label}": {mcp: "label_articles", cli: "label"},
-	"GET /api/v1/labels":                       {mcp: "list_labels", gap: "labels on the CLI"},
+	"GET /api/v1/labels":                       {mcp: "list_labels", cli: "labels"},
+	"POST /api/v1/items/{id}/ai-labels":        {mcp: "collect_articles", cli: "collect"},
+	"DELETE /api/v1/items/{id}/ai-labels":      {mcp: "collect_articles", cli: "collect -undo"},
+	"POST /api/v1/labels/{label}/keep":         {mcp: "keep_label", cli: "labels -keep"},
 	"GET /api/v1/entities":                     {mcp: "list_entities", gap: "people, places and topics on the CLI"},
 	"GET /api/v1/entities/{id}":                {mcp: "list_articles", gap: "people, places and topics on the CLI"},
 	"POST /api/v1/ask":                         {mcp: "ask_articles", cli: "ask"},
