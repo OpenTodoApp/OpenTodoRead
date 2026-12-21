@@ -45,8 +45,6 @@ type pickView struct {
 	// Signals are what the reader's signals said of it, strongest first, each with its weight in the choice; empty
 	// when it is no longer a candidate (read, or older than the window).
 	Signals []signal `json:"signals"`
-	// Said is the person's correction of it, when they made one: true for more like this, false for less.
-	Said *bool `json:"said,omitempty"`
 	// Skipped is whether the person marked it read without opening it.
 	Skipped bool `json:"skipped,omitempty"`
 }
@@ -187,14 +185,6 @@ func (s *Server) setTodayPrompt(w http.ResponseWriter, r *http.Request, v *visit
 // are left out. It also tells what would come next and what came in the last day.
 func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, note, l string) (todayView, error) {
 	out := todayView{Picks: []pickView{}, Note: note}
-	fb, err := s.Store.Feedbacks(ctx, s.Now().Add(-feedbackWindow))
-	if err != nil {
-		return out, err
-	}
-	said := map[int64]bool{}
-	for _, f := range fb {
-		said[f.ItemID] = f.More
-	}
 	all, err := s.candidates(ctx, l)
 	if err != nil {
 		return out, err
@@ -223,9 +213,6 @@ func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, 
 		pv := pickView{itemView: view, Why: p.Why, Signals: byID[p.ItemID].parts, Skipped: it.Read && !it.Opened}
 		if pv.Signals == nil {
 			pv.Signals = []signal{}
-		}
-		if more, ok := said[p.ItemID]; ok {
-			pv.Said = &more
 		}
 		out.Picks = append(out.Picks, pv)
 		out.By, out.PickedAt = p.By, p.PickedAt.UTC().Format(time.RFC3339)

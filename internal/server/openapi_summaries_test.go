@@ -97,7 +97,7 @@ var apiDocs = map[string]apiDoc{
 	"GET /api/v1/today/prompt":           {"Your five", "The person's prompt for the AI that chooses the five."},
 	"PUT /api/v1/today/prompt":           {"Your five", "Changes the prompt; empty chooses by the signals alone."},
 	"POST /api/v1/today/prompt/draft":    {"Your five", "The prompt rewritten by the AI with the person's corrections: a draft, not saved."},
-	"POST /api/v1/today/feedback/{id}":   {"Your five", "Corrects a choice: more like this, or less (it gives its place to the next and is never chosen again)."},
+	"POST /api/v1/today/feedback/{id}":   {"Your five", "The person's thumb on any article: more like this, or less (never chosen again; one of the five gives its place to the next)."},
 	"DELETE /api/v1/today/feedback/{id}": {"Your five", "Takes a correction back."},
 	"GET /api/v1/today/feedback":         {"Your five", "The person's corrections."},
 	"GET /api/v1/today/ideas":            {"Your five", "What the corrections suggest, one at a time: a source fewer or more, a rule for a refused word."},

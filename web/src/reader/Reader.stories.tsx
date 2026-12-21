@@ -37,7 +37,16 @@ export const List: StoryObj = {
       </ListHeader>
       <ul className="px-2 pb-4">
         {items.map((it, i) => (
-          <ItemRow key={it.id} item={it} words={words} lang="it" active={i === 1} now={NOW} onOpen={nothing} />
+          <ItemRow
+            key={it.id}
+            item={i === 0 ? { ...it, said: true } : i === 2 ? { ...it, said: false } : it}
+            words={words}
+            lang="it"
+            active={i === 1}
+            now={NOW}
+            onOpen={nothing}
+            onCorrect={nothing}
+          />
         ))}
       </ul>
     </section>
@@ -66,7 +75,16 @@ export const PhoneEverything: StoryObj = {
         </ListHeader>
         <ul className="px-2 pb-4">
           {items.slice(0, 4).map((it) => (
-            <ItemRow key={it.id} item={it} words={words} lang="it" active={false} now={NOW} onOpen={nothing} />
+            <ItemRow
+              key={it.id}
+              item={it}
+              words={words}
+              lang="it"
+              active={false}
+              now={NOW}
+              onOpen={nothing}
+              onCorrect={nothing}
+            />
           ))}
         </ul>
       </section>

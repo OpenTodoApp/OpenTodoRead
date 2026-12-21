@@ -448,6 +448,7 @@ func (s *Store) Dismiss(ctx context.Context, key string) error {
 
 // Labels lists a person's labels with how many unread items each has.
 func (s *Store) Labels(ctx context.Context) ([]LabelCount, error) {
+	// #nosec G202 -- temporary is fixed SQL with a fixed column name
 	rows, err := s.rd.QueryContext(ctx, `SELECT l.label, count(*) FILTER (WHERE coalesce(st.read_at, 0) = 0), `+temporary("l.label")+` FROM item_labels l
 		LEFT JOIN item_states st ON st.item_id = l.item_id GROUP BY l.label ORDER BY l.label COLLATE NOCASE`)
 	if err != nil {

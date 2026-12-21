@@ -116,8 +116,9 @@ export type Mail = {
 export type MailInput = { address: string; host?: string; login?: string; password?: string; folder?: string }
 export type Item = {
   id: number
-  /** Why it is among the five of today, when it is, and the person's correction of it. */
+  /** Why it is among the five of today, when it is. */
   why?: string
+  /** The person's thumb on it: more like this, or less. */
   said?: boolean
   sourceId: string
   source: string

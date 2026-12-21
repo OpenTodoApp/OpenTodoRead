@@ -1823,6 +1823,9 @@
                           "read": {
                             "type": "boolean"
                           },
+                          "said": {
+                            "type": "boolean"
+                          },
                           "saved": {
                             "type": "boolean"
                           },
@@ -2075,6 +2078,9 @@
                           "type": "string"
                         },
                         "read": {
+                          "type": "boolean"
+                        },
+                        "said": {
                           "type": "boolean"
                         },
                         "saved": {
@@ -9512,6 +9518,9 @@
                     },
                     "next": {
                       "properties": {
+                        "author": {
+                          "type": "string"
+                        },
                         "id": {
                           "type": "integer"
                         },
@@ -9600,9 +9609,6 @@
                     "picks": {
                       "items": {
                         "properties": {
-                          "author": {
-                            "type": "string"
-                          },
                           "echo": {
                             "properties": {
                               "id": {
@@ -9636,6 +9642,9 @@
                             "type": "string"
                           },
                           "read": {
+                            "type": "boolean"
+                          },
+                          "said": {
                             "type": "boolean"
                           },
                           "saved": {
@@ -9708,6 +9717,7 @@
                   "required": [
                     "by",
                     "fresh",
+                    "next",
                     "pickedAt",
                     "picks"
                   ],
@@ -9789,6 +9799,9 @@
                     },
                     "next": {
                       "properties": {
+                        "author": {
+                          "type": "string"
+                        },
                         "id": {
                           "type": "integer"
                         },
@@ -9891,6 +9904,9 @@
                           "read": {
                             "type": "boolean"
                           },
+                          "said": {
+                            "type": "boolean"
+                          },
                           "saved": {
                             "type": "boolean"
                           },
@@ -9915,6 +9931,9 @@
                               "type": "object"
                             },
                             "type": "array"
+                          },
+                          "skipped": {
+                            "type": "boolean"
                           },
                           "source": {
                             "type": "string"
@@ -10539,6 +10558,9 @@
                             },
                             "type": "array"
                           },
+                          "skipped": {
+                            "type": "boolean"
+                          },
                           "source": {
                             "type": "string"
                           },
@@ -10611,7 +10633,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Corrects a choice: more like this, or less (it gives its place to the next and is never chosen again).",
+        "summary": "The person's thumb on any article: more like this, or less (never chosen again; one of the five gives its place to the next).",
         "tags": [
           "Your five"
         ]

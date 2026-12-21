@@ -320,7 +320,7 @@ export const en = {
   learnedTitle: 'What I learned from you',
   learnedLine: (more: number, less: number) =>
     `Your thumbs in the last 30 days: ${more} “more like this”, ${less} “less”. Each moves its source up or down a little.`,
-  learnedNone: 'Nothing yet: use the thumbs on your five, and I will learn which sources you want more or less of.',
+  learnedNone: 'Nothing yet: use the thumbs on any article, and I will learn which sources you want more or less of.',
   aiChooses: 'With the AI: tell it what you want',
   sourcesSummary: (all: number, folders: number, articles: number, opened: number, few: number) =>
     `You follow ${all} ${all === 1 ? 'source' : 'sources'} in ${folders} ${folders === 1 ? 'folder' : 'folders'}. In the last week they wrote ${articles} articles; you opened ${opened}` +
@@ -1129,7 +1129,7 @@ export const it: Words = {
   learnedTitle: 'Cosa ho imparato da te',
   learnedLine: (more: number, less: number) =>
     `I tuoi pollici negli ultimi 30 giorni: ${more} «più come questo», ${less} «meno». Ognuno sposta un po’ la sua fonte.`,
-  learnedNone: 'Ancora niente: usa i pollici sui tuoi 5 e imparerò di quali fonti vuoi di più o di meno.',
+  learnedNone: 'Ancora niente: usa i pollici sugli articoli e imparerò di quali fonti vuoi di più o di meno.',
   aiChooses: 'Con l’AI: dille cosa vuoi',
   sourcesSummary: (all: number, folders: number, articles: number, opened: number, few: number) =>
     `Segui ${all} ${all === 1 ? 'fonte' : 'fonti'} in ${folders} ${folders === 1 ? 'cartella' : 'cartelle'}. Nell’ultima settimana hanno scritto ${articles} articoli; ne hai aperti ${opened}` +

@@ -58,10 +58,17 @@ export function Reader({
     (w: Watcher) => setWatchers((list) => list.map((x) => (x.id === w.id ? { ...x, new: 0 } : x))),
     [setWatchers],
   )
-  const list = useList({ place, words, onOut, onWatcherSeen: watcherSeen, onRulesChanged: followed.reload })
-  const { items, setItems, shown, paced, batch, today, peek, setPeek, setProblem } = list
   const article = useArticle(words, lang)
   const { open, setOpen } = article
+  const list = useList({
+    place,
+    words,
+    onOut,
+    onWatcherSeen: watcherSeen,
+    onRulesChanged: followed.reload,
+    onSaid: (id, said) => setOpen((o) => (o && o.id === id ? { ...o, said } : o)),
+  })
+  const { items, setItems, shown, paced, batch, today, peek, setPeek, setProblem } = list
   const asker = useAsk(words, lang, setProblem)
   const [enough, stop] = useEnough()
   // The memory, in place of the list and the article; open is a kept thing to show first.
@@ -595,11 +602,7 @@ export function Reader({
                       lang={lang}
                       active={open?.id === item.id}
                       onOpen={(it) => void show(it)}
-                      onCorrect={
-                        paced && batch.includes(item.id) && today
-                          ? (it, more) => void list.correct(it, more)
-                          : undefined
-                      }
+                      onCorrect={(it, more) => void list.correct(it, more)}
                       decide={{
                         selected: peek === item.id && !open,
                         leaving: list.leaving[item.id],
@@ -650,6 +653,7 @@ export function Reader({
                   onOpen={(it) => void show(it)}
                   onBack={article.close}
                   onPatch={patch}
+                  onCorrect={(more) => void list.correct(open, more)}
                   onLabel={setLabel}
                   onRemoveAILabels={removeAILabels}
                   marks={article.marks}

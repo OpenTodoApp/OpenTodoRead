@@ -59,6 +59,8 @@ type itemView struct {
 	Echo *echoOf `json:"echo,omitempty"`
 	// Later is when a put-off article comes back among the unread, or "someday" when the person has time.
 	Later string `json:"later,omitempty"`
+	// Said is the person's thumb on it, when they gave one: true for more like this, false for less.
+	Said *bool `json:"said,omitempty"`
 	// Entities are who and what the article is about; only an article read on its own has them.
 	Entities []store.Entity `json:"entities,omitempty"`
 }
@@ -72,7 +74,7 @@ type echoOf struct {
 func itemOf(it *store.Item) itemView {
 	v := itemView{ID: it.ID, SourceID: it.SourceID, SourceName: it.SourceName, URL: it.URL, Title: it.Title, Author: it.Author,
 		Summary: it.Summary, Content: it.Content, Published: it.Published.UTC().Format(time.RFC3339), Read: it.Read, Saved: it.Saved,
-		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, AILabels: it.AILabels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept}
+		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, AILabels: it.AILabels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept, Said: it.Said}
 	if v.Labels == nil {
 		v.Labels = []string{}
 	}

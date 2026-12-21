@@ -21,8 +21,8 @@ export type Decide = {
 
 /** One article in the list: its source with its colour, the time and reading time, the title in larger type, two lines of
  * the text and why it is here (other sources on the same news, a rule, when it comes back). A tap opens the article.
- * With decide, a small bar at the end of the row (under the pointer, or on the row the keys are on) reads it, puts it
- * off, collects or skips it, with small menus for when and where; a finger swipes it right for later and left to skip.
+ * The thumbs are always at the end of the row; with decide, under the pointer or on the row the keys are on, they grow
+ * into a small bar that reads it, puts it off, collects or skips it, with small menus for when and where; a finger swipes it right for later and left to skip.
  * The row keeps its height; a decided row folds away toward its side. */
 export function ItemRow({
   item,
@@ -41,7 +41,7 @@ export function ItemRow({
   now?: number
   onOpen: (item: Item) => void
   decide?: Decide
-  /** For one of the five of today: the person corrects the choice, more or less like this. */
+  /** The person's thumb on it: more or less like this. */
   onCorrect?: (item: Item, more: boolean) => void
 }) {
   const excerpt = item.summary && item.summary !== item.title ? item.summary : ''
@@ -69,7 +69,7 @@ export function ItemRow({
   const temporary = new Set(item.aiLabels?.filter((l) => l.temporary).map((l) => l.label))
 
   const leaving = decide?.leaving
-  const bar = decide && (decide.selected || menu) ? 'flex' : 'hidden'
+  const open = !!decide && (decide.selected || !!menu)
   return (
     <li
       data-id={item.id}
@@ -96,7 +96,9 @@ export function ItemRow({
               }`}
             >
               <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <span className="flex min-w-0 items-center gap-2 text-meta text-muted">
+                <span
+                  className={`flex min-w-0 items-center gap-2 text-meta text-muted ${onCorrect ? 'pe-18 pointer-coarse:pe-20' : ''}`}
+                >
                   <span
                     aria-hidden="true"
                     data-hue={hueOf(item.source)}
@@ -126,9 +128,7 @@ export function ItemRow({
                 </span>
                 {excerpt && <span className="line-clamp-2 text-body text-muted">{excerpt}</span>}
                 {(why.length > 0 || chips.length > 0) && (
-                  <span
-                    className={`flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-hint text-muted ${onCorrect && item.why ? 'pe-20' : ''}`}
-                  >
+                  <span className={`flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-hint text-muted`}>
                     {why.map((w) => (
                       <span key={w.text} className="inline-flex items-center gap-1">
                         <Icon name={w.icon} size="xs" />
@@ -149,43 +149,51 @@ export function ItemRow({
                 )}
               </span>
             </button>
-            {onCorrect && item.why && (
-              <div className="absolute end-2 bottom-2 flex items-center gap-0.5">
-                <Correct
-                  label={words.moreLikeThis}
-                  icon="thumbs-up"
-                  pressed={item.said === true}
-                  onClick={() => onCorrect(item, true)}
-                />
-                <Correct
-                  label={words.lessLikeThis}
-                  icon="thumbs-down"
-                  pressed={item.said === false}
-                  onClick={() => onCorrect(item, false)}
-                />
-              </div>
-            )}
-            {decide && (
+            {(decide || onCorrect) && (
               <div
                 role="toolbar"
                 aria-label={words.decisions(item.title)}
-                className={`absolute end-2 top-2 ${bar} items-center gap-0.5 rounded-control border border-default bg-pop p-0.5 shadow-2 group-has-focus-visible:flex pointer-fine:group-hover:flex`}
+                className={`absolute end-2 top-1.5 items-center gap-0.5 rounded-control pointer-coarse:gap-3 border p-0.5 group-has-focus-visible:flex group-has-focus-visible:border-default group-has-focus-visible:bg-pop group-has-focus-visible:shadow-2 pointer-fine:group-hover:flex pointer-fine:group-hover:border-default pointer-fine:group-hover:bg-pop pointer-fine:group-hover:shadow-2 ${
+                  open ? 'flex border-default bg-pop shadow-2' : `${onCorrect ? 'flex' : 'hidden'} border-transparent`
+                }`}
               >
-                <Quick label={words.readNow} icon="book-open" onClick={() => onOpen(item)} />
-                <Quick
-                  label={words.readLater}
-                  icon="clock"
-                  pressed={menu === 'later'}
-                  onClick={() => setMenu(menu === 'later' ? null : 'later')}
-                />
-                <Quick
-                  label={words.toCollection}
-                  icon="layers"
-                  pressed={menu === 'collect'}
-                  onClick={() => setMenu(menu === 'collect' ? null : 'collect')}
-                />
-                <Quick label={words.skip} icon="x" onClick={() => decide.onSkip(item)} />
-                {menu && (
+                {decide && (
+                  <div
+                    className={`${open ? 'flex' : 'hidden'} items-center gap-0.5 group-has-focus-visible:flex pointer-fine:group-hover:flex`}
+                  >
+                    <Quick label={words.readNow} icon="book-open" onClick={() => onOpen(item)} />
+                    <Quick
+                      label={words.readLater}
+                      icon="clock"
+                      pressed={menu === 'later'}
+                      onClick={() => setMenu(menu === 'later' ? null : 'later')}
+                    />
+                    <Quick
+                      label={words.toCollection}
+                      icon="layers"
+                      pressed={menu === 'collect'}
+                      onClick={() => setMenu(menu === 'collect' ? null : 'collect')}
+                    />
+                    <Quick label={words.skip} icon="x" onClick={() => decide.onSkip(item)} />
+                  </div>
+                )}
+                {onCorrect && (
+                  <>
+                    <Correct
+                      label={words.moreLikeThis}
+                      icon="thumbs-up"
+                      pressed={item.said === true}
+                      onClick={() => onCorrect(item, true)}
+                    />
+                    <Correct
+                      label={words.lessLikeThis}
+                      icon="thumbs-down"
+                      pressed={item.said === false}
+                      onClick={() => onCorrect(item, false)}
+                    />
+                  </>
+                )}
+                {decide && menu && (
                   <Popover onClose={() => setMenu(null)}>
                     {menu === 'later' ? (
                       <LaterMenu
@@ -234,13 +242,13 @@ function Correct({
     <Button
       variant="ghost"
       size="sm"
-      className={`ui-btn--icon ${pressed ? 'bg-selected text-strong' : 'text-muted'}`}
+      className={`ui-btn--icon bg-transparent hover:bg-hover ${!pressed ? 'text-muted' : icon === 'thumbs-up' ? 'text-accent' : 'text-strong'}`}
       aria-label={label}
       title={label}
       aria-pressed={pressed}
       onClick={onClick}
     >
-      <Icon name={icon} size="sm" />
+      <Icon name={icon} size="sm" className={pressed ? 'fill-current' : ''} />
     </Button>
   )
 }
