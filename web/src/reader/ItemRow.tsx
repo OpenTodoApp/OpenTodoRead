@@ -66,6 +66,7 @@ export function ItemRow({
   if (item.echo && !item.why?.includes(item.echo.title))
     why.push({ icon: 'library', text: words.echoOf(item.echo.title) })
   const chips = item.labels.filter((l) => l !== item.byRule)
+  const temporary = new Set(item.aiLabels?.filter((l) => l.temporary).map((l) => l.label))
 
   const leaving = decide?.leaving
   const open = !!decide && (decide.selected || !!menu)
@@ -135,7 +136,12 @@ export function ItemRow({
                       </span>
                     ))}
                     {chips.map((l) => (
-                      <Chip key={l} hue={hueOf(l)}>
+                      <Chip
+                        key={l}
+                        hue={hueOf(l)}
+                        temporary={temporary.has(l)}
+                        title={temporary.has(l) ? words.temporaryLabel : undefined}
+                      >
                         {l}
                       </Chip>
                     ))}

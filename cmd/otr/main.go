@@ -14,6 +14,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -50,6 +51,9 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr later ID… [-until tonight|tomorrow|weekend|someday|TIME]   put off for later (someday by default);
                            -until "" takes them back
   otr label NAME ID… [-undo]   put a label (a collection) on articles, or take it off
+  otr labels [-keep NAME]  your labels, with how many unread; a temporary one was made by the AI, -keep makes it yours
+  otr collect ID… [-undo]  have the AI put articles in the labels they belong in (needs the AI set up);
+                           -undo takes off every label the AI put on them
   otr summary ID           a short summary of an article (needs the AI set up)
   otr fetch [SOURCE_ID]    fetch your sources now, or one
   otr save ID…  [-undo]    save, or unsave
@@ -268,6 +272,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	label := fs.String("label", "", "")
 	n := fs.Int("n", 20, "")
 	undo := fs.Bool("undo", false, "")
+	keepName := fs.String("keep", "", "")
 	unread := fs.Bool("unread", false, "")
 	done := fs.Bool("done", false, "")
 	news := fs.String("news", "", "")
@@ -699,6 +704,79 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		if !*asJSON {
 			fmt.Fprintf(out, "%d done.\n", len(list))
+		}
+		return nil
+	case "labels":
+		if *keepName != "" {
+			if err := c.call(ctx, "POST", "/api/v1/labels/"+url.PathEscape(*keepName)+"/keep", nil, nil); err != nil {
+				return err
+			}
+			if !*asJSON {
+				fmt.Fprintf(out, "%s is yours.\n", *keepName)
+			}
+			return nil
+		}
+		if *asJSON {
+			return raw("GET", "/api/v1/labels", nil)
+		}
+		var r struct {
+			Labels []struct {
+				Label     string
+				Unread    int
+				Temporary bool
+			}
+		}
+		if err := c.call(ctx, "GET", "/api/v1/labels", nil, &r); err != nil {
+			return err
+		}
+		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		for _, l := range r.Labels {
+			note := ""
+			if l.Temporary {
+				note = "temporary, by the AI"
+			}
+			fmt.Fprintf(t, "%s\t%d unread\t%s\n", l.Label, l.Unread, note)
+		}
+		return t.Flush()
+	case "collect":
+		list, err := ids()
+		if err != nil {
+			return err
+		}
+		for _, id := range list {
+			path := fmt.Sprintf("/api/v1/items/%d/ai-labels", id)
+			method := "POST"
+			if *undo {
+				method = "DELETE"
+			}
+			if *asJSON {
+				if err := raw(method, path, nil); err != nil {
+					return fmt.Errorf("%d: %w", id, err)
+				}
+				continue
+			}
+			var r struct {
+				Removed  int
+				AILabels []struct {
+					Label     string
+					Temporary bool
+				}
+			}
+			if err := c.call(ctx, method, path, nil, &r); err != nil {
+				return fmt.Errorf("%d: %w", id, err)
+			}
+			if *undo {
+				fmt.Fprintf(out, "%d  %d taken off\n", id, r.Removed)
+				continue
+			}
+			names := make([]string, len(r.AILabels))
+			for i, l := range r.AILabels {
+				names[i] = l.Label
+				if l.Temporary {
+					names[i] += " (temporary)"
+				}
+			}
+			fmt.Fprintf(out, "%d  %s\n", id, cmp.Or(strings.Join(names, ", "), "no label fits"))
 		}
 		return nil
 	case "summary":

@@ -19,6 +19,7 @@ export function ListHeader({
   onMarkAll,
   onWatch,
   onEdit,
+  onKeep,
   phone = {},
   children,
 }: {
@@ -40,6 +41,8 @@ export function ListHeader({
   onWatch?: () => void
   /** Edits what is shown (a watcher); absent when there is nothing to edit. */
   onEdit?: { label: string; run: () => void }
+  /** Makes the temporary collection shown the person's own; absent for any other place. */
+  onKeep?: () => void
   /** On a phone (below 1024 px) at most two rows come before the first article: the five bring their own title, the
    * search shows once the tab bar's round button asks for it, and the pills stay away from Today. */
   phone?: { title?: boolean; search?: boolean; pills?: boolean }
@@ -68,6 +71,11 @@ export function ListHeader({
           <span className="mt-1 shrink-0 text-meta text-muted tabular-nums">
             {of !== undefined ? words.fiveOf(of, count) : count}
           </span>
+        )}
+        {onKeep && (
+          <Button variant="ghost" size="sm" className="ml-auto shrink-0" title={words.temporaryLabel} onClick={onKeep}>
+            {words.keepLabel}
+          </Button>
         )}
         {onEdit && (
           <Button
