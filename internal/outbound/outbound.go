@@ -57,6 +57,13 @@ func New(userAgent string, allowPrivate bool) *Client {
 	return c
 }
 
+// Dial connects to address (host:port) with the same rules as a request: not to private, local or special
+// addresses unless the owner allows the local network. The mail reader uses it for IMAP.
+func (c *Client) Dial(ctx context.Context, network, address string) (net.Conn, error) {
+	d := net.Dialer{Timeout: 30 * time.Second, Control: c.control}
+	return d.DialContext(ctx, network, address)
+}
+
 // control runs after the name is resolved, just before connecting: the address checked is the one used.
 func (c *Client) control(_, address string, _ syscall.RawConn) error {
 	host, _, err := net.SplitHostPort(address)

@@ -386,3 +386,40 @@ func TestLaterUntil(t *testing.T) {
 		t.Error("tonight in the evening")
 	}
 }
+
+func TestCLIMail(t *testing.T) {
+	var sent []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		sent = append(sent, r.Method+" "+r.URL.Path+" "+strings.TrimSpace(string(raw)))
+		_, _ = io.WriteString(w, `{"connected":true,"address":"me@example.com","folder":"INBOX","mode":"senders",
+			"senders":[{"address":"email@stratechery.com","name":"Stratechery","perWeek":4,"lastSubject":"Apple","following":true},
+			{"address":"crew@morningbrew.com","name":"Morning Brew","perWeek":5,"lastSubject":"Mercato","dismissed":true}]}`)
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("OTR_URL", srv.URL)
+	t.Setenv("OTR_TOKEN", "otr_test")
+	do := func(args ...string) string {
+		t.Helper()
+		sent = nil
+		var out bytes.Buffer
+		if err := run(t.Context(), args, &out); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+		return out.String()
+	}
+	if got := do("mail"); !strings.Contains(got, "✓ Stratechery <email@stratechery.com>  4.0 a week  «Apple»") ||
+		!strings.Contains(got, "× Morning Brew") || sent[0] != "GET /api/v1/mail " {
+		t.Fatalf("mail: %q %v", got, sent)
+	}
+	do("mail", "-follow", "email@stratechery.com, a@b.example", "-dismiss", "crew@morningbrew.com", "-folder", "Lettere")
+	if sent[0] != `POST /api/v1/mail/senders {"dismiss":["crew@morningbrew.com"],"folder":"Lettere","follow":["email@stratechery.com","a@b.example"]}` {
+		t.Fatalf("follow: %v", sent)
+	}
+	do("mail", "-check")
+	if sent[0] != "POST /api/v1/mail/check " {
+		t.Fatalf("check: %v", sent)
+	}
+}

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -147,5 +148,38 @@ func TestSecretsLeaveTheDatabase(t *testing.T) {
 	}
 	if v, _ := s.otdTokens.Load(); len(v) != 0 {
 		t.Fatalf("an unlinked token is kept")
+	}
+}
+
+func TestMailboxPasswordIsASecret(t *testing.T) {
+	ctx := t.Context()
+	dir := t.TempDir()
+	s, err := Open(ctx, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+	u, err := s.CreateUser(ctx, "a@example.com", "A", "a long password", "owner", time.Now(), time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := Mailbox{UserID: u.ID, Address: "a@example.com", Host: "imap.example.com:993", Login: "a@example.com",
+		Password: "app-password-1", Folder: "INBOX", Mode: MailSenders}
+	if err := s.SetMailbox(ctx, m, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "secrets", "mail.json"))
+	if err != nil || !strings.Contains(string(raw), "app-password-1") {
+		t.Fatalf("in the secrets file: %v", err)
+	}
+	var inDB int
+	if err := s.db.QueryRow("SELECT count(*) FROM mailboxes WHERE address LIKE '%app-password%' OR login LIKE '%app-password%'").Scan(&inDB); err != nil || inDB != 0 {
+		t.Fatalf("in the database: %d %v", inDB, err)
+	}
+	if err := s.RemoveMailbox(ctx, u.ID); err != nil {
+		t.Fatal(err)
+	}
+	if raw, _ := os.ReadFile(filepath.Join(dir, "secrets", "mail.json")); strings.Contains(string(raw), "app-password-1") {
+		t.Fatal("left in the secrets file")
 	}
 }
