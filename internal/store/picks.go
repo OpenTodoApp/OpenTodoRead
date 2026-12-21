@@ -105,3 +105,117 @@ func (s *Store) Taste(ctx context.Context, userID string, since time.Time) (map[
 	}
 	return taste, rows.Err()
 }
+
+// Feedback is a person's correction of a pick: more like this, or less.
+type Feedback struct {
+	ItemID     int64     `json:"id"`
+	SourceID   string    `json:"sourceId"`
+	SourceName string    `json:"source"`
+	Title      string    `json:"title"`
+	More       bool      `json:"more"`
+	Why        string    `json:"why,omitempty"`
+	At         time.Time `json:"at"`
+}
+
+// SetFeedback keeps the person's correction of an article; a second one replaces the first.
+func (s *Store) SetFeedback(ctx context.Context, userID string, it *Item, more bool, why string, now time.Time) error {
+	_, err := s.db.ExecContext(ctx, `INSERT INTO pick_feedback (user_id, item_id, source_id, title, more, why, at)
+		VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET more = excluded.more, why = excluded.why, at = excluded.at`,
+		userID, it.ID, it.SourceID, it.Title, more, why, now.Unix())
+	return err
+}
+
+// ClearFeedback takes a correction back.
+func (s *Store) ClearFeedback(ctx context.Context, userID string, itemID int64) error {
+	_, err := s.db.ExecContext(ctx, "DELETE FROM pick_feedback WHERE user_id = ? AND item_id = ?", userID, itemID)
+	return err
+}
+
+// Feedbacks are the person's corrections since a time, newest first.
+func (s *Store) Feedbacks(ctx context.Context, userID string, since time.Time) ([]Feedback, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT f.item_id, f.source_id, coalesce(nullif(sub.title, ''), so.title, ''), f.title,
+		f.more, f.why, f.at FROM pick_feedback f
+		LEFT JOIN subscriptions sub ON sub.user_id = f.user_id AND sub.source_id = f.source_id
+		LEFT JOIN sources so ON so.id = f.source_id
+		WHERE f.user_id = ? AND f.at >= ? ORDER BY f.at DESC, f.item_id DESC`, userID, since.Unix())
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var all []Feedback
+	for rows.Next() {
+		var f Feedback
+		var at int64
+		if err := rows.Scan(&f.ItemID, &f.SourceID, &f.SourceName, &f.Title, &f.More, &f.Why, &at); err != nil {
+			return nil, err
+		}
+		f.At = time.Unix(at, 0)
+		all = append(all, f)
+	}
+	return all, rows.Err()
+}
+
+// Weight is how much more (up to 2) or less (down to -2) of a source the person wants in their five, and since when.
+type Weight struct {
+	N  int
+	At time.Time
+}
+
+// PickWeights are the weights of the sources the person follows.
+func (s *Store) PickWeights(ctx context.Context, userID string) (map[string]Weight, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT source_id, pick_weight, pick_weight_at FROM subscriptions WHERE user_id = ?", userID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	all := map[string]Weight{}
+	for rows.Next() {
+		var id string
+		var w Weight
+		var at int64
+		if err := rows.Scan(&id, &w.N, &at); err != nil {
+			return nil, err
+		}
+		w.At = time.Unix(at, 0)
+		all[id] = w
+	}
+	return all, rows.Err()
+}
+
+// SetPickWeight sets how much of a source the person wants in their five, from -2 to 2.
+func (s *Store) SetPickWeight(ctx context.Context, userID, sourceID string, n int, now time.Time) error {
+	n = max(-2, min(2, n))
+	res, err := s.db.ExecContext(ctx, "UPDATE subscriptions SET pick_weight = ?, pick_weight_at = ? WHERE user_id = ? AND source_id = ?",
+		n, now.Unix(), userID, sourceID)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
+// DismissProposal remembers that the person answered a proposal, so that it is not made again.
+func (s *Store) DismissProposal(ctx context.Context, userID, key string, now time.Time) error {
+	_, err := s.db.ExecContext(ctx, "INSERT OR IGNORE INTO pick_dismissed (user_id, key, at) VALUES (?, ?, ?)", userID, key, now.Unix())
+	return err
+}
+
+// DismissedProposals are the proposals the person answered.
+func (s *Store) DismissedProposals(ctx context.Context, userID string) (map[string]bool, error) {
+	rows, err := s.db.QueryContext(ctx, "SELECT key FROM pick_dismissed WHERE user_id = ?", userID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	all := map[string]bool{}
+	for rows.Next() {
+		var k string
+		if err := rows.Scan(&k); err != nil {
+			return nil, err
+		}
+		all[k] = true
+	}
+	return all, rows.Err()
+}

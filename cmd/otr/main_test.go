@@ -44,7 +44,19 @@ func TestCLI(t *testing.T) {
 		case r.URL.Path == "/api/v1/watchers/w1/seen":
 			patched = append(patched, r.URL.Path)
 			w.WriteHeader(http.StatusNoContent)
-		case r.URL.Path == "/api/v1/today" && r.Method == "GET", r.URL.Path == "/api/v1/today/again":
+		case r.URL.Path == "/api/v1/today/ideas":
+			_, _ = io.WriteString(w, `{"proposals":[{"key":"source:s1:-1","kind":"source","source":"News","count":2},{"key":"rule:funding","kind":"rule","word":"funding","count":2}]}`)
+		case strings.HasPrefix(r.URL.Path, "/api/v1/today/ideas/"):
+			raw, _ := io.ReadAll(r.Body)
+			patched = append(patched, r.URL.Path+" "+string(raw))
+			_, _ = io.WriteString(w, `{"applied":3}`)
+		case r.URL.Path == "/api/v1/today/prompt/draft":
+			_, _ = io.WriteString(w, `{"prompt":"More databases."}`)
+		case r.URL.Path == "/api/v1/today" && r.Method == "GET", r.URL.Path == "/api/v1/today/again", strings.HasPrefix(r.URL.Path, "/api/v1/today/feedback/"):
+			if r.Method == "POST" && strings.HasPrefix(r.URL.Path, "/api/v1/today/feedback/") {
+				raw, _ := io.ReadAll(r.Body)
+				patched = append(patched, r.URL.Path+" "+string(raw))
+			}
 			_, _ = io.WriteString(w, `{"picks":[{"id":7,"source":"News","title":"Why SQLite","why":"Ne parlano 3 delle tue fonti"}],"by":"rules"}`)
 		case r.URL.Path == "/api/v1/today/prompt" || (r.URL.Path == "/api/v1/today" && r.Method == "PUT") || (r.URL.Path == "/api/v1/memory" && r.Method == "POST"):
 			raw, _ := io.ReadAll(r.Body)
@@ -133,6 +145,20 @@ func TestCLI(t *testing.T) {
 	patched = nil
 	if _, err := do("today", "-pick", "7:on SQLite", "-pick", "9"); err != nil || patched[0] != `PUT /api/v1/today {"picks":[{"id":7,"why":"on SQLite"},{"id":9,"why":""}]}` {
 		t.Fatalf("today -pick: %v %v", err, patched)
+	}
+	patched = nil
+	if _, err := do("today", "-less", "7"); err != nil || patched[0] != `/api/v1/today/feedback/7 {"more":false}` {
+		t.Fatalf("today -less: %v %v", err, patched)
+	}
+	if out, err := do("today", "-proposals"); err != nil || !strings.Contains(out, "fewer from News") || !strings.Contains(out, `"funding" in the title`) {
+		t.Fatalf("today -proposals: %q %v", out, err)
+	}
+	patched = nil
+	if out, err := do("today", "-accept", "rule:funding"); err != nil || !strings.Contains(out, "3 unread") || patched[0] != `/api/v1/today/ideas/rule:funding {"accept":true}` {
+		t.Fatalf("today -accept: %q %v %v", out, err, patched)
+	}
+	if out, err := do("today", "-draft"); err != nil || !strings.Contains(out, "More databases.") {
+		t.Fatalf("today -draft: %q %v", out, err)
 	}
 	patched = nil
 	if out, err := do("keep", "7", "-category", "Tech"); err != nil || !strings.Contains(out, "7 kept as 4 (Tech)") || patched[0] != `POST /api/v1/memory {"category":"Tech","itemId":7}` {

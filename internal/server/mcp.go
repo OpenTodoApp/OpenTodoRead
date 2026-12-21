@@ -221,6 +221,21 @@ var mcpTools = []schema{
 	{"name": "set_pick_prompt", "title": "Change how the five are chosen", "annotations": changes,
 		"description": "Changes the person's prompt for choosing their five of today; empty chooses by the reader's signals only. Only when the person asks you to.",
 		"inputSchema": object([]string{"prompt"}, schema{"prompt": schema{"type": "string", "maxLength": 2000}})},
+	{"name": "correct_pick", "title": "More or less like this", "annotations": changes,
+		"description": "The person's correction of an article chosen for them: more true for \"more like this\", false for \"less like this\". A \"less\" on one of today's five gives its place to the next best. Corrections weigh on the next choices and become proposals (pick_proposals). Only when the person says so.",
+		"inputSchema": object([]string{"id", "more"}, schema{"id": schema{"type": "integer"}, "more": schema{"type": "boolean"}, "lang": schema{"type": "string", "enum": []string{"en", "it"}}})},
+	{"name": "list_corrections", "title": "The person's corrections", "annotations": readOnly,
+		"description": "What the person said of the articles chosen for them in the last 30 days, newest first: more or less like this, with the article, its source and why it had been chosen. Read them before choosing with pick_today.",
+		"inputSchema": object(nil, schema{})},
+	{"name": "pick_proposals", "title": "Proposals from the corrections", "annotations": readOnly,
+		"description": "What the person's corrections suggest: kind \"source\" to choose more or fewer of a source (weight -2..2), kind \"rule\" to mark read the articles with a word in the title they keep refusing. Each has a key and how many corrections say so.",
+		"inputSchema": object(nil, schema{})},
+	{"name": "answer_pick_proposal", "title": "Accept or refuse a proposal", "annotations": changes,
+		"description": "Answers a proposal from pick_proposals: accept true applies it (the source's weight, or the rule, which also marks matching unread articles read), false refuses it; either way it is not proposed again. Only with the person's yes.",
+		"inputSchema": object([]string{"key", "accept"}, schema{"key": schema{"type": "string"}, "accept": schema{"type": "boolean"}})},
+	{"name": "draft_pick_prompt", "title": "Draft a better prompt", "annotations": readOnly,
+		"description": "The person's prompt for choosing their five, rewritten by the server's AI with what their corrections say. A draft only: show it to the person, and save it with set_pick_prompt if they agree.",
+		"inputSchema": object(nil, schema{"lang": schema{"type": "string", "enum": []string{"en", "it"}}})},
 	{"name": "list_watchers", "title": "Watchers", "annotations": readOnly,
 		"description": "The person's watchers, standing questions over what arrives, each with how many matching articles are new since the person last looked.",
 		"inputSchema": object(nil, schema{})},
@@ -604,6 +619,60 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return map[string]any{"prompt": p, "ai": ready}, nil
+	case "correct_pick":
+		var in struct {
+			ID   int64
+			More *bool
+			Lang string
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if in.More == nil {
+			return nil, &failure{http.StatusBadRequest, "more", "Say more true or false."}
+		}
+		return s.correct(ctx, v, in.ID, *in.More, lang(in.Lang))
+	case "list_corrections":
+		fb, err := s.Store.Feedbacks(ctx, v.user.ID, s.Now().Add(-feedbackWindow))
+		if err != nil {
+			return nil, err
+		}
+		if fb == nil {
+			fb = []store.Feedback{}
+		}
+		return map[string]any{"corrections": fb}, nil
+	case "pick_proposals":
+		out, err := s.proposalsOf(ctx, v.user.ID)
+		if err != nil {
+			return nil, err
+		}
+		if out == nil {
+			out = []proposal{}
+		}
+		return map[string]any{"proposals": out}, nil
+	case "answer_pick_proposal":
+		var in struct {
+			Key    string
+			Accept bool
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		applied, err := s.settle(ctx, v, in.Key, in.Accept)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"applied": applied}, nil
+	case "draft_pick_prompt":
+		var in struct{ Lang string }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		draft, err := s.drafted(ctx, v, "", lang(in.Lang))
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"prompt": draft}, nil
 	case "label_articles":
 		var in struct {
 			IDs    []int64

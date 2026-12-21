@@ -232,6 +232,25 @@ var migrations = []string{
 	   picked_at INTEGER NOT NULL,
 	   PRIMARY KEY (user_id, item_id)
 	 ) STRICT, WITHOUT ROWID;`,
+	`ALTER TABLE subscriptions ADD COLUMN pick_weight INTEGER NOT NULL DEFAULT 0; -- -2..2: more or fewer of this source in the five
+	 ALTER TABLE subscriptions ADD COLUMN pick_weight_at INTEGER NOT NULL DEFAULT 0; -- when the person last changed it
+	 CREATE TABLE pick_feedback ( -- "more like this" or "less like this" on an article chosen for the person
+	   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   item_id INTEGER NOT NULL, -- the article may be gone since; what is needed is kept here
+	   source_id TEXT NOT NULL,
+	   title TEXT NOT NULL,
+	   more INTEGER NOT NULL, -- 1 more like this, 0 less
+	   why TEXT NOT NULL DEFAULT '', -- why it had been chosen
+	   at INTEGER NOT NULL,
+	   PRIMARY KEY (user_id, item_id)
+	 ) STRICT, WITHOUT ROWID;
+	 CREATE INDEX pick_feedback_at ON pick_feedback(user_id, at);
+	 CREATE TABLE pick_dismissed ( -- proposals from the corrections that the person answered
+	   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   key TEXT NOT NULL,
+	   at INTEGER NOT NULL,
+	   PRIMARY KEY (user_id, key)
+	 ) STRICT, WITHOUT ROWID;`,
 }
 
 const databaseFile = "read.db"

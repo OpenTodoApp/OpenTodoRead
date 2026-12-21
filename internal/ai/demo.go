@@ -94,6 +94,12 @@ func (demo) Complete(_ context.Context, p Prompt) (string, error) {
 		}
 		raw, err := json.Marshal(out)
 		return string(raw), err
+	case TaskDraftPrompt:
+		now := strings.TrimPrefix(p.Ask, "Their prompt now: ")
+		if it {
+			return strings.TrimSpace(now + " (Demo) Più articoli come quelli che hai voluto, meno come quelli che hai scartato."), nil
+		}
+		return strings.TrimSpace(now + " (Demo) More like the ones you wanted, fewer like the ones you refused."), nil
 	case TaskTag:
 		var out []map[string]any
 		for _, a := range pieces {

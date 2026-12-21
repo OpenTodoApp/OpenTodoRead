@@ -67,7 +67,33 @@ function server(many = 1, picked = false) {
         answer: 'Go 2 is out [1].',
         sources: [{ n: 1, id: 1, title: 'Go 2', source: 'Go', url: 'https://go.dev' }],
       })
-    if (url.startsWith('/api/v1/today') && picked)
+    if (url === '/api/v1/today/ideas')
+      return json({
+        proposals: calls.some((c) => c.url.startsWith('/api/v1/today/feedback/'))
+          ? [{ key: 'rule:sponsor', kind: 'rule', word: 'sponsor', count: 2 }]
+          : [],
+      })
+    if (url.startsWith('/api/v1/today/feedback/') && picked)
+      return json({
+        by: 'rules',
+        pickedAt: '2026-12-21T07:00:00Z',
+        picks: [
+          {
+            id: 10,
+            sourceId: 's1',
+            source: 'Go',
+            url: '',
+            title: 'Article 10',
+            summary: '',
+            published: '2026-12-20T09:00:00Z',
+            read: false,
+            saved: false,
+            labels: [],
+            why: 'Among the newest',
+          },
+        ],
+      })
+    if ((url.startsWith('/api/v1/today?') || url.startsWith('/api/v1/today/again')) && picked)
       return json({
         by: init.method === 'POST' ? 'ai' : 'rules',
         pickedAt: '2026-12-21T07:00:00Z',
@@ -298,6 +324,24 @@ describe('Reader', () => {
     expect(calls.some((c) => c.method === 'POST' && c.url.startsWith('/api/v1/today/again'))).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: en.nextFive }))
     expect(await screen.findByText('Article 2')).toBeTruthy()
+  })
+
+  it('corrects a choice: less like this gives its place to another, and the corrections propose a rule', async () => {
+    localStorage.clear()
+    const calls = server(12, true)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await screen.findByText('Article 9')
+    fireEvent.click(screen.getByRole('button', { name: en.lessLikeThis }))
+    expect(await screen.findByText('Article 10')).toBeTruthy()
+    await waitFor(() => expect(screen.queryByText('Article 9')).toBeNull())
+    expect(calls.some((c) => c.url.startsWith('/api/v1/today/feedback/9') && c.body === '{"more":false}')).toBe(true)
+    expect(await screen.findByText(en.proposeRule('sponsor', 2))).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.yes }))
+    await waitFor(() =>
+      expect(calls.some((c) => c.url === '/api/v1/today/ideas/rule%3Asponsor' && c.body === '{"accept":true}')).toBe(
+        true,
+      ),
+    )
   })
 
   it('keeps an article from its page', async () => {
