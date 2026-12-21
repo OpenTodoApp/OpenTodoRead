@@ -10,6 +10,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   or contradicts it and why. Write what you think now, if you want to; when you change your mind, what you thought
   before stays in its place. Read suggests what could continue a route, without an AI, and offers one to continue when
   you keep an article. Also over the API, MCP and `otr routes`, and in the memory's export.
+- **Summaries of articles whose feed gives no text.** When a feed gives only a title and “Read more…”, or a few
+  lines, the AI summary now reads the article from its page, without the page's menus and ads around it.
 - **The AI fills your collections.** Turn on "Put new articles in your collections" in Settings → AI, and each new
   article goes into the collection it belongs in, if one fits. Rarely (two a day at most) the AI makes a new one: it has
   a dashed outline, goes away once empty, and is yours when you keep it or use it. One button on an article takes
