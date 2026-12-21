@@ -1,0 +1,65 @@
+import { useEffect, useState } from 'react'
+import type { Place } from './place'
+
+// The reader's addresses, in one place: the pages beside the list (/sources, /statistics), the place it opens on
+// (/?source=ID), an article to open (/?item=ID) and an open article as a step in the history, so Back closes it.
+// Settings have their own (settings/route.ts).
+
+/** A page in place of the list and the article. */
+export type Page = '/sources' | '/statistics'
+
+export function pageAt(): Page | null {
+  return location.pathname === '/sources' || location.pathname === '/statistics' ? location.pathname : null
+}
+
+/** The page shown, following the address: Back and Forward change it, and choosing one makes a step. */
+export function usePage(): [Page | null, (to: Page | null) => void] {
+  const [page, setPage] = useState(pageAt)
+  useEffect(() => {
+    const back = () => setPage(pageAt())
+    addEventListener('popstate', back)
+    return () => removeEventListener('popstate', back)
+  }, [])
+  function go(to: Page | null) {
+    setPage(to)
+    if (to && location.pathname !== to) history.pushState(null, '', to)
+    if (!to && pageAt()) history.replaceState(null, '', '/')
+  }
+  return [page, go]
+}
+
+/** /?source=ID opens the reader on one source, all of its articles: Settings › Sources links there. */
+export function placeAt(): Place {
+  const source = new URLSearchParams(location.search).get('source')
+  return source ? { show: 'all', source } : { show: 'unread' }
+}
+
+/** /?item=ID is an article to open: the links Read puts in OpenTodo's tasks lead here. Read once, then dropped. */
+export function takeItem(): number {
+  const id = Number(new URLSearchParams(location.search).get('item'))
+  if (id) history.replaceState(null, '', location.pathname)
+  return id
+}
+
+/** An open article is a step in the history, so Back (a phone's gesture, the Android app's) closes it. */
+export function articleOpened(id: number) {
+  if (history.state?.article) history.replaceState({ article: id }, '')
+  else history.pushState({ article: id }, '')
+}
+
+/** Closes the article through the history when opening it made a step there, else at once. */
+export function closeArticle(close: () => void) {
+  if (history.state?.article) history.back()
+  else close()
+}
+
+/** Calls close when Back leaves an article. */
+export function useArticleBack(close: () => void) {
+  useEffect(() => {
+    const back = () => {
+      if (!history.state?.article) close()
+    }
+    addEventListener('popstate', back)
+    return () => removeEventListener('popstate', back)
+  }, [close])
+}

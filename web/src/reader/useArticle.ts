@@ -1,0 +1,127 @@
+import { useCallback, useEffect, useState } from 'react'
+import { api, Refusal, type Item, type Kept, type Mark, type OTDItem } from '../api'
+import type { Words } from '../i18n/words'
+import { articleOpened, closeArticle, useArticleBack } from './route'
+
+/** Something that belongs to one article, so that it is never shown beside another. */
+type Of<T> = { id: number; value: T }
+
+const at = <T>(o: Of<T> | null, id: number | undefined): T | undefined => (o && o.id === id ? o.value : undefined)
+
+/** The open article and what comes with it: its full text, its highlights when kept, its summary, the articles close
+ * to it, what was kept close to it, and whether it is in the person's OpenTodo. */
+export function useArticle(words: Words, lang: string) {
+  const [open, setOpen] = useState<Item | null>(null)
+  const [otd, setOtd] = useState<Of<OTDItem> | null>(null)
+  const [known, setKnown] = useState<Of<Kept[]> | null>(null)
+  const [marks, setMarks] = useState<Of<Mark[]> | null>(null)
+  const [summary, setSummary] = useState<Of<string> | null>(null)
+  const [similar, setSimilar] = useState<Of<Item[]> | null>(null)
+  const [summing, setSumming] = useState(false)
+  const [problem, setProblem] = useState('')
+  const id = open?.id
+
+  const close = useCallback(() => setOpen(null), [])
+  useArticleBack(close)
+
+  useEffect(() => {
+    if (!id) return
+    api.similar(id).then(
+      (r) => setSimilar({ id, value: r.items }),
+      () => {},
+    )
+  }, [id])
+
+  async function loadMarks(itemId: number, keptId: number) {
+    const { kept } = await api.kept(keptId)
+    setMarks({ id: itemId, value: kept.marks })
+  }
+
+  /** Opens an article at once, as the list knows it, and makes a step in the history. */
+  function show(item: Item) {
+    setOpen(item)
+    articleOpened(item.id)
+    api.otdItem(item.id).then(
+      (view) => setOtd({ id: item.id, value: view }),
+      () => setOtd(null),
+    )
+    api.known(item.id).then(
+      (r) => setKnown({ id: item.id, value: r.known }),
+      () => setKnown(null),
+    )
+  }
+
+  /** Reads the article whole, read now, with its highlights when kept. */
+  async function fill(itemId: number) {
+    const full = (await api.item(itemId)).item
+    setOpen((o) => (o && o.id === itemId ? { ...full, read: true } : o))
+    if (full.kept) await loadMarks(full.id, full.kept)
+  }
+
+  async function summarise() {
+    if (!open) return
+    if (summary?.id === open.id) return setSummary(null)
+    const itemId = open.id
+    setSumming(true)
+    setProblem('')
+    try {
+      setSummary({ id: itemId, value: (await api.summary(itemId, lang)).summary })
+    } catch (err) {
+      setProblem(err instanceof Refusal && err.message ? err.message : words.offline)
+    } finally {
+      setSumming(false)
+    }
+  }
+
+  /** Highlights words of the open article, keeping it first. */
+  async function mark(keep: (item: Item) => Promise<number>, quote: string, offset: number, note: string) {
+    if (!open) return
+    try {
+      const keptId = await keep(open)
+      await api.mark(keptId, { quote, at: offset, note })
+      await loadMarks(open.id, keptId)
+    } catch (e) {
+      setProblem(e instanceof Refusal && e.message ? e.message : words.offline)
+    }
+  }
+
+  /** Changes or removes a highlight of the open article, then reads them again. */
+  async function changeMarks(work: () => Promise<unknown>) {
+    if (!open?.kept) return
+    try {
+      await work()
+      await loadMarks(open.id, open.kept)
+    } catch {
+      setProblem(words.offline)
+    }
+  }
+
+  function sendToOpenTodo() {
+    if (!open) return
+    const itemId = open.id
+    api.otdSend(itemId).then(
+      (view) => setOtd({ id: itemId, value: view }),
+      (e) => setProblem(e instanceof Error && e.message ? e.message : words.offline),
+    )
+  }
+
+  return {
+    open,
+    setOpen,
+    show,
+    fill,
+    close: () => closeArticle(close),
+    otd: at(otd, id),
+    known: at(known, id) ?? [],
+    marks: at(marks, id) ?? [],
+    summary: at(summary, id),
+    similar: at(similar, id) ?? [],
+    summing,
+    problem,
+    setProblem,
+    summarise,
+    mark,
+    changeMarks,
+    sendToOpenTodo,
+  }
+}
