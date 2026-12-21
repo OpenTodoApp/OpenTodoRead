@@ -503,6 +503,8 @@ export const api = {
   changeWatcher: (id: string, w: Pick<Watcher, 'name' | 'words' | 'entityId' | 'hook'>) =>
     call<void>('PATCH', `/api/v1/watchers/${encodeURIComponent(id)}`, w),
   removeWatcher: (id: string) => call<void>('DELETE', `/api/v1/watchers/${encodeURIComponent(id)}`),
+  hookKey: () => call<{ key: string }>('GET', '/api/v1/watchers/key'),
+  renewHookKey: () => call<{ key: string }>('POST', '/api/v1/watchers/key'),
   seeWatcher: (id: string) => call<void>('POST', `/api/v1/watchers/${encodeURIComponent(id)}/seen`),
   memory: (p: { q?: string; category?: string; before?: string } = {}) => {
     const q = new URLSearchParams()

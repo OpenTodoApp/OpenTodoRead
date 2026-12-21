@@ -486,6 +486,15 @@ func (s *Store) Key(_ context.Context, name string) ([]byte, error) {
 	return []byte(key), err
 }
 
+// RenewKey replaces the random key stored under name with a new one, and returns it.
+func (s *Store) RenewKey(_ context.Context, name string) ([]byte, error) {
+	if err := s.serverKeys.Set(name, Secret()); err != nil {
+		return nil, err
+	}
+	key, err := s.serverKeys.Get(name)
+	return []byte(key), err
+}
+
 // DeleteSetting removes one setting.
 func (s *Store) DeleteSetting(ctx context.Context, name string) error {
 	_, err := s.db.ExecContext(ctx, "DELETE FROM settings WHERE name = ?", name)

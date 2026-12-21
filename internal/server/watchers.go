@@ -2,6 +2,9 @@ package server
 
 import (
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -26,6 +29,42 @@ func (s *Server) watcherRoutes() {
 	s.handle("PATCH /api/v1/watchers/{id}", signedIn, s.changeWatcher)
 	s.handle("DELETE /api/v1/watchers/{id}", signedIn, s.removeWatcher)
 	s.handle("POST /api/v1/watchers/{id}/seen", signedIn, s.seeWatcher)
+	// The key that signs what hooks receive is a secret: shown and renewed in the app only.
+	s.handle("GET /api/v1/watchers/key", signedIn.demoDenied().humansOnly(), s.hookKey)
+	s.handle("POST /api/v1/watchers/key", signedIn.demoDenied().humansOnly(), s.renewHookKey)
+}
+
+// hookKeyName is the name of the key that signs hooks among the server's keys (<data>/secrets/server.json).
+const hookKeyName = "hook_key"
+
+// Hooks are signed as Standard Webhooks (https://www.standardwebhooks.com) sign them, so a receiver can check them with
+// any of its libraries: webhook-id, webhook-timestamp, and webhook-signature "v1,<base64 HMAC-SHA256 of
+// id.timestamp.body>", the key given to people as "whsec_<base64>".
+func hookSecret(key []byte) string { return "whsec_" + base64.StdEncoding.EncodeToString(key) }
+
+func signHook(key []byte, id string, at time.Time, body []byte) string {
+	m := hmac.New(sha256.New, key)
+	m.Write([]byte(id + "." + strconv.FormatInt(at.Unix(), 10) + "."))
+	m.Write(body)
+	return "v1," + base64.StdEncoding.EncodeToString(m.Sum(nil))
+}
+
+func (s *Server) hookKey(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	key, err := s.Store.Key(r.Context(), hookKeyName)
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]string{"key": hookSecret(key)})
+	return nil
+}
+
+func (s *Server) renewHookKey(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	key, err := s.Store.RenewKey(r.Context(), hookKeyName)
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]string{"key": hookSecret(key)})
+	return nil
 }
 
 var (
@@ -177,7 +216,19 @@ func (s *Server) tellPass(ctx context.Context) error {
 			msg.Message += " (+" + strconv.Itoa(len(found)-1) + ")"
 		}
 		body, _ := json.Marshal(msg)
-		if status, err := s.Client.Post(ctx, w.Hook, "application/json", body); err != nil || status >= 300 {
+		key, err := s.Store.Key(ctx, hookKeyName)
+		if err != nil {
+			return err
+		}
+		id := "msg_" + w.ID + "_" + strconv.FormatInt(upTo, 10)
+		header := http.Header{"Content-Type": {"application/json"}, "Webhook-Id": {id},
+			"Webhook-Timestamp": {strconv.FormatInt(now.Unix(), 10)}, "Webhook-Signature": {signHook(key, id, now, body)}}
+		a, err := s.Client.Send(ctx, http.MethodPost, w.Hook, header, body, 64<<10)
+		if err != nil || a.Status >= 300 {
+			status := 0
+			if a != nil {
+				status = a.Status
+			}
 			s.Log.Warn("telling a watcher's address", "watcher", w.ID, "status", status, "error", err)
 		}
 		if err := s.Store.Told(ctx, w.ID, upTo, now); err != nil {

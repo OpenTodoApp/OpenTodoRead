@@ -476,6 +476,10 @@ export const en = {
   watcherHook: 'Address to tell',
   watcherHookHint:
     'Optional. An https address (ntfy, a chat bot, a script) is sent the new articles, at most every 5 minutes.',
+  watcherSigned:
+    'Every call is signed (Standard Webhooks headers), so the receiver can check it came from this server. The key:',
+  watcherKey: 'Signing key',
+  watcherNewKey: 'New key',
   watcherNew: (n: number) => (n === 1 ? '1 new' : `${n} new`),
   watcherNothing: 'Nothing found yet',
   watcherNothingBody: 'New articles with these words will show here, and be counted in the sidebar.',
@@ -1276,6 +1280,10 @@ export const it: Words = {
   watcherHook: 'Indirizzo da avvisare',
   watcherHookHint:
     'Facoltativo. A un indirizzo https (ntfy, un bot, uno script) arrivano i nuovi articoli, al massimo ogni 5 minuti.',
+  watcherSigned:
+    'Ogni chiamata è firmata (intestazioni Standard Webhooks), così chi la riceve può verificare che venga da questo server. La chiave:',
+  watcherKey: 'Chiave di firma',
+  watcherNewKey: 'Nuova chiave',
   watcherNew: (n: number) => (n === 1 ? '1 nuovo' : `${n} nuovi`),
   watcherNothing: 'Ancora niente',
   watcherNothingBody: 'I nuovi articoli con queste parole compaiono qui, e sono contati nella barra.',
