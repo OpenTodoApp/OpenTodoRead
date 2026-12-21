@@ -5,12 +5,19 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+<<<<<<< HEAD
 - **Skills for agents, and a Claude Code plugin.** Two guides teach an AI agent to use Read well and safely, as
   OpenTodo's do: one for the MCP server, one for `otr` (`otr skill` prints it, `otr skill -mcp` the other). Each
   release attaches them as zips. In Claude Code, `/plugin marketplace add OpenTodoApp/OpenTodoRead` then
   `/plugin install opentodo-read@opentodo-read` connects Claude to your server with your token and adds
   `/opentodo-read:today` (your five), `/opentodo-read:know` (what you know about a subject) and
   `/opentodo-read:sources` (care of your sources).
+=======
+- **Nothing you chose is lost.** An article you saved, put in a collection, put off until later, have among today's
+  five or sent to OpenTodo stays, however many new ones its source brings, and also after you unfollow the source.
+  Before, unfollowing removed even saved articles within minutes, and a busy source could push out an article you had
+  put off until the weekend.
+>>>>>>> 482dfa5 (fix(store): keep what a person chose, also after unfollowing)
 - **Newsletters from your mailbox.** Connect a mailbox over IMAP (with an app password, kept in `/data/secrets`):
   Read finds the senders that look like newsletters and you choose which to follow, or you give it a whole folder.
   Read only reads, never moves or deletes mail. Also on the API (`/api/v1/mail`), MCP (`mail_newsletters`,

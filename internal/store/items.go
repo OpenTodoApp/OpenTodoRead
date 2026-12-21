@@ -92,14 +92,29 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 		if err := applyRules(ctx, tx, sourceID, fresh, now); err != nil {
 			return err
 		}
-		// The oldest go, except what someone saved.
+		// The oldest go, except what someone chose to keep.
 		_, err := tx.ExecContext(ctx, `DELETE FROM items WHERE source_id = ? AND id NOT IN (
 			SELECT id FROM items WHERE source_id = ? ORDER BY published DESC, id DESC LIMIT ?)
-			AND id NOT IN (SELECT item_id FROM item_states WHERE saved_at > 0)`, sourceID, sourceID, KeepItems)
+			AND NOT `+chosen("items.id"), sourceID, sourceID, KeepItems)
 		return err
 	})
 	return added, err
 }
+
+// chosen is the condition that someone chose the item whose id is the column named: saved it, put it in a collection
+// themselves, put it off until later and not read it yet, has it among today's five, or sent it to OpenTodo and not
+// done it yet. A chosen item outlives the KeepItems of its source and the source itself, when no one follows it any
+// more; what a rule labelled does not count, or a broad rule would keep everything.
+func chosen(id string) string {
+	return `(EXISTS (SELECT 1 FROM item_states c WHERE c.item_id = ` + id + ` AND (c.saved_at > 0 OR (c.later_at > 0 AND c.read_at = 0)))
+		OR EXISTS (SELECT 1 FROM item_labels c WHERE c.item_id = ` + id + ` AND c.rule_id = '')
+		OR EXISTS (SELECT 1 FROM picks c WHERE c.item_id = ` + id + `)
+		OR EXISTS (SELECT 1 FROM otd_tasks c WHERE c.item_id = ` + id + ` AND c.closed_at = 0))`
+}
+
+// visible is the condition that the person of the joins sub and st (itemsFrom) may see item i: they follow its
+// source, or saved it.
+const visible = "(sub.user_id IS NOT NULL OR coalesce(st.saved_at, 0) > 0)"
 
 type storedItem struct {
 	id int64
@@ -168,7 +183,7 @@ func (q Query) where() (string, []any) {
 	var where []string
 	args := []any{q.UserID, q.UserID} // subscriptions, states
 	// What a person follows, and what they saved from a source they no longer follow.
-	where = append(where, "(sub.user_id IS NOT NULL OR coalesce(st.saved_at, 0) > 0)")
+	where = append(where, visible)
 	if q.SourceID != "" {
 		where = append(where, "i.source_id = ?")
 		args = append(args, q.SourceID)
@@ -271,7 +286,7 @@ func (s *Store) Item(ctx context.Context, userID string, id int64) (*Item, error
 		FROM items i JOIN sources s ON s.id = i.source_id
 		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
 		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = ?
-		WHERE i.id = ? AND (sub.user_id IS NOT NULL OR coalesce(st.saved_at, 0) > 0)`, userID, userID, userID, id))
+		WHERE i.id = ? AND `+visible, userID, userID, userID, id))
 }
 
 // SetState marks an item read or unread, saved or not. nil leaves that one as it is.
