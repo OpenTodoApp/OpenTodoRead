@@ -33,6 +33,7 @@ export function ArticleView({
   onOpenKept,
   onLater,
   onNext,
+  columns,
 }: {
   words: Words
   item: Item
@@ -68,6 +69,8 @@ export function ArticleView({
   onLater?: () => void
   /** Opens the next article to read (of the five first); absent when there is none. */
   onNext?: () => void
+  /** On a computer: whether the article is alone, without the list beside it, and changing it. */
+  columns?: { one: boolean; onToggle: () => void }
 }) {
   const [label, setLabel] = useState('')
   const read = useReadSoFar(item.id)
@@ -102,9 +105,19 @@ export function ArticleView({
             style={{ width: `${read}%` }}
           />
         </div>
-        <Tool label={words.back} className="lg:hidden" onClick={onBack}>
+        <Tool label={words.back} className={columns?.one ? '' : 'lg:hidden'} onClick={onBack}>
           <Icon name="arrow-left" />
         </Tool>
+        {columns && (
+          <Tool
+            label={columns.one ? words.showList : words.hideList}
+            shortcut="]"
+            className="max-lg:hidden"
+            onClick={columns.onToggle}
+          >
+            <Icon name={columns.one ? 'panel-left-open' : 'panel-left-close'} />
+          </Tool>
+        )}
         <div className="ml-auto flex items-center gap-1">
           {ai && (
             <Tool label={words.summarise} pressed={summary !== undefined} disabled={summing} onClick={onSummarise}>
@@ -418,10 +431,13 @@ function Tool({
   pressed,
   disabled,
   className = '',
+  shortcut,
   onClick,
   children,
 }: {
   label: string
+  /** The key that does the same, shown after the name. */
+  shortcut?: string
   pressed?: boolean
   disabled?: boolean
   className?: string
@@ -434,7 +450,8 @@ function Tool({
       size="sm"
       className={`ui-btn--icon ${className}`}
       aria-label={label}
-      title={label}
+      title={shortcut ? `${label} ${shortcut}` : label}
+      aria-keyshortcuts={shortcut}
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}

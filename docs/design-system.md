@@ -29,6 +29,14 @@ logo and name at the top, the destinations, what is talked about, sources in fol
 brand line at the foot (`web/src/reader/Sidebar.tsx`, built from `SidebarItem`, `SidebarGroup` and `BrandLine`). On a
 phone the logo above the list opens it as a drawer.
 
+From 1024 px the person arranges the columns, kept on the device (`web/src/reader/useColumns.ts`). `Resizer` in `web/src/ui`
+is OpenTodo's drag edge: a focusable separator on a column's edge that sets its `--col-w`; arrows, Home, End and a click
+do what a drag does. The style of each column holds its width between limits, so the list and the article never get less
+than 22rem and a chosen width comes back when the window has room. The round button on the sidebar's edge (`SidebarEdge`,
+key `[`) folds it to a 3.5rem strip of icons. Key `]`, or the button at the top of the list and of the article, shows one
+column at a time: the list, and an open article in its place. The list's rows take at most 56rem from the
+left, however wide its column.
+
 The reader is "Quiete" (proposal C, chosen on 2026-12-20): the list beside the sidebar, its search, pills above the list
 on phones, the article in large type. `web/src/Reader.tsx` holds the state; the pieces in `web/src/reader/` only draw
 what they are given, each with a story in `Reader/Quiete` on the fixed data of `web/src/proposals/api-fixtures.ts`.

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 import { api, Refusal, type Item, type Person, type Suggestion, type Watcher } from './api'
 import type { Words } from './i18n/words'
@@ -12,10 +12,11 @@ import { pace, Pause, useEnough } from './reader/pace'
 import { Pills } from './reader/Pills'
 import { plain, type Place } from './reader/place'
 import { placeAt, takeItem, usePage, type Page } from './reader/route'
-import { Sidebar } from './reader/Sidebar'
+import { Sidebar, SidebarEdge } from './reader/Sidebar'
 import { ShareSheet, sharedFrom, type Shared } from './reader/ShareSheet'
 import { TabBar, tabBarRoom, type Tab } from './reader/TabBar'
 import { useArticle } from './reader/useArticle'
+import { useColumns, width } from './reader/useColumns'
 import { useAsk } from './reader/useAsk'
 import { useFollowed } from './reader/useFollowed'
 import { useList } from './reader/useList'
@@ -28,7 +29,7 @@ import { SourcesPage } from './sources/SourcesPage'
 import type { StatsGoal } from './stats/StatsView'
 import { StatsPage } from './stats/StatsPage'
 import { go } from './settings/route'
-import { Button, Problem } from './ui'
+import { Button, Problem, Resizer } from './ui'
 
 /** The reader: OpenTodo's sidebar (design A), then the list as "Quiete" (search and, on a phone, pills on the canvas),
  * then the article on a quiet page in large type. On a phone the sidebar is a drawer that the logo opens.
@@ -50,6 +51,7 @@ export function Reader({
 }) {
   const lang = document.documentElement.lang || 'en'
   const online = useOnline()
+  const [columns, setColumns] = useColumns()
   const followed = useFollowed(onOut)
   const { sources, setSources, labels, setLabels, suggestions, setSuggestions, talked, watchers, setWatchers } =
     followed
@@ -270,7 +272,16 @@ export function Reader({
       const busy = adding || menu
       if (e.key === '/' && !(e.target instanceof HTMLInputElement) && !busy) {
         e.preventDefault()
-        searchRef.current?.focus()
+        search()
+        return
+      }
+      // [ folds the sidebar and ] gives one column the room. Many keyboards write them with AltGr or Option, so those
+      // are let through.
+      const typing = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')
+      if ((e.key === '[' || e.key === ']') && !typing && !e.metaKey && !(e.ctrlKey && !e.altKey)) {
+        if (busy || editing || shared) return
+        e.preventDefault()
+        setColumns(e.key === '[' ? { strip: !columns.strip } : { one: !columns.one })
         return
       }
       if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey || busy) return
@@ -383,8 +394,16 @@ export function Reader({
     searchRef.current?.focus()
   }
 
+  /** Goes to the search field, over an article that is in the list's place. */
+  function search() {
+    if (open && columns.one) flushSync(() => setOpen(null))
+    searchRef.current?.focus()
+  }
+
+  const room = { one: !!columns.one, onToggle: () => setColumns({ one: !columns.one }) }
   const sidebar = (onClose?: () => void) => (
     <Sidebar
+      strip={!onClose && columns.strip}
       words={words}
       me={me}
       version={version}
@@ -406,7 +425,7 @@ export function Reader({
       }}
       onSearch={() => {
         setMenu(false)
-        searchRef.current?.focus()
+        search()
       }}
       onAdd={() => {
         setMenu(false)
@@ -430,7 +449,23 @@ export function Reader({
         </p>
       )}
       <div className="flex w-full flex-1 lg:min-h-0">
-        <aside className="hidden w-60 shrink-0 border-r border-default lg:block lg:min-h-0">{sidebar()}</aside>
+        {/* As wide as chosen, while the list and the article keep their least. */}
+        <aside
+          className={`group/sidebar relative hidden shrink-0 border-r border-default lg:block lg:min-h-0 ${columns.strip ? 'w-14' : 'w-[min(var(--col-w,15rem),100%-44rem)]'}`}
+          style={wide(columns.sidebar)}
+        >
+          {sidebar()}
+          {!columns.strip && (
+            <Resizer
+              label={words.resizeSidebar}
+              edge="right"
+              {...width.sidebar}
+              max={(all) => Math.min(width.sidebar.max, all - width.list - width.article.min)}
+              onWidth={(sidebar) => setColumns({ sidebar })}
+            />
+          )}
+          <SidebarEdge words={words} strip={!!columns.strip} onToggle={() => setColumns({ strip: !columns.strip })} />
+        </aside>
         {statsPage ? (
           <StatsPage words={words} lang={lang} demo={demo} onMenu={() => setMenu(true)} onGo={goFromStats} />
         ) : sourcesPage ? (
@@ -457,10 +492,10 @@ export function Reader({
             }}
           />
         ) : (
-          <>
+          <div className="flex w-full min-w-0 flex-1 lg:min-h-0">
             <section
               aria-label={title}
-              className={`w-full flex-col lg:flex lg:min-h-0 lg:min-w-[26rem] lg:flex-1 lg:border-r lg:border-default ${open ? 'hidden' : 'flex'}`}
+              className={`w-full min-w-0 flex-col lg:min-h-0 lg:flex-1 lg:*:pr-[max(1rem,100%-56rem)] ${open ? 'hidden' : 'flex'} ${columns.one ? '' : 'lg:flex lg:border-r lg:border-default'}`}
             >
               <ListHeader
                 words={words}
@@ -474,6 +509,7 @@ export function Reader({
                 onTyped={setTyped}
                 onAsk={() => aiReady && void asker.ask(typed.trim())}
                 onMenu={() => setMenu(true)}
+                columns={open ? undefined : room}
                 onMarkAll={canMarkAll ? () => void markAll() : undefined}
                 onWatch={place.watcher ? undefined : () => void watch()}
                 onEdit={
@@ -592,52 +628,67 @@ export function Reader({
               )}
             </section>
 
-            <article
-              ref={pageRef}
-              aria-label={open?.title}
-              className={`min-w-0 flex-1 bg-surface lg:overflow-y-auto lg:block lg:min-h-0 lg:w-[min(40rem,46%)] lg:flex-none ${open ? 'block' : 'hidden'}`}
+            <div
+              className={`relative min-w-0 flex-1 lg:min-h-0 ${open ? 'flex' : 'hidden'} ${columns.one ? '' : 'lg:flex lg:w-[clamp(22rem,var(--col-w,min(40rem,56%)),100%-22rem)] lg:flex-none'}`}
+              style={wide(columns.article)}
             >
-              {open ? (
-                <ArticleView
-                  words={words}
-                  item={open}
-                  lang={lang}
-                  labels={labels.map((l) => l.label)}
-                  ai={aiReady}
-                  summary={article.summary}
-                  summing={article.summing}
-                  failed={article.problem}
-                  similar={article.similar}
-                  onSummarise={() => void article.summarise()}
-                  onAbout={(e) => setPlace({ show: 'all', entity: e })}
-                  onOpen={(it) => void show(it)}
-                  onBack={article.close}
-                  onPatch={patch}
-                  onLabel={setLabel}
-                  marks={article.marks}
-                  onKeep={() =>
-                    open.kept
-                      ? setMemory({ open: open.kept })
-                      : void keep(open).catch(() => article.setProblem(words.offline))
-                  }
-                  onMark={(quote, at, note) => void article.mark(keep, quote, at, note)}
-                  onMarkNote={(id, note) => void article.changeMarks(() => api.changeMark(id, note))}
-                  onUnmark={(id) => void article.changeMarks(() => api.removeMark(id))}
-                  otd={article.otd}
-                  known={article.known}
-                  onOpenKept={(id) => setMemory({ open: id })}
-                  onLater={() => {
-                    later(open, 'someday')
-                    article.close()
-                  }}
-                  onNext={nextAfter(open) ? () => void show(nextAfter(open)!) : undefined}
-                  onOpenTodo={article.sendToOpenTodo}
+              {!columns.one && (
+                <Resizer
+                  label={words.resizeArticle}
+                  edge="left"
+                  {...width.article}
+                  max={(all) => all - width.list}
+                  onWidth={(article) => setColumns({ article })}
                 />
-              ) : (
-                <p className="flex h-full items-center justify-center p-10 text-meta text-faint">{words.keys}</p>
               )}
-            </article>
-          </>
+              <article
+                ref={pageRef}
+                aria-label={open?.title}
+                className="w-full min-w-0 flex-1 bg-surface lg:overflow-y-auto"
+              >
+                {open ? (
+                  <ArticleView
+                    words={words}
+                    columns={room}
+                    item={open}
+                    lang={lang}
+                    labels={labels.map((l) => l.label)}
+                    ai={aiReady}
+                    summary={article.summary}
+                    summing={article.summing}
+                    failed={article.problem}
+                    similar={article.similar}
+                    onSummarise={() => void article.summarise()}
+                    onAbout={(e) => setPlace({ show: 'all', entity: e })}
+                    onOpen={(it) => void show(it)}
+                    onBack={article.close}
+                    onPatch={patch}
+                    onLabel={setLabel}
+                    marks={article.marks}
+                    onKeep={() =>
+                      open.kept
+                        ? setMemory({ open: open.kept })
+                        : void keep(open).catch(() => article.setProblem(words.offline))
+                    }
+                    onMark={(quote, at, note) => void article.mark(keep, quote, at, note)}
+                    onMarkNote={(id, note) => void article.changeMarks(() => api.changeMark(id, note))}
+                    onUnmark={(id) => void article.changeMarks(() => api.removeMark(id))}
+                    otd={article.otd}
+                    known={article.known}
+                    onOpenKept={(id) => setMemory({ open: id })}
+                    onLater={() => {
+                      later(open, 'someday')
+                      article.close()
+                    }}
+                    onNext={nextAfter(open) ? () => void show(nextAfter(open)!) : undefined}
+                    onOpenTodo={article.sendToOpenTodo}
+                  />
+                ) : (
+                  <p className="flex h-full items-center justify-center p-10 text-meta text-faint">{words.keys}</p>
+                )}
+              </article>
+            </div>
+          </div>
         )}
       </div>
       {!open && (
@@ -714,4 +765,9 @@ export function Reader({
       )}
     </div>
   )
+}
+
+/** A column's chosen width, for its style: `--col-w` stays unset, and the usual width holds, until one is chosen. */
+function wide(rem?: number): CSSProperties | undefined {
+  return rem ? ({ '--col-w': `${rem}rem` } as CSSProperties) : undefined
 }
