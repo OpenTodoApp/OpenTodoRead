@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { api, Refusal, type AIConfig, type AIInput, type Provider, type Tried } from '../api'
 import { Button, Notice, SaveBar, Select, SettingRow, SettingsSection, Switch, useDraft } from '../ui'
+import { EmbeddingRow } from './EmbeddingRow'
 import type { PageProps } from './page'
 import { Failure, KeyRow, TryRow } from './rows'
 
@@ -70,6 +71,7 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
     return (
       <SettingsSection title={words.modelSection}>
         <SettingRow label={words.ai} description={words.aiDemo} />
+        <EmbeddingRow words={words} />
       </SettingsSection>
     )
 
@@ -191,6 +193,10 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
             ) : null
           }
         />
+      </SettingsSection>
+
+      <SettingsSection title={words.searchSection}>
+        <EmbeddingRow words={words} />
       </SettingsSection>
 
       <SettingsSection title={words.readingSection}>

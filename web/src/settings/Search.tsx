@@ -1,7 +1,8 @@
-import { useEffect, useId, useMemo, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { api, Refusal, type SearchInput, type SearchModel, type SearchUse, type Tried } from '../api'
 import { Notice, SaveBar, SegmentedControl, SettingRow, SettingsSection, useDraft } from '../ui'
 import type { PageProps } from './page'
+import { namesOf } from './EmbeddingRow'
 import { Failure, KeyRow, TryRow } from './rows'
 
 type Draft = { use: SearchUse; url: string; model: string; key?: string }
@@ -17,7 +18,7 @@ const input = (d: Draft): SearchInput =>
 const address = (u: string) => u.trim().replace(/\/+$/, '')
 
 /** Settings › Search: what makes the vectors that search by meaning, chosen per server, and how many are ready. */
-export function Search({ words, demo, onNote }: PageProps) {
+export function Search({ words, demo, onNote, onFail }: PageProps) {
   const [model, setModel] = useState<SearchModel | null>(null)
   const saved = useMemo(() => draftOf(model), [model])
   const { draft: d, set, dirty, reset } = useDraft<Draft>(saved)
@@ -25,10 +26,11 @@ export function Search({ words, demo, onNote }: PageProps) {
   const [error, setError] = useState('')
   const [tried, setTried] = useState<{ with: string; result?: Tried; problem?: string } | null>(null)
   const [trying, setTrying] = useState(false)
+  const fail = useRef(onFail)
   const id = { url: useId(), model: useId(), key: useId() }
 
   useEffect(() => {
-    api.search().then(setModel, () => setModel(null))
+    api.search().then(setModel, (e) => fail.current(e))
   }, [])
   // While vectors are being made, how far it got is read again every few seconds.
   const making = model ? model.articles.done < model.articles.all || model.kept.done < model.kept.all : false
@@ -40,11 +42,8 @@ export function Search({ words, demo, onNote }: PageProps) {
 
   if (!model) return null
 
-  const choices = [
-    { id: 'builtin' as const, label: words.useBuiltin },
-    { id: 'external' as const, label: words.useExternal },
-    { id: 'words' as const, label: words.useWords },
-  ]
+  const names = namesOf(words)
+  const choices = (['builtin', 'external', 'words'] as const).map((id) => ({ id, label: names[id] }))
   const line = { builtin: words.builtinLine, external: words.externalLine, words: words.wordsLine }
   const signature = JSON.stringify(input(d))
   const result = tried?.with === signature ? tried : null
@@ -85,9 +84,7 @@ export function Search({ words, demo, onNote }: PageProps) {
           description={demo ? `${line[model.use]} ${words.searchDemo}` : line[d.use]}
           control={
             demo ? (
-              <span className="text-body text-strong">
-                {model.use === 'external' ? model.model : choices.find((c) => c.id === model.use)?.label}
-              </span>
+              <span className="text-body text-strong">{model.use === 'external' ? model.model : names[model.use]}</span>
             ) : (
               <SegmentedControl
                 options={choices}

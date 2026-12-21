@@ -5,6 +5,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **About has everything about the project.** Settings → About now links the documentation, the website, the source
+  code, the reported problems, Discord and X, and has the Buy me a coffee and GitHub Sponsors buttons. "Something isn't
+  working" writes your report with the version already in it, and opens it as a GitHub issue or an email: Read itself
+  sends nothing.
+- **The embedding model is easier to find.** Settings → AI now says which model searches by meaning and leads to the
+  choice (built in, external such as Ollama, or words only). It is still in Settings → Search, now called "Search and
+  embeddings".
 - **The AI fills your collections.** Turn on "Put new articles in your collections" in Settings → AI, and each new
   article goes into the collection it belongs in, if one fits. Rarely (two a day at most) the AI makes a new one: it has
   a dashed outline, goes away once empty, and is yours when you keep it or use it. One button on an article takes

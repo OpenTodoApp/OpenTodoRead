@@ -19,3 +19,31 @@ beside the open section; on a narrow screen the list and each section SHALL be p
 
 - **WHEN** a person reloads `/settings/ai`
 - **THEN** the server answers with the app, which opens the AI section
+
+### Requirement: About the project
+
+Settings › About SHALL show the version the server runs and link to the documentation, the website, the source code,
+the issues, the community, and the maintainer's Buy Me a Coffee and GitHub Sponsors pages. The app SHALL load nothing
+from those addresses.
+
+#### Scenario: Supporting the project
+
+- **WHEN** a person opens Settings › About
+- **THEN** the Buy Me a Coffee and GitHub Sponsors buttons are there, each opening its page in a new tab
+
+### Requirement: Reporting a problem
+
+About SHALL let a person write what went wrong and open it as a new GitHub issue or as an email to the project's
+mailbox. The text SHALL end with the version, the browser, the language and whether the device is offline, which the
+person can edit or delete. The app SHALL send nothing itself. A text too long for a link SHALL be copied instead, and
+the dialog SHALL say so.
+
+#### Scenario: By email
+
+- **WHEN** a person writes "The list jumps" and chooses the email
+- **THEN** their mail program opens a message to the mailbox with that subject and the text
+
+#### Scenario: On GitHub
+
+- **WHEN** they choose GitHub
+- **THEN** the repository's bug form opens with the text and the version in their fields

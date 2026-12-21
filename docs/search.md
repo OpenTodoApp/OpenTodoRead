@@ -6,7 +6,7 @@ how to choose the model that understands meaning. The behaviour is specified in 
 
 ## The model
 
-Each server chooses in Settings › Search (or `PUT /api/v1/search`, `set_search_model`, `otr search -use`):
+Each server chooses in Settings › Search and embeddings, which Settings › AI leads to (or `PUT /api/v1/search`, `set_search_model`, `otr search -use`):
 
 | Choice | What it is | Sends articles anywhere |
 |---|---|---|
@@ -22,7 +22,7 @@ model's own tokenizer, in pure Go: no GPU, no native library, no network, thousa
 modest core. `scripts/model/build.py` rebuilds it from the pinned revision (Actions › Built-in model) and writes golden
 vectors from the reference implementation, which `TestBuiltinMatchesTheReference` compares with (cosine ≥ 0.999).
 
-When the choice changes, every vector is made again in the background; Settings › Search shows how many are done, and
+When the choice changes, every vector is made again in the background; Settings › Search and embeddings shows how many are done, and
 search works meanwhile.
 
 ## What is searched
