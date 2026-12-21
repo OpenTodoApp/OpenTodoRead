@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Read</string>
+    <string name="app_name" translatable="false">Read</string>
     <string name="setup_title">Your Read server</string>
     <string name="setup_body">Read lives on your own server. Type its address, as you open it in the browser.</string>
     <string name="setup_address">Server address</string>
