@@ -66,6 +66,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr place ID… -category PATH   move kept things to a category
   otr order                order your memory now: place what is not placed, link it, find news about it
   otr echoes               new articles that follow up something you kept
+  otr know [-ai] SUBJECT   what you know of a subject: what you kept, your highlights and notes, when, what is new
+                           -ai adds a short answer from what you kept, with its citations (needs the AI set up)
   otr opentodo             your link to OpenTodo: what goes there, what came back lately
   otr opentodo ID…         send articles to OpenTodo now, as a task each or into the digest
   otr opentodo -sync       bring both sides together now: done there is read here, and back
@@ -228,6 +230,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	fs.Func("weight", "", func(v string) error { n, err := strconv.Atoi(v); weight = &n; return err })
 	fs.Func("pick", "", func(v string) error { picks = append(picks, v); return nil })
 	sync := fs.Bool("sync", false, "")
+	withAI := fs.Bool("ai", false, "")
 	otd := map[string]any{}
 	fs.Func("moments", "", func(v string) error {
 		list := []string{}
@@ -1004,6 +1007,79 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(t, "%d\t%s\t%s\tfollows up %d %q\n", e.Item.ID, e.Item.Source, e.Item.Title, e.Kept.ID, e.Kept.Title)
 		}
 		return t.Flush()
+	case "know":
+		if len(words) == 0 {
+			return errors.New(`otr know [-ai] "a subject"`)
+		}
+		body := map[string]any{"subject": strings.Join(words, " "), "answer": *withAI, "lang": language()}
+		if *asJSON {
+			return raw("POST", "/api/v1/memory/ask", body)
+		}
+		var r struct {
+			Subject string
+			Kept    []struct {
+				ID                      int64
+				Title, Source, Category string
+				KeptAt                  time.Time
+			}
+			Quotes []struct {
+				Quote, Note, Title string
+				Kept               int64 `json:"keptId"`
+			}
+			Counts      struct{ Kept, Quotes, Notes int }
+			First, Last *time.Time
+			Fresh       []struct {
+				ID            int64
+				Title, Source string
+			}
+			Answer string
+			Cited  []struct {
+				N             int
+				ID            int64
+				Title, Source string
+			}
+		}
+		if err := c.call(ctx, "POST", "/api/v1/memory/ask", body, &r); err != nil {
+			return err
+		}
+		if len(r.Kept) == 0 {
+			fmt.Fprintf(out, "You kept nothing about %q yet.\n", r.Subject)
+		} else {
+			fmt.Fprintf(out, "About %q you kept %d, with %d highlights and %d notes, from %s to %s.\n", r.Subject, r.Counts.Kept,
+				r.Counts.Quotes, r.Counts.Notes, r.First.Local().Format("2 Jan 2006"), r.Last.Local().Format("2 Jan 2006"))
+		}
+		if r.Answer != "" {
+			fmt.Fprintf(out, "\n%s\n", r.Answer)
+			for _, s := range r.Cited {
+				fmt.Fprintf(out, "[%d] %s · %s (otr kept %d)\n", s.N, s.Title, s.Source, s.ID)
+			}
+		}
+		if len(r.Quotes) > 0 {
+			fmt.Fprintln(out, "\nYour words:")
+			for _, q := range r.Quotes {
+				fmt.Fprintf(out, "  “%s” (%s)\n", q.Quote, q.Title)
+				if q.Note != "" {
+					fmt.Fprintf(out, "    %s\n", q.Note)
+				}
+			}
+		}
+		if len(r.Kept) > 0 {
+			fmt.Fprintln(out, "\nKept:")
+			t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+			for _, k := range r.Kept {
+				fmt.Fprintf(t, "  %d\t%s\t%s\t%s\t%s\n", k.ID, k.KeptAt.Local().Format("2006-01-02"), k.Category, k.Source, k.Title)
+			}
+			if err := t.Flush(); err != nil {
+				return err
+			}
+		}
+		if len(r.Fresh) > 0 {
+			fmt.Fprintln(out, "\nNew about it:")
+			for _, f := range r.Fresh {
+				fmt.Fprintf(out, "  %d  %s · %s\n", f.ID, f.Title, f.Source)
+			}
+		}
+		return nil
 	case "categories":
 		if *asJSON {
 			return raw("GET", "/api/v1/memory/categories", nil)

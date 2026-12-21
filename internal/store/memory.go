@@ -177,12 +177,18 @@ type MemoryQuery struct {
 	Category string
 	Before   int64
 	Limit    int
+	// AnyWord finds what has any of the words, not all of them.
+	AnyWord bool
 }
 
 // Memory lists what a person kept, newest first, each with its first highlight.
 func (s *Store) Memory(ctx context.Context, q MemoryQuery) ([]Kept, error) {
 	where, args := []string{"m.user_id = ?"}, []any{q.UserID}
-	if m := matchQuery(q.Search); m != "" {
+	m := matchQuery(q.Search)
+	if q.AnyWord {
+		m = strings.ReplaceAll(strings.TrimSuffix(m, "*"), `" "`, `" OR "`)
+	}
+	if m != "" {
 		where = append(where, "m.id IN (SELECT rowid FROM memory_fts WHERE memory_fts MATCH ?)")
 		args = append(args, m)
 	}
