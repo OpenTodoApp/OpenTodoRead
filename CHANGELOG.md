@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Five at a time.** The list to read shows five articles with room to read them, then asks "Done, or keep going?":
+  five more, or enough for today. The rest stays where it is.
 - **A memory.** "Conserva" on an article keeps it for good (its text stays when the source moves on). Select words to
   highlight them, with a note if you like; place kept articles in categories like "Tecnologia/Database", and find them
   again in Memoria by search or by category. MCP: `keep_articles`, `search_memory`, `read_kept`, `list_categories`,

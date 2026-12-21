@@ -21,7 +21,7 @@ export type Decide = {
 /** How far a finger moves a row before letting go decides. */
 const swipeAt = 88
 
-/** One article in the list: its source as a coloured initial, the source, time and reading time, the title, a line of
+/** One article in the list: its source with its colour, the time and reading time, the title in larger type, two lines of
  * the text and why it is here (other sources on the same news, a rule, when it comes back). A tap opens the article.
  * With decide, a small bar at the end of the row (under the pointer, or on the row the keys are on) reads it, puts it
  * off, collects or skips it, with small menus for when and where; a finger swipes it right for later and left to skip.
@@ -143,16 +143,20 @@ export function ItemRow({
               type="button"
               onClick={() => onOpen(item)}
               aria-current={active}
-              className={`relative flex w-full cursor-pointer touch-pan-y gap-3 rounded-card px-3 py-3 text-left ${
+              className={`relative flex w-full cursor-pointer touch-pan-y gap-3 rounded-card px-3 py-4 text-left ${
                 active ? 'bg-surface shadow-2' : decide?.selected ? 'bg-hover' : 'hover:bg-hover'
               }`}
             >
-              <Avatar name={item.source} read={item.read} unread={words.unread} />
-              <span className="flex min-w-0 flex-1 flex-col gap-1">
-                <span className="flex min-w-0 items-center gap-1.5 text-meta text-muted">
-                  <span className="truncate font-medium text-default">{item.source}</span>
+              <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                <span className="flex min-w-0 items-center gap-2 text-meta text-muted">
+                  <span
+                    aria-hidden="true"
+                    data-hue={hueOf(item.source)}
+                    className="size-2 shrink-0 rounded-full bg-hue-solid"
+                  />
+                  <span className="truncate text-default">{item.source}</span>
                   <span aria-hidden="true">·</span>
-                  <time dateTime={item.published} className="shrink-0">
+                  <time dateTime={item.published} className="shrink-0 tabular-nums">
                     {when(item.published, lang, now)}
                   </time>
                   {item.minutes ? (
@@ -164,13 +168,14 @@ export function ItemRow({
                   {item.saved && (
                     <Icon name="star" size="xs" label={words.unsave} className="shrink-0 fill-current text-accent" />
                   )}
+                  {!item.read && <span className="sr-only">{words.unread}</span>}
                 </span>
                 <span
-                  className={`line-clamp-2 text-[0.9375rem] leading-[1.35] font-semibold ${item.read ? 'text-muted' : 'text-strong'}`}
+                  className={`line-clamp-3 text-[1.0625rem] leading-[1.35] font-semibold ${item.read ? 'text-muted' : 'text-strong'}`}
                 >
                   {item.title}
                 </span>
-                {excerpt && <span className="line-clamp-2 text-meta text-muted">{excerpt}</span>}
+                {excerpt && <span className="line-clamp-2 text-body text-muted">{excerpt}</span>}
                 {(why.length > 0 || chips.length > 0) && (
                   <span className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-hint text-muted">
                     {why.map((w) => (
@@ -241,25 +246,6 @@ export function ItemRow({
 }
 
 /** The source as a coloured initial; a dot while the article is unread. */
-function Avatar({ name, read, unread }: { name: string; read: boolean; unread: string }) {
-  return (
-    <span className="relative mt-0.5 shrink-0">
-      <span
-        aria-hidden="true"
-        data-hue={hueOf(name)}
-        className={`flex size-8 items-center justify-center rounded-full bg-hue-soft text-meta font-semibold text-hue ${read ? 'opacity-50' : ''}`}
-      >
-        {name.trim().charAt(0).toUpperCase()}
-      </span>
-      {!read && (
-        <span className="absolute -top-0.5 -right-0.5 size-2.5 rounded-full border-2 border-canvas bg-accent">
-          <span className="sr-only">{unread}</span>
-        </span>
-      )}
-    </span>
-  )
-}
-
 function Quick({
   label,
   icon,
