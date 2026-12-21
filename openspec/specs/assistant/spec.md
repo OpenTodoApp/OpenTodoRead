@@ -38,6 +38,10 @@ be kept and given again to whoever asks for it. A summary SHALL be light Markdow
 points with the words that matter in bold. The app SHALL show it formatted, never its source, and SHALL NOT show links,
 images or HTML from it. Two buttons SHALL copy it: its text without marks, and its Markdown.
 
+When the text its feed gave is missing or only a few lines, the summary
+SHALL be made from the article's page at its link, read with the same rules as a source and given to the model as
+material; when the page cannot be read or says less, the feed's text SHALL be used.
+
 #### Scenario: Kept
 
 - **WHEN** the English summary of an article is asked for twice
@@ -57,6 +61,16 @@ images or HTML from it. Two buttons SHALL copy it: its text without marks, and i
 
 - **WHEN** a summary contains a link or an image
 - **THEN** only its words are shown, and nothing is requested
+
+#### Scenario: A feed without the text
+
+- **WHEN** a summary is asked for an article whose feed gave only "Read more…"
+- **THEN** the model gets the article's text from its page, without the page's menus, as material
+
+#### Scenario: A feed with the text
+
+- **WHEN** a summary is asked for an article whose feed gave its whole text
+- **THEN** its page is not fetched
 
 ### Requirement: Rules in a sentence
 

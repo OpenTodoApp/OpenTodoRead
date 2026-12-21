@@ -35,7 +35,7 @@ for people who run Read and the disclosure policy.
 | Boundary | Entry point | Who is on the other side |
 | --- | --- | --- |
 | Internet → server | The app's files, `/api/v1/*`, `/mcp`, `/healthz`, `/readyz`, `/metrics` | Anyone; the owner signed in; tokens of scripts, the CLI and agents |
-| Server → the internet | `internal/outbound`: feeds, sites, images, watcher hooks, previews | Any server a source or a person names, and whoever controls its DNS |
+| Server → the internet | `internal/outbound`: feeds, sites, images, watcher hooks, previews, article pages for a summary | Any server a source or a person names, and whoever controls its DNS |
 | Server → a person's OpenTodo | `internal/opentodo` through `outbound` | The OpenTodo the person linked, with their token |
 | Server → a person's mailbox | `internal/mail` through `outbound.Dial`, TLS only, read-only | The IMAP server the person named, with their app password |
 | Server → trace collector | `internal/observe` through `outbound.ForCollector` | The collector in `OTR_OTLP_URL`, only when the owner sets it |
@@ -130,13 +130,18 @@ A feed, a site, or whoever controls its DNS.
   `ai.Guard` in every system prompt; an Atom `xml:base` only ever resolves to an http(s) address, and the images it
   points at still go through the signed image route; the Markdown of a summary is drawn without links, images or HTML
   (`web/src/ui/Markdown.tsx`), so an article that steers it cannot send the reader anywhere or load anything.
+  An article whose feed gave little or no text is summarised from
+  its page: the link is fetched only when a summary is asked for, through the same client (`Client.Check` first, then
+  the dialer's check), 20 seconds, 4 MB, HTML only, never on the demo; the page's text is plain text (`content.Page`)
+  and reaches the AI as material like any article.
 - **Defended, too:** a list of feeds that would turn the server into a fetcher of thousands of addresses, or keep
   private addresses as sources: an OPML import checks each address as the fetcher will (`Client.Check`) and skips the
   refused ones, and the server follows at most `store.MaxSources` (2,000) sources, by hand or by import.
 - **Verified by:** `TestPublic`, `TestRefusesLocalAddresses`, `TestLimitsAndConditionalRequests`
   `TestRedirectIsChecked`, `TestRedirectsEndAndDialIsChecked` (`internal/outbound/outbound_test.go`),
   `TestImportChecksAddressesAndStopsAtTheLimit` (`internal/server/sources_limits_test.go`), `TestPrivateAddressesAreRefused` (`internal/server/reader_test.go`),
-  `TestClean` (`internal/content/content_test.go`), `TestReader` (images through the server, only with their
+  `TestClean`, `TestPage` (`internal/content`), `TestSummaryReadsThePageWhenTheFeedHasNoText`,
+  `TestSummaryPageKeepsToPublicAddresses` (`internal/server/summary_page_test.go`), `TestReader` (images through the server, only with their
   signature), `TestChat` (`internal/ai/ai_test.go`: the guard and a stray `</material>`), `TestArticleEscapesEverything`,
   `markdown.test.tsx` (`web/src/ui`).
 - **Not defended:** a feed can lie (titles, dates, authors) and flood a person's list. Prompt injection is reduced, not

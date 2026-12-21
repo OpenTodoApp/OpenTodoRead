@@ -11,6 +11,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Similar articles stand apart.** They sit in their own band after the end of the article, no longer in its type and
   on its page.
 - **Copying works over plain http.** Copying a quote on a home server without https said it had copied, and had not.
+- **Summaries of articles whose feed gives no text.** When a feed gives only a title and “Read more…”, or a few
+  lines, the AI summary now reads the article from its page, without the page's menus and ads around it.
 - **The AI fills your collections.** Turn on "Put new articles in your collections" in Settings → AI, and each new
   article goes into the collection it belongs in, if one fits. Rarely (two a day at most) the AI makes a new one: it has
   a dashed outline, goes away once empty, and is yours when you keep it or use it. One button on an article takes
