@@ -1,0 +1,32 @@
+manifestVersion: 1
+id: opentodo-read
+category: files
+name: OpenTodo Read
+version: "0.1.0"
+tagline: Everything you follow, down to five a day
+description: >-
+  OpenTodo Read fetches the feeds, blogs, sites, newsletters and podcasts you follow, puts them in order with rules you
+  can read, and picks five articles a day. What you keep stays in a memory you can search by meaning, with highlights
+  and notes.
+
+
+  The first time, it asks for a code: it is the password Umbrel shows for this app. It is for one person, works without
+  any AI, and takes one of your choice (Anthropic, OpenAI, Gemini or Ollama on your network). Agents and scripts use it
+  through its API, an MCP server and a command line.
+releaseNotes: ""
+
+developer: OpenTodo
+website: https://read.open-todo.app
+dependencies: []
+repo: https://github.com/OpenTodoApp/OpenTodoRead
+support: https://github.com/OpenTodoApp/OpenTodoRead/issues
+
+port: 8419
+gallery: []
+path: ""
+
+defaultUsername: ""
+deterministicPassword: true
+
+submitter: OpenTodo
+submission: https://github.com/getumbrel/umbrel-apps/pull/0000

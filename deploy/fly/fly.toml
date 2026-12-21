@@ -1,0 +1,42 @@
+# OpenTodo Read on Fly.io. Guide: https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#flyio
+#
+#   fly launch --copy-config --no-deploy --name <app> --region <region>
+#   fly secrets set OTR_SETUP_CODE=<12 characters or more>
+#   fly deploy
+#
+# Run fly deploy again to update.
+
+kill_signal = "SIGTERM"
+kill_timeout = "30s"
+
+[build]
+  image = "ghcr.io/opentodoapp/opentodoread:latest"
+
+[env]
+  # Set it to https://<app>.fly.dev, or your own domain, before the first deploy.
+  OTR_PUBLIC_URL = ""
+
+# SQLite in one volume: one machine, never two.
+[mounts]
+  source = "opentodo_read_data"
+  destination = "/data"
+  initial_size = "1gb"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Read fetches your sources in the background, so the machine stays on.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [[http_service.checks]]
+    method = "GET"
+    path = "/healthz"
+    interval = "30s"
+    timeout = "5s"
+    grace_period = "10s"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

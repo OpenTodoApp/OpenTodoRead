@@ -74,6 +74,7 @@ jobs:
                 -o "dist/$cmd-$os-$arch$ext" "./cmd/$cmd"
             done
           done
+          ./scripts/release/linux-packages.sh "$VERSION" dist
           [ "$(dist/otr-linux-amd64 version)" = "$VERSION" ] && [ "$(dist/opentodoread-linux-amd64 version)" = "$VERSION" ]
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -148,6 +149,11 @@ jobs:
         env:
           DIGEST: ${{ steps.image.outputs.digest }}
         run: docker buildx imagetools create -t "$IMAGE:${VERSION%.*}" -t "$IMAGE:latest" "$IMAGE@$DIGEST"
+      - name: The Helm chart
+        run: |
+          helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$GH_TOKEN"
+          helm package deploy/helm/opentodo-read -d chart
+          helm push "chart/opentodo-read-$VERSION.tgz" oci://ghcr.io/opentodoapp/charts
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: binaries
@@ -170,3 +176,39 @@ jobs:
         run: |
           ./scripts/release-notes.sh "$VERSION" >notes.md
           gh release create "v$VERSION" release/* --verify-tag --title "OpenTodo Read $VERSION" --notes-file notes.md
+  stores:
+    name: The project's own stores
+    needs: [version, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      # Without the app's key the release is whole, and the stores wait: deploy/README.md says what they need.
+      - id: key
+        env:
+          SET: ${{ secrets.PACKAGES_APP_ID != '' && secrets.PACKAGES_APP_KEY != '' }}
+        run: |
+          echo "set=$SET" >>"$GITHUB_OUTPUT"
+          [ "$SET" = true ] || echo "::warning::Homebrew, Scoop, Runtipi, Home Assistant and Unraid were not updated: PACKAGES_APP_ID or PACKAGES_APP_KEY is not set in the release environment"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.key.outputs.set == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        id: token
+        if: steps.key.outputs.set == 'true'
+        with:
+          app-id: ${{ secrets.PACKAGES_APP_ID }}
+          private-key: ${{ secrets.PACKAGES_APP_KEY }}
+          owner: OpenTodoApp
+          repositories: homebrew-tap,scoop-bucket,opentodo-runtipi,opentodo-homeassistant-addons,opentodo-unraid
+      - if: steps.key.outputs.set == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLISH_TOKEN: ${{ steps.token.outputs.token }}
+        run: |
+          gh release download "v$VERSION" -R "$GITHUB_REPOSITORY" -p SHA256SUMS -D sums
+          ./scripts/release/stores.sh "$VERSION" sums/SHA256SUMS stores
+          ./scripts/release/publish-stores.sh "$VERSION" stores

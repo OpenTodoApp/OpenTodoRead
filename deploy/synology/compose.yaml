@@ -1,0 +1,18 @@
+# OpenTodo Read for Container Manager (DSM 7.2 or later): a Project in /docker/opentodo-read.
+# First create its folder "data" in File Station, and set user to the uid:gid of the DSM account that owns it
+# (1026:100 is the first account DSM creates). Guide: https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#synology
+services:
+  opentodo-read:
+    image: ghcr.io/opentodoapp/opentodoread:latest
+    container_name: opentodo-read
+    pull_policy: always
+    user: "1026:100"
+    restart: unless-stopped
+    ports:
+      - "8082:8080"
+    environment:
+      OTR_PUBLIC_URL: ""
+      OTR_SETUP_CODE: ""
+      OTR_ALLOW_PRIVATE: "false"
+    volumes:
+      - ./data:/data

@@ -1,0 +1,22 @@
+version: "3.7"
+
+services:
+  app_proxy:
+    environment:
+      APP_HOST: opentodo-read_web_1
+      APP_PORT: 8080
+      # otr, scripts and MCP clients cannot send Umbrel's login cookie; Read asks them for its own token.
+      PROXY_AUTH_WHITELIST: "/api/*,/mcp"
+      # Making the account stays behind Umbrel's login.
+      PROXY_AUTH_BLACKLIST: "/api/v1/setup"
+
+  web:
+    image: ghcr.io/opentodoapp/opentodoread:0.1.0
+    user: "1000:1000"
+    restart: on-failure
+    stop_grace_period: 1m
+    environment:
+      # The password Umbrel shows for this app: the code that makes your account.
+      OTR_SETUP_CODE: ${APP_PASSWORD}
+    volumes:
+      - ${APP_DATA_DIR}/data:/data

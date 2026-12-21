@@ -1,0 +1,84 @@
+name: opentodo-read
+services:
+  opentodo-read-init:
+    # The image has no shell. This one-shot container gives the data folder, which Docker makes owned by root, to the
+    # image's user before Read starts.
+    image: busybox:1.37.0
+    user: "0:0"
+    command: ["chown", "-R", "65532:65532", "/data"]
+    network_mode: none
+    restart: "no"
+    volumes:
+      - type: bind
+        source: /DATA/AppData/$AppID/data
+        target: /data
+  opentodo-read:
+    image: ghcr.io/opentodoapp/opentodoread:0.1.0
+    container_name: opentodo-read
+    depends_on:
+      opentodo-read-init:
+        condition: service_completed_successfully
+    environment:
+      OTR_PUBLIC_URL: ""
+      OTR_SETUP_CODE: ""
+      OTR_ALLOW_PRIVATE: "false"
+    deploy:
+      resources:
+        reservations:
+          memory: 128M
+    network_mode: bridge
+    ports:
+      - target: 8080
+        published: "8419"
+        protocol: tcp
+    restart: unless-stopped
+    volumes:
+      - type: bind
+        source: /DATA/AppData/$AppID/data
+        target: /data
+    x-casaos:
+      envs:
+        - container: OTR_PUBLIC_URL
+          description:
+            en_US: The address people open once it has a domain, such as https://read.example.com. Leave it empty when you open Read by the server's address.
+        - container: OTR_SETUP_CODE
+          description:
+            en_US: The code that makes your account, 12 characters or more. Empty, a new one is in the app's log at each start.
+        - container: OTR_ALLOW_PRIVATE
+          description:
+            en_US: true lets Read fetch feeds on your own network.
+      ports:
+        - container: "8080"
+          description:
+            en_US: Web UI port
+      volumes:
+        - container: /data
+          description:
+            en_US: Everything Read stores, with its daily backups.
+x-casaos:
+  id: app.open-todo.read
+  main: opentodo-read
+  index: /
+  port_map: "8419"
+  scheme: http
+  icon: https://raw.githubusercontent.com/OpenTodoApp/OpenTodoRead/main/web/public/icon-512.png
+  title:
+    en_US: OpenTodo Read
+  tagline:
+    en_US: Everything you follow, down to five a day
+  description:
+    en_US: "A self-hosted reader: everything you follow, down to five articles a day, and a memory of what you keep."
+  tips:
+    before_install:
+      en_US: The first visit asks for a code. Choose it now in OTR_SETUP_CODE (12 characters or more), or read it in the app's log after installing (code=).
+  author: OpenTodo
+  developer: OpenTodo
+  category: Productivity
+  architectures:
+    - amd64
+    - arm64
+  version: "0.1.0"
+  website: https://read.open-todo.app
+  repo: https://github.com/OpenTodoApp/OpenTodoRead
+  support: https://github.com/OpenTodoApp/OpenTodoRead/issues
+  docs: https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#casaos

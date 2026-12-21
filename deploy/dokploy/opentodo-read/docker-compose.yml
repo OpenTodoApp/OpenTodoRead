@@ -1,0 +1,15 @@
+services:
+  opentodo-read:
+    image: ghcr.io/opentodoapp/opentodoread:0.1.0
+    restart: unless-stopped
+    expose:
+      - 8080
+    environment:
+      - OTR_PUBLIC_URL=${OTR_PUBLIC_URL:-}
+      - OTR_SETUP_CODE=${OTR_SETUP_CODE}
+      - OTR_ALLOW_PRIVATE=${OTR_ALLOW_PRIVATE:-false}
+    volumes:
+      - opentodo-read-data:/data
+
+volumes:
+  opentodo-read-data:

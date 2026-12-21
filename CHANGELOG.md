@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Install it where you already are.** A template for Umbrel, CasaOS, Unraid, TrueNAS, Synology, Runtipi, Cosmos, Home
+  Assistant, Coolify, Dokploy, CapRover, Easypanel, Portainer, Podman, Render, Railway and Fly.io, and a Helm chart for
+  Kubernetes. Without Docker: `.deb` and `.rpm` packages with a sandboxed service, Homebrew, Scoop, and the steps for
+  Uberspace. One guide has a section for each: `docs/install.md`.
 - **Works at whatever address you open.** Without `OTR_PUBLIC_URL`, Read refused every address but `localhost`, so on a
   home server you could not even make your account. It now works at the server's IP address, its name or its domain with
   nothing to set. With `OTR_PUBLIC_URL` set, as a server on the internet should, it is as strict as before.
