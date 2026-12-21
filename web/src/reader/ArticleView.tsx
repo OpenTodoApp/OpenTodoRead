@@ -149,22 +149,27 @@ export function ArticleView({
           >
             <Icon name="star" className={item.saved ? 'fill-current text-accent' : ''} />
           </Tool>
-          <a
-            href={item.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={words.openOriginal}
-            title={words.openOriginal}
-            className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon"
-          >
-            <Icon name="external-link" />
-          </a>
+          {item.url && (
+            <a
+              href={item.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={words.openOriginal}
+              title={words.openOriginal}
+              className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon"
+            >
+              <Icon name="external-link" />
+            </a>
+          )}
         </div>
       </div>
       <div className="mx-auto max-w-[38rem] px-5 pt-4 pb-16 max-lg:pb-[calc(8rem+env(safe-area-inset-bottom))] lg:px-8 lg:pt-6">
-        <p className="text-meta text-muted">
-          {item.source} — <time dateTime={item.published}>{date}</time>
-          {item.author ? ` · ${item.author}` : ''}
+        <p className="flex items-center gap-1.5 text-meta text-muted">
+          {!item.url && <Icon name="mail" size="xs" label={words.newsletter} />}
+          <span>
+            {item.source} — <time dateTime={item.published}>{date}</time>
+            {item.author ? ` · ${item.author}` : ''}
+          </span>
         </p>
         <h1 className="mt-4 font-serif text-[1.875rem] leading-[1.12] tracking-[-0.015em] text-strong lg:text-[2.375rem] lg:leading-[1.1]">
           {item.title}
@@ -255,11 +260,13 @@ export function ArticleView({
             onUnmark={onUnmark}
           />
         </div>
-        <p className="mt-10 text-meta">
-          <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-accent underline">
-            {words.openOriginal} ↗
-          </a>
-        </p>
+        {item.url && (
+          <p className="mt-10 text-meta">
+            <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-accent underline">
+              {words.openOriginal} ↗
+            </a>
+          </p>
+        )}
         {similar.length > 0 && (
           <section aria-labelledby="similar" className="mt-12">
             <h2 id="similar" className="text-hint font-semibold tracking-wide text-muted uppercase">

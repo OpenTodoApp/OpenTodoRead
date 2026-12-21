@@ -43,6 +43,13 @@ line that counts what was kept and where), the person's highlights first, then t
 the subject, all as one row pattern under sentence-case group headings. «Lo sai già» is a neutral well under the
 article's facts with the closest highlight and every close kept article.
 
+Newsletters from the mail are "Chi ti scrive" (proposal A of `Proposals/mail`, chosen on 2026-12-21,
+`web/src/sources/Mail.tsx`, stories in `Sources/Newsletter`): a "Newsletter" tab beside "Un sito" in "Aggiungi una
+fonte"; first the mailbox (address, the server guessed from it, an app password, two promises), then the senders that
+send newsletters as checkable rows, new ones chosen, with the folder they land in. New senders are proposed by one line
+on the Sources page. A letter has no address of its own: the list and the article show a mail icon beside the source
+and no "Open the original".
+
 ## Settings
 
 As OpenTodo's (its `SettingsView`, `SettingsSection` and `SettingRow`): a page per section at `/settings/<section>`,
