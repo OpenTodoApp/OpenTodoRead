@@ -38,6 +38,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Take your memory with you.** Export everything you kept, with its text, notes and highlights: one JSON file, or a
   zip of Markdown files in folders by category, ready for Obsidian or any notes app. On the API
   (`/api/v1/memory/export?format=json|markdown`), MCP (`export_memory`) and the CLI (`otr export [-markdown]`).
+- **Search by meaning fits a small server.** The vector index keeps in memory only what finds candidates, and reads
+  their exact vectors from the database: 200,000 articles take about 130 MB instead of 435, with the same results.
 - **Search by meaning stays fast with many articles.** With a few hundred thousand vectors, Read builds a search graph
   (HNSW) in the background and answers a question in a few milliseconds instead of a tenth of a second or more, with
   vectors kept at 4 bits so the index takes no more memory than before; until it is

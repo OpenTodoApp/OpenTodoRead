@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"errors"
 	"strings"
 	"time"
 )
@@ -127,4 +128,43 @@ func (s *Store) ItemsByID(ctx context.Context, ids []int64) ([]Item, error) {
 		}
 	}
 	return out, nil
+}
+
+// VectorsOf calls each with the vectors of model of the articles ids: the whole article, and its passages.
+func (s *Store) VectorsOf(ctx context.Context, model string, ids []int64, each func(id int64, vec, passages []byte)) error {
+	return s.vectorsOf(ctx, "SELECT item_id, vec, coalesce(passages, x'') FROM vectors WHERE model = ? AND item_id IN ", model, ids, each)
+}
+
+// KeptVectorsOf calls each with the vectors of model of the kept things ids.
+func (s *Store) KeptVectorsOf(ctx context.Context, model string, ids []int64, each func(id int64, vec, passages []byte)) error {
+	return s.vectorsOf(ctx, "SELECT id, vec, coalesce(passages, x'') FROM memory WHERE vec_model = ? AND vec IS NOT NULL AND id IN ", model, ids, each)
+}
+
+func (s *Store) vectorsOf(ctx context.Context, query, model string, ids []int64, each func(id int64, vec, passages []byte)) error {
+	for len(ids) > 0 {
+		batch := ids[:min(len(ids), 500)]
+		ids = ids[len(batch):]
+		args := []any{model}
+		for _, id := range batch {
+			args = append(args, id)
+		}
+		// #nosec G202 -- a fixed query and one placeholder per id
+		rows, err := s.rd.QueryContext(ctx, query+"(?"+strings.Repeat(", ?", len(batch)-1)+")", args...)
+		if err != nil {
+			return err
+		}
+		for rows.Next() {
+			var id int64
+			var vec, passages []byte
+			if err := rows.Scan(&id, &vec, &passages); err != nil {
+				_ = rows.Close()
+				return err
+			}
+			each(id, vec, passages)
+		}
+		if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+			return err
+		}
+	}
+	return nil
 }

@@ -54,7 +54,18 @@ func (s *Server) loadKept(ctx context.Context, model string) error {
 	if s.kept.model == model && s.kept.index != nil {
 		return nil
 	}
-	index := vindex.NewMemory(2)
+	index := vindex.NewMemory(2, func(ids []int64) map[int64]embed.Packed {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		out := make(map[int64]embed.Packed, len(ids))
+		err := s.Store.KeptVectorsOf(ctx, model, ids, func(id int64, vec, passages []byte) {
+			out[id] = embed.Pack([][]float32{embed.Decode(vec)}).Join(embed.Unpack(passages))
+		})
+		if err != nil {
+			s.Log.Warn("reading kept vectors", "error", err)
+		}
+		return out
+	})
 	err := s.Store.KeptPassages(ctx, model, func(id int64, vec, passages []byte) {
 		index.Put(id, embed.Pack([][]float32{embed.Decode(vec)}).Join(embed.Unpack(passages)))
 	})

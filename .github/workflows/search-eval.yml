@@ -2,7 +2,8 @@ name: Search quality
 # The retrieval evaluation (internal/server/retrieval_test.go) with the built-in model, and with an external one
 # through Ollama, as the owner of a server can choose. The built-in model's floors are also checked by every test run;
 # this job writes both tables to the run's summary, so a pull request that touches search shows what it changed. The
-# scale job measures the vector index (internal/vindex) at 10,000 and 50,000 articles: time, memory, recall.
+# scale job measures the vector index (internal/vindex) at 10,000 and 50,000 articles on one core (time, memory,
+# recall), and its recall on the repository's own Markdown.
 on:
   workflow_dispatch:
   pull_request:
@@ -61,6 +62,7 @@ jobs:
           go-version-file: go.mod
       - name: Measure
         run: |
-          echo "### The vector index, $(nproc) cores" >>"$GITHUB_STEP_SUMMARY"
-          OTR_SCALE=10000,50000 go test ./internal/vindex -run TestScale -count=1 -v -timeout 25m | tee "$RUNNER_TEMP/scale.txt"
+          echo "### The vector index, one core" >>"$GITHUB_STEP_SUMMARY"
+          GOMAXPROCS=1 OTR_SCALE=10000,50000 go test ./internal/vindex -run TestScale -count=1 -v -timeout 25m | tee "$RUNNER_TEMP/scale.txt"
           grep '^|' "$RUNNER_TEMP/scale.txt" >>"$GITHUB_STEP_SUMMARY"
+          OTR_REALTEXT=$PWD go test ./internal/vindex -run TestRealText -count=1 -v | grep 'recall@10' | sed 's/^ *memory_test.go:[0-9]*: /\nReal text (this repository'"'"'s Markdown): /' >>"$GITHUB_STEP_SUMMARY"
