@@ -25,11 +25,25 @@ type Props = {
   onAdd: () => void
   /** The source whose card is open at first (the workbench). */
   opened?: string
+  /** Opens the reader on one source's articles. */
+  onOpenSource?: (id: string) => void
 }
 
 /** Two hundred sources at a glance: a sentence on the whole, the groups that need care, search and folders, a list
  * that shows how each one writes and how much of it is read, many changed at once, and a card that explains one. */
-export function Care({ words, demo, sources, care, fetching, onChanged, onNote, onFail, onAdd, opened }: Props) {
+export function Care({
+  words,
+  demo,
+  sources,
+  care,
+  fetching,
+  onChanged,
+  onNote,
+  onFail,
+  onAdd,
+  opened,
+  onOpenSource,
+}: Props) {
   const [q, setQ] = useState('')
   const [group, setGroup] = useState<CareGroup | null>(null)
   const [folder, setFolder] = useState<string | null>(null)
@@ -81,7 +95,7 @@ export function Care({ words, demo, sources, care, fetching, onChanged, onNote, 
 
   const all = shown.length > 0 && shown.every((s) => selected.has(s.id))
   return (
-    <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-6">
+    <div className={current ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-6' : ''}>
       <section aria-label={words.yourSources} className="flex min-w-0 flex-col gap-4">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <p className="max-w-[60ch] text-body text-default">
@@ -234,6 +248,7 @@ export function Care({ words, demo, sources, care, fetching, onChanged, onNote, 
           onChanged={onChanged}
           onFail={onFail}
           onClose={() => setOpen(null)}
+          onOpenSource={onOpenSource}
         />
       )}
     </div>
@@ -392,6 +407,7 @@ function Card({
   onChanged,
   onFail,
   onClose,
+  onOpenSource,
 }: {
   words: Words
   demo: boolean
@@ -403,6 +419,7 @@ function Card({
   onChanged: Props['onChanged']
   onFail: (e: unknown) => void
   onClose: () => void
+  onOpenSource?: (id: string) => void
 }) {
   const [name, setName] = useState(s.name)
   const [folder, setFolder] = useState(s.folder)
@@ -542,6 +559,7 @@ function Card({
           href={`/?source=${encodeURIComponent(s.id)}`}
           onClick={(e) => {
             e.preventDefault()
+            if (onOpenSource) return onOpenSource(s.id)
             history.pushState(null, '', `/?source=${encodeURIComponent(s.id)}`)
             dispatchEvent(new PopStateEvent('popstate'))
           }}
