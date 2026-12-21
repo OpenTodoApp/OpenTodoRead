@@ -33,6 +33,7 @@ improve the experience of the people who use it (UX), of those who build it (DX)
 - `make check` is what CI runs (web, server, specs). `make image` builds and starts the image read-only.
 - A new or changed `/api/v1` route: a test that calls it, a line in `internal/server/openapi_summaries_test.go`, then
   `make openapi` (the description in `docs/openapi.json` is recorded from the tests; a stale one fails `make server`).
+  Name its MCP tool and `otr` command in `ways` (`internal/server/parity_test.go`), or why only the app does it.
 - Migrations in `internal/store` are only added at the end, never changed once released.
 - A change to signing in, route policies, fetching, fetched content or the AI updates
   `docs/security/threat-model.md` (defended, mechanism, test, not defended) in the same pull request.
