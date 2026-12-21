@@ -32,7 +32,7 @@ func (s *Server) aiRoutes() {
 const aiSetting = "ai"
 
 var (
-	errNoAI      = &failure{http.StatusConflict, "no_ai", "No AI is set up on this server. The owner sets it up in Settings."}
+	errNoAI      = &failure{http.StatusConflict, "no_ai", "No AI is set up on this server. Set one up in Settings."}
 	errAI        = &failure{http.StatusBadGateway, "ai_failed", "The AI did not answer. Try again, or check the provider in Settings."}
 	errDeclined  = &failure{http.StatusUnprocessableEntity, "ai_declined", "The AI declined to answer this."}
 	errAILimit   = &failure{http.StatusTooManyRequests, "ai_limit", "That is a lot of questions in a minute. Wait a moment."}
@@ -289,8 +289,9 @@ func (s *Server) aiAndEmbed(ctx context.Context) (ai.Config, error) {
 	return c, nil
 }
 
-// embedView says in view what makes the vectors: the external model's name, or builtin, or words.
-func (s *Server) embedView(ctx context.Context, view *aiView, owner bool) error {
+// embedView says in view what makes the vectors: the external model's name, or builtin, or words. Its address
+// is told only when asked for, never on the demo.
+func (s *Server) embedView(ctx context.Context, view *aiView, address bool) error {
 	c, err := s.loadSearch(ctx)
 	if err != nil {
 		return err
@@ -298,7 +299,7 @@ func (s *Server) embedView(ctx context.Context, view *aiView, owner bool) error 
 	view.Embed = c.Use
 	if c.Use == useExternal {
 		view.Embed = c.Model
-		if owner {
+		if address {
 			view.EmbedURL, view.HasEmbedKey = c.URL, c.Key != ""
 		}
 	}
