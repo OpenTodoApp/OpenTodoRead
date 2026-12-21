@@ -105,8 +105,7 @@ export const en = {
   fetchedAt: (when: string) => `Fetched ${when}`,
   notFetched: 'Not fetched yet',
   fetching: 'Fetching',
-  fetchingLine:
-    'How often Read looks for new articles in your sources. If someone else follows a source more often, it is fetched more often for everyone.',
+  fetchingLine: 'How often Read looks for new articles in your sources.',
   fetchEvery: 'How often',
   fetchEveryLine: 'For every source, unless you choose otherwise for one.',
   every: (minutes: number) =>
@@ -191,7 +190,7 @@ export const en = {
   summarising: 'Summarising…',
   ai: 'AI',
   aiBody:
-    'Read uses your provider with your key. Articles go to the model only when someone asks a question or a summary, or when you turn on an analysis below.',
+    'Read uses your provider with your key. Articles go to the model only when you ask a question or a summary, or when you turn on an analysis below.',
   tagNew: 'Find people, organisations, places and topics',
   tagLine:
     'The model reads every new article of the last three days, ten at a time, and notes who and what it is about. Then the sidebar shows what is talked about, and each article lists its people and places, to follow with one click. It costs tokens for every article.',
@@ -765,8 +764,7 @@ export const it: Words = {
   fetchedAt: (when: string) => `Scaricata ${when}`,
   notFetched: 'Non ancora scaricata',
   fetching: 'Aggiornamento',
-  fetchingLine:
-    'Ogni quanto Read cerca articoli nuovi nelle tue fonti. Se qualcun altro vuole una fonte più spesso, viene scaricata più spesso per tutti.',
+  fetchingLine: 'Ogni quanto Read cerca articoli nuovi nelle tue fonti.',
   fetchEvery: 'Ogni quanto',
   fetchEveryLine: 'Per tutte le fonti, salvo quelle per cui scegli diversamente.',
   every: (minutes: number) =>
@@ -847,7 +845,7 @@ export const it: Words = {
   summarising: 'Riassumo…',
   ai: 'AI',
   aiBody:
-    'Read usa il tuo fornitore con la tua chiave. Gli articoli arrivano al modello solo quando qualcuno fa una domanda o chiede un riassunto, o se accendi un’analisi qui sotto.',
+    'Read usa il tuo fornitore con la tua chiave. Gli articoli arrivano al modello solo quando fai una domanda o chiedi un riassunto, o se accendi un’analisi qui sotto.',
   tagNew: 'Trova persone, organizzazioni, luoghi e temi',
   tagLine:
     'Il modello legge ogni nuovo articolo degli ultimi tre giorni, dieci alla volta, e annota di chi e di cosa parla. Così la barra mostra di cosa si parla, e ogni articolo elenca le sue persone e i suoi luoghi, da seguire con un clic. Costa token per ogni articolo.',

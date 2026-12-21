@@ -22,7 +22,7 @@ import (
 
 const (
 	otdEvery = 3 * time.Minute // how often the linker looks at OpenTodo
-	otdMost  = 50              // articles sent in one pass, per person
+	otdMost  = 50              // articles sent in one pass
 )
 
 func (s *Server) opentodoRoutes() {

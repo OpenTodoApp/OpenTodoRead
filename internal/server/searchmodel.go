@@ -97,7 +97,7 @@ type progress struct {
 type searchView struct {
 	Use   string `json:"use"`
 	Model string `json:"model,omitempty"`
-	// URL and HasKey are for the owner.
+	// URL and HasKey are for the app's settings: an agent and the demo are not told.
 	URL    string `json:"url,omitempty"`
 	HasKey bool   `json:"hasKey,omitempty"`
 	// Name names the vectors: they are redone when it changes.
@@ -108,7 +108,7 @@ type searchView struct {
 	Days int `json:"days"`
 }
 
-func (s *Server) searchStatus(ctx context.Context, owner bool) (searchView, error) {
+func (s *Server) searchStatus(ctx context.Context, address bool) (searchView, error) {
 	c, err := s.loadSearch(ctx)
 	if err != nil {
 		return searchView{}, err
@@ -117,7 +117,7 @@ func (s *Server) searchStatus(ctx context.Context, owner bool) (searchView, erro
 	v := searchView{Use: c.Use, Name: e.Name(), Days: vecDays}
 	if c.Use == useExternal {
 		v.Model = c.Model
-		if owner {
+		if address {
 			v.URL, v.HasKey = c.URL, c.Key != ""
 		}
 	}
