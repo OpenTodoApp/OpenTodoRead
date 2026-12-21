@@ -23,6 +23,7 @@ export function ArticleView({
   onPatch,
   onCorrect,
   onLabel,
+  onRemoveAILabels,
   marks,
   onKeep,
   onMark,
@@ -53,6 +54,8 @@ export function ArticleView({
   /** The person's thumb: more like this, or less; the same one again takes it back. */
   onCorrect?: (more: boolean) => void
   onLabel: (id: number, label: string, on: boolean) => void
+  /** Takes the article out of every collection the AI put it in. */
+  onRemoveAILabels: (id: number) => void
   /** The person's highlights, when the article is kept. */
   marks?: Mark[]
   /** Keeps the article, or opens it in the memory when kept. */
@@ -231,19 +234,25 @@ export function ArticleView({
           )}
           {item.minutes ? <span>{words.minutes(item.minutes)}</span> : null}
           <form className="contents" onSubmit={addLabel}>
-            {item.labels.map((l) => (
-              <button
-                key={l}
-                type="button"
-                aria-label={words.removeLabel(l)}
-                onClick={() => onLabel(item.id, l, false)}
-                className="cursor-pointer"
-              >
-                <Chip hue={hueOf(l)}>
-                  {l} <span aria-hidden>×</span>
-                </Chip>
-              </button>
-            ))}
+            {item.labels.length > 0 && <span className="basis-full" />}
+            {item.labels.map((l) => {
+              const ai = item.aiLabels?.find((a) => a.label === l)
+              const by = ai && (ai.temporary ? words.temporaryLabel : words.labelByAI)
+              return (
+                <button
+                  key={l}
+                  type="button"
+                  aria-label={by ? `${words.removeLabel(l)} (${by})` : words.removeLabel(l)}
+                  onClick={() => onLabel(item.id, l, false)}
+                  className="inline-flex cursor-pointer max-lg:py-1.5"
+                >
+                  <Chip hue={hueOf(l)} temporary={ai?.temporary} title={by}>
+                    {ai && <Icon name="sparkles" size="xs" />}
+                    {l} <span aria-hidden>×</span>
+                  </Chip>
+                </button>
+              )
+            })}
             <input
               value={label}
               onChange={(e) => setLabel(e.target.value)}
@@ -258,6 +267,15 @@ export function ArticleView({
                 <option key={l} value={l} />
               ))}
             </datalist>
+            {!!item.aiLabels?.length && (
+              <button
+                type="button"
+                onClick={() => onRemoveAILabels(item.id)}
+                className="cursor-pointer rounded-chip px-1 text-meta text-muted max-lg:py-1.5 hover:bg-hover hover:text-strong"
+              >
+                {words.removeAILabels}
+              </button>
+            )}
           </form>
         </div>
         <Problem>{failed}</Problem>

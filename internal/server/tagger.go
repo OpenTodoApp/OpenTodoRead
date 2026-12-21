@@ -13,7 +13,8 @@ import (
 )
 
 // The tagger reads new articles for who and what they are about, when the owner turned it on. It reads only articles
-// of the last days, a batch at a time, so that a first run on many sources does not spend much.
+// of the last days, a batch at a time, so that a first run on many sources does not spend much. The same turn puts new
+// articles in collections (collect.go).
 const (
 	tagEvery = 15 * time.Minute
 	tagDays  = 3
@@ -34,6 +35,9 @@ func (s *Server) tagger(ctx context.Context) {
 	for {
 		if err := s.Observe.Run(ctx, jobTag, func(ctx context.Context) error { _, err := s.tagPass(ctx); return err }); err != nil && ctx.Err() == nil {
 			s.Log.Warn("tagging articles", "error", err)
+		}
+		if err := s.Observe.Run(ctx, jobCollect, func(ctx context.Context) error { _, err := s.collectPass(ctx); return err }); err != nil && ctx.Err() == nil {
+			s.Log.Warn("putting articles in collections", "error", err)
 		}
 		select {
 		case <-ctx.Done():

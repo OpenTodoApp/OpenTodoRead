@@ -9,6 +9,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
   article wider; fold the sidebar to icons with the button on its edge or `[`; and hide the list or the article's column
   with the button at their top or `]`, so an open article has the whole window and Back returns to the list. Each device
   remembers its own. Columns also no longer overflow in a window of about 1024 px. (#60)
+- **The AI fills your collections.** Turn on "Put new articles in your collections" in Settings → AI, and each new
+  article goes into the collection it belongs in, if one fits. Rarely (two a day at most) the AI makes a new one: it has
+  a dashed outline, goes away once empty, and is yours when you keep it or use it. One button on an article takes
+  off every collection the AI put it in. Also `otr collect` and `otr labels`, the MCP tools `collect_articles` and
+  `keep_label`, and the API.
 - **Thumbs on every article.** "More like this" and "Less like this" are now on every article, in every list and on its
   page, not only on your five. They teach Read what to choose; pressing one again takes it back. A thumb down does not
   hide an article: Skip does.

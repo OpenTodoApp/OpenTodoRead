@@ -45,12 +45,13 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 5. **Keep, don't hoard.** `keep_articles` puts a full copy in their memory for good; keep what they ask for. `place_kept` and `order_memory` place kept things in categories, marked as placed by an AI: prefer their existing categories from `list_categories`, and tell them where you put what.
 6. **Their five are theirs.** `get_today` returns today's choice with why. To choose for them, read their prompt (`get_pick_prompt`) and corrections (`list_corrections`), pick from `today_candidates`, and set about five with a few words each on why with `pick_today`: it replaces today's choice. Record "more like this" or "less like this" with `correct_pick` only when they say so. Change how the five are chosen (`set_pick_prompt`, `weigh_signals`, `answer_pick_proposal`) only when they ask; `draft_pick_prompt` is a draft to show, not to save.
 7. **Sources in bulk need a yes.** `change_sources` changes folder, how often, weight in the five, or unfollows, for up to 500 sources at once: one kind of change per call. `source_care` tells you which are broken, quiet or never opened. Unfollowing loses nothing kept, but propose it first.
-8. **The AI may be off.** `ask_articles`, `summarize_article` and `draft_pick_prompt` need the AI set up in Settings and answer with an error without one: say so; the rest works without it.
+8. **The AI may be off.** `ask_articles`, `summarize_article`, `collect_articles` and `draft_pick_prompt` need the AI set up in Settings and answer with an error without one: say so; the rest works without it.
 9. **Report what you changed,** with the ids, so the user can check it in the app: a read article can be marked unread (`mark_read` with `read: false`), an unsaved one saved again, a put-off one taken back (`read_later` with `until: ""`), a label taken off (`remove: true`).
 
 ## Triage
 
 - `mark_read` (or `read: false`), `save_articles` (or `saved: false`), `label_articles` (labels are their collections).
+- `collect_articles` has the AI they set up put articles in the labels they belong in; with `remove: true` it takes off every label the AI put on them (`aiLabels`) and leaves their own. A `temporary` label in `list_labels` was made by the AI: `keep_label` makes it theirs, only when they ask.
 - `read_later` with `until`: an RFC 3339 time within a year, `"someday"` (the default) or `""` to take back. Compute "tonight" (19:00), "tomorrow" (8:00) or "the weekend" (Saturday 9:00) in the user's time zone.
 - `watch` adds a watcher for words, from now on. An address to notify is set only by the person in the app.
 

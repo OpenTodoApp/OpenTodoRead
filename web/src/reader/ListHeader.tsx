@@ -20,6 +20,7 @@ export function ListHeader({
   onWatch,
   onEdit,
   columns,
+  onKeep,
   phone = {},
   children,
 }: {
@@ -44,6 +45,8 @@ export function ListHeader({
   /** On a computer: whether the list is alone, without the article's column, and changing it. The button is away while
    * an article is open, which has the same one, and the header keeps its height. */
   columns?: { one: boolean; away: boolean; onToggle: () => void }
+  /** Makes the temporary collection shown the person's own; absent for any other place. */
+  onKeep?: () => void
   /** On a phone (below 1024 px) at most two rows come before the first article: the five bring their own title, the
    * search shows once the tab bar's round button asks for it, and the pills stay away from Today. */
   phone?: { title?: boolean; search?: boolean; pills?: boolean }
@@ -74,6 +77,11 @@ export function ListHeader({
           </span>
         )}
         <span className="ml-auto flex shrink-0 items-center gap-1">
+          {onKeep && (
+            <Button variant="ghost" size="sm" className="shrink-0" title={words.temporaryLabel} onClick={onKeep}>
+              {words.keepLabel}
+            </Button>
+          )}
           {onEdit && (
             <Button
               variant="ghost"

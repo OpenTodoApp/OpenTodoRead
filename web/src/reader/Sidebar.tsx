@@ -233,7 +233,9 @@ export function Sidebar({
             {labels.map((l) => (
               <SidebarItem
                 key={l.label}
-                icon="tag"
+                icon={l.temporary ? undefined : 'tag'}
+                leading={<span className="size-3 rounded-chip border border-dashed border-current" />}
+                title={l.temporary ? words.temporaryLabel : undefined}
                 label={l.label}
                 count={l.unread}
                 active={place.label === l.label}

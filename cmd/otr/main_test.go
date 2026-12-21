@@ -330,6 +330,14 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 			_, _ = io.WriteString(w, `{"matches":12,"days":30,"items":[{"id":9,"title":"Crypto again","source":"Wire"}]}`)
 		case r.URL.Path == "/api/v1/suggestions":
 			_, _ = io.WriteString(w, `{"suggestions":[{"key":"s1:crypto","source":"Wire","word":"crypto","skipped":6}]}`)
+		case r.URL.Path == "/api/v1/labels":
+			_, _ = io.WriteString(w, `{"labels":[{"label":"Money","unread":2},{"label":"Space","unread":3,"temporary":true}]}`)
+		case strings.HasSuffix(r.URL.Path, "/ai-labels") && r.Method == "DELETE":
+			_, _ = io.WriteString(w, `{"removed":2}`)
+		case r.URL.Path == "/api/v1/items/7/ai-labels":
+			_, _ = io.WriteString(w, `{"aiLabels":[{"label":"Money"},{"label":"Space","temporary":true}]}`)
+		case r.URL.Path == "/api/v1/items/8/ai-labels":
+			_, _ = io.WriteString(w, `{"aiLabels":[]}`)
 		case strings.HasSuffix(r.URL.Path, "/summary"):
 			_, _ = io.WriteString(w, `{"summary":"• One file."}`)
 		case r.URL.Path == "/api/v1/health":
@@ -404,6 +412,18 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 	}
 	if do("label", "-undo", "Money", "7"); sent[0] != "DELETE /api/v1/items/7/labels/Money " {
 		t.Fatalf("unlabel: %v", sent)
+	}
+	if out := do("labels"); !strings.Contains(out, "Money  2 unread") || !strings.Contains(out, "Space  3 unread  temporary, by the AI") {
+		t.Fatalf("labels: %q", out)
+	}
+	if out := do("labels", "-keep", "Space"); out != "Space is yours.\n" || sent[0] != "POST /api/v1/labels/Space/keep " {
+		t.Fatalf("keep a label: %q %v", out, sent)
+	}
+	if out := do("collect", "7", "8"); out != "7  Money, Space (temporary)\n8  no label fits\n" || sent[0] != "POST /api/v1/items/7/ai-labels " {
+		t.Fatalf("collect: %q %v", out, sent)
+	}
+	if out := do("collect", "-undo", "7"); out != "7  2 taken off\n" || sent[0] != "DELETE /api/v1/items/7/ai-labels " {
+		t.Fatalf("collect undo: %q %v", out, sent)
 	}
 	if out := do("summary", "7"); out != "• One file.\n" || sent[0] != `POST /api/v1/items/7/summary {"lang":"it"}` {
 		t.Fatalf("summary: %q %v", out, sent)

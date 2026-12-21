@@ -338,6 +338,19 @@ var migrations = []string{
 	`DELETE FROM story_items WHERE story_id IN (SELECT si.story_id FROM story_items si JOIN items i ON i.id = si.item_id
 	   GROUP BY si.story_id HAVING max(i.published) - min(i.published) > 259200);
 	 DELETE FROM stories WHERE id NOT IN (SELECT story_id FROM story_items);`,
+	// 23: the AI puts articles in collections (collect.go): which it put there, which collections it made, and which
+	// articles it looked at.
+	`ALTER TABLE item_labels ADD COLUMN by_ai INTEGER NOT NULL DEFAULT 0;
+	 CREATE TABLE ai_labels (
+	   label TEXT PRIMARY KEY,
+	   made_at INTEGER NOT NULL,
+	   kept_at INTEGER NOT NULL DEFAULT 0, -- the person made it theirs; 0 while it is temporary
+	   refused_at INTEGER NOT NULL DEFAULT 0 -- the person emptied it
+	 ) STRICT, WITHOUT ROWID;
+	 CREATE TABLE collected (
+	   item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+	   at INTEGER NOT NULL
+	 ) STRICT;`,
 }
 
 const databaseFile = "read.db"

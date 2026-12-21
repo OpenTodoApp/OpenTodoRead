@@ -194,11 +194,45 @@ export function Reader({
 
   function setLabel(id: number, label: string, on: boolean) {
     const change = (i: Item) =>
-      i.id !== id ? i : { ...i, labels: on ? [...new Set([...i.labels, label])] : i.labels.filter((l) => l !== label) }
+      i.id !== id
+        ? i
+        : {
+            ...i,
+            labels: on ? [...new Set([...i.labels, label])] : i.labels.filter((l) => l !== label),
+            aiLabels: i.aiLabels?.filter((l) => l.label !== label),
+          }
     setItems((list) => list.map(change))
     setOpen((o) => (o ? change(o) : o))
     api.label(id, label, on).then(
       () => api.labels().then((r) => setLabels(r.labels)),
+      () => setProblem(words.offline),
+    )
+  }
+
+  function removeAILabels(id: number) {
+    const change = (i: Item) =>
+      i.id !== id
+        ? i
+        : { ...i, labels: i.labels.filter((l) => !i.aiLabels?.some((a) => a.label === l)), aiLabels: undefined }
+    setItems((list) => list.map(change))
+    setOpen((o) => (o ? change(o) : o))
+    api.removeAILabels(id).then(
+      () => api.labels().then((r) => setLabels(r.labels)),
+      () => setProblem(words.offline),
+    )
+  }
+
+  function keepLabel(label: string) {
+    const own = (i: Item) => ({
+      ...i,
+      aiLabels: i.aiLabels?.map((l) => (l.label === label ? { label } : l)),
+    })
+    api.keepLabel(label).then(
+      () => {
+        setLabels((list) => list.map((l) => (l.label === label ? { ...l, temporary: undefined } : l)))
+        setItems((list) => list.map(own))
+        setOpen((o) => (o ? own(o) : o))
+      },
       () => setProblem(words.offline),
     )
   }
@@ -524,6 +558,9 @@ export function Reader({
                     ? { label: words.editWatcher, run: () => setEditing({ watcher: place.watcher }) }
                     : undefined
                 }
+                onKeep={
+                  labels.some((l) => l.temporary && l.label === place.label) ? () => keepLabel(place.label!) : undefined
+                }
                 phone={{ title: !fiveView, search: searching || !!typed, pills: tab !== 'today' }}
               >
                 <Pills place={place} talked={talked} words={words} onPlace={setPlace} />
@@ -668,6 +705,7 @@ export function Reader({
                     onPatch={patch}
                     onCorrect={(more) => void list.correct(open, more)}
                     onLabel={setLabel}
+                    onRemoveAILabels={removeAILabels}
                     marks={article.marks}
                     onKeep={() =>
                       open.kept

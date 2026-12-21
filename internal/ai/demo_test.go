@@ -43,4 +43,14 @@ Rust plans a new edition for the compiler next year.
 	if json.Unmarshal([]byte(out), &tags) != nil || len(tags) != 2 || len(tags[0].Topics) == 0 || tags[0].Topics[0] != "compiler" && tags[1].Topics[0] != "compiler" {
 		t.Errorf("tags %q", out)
 	}
+	out, _ = m.Complete(t.Context(), Prompt{Data: Collection{Name: "Rust"}.String() + strings.ReplaceAll(data, "Go 1.26 is out", "Compiler news") +
+		Article{N: 3, Title: "The compiler, again"}.String(), Task: TaskCollect})
+	var placed []struct {
+		Collections []string
+		New         string
+	}
+	if json.Unmarshal([]byte(out), &placed) != nil || len(placed) != 3 || placed[0].New != "Compiler" || placed[2].New != "Compiler" ||
+		len(placed[1].Collections) != 1 || placed[1].Collections[0] != "Rust" || placed[1].New != "" {
+		t.Errorf("collect %q", out)
+	}
 }
