@@ -108,3 +108,40 @@ func TestJSONFeedNumericIDs(t *testing.T) {
 		t.Fatalf("ids %v", got)
 	}
 }
+
+func TestAtomTextBaseAndZones(t *testing.T) {
+	base, _ := url.Parse("https://site.example/feed.xml")
+	f, err := Parse([]byte(`<feed xmlns="http://www.w3.org/2005/Atom" xml:base="https://blog.example/">
+<title type="text">Fish &amp; chips</title>
+<entry xml:base="posts/"><id>1</id><title>One</title><link href="one.html"/>
+ <content type="text">2 &lt; 3 and &lt;b&gt;not bold&lt;/b&gt;</content><updated>2026-12-21T10:00:00Z</updated></entry>
+<entry><id>2</id><title>Two</title><content type="html" xml:base="https://cdn.example/img/">&lt;img src="a.png"&gt;</content></entry>
+<entry><id>3</id><title>Three</title><content src="https://blog.example/three" type="text/html"/></entry>
+</feed>`), base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if f.Title != "Fish & chips" {
+		t.Errorf("title %q", f.Title)
+	}
+	one, two, three := f.Items[0], f.Items[1], f.Items[2]
+	if one.URL != "https://blog.example/posts/one.html" || one.Content != "2 &lt; 3 and &lt;b&gt;not bold&lt;/b&gt;" {
+		t.Errorf("text content and xml:base: %+v", one)
+	}
+	if two.Base != "https://cdn.example/img/" || two.Content != `<img src="a.png">` {
+		t.Errorf("content's xml:base: %+v", two)
+	}
+	if three.URL != "https://blog.example/three" {
+		t.Errorf("content src: %+v", three)
+	}
+	for in, want := range map[string]string{
+		"Mon, 21 Dec 2026 10:00:00 EST": "2026-12-21T15:00:00Z",
+		"Mon, 21 Dec 2026 10:00:00 PDT": "2026-12-21T17:00:00Z",
+		"Mon, 21 Dec 2026 10:00:00 GMT": "2026-12-21T10:00:00Z",
+		"Mon, 21 Dec 2026 10:00:00 CET": "2026-12-21T09:00:00Z",
+	} {
+		if got := parseTime(in).Format(time.RFC3339); got != want {
+			t.Errorf("%s: %s, want %s", in, got, want)
+		}
+	}
+}

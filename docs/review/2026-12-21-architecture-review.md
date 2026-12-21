@@ -58,11 +58,11 @@ connection for everything**, a handful of **fetcher behaviours every mature read
 
 | # | Finding | Evidence | Fix | State |
 |---|---|---|---|---|
-| L1 | Atom `type="text"` content is treated as HTML; `xml:base` and `content src` are ignored; zone names such as EST parse as UTC. | `internal/feed/feed.go:60-66,322-333` | Escape text content; honour `xml:base`; a table of common zone names. | Open |
+| L1 | Atom `type="text"` content is treated as HTML; `xml:base` and `content src` are ignored; zone names such as EST parse as UTC. | `internal/feed/feed.go:60-66,322-333` | Escape text content; honour `xml:base`; a table of common zone names. | Fixed in #76: Atom `text` escaped, `xml:base` and `content src` honoured, a table of zone names; tested |
 | L2 | Teredo (`2001::/32`) and the deprecated IPv4-compatible range (`::/96`) are not in the refused list. Linux does not route either by default, so this is defence in depth. | `internal/outbound/outbound.go:99-113` | Add both prefixes. | Fixed in #58 |
 | L3 | `Fetched` writes the whole source row from the snapshot taken at the start of the round (lost updates under concurrency). | `internal/store/sources.go:252` | Update only what the fetch learned. Covered by M4's one-fetch-at-a-time. | Fixed in #58 |
 | L4 | OPML import accepts literal private addresses that the fetcher will refuse later. | `internal/server/sources.go:258` uses `CheckURL`, not `Client.Check` | Use `Client.Check`. | Fixed in #75: the import uses `Client.Check` |
-| L5 | The fenced-data prompt is written three times by hand. | `internal/server/ask.go:275`, `today.go:450`, `tagger.go:97` | One helper in `internal/ai`. | Open |
+| L5 | The fenced-data prompt is written three times by hand. | `internal/server/ask.go:275`, `today.go:450`, `tagger.go:97` | One helper in `internal/ai`. | Fixed in #76: `ai.Article` writes every article the AI reads |
 | L6 | The image proxy has no server cache: each article view fetches its images again from the origin. | `internal/server/items.go:305-329` | A small disk cache by signed URL, bounded in size. | Open |
 | L7 | The fetch loop and its scheduler have no test (`Run`, `round` at 0 %); `outbound` alone is 40 % covered and its redirect check is untested. | `go test -coverpkg=./internal/...` | Tests for the round, redirect refusal and limits. | Fixed in #73: `Run` tested (a slow feed holds one worker, is asked once), redirect loops and `Dial` tested |
 | L8 | `setupCode` has a small modulo bias (256 % 31). | `cmd/opentodoread/main.go:113` | `rand.Int` or rejection sampling. | Fixed in #75: rejection sampling, tested |

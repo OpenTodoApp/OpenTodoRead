@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"html"
 	"net/http"
 	"regexp"
@@ -411,8 +410,8 @@ func (s *Server) askFollowed(ctx context.Context, v *visitor, question, language
 		if text == "" {
 			text = it.Summary
 		}
-		fmt.Fprintf(&data, "<article n=\"%d\" source=\"%s\" date=\"%s\">\n<title>%s</title>\n%s\n</article>\n", i+1,
-			html.EscapeString(it.SourceName), it.Published.UTC().Format("2006-01-02"), html.EscapeString(it.Title), html.EscapeString(text))
+		data.WriteString(ai.Article{N: i + 1, Attrs: [][2]string{{"source", it.SourceName}, {"date", it.Published.UTC().Format("2006-01-02")}},
+			Title: it.Title, Text: text}.String())
 	}
 	answer, err := s.complete(ctx, m, ai.Prompt{
 		System: "You answer questions about the articles a person follows in their feed reader, using only the " +
@@ -486,7 +485,7 @@ func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, language s
 		System: "You summarise one article for a busy reader: three to five short bullet points with what is new, " +
 			"what is claimed and by whom, and numbers that matter. Plain text, each point on its own line starting " +
 			"with “• ”. No introduction. Write in " + languageName[l] + ".",
-		Data:  "<article>\n<title>" + html.EscapeString(it.Title) + "</title>\n" + html.EscapeString(text) + "\n</article>",
+		Data:  ai.Article{Title: it.Title, Text: text}.String(),
 		Ask:   "Summarise the article.",
 		Quick: true,
 		Task:  ai.TaskSummary,
