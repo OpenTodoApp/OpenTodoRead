@@ -314,6 +314,12 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 			_, _ = io.WriteString(w, `{"suggestions":[{"key":"s1:crypto","source":"Wire","word":"crypto","skipped":6}]}`)
 		case strings.HasSuffix(r.URL.Path, "/summary"):
 			_, _ = io.WriteString(w, `{"summary":"• One file."}`)
+		case r.URL.Path == "/api/v1/health":
+			_, _ = io.WriteString(w, `{"version":"0.2.0","uptimeSeconds":3661,"ready":false,"checks":{"database":"ok","fetcher":"late"},
+				"requests":{"count":12,"failed":1,"medianMs":4.2,"p95Ms":80},"database":{"bytes":2097152,"walBytes":0,"articles":900,"kept":7},
+				"diskFreeBytes":5368709120,"sources":{"all":20,"failing":1,"due":3,"lagSeconds":600,"troubled":[{"id":"s1","name":"Il\nPost","error":"timeout","failures":4}]},
+				"search":[{"index":"articles","items":900,"vectors":1200,"bytes":1048576}],
+				"jobs":[{"name":"fetch","runs":3,"failures":2,"lastRun":"2027-01-01T03:00:00Z","lastSeconds":1.5,"lastError":"database is locked"},{"name":"mail"}],"memoryBytes":52428800}`)
 		case r.URL.Path == "/api/v1/backups" && r.Method == "GET":
 			_, _ = io.WriteString(w, `{"backups":[{"name":"read-20270101-030000.tar.gz","size":2097152,"createdAt":"2027-01-01T03:00:00Z"}],"keep":7,"folder":"/data/backups"}`)
 		case r.URL.Path == "/api/v1/backups" && r.Method == "POST":
@@ -389,6 +395,11 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 	}
 	if do("fetch", "s1"); sent[0] != "POST /api/v1/sources/s1/refresh " {
 		t.Fatalf("fetch one: %v", sent)
+	}
+	if out := do("health"); !strings.Contains(out, "NOT READY, fetcher late: version 0.2.0, up 1h1m1s, 50.0 MB") ||
+		!strings.Contains(out, "s1  Il Post: timeout (4 times)") || !strings.Contains(out, "FAILED 2 times: database is locked") ||
+		!strings.Contains(out, "mail      not yet") || !strings.Contains(out, "5.0 GB free") {
+		t.Fatalf("health: %q", out)
 	}
 	if out := do("backups"); !strings.Contains(out, "newest 7 kept, in /data/backups") || !strings.Contains(out, "read-20270101-030000.tar.gz  2.0 MB") {
 		t.Fatalf("backups: %q", out)

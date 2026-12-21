@@ -134,3 +134,6 @@ func (p Packed) Join(o Packed) Packed {
 	return Packed{Dims: p.Dims, Scales: append(append([]float32{}, p.Scales...), o.Scales...),
 		Values: append(append([]int8{}, p.Values...), o.Values...)}
 }
+
+// Size is the memory the vectors take, in bytes.
+func (p Packed) Size() int { return len(p.Values) + 4*len(p.Scales) }

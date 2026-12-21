@@ -7,7 +7,7 @@ import (
 )
 
 func TestDemo(t *testing.T) {
-	m, err := New(Config{Provider: Demo}, nil)
+	m, err := New(Config{Provider: Demo}, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -58,7 +58,7 @@ func sentences(text string, most int) []string {
 	return out
 }
 
-func (demo) Complete(_ context.Context, p Prompt) (string, error) {
+func (demo) ask(_ context.Context, p Prompt) (string, Tokens, error) {
 	it := strings.Contains(p.System, "Italian")
 	pieces := demoPieces(p.Data)
 	switch p.Task {
@@ -74,18 +74,18 @@ func (demo) Complete(_ context.Context, p Prompt) (string, error) {
 				fmt.Fprintf(&b, "%s [%d]\n", s[0], a.n)
 			}
 		}
-		return strings.TrimSpace(b.String()), nil
+		return strings.TrimSpace(b.String()), Tokens{}, nil
 	case TaskSummary:
 		if len(pieces) == 0 {
-			return "", nil
+			return "", Tokens{}, nil
 		}
 		lines := []string{"• (Demo) " + map[bool]string{true: "Le prime frasi dell'articolo, senza modello:", false: "The article's first sentences, without a model:"}[it]}
 		for _, s := range sentences(pieces[0].text, 3) {
 			lines = append(lines, "• "+s)
 		}
-		return strings.Join(lines, "\n"), nil
+		return strings.Join(lines, "\n"), Tokens{}, nil
 	case TaskRule:
-		return demoRule(strings.TrimPrefix(p.Ask, "Sentence: ")), nil
+		return demoRule(strings.TrimPrefix(p.Ask, "Sentence: ")), Tokens{}, nil
 	case TaskPick:
 		why := map[bool]string{true: "(Demo) Scelto senza modello, tra i primi", false: "(Demo) Chosen without a model, among the first"}[it]
 		var out []map[string]any
@@ -93,13 +93,13 @@ func (demo) Complete(_ context.Context, p Prompt) (string, error) {
 			out = append(out, map[string]any{"n": a.n, "why": why})
 		}
 		raw, err := json.Marshal(out)
-		return string(raw), err
+		return string(raw), Tokens{}, err
 	case TaskDraftPrompt:
 		now := strings.TrimPrefix(p.Ask, "Their prompt now: ")
 		if it {
-			return strings.TrimSpace(now + " (Demo) Più articoli come quelli che hai voluto, meno come quelli che hai scartato."), nil
+			return strings.TrimSpace(now + " (Demo) Più articoli come quelli che hai voluto, meno come quelli che hai scartato."), Tokens{}, nil
 		}
-		return strings.TrimSpace(now + " (Demo) More like the ones you wanted, fewer like the ones you refused."), nil
+		return strings.TrimSpace(now + " (Demo) More like the ones you wanted, fewer like the ones you refused."), Tokens{}, nil
 	case TaskPlace:
 		// The demo files a kept article under the most frequent word of its title.
 		title := p.Data
@@ -112,16 +112,16 @@ func (demo) Complete(_ context.Context, p Prompt) (string, error) {
 			category += "/" + strings.ToUpper(string(r[:1])) + string(r[1:])
 		}
 		raw, err := json.Marshal(map[string]string{"category": category})
-		return string(raw), err
+		return string(raw), Tokens{}, err
 	case TaskTag:
 		var out []map[string]any
 		for _, a := range pieces {
 			out = append(out, map[string]any{"n": a.n, "topics": frequent(a.title+" "+a.title+" "+a.text, 2)})
 		}
 		raw, err := json.Marshal(out)
-		return string(raw), err
+		return string(raw), Tokens{}, err
 	}
-	return "OK", nil
+	return "OK", Tokens{}, nil
 }
 
 // demoRule reads a sentence the way a person types it to the demo: the last long word is what to look for.

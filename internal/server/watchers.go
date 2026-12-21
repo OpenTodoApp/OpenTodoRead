@@ -129,7 +129,7 @@ func (s *Server) notifier(ctx context.Context) {
 			return
 		case <-tick.C:
 		}
-		if err := s.tellPass(ctx); err != nil && ctx.Err() == nil {
+		if err := s.Observe.Run(ctx, jobWatchers, s.tellPass); err != nil && ctx.Err() == nil {
 			s.Log.Warn("telling watchers", "error", err)
 		}
 	}

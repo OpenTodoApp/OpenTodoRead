@@ -3,7 +3,9 @@ package main
 import (
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
+	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
@@ -15,6 +17,14 @@ type settings struct {
 	demo, allowPrivate       bool
 	// backups is how many daily backups to keep; 0 keeps none.
 	backups int
+	// logLevel and logJSON are how the log is written.
+	logLevel slog.Level
+	logJSON  bool
+	// metricsToken reads /metrics and nothing else; empty leaves it to the owner's own token.
+	metricsToken string
+	// otlpURL is the collector traces go to, with otlpHeader; nil sends none.
+	otlpURL    *url.URL
+	otlpHeader http.Header
 }
 
 // readSettings reads the OTR_ variables through getenv and names every one that is wrong. None is required.
@@ -60,6 +70,42 @@ func readSettings(getenv func(string) string) (settings, error) {
 	s.setupCode = strings.TrimSpace(getenv("OTR_SETUP_CODE"))
 	if n := len(strings.NewReplacer("-", "", " ", "").Replace(s.setupCode)); n > 0 && n < 12 {
 		errs = append(errs, errors.New("OTR_SETUP_CODE must have 12 characters or more, besides - and spaces; leave it out to get one in the log"))
+	}
+	if v := strings.TrimSpace(getenv("OTR_LOG_LEVEL")); v != "" {
+		if err := s.logLevel.UnmarshalText([]byte(v)); err != nil {
+			errs = append(errs, fmt.Errorf("OTR_LOG_LEVEL must be debug, info, warn or error, not %q", v))
+		}
+	}
+	switch v := strings.ToLower(strings.TrimSpace(getenv("OTR_LOG_FORMAT"))); v {
+	case "", "text":
+	case "json":
+		s.logJSON = true
+	default:
+		errs = append(errs, fmt.Errorf("OTR_LOG_FORMAT must be text or json, not %q", v))
+	}
+	s.metricsToken = strings.TrimSpace(getenv("OTR_METRICS_TOKEN"))
+	if n := len(s.metricsToken); n > 0 && n < 20 {
+		errs = append(errs, errors.New("OTR_METRICS_TOKEN must have 20 characters or more, such as the answer of: openssl rand -hex 24"))
+	}
+	if v := strings.TrimSpace(getenv("OTR_OTLP_URL")); v != "" {
+		u, err := url.Parse(v)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || u.RawQuery != "" || u.Fragment != "" {
+			errs = append(errs, errors.New("OTR_OTLP_URL must be the address of an OTLP/HTTP collector, such as http://collector:4318"))
+		} else {
+			s.otlpURL = u
+		}
+	}
+	if v := strings.TrimSpace(getenv("OTR_OTLP_HEADERS")); v != "" {
+		s.otlpHeader = http.Header{}
+		for pair := range strings.SplitSeq(v, ",") {
+			name, value, ok := strings.Cut(pair, "=")
+			if name = strings.TrimSpace(name); !ok || name == "" {
+				// The value may be a password: it is not repeated.
+				errs = append(errs, errors.New("OTR_OTLP_HEADERS must look like Authorization=Basic abc,X-Scope=read"))
+				break
+			}
+			s.otlpHeader.Set(name, strings.TrimSpace(value))
+		}
 	}
 	return s, errors.Join(errs...)
 }

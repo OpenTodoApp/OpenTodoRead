@@ -32,7 +32,7 @@ func (s *Server) aiRoutes() {
 const aiSetting = "ai"
 
 var (
-	errNoAI      = &failure{http.StatusConflict, "no_ai", "No AI is set up on this server. The owner sets it up in Settings."}
+	errNoAI      = &failure{http.StatusConflict, "no_ai", "No AI is set up on this server. Set one up in Settings."}
 	errAI        = &failure{http.StatusBadGateway, "ai_failed", "The AI did not answer. Try again, or check the provider in Settings."}
 	errDeclined  = &failure{http.StatusUnprocessableEntity, "ai_declined", "The AI declined to answer this."}
 	errAILimit   = &failure{http.StatusTooManyRequests, "ai_limit", "That is a lot of questions in a minute. Wait a moment."}
@@ -66,7 +66,7 @@ func (s *Server) loadAI(ctx context.Context) (c ai.Config, ok bool, err error) {
 }
 
 // model is the configured model, counting one use by v against the limit.
-func (s *Server) model(ctx context.Context, v *visitor) (ai.Model, ai.Config, error) {
+func (s *Server) model(ctx context.Context, v *visitor) (*ai.Model, ai.Config, error) {
 	c, ok, err := s.loadAI(ctx)
 	if err != nil {
 		return nil, c, err
@@ -77,11 +77,16 @@ func (s *Server) model(ctx context.Context, v *visitor) (ai.Model, ai.Config, er
 	if !s.aiLimit.allow("ai", s.Now()) {
 		return nil, c, errAILimit
 	}
-	m, err := ai.New(c, s.ModelHTTP)
+	m, err := s.newModel(c)
 	return m, c, err
 }
 
-func (s *Server) complete(ctx context.Context, m ai.Model, p ai.Prompt) (string, error) {
+// newModel makes the model of c; every request to it is counted.
+func (s *Server) newModel(c ai.Config) (*ai.Model, error) {
+	return ai.New(c, s.ModelHTTP, func(u ai.Use) { s.Observe.Model(u.Task, u.In, u.Out, u.Took, u.Err) })
+}
+
+func (s *Server) complete(ctx context.Context, m *ai.Model, p ai.Prompt) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
 	defer cancel()
 	out, err := m.Complete(ctx, p)
@@ -248,7 +253,7 @@ func (s *Server) tryAI(w http.ResponseWriter, r *http.Request, v *visitor) error
 	defer cancel()
 	out := map[string]tried{}
 	chat := tried{Model: c.Model}
-	if m, err := ai.New(c, s.ModelHTTP); err != nil {
+	if m, err := s.newModel(c); err != nil {
 		chat.failed(err)
 	} else if answer, err := m.Complete(ctx, ai.Prompt{System: "You check that a connection works.", Ask: "Answer with the word OK.", Quick: true, Task: ai.TaskTest}); err != nil {
 		chat.failed(err)
@@ -289,8 +294,9 @@ func (s *Server) aiAndEmbed(ctx context.Context) (ai.Config, error) {
 	return c, nil
 }
 
-// embedView says in view what makes the vectors: the external model's name, or builtin, or words.
-func (s *Server) embedView(ctx context.Context, view *aiView, owner bool) error {
+// embedView says in view what makes the vectors: the external model's name, or builtin, or words. Its address
+// is told only when asked for, never on the demo.
+func (s *Server) embedView(ctx context.Context, view *aiView, address bool) error {
 	c, err := s.loadSearch(ctx)
 	if err != nil {
 		return err
@@ -298,7 +304,7 @@ func (s *Server) embedView(ctx context.Context, view *aiView, owner bool) error 
 	view.Embed = c.Use
 	if c.Use == useExternal {
 		view.Embed = c.Model
-		if owner {
+		if address {
 			view.EmbedURL, view.HasEmbedKey = c.URL, c.Key != ""
 		}
 	}

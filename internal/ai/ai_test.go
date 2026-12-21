@@ -50,7 +50,7 @@ func TestAnthropic(t *testing.T) {
 			"content": content, "stop_reason": stop, "usage": map[string]any{"input_tokens": 1, "output_tokens": 1}})
 	}))
 	defer srv.Close()
-	m, err := New(Config{Provider: Anthropic, BaseURL: srv.URL, Key: "sk-ant-test"}, srv.Client())
+	m, err := New(Config{Provider: Anthropic, BaseURL: srv.URL, Key: "sk-ant-test"}, srv.Client(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,14 +84,14 @@ func TestChat(t *testing.T) {
 		_, _ = io.WriteString(w, `{"choices":[{"message":{"content":"ok"}}]}`)
 	}))
 	defer srv.Close()
-	m, err := New(Config{Provider: Ollama, BaseURL: srv.URL + "/v1/", Model: "llama3.2"}, srv.Client())
+	m, err := New(Config{Provider: Ollama, BaseURL: srv.URL + "/v1/", Model: "llama3.2"}, srv.Client(), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if out, err := m.Complete(t.Context(), Prompt{Ask: "Hi"}); err != nil || out != "ok" {
 		t.Fatalf("%q %v", out, err)
 	}
-	bad, _ := New(Config{Provider: Ollama, BaseURL: srv.URL + "/nope", Model: "x"}, srv.Client())
+	bad, _ := New(Config{Provider: Ollama, BaseURL: srv.URL + "/nope", Model: "x"}, srv.Client(), nil)
 	if _, err := bad.Complete(t.Context(), Prompt{Ask: "Hi"}); err == nil || !strings.Contains(err.Error(), "404") {
 		t.Fatalf("%v", err)
 	}

@@ -93,7 +93,7 @@ func TestRetentionKeepsWhatAPersonChose(t *testing.T) {
 	due, err := s.DueSources(ctx, later.Add(48*time.Hour), 10)
 	must(err)
 	if len(due) != 0 {
-		t.Fatalf("a source no one follows is still fetched: %v", due)
+		t.Fatalf("a source not followed is still fetched: %v", due)
 	}
 	saved, err := s.Items(ctx, Query{Saved: true})
 	must(err)
