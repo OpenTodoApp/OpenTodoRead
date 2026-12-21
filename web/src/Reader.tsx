@@ -566,6 +566,8 @@ export function Reader({
         : 0
   // Unread beyond those in view: what "the rest stays here" counts.
   const rest = paced ? Math.max(0, count - shown.filter((i) => !i.read).length) : 0
+  // "Done, or keep going?" comes once the five are gone through: each read, put off or skipped.
+  const through = shown.every((i) => i.read || !!i.later)
   const resting = paced && enough && items.length > 0
   const canMarkAll = place.show === 'unread' && !place.label && !place.entity && !place.q && items.length > 0
 
@@ -768,7 +770,7 @@ export function Reader({
                     }}
                   />
                 ))}
-                {paced && !resting && rest > 0 && (
+                {paced && !resting && rest > 0 && through && (
                   <li>
                     <Pause words={words} rest={rest} onGo={() => void nextFive()} onStop={() => stop(true)} />
                   </li>

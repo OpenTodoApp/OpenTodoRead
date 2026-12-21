@@ -325,15 +325,20 @@ describe('Reader', () => {
     expect(await screen.findByText('Article 5')).toBeTruthy()
     expect(screen.queryByText('Article 6')).toBeNull()
     expect(screen.getByText(en.fiveOf(5, 12))).toBeTruthy()
-    expect(screen.getByText(en.restStays(7))).toBeTruthy()
+    // The question comes only once the five are gone through.
+    expect(screen.queryByRole('button', { name: en.nextFive })).toBeNull()
+    await goThrough()
+    expect(await screen.findByText(en.restStays(7))).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.nextFive }))
     expect(await screen.findByText('Article 6')).toBeTruthy()
     expect(screen.queryByText('Article 5')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: en.enough }))
+    await goThrough()
+    fireEvent.click(await screen.findByRole('button', { name: en.enough }))
     expect(await screen.findByText(en.enoughToday)).toBeTruthy()
     expect(screen.queryByText('Article 6')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: en.keepGoing }))
-    expect(await screen.findByText('Article 6')).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: en.nextFive }))
+    expect(await screen.findByText('Article 11')).toBeTruthy()
   })
 
   it('puts the five of today first, with why, and chooses again', async () => {
@@ -347,7 +352,8 @@ describe('Reader', () => {
     fireEvent.click(screen.getByRole('button', { name: en.chooseAgain }))
     expect(await screen.findByText(en.chosenByAI)).toBeTruthy()
     expect(calls.some((c) => c.method === 'POST' && c.url.startsWith('/api/v1/today/again'))).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: en.nextFive }))
+    await goThrough()
+    fireEvent.click(await screen.findByRole('button', { name: en.nextFive }))
     expect(await screen.findByText('Article 2')).toBeTruthy()
   })
 
@@ -418,3 +424,9 @@ describe('Reader', () => {
     expect(await screen.findByRole('heading', { name: 'Go 2' })).toBeTruthy()
   })
 })
+
+/** Skips every article in view, as a person going through the five. */
+async function goThrough() {
+  for (const b of screen.getAllByRole('button', { name: en.skip })) fireEvent.click(b)
+  await waitFor(() => expect(screen.queryAllByRole('button', { name: en.skip })).toHaveLength(0))
+}
