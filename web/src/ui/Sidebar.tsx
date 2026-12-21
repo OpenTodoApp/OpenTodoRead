@@ -16,6 +16,7 @@ export function SidebarItem({
   leading,
   count,
   active = false,
+  iconOnly = false,
   className = '',
   type = 'button',
   ...rest
@@ -27,12 +28,15 @@ export function SidebarItem({
   /** A live count, shown quietly on the right. */
   count?: number
   active?: boolean
+  /** In the strip of icons: the label is read out and shown as a tooltip. */
+  iconOnly?: boolean
 }) {
   return (
     <button
       type={type}
       aria-current={active ? 'page' : undefined}
-      className={`flex min-h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-control px-2 py-1 text-start text-body ${active ? ACTIVE : IDLE} ${className}`}
+      title={iconOnly && typeof label === 'string' ? label : undefined}
+      className={`flex min-h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-control py-1 text-start text-body ${iconOnly ? 'justify-center px-0' : 'px-2'} ${active ? ACTIVE : IDLE} ${className}`}
       {...rest}
     >
       {icon ? (
@@ -42,8 +46,10 @@ export function SidebarItem({
       ) : leading ? (
         <span className="flex w-5 shrink-0 items-center justify-center">{leading}</span>
       ) : null}
-      <span className="min-w-0 flex-1 truncate">{label}</span>
-      {count ? <span className={`text-meta tabular-nums ${active ? 'text-muted' : 'text-faint'}`}>{count}</span> : null}
+      <span className={iconOnly ? 'sr-only' : 'min-w-0 flex-1 truncate'}>{label}</span>
+      {count && !iconOnly ? (
+        <span className={`text-meta tabular-nums ${active ? 'text-muted' : 'text-faint'}`}>{count}</span>
+      ) : null}
     </button>
   )
 }

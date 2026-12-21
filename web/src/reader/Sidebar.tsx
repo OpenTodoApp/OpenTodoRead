@@ -28,6 +28,7 @@ export function Sidebar({
   onAdd,
   onSettings,
   onClose,
+  strip = false,
 }: {
   words: Words
   me: Person
@@ -54,6 +55,8 @@ export function Sidebar({
   onSettings: (section?: string) => void
   /** In the drawer, a button to close it takes the search's place. */
   onClose?: () => void
+  /** Only icons: the logo, the search, the destinations and the settings. */
+  strip?: boolean
 }) {
   const folders = new Map<string, Source[]>()
   for (const s of sources) folders.set(s.folder, [...(folders.get(s.folder) ?? []), s])
@@ -80,6 +83,64 @@ export function Sidebar({
     />
   )
 
+  const destinations = (
+    <nav aria-label={words.show} className="space-y-0.5">
+      <SidebarItem
+        iconOnly={strip}
+        icon="inbox"
+        label={words.unread}
+        count={unread}
+        active={at('unread')}
+        onClick={() => onPlace({ show: 'unread' })}
+      />
+      <SidebarItem
+        iconOnly={strip}
+        icon="clock"
+        label={words.later}
+        active={at('later')}
+        onClick={() => onPlace({ show: 'later' })}
+      />
+      <SidebarItem
+        iconOnly={strip}
+        icon="star"
+        label={words.saved}
+        active={at('saved')}
+        onClick={() => onPlace({ show: 'saved' })}
+      />
+      <SidebarItem
+        iconOnly={strip}
+        icon="list"
+        label={words.everything}
+        active={at('all')}
+        onClick={() => onPlace({ show: 'all' })}
+      />
+      <SidebarItem iconOnly={strip} icon="library" label={words.memory} active={memory} onClick={onMemory} />
+      <SidebarItem iconOnly={strip} icon="rss" label={words.sources} active={sourcesPage} onClick={onSourcesPage} />
+      <SidebarItem
+        iconOnly={strip}
+        icon="chart-column"
+        label={words.stats.title}
+        active={statsPage}
+        onClick={onStatsPage}
+      />
+    </nav>
+  )
+
+  if (strip)
+    return (
+      <div className="flex h-full min-h-0 flex-col items-center px-2 pt-3 pb-3">
+        <span className="flex h-8 items-center">
+          <Logo size={22} />
+          <span className="sr-only">{words.name}</span>
+        </span>
+        <div className="mt-2 min-h-0 w-full flex-1 overflow-y-auto">
+          <SidebarItem iconOnly icon="search" label={words.search} onClick={onSearch} />
+          <div className="mt-2">{destinations}</div>
+        </div>
+        <SidebarItem iconOnly icon="settings" label={words.settings} onClick={() => onSettings()} />
+      </div>
+    )
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-1 px-3 pt-3">
@@ -98,36 +159,7 @@ export function Sidebar({
         )}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-2">
-        <nav aria-label={words.show} className="space-y-0.5">
-          <SidebarItem
-            icon="inbox"
-            label={words.unread}
-            count={unread}
-            active={at('unread')}
-            onClick={() => onPlace({ show: 'unread' })}
-          />
-          <SidebarItem
-            icon="clock"
-            label={words.later}
-            active={at('later')}
-            onClick={() => onPlace({ show: 'later' })}
-          />
-          <SidebarItem
-            icon="star"
-            label={words.saved}
-            active={at('saved')}
-            onClick={() => onPlace({ show: 'saved' })}
-          />
-          <SidebarItem
-            icon="list"
-            label={words.everything}
-            active={at('all')}
-            onClick={() => onPlace({ show: 'all' })}
-          />
-          <SidebarItem icon="library" label={words.memory} active={memory} onClick={onMemory} />
-          <SidebarItem icon="rss" label={words.sources} active={sourcesPage} onClick={onSourcesPage} />
-          <SidebarItem icon="chart-column" label={words.stats.title} active={statsPage} onClick={onStatsPage} />
-        </nav>
+        {destinations}
         <SidebarGroup
           title={words.watchers}
           actions={
@@ -241,5 +273,24 @@ export function Sidebar({
         <BrandLine name={words.name} version={version} onClick={() => onSettings('about')} />
       </div>
     </div>
+  )
+}
+
+/** The button on the sidebar's edge that folds it to icons and back, as OpenTodo's (its app/SidebarEdgeToggle.tsx): with
+ * a mouse it shows while the pointer is over the sidebar (`group/sidebar`), and always beside the strip or on touch. */
+export function SidebarEdge({ words, strip, onToggle }: { words: Words; strip: boolean; onToggle: () => void }) {
+  const label = strip ? words.showSidebar : words.hideSidebar
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-expanded={!strip}
+      aria-keyshortcuts="["
+      title={`${label} [`}
+      onClick={onToggle}
+      className={`absolute top-4 -right-3 z-sticky flex size-6 cursor-pointer items-center justify-center rounded-full border border-default bg-surface text-muted outline-none before:absolute before:-inset-y-2.5 before:-inset-x-1 hover:text-strong focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-focus ${strip ? '' : 'group-hover/sidebar:opacity-100 pointer-fine:opacity-0'}`}
+    >
+      <Icon name="chevron-right" size="xs" className={strip ? '' : 'rotate-180'} />
+    </button>
   )
 }

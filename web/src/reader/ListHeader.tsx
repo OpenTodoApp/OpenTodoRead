@@ -19,6 +19,7 @@ export function ListHeader({
   onMarkAll,
   onWatch,
   onEdit,
+  columns,
   onKeep,
   phone = {},
   children,
@@ -41,6 +42,9 @@ export function ListHeader({
   onWatch?: () => void
   /** Edits what is shown (a watcher); absent when there is nothing to edit. */
   onEdit?: { label: string; run: () => void }
+  /** On a computer: whether the list is alone, without the article's column, and changing it. The button is away while
+   * an article is open, which has the same one, and the header keeps its height. */
+  columns?: { one: boolean; away: boolean; onToggle: () => void }
   /** Makes the temporary collection shown the person's own; absent for any other place. */
   onKeep?: () => void
   /** On a phone (below 1024 px) at most two rows come before the first article: the five bring their own title, the
@@ -54,7 +58,7 @@ export function ListHeader({
     <header
       className={`flex flex-col gap-3 px-4 pt-4 pb-3 max-lg:pt-[max(1rem,env(safe-area-inset-top))] ${none ? 'max-lg:hidden' : ''}`}
     >
-      <div className={`flex items-center gap-2 ${phoneTitle ? '' : 'max-lg:hidden'}`}>
+      <div className={`flex items-center gap-2 ${columns ? 'lg:min-h-8' : ''} ${phoneTitle ? '' : 'max-lg:hidden'}`}>
         {/* On a phone the logo opens the sidebar; on a computer the sidebar is always there. */}
         <Button
           variant="ghost"
@@ -72,35 +76,50 @@ export function ListHeader({
             {of !== undefined ? words.fiveOf(of, count) : count}
           </span>
         )}
-        {onKeep && (
-          <Button variant="ghost" size="sm" className="ml-auto shrink-0" title={words.temporaryLabel} onClick={onKeep}>
-            {words.keepLabel}
-          </Button>
-        )}
-        {onEdit && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ui-btn--icon ml-auto"
-            aria-label={onEdit.label}
-            title={onEdit.label}
-            onClick={onEdit.run}
-          >
-            <Icon name="settings" />
-          </Button>
-        )}
-        {onMarkAll && (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ui-btn--icon ml-auto"
-            aria-label={words.markAllRead}
-            title={words.markAllRead}
-            onClick={onMarkAll}
-          >
-            <Icon name="list-checks" />
-          </Button>
-        )}
+        <span className="ml-auto flex shrink-0 items-center gap-1">
+          {onKeep && (
+            <Button variant="ghost" size="sm" className="shrink-0" title={words.temporaryLabel} onClick={onKeep}>
+              {words.keepLabel}
+            </Button>
+          )}
+          {onEdit && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ui-btn--icon"
+              aria-label={onEdit.label}
+              title={onEdit.label}
+              onClick={onEdit.run}
+            >
+              <Icon name="settings" />
+            </Button>
+          )}
+          {onMarkAll && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ui-btn--icon"
+              aria-label={words.markAllRead}
+              title={words.markAllRead}
+              onClick={onMarkAll}
+            >
+              <Icon name="list-checks" />
+            </Button>
+          )}
+          {columns && !columns.away && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="ui-btn--icon max-lg:hidden"
+              aria-label={columns.one ? words.showArticleColumn : words.hideArticleColumn}
+              aria-keyshortcuts="]"
+              title={`${columns.one ? words.showArticleColumn : words.hideArticleColumn} ]`}
+              onClick={columns.onToggle}
+            >
+              <Icon name={columns.one ? 'panel-right-open' : 'panel-right-close'} />
+            </Button>
+          )}
+        </span>
       </div>
       <form
         role="search"
