@@ -19,8 +19,8 @@ health`, which needs you signed in, names the sources that fail, with why.
 
 - `/healthz` answers 200 while the database answers. The image's health check uses it.
 - `/readyz` answers 200 while the server can do its work and 503 otherwise, naming the part that cannot:
-  `{"ok": false, "checks": {"database": "ok", "fetcher": "late"}}`. The fetcher is late when it has not finished a
-  round for more than ten minutes. Point an uptime monitor (Uptime Kuma, Healthchecks) at this one.
+  `{"ok": false, "checks": {"database": "ok", "fetcher": "late"}}`. The fetcher is late when it has not handed out
+  due sources for more than ten minutes. Point an uptime monitor (Uptime Kuma, Healthchecks) at this one.
 
 Both are public and say nothing else. Do not restart the container on `/readyz`: a slow night of feeds is no reason to.
 

@@ -109,3 +109,23 @@ func TestMovedAndRetryAfter(t *testing.T) {
 		}
 	}
 }
+
+func TestRedirectsEndAndDialIsChecked(t *testing.T) {
+	loop := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, r.URL.Path+"x", http.StatusFound)
+	}))
+	defer loop.Close()
+	if _, err := New("test", true).Get(t.Context(), Request{URL: loop.URL + "/"}); err == nil || !strings.Contains(err.Error(), "too many redirects") {
+		t.Fatalf("a redirect loop: %v", err)
+	}
+	// The mail reader's connections follow the same rule as requests.
+	host := strings.TrimPrefix(loop.URL, "http://")
+	if _, err := New("test", false).Dial(t.Context(), "tcp", host); !errors.Is(err, ErrRefused) {
+		t.Fatalf("dial %s: %v", host, err)
+	}
+	conn, err := New("test", true).Dial(t.Context(), "tcp", host)
+	if err != nil {
+		t.Fatalf("dial allowed: %v", err)
+	}
+	_ = conn.Close()
+}

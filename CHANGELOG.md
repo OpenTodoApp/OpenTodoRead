@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **A slow feed no longer holds the others.** Sources are fetched as soon as a worker is free, instead of in rounds
+  that waited for their slowest feed: 200 feeds with a few slow ones take a third of the time, and there is no longer
+  a ceiling of 32 sources a minute.
 - **Searching is fast again on a large server.** A search for a common word took most of a second with a few months
   of articles; it now takes some tens of milliseconds, and lists get faster the more articles they match.
 - **Measured at scale.** Every change to the server is now measured on a realistic database (200 sources for a year
