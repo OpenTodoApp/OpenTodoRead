@@ -224,6 +224,7 @@ func (s *Store) Memory(ctx context.Context, q MemoryQuery) ([]Kept, error) {
 	if q.Limit <= 0 || q.Limit > 200 {
 		q.Limit = 50
 	}
+	// #nosec G202 -- from, order and where are fixed fragments of this function; values go in args.
 	rows, err := s.db.QueryContext(ctx, "SELECT "+keptColumns+" FROM "+from+" WHERE "+strings.Join(where, " AND ")+
 		" ORDER BY "+order+" LIMIT ?", append(args, q.Limit)...)
 	if err != nil {

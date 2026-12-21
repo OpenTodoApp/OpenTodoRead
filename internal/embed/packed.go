@@ -76,11 +76,11 @@ func (p Packed) Vec(i int) []float32 {
 // Bytes writes p for the store: its length, then each vector's scale and values.
 func (p Packed) Bytes() []byte {
 	out := make([]byte, 4, 4+len(p.Scales)*(4+p.Dims))
-	binary.LittleEndian.PutUint32(out, uint32(p.Dims)) //nolint:gosec // at most 8192
+	binary.LittleEndian.PutUint32(out, uint32(p.Dims)) // #nosec G115 -- Pack and Unpack keep Dims within 1..8192
 	for i, scale := range p.Scales {
 		out = binary.LittleEndian.AppendUint32(out, math.Float32bits(scale))
 		for _, x := range p.Values[i*p.Dims : (i+1)*p.Dims] {
-			out = append(out, byte(x))
+			out = append(out, byte(x)) // #nosec G115 -- int8 stored as its two's-complement byte
 		}
 	}
 	return out
@@ -102,7 +102,7 @@ func Unpack(b []byte) Packed {
 		row := b[i*(4+dims):]
 		p.Scales[i] = math.Float32frombits(binary.LittleEndian.Uint32(row))
 		for j := range dims {
-			p.Values[i*dims+j] = int8(row[4+j])
+			p.Values[i*dims+j] = int8(row[4+j]) // #nosec G115 -- the byte Bytes wrote back to its int8
 		}
 	}
 	return p

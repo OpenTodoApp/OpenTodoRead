@@ -29,6 +29,7 @@ func (s *Store) Unordered(ctx context.Context, model string, limit int) ([]KeptT
 }
 
 func (s *Store) keptTexts(ctx context.Context, where string, args ...any) ([]KeptText, error) {
+	// #nosec G202 -- where is a constant from this file's callers; values go in args.
 	rows, err := s.db.QueryContext(ctx, "SELECT id, user_id, title, substr(text, 1, ?), category, placed_by FROM memory WHERE "+where,
 		append([]any{keptTextMost}, args...)...)
 	if err != nil {
