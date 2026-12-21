@@ -12,12 +12,19 @@ Free, open source, on your own server. Part of the <a href="https://github.com/O
   <a href="https://demo-read.open-todo.app"><strong>Demo</strong></a> ·
   <a href="PLAN.md"><strong>Plan</strong></a> ·
   <a href="docs/coolify.md"><strong>Coolify</strong></a> ·
-  <a href="https://open-todo.app"><strong>Website</strong></a>
+  <a href="https://read.open-todo.app"><strong>Website</strong></a> ·
+  <a href="https://github.com/OpenTodoApp/OpenTodoRead/releases"><strong>Releases</strong></a>
 </p>
 
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg"></a>
   <a href="https://github.com/OpenTodoApp/OpenTodoRead/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/OpenTodoApp/OpenTodoRead/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/OpenTodoApp/OpenTodoRead/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/OpenTodoApp/OpenTodoRead"></a>
+</p>
+
+<p align="center">
+  <a href="https://github.com/sponsors/pixari"><img alt="Sponsor on GitHub" src="https://img.shields.io/badge/GitHub%20Sponsors-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white"></a>
+  <a href="https://buymeacoffee.com/pixari"><img alt="Buy me a coffee" src="https://img.shields.io/badge/Buy%20me%20a%20coffee-FFDD00?style=for-the-badge&logo=buymeacoffee&logoColor=black"></a>
 </p>
 
 > [!NOTE]
@@ -43,10 +50,13 @@ Free, open source, on your own server. Part of the <a href="https://github.com/O
 ## Run it
 
 ```sh
-docker build -t opentodoread . && docker run -p 8080:8080 -v read:/data opentodoread
+docker run -d -p 8080:8080 -v read:/data ghcr.io/opentodoapp/opentodoread
 ```
 
-Then open http://localhost:8080. With Docker Compose: `docker compose up -d` and http://localhost:8082.
+Then open http://localhost:8080. With Docker Compose: [`compose.yaml`](compose.yaml), `docker compose up -d` and
+http://localhost:8082. Each [release](https://github.com/OpenTodoApp/OpenTodoRead/releases) is also a single binary for
+Linux, macOS, Windows and FreeBSD (`opentodoread-<os>-<arch>`, data in `OTR_DATA_DIR`). Images are tagged with the
+version (`0.1.0`), the minor line (`0.1`) and `latest`. From the source: `docker build -t opentodoread .`.
 
 | Variable | Default | |
 | --- | --- | --- |
@@ -89,7 +99,8 @@ app does is also in the API, the MCP server and the CLI.
 - **REST:** the app's own API, with `Authorization: Bearer otr_…`.
 - **MCP:** `https://your-server/mcp` (Streamable HTTP), with the same header. With Claude Code:
   `claude mcp add --transport http opentodoread https://your-server/mcp --header "Authorization: Bearer otr_…"`.
-- **CLI:** `go install github.com/OpenTodoApp/OpenTodoRead/cmd/otr@latest`, then `otr login https://your-server otr_…`,
+- **CLI:** `otr-<os>-<arch>` from the [releases](https://github.com/OpenTodoApp/OpenTodoRead/releases), or
+  `go install github.com/OpenTodoApp/OpenTodoRead/cmd/otr@latest`, then `otr login https://your-server otr_…`,
   `otr today`, `otr list`, `otr read 42`, `otr keep 42 -category Tecnologia/Database`, `otr memory sqlite`,
   `otr echoes`, `otr watch sqlite`, `otr mark 42`, `otr ask "what was said about SQLite?"`. `otr help` lists the rest.
 
@@ -98,6 +109,13 @@ app does is also in the API, the MCP server and the CLI.
 `make check` runs what CI runs. `make run` builds the app and serves it on http://localhost:8080. Changes start as an
 OpenSpec change. The rules: [CONTRIBUTING.md](CONTRIBUTING.md); for AI agents, [AGENTS.md](AGENTS.md), with the `ui`
 skill and the `ui-reviewer` agent in `.claude/`.
+
+## Support OpenTodo Read
+
+Read is free and always will be, with no paid tier to fund it. If it helps you, you can help keep it and the rest of
+the OpenTodo family going: **[GitHub Sponsors](https://github.com/sponsors/pixari)** or
+**[Buy Me a Coffee](https://buymeacoffee.com/pixari)**, whichever you prefer (Buy Me a Coffee needs no GitHub account).
+The [support page](https://open-todo.app/support/) says what it costs to run and where the money goes.
 
 ## Licence
 

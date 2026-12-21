@@ -234,6 +234,9 @@ func TestCLI(t *testing.T) {
 	if err != nil || json.Unmarshal([]byte(out[:strings.Index(out, "\n\n")]), &snippet) != nil || !strings.Contains(out, srv.URL+"/mcp") {
 		t.Fatalf("mcp: %q %v", out, err)
 	}
+	if out, err := do("version"); err != nil || out != "dev\n" {
+		t.Fatalf("version: %q %v", out, err)
+	}
 	if _, err := do("nothing"); err == nil {
 		t.Fatal("an unknown command")
 	}
