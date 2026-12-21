@@ -91,6 +91,6 @@ func (s *Server) openAPI(w http.ResponseWriter, r *http.Request, v *visitor) err
 	if err != nil {
 		return err
 	}
-	_, _ = io.Copy(w, zr)
+	_, _ = io.CopyN(w, zr, 16<<20) // our own file, bounded all the same
 	return nil
 }
