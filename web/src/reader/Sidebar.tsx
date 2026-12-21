@@ -16,10 +16,8 @@ export function Sidebar({
   labels,
   talked,
   watchers,
-  edition,
   onPlace,
   onNewWatcher,
-  onEdition,
   onSearch,
   onAdd,
   onSettings,
@@ -33,11 +31,8 @@ export function Sidebar({
   labels: LabelCount[]
   talked: EntityCount[]
   watchers: Watcher[]
-  /** Whether the edition is what is shown; undefined when there is no edition. */
-  edition?: boolean
   onPlace: (p: Place) => void
   onNewWatcher: () => void
-  onEdition?: () => void
   onSearch: () => void
   onAdd: () => void
   /** Opens a section of the settings, or their list. */
@@ -51,7 +46,7 @@ export function Sidebar({
   folders.delete('')
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const unread = sources.reduce((n, s) => n + s.unread, 0)
-  const at = (show: Place['show']) => !edition && plain(place) && place.show === show
+  const at = (show: Place['show']) => plain(place) && place.show === show
   const source = (s: Source) => (
     <SidebarItem
       key={s.id}
@@ -65,7 +60,7 @@ export function Sidebar({
       label={s.name}
       title={s.error ? `${words.sourceError}: ${s.error}` : undefined}
       count={s.unread}
-      active={!edition && place.source === s.id}
+      active={place.source === s.id}
       onClick={() => onPlace({ show: 'unread', source: s.id })}
     />
   )
@@ -89,7 +84,6 @@ export function Sidebar({
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-2">
         <nav aria-label={words.show} className="space-y-0.5">
-          {onEdition && <SidebarItem icon="newspaper" label={words.edition} active={edition} onClick={onEdition} />}
           <SidebarItem
             icon="inbox"
             label={words.unread}
@@ -136,7 +130,7 @@ export function Sidebar({
               icon="eye"
               label={w.name}
               count={w.new}
-              active={!edition && place.watcher?.id === w.id}
+              active={place.watcher?.id === w.id}
               onClick={() => onPlace({ show: 'all', watcher: w })}
             />
           ))}
@@ -149,7 +143,7 @@ export function Sidebar({
                 icon={e.kind === 'place' ? 'map-pin' : 'hash'}
                 label={e.name}
                 count={e.count}
-                active={!edition && place.entity?.id === e.id}
+                active={place.entity?.id === e.id}
                 onClick={() => onPlace({ show: 'all', entity: e })}
               />
             ))}
@@ -172,7 +166,7 @@ export function Sidebar({
                   label={folder}
                   aria-expanded={shown}
                   count={list.reduce((n, s) => n + s.unread, 0)}
-                  active={!edition && place.folder === folder && !place.source}
+                  active={place.folder === folder && !place.source}
                   onClick={() => {
                     setOpen((o) => ({ ...o, [folder]: !shown }))
                     onPlace({ show: 'unread', folder })
@@ -192,7 +186,7 @@ export function Sidebar({
                 icon="tag"
                 label={l.label}
                 count={l.unread}
-                active={!edition && place.label === l.label}
+                active={place.label === l.label}
                 onClick={() => onPlace({ show: 'all', label: l.label })}
               />
             ))}
