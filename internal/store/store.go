@@ -345,9 +345,10 @@ var migrations = []string{
 	   created_at INTEGER NOT NULL,
 	   changed_at INTEGER NOT NULL
 	 ) STRICT;
-	 CREATE TABLE route_steps ( -- in order of id: a kept article, or a thought when memory_id is null
+	 CREATE TABLE route_steps ( -- in order of place: a kept article, or a thought when memory_id is null
 	   id INTEGER PRIMARY KEY AUTOINCREMENT,
 	   route_id INTEGER NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
+	   place INTEGER NOT NULL,
 	   memory_id INTEGER REFERENCES memory(id) ON DELETE CASCADE,
 	   bond TEXT NOT NULL DEFAULT '', -- how the article bears on it: supports, deepens, contradicts
 	   text TEXT NOT NULL DEFAULT '', -- why it does, or the thought

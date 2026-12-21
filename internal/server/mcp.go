@@ -250,8 +250,8 @@ var mcpTools = []schema{
 		"description": "What the person carries in their memory: questions (\"Do simple things last longer?\") or subjects (\"French cooking\"), the last changed first, each with what they think now (answer, when they said) and how many kept articles bear on it. With kept, those closest to that kept thing first, in saying which it is already in: use it to find where an article belongs.",
 		"inputSchema": object(nil, schema{"kept": schema{"type": "integer", "description": "A kept id from search_memory."}})},
 	{"name": "read_route", "title": "Read a route", "annotations": readOnly,
-		"description": "One route with its steps in the order they were added: kept articles, each with how it bears on the route (bond) and why (text), and thoughts (steps without kept), which are what the person thought from then on; the last thought is what they think now. next are kept things that could continue it. addedBy ai marks what an agent added.",
-		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer", "description": "A route id from list_routes."}})},
+		"description": "One route with its steps in order: kept articles, each with how it bears on the route (bond) and why (text), and thoughts (steps without kept), which are what the person thought from then on; the last thought is what they think now. next are kept things that could come next: near (close to the route), side (close to its last article, in another category) and far (little in common with it, for a surprise); turn 1, 2… gives others. addedBy ai marks what an agent added.",
+		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer", "description": "A route id from list_routes."}, "turn": schema{"type": "integer", "minimum": 0, "description": "Other ways on than the first ones."}})},
 	{"name": "open_route", "title": "Open a route", "annotations": changes,
 		"description": "Opens a question or a subject in the person's memory. Only when they ask, in their words; answer is what they think so far, only if they said it.",
 		"inputSchema": object([]string{"title"}, schema{"title": str("A question or a subject, at most 200 characters."), "answer": str("What the person thinks so far, in their words.")})},
@@ -262,11 +262,13 @@ var mcpTools = []schema{
 		"description": "Adds a step to a route, marked as added by an AI: a kept article (kept) with how it bears on the route and why in a sentence, or, without kept, a thought (text), which becomes what the person thinks now: write one only in their own words. Read the article and the route first; tell the person what you added.",
 		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer", "description": "A route id."},
 			"kept": schema{"type": "integer", "description": "A kept id; left out for a thought."},
-			"bond": schema{"type": "string", "enum": store.Bonds}, "text": str("Why the article bears on it, or the thought.")})},
+			"bond": schema{"type": "string", "enum": store.Bonds}, "text": str("Why the article bears on it, or the thought."),
+			"place": schema{"type": "integer", "minimum": 0, "description": "How many steps come before it; the end when left out."}})},
 	{"name": "change_step", "title": "Change a step of a route", "annotations": changes,
-		"description": "Changes how an article bears on its route or a step's text, or takes the step out (remove true). Change or remove what the person wrote only when they ask.",
+		"description": "Changes how an article bears on its route or a step's text, moves the step, or takes the step out (remove true). Change or remove what the person wrote only when they ask.",
 		"inputSchema": object([]string{"step"}, schema{"step": schema{"type": "integer", "description": "A step id from read_route."},
-			"bond": schema{"type": "string", "enum": store.Bonds}, "text": str("The new text."), "remove": schema{"type": "boolean"}})},
+			"bond": schema{"type": "string", "enum": store.Bonds}, "text": str("The new text."), "remove": schema{"type": "boolean"},
+			"place": schema{"type": "integer", "minimum": 0, "description": "Moves it: how many steps come before it."}})},
 	{"name": "how_five_are_chosen", "title": "How the five are chosen", "annotations": readOnly,
 		"description": "How the reader chooses the person's five when it chooses by its signals: how much each signal weighs for them (covered: news several of their sources cover; echo: follows up something they kept; taste: sources they open often; rule: collected by their rules; recent: new), from 0 (off) to 2 (twice), 1 by default; what it learned from their corrections, source by source; and their prompt for the AI.",
 		"inputSchema": object(nil, schema{})},
@@ -847,11 +849,14 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		}
 		return map[string]any{"routes": all}, nil
 	case "read_route":
-		var in struct{ ID int64 }
+		var in struct {
+			ID   int64
+			Turn int
+		}
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		return s.routeOf(ctx, in.ID)
+		return s.routeOf(ctx, in.ID, max(0, in.Turn))
 	case "open_route":
 		var in struct{ Title, Answer string }
 		if err := decode(&in); err != nil {
@@ -861,7 +866,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		if err != nil {
 			return nil, routeErr(err)
 		}
-		return s.routeOf(ctx, id)
+		return s.routeOf(ctx, id, 0)
 	case "change_route":
 		var in struct {
 			ID     int64
@@ -877,23 +882,25 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		if err := s.Store.ChangeRoute(ctx, in.ID, in.Title, s.Now()); err != nil {
 			return nil, routeErr(err)
 		}
-		return s.routeOf(ctx, in.ID)
+		return s.routeOf(ctx, in.ID, 0)
 	case "add_to_route":
 		var in struct {
 			ID, Kept   int64
 			Bond, Text string
+			Place      *int
 		}
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		if err := s.Store.AddStep(ctx, in.ID, in.Kept, in.Bond, in.Text, "ai", s.Now()); err != nil {
+		if err := s.Store.AddStep(ctx, in.ID, in.Kept, in.Bond, in.Text, in.Place, "ai", s.Now()); err != nil {
 			return nil, routeErr(err)
 		}
-		return s.routeOf(ctx, in.ID)
+		return s.routeOf(ctx, in.ID, 0)
 	case "change_step":
 		var in struct {
 			Step       int64
 			Bond, Text *string
+			Place      *int
 			Remove     bool
 		}
 		if err := decode(&in); err != nil {
@@ -902,7 +909,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		if in.Remove {
 			return map[string]any{"removed": in.Step}, routeErr(s.Store.RemoveStep(ctx, in.Step, s.Now()))
 		}
-		return map[string]any{"changed": in.Step}, routeErr(s.Store.ChangeStep(ctx, in.Step, in.Bond, in.Text, "ai", s.Now()))
+		return map[string]any{"changed": in.Step}, routeErr(s.Store.ChangeStep(ctx, in.Step, store.StepChange{Bond: in.Bond, Text: in.Text, Place: in.Place}, "ai", s.Now()))
 	case "source_care":
 		list, care, err := s.sourceList(ctx)
 		if err != nil {

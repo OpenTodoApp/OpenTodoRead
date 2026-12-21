@@ -77,7 +77,7 @@ function server(many = 1, picked = false, picks = 1, skipped = false) {
           },
           { id: 3, text: 'Yes, if you can fix it', at: '2026-12-03T10:00:00Z' },
         ],
-        next: [kept],
+        next: [{ kind: 'near', kept }],
       })
     if (/\/memory\/\d+\/routes$/.test(url)) return json({ routes: [{ ...carried, in: url.includes('/8/') }] })
     if (url === '/api/v1/memory/categories')

@@ -4,10 +4,10 @@
 
 A signed-in person SHALL be able to carry routes in their memory, each under a title of up to
 200 characters: a question or just a subject, in any words. A route SHALL hold
-steps in the order they were added: a kept article, with how it bears on the route (supports, deepens, contradicts,
+steps in the person's order, a new one at the end: a kept article, with how it bears on the route (supports, deepens, contradicts,
 or not said) and why; or a thought, what the person thinks from then on. A route SHALL need neither. What they think now SHALL be the last thought,
 and earlier ones SHALL stay where they were. An article SHALL be in a route at most once, and in any number of
-routes. The person SHALL be able to reword or remove a route, and to change or remove a step. Removing a route
+routes. The person SHALL be able to reword or remove a route, and to change, move or remove a step. Removing a route
 SHALL remove nothing kept; forgetting a kept article SHALL take it out of its routes.
 
 #### Scenario: Only a subject
@@ -42,14 +42,20 @@ SHALL remove nothing kept; forgetting a kept article SHALL take it out of its ro
 
 ### Requirement: What could continue a route
 
-A route SHALL suggest up to 3 kept things that are not in it, close to its words or to the articles in it, and
-nothing when none is close. For a kept thing, the routes SHALL be listed closest first, saying which it is already
+A route SHALL suggest up to 3 kept things that are not in it as ways on: one near (close to its words or to the
+articles in it, and none when none is close), one to the side (close to its last article, in another category) and one
+far (little in common with its last article). A person SHALL be able to turn to other ways. For a kept thing, the routes SHALL be listed closest first, saying which it is already
 in. Both SHALL work without an AI, and SHALL change nothing.
 
 #### Scenario: A close kept article
 
 - **WHEN** a route holds an article about a funding round and the person kept another
-- **THEN** the route suggests the other
+- **THEN** the route suggests the other as near
+
+#### Scenario: Moving a step
+
+- **WHEN** a person moves the last thought before an article, and another thought is now the last
+- **THEN** what they think now is that other thought
 
 ### Requirement: Routes for agents and in the export
 

@@ -2,8 +2,9 @@
 
 - **One list of steps.** A step is a kept article or a thought of the person's. What they think now is the last thought,
   so changing one's mind is adding one, and nothing is overwritten. No separate table of answers to keep in line.
-- **Order is time.** Steps stay in the order they were added; there is no reordering until someone misses it.
-- **Suggestions** put together what the memory finds for the route's words and what is closest to the articles
+- **Order is the person's.** A new step goes to the end; `place` says how many come before it, so moving one is one
+  request, and undoing a removal is adding it again in its place.
+- **Ways on.** The road forks at the end: near, to the side, far. Near puts together what the memory finds for the route's words and what is closest to the articles
   already in it, with the thresholds of related kept things. A route crosses subjects, so neither is enough alone.
 - **Forgetting** a kept article takes its step away; the thoughts stay.
 

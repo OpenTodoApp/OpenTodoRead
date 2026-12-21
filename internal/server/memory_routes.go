@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"slices"
 	"sort"
+	"strconv"
+	"strings"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/embed"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
@@ -24,9 +26,6 @@ func (s *Server) carriedRoutes() {
 	s.handle("DELETE /api/v1/steps/{id}", signedIn, s.removeStep)
 	s.handle("GET /api/v1/memory/{id}/routes", signedIn, s.routesOfKept)
 }
-
-// nextMost is how many kept things a route suggests.
-const nextMost = 3
 
 var (
 	errCarried = &failure{http.StatusBadRequest, "route",
@@ -50,70 +49,138 @@ func routeErr(err error) error {
 type routeView struct {
 	Route *store.Route `json:"route"`
 	Steps []store.Step `json:"steps"`
-	// Next are kept things that could continue it, best first.
-	Next []store.Kept `json:"next"`
+	// Next are the ways on from its last article: kept things that could come next.
+	Next []wayOn `json:"next"`
 }
 
-func (s *Server) routeOf(ctx context.Context, id int64) (*routeView, error) {
+// wayOn is a kept thing that could continue a route: near (close to it), side (close to its last article, in another
+// category) or far (little in common with its last article).
+type wayOn struct {
+	Kind string     `json:"kind"`
+	Kept store.Kept `json:"kept"`
+}
+
+// routeOf reads a route; turn asks for other ways on than the first ones.
+func (s *Server) routeOf(ctx context.Context, id int64, turn int) (*routeView, error) {
 	q, steps, err := s.Store.RouteOne(ctx, id)
 	if err != nil {
 		return nil, routeErr(err)
 	}
-	next, err := s.continues(ctx, q, steps)
+	next, err := s.waysOn(ctx, q, steps, turn)
 	if err != nil {
 		return nil, err
 	}
 	return &routeView{q, steps, next}, nil
 }
 
-// continues finds kept things that could continue a route: those that speak of its words, and those closest to the
-// articles in it. A route crosses subjects, so neither is enough alone.
-func (s *Server) continues(ctx context.Context, q *store.Route, steps []store.Step) ([]store.Kept, error) {
+// The ways on turn among this many of the best of each kind.
+const wayTurns = 5
+
+// waysOn finds what could come next in a route. What is near speaks of its words or is close to the articles in it
+// (a route crosses subjects, so neither is enough alone); a route without articles has only such ways.
+func (s *Server) waysOn(ctx context.Context, q *store.Route, steps []store.Step, turn int) ([]wayOn, error) {
 	in := map[int64]bool{}
+	var last *store.StepKept
 	for _, st := range steps {
 		if st.Kept != nil {
-			in[st.Kept.ID] = true
+			in[st.Kept.ID], last = true, st.Kept
 		}
 	}
-	byWords, err := s.findKept(ctx, q.Title, nextMost+len(in))
+	byWords, err := s.findKept(ctx, q.Title, 3*wayTurns+len(in))
 	if err != nil {
 		return nil, err
 	}
-	var byArticles []int64
-	if len(in) > 0 {
+	var byArticles, byLast []int64
+	if last != nil {
 		e := s.embedder(ctx)
 		kept, err := s.Store.KeptVectors(ctx, e.Name())
 		if err != nil {
 			return nil, err
 		}
 		var mine [][]float32
+		var end []float32
 		for _, k := range kept {
 			if in[k.ID] {
 				mine = append(mine, embed.Decode(k.Vec))
 			}
-		}
-		score := map[int64]float32{}
-		for _, k := range kept {
-			if best := closest(embed.Decode(k.Vec), mine); !in[k.ID] && best >= near(e) {
-				score[k.ID] = best
-				byArticles = append(byArticles, k.ID)
+			if k.ID == last.ID {
+				end = embed.Decode(k.Vec)
 			}
 		}
-		sort.SliceStable(byArticles, func(i, j int) bool { return score[byArticles[i]] > score[byArticles[j]] })
-	}
-	ids := slices.DeleteFunc(fuseIDs(len(byWords)+len(byArticles), byWords, byArticles), func(id int64) bool { return in[id] })
-	next := []store.Kept{}
-	for _, id := range ids[:min(nextMost, len(ids))] {
-		k, err := s.Store.KeptOne(ctx, id)
-		if errors.Is(err, store.ErrNotFound) {
-			continue
-		} else if err != nil {
-			return nil, err
+		toRoute, toLast := map[int64]float32{}, map[int64]float32{}
+		for _, k := range kept {
+			if in[k.ID] {
+				continue
+			}
+			v := embed.Decode(k.Vec)
+			if best := closest(v, mine); best >= near(e) {
+				toRoute[k.ID] = best
+				byArticles = append(byArticles, k.ID)
+			}
+			if end != nil {
+				toLast[k.ID] = embed.Dot(v, end)
+				byLast = append(byLast, k.ID)
+			}
 		}
-		k.Content, k.Marks = "", []store.Mark{}
-		next = append(next, *k)
+		sort.SliceStable(byArticles, func(i, j int) bool { return toRoute[byArticles[i]] > toRoute[byArticles[j]] })
+		sort.SliceStable(byLast, func(i, j int) bool { return toLast[byLast[i]] > toLast[byLast[j]] })
 	}
-	return next, nil
+	byRoute := slices.DeleteFunc(fuseIDs(len(byWords)+len(byArticles), byWords, byArticles), func(id int64) bool { return in[id] })
+
+	next := []wayOn{}
+	// take adds one of the first few of ids that are not taken and fit, the turn-th.
+	take := func(kind string, ids []int64, fits func(*store.Kept) bool) error {
+		var few []*store.Kept
+		for _, id := range ids {
+			if len(few) == wayTurns {
+				break
+			}
+			if slices.ContainsFunc(next, func(w wayOn) bool { return w.Kept.ID == id }) {
+				continue
+			}
+			k, err := s.Store.KeptOne(ctx, id)
+			if errors.Is(err, store.ErrNotFound) {
+				continue // forgotten in the meantime
+			} else if err != nil {
+				return err
+			}
+			if fits == nil || fits(k) {
+				few = append(few, k)
+			}
+		}
+		if len(few) == 0 {
+			return nil
+		}
+		k := few[turn%len(few)]
+		k.Content = ""
+		if len(k.Marks) > 1 {
+			k.Marks = k.Marks[:1] // the first says what the person saw in it
+		}
+		next = append(next, wayOn{kind, *k})
+		return nil
+	}
+	if last == nil {
+		// Three at a time, so that a turn shows three others.
+		for i := range 3 {
+			if len(byRoute) == 0 {
+				break
+			}
+			turn := (3*turn + i) % len(byRoute)
+			if err := take("near", byRoute[turn:turn+1], nil); err != nil {
+				return nil, err
+			}
+		}
+		return next, nil
+	}
+	if err := take("near", byRoute, nil); err != nil {
+		return nil, err
+	}
+	top := func(category string) string { root, _, _ := strings.Cut(category, "/"); return root }
+	if err := take("side", byLast, func(k *store.Kept) bool { return top(k.Category) != top(last.Category) }); err != nil {
+		return nil, err
+	}
+	slices.Reverse(byLast)
+	return next, take("far", byLast, nil)
 }
 
 // closest is how close a vector is to the closest of others.
@@ -219,7 +286,7 @@ func (s *Server) addRoute(w http.ResponseWriter, r *http.Request, _ *visitor) er
 }
 
 func (s *Server) answerRoute(w http.ResponseWriter, r *http.Request, status int, id int64) error {
-	q, err := s.routeOf(r.Context(), id)
+	q, err := s.routeOf(r.Context(), id, 0)
 	if err != nil {
 		return err
 	}
@@ -232,7 +299,18 @@ func (s *Server) oneRoute(w http.ResponseWriter, r *http.Request, _ *visitor) er
 	if err != nil {
 		return err
 	}
-	return s.answerRoute(w, r, http.StatusOK, id)
+	turn := 0
+	if raw := r.URL.Query().Get("turn"); raw != "" {
+		if turn, err = strconv.Atoi(raw); err != nil || turn < 0 || turn > 1000 {
+			return errCarried
+		}
+	}
+	q, err := s.routeOf(r.Context(), id, turn)
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, q)
+	return nil
 }
 
 func (s *Server) changeRoute(w http.ResponseWriter, r *http.Request, _ *visitor) error {
@@ -274,11 +352,12 @@ func (s *Server) addStep(w http.ResponseWriter, r *http.Request, _ *visitor) err
 		KeptID int64  `json:"keptId"`
 		Bond   string `json:"bond"`
 		Text   string `json:"text"`
+		Place  *int   `json:"place"`
 	}
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	if err := s.Store.AddStep(r.Context(), id, in.KeptID, in.Bond, in.Text, "", s.Now()); err != nil {
+	if err := s.Store.AddStep(r.Context(), id, in.KeptID, in.Bond, in.Text, in.Place, "", s.Now()); err != nil {
 		return routeErr(err)
 	}
 	return s.answerRoute(w, r, http.StatusCreated, id)
@@ -290,13 +369,14 @@ func (s *Server) changeStep(w http.ResponseWriter, r *http.Request, _ *visitor) 
 		return err
 	}
 	var in struct {
-		Bond *string `json:"bond"`
-		Text *string `json:"text"`
+		Bond  *string `json:"bond"`
+		Text  *string `json:"text"`
+		Place *int    `json:"place"`
 	}
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	if err := s.Store.ChangeStep(r.Context(), id, in.Bond, in.Text, "", s.Now()); err != nil {
+	if err := s.Store.ChangeStep(r.Context(), id, store.StepChange{Bond: in.Bond, Text: in.Text, Place: in.Place}, "", s.Now()); err != nil {
 		return routeErr(err)
 	}
 	w.WriteHeader(http.StatusNoContent)

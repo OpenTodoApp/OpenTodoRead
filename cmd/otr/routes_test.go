@@ -14,16 +14,16 @@ func TestCLIRoutes(t *testing.T) {
 	var last string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		raw, _ := io.ReadAll(r.Body)
-		last = r.Method + " " + r.URL.Path + " " + string(raw)
+		last = r.Method + " " + r.URL.RequestURI() + " " + string(raw)
 		switch {
 		case r.Method == "PATCH" || r.Method == "DELETE":
 			w.WriteHeader(http.StatusNoContent)
-		case r.Method == "GET" && (r.URL.Path == "/api/v1/routes" || r.URL.Path == "/api/v1/memory/4/routes"):
+		case r.Method == "GET" && (r.URL.RequestURI() == "/api/v1/routes" || r.URL.Path == "/api/v1/memory/4/routes"):
 			_, _ = io.WriteString(w, `{"routes":[{"id":2,"title":"Do simple things last?","answer":"Yes","articles":3,"in":true}]}`)
 		default:
 			_, _ = io.WriteString(w, `{"route":{"id":2,"title":"Do simple things last?","answer":"Yes"},"steps":[
 				{"id":5,"kept":{"id":4,"title":"Why SQLite","source":"News","quote":"One file"},"bond":"supports","text":"No joints","addedBy":"ai","at":"2026-12-21T10:00:00Z"},
-				{"id":6,"text":"Yes","at":"2026-12-21T11:00:00Z"}],"next":[{"id":7,"title":"Bridges","source":"Stones"}]}`)
+				{"id":6,"text":"Yes","at":"2026-12-21T11:00:00Z"}],"next":[{"kind":"side","kept":{"id":7,"title":"Bridges","source":"Stones"}}]}`)
 		}
 	}))
 	defer srv.Close()
@@ -36,7 +36,9 @@ func TestCLIRoutes(t *testing.T) {
 	}{
 		{[]string{}, "GET /api/v1/routes ", []string{"Do simple things last?", "3 articles"}},
 		{[]string{"-kept", "4"}, "GET /api/v1/memory/4/routes ", []string{"already in it"}},
-		{[]string{"2"}, "GET /api/v1/routes/2 ", []string{"Now: Yes", "Why SQLite · News (otr kept 4) (added by an AI)", "supports: No joints", "“One file”", "thought: Yes", "7  Bridges · Stones"}},
+		{[]string{"2", "-turn", "1"}, "GET /api/v1/routes/2?turn=1 ", nil},
+		{[]string{"-step", "5", "-place", "1"}, `PATCH /api/v1/steps/5 {"place":0}`, []string{"Step changed."}},
+		{[]string{"2"}, "GET /api/v1/routes/2 ", []string{"Now: Yes", "Why SQLite · News (otr kept 4) (added by an AI)", "supports: No joints", "“One file”", "thought: Yes", "side  7  Bridges · Stones"}},
 		{[]string{"-new", "Why?", "-think", "Because"}, `POST /api/v1/routes {"answer":"Because","title":"Why?"}`, nil},
 		{[]string{"2", "-add", "4", "-bond", "supports", "-why", "No joints"}, `POST /api/v1/routes/2/steps {"bond":"supports","keptId":4,"text":"No joints"}`, nil},
 		{[]string{"2", "-think", "No"}, `POST /api/v1/routes/2/steps {"text":"No"}`, nil},

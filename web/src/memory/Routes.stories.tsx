@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import type { Kept, RoutePage } from '../api'
+import type { RoutePage, WayOn } from '../api'
 import { it as words } from '../i18n/words'
 import { ContinueView } from './ContinueRoute'
 import { NewRoute, RouteView } from './RouteView'
@@ -81,17 +81,20 @@ const page: RoutePage = {
   next: [
     ['Il motore del 1962 che i meccanici non vogliono cambiare', 'Officina'],
     ['Perché le città medievali si riparano meglio', 'Pietre'],
-  ].map(([title, source], i): Kept => ({
-    id: 10 + i,
-    url: '',
-    title,
-    source,
-    published: at(9),
-    category: '',
-    keptAt: at(9),
-    marks: [],
-    markCount: 0,
-    noteCount: 0,
+  ].map(([title, source], i): WayOn => ({
+    kind: i ? 'side' : 'near',
+    kept: {
+      id: 10 + i,
+      url: '',
+      title,
+      source,
+      published: at(9),
+      category: '',
+      keptAt: at(9),
+      marks: [],
+      markCount: 0,
+      noteCount: 0,
+    },
   })),
 }
 

@@ -273,11 +273,14 @@ export type Step = {
   addedBy?: '' | 'ai'
   at: string
 }
+/** A kept thing that could come next in a route: close to it, to the side, or far. */
+export type WayOn = { kind: 'near' | 'side' | 'far'; kept: Kept }
+
 export type RoutePage = {
   route: Route
   steps: Step[]
   /** Kept things that could continue it, best first. */
-  next: Kept[]
+  next: WayOn[]
 }
 /** What a person knows of a subject: what they kept about it, their highlights and notes, where and when they kept
  * it, and what is new about it. With an AI and when asked, a short answer from what was kept, citing it. */

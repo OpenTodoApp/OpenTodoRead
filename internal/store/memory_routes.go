@@ -67,7 +67,7 @@ func cleanTitle(q string) (string, error) {
 const routeColumns = `q.id, q.title, q.created_at, q.changed_at,
 	(SELECT count(*) FROM route_steps s WHERE s.route_id = q.id AND s.memory_id IS NOT NULL),
 	coalesce((SELECT s.text FROM route_steps s WHERE s.route_id = q.id AND s.memory_id IS NULL
-		ORDER BY s.id DESC LIMIT 1), '')`
+		ORDER BY s.place DESC, s.id DESC LIMIT 1), '')`
 
 func scanRoute(row interface{ Scan(...any) error }) (*Route, error) {
 	var q Route
@@ -99,7 +99,7 @@ func (s *Store) Routes(ctx context.Context) ([]Route, error) {
 	return all, rows.Err()
 }
 
-// RouteOne reads one route with its steps, in the order they were added.
+// RouteOne reads one route with its steps, in order.
 func (s *Store) RouteOne(ctx context.Context, id int64) (*Route, []Step, error) {
 	q, err := scanRoute(s.rd.QueryRowContext(ctx, "SELECT "+routeColumns+" FROM routes q WHERE q.id = ?", id))
 	if err != nil {
@@ -107,7 +107,7 @@ func (s *Store) RouteOne(ctx context.Context, id int64) (*Route, []Step, error) 
 	}
 	rows, err := s.rd.QueryContext(ctx, `SELECT s.id, s.bond, s.text, s.added_by, s.created_at, m.id, m.title, m.source,
 		m.category, coalesce((SELECT k.quote FROM marks k WHERE k.memory_id = m.id ORDER BY k.at, k.id LIMIT 1), '')
-		FROM route_steps s LEFT JOIN memory m ON m.id = s.memory_id WHERE s.route_id = ? ORDER BY s.id`, id)
+		FROM route_steps s LEFT JOIN memory m ON m.id = s.memory_id WHERE s.route_id = ? ORDER BY s.place, s.id`, id)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -133,7 +133,7 @@ func (s *Store) RouteOne(ctx context.Context, id int64) (*Route, []Step, error) 
 
 // RouteArticles are the kept things in each route, by route.
 func (s *Store) RouteArticles(ctx context.Context) (map[int64][]int64, error) {
-	rows, err := s.rd.QueryContext(ctx, "SELECT route_id, memory_id FROM route_steps WHERE memory_id IS NOT NULL ORDER BY id")
+	rows, err := s.rd.QueryContext(ctx, "SELECT route_id, memory_id FROM route_steps WHERE memory_id IS NOT NULL ORDER BY place, id")
 	if err != nil {
 		return nil, err
 	}
@@ -168,7 +168,7 @@ func (s *Store) AddRoute(ctx context.Context, title, answer, by string, now time
 		if id, err = res.LastInsertId(); err != nil || answer == "" {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, "INSERT INTO route_steps (route_id, text, added_by, created_at) VALUES (?, ?, ?, ?)", id, answer, by, now.Unix())
+		_, err = tx.ExecContext(ctx, "INSERT INTO route_steps (route_id, place, text, added_by, created_at) VALUES (?, 0, ?, ?, ?)", id, answer, by, now.Unix())
 		return err
 	})
 	return id, err
@@ -207,9 +207,9 @@ func checkStep(article bool, bond, text string) error {
 	return nil
 }
 
-// AddStep adds a step at the end of a route: a kept article (keptID) with how it bears on it and why, or, with
-// keptID 0, a thought, which becomes the answer.
-func (s *Store) AddStep(ctx context.Context, routeID, keptID int64, bond, text, by string, now time.Time) error {
+// AddStep adds a step to a route: a kept article (keptID) with how it bears on it and why, or, with keptID 0, a
+// thought. place is how many steps come before it; nil puts it at the end, where a thought becomes the answer.
+func (s *Store) AddStep(ctx context.Context, routeID, keptID int64, bond, text string, place *int, by string, now time.Time) error {
 	text = strings.TrimSpace(text)
 	if err := checkStep(keptID != 0, bond, text); err != nil {
 		return err
@@ -228,12 +228,48 @@ func (s *Store) AddStep(ctx context.Context, routeID, keptID int64, bond, text, 
 		case twice:
 			return ErrTwice
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO route_steps (route_id, memory_id, bond, text, added_by, created_at)
-			VALUES (?, nullif(?, 0), ?, ?, ?, ?)`, routeID, keptID, bond, text, by, now.Unix()); err != nil {
+		var id int64
+		if err := tx.QueryRowContext(ctx, `INSERT INTO route_steps (route_id, place, memory_id, bond, text, added_by, created_at)
+			VALUES (?1, (SELECT coalesce(max(place), -1) + 1 FROM route_steps WHERE route_id = ?1), nullif(?2, 0), ?3, ?4, ?5, ?6)
+			RETURNING id`, routeID, keptID, bond, text, by, now.Unix()).Scan(&id); err != nil {
 			return err
+		}
+		if place != nil {
+			if err := putStep(ctx, tx, routeID, id, *place); err != nil {
+				return err
+			}
 		}
 		return touchRoute(ctx, tx, routeID, now)
 	})
+}
+
+// putStep moves a step so that place others come before it; a place past the end is the end.
+func putStep(ctx context.Context, tx *sql.Tx, routeID, id int64, place int) error {
+	if place < 0 {
+		return ErrRoute
+	}
+	rows, err := tx.QueryContext(ctx, "SELECT id FROM route_steps WHERE route_id = ? AND id <> ? ORDER BY place, id", routeID, id)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = rows.Close() }()
+	var order []int64
+	for rows.Next() {
+		var other int64
+		if err := rows.Scan(&other); err != nil {
+			return err
+		}
+		order = append(order, other)
+	}
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return err
+	}
+	for i, step := range slices.Insert(order, min(place, len(order)), id) {
+		if _, err := tx.ExecContext(ctx, "UPDATE route_steps SET place = ? WHERE id = ?", i, step); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func touchRoute(ctx context.Context, tx *sql.Tx, id int64, now time.Time) error {
@@ -241,9 +277,17 @@ func touchRoute(ctx context.Context, tx *sql.Tx, id int64, now time.Time) error 
 	return err
 }
 
-// ChangeStep changes how an article bears on its route, or a step's text; nil leaves that one as it is. by is who
-// changes it: what the person changes is theirs from then on.
-func (s *Store) ChangeStep(ctx context.Context, id int64, bond, text *string, by string, now time.Time) error {
+// StepChange is what to change of a step; nil leaves that one as it is.
+type StepChange struct {
+	// Bond is how the article bears on its route, Text why, or the thought.
+	Bond, Text *string
+	// Place is how many steps come before it.
+	Place *int
+}
+
+// ChangeStep changes a step. by is who changes it: words the person changes are theirs from then on; moving a step
+// does not say who wrote it.
+func (s *Store) ChangeStep(ctx context.Context, id int64, c StepChange, by string, now time.Time) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
 		var route int64
 		var article bool
@@ -255,17 +299,24 @@ func (s *Store) ChangeStep(ctx context.Context, id int64, bond, text *string, by
 		} else if err != nil {
 			return err
 		}
-		if bond != nil {
-			oldBond = *bond
+		if c.Bond != nil {
+			oldBond = *c.Bond
 		}
-		if text != nil {
-			oldText = strings.TrimSpace(*text)
+		if c.Text != nil {
+			oldText = strings.TrimSpace(*c.Text)
 		}
 		if err := checkStep(article, oldBond, oldText); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, "UPDATE route_steps SET bond = ?, text = ?, added_by = ? WHERE id = ?", oldBond, oldText, by, id); err != nil {
-			return err
+		if c.Bond != nil || c.Text != nil {
+			if _, err := tx.ExecContext(ctx, "UPDATE route_steps SET bond = ?, text = ?, added_by = ? WHERE id = ?", oldBond, oldText, by, id); err != nil {
+				return err
+			}
+		}
+		if c.Place != nil {
+			if err := putStep(ctx, tx, route, id, *c.Place); err != nil {
+				return err
+			}
 		}
 		return touchRoute(ctx, tx, route, now)
 	})

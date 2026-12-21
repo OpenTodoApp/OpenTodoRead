@@ -55,11 +55,11 @@ func TestRoutes(t *testing.T) {
 		return b.must(status, "POST", path+"/steps", body)
 	}
 	page := add(201, map[string]any{"keptId": num(first), "bond": "contradicts", "text": "Money did it."})
-	if next := page["next"].([]any); len(next) == 0 || fmt.Sprint(next[0].(map[string]any)["id"]) != second {
+	if next := page["next"].([]any); len(next) == 0 || next[0].(map[string]any)["kind"] != "near" || fmt.Sprint(next[0].(map[string]any)["kept"].(map[string]any)["id"]) != second {
 		t.Fatalf("next %v, want the other round %s first", next, second)
 	}
 	for _, n := range page["next"].([]any) {
-		if fmt.Sprint(n.(map[string]any)["id"]) == first {
+		if fmt.Sprint(n.(map[string]any)["kept"].(map[string]any)["id"]) == first {
 			t.Fatal("suggests what is already in it")
 		}
 	}
@@ -73,6 +73,32 @@ func TestRoutes(t *testing.T) {
 	if page["route"].(map[string]any)["answer"] != "Only with money." || len(steps) != 3 || steps[0].(map[string]any)["text"] != "Yes." {
 		t.Fatalf("changed my mind: %v", page)
 	}
+
+	// Moving the last thought to the front: the first one is the answer again. Then back to the end.
+	stepID := func(i int) string { return fmt.Sprint(steps[i].(map[string]any)["id"]) }
+	b.must(204, "PATCH", "/api/v1/steps/"+stepID(2), map[string]any{"place": 0})
+	moved := b.must(200, "GET", path, nil)
+	if moved["route"].(map[string]any)["answer"] != "Yes." || moved["steps"].([]any)[0].(map[string]any)["text"] != "Only with money." {
+		t.Fatalf("moved %v", moved)
+	}
+	b.must(400, "PATCH", "/api/v1/steps/"+stepID(2), map[string]any{"place": -1})
+	b.must(204, "PATCH", "/api/v1/steps/"+stepID(2), map[string]any{"place": 99})
+	// A step taken out comes back where it was.
+	b.must(204, "DELETE", "/api/v1/steps/"+stepID(1), nil)
+	steps = add(201, map[string]any{"keptId": num(first), "bond": "contradicts", "text": "Money did it.", "place": 1})["steps"].([]any)
+	if steps[1].(map[string]any)["kept"] == nil || steps[2].(map[string]any)["text"] != "Only with money." {
+		t.Fatalf("back in its place %v", steps)
+	}
+	// The road forks: far is something else than near, and a turn is another way or the same when there is one only.
+	kinds := map[string]string{}
+	for _, n := range b.must(200, "GET", path+"?turn=1", nil)["next"].([]any) {
+		n := n.(map[string]any)
+		kinds[n["kind"].(string)] = fmt.Sprint(n["kept"].(map[string]any)["id"])
+	}
+	if kinds["near"] == "" || kinds["far"] != sqlite {
+		t.Fatalf("ways on %v, want sqlite %s far", kinds, sqlite)
+	}
+	b.must(400, "GET", path+"?turn=x", nil)
 
 	// The closest routes to a kept thing, and whether it is in them.
 	other := b.must(201, "POST", "/api/v1/routes", map[string]string{"title": "Is one file enough?"})["route"].(map[string]any)

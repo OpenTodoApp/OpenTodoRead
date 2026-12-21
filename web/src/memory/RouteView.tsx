@@ -122,7 +122,7 @@ export function RouteView({
               {words.couldContinue}
             </h2>
             <ul className="mt-2 divide-y divide-soft">
-              {next.map((k) => (
+              {next.map(({ kept: k }) => (
                 <li key={k.id} className="py-2.5">
                   <div className="flex items-center gap-3">
                     <Dot source={k.source} />

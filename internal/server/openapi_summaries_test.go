@@ -121,11 +121,11 @@ var apiDocs = map[string]apiDoc{
 
 	"GET /api/v1/routes":             {"Routes", "The person's routes, the last changed first, each with what they think now and how many kept articles bear on it."},
 	"POST /api/v1/routes":            {"Routes", "Opens a route, a question or a subject in the person's words, with what the person thinks of it so far if they say."},
-	"GET /api/v1/routes/{id}":        {"Routes", "A route with its steps in order (kept articles and thoughts; the last thought is the answer), and kept things that could continue it."},
+	"GET /api/v1/routes/{id}":        {"Routes", "A route with its steps in order (kept articles and thoughts; the last thought is the answer), and in `next` kept things that could come next: near, side (another category) and far. `turn` 1, 2… gives others."},
 	"PATCH /api/v1/routes/{id}":      {"Routes", "Rewords a route."},
 	"DELETE /api/v1/routes/{id}":     {"Routes", "Removes a route with its steps; what was kept stays."},
-	"POST /api/v1/routes/{id}/steps": {"Routes", "Adds a step: a kept article (keptId) with how it bears on the route (supports, deepens, contradicts) and why, or without one a thought, which becomes the answer."},
-	"PATCH /api/v1/steps/{id}":       {"Routes", "Changes how an article bears on its route, or a step's text."},
+	"POST /api/v1/routes/{id}/steps": {"Routes", "Adds a step: a kept article (keptId) with how it bears on the route (supports, deepens, contradicts) and why, or without one a thought, which becomes the answer when it is the last. `place` is how many steps come before it."},
+	"PATCH /api/v1/steps/{id}":       {"Routes", "Changes how an article bears on its route, or a step's text, or moves the step to `place`."},
 	"DELETE /api/v1/steps/{id}":      {"Routes", "Takes a step out of its route."},
 	"GET /api/v1/memory/{id}/routes": {"Routes", "The routes, closest to a kept thing first, saying which it is already in."},
 

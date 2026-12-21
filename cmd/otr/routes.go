@@ -17,6 +17,7 @@ type routeFlags struct {
 	open, think, rename *string
 	bond, why           *string
 	add, step, kept     int64
+	place, turn         int
 	remove              string
 	undo                bool
 }
@@ -28,6 +29,8 @@ func (q *routeFlags) define(fs *flag.FlagSet) {
 	fs.Int64Var(&q.add, "add", 0, "")
 	fs.Int64Var(&q.step, "step", 0, "")
 	fs.Int64Var(&q.kept, "kept", 0, "")
+	fs.IntVar(&q.place, "place", 0, "")
+	fs.IntVar(&q.turn, "turn", 0, "")
 }
 
 type route struct {
@@ -49,8 +52,11 @@ type routePage struct {
 		At                  time.Time
 	}
 	Next []struct {
-		ID            int64
-		Title, Source string
+		Kind string
+		Kept struct {
+			ID            int64
+			Title, Source string
+		}
 	}
 }
 
@@ -94,7 +100,10 @@ func (q *routeFlags) run(ctx context.Context, c *client, words []string, asJSON 
 		if q.undo {
 			return change("DELETE", path, nil, "Step removed.")
 		}
-		body := map[string]string{}
+		body := map[string]any{}
+		if q.place > 0 {
+			body["place"] = q.place - 1
+		}
 		if q.bond != nil {
 			body["bond"] = *q.bond
 		}
@@ -102,7 +111,7 @@ func (q *routeFlags) run(ctx context.Context, c *client, words []string, asJSON 
 			body["text"] = *q.why
 		}
 		if len(body) == 0 {
-			return errors.New("otr routes -step ID with -bond, -why or -undo")
+			return errors.New("otr routes -step ID with -bond, -why, -place or -undo")
 		}
 		return change("PATCH", path, body, "Step changed.")
 	case q.kept != 0 || len(words) == 0:
@@ -134,9 +143,15 @@ func (q *routeFlags) run(ctx context.Context, c *client, words []string, asJSON 
 		if q.why != nil {
 			body["text"] = *q.why
 		}
+		if q.place > 0 {
+			body["place"] = q.place - 1
+		}
 		return page("POST", path+"/steps", body)
 	case q.think != nil:
 		return page("POST", path+"/steps", map[string]any{"text": *q.think})
+	}
+	if q.turn > 0 {
+		path += fmt.Sprintf("?turn=%d", q.turn)
 	}
 	return page("GET", path, nil)
 }
@@ -189,7 +204,7 @@ func (p *routePage) print(out io.Writer) error {
 	if len(p.Next) > 0 {
 		fmt.Fprintf(out, "\nCould continue with (otr routes %d -add ID):\n", p.Route.ID)
 		for _, k := range p.Next {
-			fmt.Fprintf(out, "  %d  %s · %s\n", k.ID, k.Title, k.Source)
+			fmt.Fprintf(out, "  %-4s  %d  %s · %s\n", k.Kind, k.Kept.ID, k.Kept.Title, k.Kept.Source)
 		}
 	}
 	return nil

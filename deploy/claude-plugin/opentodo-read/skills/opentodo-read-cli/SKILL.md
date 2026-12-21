@@ -85,10 +85,10 @@ A route is a question or a subject the user carries ("Do simple things last long
 
 ```bash
 otr routes -json                # every route, with what they think now
-otr routes 2 -json              # one, with its steps and kept articles that could continue it (next)
+otr routes 2 -json              # one, with its steps and what could come next: near, side, far (-turn 1 for others)
 otr routes -kept 7 -json        # the routes closest to a kept article, saying which it is already in
 otr routes 2 -add 7 -bond contradicts -why "It broke when it grew." -json   # supports, deepens or contradicts
-otr routes -step 5 -bond deepens -json   # change a step (-why TEXT too); -step 5 -undo takes it out
+otr routes -step 5 -bond deepens -json   # change a step (-why TEXT too); -place 1 puts it first; -undo takes it out
 otr routes -new "Do simple things last longer?" -json   # -think TEXT for what they think so far
 otr routes 2 -think "…" -json   # what they think now; the old thought stays in its place
 otr routes 2 -rename "…" -json  # -rm 2 removes the route with its thoughts, for good

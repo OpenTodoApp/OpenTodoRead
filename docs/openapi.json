@@ -6089,59 +6089,71 @@
                     "next": {
                       "items": {
                         "properties": {
-                          "author": {
-                            "type": "string"
+                          "kept": {
+                            "properties": {
+                              "author": {
+                                "type": "string"
+                              },
+                              "category": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "integer"
+                              },
+                              "itemId": {
+                                "type": "integer"
+                              },
+                              "keptAt": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "markCount": {
+                                "type": "integer"
+                              },
+                              "marks": {
+                                "items": {},
+                                "type": "array"
+                              },
+                              "noteCount": {
+                                "type": "integer"
+                              },
+                              "published": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "author",
+                              "category",
+                              "id",
+                              "itemId",
+                              "keptAt",
+                              "markCount",
+                              "marks",
+                              "noteCount",
+                              "published",
+                              "source",
+                              "title",
+                              "url"
+                            ],
+                            "type": "object"
                           },
-                          "category": {
-                            "type": "string"
-                          },
-                          "id": {
-                            "type": "integer"
-                          },
-                          "itemId": {
-                            "type": "integer"
-                          },
-                          "keptAt": {
-                            "format": "date-time",
-                            "type": "string"
-                          },
-                          "markCount": {
-                            "type": "integer"
-                          },
-                          "marks": {
-                            "items": {},
-                            "type": "array"
-                          },
-                          "noteCount": {
-                            "type": "integer"
-                          },
-                          "published": {
-                            "format": "date-time",
-                            "type": "string"
-                          },
-                          "source": {
-                            "type": "string"
-                          },
-                          "title": {
-                            "type": "string"
-                          },
-                          "url": {
+                          "kind": {
                             "type": "string"
                           }
                         },
                         "required": [
-                          "author",
-                          "category",
-                          "id",
-                          "itemId",
-                          "keptAt",
-                          "markCount",
-                          "marks",
-                          "noteCount",
-                          "published",
-                          "source",
-                          "title",
-                          "url"
+                          "kept",
+                          "kind"
                         ],
                         "type": "object"
                       },
@@ -6296,6 +6308,13 @@
             "schema": {
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "turn",
+            "schema": {
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -6307,55 +6326,70 @@
                     "next": {
                       "items": {
                         "properties": {
-                          "category": {
-                            "type": "string"
+                          "kept": {
+                            "properties": {
+                              "author": {
+                                "type": "string"
+                              },
+                              "category": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "integer"
+                              },
+                              "itemId": {
+                                "type": "integer"
+                              },
+                              "keptAt": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "markCount": {
+                                "type": "integer"
+                              },
+                              "marks": {
+                                "items": {},
+                                "type": "array"
+                              },
+                              "noteCount": {
+                                "type": "integer"
+                              },
+                              "published": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "category",
+                              "id",
+                              "itemId",
+                              "keptAt",
+                              "markCount",
+                              "marks",
+                              "noteCount",
+                              "published",
+                              "source",
+                              "title",
+                              "url"
+                            ],
+                            "type": "object"
                           },
-                          "id": {
-                            "type": "integer"
-                          },
-                          "itemId": {
-                            "type": "integer"
-                          },
-                          "keptAt": {
-                            "format": "date-time",
-                            "type": "string"
-                          },
-                          "markCount": {
-                            "type": "integer"
-                          },
-                          "marks": {
-                            "items": {},
-                            "type": "array"
-                          },
-                          "noteCount": {
-                            "type": "integer"
-                          },
-                          "published": {
-                            "format": "date-time",
-                            "type": "string"
-                          },
-                          "source": {
-                            "type": "string"
-                          },
-                          "title": {
-                            "type": "string"
-                          },
-                          "url": {
+                          "kind": {
                             "type": "string"
                           }
                         },
                         "required": [
-                          "category",
-                          "id",
-                          "itemId",
-                          "keptAt",
-                          "markCount",
-                          "marks",
-                          "noteCount",
-                          "published",
-                          "source",
-                          "title",
-                          "url"
+                          "kept",
+                          "kind"
                         ],
                         "type": "object"
                       },
@@ -6455,6 +6489,16 @@
             },
             "description": "OK"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `route`"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -6476,7 +6520,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "A route with its steps in order (kept articles and thoughts; the last thought is the answer), and kept things that could continue it.",
+        "summary": "A route with its steps in order (kept articles and thoughts; the last thought is the answer), and in `next` kept things that could come next: near, side (another category) and far. `turn` 1, 2… gives others.",
         "tags": [
           "Routes"
         ]
@@ -6577,6 +6621,9 @@
                   "keptId": {
                     "type": "integer"
                   },
+                  "place": {
+                    "type": "integer"
+                  },
                   "text": {
                     "type": "string"
                   }
@@ -6596,55 +6643,70 @@
                     "next": {
                       "items": {
                         "properties": {
-                          "category": {
-                            "type": "string"
+                          "kept": {
+                            "properties": {
+                              "author": {
+                                "type": "string"
+                              },
+                              "category": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "integer"
+                              },
+                              "itemId": {
+                                "type": "integer"
+                              },
+                              "keptAt": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "markCount": {
+                                "type": "integer"
+                              },
+                              "marks": {
+                                "items": {},
+                                "type": "array"
+                              },
+                              "noteCount": {
+                                "type": "integer"
+                              },
+                              "published": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "source": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "url": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "category",
+                              "id",
+                              "itemId",
+                              "keptAt",
+                              "markCount",
+                              "marks",
+                              "noteCount",
+                              "published",
+                              "source",
+                              "title",
+                              "url"
+                            ],
+                            "type": "object"
                           },
-                          "id": {
-                            "type": "integer"
-                          },
-                          "itemId": {
-                            "type": "integer"
-                          },
-                          "keptAt": {
-                            "format": "date-time",
-                            "type": "string"
-                          },
-                          "markCount": {
-                            "type": "integer"
-                          },
-                          "marks": {
-                            "items": {},
-                            "type": "array"
-                          },
-                          "noteCount": {
-                            "type": "integer"
-                          },
-                          "published": {
-                            "format": "date-time",
-                            "type": "string"
-                          },
-                          "source": {
-                            "type": "string"
-                          },
-                          "title": {
-                            "type": "string"
-                          },
-                          "url": {
+                          "kind": {
                             "type": "string"
                           }
                         },
                         "required": [
-                          "category",
-                          "id",
-                          "itemId",
-                          "keptAt",
-                          "markCount",
-                          "marks",
-                          "noteCount",
-                          "published",
-                          "source",
-                          "title",
-                          "url"
+                          "kept",
+                          "kind"
                         ],
                         "type": "object"
                       },
@@ -6784,7 +6846,7 @@
             "description": "Conflict: `twice`"
           }
         },
-        "summary": "Adds a step: a kept article (keptId) with how it bears on the route (supports, deepens, contradicts) and why, or without one a thought, which becomes the answer.",
+        "summary": "Adds a step: a kept article (keptId) with how it bears on the route (supports, deepens, contradicts) and why, or without one a thought, which becomes the answer when it is the last. `place` is how many steps come before it.",
         "tags": [
           "Routes"
         ]
@@ -9983,6 +10045,9 @@
                   "bond": {
                     "type": "string"
                   },
+                  "place": {
+                    "type": "integer"
+                  },
                   "text": {
                     "type": "string"
                   }
@@ -10028,7 +10093,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Changes how an article bears on its route, or a step's text.",
+        "summary": "Changes how an article bears on its route, or a step's text, or moves the step to `place`.",
         "tags": [
           "Routes"
         ]
