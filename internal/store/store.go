@@ -265,6 +265,27 @@ var migrations = []string{
 	 CREATE INDEX memory_echoes_user ON memory_echoes(user_id, found_at);
 	 CREATE INDEX memory_echoes_item ON memory_echoes(item_id);`,
 	`ALTER TABLE users ADD COLUMN pick_signals TEXT NOT NULL DEFAULT '{}'; -- how much each signal weighs in the five`,
+	`CREATE TABLE otd_links ( -- a person's own OpenTodo, where what they choose to read becomes tasks
+	   user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+	   url TEXT NOT NULL,
+	   token TEXT NOT NULL, -- an API token made in that OpenTodo; never shown again
+	   account TEXT NOT NULL, -- the name of the OpenTodo account, as it said
+	   choices TEXT NOT NULL DEFAULT '{}', -- what goes, in which shape, where, and what comes back
+	   created_at INTEGER NOT NULL, -- only what happens after this is sent
+	   checked_at INTEGER NOT NULL DEFAULT 0,
+	   problem TEXT NOT NULL DEFAULT '' -- what went wrong at the last pass, for the person
+	 ) STRICT;
+	 CREATE TABLE otd_tasks ( -- an article sent to OpenTodo: its task, or the digest it is an item of
+	   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+	   item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+	   task_id TEXT NOT NULL,
+	   digest TEXT NOT NULL DEFAULT '', -- the day (2026-12-21) or week (2026-W52) of a digest; empty for a task of its own
+	   sent_at INTEGER NOT NULL,
+	   closed_at INTEGER NOT NULL DEFAULT 0,
+	   closed_by TEXT NOT NULL DEFAULT '', -- 'opentodo' (done there) or 'read' (read here)
+	   PRIMARY KEY (user_id, item_id)
+	 ) STRICT, WITHOUT ROWID;
+	 CREATE INDEX otd_tasks_task ON otd_tasks(user_id, task_id);`,
 }
 
 const databaseFile = "read.db"

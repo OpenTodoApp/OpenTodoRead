@@ -21,6 +21,7 @@ for people who run Read and the disclosure policy.
 | The memory: kept articles with their full text, highlights, notes, categories | `<data>/read.db` (`memory`, `marks`) | A person's long-term notes |
 | Account credentials | `users` (argon2id), `sessions`, `tokens`, `invites` (SHA-256 of random secrets) | Account takeover |
 | The AI provider's key and address | `settings` row `ai` in the database, not encrypted | Spending the owner's AI account; a pivot to their provider |
+| A person's OpenTodo token and address | `otd_links` in the database, not encrypted | Reads and writes that person's tasks in their OpenTodo |
 | The image key | `settings` row `image_key` | Without it the image route is an open proxy |
 | The server's network position | The machine Read runs on | A reader fetches addresses people type: the classic SSRF target |
 | Availability | One process, one SQLite file | Everyone's reading |
@@ -31,6 +32,7 @@ for people who run Read and the disclosure policy.
 | --- | --- | --- |
 | Internet → server | The app's files, `/api/v1/*`, `/mcp`, `/healthz` | Anyone; signed-in people; tokens of scripts, the CLI and agents |
 | Server → the internet | `internal/outbound`: feeds, sites, images, watcher hooks, previews | Any server a source or a person names, and whoever controls its DNS |
+| Server → a person's OpenTodo | `internal/opentodo` through `outbound` | The OpenTodo the person linked, with their token |
 | Server → AI provider | `internal/ai`, `internal/embed` through `outbound.ForModel` | The provider the owner configured |
 | Fetched text → browser | Article HTML, titles, summaries | Whoever wrote the feed |
 | Fetched text → AI | Questions, summaries, tags, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
@@ -103,6 +105,20 @@ A feed, a site, or whoever controls its DNS.
 - **Verified by:** `TestWatchers`, `TestWatcherHooksArePublic`.
 - **Not defended:** a hook can call any public address with a small JSON body when a watcher finds something.
 
+### The OpenTodo a person links
+
+- **Defended:** using the link to reach the local network (unless `OTR_ALLOW_PRIVATE`); a token reading or changing
+  the link (address, token); the token being shown again; the demo calling any OpenTodo.
+- **Mechanism:** `internal/opentodo` sends every request through `outbound` (`Client.Send`, same address rules; Go drops
+  the `Authorization` header on a redirect to another host); linking, trying and unlinking are `humansOnly()`, and
+  linking, trying, sending and syncing are `demoDenied()` (`internal/server/opentodo.go`); the answer about a link
+  never carries the token.
+- **Verified by:** `TestOpenTodoBothWays`, `TestOpenTodoClosedOnTheDemo`, `TestTickedLinks`
+  (`internal/server/opentodo_test.go`).
+- **Not defended:** the OpenTodo token is stored in the database without encryption, like the AI key; whoever has
+  `/data` can act in that OpenTodo with it. A person should give Read an `agent` or a `full` token of their own
+  OpenTodo, never an `admin` one. A compromised OpenTodo can answer with titles and states that Read shows as text.
+
 ### Malicious or compromised AI provider
 
 - **Defended:** reaching anything but the answer to the request it got.
@@ -116,8 +132,8 @@ A feed, a site, or whoever controls its DNS.
 
 An operator, a backup, a stolen disk.
 
-- **Not defended:** everything in `/data` is readable: articles, the memory, and the AI key, which is stored in the
-  database without encryption. Secrets (sessions, tokens, invitations) are stored only as hashes, so they cannot be
+- **Not defended:** everything in `/data` is readable: articles, the memory, and the AI key and OpenTodo tokens, which
+  are stored in the database without encryption. Secrets (sessions, tokens, invitations) are stored only as hashes, so they cannot be
   replayed from a copy. Planned: the AI key in a separate secrets file outside backups, as OpenTodo does.
 
 ### Demo visitor
@@ -140,7 +156,7 @@ An operator, a backup, a stolen disk.
 
 | Risk | Why accepted now | Plan |
 | --- | --- | --- |
-| The AI key is in the database, not encrypted | One file to back up; whoever has `/data` has the articles too | A secrets file outside backups |
+| The AI key and OpenTodo tokens are in the database, not encrypted | One file to back up; whoever has `/data` has the articles too | A secrets file outside backups |
 | No second factor, passkeys or audit log | Small instances, invitation only | Follow OpenTodo |
 | Tokens have no scopes and no expiry | One person's own scripts and agents | Read-only tokens |
 | Rate limit per address only, untested | Invitation only, argon2id | Per-account lockout and a test |

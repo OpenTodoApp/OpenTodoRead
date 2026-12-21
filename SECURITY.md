@@ -40,6 +40,7 @@ first through the channel above.
 - The web app embedded in it
 - The REST API (`/api/v1/`), the MCP endpoint (`/mcp`) and signing in
 - Fetching: feeds, sites, images and the addresses a watcher tells
+- The link to a person's OpenTodo
 - The `otr` command-line client
 
 ## Supported versions
@@ -94,6 +95,13 @@ person; members never see the key, the address or the embedding settings. Reques
 owner configured. The key is stored in the database (`/data`), not encrypted: anyone who can read the data directory
 can read it. Keeping it in a separate secrets file, as OpenTodo does, is planned.
 
+### The link to OpenTodo
+
+A person can link their own OpenTodo with an API token made there. Requests to it go through `internal/outbound` like
+any other; only a person in the app (not a token, not the demo) can link, try or unlink it, and the token is never
+shown again. Like the AI key, it is stored in the database without encryption. Give Read an `agent` or `full` token,
+never an `admin` one.
+
 ### Web and container
 
 - A strict content security policy (only this server, no inline scripts, no framing), `nosniff`, no referrer, no
@@ -107,7 +115,7 @@ can read it. Keeping it in a separate secrets file, as OpenTodo does, is planned
 ### Network
 
 No telemetry and no third-party requests. The server contacts only the sources people follow (and their images), the
-addresses a watcher is told to call, and the AI provider the owner configured.
+addresses a watcher is told to call, the OpenTodo a person linked, and the AI provider the owner configured.
 
 ## Checks
 

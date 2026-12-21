@@ -59,6 +59,7 @@ func (s *Server) keepItem(ctx context.Context, userID string, itemID int64, cate
 	k, err := s.Store.Keep(ctx, userID, it, text, category, "", s.Now())
 	if err == nil {
 		s.wakeVectors() // what is kept gets its vector, a place and its echoes soon
+		s.wakeLinker()  // and goes to OpenTodo, when the person chose so
 	}
 	return k, memoryErr(err)
 }

@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import type { Entity, Item, Mark } from '../api'
+import type { Entity, Item, Mark, OTDItem } from '../api'
 import type { Words } from '../i18n/words'
 import { Prose } from '../memory/Prose'
 import { Button, Chip, hueOf, Icon, Problem } from '../ui'
@@ -27,6 +27,8 @@ export function ArticleView({
   onMark,
   onMarkNote,
   onUnmark,
+  otd,
+  onOpenTodo,
 }: {
   words: Words
   item: Item
@@ -51,6 +53,10 @@ export function ArticleView({
   onMark: (quote: string, at: number, note: string) => void
   onMarkNote: (id: number, note: string) => void
   onUnmark: (id: number) => void
+  /** Whether the article is in the person's OpenTodo, when they linked one. */
+  otd?: OTDItem
+  /** Sends the article to OpenTodo now. */
+  onOpenTodo?: () => void
 }) {
   const [label, setLabel] = useState('')
   function addLabel(e: FormEvent) {
@@ -73,6 +79,23 @@ export function ArticleView({
               <Icon name="sparkles" />
             </Tool>
           )}
+          {otd?.linked &&
+            (otd.sent && otd.task ? (
+              <a
+                href={otd.task}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={words.otdSent}
+                title={words.otdSent}
+                className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon text-accent"
+              >
+                <Icon name="list-checks" />
+              </a>
+            ) : (
+              <Tool label={words.otdSend} onClick={() => onOpenTodo?.()}>
+                <Icon name="list-checks" />
+              </Tool>
+            ))}
           <Tool
             label={item.read ? words.markUnread : words.markRead}
             onClick={() => onPatch(item.id, { read: !item.read })}
@@ -109,6 +132,18 @@ export function ArticleView({
         <h1 className="mt-4 font-serif text-[1.875rem] leading-[1.12] tracking-[-0.015em] text-strong lg:text-[2.375rem] lg:leading-[1.1]">
           {item.title}
         </h1>
+        {otd?.sent && otd.task && (
+          <a
+            href={otd.task}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-meta text-accent"
+          >
+            <Icon name={otd.closed ? 'check' : 'list-checks'} size="xs" />
+            {otd.closed ? words.otdDone : otd.digest ? words.otdInDigest : words.otdIn(otd.project ?? '')}
+            <Icon name="external-link" size="xs" />
+          </a>
+        )}
         <div className="mt-4 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-meta text-muted">
           {item.entities && item.entities.length > 0 && (
             <ul aria-label={words.about} className="contents">

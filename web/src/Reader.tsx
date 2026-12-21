@@ -13,6 +13,7 @@ import {
   type Suggestion,
   type Today,
   type Watcher,
+  type OTDItem,
 } from './api'
 import type { Words } from './i18n/words'
 import { AnswerPanel } from './reader/AnswerPanel'
@@ -63,6 +64,8 @@ export function Reader({
   const [proposals, setProposals] = useState<PickProposal[]>([])
   const [enough, setEnough] = useState(() => localStorage.getItem(enoughKey) === dayKey())
   const [open, setOpen] = useState<Item | null>(null)
+  // Whether the open article is in the person's OpenTodo.
+  const [otd, setOtd] = useState<{ id: number; view: OTDItem } | null>(null)
   // The memory, in place of the list and the article; open is a kept thing to show first.
   const [memory, setMemory] = useState<{ open?: number } | null>(null)
   // The sources page, in place of the list and the article, at /sources.
@@ -172,6 +175,19 @@ export function Reader({
     // oxlint-disable-next-line react/set-state-in-effect
     void load(place)
   }, [place, load])
+
+  // /?item=ID opens that article: the links Read puts in OpenTodo's tasks lead here.
+  useEffect(() => {
+    const id = Number(new URLSearchParams(location.search).get('item'))
+    if (!id) return
+    history.replaceState(null, '', location.pathname)
+    api.item(id).then(
+      (r) => void show(r.item),
+      () => setProblem(words.offline),
+    )
+    // Once, when the reader opens.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   const loadAI = useCallback(() => {
     api.ai().then(
@@ -409,6 +425,10 @@ export function Reader({
   async function show(item: Item) {
     setPeek(null)
     setOpen(item)
+    api.otdItem(item.id).then(
+      (view) => setOtd({ id: item.id, view }),
+      () => setOtd(null),
+    )
     window.scrollTo({ top: 0 }) // on a phone the article replaces the list
     if (!item.read) patch(item.id, { read: true })
     try {
@@ -889,6 +909,13 @@ export function Reader({
                   onMark={(quote, at, note) => void markOpen(quote, at, note)}
                   onMarkNote={(id, note) => void changeMarks(() => api.changeMark(id, note))}
                   onUnmark={(id) => void changeMarks(() => api.removeMark(id))}
+                  otd={otd?.id === open.id ? otd.view : undefined}
+                  onOpenTodo={() =>
+                    void api.otdSend(open.id).then(
+                      (view) => setOtd({ id: open.id, view }),
+                      (e) => setArticleProblem(e instanceof Error && e.message ? e.message : words.offline),
+                    )
+                  }
                 />
               ) : (
                 <p className="flex h-full items-center justify-center p-10 text-meta text-faint">{words.keys}</p>
