@@ -8,6 +8,7 @@ import { ItemRow } from './ItemRow'
 import { ListHeader } from './ListHeader'
 import { Pills } from './Pills'
 import { Sidebar as AppSidebar } from './Sidebar'
+import { TabBar } from './TabBar'
 import { WatcherDialog } from './WatcherDialog'
 
 // The reader as "Quiete", the design the maintainer chose (Proposals/Reader look, C), piece by piece.
@@ -39,6 +40,37 @@ export const List: StoryObj = {
         ))}
       </ul>
     </section>
+  ),
+}
+
+// On a phone (Proposals/mobile, A · Come OpenTodo): Everything with its pills, two rows of chrome at most, and the tab
+// bar at the bottom with the round button that asks or searches. The bar shows only below 1024 px.
+export const PhoneEverything: StoryObj = {
+  render: () => (
+    <div className="min-h-dvh bg-canvas pb-28">
+      <section className="w-full max-w-[400px]">
+        <ListHeader
+          words={words}
+          title={words.everything}
+          count={0}
+          typed=""
+          canAsk
+          asking={false}
+          onTyped={nothing}
+          onAsk={nothing}
+          onMenu={nothing}
+          phone={{ search: false }}
+        >
+          <Pills place={{ show: 'all' }} talked={talked} words={words} onPlace={nothing} />
+        </ListHeader>
+        <ul className="px-2 pb-4">
+          {items.slice(0, 4).map((it) => (
+            <ItemRow key={it.id} item={it} words={words} lang="it" active={false} now={NOW} onOpen={nothing} />
+          ))}
+        </ul>
+      </section>
+      <TabBar words={words} current="all" onTab={nothing} onAsk={nothing} />
+    </div>
   ),
 }
 
