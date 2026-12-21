@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Images are kept.** The images of articles you open are kept in `/data/cache/images` (at most 256 MB), so
+  opening an article again is faster and its site is not asked again.
 - **Signed watcher calls.** What a watcher sends to its address is signed with Standard Webhooks headers, so the
   receiver can check it came from your server; the key is in the watcher's dialog, with a button for a new one.
 - **Atom feeds read as written.** Plain-text entries keep their `<` and `&` as characters, relative links and images
