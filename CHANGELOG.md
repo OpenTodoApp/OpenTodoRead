@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Skills for agents, and a Claude Code plugin.** Two guides teach an AI agent to use Read well and safely, as
+  OpenTodo's do: one for the MCP server, one for `otr` (`otr skill` prints it, `otr skill -mcp` the other). Each
+  release attaches them as zips. In Claude Code, `/plugin marketplace add OpenTodoApp/OpenTodoRead` then
+  `/plugin install opentodo-read@opentodo-read` connects Claude to your server with your token and adds
+  `/opentodo-read:today` (your five), `/opentodo-read:know` (what you know about a subject) and
+  `/opentodo-read:sources` (care of your sources).
 - **Newsletters from your mailbox.** Connect a mailbox over IMAP (with an app password, kept in `/data/secrets`):
   Read finds the senders that look like newsletters and you choose which to follow, or you give it a whole folder.
   Read only reads, never moves or deletes mail. Also on the API (`/api/v1/mail`), MCP (`mail_newsletters`,

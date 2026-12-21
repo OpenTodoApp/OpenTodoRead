@@ -1,0 +1,15 @@
+{
+  "name": "opentodo-read",
+  "description": "OpenTodo Read for Claude Code: connect Claude to your own OpenTodo Read server, with skills that use it safely.",
+  "owner": {
+    "name": "OpenTodo",
+    "url": "https://read.open-todo.app"
+  },
+  "plugins": [
+    {
+      "name": "opentodo-read",
+      "source": "./deploy/claude-plugin/opentodo-read",
+      "description": "Your five of today, your articles, your sources and your memory in OpenTodo Read, from Claude Code, through your server's MCP endpoint and a token you control."
+    }
+  ]
+}
