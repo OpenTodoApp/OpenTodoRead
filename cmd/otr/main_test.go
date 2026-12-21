@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestCLI(t *testing.T) {
@@ -274,5 +275,114 @@ func TestCLI(t *testing.T) {
 	}
 	if _, err := do("nothing"); err == nil {
 		t.Fatal("an unknown command")
+	}
+}
+
+// Rules, later, labels, summaries and fetching are in the CLI too.
+func TestCLIRulesLaterLabels(t *testing.T) {
+	var sent []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		raw, _ := io.ReadAll(r.Body)
+		sent = append(sent, r.Method+" "+r.URL.RequestURI()+" "+strings.TrimSpace(string(raw)))
+		switch {
+		case r.URL.Path == "/api/v1/status":
+			_, _ = io.WriteString(w, `{"me":{"name":"Ada"}}`)
+		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("show") == "later":
+			_, _ = io.WriteString(w, `{"items":[{"id":7,"source":"News","title":"Why SQLite","later":"someday"}]}`)
+		case r.URL.Path == "/api/v1/rules" && r.Method == "GET":
+			_, _ = io.WriteString(w, `{"rules":[{"id":"r1","field":"title","words":["funding"],"action":"label","label":"Money","hits":4}]}`)
+		case r.URL.Path == "/api/v1/rules" && r.Method == "POST", strings.HasPrefix(r.URL.Path, "/api/v1/rules/r1") && r.Method == "PATCH":
+			_, _ = io.WriteString(w, `{"rule":{"id":"r2","field":"title","words":["crypto"],"action":"read"},"applied":3}`)
+		case r.URL.Path == "/api/v1/rules/preview":
+			_, _ = io.WriteString(w, `{"matches":12,"days":30,"items":[{"id":9,"title":"Crypto again","source":"Wire"}]}`)
+		case r.URL.Path == "/api/v1/suggestions":
+			_, _ = io.WriteString(w, `{"suggestions":[{"key":"s1:crypto","source":"Wire","word":"crypto","skipped":6}]}`)
+		case strings.HasSuffix(r.URL.Path, "/summary"):
+			_, _ = io.WriteString(w, `{"summary":"• One file."}`)
+		default:
+			w.WriteHeader(http.StatusNoContent)
+		}
+	}))
+	t.Cleanup(srv.Close)
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	t.Setenv("OTR_URL", srv.URL)
+	t.Setenv("OTR_TOKEN", "otr_test")
+	t.Setenv("LANG", "it_IT.UTF-8")
+	do := func(args ...string) string {
+		t.Helper()
+		sent = nil
+		var out bytes.Buffer
+		if err := run(t.Context(), args, &out); err != nil {
+			t.Fatalf("%v: %v", args, err)
+		}
+		return out.String()
+	}
+	if out := do("rules"); !strings.Contains(out, "r1  funding in title  → label Money  4 caught") {
+		t.Fatalf("rules: %q", out)
+	}
+	if out := do("rules", "-field", "title", "-action", "read", "crypto"); !strings.Contains(out, "It acted on 3 unread articles now.") || sent[0] != `POST /api/v1/rules {"id":"","sourceId":"","field":"title","words":["crypto"],"action":"read","hits":0}` {
+		t.Fatalf("add rule: %q %v", out, sent)
+	}
+	if out := do("rules", "-preview", "-action", "read", "crypto"); !strings.Contains(out, "would have caught 12 articles") || !strings.HasPrefix(sent[0], "POST /api/v1/rules/preview ") {
+		t.Fatalf("preview: %q %v", out, sent)
+	}
+	if do("rules", "-change", "r1", "-action", "read", "crypto"); !strings.HasPrefix(sent[0], "PATCH /api/v1/rules/r1 ") {
+		t.Fatalf("change: %v", sent)
+	}
+	if do("rules", "-rm", "r1"); sent[0] != "DELETE /api/v1/rules/r1 " {
+		t.Fatalf("rm: %v", sent)
+	}
+	if out := do("rules", "-suggestions"); !strings.Contains(out, `s1:crypto  "crypto" in Wire: 6 skipped without opening`) {
+		t.Fatalf("suggestions: %q", out)
+	}
+	if do("rules", "-dismiss", "s1:crypto"); sent[0] != `POST /api/v1/suggestions/dismiss {"key":"s1:crypto"}` {
+		t.Fatalf("dismiss: %v", sent)
+	}
+	if err := run(t.Context(), []string{"rules", "crypto"}, io.Discard); err == nil {
+		t.Fatal("a rule without an action")
+	}
+	if out := do("later"); !strings.Contains(out, "7  someday  News  Why SQLite") {
+		t.Fatalf("later: %q", out)
+	}
+	if out := do("later", "7", "8"); out != "2 put off until you have time.\n" || sent[0] != `PATCH /api/v1/items/7 {"later":"someday"}` {
+		t.Fatalf("later ids: %q %v", out, sent)
+	}
+	if do("later", "-until", "tomorrow", "7"); !strings.Contains(sent[0], `T08:00:00`) {
+		t.Fatalf("tomorrow: %v", sent)
+	}
+	if out := do("later", "-until", "", "7"); out != "1 back in the unread.\n" || sent[0] != `PATCH /api/v1/items/7 {"later":""}` {
+		t.Fatalf("back: %q %v", out, sent)
+	}
+	if do("label", "Money", "7"); sent[0] != "PUT /api/v1/items/7/labels/Money " {
+		t.Fatalf("label: %v", sent)
+	}
+	if do("label", "-undo", "Money", "7"); sent[0] != "DELETE /api/v1/items/7/labels/Money " {
+		t.Fatalf("unlabel: %v", sent)
+	}
+	if out := do("summary", "7"); out != "• One file.\n" || sent[0] != `POST /api/v1/items/7/summary {"lang":"it"}` {
+		t.Fatalf("summary: %q %v", out, sent)
+	}
+	if do("fetch"); sent[0] != "POST /api/v1/sources/refresh " {
+		t.Fatalf("fetch: %v", sent)
+	}
+	if do("fetch", "s1"); sent[0] != "POST /api/v1/sources/s1/refresh " {
+		t.Fatalf("fetch one: %v", sent)
+	}
+}
+
+func TestLaterUntil(t *testing.T) {
+	now := time.Date(2026, 12, 21, 10, 0, 0, 0, time.UTC) // a Monday
+	for when, want := range map[string]string{"tonight": "2026-12-21T19:00:00Z", "tomorrow": "2026-12-22T08:00:00Z",
+		"weekend": "2026-12-26T09:00:00Z", "someday": "someday", "": "", "2026-12-24T18:00:00+01:00": "2026-12-24T18:00:00+01:00"} {
+		if got, err := laterUntil(when, now); err != nil || got != want {
+			t.Errorf("%q: %q %v", when, got, err)
+		}
+	}
+	if _, err := laterUntil("soon", now); err == nil {
+		t.Error("soon")
+	}
+	if _, err := laterUntil("tonight", now.Add(10*time.Hour)); err == nil {
+		t.Error("tonight in the evening")
 	}
 }
