@@ -81,7 +81,7 @@ func (s *Store) Keep(ctx context.Context, it *Item, text, category, placedBy str
 	}
 	var id int64
 	err = s.inTx(ctx, func(tx *sql.Tx) error {
-		err := tx.QueryRowContext(ctx, "SELECT id FROM memory WHERE item_id = ?", it.ID).Scan(&id)
+		err := tx.QueryRowContext(ctx, "SELECT id FROM memory WHERE item_id = ? AND item_id > 0", it.ID).Scan(&id)
 		if err == nil {
 			return nil
 		} else if !errors.Is(err, sql.ErrNoRows) {

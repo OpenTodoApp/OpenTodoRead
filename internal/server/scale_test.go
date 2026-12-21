@@ -24,6 +24,7 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/scale"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/vindex"
 )
 
 // TestScale measures Read on a server as large as it promises to hold (package scale), against targets. It runs only
@@ -73,6 +74,18 @@ func TestScale(t *testing.T) {
 	took := time.Since(began)
 	rep.fact("Vectors made", strconv.Itoa(vectors))
 	rep.add("Vectors made a second (built-in model, one core)", float64(vectors)/took.Seconds(), ">=", 50, "/s", "")
+	// The search graph, built once and saved as a running server does, so that the start below reads it and what is
+	// measured after it does not share the processor with a build.
+	began = time.Now()
+	s.vecs.mu.RLock()
+	index, model := s.vecs.index, s.vecs.model
+	s.vecs.mu.RUnlock()
+	if m, ok := index.(*vindex.Memory); ok {
+		m.Tidy()
+		m.Wait()
+	}
+	s.saveGraph(index, model)
+	rep.add("Search graph built (once, then saved)", ms(time.Since(began))/1000, "<=", 300, "s", "")
 	if err := st.Close(); err != nil {
 		t.Fatal(err)
 	}

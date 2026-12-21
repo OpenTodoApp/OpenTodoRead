@@ -332,6 +332,12 @@ var migrations = []string{
 	singlePerson,
 	// 21: what happened, hour by hour, for the statistics.
 	activityTable,
+	// 22: a story spans at most StorySpan (72 hours). Joined article by article, some grew into a topic of the year,
+	// and lists counted thousands of articles for each row; those are broken up, and the articles of the last days
+	// find a story again at the next pass of the vectorizer.
+	`DELETE FROM story_items WHERE story_id IN (SELECT si.story_id FROM story_items si JOIN items i ON i.id = si.item_id
+	   GROUP BY si.story_id HAVING max(i.published) - min(i.published) > 259200);
+	 DELETE FROM stories WHERE id NOT IN (SELECT story_id FROM story_items);`,
 }
 
 const databaseFile = "read.db"

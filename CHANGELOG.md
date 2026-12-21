@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Faster with a year of articles.** With 200 sources and a year of reading, lists open in under 10 ms, a search
+  in about 20 ms, your five in about 30 ms and the sources page in under 100 ms (were 0.2 to 0.5 s). Stories now
+  span at most three days; longer ones made by earlier versions are broken up when you upgrade.
+
 ## 0.2.0 - 2026-12-21
 
 - **Images are kept.** The images of articles you open are kept in `/data/cache/images` (at most 256 MB), so
