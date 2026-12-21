@@ -54,6 +54,11 @@ fetch stopped before it ends SHALL not count as a failure, and a source SHALL ne
 - **WHEN** a JSON Feed has articles with the ids 1, 10 and 100
 - **THEN** they are three articles
 
+#### Scenario: A slow feed does not hold the others
+
+- **WHEN** one feed takes long to answer while other sources are due
+- **THEN** the others are fetched meanwhile by the free workers, and the slow one is not asked again until it answers
+
 ### Requirement: OPML in and out
 
 A person SHALL export what they follow as OPML, with folders, and import an OPML file of up to 2 MB.

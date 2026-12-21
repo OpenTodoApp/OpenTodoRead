@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -13,7 +14,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"testing"
 	"testing/fstest"
 	"time"
@@ -128,54 +128,61 @@ func TestScale(t *testing.T) {
 	}
 	rep.add("Peak memory while reading (RSS)", mb(rss("VmHWM")), "<=", 500, "MB", "")
 
-	// Fetching: 200 feeds of 20 full articles each, as the fetcher's rounds take them (4 at a time, 16 a round),
-	// some feeds slow. Then the same again, unchanged: what most fetches are.
+	// Fetching: 200 feeds of 20 full articles each, by the fetcher as it runs (4 at a time), one feed in 20 slow. Then
+	// the same again, unchanged: what most fetches are. The sources of the plan wait meanwhile (their addresses are
+	// not real).
+	for _, id := range made.Sources {
+		src, err := st.Source(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		src.NextFetch = scale.End.Add(48 * time.Hour)
+		if err := st.Fetched(ctx, src); err != nil {
+			t.Fatal(err)
+		}
+	}
 	feeds := scaleFeeds(t, 200)
-	var subs []store.Source
+	var fetched []string
 	for i := range 200 {
 		src, err := st.Subscribe(ctx, fmt.Sprintf("%s/feed/%d.xml", feeds.URL, i), fmt.Sprintf("Feed %d", i), "", "Fetched", scale.End)
 		if err != nil {
 			t.Fatal(err)
 		}
-		subs = append(subs, *src)
+		fetched = append(fetched, src.ID)
 	}
 	resetPeak()
+	s.Fetcher.Parallel = 4
 	for _, pass := range []string{"new", "unchanged"} {
-		began = time.Now()
-		var slowest time.Duration
-		for round := range slices.Chunk(subs, 16) {
-			r := time.Now()
-			work := make(chan store.Source)
-			var wg sync.WaitGroup
-			for range 4 {
-				wg.Go(func() {
-					for src := range work {
-						if err := s.Fetcher.One(ctx, src); err != nil {
-							t.Errorf("fetch %s: %v", src.URL, err)
-						}
-					}
-				})
-			}
-			for _, src := range round {
-				work <- src
-			}
-			close(work)
-			wg.Wait()
-			slowest = max(slowest, time.Since(r))
-		}
-		rep.add(fmt.Sprintf("Fetch 200 feeds, %s articles (work, without the 30 s between rounds)", pass), ms(time.Since(began)), "<=", 60000, "ms", "")
-		if pass == "new" {
-			rep.add("Slowest round of 16 (one slow feed holds the round)", ms(slowest), "<=", 1000, "ms", "S2")
-		}
-		for i := range subs { // the next pass asks again with what this one learned (ETag)
-			src, err := st.Source(ctx, subs[i].ID)
-			if err != nil {
+		for _, id := range fetched {
+			if err := st.FetchNow(ctx, id, scale.End); err != nil {
 				t.Fatal(err)
 			}
-			subs[i] = *src
 		}
+		run, stop := context.WithCancel(ctx)
+		done := make(chan struct{})
+		began = time.Now()
+		go func() { s.Fetcher.Run(run); close(done) }()
+		for _, id := range fetched {
+			for {
+				src, err := st.Source(ctx, id)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if src.NextFetch.After(scale.End) {
+					break
+				}
+				if time.Since(began) > 10*time.Minute {
+					t.Fatalf("%s not fetched in 10 minutes", src.URL)
+				}
+				time.Sleep(20 * time.Millisecond)
+			}
+		}
+		took := time.Since(began)
+		stop()
+		<-done
+		rep.add(fmt.Sprintf("Fetch 200 feeds, %s articles, 10 of them slow (1.5 s)", pass), ms(took), "<=", 20000, "ms", "")
+		rep.add(fmt.Sprintf("Feeds fetched a minute (%s)", pass), 200/took.Minutes(), ">=", 200, "/min", "")
 	}
-	rep.add(fmt.Sprintf("Time to fetch %d sources once, rounds of 16 every 30 s", plan.Sources), float64((plan.Sources+15)/16)*30/60, "<=", 15, "min", "S2")
 	rep.add("Peak memory while fetching (RSS)", mb(rss("VmHWM")), "<=", 500, "MB", "")
 
 	// Backups: the daily copy, and a restore of it into an empty folder.

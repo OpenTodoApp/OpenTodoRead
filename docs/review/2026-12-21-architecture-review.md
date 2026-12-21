@@ -56,16 +56,16 @@ connection for everything**, a handful of **fetcher behaviours every mature read
 
 ### Low
 
-| # | Finding | Evidence | Fix |
-|---|---|---|---|
-| L1 | Atom `type="text"` content is treated as HTML; `xml:base` and `content src` are ignored; zone names such as EST parse as UTC. | `internal/feed/feed.go:60-66,322-333` | Escape text content; honour `xml:base`; a table of common zone names. |
-| L2 | Teredo (`2001::/32`) and the deprecated IPv4-compatible range (`::/96`) are not in the refused list. Linux does not route either by default, so this is defence in depth. | `internal/outbound/outbound.go:99-113` | Add both prefixes. |
-| L3 | `Fetched` writes the whole source row from the snapshot taken at the start of the round (lost updates under concurrency). | `internal/store/sources.go:252` | Update only what the fetch learned. Covered by M4's one-fetch-at-a-time. |
-| L4 | OPML import accepts literal private addresses that the fetcher will refuse later. | `internal/server/sources.go:258` uses `CheckURL`, not `Client.Check` | Use `Client.Check`. |
-| L5 | The fenced-data prompt is written three times by hand. | `internal/server/ask.go:275`, `today.go:450`, `tagger.go:97` | One helper in `internal/ai`. |
-| L6 | The image proxy has no server cache: each article view fetches its images again from the origin. | `internal/server/items.go:305-329` | A small disk cache by signed URL, bounded in size. |
-| L7 | The fetch loop and its scheduler have no test (`Run`, `round` at 0 %); `outbound` alone is 40 % covered and its redirect check is untested. | `go test -coverpkg=./internal/...` | Tests for the round, redirect refusal and limits. |
-| L8 | `setupCode` has a small modulo bias (256 % 31). | `cmd/opentodoread/main.go:113` | `rand.Int` or rejection sampling. |
+| # | Finding | Evidence | Fix | State |
+|---|---|---|---|---|
+| L1 | Atom `type="text"` content is treated as HTML; `xml:base` and `content src` are ignored; zone names such as EST parse as UTC. | `internal/feed/feed.go:60-66,322-333` | Escape text content; honour `xml:base`; a table of common zone names. | Open |
+| L2 | Teredo (`2001::/32`) and the deprecated IPv4-compatible range (`::/96`) are not in the refused list. Linux does not route either by default, so this is defence in depth. | `internal/outbound/outbound.go:99-113` | Add both prefixes. | Fixed in #58 |
+| L3 | `Fetched` writes the whole source row from the snapshot taken at the start of the round (lost updates under concurrency). | `internal/store/sources.go:252` | Update only what the fetch learned. Covered by M4's one-fetch-at-a-time. | Fixed in #58 |
+| L4 | OPML import accepts literal private addresses that the fetcher will refuse later. | `internal/server/sources.go:258` uses `CheckURL`, not `Client.Check` | Use `Client.Check`. | Open |
+| L5 | The fenced-data prompt is written three times by hand. | `internal/server/ask.go:275`, `today.go:450`, `tagger.go:97` | One helper in `internal/ai`. | Open |
+| L6 | The image proxy has no server cache: each article view fetches its images again from the origin. | `internal/server/items.go:305-329` | A small disk cache by signed URL, bounded in size. | Open |
+| L7 | The fetch loop and its scheduler have no test (`Run`, `round` at 0 %); `outbound` alone is 40 % covered and its redirect check is untested. | `go test -coverpkg=./internal/...` | Tests for the round, redirect refusal and limits. | Fixed in #NN: `Run` tested (a slow feed holds one worker, is asked once), redirect loops and `Dial` tested |
+| L8 | `setupCode` has a small modulo bias (256 % 31). | `cmd/opentodoread/main.go:113` | `rand.Int` or rejection sampling. | Open |
 
 ### Reported to other threads
 
@@ -101,7 +101,7 @@ measured, not estimated, by a test that stays:
 | # | Finding | Measured | Fix | State |
 |---|---|---|---|---|
 | S1 | **Searching a common word or a phrase takes most of a second, and grows with the database.** `Items` computes every column of every match (labels, stories, memory, echoes: five subqueries a row) before sorting, then keeps 50. The generator itself slows from 17 s to 70 s a simulated week as the database grows, for the same reason (it lists unread articles). | plan `ci` (13,000 stored articles): a common word 914 ms, a phrase 673 ms (p95), a rare word 0.5 ms; the same query without the columns: 28 ms | Sort and page on the ids first, then read the columns of those 50 (a `WITH page AS (...)`), as for any list. | Fixed in #71: 49 ms and 61 ms at plan `ci` |
-| S2 | **A fetch round waits for its slowest feed.** The fetcher takes 16 due sources, 4 at a time, waits for all of them, then sleeps until the next 30 s tick. One feed that answers slowly holds the other 15; one that hangs until the 45 s timeout holds the round for 45 s. The ceiling is 32 sources a minute: past about 480 sources at the default of every 15 minutes, sources fall behind for ever. | 200 feeds, 1 in 20 answering in 1.5 s: 15.7 s with new articles, **15.0 s unchanged** (the slow ones are the whole time; the rest takes about 1 s) | A pool that takes the next due source as soon as a worker is free (no rounds), and a per-host limit instead of a per-round one. | Open |
+| S2 | **A fetch round waits for its slowest feed.** The fetcher takes 16 due sources, 4 at a time, waits for all of them, then sleeps until the next 30 s tick. One feed that answers slowly holds the other 15; one that hangs until the 45 s timeout holds the round for 45 s. The ceiling is 32 sources a minute: past about 480 sources at the default of every 15 minutes, sources fall behind for ever. | 200 feeds, 1 in 20 answering in 1.5 s: 15.7 s with new articles, **15.0 s unchanged** (the slow ones are the whole time; the rest takes about 1 s) | A pool that takes the next due source as soon as a worker is free (no rounds), and a per-host limit instead of a per-round one. | Fixed in #NN: workers take the next due source when free; 200 feeds, 10 slow, in 4.5 s (was 15 s), no ceiling of 32 a minute |
 | S3 | **Each article costs about 14 KB on disk**, its text twice: the HTML in `items.content` and the plain text again inside `items_fts` (an FTS5 table that keeps its own copy). `secure_delete` also writes zeros over every page retention frees. | plan `ci`: 180 MB for 13,000 articles and 400 kept; `items` 75 MB, `items_fts` 41 MB | An external-content FTS5 table over a plain-text column, or contentless with `contentless_delete=1`; keep `secure_delete` (it is a privacy choice) but say so in the docs. | Open |
 | S4 | **Backups are full copies every day.** Seven daily archives are seven times the compressed database. | plan `ci`: a 90 MB archive in 9.3 s, restore in 1.7 s | Fine at this size; document the space needed (`docs/backups.md`); later, keep fewer old ones (7 daily, 4 weekly). | Open |
 

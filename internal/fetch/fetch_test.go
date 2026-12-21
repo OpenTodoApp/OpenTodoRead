@@ -205,3 +205,65 @@ func TestRandomSpread(t *testing.T) {
 		t.Fatal("spread of nothing")
 	}
 }
+
+// A slow feed holds one worker; the other sources are fetched meanwhile, and the slow one is not asked twice.
+func TestRunDoesNotWaitForTheSlowestFeed(t *testing.T) {
+	release := make(chan struct{})
+	var slowAsked atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/slow" {
+			slowAsked.Add(1)
+			<-release
+		}
+		_, _ = w.Write([]byte(`<feed xmlns="http://www.w3.org/2005/Atom"><title>A</title><entry><id>1</id><title>Hi</title></entry></feed>`))
+	}))
+	defer srv.Close()
+	defer close(release)
+	st, err := store.Open(t.Context(), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = st.Close() }()
+	now := time.Now()
+	f := &Fetcher{Store: st, Client: outbound.New("test", true), Signer: content.Signer{Key: []byte("k")}, Log: slog.New(slog.DiscardHandler),
+		Now: time.Now, Every: 20 * time.Millisecond, Parallel: 2}
+	var fast []string
+	for i := range 9 {
+		src, err := st.Subscribe(t.Context(), srv.URL+"/"+string(rune('a'+i)), "x", "", "", now)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fast = append(fast, src.ID)
+	}
+	if _, err := st.Subscribe(t.Context(), srv.URL+"/slow", "slow", "", "", now.Add(-time.Hour)); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() { f.Run(ctx); close(done) }()
+	deadline := time.Now().Add(10 * time.Second)
+	for _, id := range fast {
+		for {
+			src, err := st.Source(t.Context(), id)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !src.LastFetch.IsZero() {
+				break
+			}
+			if time.Now().After(deadline) {
+				t.Fatalf("%s was not fetched while the slow feed held a worker", src.URL)
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	}
+	if n := slowAsked.Load(); n != 1 {
+		t.Fatalf("the slow feed was asked %d times", n)
+	}
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Run did not stop")
+	}
+}
