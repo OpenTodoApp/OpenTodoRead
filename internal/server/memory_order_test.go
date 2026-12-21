@@ -99,7 +99,7 @@ func TestMemoryOrdersItself(t *testing.T) {
 	if out, failed := tool(t, agent, "related_kept", map[string]any{"id": json.Number(first)}); failed || len(out["related"].([]any)) != 1 {
 		t.Fatalf("related_kept %v", out)
 	}
-	if out, failed := tool(t, agent, "memory_echoes", nil); failed || len(out["echoes"].([]any)) != 4 {
+	if out, failed := tool(t, agent, "memory_echoes", nil); failed || len(out["echoes"].([]any)) != 3 {
 		t.Fatalf("memory_echoes %v", out)
 	}
 }

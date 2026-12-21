@@ -144,6 +144,9 @@ func TestOpenTodoBothWays(t *testing.T) {
 	if linked["linked"] != true || linked["account"] != "Anna" || strings.Contains(fmt.Sprint(linked), "ot_good") {
 		t.Fatalf("linked, without the token: %v", linked)
 	}
+	if p := b.must(200, "GET", "/api/v1/opentodo/projects", nil); len(p["projects"].([]any)) != 1 {
+		t.Fatalf("projects %v", p)
+	}
 
 	// Put off until a day: a task with the link to Read, the project, the label and the day.
 	until := time.Now().Add(48 * time.Hour).UTC()
