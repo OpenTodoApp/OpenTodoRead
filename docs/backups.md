@@ -11,14 +11,14 @@ A backup is one file, `read-YYYYMMDD-HHMMSS.tar.gz`, readable only by the server
 
 - `manifest.json`: the app's version, the database's version, when it was made, and each file's size and SHA-256;
 - `read.db`: a consistent copy of the database (SQLite `VACUUM INTO`, made while the server keeps working);
-- `secrets/*.json`: the AI's keys, OpenTodo tokens, mailbox passwords and the server's own keys.
+- `secrets/*.json`: the AI's keys, the OpenTodo token, the mailbox's password and the server's own keys.
 
 Because it holds the secrets, treat a backup like a password file.
 
 ## Copies elsewhere
 
 A backup in the same volume does not survive the loss of that volume. Copy `/data/backups` somewhere else on a schedule,
-with whatever you already use (restic, rsync, your host's volume backups). The owner can also:
+with whatever you already use (restic, rsync, your host's volume backups). You can also:
 
 - in the app, download one (the API, `GET /api/v1/backups/{name}`, answers only a signed-in person, never a token);
 - list them and make one now: `GET` and `POST /api/v1/backups`, MCP `list_backups` and `make_backup`, `otr backups`

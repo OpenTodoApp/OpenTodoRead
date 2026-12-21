@@ -10,8 +10,8 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | `cmd/opentodoread` | The server: one binary, one SQLite file, the web app embedded. Variables start with `OTR_`; none is required. |
 | `skills` | The agent skills (`opentodo-read-cli`, `opentodo-read-mcp`), embedded for `otr skill`, zipped in each release and copied into the Claude Code plugin in `deploy/claude-plugin/opentodo-read`; tests check they name every MCP tool and `otr` command and nothing else. |
 | `cmd/otr` | The command line: sources, articles, the edition, marking and saving, with a personal token. |
-| `internal/server` | Every route, with its policy (`signedIn`, `ownerOnly`, `public("reason")`, `.demoDenied()`, `.humansOnly()`); the MCP server at `/mcp`; the demo (`demo.go`). |
-| `internal/store` | Everything Read knows, in SQLite with FTS5. Migrations are appended, never changed once released. |
+| `internal/server` | Every route, with its policy (`signedIn`, `public("reason")`, `.demoDenied()`, `.humansOnly()`); the MCP server at `/mcp`; the demo, a `Server` on a copy of the database for each visitor (`demo.go`). |
+| `internal/store` | Everything Read knows, in SQLite with FTS5. One database, one person: no function takes a user. Migrations are appended, never changed once released. |
 | `internal/fetch` | Keeps sources up to date, politely: conditional requests, longer waits after failures. |
 | `internal/feed` | RSS, Atom and JSON Feed into one shape; finds the feeds a page names. |
 | `internal/content` | Makes a source's HTML safe to show (allow-list). |
@@ -19,7 +19,7 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | `internal/opml` | OPML in and out. |
 | `internal/words` | Splits text into the words search, rules and vectors share. |
 | `internal/embed` | Vectors: the built-in multilingual model (`model/`, rebuilt by `scripts/model/build.py`), an external embedding model, or hashed words; passages of long texts, packed int8 vectors. |
-| `internal/observe` | How the server is doing: metrics in Prometheus's format, what each background job did last, spans over OTLP. Written by hand, no dependency. A new background job runs through `Observer.Run` and is named in `expectJobs`. |
+| `internal/observe` | How the server is doing: metrics in Prometheus's format, what each background job did last, spans over OTLP. Written by hand, no dependency. A new background job runs through `Observer.Run` and is named in `observeSelf`. |
 | `internal/ai` | The model the owner configured (BYOK); the pretend model of the demo. Fetched text is always data. |
 
 ## Web app (React, TypeScript)

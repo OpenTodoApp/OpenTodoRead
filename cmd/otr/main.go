@@ -93,10 +93,10 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr mail -follow ADDR,… [-folder NAME] [-dismiss ADDR,…]   follow senders (their last 30 days come at once), or refuse them
   otr mail -check          read the mailbox now (connecting it is done in the app, on the Sources page)
   otr search [-use builtin|words]   what makes the vectors that search by meaning, and how many are made;
-                           -use chooses (owner only; an external model, such as Ollama, is chosen in the app)
-  otr backups              the backups of the server, newest first (owner only; downloaded in the app)
-  otr backup               make a backup of the server now (owner only)
-  otr health               how the server is: speed, sizes, failing sources, background jobs (owner only)
+                           -use chooses (an external model, such as Ollama, is chosen in the app)
+  otr backups              the backups of the server, newest first (downloaded in the app)
+  otr backup               make a backup of the server now
+  otr health               how the server is: speed, sizes, failing sources, background jobs
   otr mcp                  the settings for an MCP client, such as Claude
   otr skill [-mcp]         the guide for an AI agent that uses otr (or, with -mcp, the MCP server); no sign-in needed
   otr version              this otr's version
@@ -415,7 +415,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	switch cmd {
 	case "whoami":
 		var st struct {
-			Me *struct{ Name, Email, Role string }
+			Me *struct{ Name, Email string }
 			AI bool
 		}
 		if *asJSON {
@@ -424,7 +424,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		if err := c.call(ctx, "GET", "/api/v1/status", nil, &st); err != nil {
 			return err
 		}
-		fmt.Fprintf(out, "%s <%s>, %s, on %s\n", st.Me.Name, st.Me.Email, st.Me.Role, c.URL)
+		fmt.Fprintf(out, "%s <%s>, on %s\n", st.Me.Name, st.Me.Email, c.URL)
 		return nil
 	case "sources":
 		path, body := "/api/v1/sources", any(nil)

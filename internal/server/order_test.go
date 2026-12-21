@@ -122,16 +122,4 @@ func TestSearchRulesAndSuggestions(t *testing.T) {
 	if len(got) != 1 || len(got[0].(map[string]any)["labels"].([]any)) != 1 {
 		t.Fatalf("labels of an untouched article: %v", got)
 	}
-
-	// Someone else sees none of it.
-	other := &browser{t: t, s: s}
-	link := b.must(201, "POST", "/api/v1/invites", nil)["link"].(string)
-	other.must(200, "POST", "/api/v1/join", map[string]string{"invite": link[strings.LastIndex(link, "/")+1:], "email": "b@example.com", "name": "B", "password": "a long password"})
-	if r := other.must(200, "GET", "/api/v1/rules", nil)["rules"].([]any); len(r) != 0 {
-		t.Fatalf("rules leak %v", r)
-	}
-	other.must(404, "PUT", "/api/v1/items/"+sqlite+"/labels/Mine", nil)
-	if found := other.must(200, "GET", "/api/v1/items?show=all&q=sqlite", nil)["items"].([]any); len(found) != 0 {
-		t.Fatalf("search leak %v", found)
-	}
 }

@@ -17,8 +17,7 @@ const input = (d: Draft): SearchInput =>
 const address = (u: string) => u.trim().replace(/\/+$/, '')
 
 /** Settings › Search: what makes the vectors that search by meaning, chosen per server, and how many are ready. */
-export function Search({ words, me, demo, onNote }: PageProps) {
-  const owner = me.role === 'owner' && !demo
+export function Search({ words, demo, onNote }: PageProps) {
   const [model, setModel] = useState<SearchModel | null>(null)
   const saved = useMemo(() => draftOf(model), [model])
   const { draft: d, set, dirty, reset } = useDraft<Draft>(saved)
@@ -83,23 +82,23 @@ export function Search({ words, me, demo, onNote }: PageProps) {
       <SettingsSection title={words.searchSection} description={words.searchBody}>
         <SettingRow
           label={words.searchUse}
-          description={owner ? line[d.use] : `${line[model.use]} ${words.searchOwner}`}
+          description={demo ? `${line[model.use]} ${words.searchDemo}` : line[d.use]}
           control={
-            owner ? (
+            demo ? (
+              <span className="text-body text-strong">
+                {model.use === 'external' ? model.model : choices.find((c) => c.id === model.use)?.label}
+              </span>
+            ) : (
               <SegmentedControl
                 options={choices}
                 value={d.use}
                 onChange={(use) => set({ use })}
                 label={words.searchUse}
               />
-            ) : (
-              <span className="text-body text-strong">
-                {model.use === 'external' ? model.model : choices.find((c) => c.id === model.use)?.label}
-              </span>
             )
           }
         />
-        {owner && d.use === 'external' && (
+        {!demo && d.use === 'external' && (
           <>
             <SettingRow
               label={words.embedAddress}
@@ -179,7 +178,7 @@ export function Search({ words, me, demo, onNote }: PageProps) {
           }
         />
       </SettingsSection>
-      {owner && (
+      {!demo && (
         <SaveBar
           dirty={dirty}
           busy={busy}

@@ -20,8 +20,8 @@ func (s *Server) searchModelRoutes() {
 	s.handle("GET /api/v1/search", signedIn, s.searchModel)
 	// An agent may switch between the built-in model and words, which send nothing anywhere; an address to send
 	// articles to is chosen by a person in the app.
-	s.handle("PUT /api/v1/search", ownerOnly.demoDenied(), s.setSearchModel)
-	s.handle("POST /api/v1/search/try", ownerOnly.demoDenied().humansOnly(), s.trySearchModel)
+	s.handle("PUT /api/v1/search", signedIn.demoDenied(), s.setSearchModel)
+	s.handle("POST /api/v1/search/try", signedIn.demoDenied().humansOnly(), s.trySearchModel)
 }
 
 // The choices.
@@ -129,7 +129,7 @@ func (s *Server) searchStatus(ctx context.Context, owner bool) (searchView, erro
 }
 
 func (s *Server) searchModel(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	view, err := s.searchStatus(r.Context(), v.user.Owner() && !s.Demo)
+	view, err := s.searchStatus(r.Context(), !s.Demo)
 	if err != nil {
 		return err
 	}

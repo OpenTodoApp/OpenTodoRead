@@ -209,7 +209,7 @@ function server(many = 1, picked = false) {
   return calls
 }
 
-const ada = { id: 'u1', email: 'ada@example.com', name: 'Ada', role: 'owner' as const }
+const ada = { email: 'ada@example.com', name: 'Ada' }
 // The sidebar, which is always there on a computer.
 const sidebar = () => within(screen.getByRole('complementary'))
 

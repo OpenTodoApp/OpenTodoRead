@@ -263,8 +263,6 @@ func who(p policy) string {
 	switch {
 	case p.kind == "public":
 		parts = append(parts, "No sign-in needed ("+p.reason+").")
-	case p.owner:
-		parts = append(parts, "The owner of the server only.")
 	default:
 		parts = append(parts, "Signed in, with a session or a token.")
 	}
@@ -528,9 +526,6 @@ func buildOpenAPI(routes []route) (map[string]any, []string) {
 		}
 		if rt.policy.kind != "public" {
 			add(http.StatusUnauthorized, "signed_out")
-		}
-		if rt.policy.owner {
-			add(http.StatusForbidden, "owner_only")
 		}
 		if rt.policy.humans {
 			add(http.StatusForbidden, "humans_only")

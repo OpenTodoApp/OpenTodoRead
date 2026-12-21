@@ -27,7 +27,7 @@ const (
 // to nothing in particular.
 var standOut = 2.0
 
-// keptVectors is the in-memory copy of the vectors of everything kept, by everyone, of one embedder.
+// keptVectors is the in-memory copy of the vectors of everything kept, of one embedder.
 type keptVectors struct {
 	mu    sync.RWMutex
 	model string
@@ -35,15 +35,14 @@ type keptVectors struct {
 }
 
 type keptEntry struct {
-	user string
 	vecs embed.Packed // the whole kept thing, then its passages
 }
 
-func (k *keptVectors) add(id int64, user string, vecs embed.Packed) {
+func (k *keptVectors) add(id int64, vecs embed.Packed) {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	if k.byID != nil {
-		k.byID[id] = keptEntry{user, vecs}
+		k.byID[id] = keptEntry{vecs}
 	}
 }
 
@@ -55,8 +54,8 @@ func (s *Server) loadKept(ctx context.Context, model string) error {
 		return nil
 	}
 	byID := map[int64]keptEntry{}
-	err := s.Store.KeptPassages(ctx, model, func(id int64, user string, vec, passages []byte) {
-		byID[id] = keptEntry{user, embed.Pack([][]float32{embed.Decode(vec)}).Join(embed.Unpack(passages))}
+	err := s.Store.KeptPassages(ctx, model, func(id int64, vec, passages []byte) {
+		byID[id] = keptEntry{embed.Pack([][]float32{embed.Decode(vec)}).Join(embed.Unpack(passages))}
 	})
 	if err != nil {
 		return err
@@ -189,8 +188,8 @@ func (s *Server) articlesByVector(ctx context.Context, e embed.Embedder, questio
 }
 
 // material finds the articles a question is about, best first: by its words and by its vector.
-func (s *Server) material(ctx context.Context, userID, question string, limit int) ([]store.Item, error) {
-	byWords, err := s.Store.Related(ctx, userID, question, limit)
+func (s *Server) material(ctx context.Context, question string, limit int) ([]store.Item, error) {
+	byWords, err := s.Store.Related(ctx, question, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -199,15 +198,15 @@ func (s *Server) material(ctx context.Context, userID, question string, limit in
 	if err != nil {
 		return nil, err
 	}
-	byVector, err := s.Store.ItemsByID(ctx, userID, ids)
+	byVector, err := s.Store.ItemsByID(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
 	return fuse(limit, byWords, byVector[:min(limit, len(byVector))]), nil
 }
 
-// keptByVector finds kept things of a person close to the subject, by the whole or by any passage, best first.
-func (s *Server) keptByVector(ctx context.Context, userID, subject string) ([]int64, error) {
+// keptByVector finds kept things close to the subject, by the whole or by any passage, best first.
+func (s *Server) keptByVector(ctx context.Context, subject string) ([]int64, error) {
 	e := s.embedder(ctx)
 	if err := s.loadKept(ctx, e.Name()); err != nil {
 		return nil, err
@@ -219,9 +218,6 @@ func (s *Server) keptByVector(ctx context.Context, userID, subject string) ([]in
 	var all []scored
 	s.kept.mu.RLock()
 	for id, k := range s.kept.byID {
-		if k.user != userID {
-			continue
-		}
 		if d, at := k.vecs.Best(q); at >= 0 {
 			all = append(all, scored{id, d})
 		}

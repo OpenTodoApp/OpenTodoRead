@@ -12,7 +12,7 @@ import (
 )
 
 // limiterKeys is the most keys a limiter remembers. When it is full of windows still open, a new key is refused rather
-// than everyone forgotten: spraying addresses must not reset the limit of the address being attacked.
+// than all forgotten: spraying addresses must not reset the limit of the address being attacked.
 const limiterKeys = 10000
 
 // limiter allows `most` attempts per key in each window of `every`.

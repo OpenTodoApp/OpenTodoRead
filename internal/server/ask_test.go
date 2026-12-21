@@ -113,11 +113,4 @@ func TestAskMemory(t *testing.T) {
 		t.Fatalf("known_of_article %v", out)
 	}
 
-	// Someone else knows nothing of it.
-	other := &browser{t: t, s: s}
-	link := b.must(201, "POST", "/api/v1/invites", nil)["link"].(string)
-	other.must(200, "POST", "/api/v1/join", map[string]string{"invite": link[strings.LastIndex(link, "/")+1:], "email": "b@example.com", "name": "B", "password": "a long password"})
-	if d := other.must(200, "POST", "/api/v1/memory/ask", map[string]any{"subject": "sqlite"}); len(d["kept"].([]any)) != 0 {
-		t.Fatalf("leak %v", d)
-	}
 }

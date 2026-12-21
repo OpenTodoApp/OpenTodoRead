@@ -42,13 +42,14 @@ const (
 
 func (s *Server) observeRoutes() {
 	s.handle("GET /readyz", public("a proxy or an uptime check asks whether to send people here: yes or no, and which part is not"), s.ready)
-	s.handle("GET /metrics", ownerOnly.orSecret(s.MetricsToken), s.metrics)
-	s.handle("GET /api/v1/health", ownerOnly, s.serverHealth)
-	s.Observe.Gauges(s.gauges)
+	s.handle("GET /metrics", signedIn.demoDenied().orSecret(s.MetricsToken), s.metrics)
+	s.handle("GET /api/v1/health", signedIn.demoDenied(), s.serverHealth)
 }
 
-// expectJobs names the jobs this server runs before their first run, so that one that never runs is seen as late.
-func (s *Server) expectJobs() {
+// observeSelf adds the server's own measures to the metrics, and names the jobs it runs before their first run, so that
+// one that never runs is seen as late. A visitor's sandbox on the demo does neither: its requests count with the rest.
+func (s *Server) observeSelf() {
+	s.Observe.Gauges(s.gauges)
 	for name, every := range map[string]time.Duration{jobTag: tagEvery, jobVectors: vecEvery, jobMemory: vecEvery,
 		jobWatchers: tellPass, jobOpenTodo: otdEvery, jobMail: mailEvery, jobSweep: sweepEvery} {
 		s.Observe.Expect(name, every)

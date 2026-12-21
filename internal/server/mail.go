@@ -62,9 +62,9 @@ type mailView struct {
 	Senders   []senderView `json:"senders"`
 }
 
-func (s *Server) mailViewOf(ctx context.Context, userID string) (mailView, error) {
+func (s *Server) mailViewOf(ctx context.Context) (mailView, error) {
 	v := mailView{Senders: []senderView{}}
-	m, err := s.Store.MailboxOf(ctx, userID)
+	m, err := s.Store.Mailbox(ctx)
 	if errors.Is(err, store.ErrNotFound) {
 		return v, nil
 	} else if err != nil {
@@ -75,7 +75,7 @@ func (s *Server) mailViewOf(ctx context.Context, userID string) (mailView, error
 		at := m.CheckedAt.UTC()
 		v.CheckedAt = &at
 	}
-	senders, err := s.Store.Senders(ctx, userID)
+	senders, err := s.Store.Senders(ctx)
 	if err != nil {
 		return v, err
 	}
@@ -102,7 +102,7 @@ func (s *Server) mailViewOf(ctx context.Context, userID string) (mailView, error
 }
 
 func (s *Server) mailGet(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	view, err := s.mailViewOf(r.Context(), v.user.ID)
+	view, err := s.mailViewOf(r.Context())
 	if err != nil {
 		return err
 	}
@@ -151,8 +151,8 @@ type mailInput struct {
 	Mode     string  `json:"mode"`
 }
 
-func (s *Server) mailboxFrom(ctx context.Context, userID string, in mailInput) (store.Mailbox, error) {
-	m := store.Mailbox{UserID: userID, Address: strings.TrimSpace(in.Address), Host: mail.WithPort(in.Host),
+func (s *Server) mailboxFrom(ctx context.Context, in mailInput) (store.Mailbox, error) {
+	m := store.Mailbox{Address: strings.TrimSpace(in.Address), Host: mail.WithPort(in.Host),
 		Login: strings.TrimSpace(in.Login), Folder: strings.TrimSpace(in.Folder), Mode: in.Mode}
 	if m.Host == "" {
 		m.Host = mail.Server(m.Address)
@@ -168,7 +168,7 @@ func (s *Server) mailboxFrom(ctx context.Context, userID string, in mailInput) (
 	}
 	if in.Password != nil {
 		m.Password = *in.Password
-	} else if old, err := s.Store.MailboxOf(ctx, userID); err == nil && old.Host == m.Host && old.Login == m.Login {
+	} else if old, err := s.Store.Mailbox(ctx); err == nil && old.Host == m.Host && old.Login == m.Login {
 		m.Password = old.Password
 	}
 	if !strings.Contains(m.Address, "@") || len(m.Address) > 254 || m.Host == "" || len(m.Host) > 255 || len(m.Login) > 254 ||
@@ -184,7 +184,7 @@ func (s *Server) openMailbox(ctx context.Context, m store.Mailbox) (*mail.Conn, 
 
 // mailConnect tries the mailbox (signing in and opening the folder) before saving it, then reads it once.
 func (s *Server) mailConnect(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	if !s.limit.allow("mail:"+v.user.ID, s.Now()) {
+	if !s.limit.allow("mail", s.Now()) {
 		return errSlowDown
 	}
 	var in mailInput
@@ -192,7 +192,7 @@ func (s *Server) mailConnect(w http.ResponseWriter, r *http.Request, v *visitor)
 		return err
 	}
 	ctx := r.Context()
-	m, err := s.mailboxFrom(ctx, v.user.ID, in)
+	m, err := s.mailboxFrom(ctx, in)
 	if err != nil {
 		return err
 	}
@@ -208,14 +208,14 @@ func (s *Server) mailConnect(w http.ResponseWriter, r *http.Request, v *visitor)
 	if err := s.Store.SetMailbox(ctx, m, s.Now()); err != nil {
 		return err
 	}
-	if err := s.mailPass(ctx, v.user.ID, nil); err != nil {
+	if err := s.mailPass(ctx, nil); err != nil {
 		return err
 	}
 	return s.mailGet(w, r, v)
 }
 
 func (s *Server) mailDisconnect(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	if err := s.Store.RemoveMailbox(r.Context(), v.user.ID); errors.Is(err, store.ErrNotFound) {
+	if err := s.Store.RemoveMailbox(r.Context()); errors.Is(err, store.ErrNotFound) {
 		return errMailNone
 	} else if err != nil {
 		return err
@@ -230,7 +230,7 @@ func (s *Server) mailServer(w http.ResponseWriter, r *http.Request, _ *visitor) 
 }
 
 func (s *Server) mailFolders(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	m, err := s.Store.MailboxOf(r.Context(), v.user.ID)
+	m, err := s.Store.Mailbox(r.Context())
 	if errors.Is(err, store.ErrNotFound) {
 		return errMailNone
 	} else if err != nil {
@@ -264,17 +264,17 @@ func (s *Server) mailSenders(w http.ResponseWriter, r *http.Request, v *visitor)
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	if err := s.chooseSenders(r.Context(), v.user.ID, in); err != nil {
+	if err := s.chooseSenders(r.Context(), in); err != nil {
 		return err
 	}
 	return s.mailGet(w, r, v)
 }
 
-func (s *Server) chooseSenders(ctx context.Context, userID string, in sendersInput) error {
+func (s *Server) chooseSenders(ctx context.Context, in sendersInput) error {
 	if len(in.Follow)+len(in.Dismiss) > 200 || len(in.Folder) > 100 {
 		return errTooLarge
 	}
-	if _, err := s.Store.MailboxOf(ctx, userID); errors.Is(err, store.ErrNotFound) {
+	if _, err := s.Store.Mailbox(ctx); errors.Is(err, store.ErrNotFound) {
 		return errMailNone
 	} else if err != nil {
 		return err
@@ -286,7 +286,7 @@ func (s *Server) chooseSenders(ctx context.Context, userID string, in sendersInp
 	var followed []string
 	for _, a := range in.Follow {
 		a = strings.ToLower(strings.TrimSpace(a))
-		if _, err := s.Store.FollowSender(ctx, userID, a, folder, s.Now()); errors.Is(err, store.ErrNotFound) {
+		if _, err := s.Store.FollowSender(ctx, a, folder, s.Now()); errors.Is(err, store.ErrNotFound) {
 			return &failure{http.StatusNotFound, "mail_sender", "No newsletter in the mailbox comes from " + a + "."}
 		} else if err != nil {
 			return err
@@ -294,7 +294,7 @@ func (s *Server) chooseSenders(ctx context.Context, userID string, in sendersInp
 		followed = append(followed, a)
 	}
 	for _, a := range in.Dismiss {
-		if err := s.Store.DismissSender(ctx, userID, strings.ToLower(strings.TrimSpace(a)), s.Now()); err != nil &&
+		if err := s.Store.DismissSender(ctx, strings.ToLower(strings.TrimSpace(a)), s.Now()); err != nil &&
 			!errors.Is(err, store.ErrNotFound) {
 			return err
 		}
@@ -302,43 +302,37 @@ func (s *Server) chooseSenders(ctx context.Context, userID string, in sendersInp
 	if len(followed) == 0 {
 		return nil
 	}
-	return s.mailPass(ctx, userID, followed)
+	return s.mailPass(ctx, followed)
 }
 
-// checkMail reads a person's mailbox now.
-func (s *Server) checkMail(ctx context.Context, userID string) error {
-	if !s.limit.allow("mail:"+userID, s.Now()) {
+// checkMail reads the mailbox now.
+func (s *Server) checkMail(ctx context.Context) error {
+	if !s.limit.allow("mail", s.Now()) {
 		return errSlowDown
 	}
-	if _, err := s.Store.MailboxOf(ctx, userID); errors.Is(err, store.ErrNotFound) {
+	if _, err := s.Store.Mailbox(ctx); errors.Is(err, store.ErrNotFound) {
 		return errMailNone
 	} else if err != nil {
 		return err
 	}
-	return s.mailPass(ctx, userID, nil)
+	return s.mailPass(ctx, nil)
 }
 
 func (s *Server) mailCheck(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	if err := s.checkMail(r.Context(), v.user.ID); err != nil {
+	if err := s.checkMail(r.Context()); err != nil {
 		return err
 	}
 	return s.mailGet(w, r, v)
 }
 
-// --- The reader: a pass per mailbox, every few minutes. ---
+// --- The reader: a pass every few minutes. ---
 
 func (s *Server) mailReader(ctx context.Context) {
 	tick := time.NewTicker(mailEvery)
 	defer tick.Stop()
 	for {
-		if err := s.Observe.Run(ctx, jobMail, func(ctx context.Context) error {
-			ids, err := s.Store.MailboxOwners(ctx)
-			for _, id := range ids {
-				err = errors.Join(err, s.mailPass(ctx, id, nil))
-			}
-			return err
-		}); err != nil && ctx.Err() == nil {
-			s.Log.Warn("reading a mailbox", "error", err)
+		if err := s.Observe.Run(ctx, jobMail, func(ctx context.Context) error { return s.mailPass(ctx, nil) }); err != nil && ctx.Err() == nil {
+			s.Log.Warn("reading the mailbox", "error", err)
 		}
 		select {
 		case <-ctx.Done():
@@ -348,12 +342,12 @@ func (s *Server) mailReader(ctx context.Context) {
 	}
 }
 
-// mailPass reads what is new in one person's mailbox, and the last 30 days of the senders in backfill. What went
+// mailPass reads what is new in the mailbox, when there is one, and the last 30 days of the senders in backfill. What went
 // wrong with the mail server is noted on the mailbox and its sources, not returned: only the store's own errors are.
-func (s *Server) mailPass(ctx context.Context, userID string, backfill []string) error {
+func (s *Server) mailPass(ctx context.Context, backfill []string) error {
 	s.mailMu.Lock()
 	defer s.mailMu.Unlock()
-	m, err := s.Store.MailboxOf(ctx, userID)
+	m, err := s.Store.Mailbox(ctx)
 	if errors.Is(err, store.ErrNotFound) {
 		return nil
 	} else if err != nil {
@@ -370,10 +364,10 @@ func (s *Server) mailPass(ctx context.Context, userID string, backfill []string)
 			return readErr
 		}
 	}
-	if err := s.Store.MailboxRead(ctx, userID, validity, last, now, problem); err != nil {
+	if err := s.Store.MailboxRead(ctx, validity, last, now, problem); err != nil {
 		return err
 	}
-	return s.Store.MailSourcesRead(ctx, userID, now, problem)
+	return s.Store.MailSourcesRead(ctx, now, problem)
 }
 
 // storeErr marks an error of the store, so that a pass returns it rather than noting it as the mail server's.
@@ -414,7 +408,7 @@ func (s *Server) readMailbox(ctx context.Context, m *store.Mailbox, backfill []s
 	if len(uids) > mailMost {
 		uids = uids[len(uids)-mailMost:] // the newest; older ones are not news
 	}
-	senders, err := s.Store.Senders(ctx, m.UserID)
+	senders, err := s.Store.Senders(ctx)
 	if err != nil {
 		return validity, last, storeErr{err}
 	}
@@ -445,11 +439,11 @@ func (s *Server) readMailbox(ctx context.Context, m *store.Mailbox, backfill []s
 			if at.IsZero() || at.After(now) {
 				at = now
 			}
-			if err := s.Store.SeenLetter(ctx, m.UserID, h.From, h.Name, h.Subject, at, now); err != nil {
+			if err := s.Store.SeenLetter(ctx, h.From, h.Name, h.Subject, at, now); err != nil {
 				return validity, last, storeErr{err}
 			}
 			if _, ok := sources[h.From]; !ok && m.Mode == store.MailFolder && !dismissed[h.From] {
-				src, err := s.Store.FollowSender(ctx, m.UserID, h.From, mailFolder, now)
+				src, err := s.Store.FollowSender(ctx, h.From, mailFolder, now)
 				if err != nil {
 					return validity, last, storeErr{err}
 				}

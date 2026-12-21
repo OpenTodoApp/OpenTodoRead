@@ -13,15 +13,15 @@ type Exported struct {
 	Text string `json:"text"`
 }
 
-// ExportMemory gives each thing userID kept, oldest first, with its content, text and every highlight, to each. It
+// ExportMemory gives each kept thing, oldest first, with its content, text and every highlight, to each. It
 // reads in pages, so that years of memory are never all in memory at once; after is the id to start after.
-func (s *Store) ExportMemory(ctx context.Context, userID string, after int64, limit int, each func(Exported) error) (last int64, err error) {
+func (s *Store) ExportMemory(ctx context.Context, after int64, limit int, each func(Exported) error) (last int64, err error) {
 	if limit <= 0 {
 		limit = 1 << 30
 	}
 	for limit > 0 {
 		page := min(limit, 100)
-		got, err := s.exportPage(ctx, userID, after, page)
+		got, err := s.exportPage(ctx, after, page)
 		if err != nil {
 			return after, err
 		}
@@ -39,9 +39,9 @@ func (s *Store) ExportMemory(ctx context.Context, userID string, after int64, li
 	return after, nil
 }
 
-func (s *Store) exportPage(ctx context.Context, userID string, after int64, limit int) ([]Exported, error) {
+func (s *Store) exportPage(ctx context.Context, after int64, limit int) ([]Exported, error) {
 	rows, err := s.rd.QueryContext(ctx, "SELECT "+keptColumns+`, m.content, m.text FROM memory m
-		WHERE m.user_id = ? AND m.id > ? ORDER BY m.id LIMIT ?`, userID, after, limit)
+		WHERE m.id > ? ORDER BY m.id LIMIT ?`, after, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -65,8 +65,8 @@ func (s *Store) exportPage(ctx context.Context, userID string, after int64, limi
 		return all, err
 	}
 	marks, err := s.rd.QueryContext(ctx, `SELECT k.id, k.quote, k.at, k.note, k.created_at, k.memory_id FROM marks k
-		JOIN memory m ON m.id = k.memory_id WHERE m.user_id = ? AND k.memory_id BETWEEN ? AND ? ORDER BY k.memory_id, k.at, k.id`,
-		userID, all[0].ID, all[len(all)-1].ID)
+		WHERE k.memory_id BETWEEN ? AND ? ORDER BY k.memory_id, k.at, k.id`,
+		all[0].ID, all[len(all)-1].ID)
 	if err != nil {
 		return nil, err
 	}

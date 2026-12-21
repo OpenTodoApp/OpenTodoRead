@@ -42,7 +42,7 @@ type NewItem struct {
 	Published                                        time.Time
 }
 
-// KeepItems is how many items of one source are kept, besides those someone saved.
+// KeepItems is how many items of one source are kept, besides those saved.
 const KeepItems = 500
 
 // AddItems stores the items of a fetch that are new, and updates those whose text changed. It returns how many were new.
@@ -92,7 +92,7 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 		if err := applyRules(ctx, tx, sourceID, fresh, now); err != nil {
 			return err
 		}
-		// The oldest go, except what someone chose to keep.
+		// The oldest go, except what the person chose to keep.
 		// #nosec G202 -- chosen is fixed SQL with a fixed column name; the values are parameters
 		_, err := tx.ExecContext(ctx, `DELETE FROM items WHERE source_id = ? AND id NOT IN (
 			SELECT id FROM items WHERE source_id = ? ORDER BY published DESC, id DESC LIMIT ?)
@@ -102,9 +102,9 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 	return added, err
 }
 
-// chosen is the condition that someone chose the item whose id is the column named: saved it, put it in a collection
+// chosen is the condition that the person chose the item whose id is the column named: saved it, put it in a collection
 // themselves, put it off until later and not read it yet, has it among today's five, or sent it to OpenTodo and not
-// done it yet. A chosen item outlives the KeepItems of its source and the source itself, when no one follows it any
+// done it yet. A chosen item outlives the KeepItems of its source and the source itself, when it is not followed any
 // more; what a rule labelled does not count, or a broad rule would keep everything.
 func chosen(id string) string {
 	return `(EXISTS (SELECT 1 FROM item_states c WHERE c.item_id = ` + id + ` AND (c.saved_at > 0 OR (c.later_at > 0 AND c.read_at = 0)))
@@ -115,7 +115,7 @@ func chosen(id string) string {
 
 // visible is the condition that the person of the joins sub and st (itemsFrom) may see item i: they follow its
 // source, or saved it.
-const visible = "(sub.user_id IS NOT NULL OR coalesce(st.saved_at, 0) > 0)"
+const visible = "(sub.source_id IS NOT NULL OR coalesce(st.saved_at, 0) > 0)"
 
 type storedItem struct {
 	id int64
@@ -124,7 +124,6 @@ type storedItem struct {
 
 // Query says which items to list.
 type Query struct {
-	UserID   string
 	SourceID string // empty for every source followed
 	Folder   string // only sources in this folder
 	Unread   bool   // unread, and not put off until later
@@ -144,17 +143,17 @@ type Query struct {
 
 const itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), i.url, i.title, i.author, i.content, i.summary,
 	i.enclosure_url, i.enclosure_type, i.published, coalesce(st.read_at, 0) > 0, coalesce(st.saved_at, 0) > 0,
-	coalesce((SELECT json_group_array(label) FROM (SELECT label FROM item_labels WHERE user_id = ? AND item_id = i.id ORDER BY label)), '[]'),
+	coalesce((SELECT json_group_array(label) FROM (SELECT label FROM item_labels WHERE item_id = i.id ORDER BY label)), '[]'),
 	coalesce(st.later_at, 0), coalesce(st.later_until, 0), length(i.content),
 	(SELECT count(DISTINCT o.source_id) FROM story_items a JOIN story_items b ON b.story_id = a.story_id
 	 JOIN items o ON o.id = b.item_id WHERE a.item_id = i.id AND o.source_id != i.source_id),
-	coalesce((SELECT l.label FROM item_labels l WHERE l.user_id = coalesce(sub.user_id, st.user_id) AND l.item_id = i.id
+	coalesce((SELECT l.label FROM item_labels l WHERE l.item_id = i.id
 	 AND l.rule_id != '' ORDER BY l.label LIMIT 1), ''),
-	coalesce((SELECT m.id FROM memory m WHERE m.user_id = coalesce(sub.user_id, st.user_id) AND m.item_id = i.id), 0),
-	coalesce((SELECT e.memory_id FROM memory_echoes e WHERE e.user_id = coalesce(sub.user_id, st.user_id) AND e.item_id = i.id
+	coalesce((SELECT m.id FROM memory m WHERE m.item_id = i.id), 0),
+	coalesce((SELECT e.memory_id FROM memory_echoes e WHERE e.item_id = i.id
 	 ORDER BY e.score DESC LIMIT 1), 0),
 	coalesce((SELECT m.title FROM memory_echoes e JOIN memory m ON m.id = e.memory_id
-	 WHERE e.user_id = coalesce(sub.user_id, st.user_id) AND e.item_id = i.id ORDER BY e.score DESC LIMIT 1), '')`
+	 WHERE e.item_id = i.id ORDER BY e.score DESC LIMIT 1), '')`
 
 func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	var it Item
@@ -182,7 +181,7 @@ func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 // where is the filter of q, after the joins of itemsFrom, with its arguments.
 func (q Query) where() (string, []any) {
 	var where []string
-	args := []any{q.UserID, q.UserID} // subscriptions, states
+	args := []any{}
 	// What a person follows, and what they saved from a source they no longer follow.
 	where = append(where, visible)
 	if q.SourceID != "" {
@@ -205,8 +204,8 @@ func (q Query) where() (string, []any) {
 		where = append(where, "coalesce(st.saved_at, 0) > 0")
 	}
 	if q.Label != "" {
-		where = append(where, "EXISTS (SELECT 1 FROM item_labels l WHERE l.user_id = ? AND l.item_id = i.id AND l.label = ?)")
-		args = append(args, q.UserID, q.Label)
+		where = append(where, "EXISTS (SELECT 1 FROM item_labels l WHERE l.item_id = i.id AND l.label = ?)")
+		args = append(args, q.Label)
 	}
 	if q.Entity != 0 {
 		where = append(where, "i.id IN (SELECT item_id FROM item_entities WHERE entity_id = ?)")
@@ -229,8 +228,8 @@ func (q Query) where() (string, []any) {
 		args = append(args, q.BeforeTime.Unix(), q.BeforeTime.Unix(), q.BeforeID)
 	}
 	return `FROM items i JOIN sources s ON s.id = i.source_id
-		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
-		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = ?
+		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id
+		LEFT JOIN item_states st ON st.item_id = i.id
 		WHERE ` + strings.Join(where, " AND "), args
 }
 
@@ -241,7 +240,7 @@ func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
-	args = append(append([]any{q.UserID}, args...), limit) // labels first, as itemColumns asks
+	args = append(args, limit)
 	// #nosec G202 -- fixed columns and the filter of Query.where, whose values are parameters
 	rows, err := s.rd.QueryContext(ctx, "SELECT "+strings.Replace(itemColumns, "i.content", "''", 1)+" "+from+
 		" ORDER BY i.published DESC, i.id DESC LIMIT ?", args...)
@@ -282,18 +281,18 @@ func matchQuery(typed string) string {
 	return strings.Join(terms, " ")
 }
 
-// Item reads one item with its content, if userID may see it.
-func (s *Store) Item(ctx context.Context, userID string, id int64) (*Item, error) {
+// Item reads one item with its content, if the person may see it.
+func (s *Store) Item(ctx context.Context, id int64) (*Item, error) {
 	return scanItem(s.rd.QueryRowContext(ctx, "SELECT "+itemColumns+`
 		FROM items i JOIN sources s ON s.id = i.source_id
-		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
-		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = ?
-		WHERE i.id = ? AND `+visible, userID, userID, userID, id))
+		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id
+		LEFT JOIN item_states st ON st.item_id = i.id
+		WHERE i.id = ? AND `+visible, id))
 }
 
 // SetState marks an item read or unread, saved or not. nil leaves that one as it is.
-func (s *Store) SetState(ctx context.Context, userID string, id int64, read, saved *bool, now time.Time) error {
-	if _, err := s.Item(ctx, userID, id); err != nil {
+func (s *Store) SetState(ctx context.Context, id int64, read, saved *bool, now time.Time) error {
+	if _, err := s.Item(ctx, id); err != nil {
 		return err
 	}
 	at := func(on *bool) any {
@@ -305,16 +304,16 @@ func (s *Store) SetState(ctx context.Context, userID string, id int64, read, sav
 		}
 		return int64(0)
 	}
-	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (user_id, item_id, read_at, saved_at) VALUES (?, ?, coalesce(?, 0), coalesce(?, 0))
+	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at, saved_at) VALUES (?, coalesce(?, 0), coalesce(?, 0))
 		ON CONFLICT DO UPDATE SET read_at = coalesce(?, read_at), saved_at = coalesce(?, saved_at)`,
-		userID, id, at(read), at(saved), at(read), at(saved))
+		id, at(read), at(saved), at(read), at(saved))
 	return err
 }
 
 // SetLater puts an item off to read later, until a time or, with until zero, until the person has time. A zero at
 // takes it back.
-func (s *Store) SetLater(ctx context.Context, userID string, id int64, at, until time.Time) error {
-	if _, err := s.Item(ctx, userID, id); err != nil {
+func (s *Store) SetLater(ctx context.Context, id int64, at, until time.Time) error {
+	if _, err := s.Item(ctx, id); err != nil {
 		return err
 	}
 	unix := func(t time.Time) int64 {
@@ -323,16 +322,16 @@ func (s *Store) SetLater(ctx context.Context, userID string, id int64, at, until
 		}
 		return t.Unix()
 	}
-	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (user_id, item_id, later_at, later_until) VALUES (?, ?, ?, ?)
+	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, later_at, later_until) VALUES (?, ?, ?)
 		ON CONFLICT DO UPDATE SET later_at = excluded.later_at, later_until = excluded.later_until`,
-		userID, id, unix(at), unix(until))
+		id, unix(at), unix(until))
 	return err
 }
 
 // MarkAllRead marks read every item that q lists (without its limit) up to and including the newest one shown.
 func (s *Store) MarkAllRead(ctx context.Context, q Query, upTo int64, now time.Time) (int64, error) {
 	var where []string
-	args := []any{now.Unix(), q.UserID, q.UserID, q.UserID, upTo, now.Unix()}
+	args := []any{now.Unix(), upTo, now.Unix()}
 	if q.SourceID != "" {
 		where = append(where, "i.source_id = ?")
 		args = append(args, q.SourceID)
@@ -345,10 +344,10 @@ func (s *Store) MarkAllRead(ctx context.Context, q Query, upTo int64, now time.T
 	if len(where) > 0 {
 		extra = " AND " + strings.Join(where, " AND ")
 	}
-	res, err := s.db.ExecContext(ctx, `INSERT INTO item_states (user_id, item_id, read_at)
-		SELECT sub.user_id, i.id, ? FROM items i JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
-		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = ?
-		WHERE sub.user_id = ? AND coalesce(st.read_at, 0) = 0 AND i.id <= ?
+	res, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at)
+		SELECT i.id, ? FROM items i JOIN subscriptions sub ON sub.source_id = i.source_id
+		LEFT JOIN item_states st ON st.item_id = i.id
+		WHERE coalesce(st.read_at, 0) = 0 AND i.id <= ?
 		AND NOT (coalesce(st.later_at, 0) > 0 AND (coalesce(st.later_until, 0) = 0 OR st.later_until > ?))`+extra+`
 		ON CONFLICT DO UPDATE SET read_at = excluded.read_at`, args...)
 	if err != nil {

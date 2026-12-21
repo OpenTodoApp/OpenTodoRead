@@ -35,9 +35,16 @@ func newServer(t *testing.T, public string, demo bool) *Server {
 	client := outbound.New("test", true) // the test feeds are on this machine
 	signer := content.Signer{Key: []byte("test")}
 	f := &fetch.Fetcher{Store: st, Client: client, Signer: signer, Log: log, Now: time.Now}
-	return New(Config{PublicURL: u, Demo: demo, Version: "test", SetupCode: "ABCD-EFGH-JKMN", Store: st, Fetcher: f, Client: client,
+	s := New(Config{PublicURL: u, Demo: demo, Version: "test", SetupCode: "ABCD-EFGH-JKMN", Store: st, Fetcher: f, Client: client,
 		ModelHTTP: outbound.ForModel("test"),
 		Signer:    signer, App: app, Log: log, Now: time.Now})
+	if demo {
+		if err := s.PrepareDemo(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(s.closeSandboxes)
+	}
+	return s
 }
 
 func do(s *Server, method, target, origin string) *httptest.ResponseRecorder {

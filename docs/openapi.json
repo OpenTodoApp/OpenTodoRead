@@ -54,7 +54,7 @@
   "paths": {
     "/api/v1/ai": {
       "delete": {
-        "description": "The owner of the server only. A person in the app, not a token. Closed on the public demo.",
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
         "operationId": "deleteAi",
         "responses": {
           "204": {
@@ -78,7 +78,7 @@
                 }
               }
             },
-            "description": "Forbidden: `demo`, `humans_only`, `owner_only`"
+            "description": "Forbidden: `demo`, `humans_only`"
           }
         },
         "security": [
@@ -86,7 +86,7 @@
             "session": []
           }
         ],
-        "summary": "Removes the AI (owner only).",
+        "summary": "Removes the AI.",
         "tags": [
           "AI"
         ]
@@ -154,7 +154,7 @@
         ]
       },
       "put": {
-        "description": "The owner of the server only. A person in the app, not a token. Closed on the public demo.",
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
         "operationId": "putAi",
         "requestBody": {
           "content": {
@@ -269,7 +269,7 @@
                 }
               }
             },
-            "description": "Forbidden: `demo`, `humans_only`, `owner_only`"
+            "description": "Forbidden: `demo`, `humans_only`"
           }
         },
         "security": [
@@ -277,7 +277,7 @@
             "session": []
           }
         ],
-        "summary": "Sets up the AI: provider, model, address, key, limit (owner only). An embedding model sent here becomes the external search model.",
+        "summary": "Sets up the AI: provider, model, address, key, limit. An embedding model sent here becomes the external search model.",
         "tags": [
           "AI"
         ]
@@ -285,7 +285,7 @@
     },
     "/api/v1/ai/test": {
       "post": {
-        "description": "The owner of the server only. A person in the app, not a token. Closed on the public demo.",
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
         "operationId": "postAiTest",
         "responses": {
           "200": {
@@ -328,7 +328,7 @@
                 }
               }
             },
-            "description": "Forbidden: `demo`, `humans_only`, `owner_only`"
+            "description": "Forbidden: `demo`, `humans_only`"
           }
         },
         "security": [
@@ -336,7 +336,7 @@
             "session": []
           }
         ],
-        "summary": "Tries the saved AI with a tiny question (owner only).",
+        "summary": "Tries the saved AI with a tiny question.",
         "tags": [
           "AI"
         ]
@@ -344,7 +344,7 @@
     },
     "/api/v1/ai/try": {
       "post": {
-        "description": "The owner of the server only. A person in the app, not a token. Closed on the public demo.",
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
         "operationId": "postAiTry",
         "requestBody": {
           "content": {
@@ -466,7 +466,7 @@
                 }
               }
             },
-            "description": "Forbidden: `demo`, `humans_only`, `owner_only`"
+            "description": "Forbidden: `demo`, `humans_only`"
           }
         },
         "security": [
@@ -474,7 +474,7 @@
             "session": []
           }
         ],
-        "summary": "Tries AI settings before saving them, and says what is wrong (owner only).",
+        "summary": "Tries AI settings before saving them, and says what is wrong.",
         "tags": [
           "AI"
         ]
@@ -602,7 +602,7 @@
     },
     "/api/v1/backups": {
       "get": {
-        "description": "The owner of the server only. Closed on the public demo.",
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
         "operationId": "getBackups",
         "responses": {
           "200": {
@@ -669,7 +669,7 @@
                 }
               }
             },
-            "description": "Forbidden: `demo`, `owner_only`"
+            "description": "Forbidden: `demo`"
           },
           "404": {
             "content": {
@@ -682,13 +682,13 @@
             "description": "Not Found: `no_backups`"
           }
         },
-        "summary": "The backups this server keeps, newest first, how many it keeps (0: the daily backup is off) and their folder. Owner only.",
+        "summary": "The backups this server keeps, newest first, how many it keeps (0: the daily backup is off) and their folder.",
         "tags": [
           "Backups"
         ]
       },
       "post": {
-        "description": "The owner of the server only. Closed on the public demo.",
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
         "operationId": "postBackups",
         "responses": {
           "201": {
@@ -744,10 +744,10 @@
                 }
               }
             },
-            "description": "Forbidden: `demo`, `owner_only`"
+            "description": "Forbidden: `demo`"
           }
         },
-        "summary": "Makes a backup now; the oldest beyond the number kept goes. Owner only.",
+        "summary": "Makes a backup now; the oldest beyond the number kept goes.",
         "tags": [
           "Backups"
         ]
@@ -755,7 +755,7 @@
     },
     "/api/v1/backups/{name}": {
       "get": {
-        "description": "The owner of the server only. A person in the app, not a token. Closed on the public demo.",
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
         "operationId": "getBackupsName",
         "parameters": [
           {
@@ -797,7 +797,7 @@
                 }
               }
             },
-            "description": "Forbidden: `demo`, `humans_only`, `owner_only`"
+            "description": "Forbidden: `demo`, `humans_only`"
           },
           "404": {
             "content": {
@@ -815,7 +815,7 @@
             "session": []
           }
         ],
-        "summary": "Downloads one backup (.tar.gz: manifest, database, secrets). Owner only, in the app: a token cannot.",
+        "summary": "Downloads one backup (.tar.gz: manifest, database, secrets). In the app: a token cannot.",
         "tags": [
           "Backups"
         ]
@@ -839,22 +839,14 @@
                         "email": {
                           "type": "string"
                         },
-                        "id": {
-                          "type": "string"
-                        },
                         "name": {
-                          "type": "string"
-                        },
-                        "role": {
                           "type": "string"
                         }
                       },
                       "required": [
                         "demo",
                         "email",
-                        "id",
-                        "name",
-                        "role"
+                        "name"
                       ],
                       "type": "object"
                     }
@@ -877,12 +869,22 @@
               }
             },
             "description": "Not Found: `not_found`"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Service Unavailable: `demo_full`"
           }
         },
         "security": [],
         "summary": "On the public demo, gives a visitor a sandbox of their own and signs them in.",
         "tags": [
-          "Accounts"
+          "Account"
         ]
       }
     },
@@ -1380,7 +1382,7 @@
     },
     "/api/v1/health": {
       "get": {
-        "description": "The owner of the server only.",
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
         "operationId": "getHealth",
         "responses": {
           "200": {
@@ -1619,10 +1621,10 @@
                 }
               }
             },
-            "description": "Forbidden: `owner_only`"
+            "description": "Forbidden: `demo`"
           }
         },
-        "summary": "How the server is doing: whether it is ready, requests and their speed since the start, the database's size, failing sources, the indexes that search by meaning, and what each background job did last. Owner only.",
+        "summary": "How the server is doing: whether it is ready, requests and their speed since the start, the database's size, failing sources, the indexes that search by meaning, and what each background job did last.",
         "tags": [
           "Health"
         ]
@@ -1684,112 +1686,6 @@
         "summary": "An image of an article, through the server, so that no source sees who reads it.",
         "tags": [
           "Articles"
-        ]
-      }
-    },
-    "/api/v1/invites": {
-      "post": {
-        "description": "The owner of the server only. A person in the app, not a token. Closed on the public demo.",
-        "operationId": "postInvites",
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "link": {
-                      "type": "string"
-                    },
-                    "until": {
-                      "format": "date-time",
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "link",
-                    "until"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": "Created"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Unauthorized: `signed_out`"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Forbidden: `demo`, `humans_only`, `owner_only`"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "summary": "Makes an invitation link (owner only).",
-        "tags": [
-          "Accounts"
-        ]
-      }
-    },
-    "/api/v1/invites/{secret}": {
-      "get": {
-        "description": "No sign-in needed (the join page checks its link before asking for a name). Closed on the public demo.",
-        "operationId": "getInvitesSecret",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "secret",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Forbidden: `demo`"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Not Found: `invite_gone`"
-          }
-        },
-        "security": [],
-        "summary": "Checks an invitation link before asking for a name.",
-        "tags": [
-          "Accounts"
         ]
       }
     },
@@ -1910,7 +1806,6 @@
                         "required": [
                           "id",
                           "labels",
-                          "minutes",
                           "published",
                           "read",
                           "saved",
@@ -2180,16 +2075,6 @@
               }
             },
             "description": "Unauthorized: `signed_out`"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Not Found: `not_found`"
           }
         },
         "summary": "One article with its safe content, its state, its story and what it echoes.",
@@ -2463,16 +2348,6 @@
               }
             },
             "description": "Unauthorized: `signed_out`"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Not Found: `not_found`"
           }
         },
         "summary": "Puts a label (a collection) on an article.",
@@ -2784,107 +2659,11 @@
               }
             },
             "description": "Unauthorized: `signed_out`"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Not Found: `not_found`"
           }
         },
         "summary": "A short summary of an article, kept once made.",
         "tags": [
           "AI"
-        ]
-      }
-    },
-    "/api/v1/join": {
-      "post": {
-        "description": "No sign-in needed (an invited person makes an account; it needs the link). Closed on the public demo.",
-        "operationId": "postJoin",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "additionalProperties": false,
-                "properties": {
-                  "email": {
-                    "type": "string"
-                  },
-                  "invite": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
-                  "password": {
-                    "type": "string"
-                  }
-                },
-                "type": "object"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "me": {
-                      "properties": {
-                        "email": {
-                          "type": "string"
-                        },
-                        "id": {
-                          "type": "string"
-                        },
-                        "name": {
-                          "type": "string"
-                        },
-                        "role": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "email",
-                        "id",
-                        "name",
-                        "role"
-                      ],
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "me"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Forbidden: `demo`"
-          }
-        },
-        "security": [],
-        "summary": "Makes an account with an invitation link. Signs in.",
-        "tags": [
-          "Accounts"
         ]
       }
     },
@@ -3606,16 +3385,6 @@
               }
             },
             "description": "Unauthorized: `signed_out`"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Not Found: `not_found`"
           }
         },
         "summary": "Removes a highlight.",
@@ -4804,16 +4573,6 @@
               }
             },
             "description": "Unauthorized: `signed_out`"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Not Found: `not_found`"
           }
         },
         "summary": "Moves something kept to a category, or changes its note.",
@@ -4929,16 +4688,6 @@
               }
             },
             "description": "Unauthorized: `signed_out`"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Not Found: `not_found`"
           }
         },
         "summary": "Highlights words of a kept text, with an optional note.",
@@ -6122,147 +5871,9 @@
             "session": []
           }
         ],
-        "summary": "Changes the password of the person signed in; other sessions end.",
+        "summary": "Changes the password ; other sessions end.",
         "tags": [
-          "Accounts"
-        ]
-      }
-    },
-    "/api/v1/people": {
-      "get": {
-        "description": "The owner of the server only. A person in the app, not a token.",
-        "operationId": "getPeople",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "people": {
-                      "items": {
-                        "properties": {
-                          "email": {
-                            "type": "string"
-                          },
-                          "id": {
-                            "type": "string"
-                          },
-                          "name": {
-                            "type": "string"
-                          },
-                          "role": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "email",
-                          "id",
-                          "name",
-                          "role"
-                        ],
-                        "type": "object"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "required": [
-                    "people"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Unauthorized: `signed_out`"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Forbidden: `humans_only`, `owner_only`"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "summary": "The people on this server (owner only).",
-        "tags": [
-          "Accounts"
-        ]
-      }
-    },
-    "/api/v1/people/{id}": {
-      "delete": {
-        "description": "The owner of the server only. A person in the app, not a token. Closed on the public demo.",
-        "operationId": "deletePeopleId",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No Content"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Unauthorized: `signed_out`"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Forbidden: `demo`, `humans_only`, `owner_only`"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Not Found: `not_found`"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          }
-        ],
-        "summary": "Removes a person and everything of theirs (owner only).",
-        "tags": [
-          "Accounts"
+          "Account"
         ]
       }
     },
@@ -6928,7 +6539,7 @@
         ]
       },
       "put": {
-        "description": "The owner of the server only. Closed on the public demo.",
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
         "operationId": "putSearch",
         "requestBody": {
           "content": {
@@ -7050,10 +6661,10 @@
                 }
               }
             },
-            "description": "Forbidden: `demo`, `humans_only`, `owner_only`"
+            "description": "Forbidden: `demo`, `humans_only`"
           }
         },
-        "summary": "Chooses what makes the vectors; all are made again by it in the background (owner only; an agent may choose builtin or words).",
+        "summary": "Chooses what makes the vectors; all are made again by it in the background (an agent may choose builtin or words).",
         "tags": [
           "Search"
         ]
@@ -7061,7 +6672,7 @@
     },
     "/api/v1/search/try": {
       "post": {
-        "description": "The owner of the server only. A person in the app, not a token. Closed on the public demo.",
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
         "operationId": "postSearchTry",
         "requestBody": {
           "content": {
@@ -7137,7 +6748,7 @@
                 }
               }
             },
-            "description": "Forbidden: `demo`, `humans_only`, `owner_only`"
+            "description": "Forbidden: `demo`, `humans_only`"
           }
         },
         "security": [
@@ -7145,7 +6756,7 @@
             "session": []
           }
         ],
-        "summary": "Makes one vector with a choice, saved or not, and says whether it worked and its dimensions (owner only).",
+        "summary": "Makes one vector with a choice, saved or not, and says whether it worked and its dimensions.",
         "tags": [
           "Search"
         ]
@@ -7153,7 +6764,7 @@
     },
     "/api/v1/setup": {
       "post": {
-        "description": "No sign-in needed (the first account is made before anyone can sign in; it needs the code in the log). Closed on the public demo.",
+        "description": "No sign-in needed (the account is made before anyone can sign in; it needs the code in the log). Closed on the public demo.",
         "operationId": "postSetup",
         "requestBody": {
           "content": {
@@ -7191,21 +6802,13 @@
                         "email": {
                           "type": "string"
                         },
-                        "id": {
-                          "type": "string"
-                        },
                         "name": {
-                          "type": "string"
-                        },
-                        "role": {
                           "type": "string"
                         }
                       },
                       "required": [
                         "email",
-                        "id",
-                        "name",
-                        "role"
+                        "name"
                       ],
                       "type": "object"
                     }
@@ -7251,9 +6854,9 @@
           }
         },
         "security": [],
-        "summary": "Makes the first account, the owner's, with the setup code the server wrote in its log. Signs in.",
+        "summary": "Makes the server's one account with the setup code the server wrote in its log. Signs in.",
         "tags": [
-          "Accounts"
+          "Account"
         ]
       }
     },
@@ -7291,21 +6894,13 @@
                         "email": {
                           "type": "string"
                         },
-                        "id": {
-                          "type": "string"
-                        },
                         "name": {
-                          "type": "string"
-                        },
-                        "role": {
                           "type": "string"
                         }
                       },
                       "required": [
                         "email",
-                        "id",
-                        "name",
-                        "role"
+                        "name"
                       ],
                       "type": "object"
                     }
@@ -7343,7 +6938,7 @@
         "security": [],
         "summary": "Signs in with email and password; the answer sets the session cookie.",
         "tags": [
-          "Accounts"
+          "Account"
         ]
       }
     },
@@ -7383,7 +6978,7 @@
         ],
         "summary": "Signs out: the session ends.",
         "tags": [
-          "Accounts"
+          "Account"
         ]
       }
     },
@@ -8676,24 +8271,19 @@
                     },
                     "me": {
                       "properties": {
+                        "demo": {
+                          "type": "boolean"
+                        },
                         "email": {
                           "type": "string"
                         },
-                        "id": {
-                          "type": "string"
-                        },
                         "name": {
-                          "type": "string"
-                        },
-                        "role": {
                           "type": "string"
                         }
                       },
                       "required": [
                         "email",
-                        "id",
-                        "name",
-                        "role"
+                        "name"
                       ],
                       "type": "object"
                     },
@@ -10672,7 +10262,7 @@
         ],
         "summary": "The API tokens of the person signed in, without their secrets.",
         "tags": [
-          "Accounts"
+          "Account"
         ]
       },
       "post": {
@@ -10772,7 +10362,7 @@
         ],
         "summary": "Makes an API token for scripts, the CLI and MCP clients; its secret is in this answer only.",
         "tags": [
-          "Accounts"
+          "Account"
         ]
       }
     },
@@ -10822,7 +10412,7 @@
         ],
         "summary": "Revokes an API token.",
         "tags": [
-          "Accounts"
+          "Account"
         ]
       }
     },
@@ -11154,8 +10744,8 @@
       "name": "Server"
     },
     {
-      "description": "Setting up, signing in, people, invitations and API tokens.",
-      "name": "Accounts"
+      "description": "Setting up, signing in and API tokens.",
+      "name": "Account"
     },
     {
       "description": "What a person follows: feeds and sites, how often they are fetched, OPML, care of many sources.",
@@ -11202,11 +10792,11 @@
       "name": "Mail"
     },
     {
-      "description": "How the server is doing, for its owner.",
+      "description": "How the server is doing.",
       "name": "Health"
     },
     {
-      "description": "Copies of the whole server, made each day; the owner's only, and downloaded only in the app.",
+      "description": "Copies of the whole server, made each day; downloaded only in the app.",
       "name": "Backups"
     }
   ]

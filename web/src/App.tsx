@@ -6,16 +6,9 @@ import { Reader } from './Reader'
 import { useRoute } from './settings/route'
 import { SettingsView } from './settings/SettingsView'
 
-/** The secret of an invite link, which is after the # so that no server on the way sees it. */
-export function inviteFrom(hash: string): string | null {
-  const m = /^#\/join\/([A-Za-z0-9_-]{20,})$/.exec(hash)
-  return m ? m[1] : null
-}
-
 export function App({ words, load = api.status }: { words: Words; load?: () => Promise<Status> }) {
   const [status, setStatus] = useState<Status | null>(null)
   const [failed, setFailed] = useState(false)
-  const [invite, setInvite] = useState(() => inviteFrom(location.hash))
   const route = useRoute()
 
   const refresh = useCallback(() => {
@@ -29,14 +22,7 @@ export function App({ words, load = api.status }: { words: Words; load?: () => P
   }, [load])
   useEffect(refresh, [refresh])
 
-  const signedIn = useCallback(
-    (me: Person) => {
-      if (invite) history.replaceState(null, '', location.pathname)
-      setInvite(null)
-      setStatus((s) => (s ? { ...s, setup: false, me } : s))
-    },
-    [invite],
-  )
+  const signedIn = useCallback((me: Person) => setStatus((s) => (s ? { ...s, setup: false, me } : s)), [])
   const signedOut = useCallback(() => {
     // The reading data kept on the device for offline goes with the session.
     navigator.serviceWorker?.controller?.postMessage('forget')
@@ -50,7 +36,7 @@ export function App({ words, load = api.status }: { words: Words; load?: () => P
       </main>
     )
   if (!status) return null
-  if (!status.me) return <Gate words={words} status={status} invite={invite} onIn={signedIn} />
+  if (!status.me) return <Gate words={words} status={status} onIn={signedIn} />
   if (route.view === 'settings')
     return (
       <SettingsView

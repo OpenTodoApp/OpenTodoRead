@@ -9,7 +9,7 @@
 | Tema | Decisione |
 | --- | --- |
 | Prodotto | App della famiglia OpenTodo, a sé stante. All'inizio non collegata a OpenTodo |
-| Persone | Come OpenTodo: da soli o con persone invitate. Fonti condivisibili, stato di lettura personale |
+| Persone | Una sola: ogni server è di una persona. Niente inviti, membri o ruoli (deciso il 2026-12-21) |
 | Scala | Circa 200 fonti all'inizio |
 | Modello | Una redazione, non un lettore: fonti, storie, redattori AI, edizioni che finiscono, osservatori |
 | AI | BYOK: Anthropic, OpenAI, Gemini, endpoint compatibile. Ollama vale come provider. Utile anche senza modello |

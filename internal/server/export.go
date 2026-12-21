@@ -14,7 +14,7 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
-// Exporting the memory (OpenSpec: memory, "Taking the memory away"): everything a person kept, with its text,
+// Exporting the memory (OpenSpec: memory, "Exporting the memory"): everything a person kept, with its text,
 // highlights and notes, as one JSON file or as Markdown files in a zip, one per thing, in folders by category. The
 // project's principle is "full export, no lock-in"; OPML covers the sources, this the memory.
 
@@ -33,18 +33,18 @@ func (s *Server) exportMemory(w http.ResponseWriter, r *http.Request, v *visitor
 	case "", "json":
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.Header().Set("Content-Disposition", `attachment; filename="read-memory-`+day+`.json"`)
-		return s.exportJSON(r.Context(), w, v.user.ID)
+		return s.exportJSON(r.Context(), w)
 	case "markdown":
 		w.Header().Set("Content-Type", "application/zip")
 		w.Header().Set("Content-Disposition", `attachment; filename="read-memory-`+day+`.zip"`)
-		return s.exportMarkdown(r.Context(), w, v.user.ID)
+		return s.exportMarkdown(r.Context(), w)
 	default:
 		return errExportFormat
 	}
 }
 
 // exportJSON writes {"format", "version", "exportedAt", "kept": [...]}, one thing at a time.
-func (s *Server) exportJSON(ctx context.Context, w http.ResponseWriter, userID string) error {
+func (s *Server) exportJSON(ctx context.Context, w http.ResponseWriter) error {
 	head, err := json.Marshal(map[string]any{"format": exportFormat, "version": 1, "exportedAt": s.Now().UTC().Format(time.RFC3339)})
 	if err != nil {
 		return err
@@ -53,7 +53,7 @@ func (s *Server) exportJSON(ctx context.Context, w http.ResponseWriter, userID s
 		return nil // the reader went away; nothing can be said to them
 	}
 	first := true
-	_, err = s.Store.ExportMemory(ctx, userID, 0, 0, func(e store.Exported) error {
+	_, err = s.Store.ExportMemory(ctx, 0, 0, func(e store.Exported) error {
 		raw, err := json.Marshal(e)
 		if err != nil {
 			return err
@@ -76,9 +76,9 @@ func (s *Server) exportJSON(ctx context.Context, w http.ResponseWriter, userID s
 }
 
 // exportMarkdown writes a zip: memory/<category>/<date> <title>.md for each thing, front matter first.
-func (s *Server) exportMarkdown(ctx context.Context, w http.ResponseWriter, userID string) error {
+func (s *Server) exportMarkdown(ctx context.Context, w http.ResponseWriter) error {
 	z := zip.NewWriter(w)
-	_, err := s.Store.ExportMemory(ctx, userID, 0, 0, func(e store.Exported) error {
+	_, err := s.Store.ExportMemory(ctx, 0, 0, func(e store.Exported) error {
 		f, err := z.CreateHeader(&zip.FileHeader{Name: markdownPath(e), Method: zip.Deflate, Modified: e.KeptAt})
 		if err != nil {
 			return err

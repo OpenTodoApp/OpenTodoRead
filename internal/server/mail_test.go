@@ -49,8 +49,7 @@ func TestNewslettersFromTheMailbox(t *testing.T) {
 		strat["perWeek"] != 0.5 || strat["following"] != false {
 		t.Fatalf("stratechery: %v", strat)
 	}
-	owners, _ := s.Store.MailboxOwners(t.Context())
-	if box, err := s.Store.MailboxOf(t.Context(), owners[0]); err != nil || box.Password != m.Password {
+	if box, err := s.Store.Mailbox(t.Context()); err != nil || box.Password != m.Password {
 		t.Fatalf("the password is kept, in the secrets file: %v", err)
 	}
 
@@ -117,7 +116,7 @@ func TestNewslettersFromTheMailbox(t *testing.T) {
 	if got := b.must(200, "DELETE", "/api/v1/mail", nil); got["connected"] != false {
 		t.Fatalf("disconnected: %v", got)
 	}
-	if box, err := s.Store.MailboxOf(t.Context(), owners[0]); err == nil {
+	if box, err := s.Store.Mailbox(t.Context()); err == nil {
 		t.Fatalf("the mailbox stayed: %+v", box.Address)
 	}
 	if n := len(b.must(200, "GET", "/api/v1/items?show=unread", nil)["items"].([]any)); n != 4 {

@@ -38,9 +38,9 @@ func (s *Server) editionRoutes() {
 }
 
 // edition makes a person's edition now.
-func (s *Server) edition(ctx context.Context, userID string) (editionView, error) {
+func (s *Server) edition(ctx context.Context) (editionView, error) {
 	now := s.Now()
-	since, err := s.Store.EditionAt(ctx, userID)
+	since, err := s.Store.EditionAt(ctx)
 	if err != nil {
 		return editionView{}, err
 	}
@@ -50,7 +50,7 @@ func (s *Server) edition(ctx context.Context, userID string) (editionView, error
 	if floor := now.Add(-editionDays * 24 * time.Hour); since.Before(floor) {
 		since = floor
 	}
-	items, err := s.Store.Items(ctx, store.Query{UserID: userID, Unread: true, Now: now, Fetched: since, Limit: 200})
+	items, err := s.Store.Items(ctx, store.Query{Unread: true, Now: now, Fetched: since, Limit: 200})
 	if err != nil {
 		return editionView{}, err
 	}
@@ -100,7 +100,7 @@ func (s *Server) edition(ctx context.Context, userID string) (editionView, error
 }
 
 func (s *Server) getEdition(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	e, err := s.edition(r.Context(), v.user.ID)
+	e, err := s.edition(r.Context())
 	if err != nil {
 		return err
 	}
@@ -120,7 +120,7 @@ func (s *Server) finishEdition(w http.ResponseWriter, r *http.Request, v *visito
 	if len(in.IDs) > 500 {
 		return errEditionIDs
 	}
-	if err := s.Store.FinishEdition(r.Context(), v.user.ID, in.IDs, s.Now()); err != nil {
+	if err := s.Store.FinishEdition(r.Context(), in.IDs, s.Now()); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -132,7 +132,7 @@ func (s *Server) story(w http.ResponseWriter, r *http.Request, v *visitor) error
 	if err != nil {
 		return err
 	}
-	items, err := s.Store.StoryItems(r.Context(), v.user.ID, id)
+	items, err := s.Store.StoryItems(r.Context(), id)
 	if err != nil {
 		return err
 	}

@@ -123,9 +123,9 @@ type otdView struct {
 	Passages  []passage  `json:"passages"`
 }
 
-func (s *Server) otdViewOf(ctx context.Context, userID string) (otdView, error) {
+func (s *Server) otdViewOf(ctx context.Context) (otdView, error) {
 	v := otdView{Choices: defaultChoices(), Passages: []passage{}}
-	l, err := s.Store.OTDLink(ctx, userID)
+	l, err := s.Store.OTDLink(ctx)
 	if errors.Is(err, store.ErrNotFound) {
 		return v, nil
 	} else if err != nil {
@@ -136,10 +136,10 @@ func (s *Server) otdViewOf(ctx context.Context, userID string) (otdView, error) 
 		at := l.CheckedAt.UTC()
 		v.CheckedAt = &at
 	}
-	if v.Sent, v.Open, err = s.Store.OTDCount(ctx, userID); err != nil {
+	if v.Sent, v.Open, err = s.Store.OTDCount(ctx); err != nil {
 		return v, err
 	}
-	sent, err := s.Store.OTDSent(ctx, userID, false, 8)
+	sent, err := s.Store.OTDSent(ctx, false, 8)
 	if err != nil {
 		return v, err
 	}
@@ -169,7 +169,7 @@ func taskAddress(base, id string) string {
 }
 
 func (s *Server) otdGet(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	view, err := s.otdViewOf(r.Context(), v.user.ID)
+	view, err := s.otdViewOf(r.Context())
 	if err != nil {
 		return err
 	}
@@ -195,11 +195,11 @@ type otdLinkInput struct {
 	Choices *otdChoices `json:"choices"`
 }
 
-func (s *Server) otdTryInput(ctx context.Context, userID string, in otdLinkInput) otdTried {
+func (s *Server) otdTryInput(ctx context.Context, in otdLinkInput) otdTried {
 	token := ""
 	if in.Token != nil {
 		token = *in.Token
-	} else if l, err := s.Store.OTDLink(ctx, userID); err == nil && strings.TrimRight(l.URL, "/") == strings.TrimRight(strings.TrimSpace(in.URL), "/") {
+	} else if l, err := s.Store.OTDLink(ctx); err == nil && strings.TrimRight(l.URL, "/") == strings.TrimRight(strings.TrimSpace(in.URL), "/") {
 		token = l.Token
 	}
 	t := otdTried{}
@@ -252,7 +252,7 @@ func (s *Server) otdTry(w http.ResponseWriter, r *http.Request, v *visitor) erro
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	s.answer(w, http.StatusOK, s.otdTryInput(r.Context(), v.user.ID, in))
+	s.answer(w, http.StatusOK, s.otdTryInput(r.Context(), in))
 	return nil
 }
 
@@ -265,7 +265,7 @@ func (s *Server) otdLink(w http.ResponseWriter, r *http.Request, v *visitor) err
 		return err
 	}
 	ch := defaultChoices()
-	if old, err := s.Store.OTDLink(r.Context(), v.user.ID); err == nil {
+	if old, err := s.Store.OTDLink(r.Context()); err == nil {
 		ch = choicesOf(old.Choices)
 	}
 	if in.Choices != nil {
@@ -274,7 +274,7 @@ func (s *Server) otdLink(w http.ResponseWriter, r *http.Request, v *visitor) err
 	if err := ch.check(); err != nil {
 		return err
 	}
-	t := s.otdTryInput(r.Context(), v.user.ID, in)
+	t := s.otdTryInput(r.Context(), in)
 	if !t.OK {
 		return &failure{http.StatusBadRequest, "opentodo_" + t.Why, t.Problem}
 	}
@@ -285,14 +285,14 @@ func (s *Server) otdLink(w http.ResponseWriter, r *http.Request, v *visitor) err
 	token := ""
 	if in.Token != nil {
 		token = strings.TrimSpace(*in.Token)
-	} else if old, err := s.Store.OTDLink(r.Context(), v.user.ID); err == nil {
+	} else if old, err := s.Store.OTDLink(r.Context()); err == nil {
 		token = old.Token
 	}
-	if err := s.Store.SetOTDLink(r.Context(), store.OTDLink{UserID: v.user.ID, URL: t.link.Base(), Token: token,
+	if err := s.Store.SetOTDLink(r.Context(), store.OTDLink{URL: t.link.Base(), Token: token,
 		Account: t.Account, Choices: string(raw), CreatedAt: s.Now()}); err != nil {
 		return err
 	}
-	view, err := s.otdViewOf(r.Context(), v.user.ID)
+	view, err := s.otdViewOf(r.Context())
 	if err != nil {
 		return err
 	}
@@ -301,7 +301,7 @@ func (s *Server) otdLink(w http.ResponseWriter, r *http.Request, v *visitor) err
 }
 
 func (s *Server) otdUnlink(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	if err := s.Store.DeleteOTDLink(r.Context(), v.user.ID); err != nil && !errors.Is(err, store.ErrNotFound) {
+	if err := s.Store.DeleteOTDLink(r.Context()); err != nil && !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -311,8 +311,8 @@ func (s *Server) otdUnlink(w http.ResponseWriter, r *http.Request, v *visitor) e
 var errNotLinked = &failure{http.StatusConflict, "opentodo_not_linked", "Link your OpenTodo first, in Settings › OpenTodo."}
 
 // otdClient is the person's link and a client for it.
-func (s *Server) otdClient(ctx context.Context, userID string) (*store.OTDLink, *opentodo.Client, error) {
-	l, err := s.Store.OTDLink(ctx, userID)
+func (s *Server) otdClient(ctx context.Context) (*store.OTDLink, *opentodo.Client, error) {
+	l, err := s.Store.OTDLink(ctx)
 	if errors.Is(err, store.ErrNotFound) {
 		return nil, nil, errNotLinked
 	} else if err != nil {
@@ -323,7 +323,7 @@ func (s *Server) otdClient(ctx context.Context, userID string) (*store.OTDLink, 
 }
 
 func (s *Server) otdProjects(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	_, c, err := s.otdClient(r.Context(), v.user.ID)
+	_, c, err := s.otdClient(r.Context())
 	if err != nil {
 		return err
 	}
@@ -350,7 +350,7 @@ func (s *Server) otdSetChoices(w http.ResponseWriter, r *http.Request, v *visito
 	if err != nil {
 		return err
 	}
-	if err := s.Store.SetOTDChoices(r.Context(), v.user.ID, string(raw)); errors.Is(err, store.ErrNotFound) {
+	if err := s.Store.SetOTDChoices(r.Context(), string(raw)); errors.Is(err, store.ErrNotFound) {
 		return errNotLinked
 	} else if err != nil {
 		return err
@@ -372,10 +372,10 @@ func (s *Server) otdSync(w http.ResponseWriter, r *http.Request, v *visitor) err
 	if err := s.slow(r); err != nil {
 		return err
 	}
-	if _, err := s.Store.OTDLink(r.Context(), v.user.ID); errors.Is(err, store.ErrNotFound) {
+	if _, err := s.Store.OTDLink(r.Context()); errors.Is(err, store.ErrNotFound) {
 		return errNotLinked
 	}
-	d, err := s.otdPass(r.Context(), v.user.ID)
+	d, err := s.otdPass(r.Context())
 	if err != nil {
 		return err
 	}
@@ -393,15 +393,15 @@ type otdItemView struct {
 	Project string `json:"project,omitempty"`
 }
 
-func (s *Server) otdItemOf(ctx context.Context, userID string, id int64) (otdItemView, error) {
-	a, err := s.Store.OTDArticle(ctx, userID, id)
+func (s *Server) otdItemOf(ctx context.Context, id int64) (otdItemView, error) {
+	a, err := s.Store.OTDArticle(ctx, id)
 	if errors.Is(err, store.ErrNotFound) {
 		return otdItemView{}, errNotFound
 	} else if err != nil {
 		return otdItemView{}, err
 	}
 	out := otdItemView{Sent: a.TaskID != "", Digest: a.Digest, Closed: a.Closed}
-	if l, err := s.Store.OTDLink(ctx, userID); err == nil {
+	if l, err := s.Store.OTDLink(ctx); err == nil {
 		out.Linked, out.Task, out.Project = true, taskAddress(l.URL, a.TaskID), choicesOf(l.Choices).ProjectName
 	}
 	return out, nil
@@ -412,7 +412,7 @@ func (s *Server) otdItem(w http.ResponseWriter, r *http.Request, v *visitor) err
 	if err != nil {
 		return err
 	}
-	out, err := s.otdItemOf(r.Context(), v.user.ID, id)
+	out, err := s.otdItemOf(r.Context(), id)
 	if err != nil {
 		return err
 	}
@@ -425,10 +425,10 @@ func (s *Server) otdSendItem(w http.ResponseWriter, r *http.Request, v *visitor)
 	if err != nil {
 		return err
 	}
-	if err := s.otdSendOne(r.Context(), v.user.ID, id); err != nil {
+	if err := s.otdSendOne(r.Context(), id); err != nil {
 		return err
 	}
-	out, err := s.otdItemOf(r.Context(), v.user.ID, id)
+	out, err := s.otdItemOf(r.Context(), id)
 	if err != nil {
 		return err
 	}
@@ -437,14 +437,14 @@ func (s *Server) otdSendItem(w http.ResponseWriter, r *http.Request, v *visitor)
 }
 
 // otdSendOne sends one article now, whatever the moments; an article already sent is left as it is.
-func (s *Server) otdSendOne(ctx context.Context, userID string, id int64) error {
+func (s *Server) otdSendOne(ctx context.Context, id int64) error {
 	s.otdMu.Lock()
 	defer s.otdMu.Unlock()
-	l, c, err := s.otdClient(ctx, userID)
+	l, c, err := s.otdClient(ctx)
 	if err != nil {
 		return err
 	}
-	a, err := s.Store.OTDArticle(ctx, userID, id)
+	a, err := s.Store.OTDArticle(ctx, id)
 	if errors.Is(err, store.ErrNotFound) {
 		return errNotFound
 	} else if err != nil {
@@ -455,10 +455,10 @@ func (s *Server) otdSendOne(ctx context.Context, userID string, id int64) error 
 	}
 	ch := choicesOf(l.Choices)
 	touched := map[string]bool{}
-	if err := s.otdSend(ctx, c, userID, ch, *a, touched); err != nil {
+	if err := s.otdSend(ctx, c, ch, *a, touched); err != nil {
 		return otdFailure(err)
 	}
-	return otdFailure(s.otdDigests(ctx, c, userID, ch, touched))
+	return otdFailure(s.otdDigests(ctx, c, ch, touched))
 }
 
 // otdFailure says what went wrong with OpenTodo, in words the person can act on.
@@ -484,14 +484,7 @@ func (s *Server) linker(ctx context.Context) {
 	tick := time.NewTicker(otdEvery)
 	defer tick.Stop()
 	for {
-		if err := s.Observe.Run(ctx, jobOpenTodo, func(ctx context.Context) error {
-			ids, err := s.Store.OTDLinked(ctx)
-			for _, id := range ids {
-				_, failed := s.otdPass(ctx, id)
-				err = errors.Join(err, failed)
-			}
-			return err
-		}); err != nil && ctx.Err() == nil {
+		if err := s.Observe.Run(ctx, jobOpenTodo, func(ctx context.Context) error { _, err := s.otdPass(ctx); return err }); err != nil && ctx.Err() == nil {
 			s.Log.Warn("passing to OpenTodo", "error", err)
 		}
 		select {
@@ -503,38 +496,38 @@ func (s *Server) linker(ctx context.Context) {
 	}
 }
 
-// otdPass brings one person's Read and OpenTodo together: what was done there is read here, what was read here is done
+// otdPass brings Read and OpenTodo together: what was done there is read here, what was read here is done
 // there, and what waits is sent. What went wrong with OpenTodo is noted on the link, not returned: only the store's
 // own errors are.
-func (s *Server) otdPass(ctx context.Context, userID string) (otdDone, error) {
+func (s *Server) otdPass(ctx context.Context) (otdDone, error) {
 	s.otdMu.Lock()
 	defer s.otdMu.Unlock()
 	var d otdDone
-	l, c, err := s.otdClient(ctx, userID)
+	l, c, err := s.otdClient(ctx)
 	if err != nil {
 		if errors.Is(err, errNotLinked) {
 			return d, nil
 		}
 		var t otdTried
 		t.failed(err)
-		return d, s.Store.OTDChecked(ctx, userID, s.Now(), t.Problem)
+		return d, s.Store.OTDChecked(ctx, s.Now(), t.Problem)
 	}
 	ch := choicesOf(l.Choices)
 	touched := map[string]bool{}
 	problem := s.otdBothWays(ctx, c, l, ch, touched, &d)
 	if problem == nil {
-		waiting, err := s.Store.OTDWaiting(ctx, userID, ch.Moments, l.CreatedAt, otdMost)
+		waiting, err := s.Store.OTDWaiting(ctx, ch.Moments, l.CreatedAt, otdMost)
 		if err != nil {
 			return d, err
 		}
 		for _, a := range waiting {
-			if problem = s.otdSend(ctx, c, userID, ch, a, touched); problem != nil {
+			if problem = s.otdSend(ctx, c, ch, a, touched); problem != nil {
 				break
 			}
 			d.Sent++
 		}
 	}
-	if err := s.otdDigests(ctx, c, userID, ch, touched); err != nil && problem == nil {
+	if err := s.otdDigests(ctx, c, ch, touched); err != nil && problem == nil {
 		problem = err
 	}
 	if problem != nil {
@@ -542,13 +535,13 @@ func (s *Server) otdPass(ctx context.Context, userID string) (otdDone, error) {
 		t.failed(problem)
 		d.Problem = t.Problem
 	}
-	return d, s.Store.OTDChecked(ctx, userID, s.Now(), d.Problem)
+	return d, s.Store.OTDChecked(ctx, s.Now(), d.Problem)
 }
 
 // otdBothWays looks at the open articles: done in OpenTodo becomes read here (back), read here becomes done there
 // (forth). Digests it changed are noted in touched.
 func (s *Server) otdBothWays(ctx context.Context, c *opentodo.Client, l *store.OTDLink, ch otdChoices, touched map[string]bool, d *otdDone) error {
-	open, err := s.Store.OTDSent(ctx, l.UserID, true, 1000)
+	open, err := s.Store.OTDSent(ctx, true, 1000)
 	if err != nil || len(open) == 0 {
 		return err
 	}
@@ -573,7 +566,7 @@ func (s *Server) otdBothWays(ctx context.Context, c *opentodo.Client, l *store.O
 				continue
 			}
 			if completed[a.TaskID] {
-				if err := s.otdReadHere(ctx, l.UserID, &open[i], now); err != nil {
+				if err := s.otdReadHere(ctx, &open[i], now); err != nil {
 					return err
 				}
 				d.DoneHere++
@@ -589,7 +582,7 @@ func (s *Server) otdBothWays(ctx context.Context, c *opentodo.Client, l *store.O
 			ticked := tickedLinks(deref(t.Description))
 			for _, i := range idx {
 				if t.CompletedAt != nil || ticked[s.otdLinkOf(ch, open[i])] {
-					if err := s.otdReadHere(ctx, l.UserID, &open[i], now); err != nil {
+					if err := s.otdReadHere(ctx, &open[i], now); err != nil {
 						return err
 					}
 					d.DoneHere++
@@ -608,7 +601,7 @@ func (s *Server) otdBothWays(ctx context.Context, c *opentodo.Client, l *store.O
 			} else if err := c.Complete(ctx, a.TaskID, now); err != nil && !errors.Is(err, opentodo.ErrGone) {
 				return err
 			}
-			if err := s.Store.OTDClose(ctx, l.UserID, a.ItemID, "read", now); err != nil {
+			if err := s.Store.OTDClose(ctx, a.ItemID, "read", now); err != nil {
 				return err
 			}
 			d.DoneThere++
@@ -618,13 +611,13 @@ func (s *Server) otdBothWays(ctx context.Context, c *opentodo.Client, l *store.O
 }
 
 // otdReadHere marks an article read because it was done in OpenTodo.
-func (s *Server) otdReadHere(ctx context.Context, userID string, a *store.OTDArticle, now time.Time) error {
+func (s *Server) otdReadHere(ctx context.Context, a *store.OTDArticle, now time.Time) error {
 	yes := true
-	if err := s.Store.SetState(ctx, userID, a.ItemID, &yes, nil, now); err != nil && !errors.Is(err, store.ErrNotFound) {
+	if err := s.Store.SetState(ctx, a.ItemID, &yes, nil, now); err != nil && !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
 	a.Read, a.Closed = true, "opentodo"
-	return s.Store.OTDClose(ctx, userID, a.ItemID, "opentodo", now)
+	return s.Store.OTDClose(ctx, a.ItemID, "opentodo", now)
 }
 
 func deref(s *string) string {
@@ -647,11 +640,15 @@ func (s *Server) otdLinkOf(ch otdChoices, a store.OTDArticle) string {
 }
 
 // otdSend sends one article: a task of its own, or an item of the digest of today or this week.
-func (s *Server) otdSend(ctx context.Context, c *opentodo.Client, userID string, ch otdChoices, a store.OTDArticle, touched map[string]bool) error {
+func (s *Server) otdSend(ctx context.Context, c *opentodo.Client, ch otdChoices, a store.OTDArticle, touched map[string]bool) error {
 	now := s.Now()
+	owner, err := s.Store.Owner(ctx) // its id keeps the tasks of two servers linked to one OpenTodo apart
+	if err != nil {
+		return err
+	}
 	if ch.Shape == "day" || ch.Shape == "week" {
 		key := digestKey(ch.Shape, now)
-		task, err := s.Store.OTDDigestTask(ctx, userID, key)
+		task, err := s.Store.OTDDigestTask(ctx, key)
 		if errors.Is(err, store.ErrNotFound) {
 			t := opentodo.Task{Title: digestTitle(ch, key, now), Labels: ch.Labels,
 				Origin: &opentodo.Origin{Kind: "url", Provider: opentodo.Provider, URL: s.otdReaderURL(), Title: "OpenTodo Read"}}
@@ -661,7 +658,7 @@ func (s *Server) otdSend(ctx context.Context, c *opentodo.Client, userID string,
 			if ch.Shape == "day" {
 				t.Due = &opentodo.Due{Date: now.In(time.Local).Format(time.DateOnly)}
 			}
-			made, err := c.Create(ctx, t, "otr-"+userID+"-"+key)
+			made, err := c.Create(ctx, t, "otr-"+owner.ID+"-"+key)
 			if err != nil {
 				return err
 			}
@@ -670,7 +667,7 @@ func (s *Server) otdSend(ctx context.Context, c *opentodo.Client, userID string,
 			return err
 		}
 		touched[key] = true
-		return s.Store.OTDSentTo(ctx, userID, a.ItemID, task, key, now)
+		return s.Store.OTDSentTo(ctx, a.ItemID, task, key, now)
 	}
 	link := s.otdLinkOf(ch, a)
 	title := a.Title
@@ -690,11 +687,11 @@ func (s *Server) otdSend(ctx context.Context, c *opentodo.Client, userID string,
 	if !a.LaterUntil.IsZero() {
 		t.Due = &opentodo.Due{Date: a.LaterUntil.In(time.Local).Format(time.DateOnly)}
 	}
-	made, err := c.Create(ctx, t, fmt.Sprintf("otr-%s-%d", userID, a.ItemID))
+	made, err := c.Create(ctx, t, fmt.Sprintf("otr-%s-%d", owner.ID, a.ItemID))
 	if err != nil {
 		return err
 	}
-	return s.Store.OTDSentTo(ctx, userID, a.ItemID, made.ID, "", now)
+	return s.Store.OTDSentTo(ctx, a.ItemID, made.ID, "", now)
 }
 
 func (s *Server) otdReaderURL() string {
@@ -706,9 +703,9 @@ func (s *Server) otdReaderURL() string {
 
 // otdDigests writes the note of each digest that changed: a checklist of its articles, ticked when done on either
 // side (ticks made in OpenTodo are kept), and completes it once every article is done and the person chose so.
-func (s *Server) otdDigests(ctx context.Context, c *opentodo.Client, userID string, ch otdChoices, touched map[string]bool) error {
+func (s *Server) otdDigests(ctx context.Context, c *opentodo.Client, ch otdChoices, touched map[string]bool) error {
 	for key := range touched {
-		list, err := s.Store.OTDDigest(ctx, userID, key)
+		list, err := s.Store.OTDDigest(ctx, key)
 		if err != nil || len(list) == 0 {
 			return err
 		}

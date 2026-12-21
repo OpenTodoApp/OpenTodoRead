@@ -1,7 +1,7 @@
 # Watching the server
 
 How to know that Read is well, from the simplest question to the full picture. None of it is needed: a server with
-nothing set logs what matters and answers all of this to its owner. Nothing is sent anywhere unless you name the place.
+nothing set logs what matters and answers all of this to whoever is signed in. Nothing is sent anywhere unless you name the place.
 
 | You want | Use |
 | --- | --- |
@@ -12,8 +12,8 @@ nothing set logs what matters and answers all of this to its owner. Nothing is s
 | Why this request was slow | Traces to your OpenTelemetry collector |
 | What happened | The log |
 
-No metric, span or request line in the log names an article, a search, an address a person opened or a person. The
-owner's `otr health` names the sources that fail, with why.
+No metric, span or request line in the log names an article, a search, an address a person opened or a person. `otr
+health`, which needs you signed in, names the sources that fail, with why.
 
 ## Up, and ready
 
@@ -38,11 +38,11 @@ jobs:
   …
 ```
 
-`GET /api/v1/health` is the same as JSON ([api.md](api.md)); it is the owner's only.
+`GET /api/v1/health` is the same as JSON ([api.md](api.md)), for your session or token.
 
 ## Prometheus
 
-`/metrics` answers the owner's sign-in or token, or a token that opens only this:
+`/metrics` answers your session or one of your tokens, or a token that opens only this:
 
 1. Set `OTR_METRICS_TOKEN` to a long random value (20 characters or more): `openssl rand -hex 24`.
 2. Give it to Prometheus as the `authorization` credentials of the job. A complete job is in

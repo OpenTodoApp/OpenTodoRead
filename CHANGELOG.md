@@ -5,14 +5,22 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **One server, one person. This removes accounts.** Read is now for one person: invitations, members, roles and
+  Settings → People are gone. Signing in, the password and your tokens stay as they are, and if you are the only one on
+  your server nothing changes. **If others use your server, read this before updating:** the owner's data stays, and
+  every other account is removed with its sources, reading and memory. Before that, the whole database is copied to
+  `/data/read-before-single-user.db`, so what they had can be given to them: Read never opens that file; delete it once
+  everyone has what is theirs. Each person can run a Read of their own. In the API, `/api/v1/invites`, `/join` and
+  `/people` are gone, and `me` no longer has `id` and `role`.
+- **A demo apart for each visitor.** Everyone who tries the demo gets a whole Read of their own for a day.
 - **Watch your server.** `/metrics` for Prometheus (requests, sources, background jobs, the database, the search
-  indexes, AI tokens), opened by the owner or by a token of its own (`OTR_METRICS_TOKEN`); `/readyz` for uptime monitors;
+  indexes, AI tokens), opened by your token or by one of its own (`OTR_METRICS_TOKEN`); `/readyz` for uptime monitors;
   `otr health`, `GET /api/v1/health` and the MCP tool `server_health` for how it is now; traces to your OpenTelemetry
   collector (`OTR_OTLP_URL`); a line per request with `OTR_LOG_LEVEL=debug`, and `OTR_LOG_FORMAT=json`. Alerts and a
   Grafana dashboard are in `deploy/observability`. See `docs/observability.md`.
 - **Backups.** The server copies its database and secrets to `/data/backups` once a day and keeps the newest 7
-  (`OTR_BACKUPS`, `0` for none). The owner lists them and makes one now from the API, MCP (`list_backups`, `make_backup`)
-  and the CLI (`otr backups`, `otr backup`), downloads one in the app, and restores one with the server stopped
+  (`OTR_BACKUPS`, `0` for none). List them and make one now from the API, MCP (`list_backups`, `make_backup`)
+  and the CLI (`otr backups`, `otr backup`), download one in the app, and restore one with the server stopped
   (`opentodoread restore ARCHIVE`), which checks every file first and keeps what it replaces. See `docs/backups.md`.
 - **Take your memory with you.** Export everything you kept, with its text, notes and highlights: one JSON file, or a
   zip of Markdown files in folders by category, ready for Obsidian or any notes app. On the API
@@ -21,7 +29,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
   longer be reset by trying from thousands of addresses. On stopping, the server lets its background work (fetching,
   vectors, OpenTodo, mail) finish before it closes the database.
 - **Faster under load.** Lists, searches and the memory read from their own pool of database connections, so they no
-  longer wait behind a fetch, the vectors or another person's search; the database also writes with less waiting
+  longer wait behind a fetch or the vectors; the database also writes with less waiting
   (`synchronous=NORMAL` in WAL mode, as OpenTodo does).
 - **An Android app.** A small app (in `mobile/android`) that opens your own Read server: it asks for the address once,
   puts Read in the phone's share menu, and Back closes an article before leaving. CI builds the APK; signed releases

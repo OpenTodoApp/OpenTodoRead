@@ -59,18 +59,18 @@ func careOf(sub store.Subscription, st *store.SourceStats, weight int, now time.
 }
 
 // sourceList is every source the person follows with how it writes and how they read it, and the summary.
-func (s *Server) sourceList(ctx context.Context, userID string) ([]sourceView, careSummary, error) {
+func (s *Server) sourceList(ctx context.Context) ([]sourceView, careSummary, error) {
 	var sum careSummary
-	subs, err := s.Store.Subscriptions(ctx, userID)
+	subs, err := s.Store.Subscriptions(ctx)
 	if err != nil {
 		return nil, sum, err
 	}
 	now := s.Now()
-	stats, err := s.Store.SourceStats(ctx, userID, now)
+	stats, err := s.Store.SourceStats(ctx, now)
 	if err != nil {
 		return nil, sum, err
 	}
-	weights, err := s.Store.PickWeights(ctx, userID)
+	weights, err := s.Store.PickWeights(ctx)
 	if err != nil {
 		return nil, sum, err
 	}
@@ -121,7 +121,7 @@ func (s *Server) bulkSources(w http.ResponseWriter, r *http.Request, v *visitor)
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	if err := s.changeSources(r.Context(), v.user.ID, in); err != nil {
+	if err := s.changeSources(r.Context(), in); err != nil {
 		return err
 	}
 	return s.sources(w, r, v)
@@ -136,7 +136,7 @@ type bulkChange struct {
 	Unfollow bool     `json:"unfollow"`
 }
 
-func (s *Server) changeSources(ctx context.Context, userID string, in bulkChange) error {
+func (s *Server) changeSources(ctx context.Context, in bulkChange) error {
 	changes := 0
 	for _, set := range []bool{in.Folder != nil, in.Every != nil, in.Weight != nil, in.Unfollow} {
 		if set {
@@ -158,7 +158,7 @@ func (s *Server) changeSources(ctx context.Context, userID string, in bulkChange
 		}
 	}
 	for _, id := range in.IDs {
-		if ok, err := s.Store.Follows(ctx, userID, id); err != nil {
+		if ok, err := s.Store.Follows(ctx, id); err != nil {
 			return err
 		} else if !ok {
 			return errNotFound
@@ -168,13 +168,13 @@ func (s *Server) changeSources(ctx context.Context, userID string, in bulkChange
 		var err error
 		switch {
 		case in.Folder != nil:
-			err = s.Store.MoveSubscription(ctx, userID, id, *in.Folder)
+			err = s.Store.MoveSubscription(ctx, id, *in.Folder)
 		case in.Every != nil:
-			err = s.Store.ChooseEvery(ctx, userID, id, every)
+			err = s.Store.ChooseEvery(ctx, id, every)
 		case in.Weight != nil:
-			err = s.Store.SetPickWeight(ctx, userID, id, *in.Weight, s.Now())
+			err = s.Store.SetPickWeight(ctx, id, *in.Weight, s.Now())
 		default:
-			err = s.Store.Unsubscribe(ctx, userID, id)
+			err = s.Store.Unsubscribe(ctx, id)
 		}
 		if err != nil {
 			return err
@@ -225,7 +225,7 @@ func (s *Server) previewSource(w http.ResponseWriter, r *http.Request, v *visito
 	if err := s.slow(r); err != nil {
 		return err
 	}
-	p, err := s.preview(r.Context(), v.user.ID, in.URL)
+	p, err := s.preview(r.Context(), in.URL)
 	if err != nil {
 		return err
 	}
@@ -233,7 +233,7 @@ func (s *Server) previewSource(w http.ResponseWriter, r *http.Request, v *visito
 	return nil
 }
 
-func (s *Server) preview(ctx context.Context, userID, address string) (*preview, error) {
+func (s *Server) preview(ctx context.Context, address string) (*preview, error) {
 	address = strings.TrimSpace(address)
 	if address == "" || len(address) > 2048 {
 		return nil, errAddress
@@ -253,7 +253,7 @@ func (s *Server) preview(ctx context.Context, userID, address string) (*preview,
 		p.Description = content.Shorten(strings.TrimSpace(found.Feed.Description), 280)
 	}
 	if known, err := s.Store.SourceByURL(ctx, found.URL); err == nil {
-		p.Following, _ = s.Store.Follows(ctx, userID, known.ID)
+		p.Following, _ = s.Store.Follows(ctx, known.ID)
 	}
 	base, _ := url.Parse(found.URL)
 	self := hostOf(found.SiteURL)
@@ -313,13 +313,13 @@ func (s *Server) preview(ctx context.Context, userID, address string) (*preview,
 		return p.Cites[i].Times > p.Cites[j].Times || p.Cites[i].Times == p.Cites[j].Times && p.Cites[i].Site < p.Cites[j].Site
 	})
 	p.Cites = p.Cites[:min(3, len(p.Cites))]
-	p.Folder, p.Alike = s.fitFolder(ctx, userID, texts)
+	p.Folder, p.Alike = s.fitFolder(ctx, texts)
 	return &p, nil
 }
 
 // fitFolder finds the folder of the person's sources that write most about the same things as texts, by the vectors
 // of the articles of the last days; empty when nothing is close.
-func (s *Server) fitFolder(ctx context.Context, userID string, texts []string) (string, []string) {
+func (s *Server) fitFolder(ctx context.Context, texts []string) (string, []string) {
 	if len(texts) == 0 {
 		return "", []string{}
 	}
@@ -335,11 +335,11 @@ func (s *Server) fitFolder(ctx context.Context, userID string, texts []string) (
 	for _, vec := range vecs {
 		ids = append(ids, s.nearest(vec, e.Threshold(), 0, 5)...)
 	}
-	items, err := s.Store.ItemsByID(ctx, userID, ids)
+	items, err := s.Store.ItemsByID(ctx, ids)
 	if err != nil || len(items) == 0 {
 		return "", []string{}
 	}
-	subs, err := s.Store.Subscriptions(ctx, userID)
+	subs, err := s.Store.Subscriptions(ctx)
 	if err != nil {
 		return "", []string{}
 	}

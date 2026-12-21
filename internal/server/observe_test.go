@@ -16,6 +16,7 @@ func TestMetrics(t *testing.T) {
 	s := newServer(t, "http://localhost:8080", false)
 	s.MetricsToken = metricsToken
 	s = New(s.Config)
+	s.observeSelf()
 	b := &browser{t: t, s: s}
 	b.must(401, "GET", "/metrics", nil)
 	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "A", "password": "a long password"})
@@ -67,7 +68,7 @@ func TestReadyAndHealth(t *testing.T) {
 	if r := b.must(200, "GET", "/readyz", nil); r["ok"] != true {
 		t.Fatalf("ready: %v", r)
 	}
-	s.expectJobs()
+	s.observeSelf()
 	s.Observe.Expect("fetch", 30*time.Second)
 	h := b.must(200, "GET", "/api/v1/health", nil)
 	if h["ready"] != true || len(h["jobs"].([]any)) != 8 || h["database"].(map[string]any)["bytes"].(float64) <= 0 || h["requests"].(map[string]any)["count"].(float64) < 2 {
