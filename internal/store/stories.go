@@ -8,8 +8,12 @@ import (
 	"time"
 )
 
+// StorySpan is how long after its first article a story takes new ones.
+const StorySpan = 72 * time.Hour
+
 // JoinStory puts item in the story of other, an article of another source on the same news: other's story, or item's, or
-// a new one. An item already in a story stays in it.
+// a new one. An item already in a story stays in it, and a story takes no article published so that its articles
+// are more than StorySpan apart.
 func (s *Store) JoinStory(ctx context.Context, item, other int64, now time.Time) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
 		storyOf := func(id int64) (int64, error) {
@@ -27,6 +31,19 @@ func (s *Store) JoinStory(ctx context.Context, item, other int64, now time.Time)
 		story, err := storyOf(other)
 		if err != nil {
 			return err
+		}
+		if story != 0 {
+			// A story is news of a few days: one that kept growing, an article near the last, would end up a whole
+			// topic of the year, and every list counts its sources (2,204 articles in one, in plan full).
+			var spread int64
+			if err := tx.QueryRowContext(ctx, `SELECT max(abs(p.at - min(i.published)), abs(p.at - max(i.published)))
+				FROM story_items si JOIN items i ON i.id = si.item_id, (SELECT published AS at FROM items WHERE id = ?) p
+				WHERE si.story_id = ?`, item, story).Scan(&spread); err != nil {
+				return err
+			}
+			if spread > int64(StorySpan/time.Second) {
+				return nil
+			}
 		}
 		if story == 0 {
 			res, err := tx.ExecContext(ctx, "INSERT INTO stories (created_at) VALUES (?)", now.Unix())

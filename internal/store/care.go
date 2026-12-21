@@ -42,41 +42,38 @@ func (s *Store) SourceStats(ctx context.Context, now time.Time) (map[string]*Sou
 	if err := rows.Close(); err != nil {
 		return nil, err
 	}
-	week := 7 * 24 * time.Hour
-	since := now.Add(-Weeks * week)
-	rows, err = s.rd.QueryContext(ctx, `SELECT i.source_id, i.published, coalesce(st.opened_at, 0) > 0
-		FROM items i JOIN subscriptions sub ON sub.source_id = i.source_id
+	// Counted in SQLite, by source and week: the covering index (source, published) is read, not the articles, so a
+	// year of 200 sources costs a few milliseconds (docs/review/2026-12-21-architecture-review.md, plan full).
+	week := int64(7 * 24 * time.Hour / time.Second)
+	at := now.Unix()
+	rows, err = s.rd.QueryContext(ctx, `SELECT i.source_id, max(0, ? - i.published) / ?, i.published >= ?,
+		count(*), sum(coalesce(st.opened_at, 0) > 0)
+		FROM subscriptions sub JOIN items i INDEXED BY items_source_published
+		  ON i.source_id = sub.source_id AND i.published >= ?
 		LEFT JOIN item_states st ON st.item_id = i.id
-		WHERE i.published >= ?`, since.Unix())
+		GROUP BY 1, 2, 3`, at, week, now.Add(-30*24*time.Hour).Unix(), now.Add(-Weeks*7*24*time.Hour).Unix())
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var id string
-		var published int64
-		var opened bool
-		if err := rows.Scan(&id, &published, &opened); err != nil {
+		var ago int64
+		var recent bool
+		var articles, opened int
+		if err := rows.Scan(&id, &ago, &recent, &articles, &opened); err != nil {
 			return nil, err
 		}
 		st := stats[id]
-		if st == nil {
+		w := Weeks - 1 - int(ago)
+		if st == nil || w < 0 {
 			continue
 		}
-		age := now.Sub(time.Unix(published, 0))
-		w := Weeks - 1 - int(max(0, age)/week)
-		if w < 0 {
-			continue
-		}
-		st.Weeks[w]++
-		if opened {
-			st.Opened[w]++
-		}
-		if age <= 30*24*time.Hour {
-			st.Articles30++
-			if opened {
-				st.Opened30++
-			}
+		st.Weeks[w] += articles
+		st.Opened[w] += opened
+		if recent {
+			st.Articles30 += articles
+			st.Opened30 += opened
 		}
 	}
 	return stats, rows.Err()

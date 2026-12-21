@@ -158,7 +158,7 @@ const itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title,
 	 JOIN items o ON o.id = b.item_id WHERE a.item_id = i.id AND o.source_id != i.source_id),
 	coalesce((SELECT l.label FROM item_labels l WHERE l.item_id = i.id
 	 AND l.rule_id != '' ORDER BY l.label LIMIT 1), ''),
-	coalesce((SELECT m.id FROM memory m WHERE m.item_id = i.id), 0),
+	coalesce((SELECT m.id FROM memory m WHERE m.item_id = i.id AND m.item_id > 0), 0),
 	coalesce((SELECT e.memory_id FROM memory_echoes e WHERE e.item_id = i.id
 	 ORDER BY e.score DESC LIMIT 1), 0),
 	coalesce((SELECT m.title FROM memory_echoes e JOIN memory m ON m.id = e.memory_id
@@ -247,6 +247,11 @@ const itemJoins = `JOIN sources s ON s.id = i.source_id
 // Items lists items, newest first. Content is left out: a list shows the summary.
 func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 	from, args := q.where()
+	if q.Search != "" && q.SourceID == "" {
+		// A search walks the articles newest first and keeps those that match, which stops at the page. Left to
+		// itself SQLite looks up every match and sorts them: 0.2 s for a common word in a year of 200 sources.
+		from = strings.Replace(from, "FROM items i ", "FROM items i INDEXED BY items_published ", 1)
+	}
 	limit := q.Limit
 	if limit <= 0 || limit > 200 {
 		limit = 50
