@@ -2,6 +2,10 @@ package store
 
 import (
 	"context"
+	"database/sql"
+	"encoding/json"
+	"errors"
+	"math"
 	"strings"
 	"time"
 )
@@ -219,3 +223,54 @@ func (s *Store) DismissedProposals(ctx context.Context, userID string) (map[stri
 	}
 	return all, rows.Err()
 }
+
+// SignalKinds are the signals a person can weigh in the choice of their five.
+var SignalKinds = []string{"covered", "echo", "taste", "rule", "recent"}
+
+// MaxSignal is the most a signal can weigh: twice its usual weight. 0 turns it off.
+const MaxSignal = 2.0
+
+// PickSignals is how much each signal weighs for the person, 1 when they did not change it.
+func (s *Store) PickSignals(ctx context.Context, userID string) (map[string]float64, error) {
+	var raw string
+	if err := s.db.QueryRowContext(ctx, "SELECT pick_signals FROM users WHERE id = ?", userID).Scan(&raw); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			err = ErrNotFound
+		}
+		return nil, err
+	}
+	saved := map[string]float64{}
+	_ = json.Unmarshal([]byte(raw), &saved) // a broken value is the default
+	out := map[string]float64{}
+	for _, k := range SignalKinds {
+		out[k] = 1
+		if v, ok := saved[k]; ok && v >= 0 && v <= MaxSignal {
+			out[k] = v
+		}
+	}
+	return out, nil
+}
+
+// SetPickSignals keeps how much each signal weighs; kinds it does not know and weights out of 0..MaxSignal are an
+// error, kinds left out keep their weight.
+func (s *Store) SetPickSignals(ctx context.Context, userID string, in map[string]float64) error {
+	now, err := s.PickSignals(ctx, userID)
+	if err != nil {
+		return err
+	}
+	for k, v := range in {
+		if _, ok := now[k]; !ok || v < 0 || v > MaxSignal {
+			return ErrSignal
+		}
+		now[k] = math.Round(v*4) / 4
+	}
+	raw, err := json.Marshal(now)
+	if err != nil {
+		return err
+	}
+	_, err = s.db.ExecContext(ctx, "UPDATE users SET pick_signals = ? WHERE id = ?", string(raw), userID)
+	return err
+}
+
+// ErrSignal is a signal that does not exist, or a weight out of range.
+var ErrSignal = errors.New("store: unknown signal or weight out of range")

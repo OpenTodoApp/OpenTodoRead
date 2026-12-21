@@ -70,6 +70,12 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"related":[{"id":5,"title":"Postgres too"}],"echoes":[{"kept":{"id":4,"title":"Why SQLite"},"item":{"id":9,"title":"SQLite 4","source":"News"}}]}`)
 		case r.URL.Path == "/api/v1/memory/echoes":
 			_, _ = io.WriteString(w, `{"echoes":[{"kept":{"id":4,"title":"Why SQLite"},"item":{"id":9,"title":"SQLite 4","source":"News"}}]}`)
+		case r.URL.Path == "/api/v1/today/how" || r.URL.Path == "/api/v1/today/signals":
+			if r.Method == "PUT" {
+				raw, _ := io.ReadAll(r.Body)
+				patched = append(patched, r.URL.Path+" "+string(raw))
+			}
+			_, _ = io.WriteString(w, `{"signals":[{"kind":"covered","weight":1.5},{"kind":"recent","weight":0}],"learned":[{"source":"News","weight":1,"more":2,"less":0}],"prompt":"","ai":false}`)
 		case r.URL.Path == "/api/v1/memory/order":
 			_, _ = io.WriteString(w, `{"placed":2,"unplaced":1}`)
 		case r.URL.Path == "/api/v1/memory/categories":
@@ -178,6 +184,13 @@ func TestCLI(t *testing.T) {
 	}
 	if out, err := do("kept", "4"); err != nil || !strings.Contains(out, "Related in your memory:\n  5  Postgres too") || !strings.Contains(out, "New about it:\n  9  SQLite 4 · News") {
 		t.Fatalf("kept related: %q %v", out, err)
+	}
+	patched = nil
+	if out, err := do("today", "-weigh", "covered=1.5, recent=0"); err != nil || !strings.Contains(out, "covered  1.5") || !strings.Contains(out, "News: weight +1, 2 more") || patched[0] != `/api/v1/today/signals {"covered":1.5,"recent":0}` {
+		t.Fatalf("today -weigh: %q %v %v", out, err, patched)
+	}
+	if _, err := do("today", "-weigh", "covered"); err == nil {
+		t.Fatal("a weight without a value")
 	}
 	if out, err := do("order"); err != nil || out != "2 placed; 1 not placed yet.\n" {
 		t.Fatalf("order: %q %v", out, err)

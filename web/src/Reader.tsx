@@ -26,8 +26,9 @@ import { plain, type Place } from './reader/place'
 import { Sidebar } from './reader/Sidebar'
 import { WatcherDialog } from './reader/WatcherDialog'
 import { Memory } from './memory/Memory'
+import { Five } from './reader/Five'
 import { go } from './settings/route'
-import { Button, Field, Icon, Problem } from './ui'
+import { Button, Field, Problem } from './ui'
 
 /** The reader: OpenTodo's sidebar (design A), then the list as "Quiete" (search and, on a phone, pills on the canvas),
  * then the article on a quiet page in large type. On a phone the sidebar is a drawer that the logo opens. */
@@ -569,6 +570,9 @@ export function Reader({
   // "Done, or keep going?" comes once the five are gone through: each read, put off or skipped.
   const through = shown.every((i) => i.read || !!i.later)
   const resting = paced && enough && items.length > 0
+  // The five of today, while the five in view are today's: shown as their own small edition.
+  const fiveView =
+    paced && !resting && !!today && today.picks.length > 0 && batch.join() === today.picks.map((x) => x.id).join()
   const canMarkAll = place.show === 'unread' && !place.label && !place.entity && !place.q && items.length > 0
 
   const sidebar = (onClose?: () => void) => (
@@ -725,64 +729,62 @@ export function Reader({
               {resting && (
                 <Pause words={words} rest={count} enough onGo={() => stop(false)} onStop={() => stop(true)} />
               )}
-              {paced &&
-                !resting &&
-                today &&
-                today.picks.length > 0 &&
-                batch.join() === today.picks.map((x) => x.id).join() && (
-                  <div className="mx-4 mb-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-meta text-muted">
-                    <span className="inline-flex items-center gap-1.5">
-                      <Icon name="sparkles" size="xs" />
-                      {today.by === 'ai'
-                        ? words.chosenByAI
-                        : today.by === 'agent'
-                          ? words.chosenByAgent
-                          : words.chosenByRules}
-                    </span>
-                    <Button variant="link" onClick={() => void chooseAgain()}>
-                      {words.chooseAgain}
-                    </Button>
-                    <Button variant="link" onClick={() => go({ view: 'settings', section: 'today' })}>
-                      {words.pickSettings}
-                    </Button>
-                    {today.note && <span className="w-full text-hint">{today.note}</span>}
-                  </div>
-                )}
-              <ul ref={listRef} className="flex-1 overflow-y-auto px-2 pb-4">
-                {(resting ? [] : shown).map((item) => (
-                  <ItemRow
-                    key={item.id}
-                    item={item}
+              {fiveView && today ? (
+                <div className="flex-1 overflow-y-auto">
+                  <Five
                     words={words}
                     lang={lang}
-                    active={open?.id === item.id}
+                    today={today}
+                    items={items}
+                    rest={rest}
+                    active={open?.id}
                     onOpen={(it) => void show(it)}
-                    onCorrect={
-                      paced && batch.includes(item.id) && today ? (it, more) => void correct(it, more) : undefined
-                    }
-                    decide={{
-                      selected: peek === item.id && !open,
-                      leaving: leaving[item.id],
-                      collections: labels.map((l) => l.label),
-                      onLater: later,
-                      onCollect: (it, c) => setLabel(it.id, c, true),
-                      onSkip: skip,
-                    }}
+                    onLater={(it) => later(it, 'someday')}
+                    onSkip={skip}
+                    onCorrect={(it, more) => void correct(it, more)}
+                    onAgain={() => void chooseAgain()}
+                    onHow={() => go({ view: 'settings', section: 'today' })}
+                    onMore={() => void nextFive()}
+                    onStop={() => stop(true)}
                   />
-                ))}
-                {paced && !resting && rest > 0 && through && (
-                  <li>
-                    <Pause words={words} rest={rest} onGo={() => void nextFive()} onStop={() => stop(true)} />
-                  </li>
-                )}
-                {next && !paced && (
-                  <li className="px-2 pt-2">
-                    <Button variant="ghost" size="sm" onClick={() => void more()}>
-                      {words.more}
-                    </Button>
-                  </li>
-                )}
-              </ul>
+                </div>
+              ) : (
+                <ul ref={listRef} className="flex-1 overflow-y-auto px-2 pb-4">
+                  {(resting ? [] : shown).map((item) => (
+                    <ItemRow
+                      key={item.id}
+                      item={item}
+                      words={words}
+                      lang={lang}
+                      active={open?.id === item.id}
+                      onOpen={(it) => void show(it)}
+                      onCorrect={
+                        paced && batch.includes(item.id) && today ? (it, more) => void correct(it, more) : undefined
+                      }
+                      decide={{
+                        selected: peek === item.id && !open,
+                        leaving: leaving[item.id],
+                        collections: labels.map((l) => l.label),
+                        onLater: later,
+                        onCollect: (it, c) => setLabel(it.id, c, true),
+                        onSkip: skip,
+                      }}
+                    />
+                  ))}
+                  {paced && !resting && rest > 0 && through && (
+                    <li>
+                      <Pause words={words} rest={rest} onGo={() => void nextFive()} onStop={() => stop(true)} />
+                    </li>
+                  )}
+                  {next && !paced && (
+                    <li className="px-2 pt-2">
+                      <Button variant="ghost" size="sm" onClick={() => void more()}>
+                        {words.more}
+                      </Button>
+                    </li>
+                  )}
+                </ul>
+              )}
               {loaded && items.length === 0 && !answer && !asking && (
                 <Empty
                   title={

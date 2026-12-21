@@ -101,6 +101,7 @@ function server(many = 1, picked = false) {
       return json({
         by: 'rules',
         pickedAt: '2026-12-21T07:00:00Z',
+        fresh: { articles: 12, sources: 1 },
         picks: [
           {
             id: 10,
@@ -114,6 +115,7 @@ function server(many = 1, picked = false) {
             saved: false,
             labels: [],
             why: 'Among the newest',
+            signals: [{ kind: 'recent', text: 'Out 4 hours ago', weight: 1.9 }],
           },
         ],
       })
@@ -121,6 +123,21 @@ function server(many = 1, picked = false) {
       return json({
         by: init.method === 'POST' ? 'ai' : 'rules',
         pickedAt: '2026-12-21T07:00:00Z',
+        fresh: { articles: 12, sources: 1 },
+        next: {
+          id: 11,
+          sourceId: 's1',
+          source: 'Go',
+          url: '',
+          title: 'Article 11',
+          summary: '',
+          published: '2026-12-20T09:00:00Z',
+          read: false,
+          saved: false,
+          labels: [],
+          why: 'Among the newest',
+          signals: [],
+        },
         picks: [
           {
             id: 9,
@@ -134,6 +151,10 @@ function server(many = 1, picked = false) {
             saved: false,
             labels: [],
             why: 'Your rule: Go',
+            signals: [
+              { kind: 'rule', text: 'Your rule: Go', weight: 4 },
+              { kind: 'recent', text: 'Out 4 hours ago', weight: 1.9 },
+            ],
           },
         ],
       })
@@ -345,15 +366,24 @@ describe('Reader', () => {
     localStorage.clear()
     const calls = server(12, true)
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    expect(await screen.findByText('Your rule: Go')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: en.yourFive })).toBeTruthy()
+    expect(screen.getByText('Your rule: Go')).toBeTruthy()
     expect(screen.getByText('Article 9')).toBeTruthy()
+    expect(screen.getByText(/^In the last day 12 articles came in from 1 source\. I chose/)).toBeTruthy()
+    // Why: every signal with its weight, and what a thumb would change; and the one that would come next.
+    fireEvent.click(screen.getByRole('button', { name: en.whyThis }))
+    expect(screen.getByText('Out 4 hours ago')).toBeTruthy()
+    expect(screen.getByText(new RegExp(en.thumbLess('Go').slice(0, 30)))).toBeTruthy()
+    expect(screen.getByText('Article 11')).toBeTruthy()
     expect(screen.queryByText('Article 2')).toBeNull()
     expect(screen.getByText(en.chosenByRules)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.chooseAgain }))
     expect(await screen.findByText(en.chosenByAI)).toBeTruthy()
     expect(calls.some((c) => c.method === 'POST' && c.url.startsWith('/api/v1/today/again'))).toBe(true)
     await goThrough()
-    fireEvent.click(await screen.findByRole('button', { name: en.nextFive }))
+    // Gone through, the day ends with what was done, and more if wanted.
+    expect(await screen.findByRole('heading', { name: en.doneToday })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.nextFive }))
     expect(await screen.findByText('Article 2')).toBeTruthy()
   })
 

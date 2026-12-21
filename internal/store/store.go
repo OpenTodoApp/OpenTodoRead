@@ -264,6 +264,7 @@ var migrations = []string{
 	 ) STRICT, WITHOUT ROWID;
 	 CREATE INDEX memory_echoes_user ON memory_echoes(user_id, found_at);
 	 CREATE INDEX memory_echoes_item ON memory_echoes(item_id);`,
+	`ALTER TABLE users ADD COLUMN pick_signals TEXT NOT NULL DEFAULT '{}'; -- how much each signal weighs in the five`,
 }
 
 const databaseFile = "read.db"

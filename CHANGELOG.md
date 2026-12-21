@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Your five explain themselves.** The five of today open as a morning page: what came out overnight, the five
+  numbered, "Why?" on each with its signals as bars and what a thumb would change, the next one waiting, and at the end
+  of the five what you read, kept and taught. Settings › Your five shows how they are chosen: turn each signal from off
+  to much more, see what your thumbs taught per source. API `/api/v1/today/how`, `/api/v1/today/signals`; MCP
+  `how_five_are_chosen`, `weigh_signals`; CLI `otr today -how`, `otr today -weigh covered=1.5,recent=0`.
 - **"Done, or keep going?" waits for you.** It shows once the five in view are read, put off or skipped, not before.
 - **The memory orders itself.** What you keep goes beside the closest thing you already placed, or where the AI says
   when you set one up (never moving what you placed yourself); each kept page shows what is related in your memory and

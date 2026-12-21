@@ -4,9 +4,12 @@ import { en, it, wordsFor } from './words'
 describe('words', () => {
   test('every language has every word, and none is empty', () => {
     expect(Object.keys(it).sort()).toEqual(Object.keys(en).sort())
-    for (const w of [en, it])
-      for (const v of Object.values(w))
-        expect((typeof v === 'function' ? (v as (...a: unknown[]) => string)(2, 'x', 2) : v).trim()).not.toBe('')
+    const check = (v: unknown): void => {
+      if (typeof v === 'function') return check((v as (...a: unknown[]) => string)(2, 'x', 2))
+      if (typeof v === 'string') return void expect(v.trim()).not.toBe('')
+      for (const x of Object.values(v as object)) check(x)
+    }
+    for (const w of [en, it]) check(w)
   })
   test('the first language the device speaks wins', () => {
     expect(wordsFor(['it-IT', 'en'])).toBe(it)
