@@ -58,7 +58,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 
 ## Routes
 
-A route is a question or a subject the person carries ("Do simple things last longer?", "French cooking"). It holds what they think now and how they got there: kept articles, each with how it bears on it (`supports`, `deepens`, `contradicts`), and their earlier thoughts. It crosses categories, and an article can be in several. `add_to_route` adds a kept article with why, marked as added by an AI; `change_step` changes, moves or removes a step. `next` in `read_route` is what could come next: near, to the side (another category) or far; `turn` gives others. Read the route and the article first, and look for what contradicts it as well as what supports it. Thoughts are the person's own: write one only in words they gave you. `open_route` and `change_route` only when they ask.
+A route is a question or a subject the person carries ("Do simple things last longer?", "French cooking"). It holds what they think now and how they got there: kept articles, each with how it bears on it (`supports`, `deepens`, `contradicts`), and their earlier thoughts. It crosses categories, and an article can be in several. `add_to_route` adds a kept article with why, marked as added by an AI; `change_step` changes, moves or removes a step. `next` in `read_route` is what could come next: from the closest to the farthest over the whole memory; `ways` asks for more. Read the route and the article first, and look for what contradicts it as well as what supports it. Thoughts are the person's own: write one only in words they gave you. `open_route` and `change_route` only when they ask.
 
 ## Sources and newsletters
 

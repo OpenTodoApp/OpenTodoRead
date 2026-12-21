@@ -4,8 +4,10 @@
   so changing one's mind is adding one, and nothing is overwritten. No separate table of answers to keep in line.
 - **Order is the person's.** A new step goes to the end; `place` says how many come before it, so moving one is one
   request, and undoing a removal is adding it again in its place.
-- **Ways on.** The road forks at the end: near, to the side, far. Near puts together what the memory finds for the route's words and what is closest to the articles
-  already in it, with the thresholds of related kept things. A route crosses subjects, so neither is enough alone.
+- **Ways on.** One list from near to far over the whole memory, so that one control (how far to go) chooses in it. The
+  closest put together what the memory finds for the route's words and what is close to the articles in it, with the
+  thresholds of related kept things; the rest follow by how close they are to the last three articles. The list is a
+  sample (100 at most), dense at the start, so the answer is small whatever the size of the memory.
 - **Forgetting** a kept article takes its step away; the thoughts stay.
 
 ## Screens

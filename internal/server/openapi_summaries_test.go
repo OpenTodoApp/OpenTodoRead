@@ -122,9 +122,9 @@ var apiDocs = map[string]apiDoc{
 	"GET /api/v1/memory/echoes":       {"Memory", "New articles that follow up something kept."},
 	"GET /api/v1/memory/{id}/related": {"Memory", "The kept things closest to one, and the new articles that echo it."},
 
-	"GET /api/v1/routes":             {"Routes", "The person's routes, the last changed first, each with what they think now and how many kept articles bear on it."},
+	"GET /api/v1/routes":             {"Routes", "The person's routes, the last changed first, each with what they think now, how many kept articles bear on it and, in `line`, its steps in short."},
 	"POST /api/v1/routes":            {"Routes", "Opens a route, a question or a subject in the person's words, with what the person thinks of it so far if they say."},
-	"GET /api/v1/routes/{id}":        {"Routes", "A route with its steps in order (kept articles and thoughts; the last thought is the answer), and in `next` kept things that could come next: near, side (another category) and far. `turn` 1, 2… gives others."},
+	"GET /api/v1/routes/{id}":        {"Routes", "A route with its steps in order (kept articles and thoughts; the last thought is the answer), and in `next` kept things that could come next, from the closest to the farthest over the whole memory. `ways` is how many, 0 to 100, 9 when left out."},
 	"PATCH /api/v1/routes/{id}":      {"Routes", "Rewords a route."},
 	"DELETE /api/v1/routes/{id}":     {"Routes", "Removes a route with its steps; what was kept stays."},
 	"POST /api/v1/routes/{id}/steps": {"Routes", "Adds a step: a kept article (keptId) with how it bears on the route (supports, deepens, contradicts) and why, or without one a thought, which becomes the answer when it is the last. `place` is how many steps come before it."},

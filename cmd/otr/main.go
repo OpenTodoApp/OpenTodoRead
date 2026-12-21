@@ -94,7 +94,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr routes ID -add KEPT_ID [-bond supports|deepens|contradicts] [-why TEXT]   a kept article that bears on it
   otr routes ID -rename TITLE | -rm ID   reword or remove a route (what you kept stays)
   otr routes -step ID [-bond B] [-why TEXT] | -step ID -undo   change a step, or take it out; -place N moves it, 1 first
-  otr routes ID -turn N   other ways on than the first ones
+  otr routes ID -ways N   more kept things that could come next, from near to far
   otr routes -kept KEPT_ID   your routes, closest to something kept first
   otr opentodo             your link to OpenTodo: what goes there, what came back lately
   otr opentodo ID…         send articles to OpenTodo now, as a task each or into the digest

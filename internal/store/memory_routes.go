@@ -17,9 +17,18 @@ type Route struct {
 	// Answer is what the person thinks now: the last thought among the steps.
 	Answer string `json:"answer,omitempty"`
 	// Articles is how many kept articles bear on it.
-	Articles  int       `json:"articles"`
-	CreatedAt time.Time `json:"createdAt"`
-	ChangedAt time.Time `json:"changedAt"`
+	Articles int `json:"articles"`
+	// Line is its steps in short, in order, to draw it and to see which routes share an article.
+	Line      []LineStop `json:"line,omitempty"`
+	CreatedAt time.Time  `json:"createdAt"`
+	ChangedAt time.Time  `json:"changedAt"`
+}
+
+// LineStop is a step in short: a kept thing, or a thought when Kept is 0.
+type LineStop struct {
+	Kept int64 `json:"kept,omitempty"`
+	// Contradicts says that the article does.
+	Contradicts bool `json:"contradicts,omitempty"`
 }
 
 // Step is one step of a route: a kept article that bears on it, or a thought.
@@ -96,8 +105,71 @@ func (s *Store) Routes(ctx context.Context) ([]Route, error) {
 		}
 		all = append(all, *q)
 	}
-	return all, rows.Err()
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return nil, err
+	}
+	return all, s.drawLines(ctx, all)
 }
+
+// drawLines gives each route its line.
+func (s *Store) drawLines(ctx context.Context, routes []Route) error {
+	at := make(map[int64]*Route, len(routes))
+	for i := range routes {
+		at[routes[i].ID] = &routes[i]
+	}
+	rows, err := s.rd.QueryContext(ctx, `SELECT route_id, coalesce(memory_id, 0), bond = 'contradicts' FROM route_steps ORDER BY place, id`)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var id int64
+		var stop LineStop
+		if err := rows.Scan(&id, &stop.Kept, &stop.Contradicts); err != nil {
+			return err
+		}
+		if r := at[id]; r != nil {
+			r.Line = append(r.Line, stop)
+		}
+	}
+	return rows.Err()
+}
+
+// KeptBrief reads kept things in short, in the order of ids; one forgotten in the meantime is left out.
+func (s *Store) KeptBrief(ctx context.Context, ids []int64) ([]StepKept, error) {
+	out := make([]StepKept, 0, len(ids))
+	if len(ids) == 0 {
+		return out, nil
+	}
+	args := make([]any, len(ids))
+	for i, id := range ids {
+		args[i] = id
+	}
+	// Only question marks are joined into the query, one for each id.
+	rows, err := s.rd.QueryContext(ctx, `SELECT m.id, m.title, m.source, m.category, `+firstQuote+` FROM memory m
+		WHERE m.id IN (?`+strings.Repeat(", ?", len(ids)-1)+`)`, args...) // #nosec G202 -- placeholders only
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	found := make(map[int64]StepKept, len(ids))
+	for rows.Next() {
+		var k StepKept
+		if err := rows.Scan(&k.ID, &k.Title, &k.Source, &k.Category, &k.Quote); err != nil {
+			return nil, err
+		}
+		found[k.ID] = k
+	}
+	for _, id := range ids {
+		if k, ok := found[id]; ok {
+			out = append(out, k)
+		}
+	}
+	return out, rows.Err()
+}
+
+// firstQuote is the first highlight of the kept thing m.
+const firstQuote = `coalesce((SELECT k.quote FROM marks k WHERE k.memory_id = m.id ORDER BY k.at, k.id LIMIT 1), '')`
 
 // RouteOne reads one route with its steps, in order.
 func (s *Store) RouteOne(ctx context.Context, id int64) (*Route, []Step, error) {
@@ -106,7 +178,7 @@ func (s *Store) RouteOne(ctx context.Context, id int64) (*Route, []Step, error) 
 		return nil, nil, err
 	}
 	rows, err := s.rd.QueryContext(ctx, `SELECT s.id, s.bond, s.text, s.added_by, s.created_at, m.id, m.title, m.source,
-		m.category, coalesce((SELECT k.quote FROM marks k WHERE k.memory_id = m.id ORDER BY k.at, k.id LIMIT 1), '')
+		m.category, `+firstQuote+`
 		FROM route_steps s LEFT JOIN memory m ON m.id = s.memory_id WHERE s.route_id = ? ORDER BY s.place, s.id`, id)
 	if err != nil {
 		return nil, nil, err

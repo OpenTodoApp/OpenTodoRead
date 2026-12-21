@@ -55,11 +55,11 @@ func TestRoutes(t *testing.T) {
 		return b.must(status, "POST", path+"/steps", body)
 	}
 	page := add(201, map[string]any{"keptId": num(first), "bond": "contradicts", "text": "Money did it."})
-	if next := page["next"].([]any); len(next) == 0 || next[0].(map[string]any)["kind"] != "near" || fmt.Sprint(next[0].(map[string]any)["kept"].(map[string]any)["id"]) != second {
+	if next := page["next"].([]any); len(next) == 0 || fmt.Sprint(next[0].(map[string]any)["id"]) != second {
 		t.Fatalf("next %v, want the other round %s first", next, second)
 	}
 	for _, n := range page["next"].([]any) {
-		if fmt.Sprint(n.(map[string]any)["kept"].(map[string]any)["id"]) == first {
+		if fmt.Sprint(n.(map[string]any)["id"]) == first {
 			t.Fatal("suggests what is already in it")
 		}
 	}
@@ -89,16 +89,15 @@ func TestRoutes(t *testing.T) {
 	if steps[1].(map[string]any)["kept"] == nil || steps[2].(map[string]any)["text"] != "Only with money." {
 		t.Fatalf("back in its place %v", steps)
 	}
-	// The road forks: far is something else than near, and a turn is another way or the same when there is one only.
-	kinds := map[string]string{}
-	for _, n := range b.must(200, "GET", path+"?turn=1", nil)["next"].([]any) {
-		n := n.(map[string]any)
-		kinds[n["kind"].(string)] = fmt.Sprint(n["kept"].(map[string]any)["id"])
+	// What could come next goes from near to far: the other round first, SQLite last.
+	next := b.must(200, "GET", path+"?ways=100", nil)["next"].([]any)
+	if len(next) != 2 || fmt.Sprint(next[0].(map[string]any)["id"]) != second || fmt.Sprint(next[1].(map[string]any)["id"]) != sqlite {
+		t.Fatalf("next %v, want %s then %s", next, second, sqlite)
 	}
-	if kinds["near"] == "" || kinds["far"] != sqlite {
-		t.Fatalf("ways on %v, want sqlite %s far", kinds, sqlite)
+	if none := b.must(200, "GET", path+"?ways=0", nil)["next"].([]any); len(none) != 0 {
+		t.Fatalf("no ways asked, got %v", none)
 	}
-	b.must(400, "GET", path+"?turn=x", nil)
+	b.must(400, "GET", path+"?ways=x", nil)
 
 	// The closest routes to a kept thing, and whether it is in them.
 	other := b.must(201, "POST", "/api/v1/routes", map[string]string{"title": "Is one file enough?"})["route"].(map[string]any)
@@ -206,4 +205,23 @@ func num(id string) int64 {
 	var n int64
 	_, _ = fmt.Sscan(id, &n)
 	return n
+}
+
+func TestSpread(t *testing.T) {
+	ids := make([]int64, 4000)
+	for i := range ids {
+		ids[i] = int64(i)
+	}
+	got := spread(ids, 40)
+	if len(got) != 40 || got[0] != 0 || got[1] != 1 || got[39] != 3999 {
+		t.Fatalf("spread %v", got)
+	}
+	for i := 1; i < len(got); i++ {
+		if got[i] <= got[i-1] {
+			t.Fatalf("not in order at %d: %v", i, got)
+		}
+	}
+	if len(spread(ids[:5], 40)) != 5 || len(spread(ids, 0)) != 0 || len(spread(ids, 1)) != 1 {
+		t.Fatal("short lists and small numbers")
+	}
 }

@@ -17,7 +17,7 @@ type routeFlags struct {
 	open, think, rename *string
 	bond, why           *string
 	add, step, kept     int64
-	place, turn         int
+	place, ways         int
 	remove              string
 	undo                bool
 }
@@ -30,7 +30,7 @@ func (q *routeFlags) define(fs *flag.FlagSet) {
 	fs.Int64Var(&q.step, "step", 0, "")
 	fs.Int64Var(&q.kept, "kept", 0, "")
 	fs.IntVar(&q.place, "place", 0, "")
-	fs.IntVar(&q.turn, "turn", 0, "")
+	fs.IntVar(&q.ways, "ways", 0, "")
 }
 
 type route struct {
@@ -52,11 +52,8 @@ type routePage struct {
 		At                  time.Time
 	}
 	Next []struct {
-		Kind string
-		Kept struct {
-			ID            int64
-			Title, Source string
-		}
+		ID            int64
+		Title, Source string
 	}
 }
 
@@ -150,8 +147,8 @@ func (q *routeFlags) run(ctx context.Context, c *client, words []string, asJSON 
 	case q.think != nil:
 		return page("POST", path+"/steps", map[string]any{"text": *q.think})
 	}
-	if q.turn > 0 {
-		path += fmt.Sprintf("?turn=%d", q.turn)
+	if q.ways > 0 {
+		path += fmt.Sprintf("?ways=%d", q.ways)
 	}
 	return page("GET", path, nil)
 }
@@ -202,9 +199,9 @@ func (p *routePage) print(out io.Writer) error {
 		}
 	}
 	if len(p.Next) > 0 {
-		fmt.Fprintf(out, "\nCould continue with (otr routes %d -add ID):\n", p.Route.ID)
+		fmt.Fprintf(out, "\nCould continue with, from near to far (otr routes %d -add ID):\n", p.Route.ID)
 		for _, k := range p.Next {
-			fmt.Fprintf(out, "  %-4s  %d  %s · %s\n", k.Kind, k.Kept.ID, k.Kept.Title, k.Kept.Source)
+			fmt.Fprintf(out, "  %d  %s · %s\n", k.ID, k.Title, k.Source)
 		}
 	}
 	return nil

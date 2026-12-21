@@ -264,6 +264,8 @@ export type Route = {
   answer?: string
   /** How many kept articles bear on it. */
   articles: number
+  /** Its steps in short, to draw it: a kept thing (or a thought, without), and whether it contradicts. */
+  line?: { kept?: number; contradicts?: boolean }[]
   createdAt: string
   changedAt: string
 }
@@ -279,14 +281,11 @@ export type Step = {
   addedBy?: '' | 'ai'
   at: string
 }
-/** A kept thing that could come next in a route: close to it, to the side, or far. */
-export type WayOn = { kind: 'near' | 'side' | 'far'; kept: Kept }
-
 export type RoutePage = {
   route: Route
   steps: Step[]
-  /** Kept things that could continue it, best first. */
-  next: WayOn[]
+  /** Kept things that could come next, from the closest to the farthest. */
+  next: NonNullable<Step['kept']>[]
 }
 /** What a person knows of a subject: what they kept about it, their highlights and notes, where and when they kept
  * it, and what is new about it. With an AI and when asked, a short answer from what was kept, citing it. */
@@ -604,15 +603,16 @@ export const api = {
   setPrices: (prices: Record<string, Price>) =>
     call<{ prices: Record<string, Price> }>('PUT', '/api/v1/stats/prices', { prices }),
   routes: () => call<{ routes: Route[] }>('GET', '/api/v1/routes'),
-  route: (id: number) => call<RoutePage>('GET', `/api/v1/routes/${id}`),
+  /** A route, with what could come next all along the memory, for the slider. */
+  route: (id: number) => call<RoutePage>('GET', `/api/v1/routes/${id}?ways=60`),
   /** The routes, closest to something kept first. */
   routesFor: (keptId: number) => call<{ routes: RouteFor[] }>('GET', `/api/v1/memory/${keptId}/routes`),
-  addRoute: (title: string, answer = '') => call<RoutePage>('POST', '/api/v1/routes', { title, answer }),
+  addRoute: (title: string, answer = '') => call<RoutePage>('POST', '/api/v1/routes?ways=60', { title, answer }),
   changeRoute: (id: number, title: string) => call<void>('PATCH', `/api/v1/routes/${id}`, { title }),
   removeRoute: (id: number) => call<void>('DELETE', `/api/v1/routes/${id}`),
   /** Adds a kept article to a route, or, without keptId, a thought: what the person thinks now. */
   addStep: (id: number, s: { keptId?: number; bond?: Bond; text: string }) =>
-    call<RoutePage>('POST', `/api/v1/routes/${id}/steps`, s),
+    call<RoutePage>('POST', `/api/v1/routes/${id}/steps?ways=60`, s),
   changeStep: (id: number, s: { bond?: Bond; text?: string }) => call<void>('PATCH', `/api/v1/steps/${id}`, s),
   removeStep: (id: number) => call<void>('DELETE', `/api/v1/steps/${id}`),
   forget: (id: number) => call<void>('DELETE', `/api/v1/memory/${id}`),

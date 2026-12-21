@@ -63,10 +63,10 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
       createdAt: '2026-12-01T10:00:00Z',
       changedAt: '2026-12-01T10:00:00Z',
     }
-    if (url === '/api/v1/routes' && init.method === 'POST')
+    if (url === '/api/v1/routes?ways=60' && init.method === 'POST')
       return json({ route: { ...carried, id: 6, title: 'French cooking', answer: '' }, steps: [], next: [] })
     if (url === '/api/v1/routes') return json({ routes: [carried] })
-    if (url === '/api/v1/routes/6')
+    if (url.startsWith('/api/v1/routes/6'))
       return json({ route: { ...carried, id: 6, title: 'French cooking', answer: '' }, steps: [], next: [] })
     if (url.startsWith('/api/v1/routes/5'))
       return json({
@@ -82,7 +82,7 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
           },
           { id: 3, text: 'Yes, if you can fix it', at: '2026-12-03T10:00:00Z' },
         ],
-        next: [{ kind: 'near', kept }],
+        next: [{ id: kept.id, title: kept.title, source: kept.source, category: '' }],
       })
     if (/\/memory\/\d+\/routes$/.test(url)) return json({ routes: [{ ...carried, in: url.includes('/8/') }] })
     if (url === '/api/v1/memory/categories')
@@ -612,7 +612,9 @@ describe('Reader', () => {
     fireEvent.change(screen.getByRole('textbox', { name: en.whyHint }), { target: { value: 'Small and fast' } })
     fireEvent.click(screen.getByRole('button', { name: en.add }))
     await waitFor(() =>
-      expect(sent('POST', '/api/v1/routes/5/steps')).toBe('{"keptId":9,"bond":"supports","text":"Small and fast"}'),
+      expect(sent('POST', '/api/v1/routes/5/steps?ways=60')).toBe(
+        '{"keptId":9,"bond":"supports","text":"Small and fast"}',
+      ),
     )
 
     // Correcting the words changes the thought; changing one's mind would add one.
@@ -632,7 +634,7 @@ describe('Reader', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: en.openRoute }))
     expect(await screen.findByRole('heading', { name: 'French cooking' })).toBeTruthy()
-    expect(calls.find((c) => c.method === 'POST' && c.url === '/api/v1/routes')?.body).toBe(
+    expect(calls.find((c) => c.method === 'POST' && c.url === '/api/v1/routes?ways=60')?.body).toBe(
       '{"title":"French cooking","answer":""}',
     )
     expect(screen.queryByRole('region', { name: en.thinkNow })).toBeNull()
@@ -648,7 +650,7 @@ describe('Reader', () => {
     expect(within(card).getByRole('button', { name: 'Does small last?' }).getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(within(card).getByRole('button', { name: en.addToRoute }))
     await waitFor(() => expect(screen.queryByRole('form', { name: en.continueRoute })).toBeNull())
-    expect(calls.find((c) => c.url === '/api/v1/routes/5/steps')?.body).toBe('{"keptId":9,"text":""}')
+    expect(calls.find((c) => c.url === '/api/v1/routes/5/steps?ways=60')?.body).toBe('{"keptId":9,"text":""}')
   })
 
   it('takes off what the AI put on an article with one button, and keeps a collection it made', async () => {

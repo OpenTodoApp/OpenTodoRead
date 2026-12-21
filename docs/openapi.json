@@ -5205,6 +5205,20 @@
                           "in": {
                             "type": "boolean"
                           },
+                          "line": {
+                            "items": {
+                              "properties": {
+                                "contradicts": {
+                                  "type": "boolean"
+                                },
+                                "kept": {
+                                  "type": "integer"
+                                }
+                              },
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "title": {
                             "type": "string"
                           }
@@ -5215,6 +5229,7 @@
                           "createdAt",
                           "id",
                           "in",
+                          "line",
                           "title"
                         ],
                         "type": "object"
@@ -6250,6 +6265,20 @@
                           "id": {
                             "type": "integer"
                           },
+                          "line": {
+                            "items": {
+                              "properties": {
+                                "kept": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "kept"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
                           "title": {
                             "type": "string"
                           }
@@ -6259,6 +6288,7 @@
                           "changedAt",
                           "createdAt",
                           "id",
+                          "line",
                           "title"
                         ],
                         "type": "object"
@@ -6286,7 +6316,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "The person's routes, the last changed first, each with what they think now and how many kept articles bear on it.",
+        "summary": "The person's routes, the last changed first, each with what they think now, how many kept articles bear on it and, in `line`, its steps in short.",
         "tags": [
           "Routes"
         ]
@@ -6322,71 +6352,24 @@
                     "next": {
                       "items": {
                         "properties": {
-                          "kept": {
-                            "properties": {
-                              "author": {
-                                "type": "string"
-                              },
-                              "category": {
-                                "type": "string"
-                              },
-                              "id": {
-                                "type": "integer"
-                              },
-                              "itemId": {
-                                "type": "integer"
-                              },
-                              "keptAt": {
-                                "format": "date-time",
-                                "type": "string"
-                              },
-                              "markCount": {
-                                "type": "integer"
-                              },
-                              "marks": {
-                                "items": {},
-                                "type": "array"
-                              },
-                              "noteCount": {
-                                "type": "integer"
-                              },
-                              "published": {
-                                "format": "date-time",
-                                "type": "string"
-                              },
-                              "source": {
-                                "type": "string"
-                              },
-                              "title": {
-                                "type": "string"
-                              },
-                              "url": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "author",
-                              "category",
-                              "id",
-                              "itemId",
-                              "keptAt",
-                              "markCount",
-                              "marks",
-                              "noteCount",
-                              "published",
-                              "source",
-                              "title",
-                              "url"
-                            ],
-                            "type": "object"
+                          "category": {
+                            "type": "string"
                           },
-                          "kind": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "title": {
                             "type": "string"
                           }
                         },
                         "required": [
-                          "kept",
-                          "kind"
+                          "category",
+                          "id",
+                          "source",
+                          "title"
                         ],
                         "type": "object"
                       },
@@ -6544,7 +6527,7 @@
           },
           {
             "in": "query",
-            "name": "turn",
+            "name": "ways",
             "schema": {
               "type": "integer"
             }
@@ -6559,70 +6542,24 @@
                     "next": {
                       "items": {
                         "properties": {
-                          "kept": {
-                            "properties": {
-                              "author": {
-                                "type": "string"
-                              },
-                              "category": {
-                                "type": "string"
-                              },
-                              "id": {
-                                "type": "integer"
-                              },
-                              "itemId": {
-                                "type": "integer"
-                              },
-                              "keptAt": {
-                                "format": "date-time",
-                                "type": "string"
-                              },
-                              "markCount": {
-                                "type": "integer"
-                              },
-                              "marks": {
-                                "items": {},
-                                "type": "array"
-                              },
-                              "noteCount": {
-                                "type": "integer"
-                              },
-                              "published": {
-                                "format": "date-time",
-                                "type": "string"
-                              },
-                              "source": {
-                                "type": "string"
-                              },
-                              "title": {
-                                "type": "string"
-                              },
-                              "url": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "category",
-                              "id",
-                              "itemId",
-                              "keptAt",
-                              "markCount",
-                              "marks",
-                              "noteCount",
-                              "published",
-                              "source",
-                              "title",
-                              "url"
-                            ],
-                            "type": "object"
+                          "category": {
+                            "type": "string"
                           },
-                          "kind": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "title": {
                             "type": "string"
                           }
                         },
                         "required": [
-                          "kept",
-                          "kind"
+                          "category",
+                          "id",
+                          "source",
+                          "title"
                         ],
                         "type": "object"
                       },
@@ -6730,7 +6667,7 @@
                 }
               }
             },
-            "description": "Bad Request: `route`"
+            "description": "Bad Request: `ways`"
           },
           "401": {
             "content": {
@@ -6753,7 +6690,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "A route with its steps in order (kept articles and thoughts; the last thought is the answer), and in `next` kept things that could come next: near, side (another category) and far. `turn` 1, 2… gives others.",
+        "summary": "A route with its steps in order (kept articles and thoughts; the last thought is the answer), and in `next` kept things that could come next, from the closest to the farthest over the whole memory. `ways` is how many, 0 to 100, 9 when left out.",
         "tags": [
           "Routes"
         ]
@@ -6876,70 +6813,24 @@
                     "next": {
                       "items": {
                         "properties": {
-                          "kept": {
-                            "properties": {
-                              "author": {
-                                "type": "string"
-                              },
-                              "category": {
-                                "type": "string"
-                              },
-                              "id": {
-                                "type": "integer"
-                              },
-                              "itemId": {
-                                "type": "integer"
-                              },
-                              "keptAt": {
-                                "format": "date-time",
-                                "type": "string"
-                              },
-                              "markCount": {
-                                "type": "integer"
-                              },
-                              "marks": {
-                                "items": {},
-                                "type": "array"
-                              },
-                              "noteCount": {
-                                "type": "integer"
-                              },
-                              "published": {
-                                "format": "date-time",
-                                "type": "string"
-                              },
-                              "source": {
-                                "type": "string"
-                              },
-                              "title": {
-                                "type": "string"
-                              },
-                              "url": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "category",
-                              "id",
-                              "itemId",
-                              "keptAt",
-                              "markCount",
-                              "marks",
-                              "noteCount",
-                              "published",
-                              "source",
-                              "title",
-                              "url"
-                            ],
-                            "type": "object"
+                          "category": {
+                            "type": "string"
                           },
-                          "kind": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "title": {
                             "type": "string"
                           }
                         },
                         "required": [
-                          "kept",
-                          "kind"
+                          "category",
+                          "id",
+                          "source",
+                          "title"
                         ],
                         "type": "object"
                       },

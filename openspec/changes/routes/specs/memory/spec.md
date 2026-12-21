@@ -42,15 +42,14 @@ SHALL remove nothing kept; forgetting a kept article SHALL take it out of its ro
 
 ### Requirement: What could continue a route
 
-A route SHALL suggest up to 3 kept things that are not in it as ways on: one near (close to its words or to the
-articles in it, and none when none is close), one to the side (close to its last article, in another category) and one
-far (little in common with its last article). A person SHALL be able to turn to other ways. For a kept thing, the routes SHALL be listed closest first, saying which it is already
+A route SHALL suggest kept things that are not in it as ways on, spread over the whole memory from the closest to the
+farthest and finer near the start; the closest are those that speak of its words or are close to an article in it. For a kept thing, the routes SHALL be listed closest first, saying which it is already
 in. Both SHALL work without an AI, and SHALL change nothing.
 
 #### Scenario: A close kept article
 
 - **WHEN** a route holds an article about a funding round and the person kept another
-- **THEN** the route suggests the other as near
+- **THEN** the route suggests the other first
 
 #### Scenario: Moving a step
 

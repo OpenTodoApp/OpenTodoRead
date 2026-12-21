@@ -7,7 +7,6 @@ import (
 	"slices"
 	"sort"
 	"strconv"
-	"strings"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/embed"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
@@ -30,6 +29,7 @@ func (s *Server) carriedRoutes() {
 var (
 	errCarried = &failure{http.StatusBadRequest, "route",
 		"A title has 1 to 200 characters; a thought or a why at most 4000; an article supports, deepens or contradicts it."}
+	errWays  = &failure{http.StatusBadRequest, "ways", "ways is how many kept things to suggest, 0 to 100."}
 	errTwice = &failure{http.StatusConflict, "twice", "This article is already in the route."}
 )
 
@@ -49,138 +49,116 @@ func routeErr(err error) error {
 type routeView struct {
 	Route *store.Route `json:"route"`
 	Steps []store.Step `json:"steps"`
-	// Next are the ways on from its last article: kept things that could come next.
-	Next []wayOn `json:"next"`
+	// Next are kept things that could come next, from the closest to the farthest.
+	Next []store.StepKept `json:"next"`
 }
 
-// wayOn is a kept thing that could continue a route: near (close to it), side (close to its last article, in another
-// category) or far (little in common with its last article).
-type wayOn struct {
-	Kind string     `json:"kind"`
-	Kept store.Kept `json:"kept"`
-}
+// Ways on are a few over the whole memory, so that an agent sees near and far; the app asks for more, for its slider.
+const (
+	someWays = 9
+	mostWays = 100
+)
 
-// routeOf reads a route; turn asks for other ways on than the first ones.
-func (s *Server) routeOf(ctx context.Context, id int64, turn int) (*routeView, error) {
+// routeOf reads a route, with as many ways on as asked.
+func (s *Server) routeOf(ctx context.Context, id int64, ways int) (*routeView, error) {
 	q, steps, err := s.Store.RouteOne(ctx, id)
 	if err != nil {
 		return nil, routeErr(err)
 	}
-	next, err := s.waysOn(ctx, q, steps, turn)
+	next, err := s.waysOn(ctx, q, steps, ways)
 	if err != nil {
 		return nil, err
 	}
 	return &routeView{q, steps, next}, nil
 }
 
-// The ways on turn among this many of the best of each kind.
-const wayTurns = 5
-
-// waysOn finds what could come next in a route. What is near speaks of its words or is close to the articles in it
-// (a route crosses subjects, so neither is enough alone); a route without articles has only such ways.
-func (s *Server) waysOn(ctx context.Context, q *store.Route, steps []store.Step, turn int) ([]wayOn, error) {
+// waysOn finds what could come next in a route: n kept things from the closest to the farthest, finer near the start,
+// where the choice matters. First what speaks of its words or is close to an article in it (a route crosses subjects,
+// so neither is enough alone); then all the others by how close they are to its last articles, or to its words when it
+// has none.
+func (s *Server) waysOn(ctx context.Context, q *store.Route, steps []store.Step, n int) ([]store.StepKept, error) {
 	in := map[int64]bool{}
-	var last *store.StepKept
+	var articles []int64
 	for _, st := range steps {
 		if st.Kept != nil {
-			in[st.Kept.ID], last = true, st.Kept
+			in[st.Kept.ID] = true
+			articles = append(articles, st.Kept.ID)
 		}
 	}
-	byWords, err := s.findKept(ctx, q.Title, 3*wayTurns+len(in))
+	first, err := s.findKept(ctx, q.Title, 30+len(in))
 	if err != nil {
 		return nil, err
 	}
-	var byArticles, byLast []int64
-	if last != nil {
-		e := s.embedder(ctx)
-		kept, err := s.Store.KeptVectors(ctx, e.Name())
-		if err != nil {
-			return nil, err
-		}
-		var mine [][]float32
-		var end []float32
-		for _, k := range kept {
-			if in[k.ID] {
-				mine = append(mine, embed.Decode(k.Vec))
-			}
-			if k.ID == last.ID {
-				end = embed.Decode(k.Vec)
-			}
-		}
-		toRoute, toLast := map[int64]float32{}, map[int64]float32{}
-		for _, k := range kept {
-			if in[k.ID] {
-				continue
-			}
-			v := embed.Decode(k.Vec)
-			if best := closest(v, mine); best >= near(e) {
-				toRoute[k.ID] = best
-				byArticles = append(byArticles, k.ID)
-			}
-			if end != nil {
-				toLast[k.ID] = embed.Dot(v, end)
-				byLast = append(byLast, k.ID)
-			}
-		}
-		sort.SliceStable(byArticles, func(i, j int) bool { return toRoute[byArticles[i]] > toRoute[byArticles[j]] })
-		sort.SliceStable(byLast, func(i, j int) bool { return toLast[byLast[i]] > toLast[byLast[j]] })
+	e := s.embedder(ctx)
+	kept, err := s.Store.KeptVectors(ctx, e.Name())
+	if err != nil {
+		return nil, err
 	}
-	byRoute := slices.DeleteFunc(fuseIDs(len(byWords)+len(byArticles), byWords, byArticles), func(id int64) bool { return in[id] })
+	vecs := make(map[int64][]float32, len(kept))
+	for _, k := range kept {
+		vecs[k.ID] = embed.Decode(k.Vec)
+	}
+	var mine, from [][]float32
+	for i, id := range articles {
+		if v := vecs[id]; v != nil {
+			mine = append(mine, v)
+			if i >= len(articles)-3 {
+				from = append(from, v)
+			}
+		}
+	}
+	if len(from) == 0 {
+		// Without a model that answers, what the words found is all there is.
+		if v, err := e.Embed(ctx, []string{q.Title}); err == nil && len(v) == 1 {
+			from = v
+		}
+	}
+	toRoute, toHere := map[int64]float32{}, map[int64]float32{}
+	var close, rest []int64
+	for _, k := range kept {
+		if in[k.ID] {
+			continue
+		}
+		v := vecs[k.ID]
+		if best := closest(v, mine); best >= near(e) {
+			toRoute[k.ID] = best
+			close = append(close, k.ID)
+		}
+		if len(from) > 0 {
+			for i, f := range from {
+				toHere[k.ID] += embed.Dot(v, f) * float32(i+1) // the last says most of where the route is going
+			}
+			rest = append(rest, k.ID)
+		}
+	}
+	sort.SliceStable(close, func(i, j int) bool { return toRoute[close[i]] > toRoute[close[j]] })
+	sort.SliceStable(rest, func(i, j int) bool { return toHere[rest[i]] > toHere[rest[j]] })
+	var all []int64
+	seen := map[int64]bool{}
+	for _, id := range slices.Concat(fuseIDs(len(first)+len(close), first, close), rest) {
+		if !in[id] && !seen[id] {
+			seen[id] = true
+			all = append(all, id)
+		}
+	}
+	return s.Store.KeptBrief(ctx, spread(all, n))
+}
 
-	next := []wayOn{}
-	// take adds one of the first few of ids that are not taken and fit, the turn-th.
-	take := func(kind string, ids []int64, fits func(*store.Kept) bool) error {
-		var few []*store.Kept
-		for _, id := range ids {
-			if len(few) == wayTurns {
-				break
-			}
-			if slices.ContainsFunc(next, func(w wayOn) bool { return w.Kept.ID == id }) {
-				continue
-			}
-			k, err := s.Store.KeptOne(ctx, id)
-			if errors.Is(err, store.ErrNotFound) {
-				continue // forgotten in the meantime
-			} else if err != nil {
-				return err
-			}
-			if fits == nil || fits(k) {
-				few = append(few, k)
-			}
-		}
-		if len(few) == 0 {
-			return nil
-		}
-		k := few[turn%len(few)]
-		k.Content = ""
-		if len(k.Marks) > 1 {
-			k.Marks = k.Marks[:1] // the first says what the person saw in it
-		}
-		next = append(next, wayOn{kind, *k})
-		return nil
+// spread takes n of a ranked list, the first and the last included: one after the other at the start, then farther
+// and farther apart.
+func spread(ids []int64, n int) []int64 {
+	if len(ids) <= n {
+		return ids
 	}
-	if last == nil {
-		// Three at a time, so that a turn shows three others.
-		for i := range 3 {
-			if len(byRoute) == 0 {
-				break
-			}
-			turn := (3*turn + i) % len(byRoute)
-			if err := take("near", byRoute[turn:turn+1], nil); err != nil {
-				return nil, err
-			}
-		}
-		return next, nil
+	out := make([]int64, 0, n)
+	last := -1
+	for i := range n {
+		way := float64(i) / float64(max(1, n-1))
+		// Never the same twice, and room left for those still to come.
+		at := min(max(int(way*way*way*float64(len(ids)-1)), last+1), len(ids)-(n-i))
+		out, last = append(out, ids[at]), at
 	}
-	if err := take("near", byRoute, nil); err != nil {
-		return nil, err
-	}
-	top := func(category string) string { root, _, _ := strings.Cut(category, "/"); return root }
-	if err := take("side", byLast, func(k *store.Kept) bool { return top(k.Category) != top(last.Category) }); err != nil {
-		return nil, err
-	}
-	slices.Reverse(byLast)
-	return next, take("far", byLast, nil)
+	return out
 }
 
 // closest is how close a vector is to the closest of others.
@@ -278,6 +256,9 @@ func (s *Server) addRoute(w http.ResponseWriter, r *http.Request, _ *visitor) er
 	if err := read(r, &in); err != nil {
 		return err
 	}
+	if _, err := waysAsked(r); err != nil {
+		return err
+	}
 	id, err := s.Store.AddRoute(r.Context(), in.Title, in.Answer, "", s.Now())
 	if err != nil {
 		return routeErr(err)
@@ -285,8 +266,25 @@ func (s *Server) addRoute(w http.ResponseWriter, r *http.Request, _ *visitor) er
 	return s.answerRoute(w, r, http.StatusCreated, id)
 }
 
+// waysAsked is how many ways on a request asks for. A change that answers with the route takes it too.
+func waysAsked(r *http.Request) (int, error) {
+	raw := r.URL.Query().Get("ways")
+	if raw == "" {
+		return someWays, nil
+	}
+	n, err := strconv.Atoi(raw)
+	if err != nil || n < 0 || n > mostWays {
+		return 0, errWays
+	}
+	return n, nil
+}
+
 func (s *Server) answerRoute(w http.ResponseWriter, r *http.Request, status int, id int64) error {
-	q, err := s.routeOf(r.Context(), id, 0)
+	ways, err := waysAsked(r)
+	if err != nil {
+		return err
+	}
+	q, err := s.routeOf(r.Context(), id, ways)
 	if err != nil {
 		return err
 	}
@@ -299,18 +297,7 @@ func (s *Server) oneRoute(w http.ResponseWriter, r *http.Request, _ *visitor) er
 	if err != nil {
 		return err
 	}
-	turn := 0
-	if raw := r.URL.Query().Get("turn"); raw != "" {
-		if turn, err = strconv.Atoi(raw); err != nil || turn < 0 || turn > 1000 {
-			return errCarried
-		}
-	}
-	q, err := s.routeOf(r.Context(), id, turn)
-	if err != nil {
-		return err
-	}
-	s.answer(w, http.StatusOK, q)
-	return nil
+	return s.answerRoute(w, r, http.StatusOK, id)
 }
 
 func (s *Server) changeRoute(w http.ResponseWriter, r *http.Request, _ *visitor) error {
@@ -355,6 +342,9 @@ func (s *Server) addStep(w http.ResponseWriter, r *http.Request, _ *visitor) err
 		Place  *int   `json:"place"`
 	}
 	if err := read(r, &in); err != nil {
+		return err
+	}
+	if _, err := waysAsked(r); err != nil {
 		return err
 	}
 	if err := s.Store.AddStep(r.Context(), id, in.KeptID, in.Bond, in.Text, in.Place, "", s.Now()); err != nil {
