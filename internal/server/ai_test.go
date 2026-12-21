@@ -56,7 +56,7 @@ func fakeModel(t *testing.T) (*httptest.Server, *atomic.Int32, *atomic.Value) {
 		case strings.Contains(system, "answer questions"):
 			answer = "SQLite is enough for most apps [1]."
 		case strings.Contains(system, "summarise"):
-			answer = "• One file.\n• Transactions."
+			answer = "SQLite is enough.\n\n- **One file.**\n- Transactions."
 		case strings.Contains(system, "index articles"):
 			// Every article is about databases; the one on SQLite names SQLite; a name no article has is made up.
 			var out []map[string]any
@@ -144,7 +144,7 @@ func TestAI(t *testing.T) {
 	id := fmt.Sprint(sources[0].(map[string]any)["id"])
 	before := calls.Load()
 	for range 2 {
-		if sum := b.must(200, "POST", "/api/v1/items/"+id+"/summary", map[string]string{"lang": "en"}); !strings.HasPrefix(sum["summary"].(string), "• ") {
+		if sum := b.must(200, "POST", "/api/v1/items/"+id+"/summary", map[string]string{"lang": "en"}); !strings.Contains(sum["summary"].(string), "\n- **One file.**") {
 			t.Fatalf("summary %v", sum)
 		}
 	}

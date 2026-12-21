@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Summaries are formatted.** The summary of an article opens with its heart, then its points with the words that
+  matter in bold, and has two buttons: Copy, for the text, and Copy Markdown. The API, MCP and `otr summary` give the
+  Markdown. Summaries made before stay as they were.
+- **Similar articles stand apart.** They sit in their own band after the end of the article, no longer in its type and
+  on its page.
+- **Copying works over plain http.** Copying a quote on a home server without https said it had copied, and had not.
 - **Summaries of articles whose feed gives no text.** When a feed gives only a title and “Read more…”, or a few
   lines, the AI summary now reads the article from its page, without the page's menus and ads around it.
 - **The AI fills your collections.** Turn on "Put new articles in your collections" in Settings → AI, and each new

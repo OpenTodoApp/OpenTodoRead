@@ -128,7 +128,9 @@ A feed, a site, or whoever controls its DNS.
   route; the image route serves only `image/*` and an SVG opened alone runs in a sandbox; the AI gets fetched text only
   inside `<material>`, which it cannot close, each article written by `ai.Article` (every value escaped), with
   `ai.Guard` in every system prompt; an Atom `xml:base` only ever resolves to an http(s) address, and the images it
-  points at still go through the signed image route. An article whose feed gave little or no text is summarised from
+  points at still go through the signed image route; the Markdown of a summary is drawn without links, images or HTML
+  (`web/src/ui/Markdown.tsx`), so an article that steers it cannot send the reader anywhere or load anything.
+  An article whose feed gave little or no text is summarised from
   its page: the link is fetched only when a summary is asked for, through the same client (`Client.Check` first, then
   the dialer's check), 20 seconds, 4 MB, HTML only, never on the demo; the page's text is plain text (`content.Page`)
   and reaches the AI as material like any article.
@@ -140,7 +142,8 @@ A feed, a site, or whoever controls its DNS.
   `TestImportChecksAddressesAndStopsAtTheLimit` (`internal/server/sources_limits_test.go`), `TestPrivateAddressesAreRefused` (`internal/server/reader_test.go`),
   `TestClean`, `TestPage` (`internal/content`), `TestSummaryReadsThePageWhenTheFeedHasNoText`,
   `TestSummaryPageKeepsToPublicAddresses` (`internal/server/summary_page_test.go`), `TestReader` (images through the server, only with their
-  signature), `TestChat` (`internal/ai/ai_test.go`: the guard and a stray `</material>`), `TestArticleEscapesEverything`.
+  signature), `TestChat` (`internal/ai/ai_test.go`: the guard and a stray `</material>`), `TestArticleEscapesEverything`,
+  `markdown.test.tsx` (`web/src/ui`).
 - **Not defended:** a feed can lie (titles, dates, authors) and flood a person's list. Prompt injection is reduced, not
   removed: a convincing article can still bias a summary, a tag, the collection it is put in (or the name of a new one: at most
   two a day, 40 bytes, temporary, taken off with one button; `placeIn` in `internal/server/collect.go`, `TestPlaceIn`),

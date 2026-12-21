@@ -9,6 +9,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -657,7 +658,12 @@ func checkOpenAPI() error {
 		_ = os.WriteFile(now, raw, 0o644)
 		return fmt.Errorf("docs/openapi.json is out of date (this run's is %s): run make openapi", now)
 	}
-	if !bytes.Equal(openAPIEmbedded, gz) {
+	// What it holds, not its bytes: each version of Go compresses a little differently.
+	zr, err := gzip.NewReader(bytes.NewReader(openAPIEmbedded))
+	if err != nil {
+		return err
+	}
+	if was, err := io.ReadAll(zr); err != nil || !bytes.Equal(was, raw) {
 		return fmt.Errorf("internal/server/openapi.json.gz is out of date: run make openapi")
 	}
 	return nil

@@ -3,6 +3,8 @@ import type { Entity, Item, Kept, Mark, OTDItem } from '../api'
 import type { Words } from '../i18n/words'
 import { Prose } from '../memory/Prose'
 import { Button, Chip, hueOf, Icon, Problem, type IconName } from '../ui'
+import { Similar } from './Similar'
+import { Summary } from './Summary'
 
 /** One article on a quiet page: a few icon actions, the title large, then the text in a serif. Similar articles and
  * the summary come from the container, which fetches them. */
@@ -96,7 +98,7 @@ export function ArticleView({
   const audio = item.enclosureUrl && item.enclosureType?.startsWith('audio/')
   const date = new Date(item.published).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' })
   return (
-    <div {...edge} className="touch-pan-y touch-pinch-zoom max-lg:min-h-dvh">
+    <div {...edge} className="flex min-h-full touch-pan-y touch-pinch-zoom flex-col max-lg:min-h-dvh">
       <div className="sticky top-0 z-10 flex h-12 items-center gap-1 bg-surface/95 px-3 backdrop-blur max-lg:box-content max-lg:pt-[env(safe-area-inset-top)]">
         <div
           role="progressbar"
@@ -192,7 +194,9 @@ export function ArticleView({
           )}
         </div>
       </div>
-      <div className="mx-auto max-w-[38rem] px-5 pt-4 pb-16 max-lg:pb-[calc(8rem+env(safe-area-inset-bottom))] lg:px-8 lg:pt-6">
+      <div
+        className={`mx-auto w-full max-w-[38rem] px-5 pt-4 pb-16 lg:px-8 lg:pt-6 ${similar.length > 0 ? '' : 'max-lg:pb-[calc(8rem+env(safe-area-inset-bottom))]'}`}
+      >
         <p className="flex items-center gap-1.5 text-meta text-muted">
           {!item.url && <Icon name="mail" size="xs" label={words.newsletter} />}
           <span>
@@ -280,14 +284,7 @@ export function ArticleView({
         </div>
         <Problem>{failed}</Problem>
         {known.length > 0 && <Known words={words} lang={lang} known={known} onOpen={onOpenKept} />}
-        {summary !== undefined && (
-          <section
-            aria-label={words.summarise}
-            className="mt-6 rounded-card bg-accent-soft px-4 py-3 text-body whitespace-pre-line text-default"
-          >
-            {summary}
-          </section>
-        )}
+        {summary !== undefined && <Summary key={item.id} words={words} source={summary} />}
         {audio && (
           <audio controls preload="none" className="mt-8 w-full" src={item.enclosureUrl}>
             {words.listen}
@@ -311,32 +308,8 @@ export function ArticleView({
             </a>
           </p>
         )}
-        {similar.length > 0 && (
-          <section aria-labelledby="similar" className="mt-12">
-            <h2 id="similar" className="text-hint font-semibold tracking-wide text-muted uppercase">
-              {words.similar}
-            </h2>
-            <ul className="mt-2 flex flex-col">
-              {similar.map((it) => (
-                <li key={it.id} className="border-t border-soft first:border-t-0">
-                  <button
-                    type="button"
-                    onClick={() => onOpen(it)}
-                    className="-mx-2 flex w-[calc(100%+1rem)] cursor-pointer flex-col gap-0.5 rounded-control px-2 py-3 text-left hover:bg-hover"
-                  >
-                    <span
-                      className={`font-serif text-[1.125rem] leading-snug ${it.read ? 'text-muted' : 'text-strong'}`}
-                    >
-                      {it.title}
-                    </span>
-                    <span className="text-meta text-muted">{it.source}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
       </div>
+      {similar.length > 0 && <Similar words={words} items={similar} onOpen={onOpen} />}
       <PhoneActions
         words={words}
         kept={!!item.kept}
