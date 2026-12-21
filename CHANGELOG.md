@@ -8,6 +8,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Keys out of the database.** The AI's keys, OpenTodo tokens and the image key are kept in files of their own in
   `/data/secrets`, readable only by the server, as OpenTodo does: a copy of the database holds no key. On the first
   start of this version they are moved there by themselves; nothing to do.
+- **Everything for agents and scripts too.** MCP now lists, previews, changes and removes rules, answers suggested
+  rules, asks the articles a question (`ask_articles`) and summarises one (`summarize_article`). The CLI has
+  `otr rules`, `otr later` (tonight, tomorrow, weekend, someday or a time), `otr label`, `otr summary` and `otr fetch`.
 - **The API, described.** Every route of the REST API is described as OpenAPI 3.1, like OpenTodo's: served by every
   server at `/api/v1/openapi.json` (no sign-in, readable from any site), in the repository as `docs/openapi.json`, and
   attached to each release. It is recorded from the server's own tests, so it says what the server really does; a

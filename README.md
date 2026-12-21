@@ -105,7 +105,8 @@ app does is also in the API, the MCP server and the CLI.
 - **CLI:** `otr-<os>-<arch>` from the [releases](https://github.com/OpenTodoApp/OpenTodoRead/releases), or
   `go install github.com/OpenTodoApp/OpenTodoRead/cmd/otr@latest`, then `otr login https://your-server otr_…`,
   `otr today`, `otr list`, `otr read 42`, `otr keep 42 -category Tecnologia/Database`, `otr memory sqlite`,
-  `otr echoes`, `otr watch sqlite`, `otr mark 42`, `otr ask "what was said about SQLite?"`. `otr help` lists the rest.
+  `otr echoes`, `otr know sqlite`, `otr watch sqlite`, `otr mark 42`, `otr later -until weekend 42`,
+  `otr rules -field title -action read crypto`, `otr ask "what was said about SQLite?"`. `otr help` lists the rest.
 
 ## Work on it
 

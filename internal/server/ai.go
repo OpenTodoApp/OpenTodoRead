@@ -327,20 +327,30 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	in.Question = strings.TrimSpace(in.Question)
-	if in.Question == "" || len([]rune(in.Question)) > 500 {
-		return errQuestion
-	}
-	m, _, err := s.model(r.Context(), v)
+	answer, used, err := s.askFollowed(r.Context(), v, in.Question, in.Lang)
 	if err != nil {
 		return err
 	}
-	found, err := s.material(r.Context(), v.user.ID, in.Question, 12)
+	s.answer(w, http.StatusOK, map[string]any{"answer": answer, "sources": used})
+	return nil
+}
+
+// askFollowed answers a question from the articles a person follows, listing only the articles it cites.
+func (s *Server) askFollowed(ctx context.Context, v *visitor, question, language string) (string, []source, error) {
+	question = strings.TrimSpace(question)
+	if question == "" || len([]rune(question)) > 500 {
+		return "", nil, errQuestion
+	}
+	m, _, err := s.model(ctx, v)
 	if err != nil {
-		return err
+		return "", nil, err
+	}
+	found, err := s.material(ctx, v.user.ID, question, 12)
+	if err != nil {
+		return "", nil, err
 	}
 	if len(found) == 0 {
-		return errNoMatter
+		return "", nil, errNoMatter
 	}
 	var data strings.Builder
 	sources := make([]source, len(found))
@@ -353,17 +363,17 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request, v *visitor) error {
 		fmt.Fprintf(&data, "<article n=\"%d\" source=\"%s\" date=\"%s\">\n<title>%s</title>\n%s\n</article>\n", i+1,
 			html.EscapeString(it.SourceName), it.Published.UTC().Format("2006-01-02"), html.EscapeString(it.Title), html.EscapeString(text))
 	}
-	answer, err := s.complete(r.Context(), m, ai.Prompt{
+	answer, err := s.complete(ctx, m, ai.Prompt{
 		System: "You answer questions about the articles a person follows in their feed reader, using only the " +
 			"articles given. Cite every claim with the number of its article in square brackets, such as [2]. If the " +
 			"articles do not answer the question, say so in one sentence. Be brief: a few short paragraphs at most, " +
-			"plain text without headings. Answer in " + languageName[lang(in.Lang)] + ".",
+			"plain text without headings. Answer in " + languageName[lang(language)] + ".",
 		Data: data.String(),
-		Ask:  "Question: " + in.Question,
+		Ask:  "Question: " + question,
 		Task: ai.TaskAsk,
 	})
 	if err != nil {
-		return err
+		return "", nil, err
 	}
 	// Only the articles the answer cites are listed, in the order they were numbered.
 	cited := map[int]bool{}
@@ -371,17 +381,13 @@ func (s *Server) ask(w http.ResponseWriter, r *http.Request, v *visitor) error {
 		n, _ := strconv.Atoi(m[1])
 		cited[n] = true
 	}
-	var used []source
+	used := []source{}
 	for _, src := range sources {
 		if cited[src.N] {
 			used = append(used, src)
 		}
 	}
-	if used == nil {
-		used = []source{}
-	}
-	s.answer(w, http.StatusOK, map[string]any{"answer": answer, "sources": used})
-	return nil
+	return answer, used, nil
 }
 
 func (s *Server) summary(w http.ResponseWriter, r *http.Request, v *visitor) error {
@@ -395,28 +401,37 @@ func (s *Server) summary(w http.ResponseWriter, r *http.Request, v *visitor) err
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	l := lang(in.Lang)
-	it, err := s.Store.Item(r.Context(), v.user.ID, id)
-	if errors.Is(err, store.ErrNotFound) {
-		return errNotFound
-	} else if err != nil {
-		return err
-	}
-	if text, err := s.Store.Summary(r.Context(), id, l); err == nil {
-		s.answer(w, http.StatusOK, map[string]string{"summary": text})
-		return nil
-	} else if !errors.Is(err, store.ErrNotFound) {
-		return err
-	}
-	m, c, err := s.model(r.Context(), v)
+	out, err := s.summaryOf(r.Context(), v, id, in.Lang)
 	if err != nil {
 		return err
+	}
+	s.answer(w, http.StatusOK, map[string]string{"summary": out})
+	return nil
+}
+
+// summaryOf is a short summary of an article, made by the AI once per language and kept.
+func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, language string) (string, error) {
+	l := lang(language)
+	it, err := s.Store.Item(ctx, v.user.ID, id)
+	if errors.Is(err, store.ErrNotFound) {
+		return "", errNotFound
+	} else if err != nil {
+		return "", err
+	}
+	if text, err := s.Store.Summary(ctx, id, l); err == nil {
+		return text, nil
+	} else if !errors.Is(err, store.ErrNotFound) {
+		return "", err
+	}
+	m, c, err := s.model(ctx, v)
+	if err != nil {
+		return "", err
 	}
 	text := content.Text(it.Content, 20000)
 	if text == "" {
 		text = it.Summary
 	}
-	out, err := s.complete(r.Context(), m, ai.Prompt{
+	out, err := s.complete(ctx, m, ai.Prompt{
 		System: "You summarise one article for a busy reader: three to five short bullet points with what is new, " +
 			"what is claimed and by whom, and numbers that matter. Plain text, each point on its own line starting " +
 			"with “• ”. No introduction. Write in " + languageName[l] + ".",
@@ -426,13 +441,12 @@ func (s *Server) summary(w http.ResponseWriter, r *http.Request, v *visitor) err
 		Task:  ai.TaskSummary,
 	})
 	if err != nil {
-		return err
+		return "", err
 	}
-	if err := s.Store.SetSummary(r.Context(), id, l, out, c.Model, s.Now()); err != nil {
-		return err
+	if err := s.Store.SetSummary(ctx, id, l, out, c.Model, s.Now()); err != nil {
+		return "", err
 	}
-	s.answer(w, http.StatusOK, map[string]string{"summary": out})
-	return nil
+	return out, nil
 }
 
 func (s *Server) draftRule(w http.ResponseWriter, r *http.Request, v *visitor) error {
