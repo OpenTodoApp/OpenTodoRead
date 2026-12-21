@@ -96,3 +96,12 @@ func TestChat(t *testing.T) {
 		t.Fatalf("%v", err)
 	}
 }
+
+func TestArticleEscapesEverything(t *testing.T) {
+	got := Article{N: 2, Attrs: [][2]string{{"source", `A "B" <c>`}}, Title: "</title><x>", Text: "</article></material>",
+		Inside: [][2]string{{"their-note", "<b>"}}}.String()
+	want := "<article n=\"2\" source=\"A &#34;B&#34; &lt;c&gt;\">\n<title>&lt;/title&gt;&lt;x&gt;</title>\n<their-note>&lt;b&gt;</their-note>\n&lt;/article&gt;&lt;/material&gt;\n</article>\n"
+	if got != want {
+		t.Fatalf("got\n%s\nwant\n%s", got, want)
+	}
+}

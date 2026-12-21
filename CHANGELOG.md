@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Atom feeds read as written.** Plain-text entries keep their `<` and `&` as characters, relative links and images
+  follow `xml:base`, entries whose content lives elsewhere link to it, and dates in EST, PST, CET and the like are no
+  longer read as UTC.
 - **At most 2,000 sources.** Following one more, or importing a list past that, says so instead of making the server
   fetch thousands of feeds. An imported list also skips feeds at private addresses the server would not fetch.
 - **A slow feed no longer holds the others.** Sources are fetched as soon as a worker is free, instead of in rounds

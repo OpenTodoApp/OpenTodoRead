@@ -3,8 +3,6 @@ package server
 import (
 	"context"
 	"errors"
-	"fmt"
-	"html"
 	"net/http"
 	"sort"
 	"strconv"
@@ -248,18 +246,18 @@ func (s *Server) answerFrom(ctx context.Context, m *ai.Model, d *dossier, langua
 	sources := make([]keptCited, len(d.Kept))
 	for i, k := range d.Kept {
 		sources[i] = keptCited{N: i + 1, ID: k.ID, Title: k.Title, Source: k.Source}
-		fmt.Fprintf(&data, "<article n=\"%d\" source=\"%s\" kept=\"%s\">\n<title>%s</title>\n", i+1,
-			html.EscapeString(k.Source), k.KeptAt.UTC().Format("2006-01-02"), html.EscapeString(k.Title))
+		var inside [][2]string
 		if k.Note != "" {
-			fmt.Fprintf(&data, "<their-note>%s</their-note>\n", html.EscapeString(k.Note))
+			inside = append(inside, [2]string{"their-note", k.Note})
 		}
 		for _, mk := range byKept[k.ID] {
-			fmt.Fprintf(&data, "<their-highlight>%s</their-highlight>\n", html.EscapeString(mk.Quote))
+			inside = append(inside, [2]string{"their-highlight", mk.Quote})
 			if mk.Note != "" {
-				fmt.Fprintf(&data, "<their-note>%s</their-note>\n", html.EscapeString(mk.Note))
+				inside = append(inside, [2]string{"their-note", mk.Note})
 			}
 		}
-		fmt.Fprintf(&data, "%s\n</article>\n", html.EscapeString(truncate(texts[k.ID], 2000)))
+		data.WriteString(ai.Article{N: i + 1, Attrs: [][2]string{{"source", k.Source}, {"kept", k.KeptAt.UTC().Format("2006-01-02")}},
+			Title: k.Title, Inside: inside, Text: truncate(texts[k.ID], 2000)}.String())
 	}
 	answer, err := s.complete(ctx, m, ai.Prompt{
 		System: "You tell a person what they already know of a subject, using only the articles they kept for good, " +
