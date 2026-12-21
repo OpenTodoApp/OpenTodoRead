@@ -1,0 +1,217 @@
+package server
+
+import (
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// way says how a route's feature is reached besides the app: the MCP tool and the otr command that do the same, or
+// why it is the app's alone. Every feature of Read is on the API, MCP and the CLI (AGENTS.md), so a route with
+// neither a tool and a command nor a reason is a gap: gap names what is missing, until it is closed.
+type way struct {
+	mcp, cli string // tools of mcpTools, separated by spaces; an otr command, with its flag if it takes one
+	only     string // why the app alone does it: a secret, the browser, signing in
+	gap      string // what is still missing
+}
+
+// maxGaps only goes down: close a gap, then lower it.
+const maxGaps = 14
+
+// ways is every /api/v1 route, by its pattern (finding M9 of docs/review/2026-12-21-architecture-review.md).
+var ways = map[string]way{
+	// Signing in, the account and secrets: a person in the app, never a token.
+	"GET /api/v1/status":         {only: "who is signed in: the app asks at start, otr whoami prints it, an MCP client is signed in by its token"},
+	"POST /api/v1/setup":         {only: "the account is made once, in the browser, with the code in the log"},
+	"POST /api/v1/signin":        {only: "signing in makes a browser session"},
+	"POST /api/v1/signout":       {only: "ends a browser session"},
+	"POST /api/v1/password":      {only: "changes the password"},
+	"POST /api/v1/demo":          {only: "the public demo's visitors"},
+	"GET /api/v1/tokens":         {only: "tokens are made and revoked by the person"},
+	"POST /api/v1/tokens":        {only: "tokens are made and revoked by the person"},
+	"DELETE /api/v1/tokens/{id}": {only: "tokens are made and revoked by the person"},
+	"GET /api/v1/ai":             {only: "the AI's address and model sit beside its key"},
+	"PUT /api/v1/ai":             {only: "sets the AI's key"},
+	"DELETE /api/v1/ai":          {only: "removes the AI's key"},
+	"POST /api/v1/ai/test":       {only: "tries the AI's key"},
+	"POST /api/v1/ai/try":        {only: "tries an AI's key before saving it"},
+	"POST /api/v1/search/try":    {only: "tries an external model's key"},
+	"PUT /api/v1/opentodo":       {only: "links OpenTodo with a token of the person's"},
+	"DELETE /api/v1/opentodo":    {only: "unlinks OpenTodo"},
+	"POST /api/v1/opentodo/try":  {only: "tries an OpenTodo token"},
+	"PUT /api/v1/mail":           {only: "connects a mailbox with its password"},
+	"DELETE /api/v1/mail":        {only: "disconnects the mailbox"},
+	"GET /api/v1/mail/server":    {only: "finds the mail server while connecting, in the app"},
+	"GET /api/v1/mail/folders":   {only: "lists folders while connecting, in the app"},
+	"GET /api/v1/backups/{name}": {only: "a backup holds every secret: downloaded by a person"},
+	"GET /api/v1/watchers/key":   {only: "the key that signs hooks is a secret"},
+	"POST /api/v1/watchers/key":  {only: "the key that signs hooks is a secret"},
+	"GET /api/v1/image":          {only: "images for the browser, through the server"},
+	"GET /api/v1/stories/{id}":   {only: "a story's articles, for the app's list; agents read them through get_edition"},
+
+	// Sources.
+	"GET /api/v1/sources":               {mcp: "list_sources source_care", cli: "sources"},
+	"POST /api/v1/sources":              {cli: "add", gap: "an MCP tool to follow a source"},
+	"POST /api/v1/sources/preview":      {mcp: "preview_source", cli: "preview"},
+	"POST /api/v1/sources/bulk":         {mcp: "change_sources", cli: "sources -folder|-every|-weight|-unfollow"},
+	"PATCH /api/v1/sources/{id}":        {mcp: "change_sources", cli: "sources -folder"},
+	"DELETE /api/v1/sources/{id}":       {mcp: "change_sources", cli: "sources -unfollow"},
+	"PUT /api/v1/sources/{id}/every":    {mcp: "change_sources", cli: "sources -every"},
+	"POST /api/v1/sources/refresh":      {cli: "fetch", gap: "an MCP tool to fetch now"},
+	"POST /api/v1/sources/{id}/refresh": {cli: "fetch", gap: "an MCP tool to fetch now"},
+	"GET /api/v1/fetching":              {gap: "the server's default interval on MCP and the CLI"},
+	"PUT /api/v1/fetching":              {gap: "the server's default interval on MCP and the CLI"},
+	"GET /api/v1/opml":                  {gap: "OPML export and import on the CLI"},
+	"POST /api/v1/opml":                 {gap: "OPML export and import on the CLI"},
+
+	// Articles.
+	"GET /api/v1/items":                        {mcp: "list_articles", cli: "list"},
+	"GET /api/v1/items/{id}":                   {mcp: "read_article", cli: "read"},
+	"PATCH /api/v1/items/{id}":                 {mcp: "mark_read save_articles read_later", cli: "mark"},
+	"POST /api/v1/items/read":                  {mcp: "mark_read", cli: "mark"},
+	"GET /api/v1/items/{id}/similar":           {mcp: "similar_articles", gap: "similar articles on the CLI"},
+	"POST /api/v1/items/{id}/summary":          {mcp: "summarize_article", cli: "summary"},
+	"PUT /api/v1/items/{id}/labels/{label}":    {mcp: "label_articles", cli: "label"},
+	"DELETE /api/v1/items/{id}/labels/{label}": {mcp: "label_articles", cli: "label"},
+	"GET /api/v1/labels":                       {mcp: "list_labels", gap: "labels on the CLI"},
+	"GET /api/v1/entities":                     {mcp: "list_entities", gap: "people, places and topics on the CLI"},
+	"GET /api/v1/entities/{id}":                {mcp: "list_articles", gap: "people, places and topics on the CLI"},
+	"POST /api/v1/ask":                         {mcp: "ask_articles", cli: "ask"},
+	"GET /api/v1/edition":                      {mcp: "get_edition", cli: "edition"},
+	"POST /api/v1/edition/done":                {cli: "edition", gap: "finishing an edition on MCP"},
+
+	// Rules and suggestions.
+	"GET /api/v1/rules":                {mcp: "list_rules", cli: "rules"},
+	"POST /api/v1/rules":               {mcp: "add_rule", cli: "rules"},
+	"PATCH /api/v1/rules/{id}":         {mcp: "change_rule", cli: "rules"},
+	"DELETE /api/v1/rules/{id}":        {mcp: "remove_rule", cli: "rules"},
+	"POST /api/v1/rules/preview":       {mcp: "preview_rule", cli: "rules"},
+	"POST /api/v1/rules/draft":         {mcp: "add_rule", gap: "a rule from a sentence on the CLI"},
+	"GET /api/v1/suggestions":          {mcp: "rule_suggestions", cli: "rules"},
+	"POST /api/v1/suggestions/dismiss": {mcp: "dismiss_suggestion", cli: "rules"},
+
+	// Watchers.
+	"GET /api/v1/watchers":            {mcp: "list_watchers", cli: "watch"},
+	"POST /api/v1/watchers":           {mcp: "watch", cli: "watch"},
+	"PATCH /api/v1/watchers/{id}":     {cli: "watch", gap: "changing a watcher on MCP"},
+	"DELETE /api/v1/watchers/{id}":    {cli: "watch", gap: "removing a watcher on MCP"},
+	"POST /api/v1/watchers/{id}/seen": {mcp: "watcher_news", cli: "watch"},
+
+	// The memory.
+	"GET /api/v1/memory":              {mcp: "search_memory", cli: "memory"},
+	"POST /api/v1/memory":             {mcp: "keep_articles", cli: "keep"},
+	"GET /api/v1/memory/{id}":         {mcp: "read_kept", cli: "kept"},
+	"PATCH /api/v1/memory/{id}":       {mcp: "place_kept", cli: "place"},
+	"DELETE /api/v1/memory/{id}":      {gap: "forgetting a kept article on MCP and the CLI"},
+	"GET /api/v1/memory/categories":   {mcp: "list_categories", cli: "categories"},
+	"GET /api/v1/memory/export":       {mcp: "export_memory", cli: "export"},
+	"POST /api/v1/memory/order":       {mcp: "order_memory", cli: "order"},
+	"GET /api/v1/memory/echoes":       {mcp: "memory_echoes", cli: "echoes"},
+	"GET /api/v1/memory/{id}/related": {mcp: "related_kept", cli: "kept"},
+	"POST /api/v1/memory/ask":         {mcp: "what_do_i_know", cli: "know"},
+	"GET /api/v1/items/{id}/known":    {mcp: "known_of_article", cli: "know"},
+	"POST /api/v1/memory/{id}/marks":  {gap: "highlights and notes on MCP and the CLI"},
+	"PATCH /api/v1/marks/{id}":        {gap: "highlights and notes on MCP and the CLI"},
+	"DELETE /api/v1/marks/{id}":       {gap: "highlights and notes on MCP and the CLI"},
+
+	// The five of today.
+	"GET /api/v1/today":                  {mcp: "get_today", cli: "today"},
+	"PUT /api/v1/today":                  {mcp: "pick_today", cli: "today"},
+	"POST /api/v1/today/again":           {mcp: "today_candidates", cli: "today"},
+	"GET /api/v1/today/prompt":           {mcp: "get_pick_prompt", cli: "today"},
+	"PUT /api/v1/today/prompt":           {mcp: "set_pick_prompt", cli: "today"},
+	"POST /api/v1/today/prompt/draft":    {mcp: "draft_pick_prompt", cli: "today -draft"},
+	"GET /api/v1/today/feedback":         {mcp: "list_corrections", cli: "today"},
+	"POST /api/v1/today/feedback/{id}":   {mcp: "correct_pick", cli: "today -more|-less"},
+	"DELETE /api/v1/today/feedback/{id}": {gap: "taking back a correction on MCP and the CLI"},
+	"GET /api/v1/today/ideas":            {mcp: "pick_proposals", cli: "today -proposals"},
+	"POST /api/v1/today/ideas/{key}":     {mcp: "answer_pick_proposal", cli: "today -accept"},
+	"GET /api/v1/today/how":              {mcp: "how_five_are_chosen", cli: "today -how"},
+	"PUT /api/v1/today/signals":          {mcp: "weigh_signals", cli: "today -weigh"},
+
+	// OpenTodo, mail, search, the server.
+	"GET /api/v1/opentodo":             {mcp: "opentodo_link", cli: "opentodo"},
+	"PUT /api/v1/opentodo/choices":     {mcp: "set_opentodo_choices", cli: "opentodo"},
+	"POST /api/v1/opentodo/sync":       {mcp: "sync_opentodo", cli: "opentodo -sync"},
+	"GET /api/v1/opentodo/projects":    {only: "choosing where tasks go, while linking in the app"},
+	"GET /api/v1/items/{id}/opentodo":  {mcp: "opentodo_link", cli: "opentodo"},
+	"POST /api/v1/items/{id}/opentodo": {mcp: "send_to_opentodo", cli: "opentodo"},
+	"GET /api/v1/mail":                 {mcp: "mail_newsletters", cli: "mail"},
+	"POST /api/v1/mail/check":          {mcp: "check_mail", cli: "mail -check"},
+	"POST /api/v1/mail/senders":        {mcp: "follow_newsletters", cli: "mail"},
+	"GET /api/v1/search":               {mcp: "search_model", cli: "search"},
+	"PUT /api/v1/search":               {mcp: "set_search_model", cli: "search -use"},
+	"GET /api/v1/backups":              {mcp: "list_backups", cli: "backups"},
+	"POST /api/v1/backups":             {mcp: "make_backup", cli: "backup"},
+	"GET /api/v1/health":               {mcp: "server_health", cli: "health"},
+	"GET /api/v1/stats":                {mcp: "reading_stats", cli: "stats"},
+	"PUT /api/v1/stats/prices":         {mcp: "set_ai_prices", cli: "stats"},
+}
+
+func TestEveryFeatureHasEveryWay(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	tools := map[string]bool{}
+	for _, tool := range mcpTools {
+		tools[tool["name"].(string)] = true
+	}
+	otr, err := os.ReadFile("../../cmd/otr/main.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	commands := map[string]bool{}
+	for _, m := range regexp.MustCompile(`(?m)^\tcase ((?:"[a-z]+",? ?)+):`).FindAllStringSubmatch(string(otr), -1) {
+		for _, c := range regexp.MustCompile(`"([a-z]+)"`).FindAllStringSubmatch(m[1], -1) {
+			commands[c[1]] = true
+		}
+	}
+	var gaps []string
+	seen := map[string]bool{}
+	for _, r := range s.routes {
+		if !strings.Contains(r.pattern, " /api/v1/") || r.pattern == "GET /api/v1/openapi.json" {
+			continue
+		}
+		seen[r.pattern] = true
+		w, ok := ways[r.pattern]
+		switch {
+		case !ok:
+			t.Errorf("%s: say in ways (parity_test.go) which MCP tool and otr command do the same, or why only the app does", r.pattern)
+			continue
+		case w.only == "" && w.gap == "" && (w.mcp == "" || w.cli == ""):
+			t.Errorf("%s: an MCP tool and an otr command, or a reason, or a gap", r.pattern)
+		case w.only != "" && (w.mcp != "" || w.cli != ""):
+			t.Errorf("%s: app only, yet a tool or a command", r.pattern)
+		}
+		for _, tool := range strings.Fields(w.mcp) {
+			if !tools[tool] {
+				t.Errorf("%s: no MCP tool %q", r.pattern, tool)
+			}
+		}
+		if c, _, _ := strings.Cut(w.cli, " "); c != "" && !commands[c] {
+			t.Errorf("%s: no otr command %q", r.pattern, c)
+		}
+		if w.gap != "" && !slices.Contains(gaps, w.gap) {
+			gaps = append(gaps, w.gap)
+		}
+	}
+	for p := range ways {
+		if !seen[p] {
+			t.Errorf("%s is in ways but is no route", p)
+		}
+	}
+	for tool := range tools {
+		used := false
+		for _, w := range ways {
+			used = used || slices.Contains(strings.Fields(w.mcp), tool)
+		}
+		if !used && tool != "opentodoread" {
+			t.Errorf("MCP tool %s does what no route does: name it in ways", tool)
+		}
+	}
+	slices.Sort(gaps)
+	if len(gaps) > maxGaps {
+		t.Errorf("%d gaps, at most %d: a new feature comes with its tool and its command", len(gaps), maxGaps)
+	}
+	t.Logf("%d gaps:\n- %s", len(gaps), strings.Join(gaps, "\n- "))
+}
