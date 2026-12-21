@@ -434,9 +434,11 @@ function BoardPage() {
                 <li key={i.title} className="flex flex-col gap-1">
                   <h3 className="text-body font-semibold text-strong">{i.title}</h3>
                   <p className="text-meta text-muted">{i.why}</p>
-                  <Button variant="link" className="self-start">
-                    {i.act}
-                  </Button>
+                  {i.act && (
+                    <Button variant="link" className="self-start">
+                      {i.act}
+                    </Button>
+                  )}
                 </li>
               ))}
             </ul>
