@@ -8,6 +8,7 @@ import { ItemRow } from './ItemRow'
 import { ListHeader } from './ListHeader'
 import { Pills } from './Pills'
 import { Sidebar as AppSidebar } from './Sidebar'
+import { ShareSheet } from './ShareSheet'
 import { TabBar } from './TabBar'
 import { WatcherDialog } from './WatcherDialog'
 
@@ -302,5 +303,19 @@ export const EditionFinished: StoryObj = {
         onFinish={nothing}
       />
     </article>
+  ),
+}
+
+// A page shared to Read from the phone's share menu (Proposals/mobile, "Dal telefono").
+export const Share: StoryObj = {
+  render: () => (
+    <ShareSheet
+      words={words}
+      shared={{ title: 'Come funziona il nuovo sistema elettorale, spiegato bene', url: 'https://www.ilpost.it/legge' }}
+      onFollow={nothing}
+      onKnow={nothing}
+      onSearch={nothing}
+      onClose={nothing}
+    />
   ),
 }
