@@ -93,6 +93,12 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"sources":[{"id":"s1","name":"News","folder":"Notizie","care":"never","weeks":[1,2,3,4,5,6,7,9],"articles30":30,"opened30":0,"weight":-1},{"id":"s2","name":"Blog","folder":"","weeks":[0,0,0,0,0,0,0,1],"articles30":2,"opened30":2,"weight":0,"care":"loved"}],"care":{"all":2,"folders":1,"groups":{"broken":0,"quiet":0,"never":1,"loved":1},"week":{"articles":10,"opened":2,"few":1}}}`)
 		case r.URL.Path == "/api/v1/sources/preview":
 			_, _ = io.WriteString(w, `{"preview":{"url":"https://c.test/feed","title":"Ocean Daily","perDay":2.4,"minutes":3,"articles":[{"title":"Whales sing","published":"2026-12-21T10:00:00Z"}],"folder":"Natura","alike":["Whale Notes"],"cites":[{"site":"example.org","times":6}],"following":false}}`)
+		case r.URL.Path == "/api/v1/stats" && r.URL.Query().Get("period") == "7" && r.URL.Query().Get("timezone") == "Europe/Rome":
+			_, _ = io.WriteString(w, `{"from":"2026-12-15","to":"2026-12-21","since":"2026-12-18","totals":{"arrived":90,"opened":12,"kept":3,"minutes":40},"before":{"opened":7},"insights":[{"text":"3 sources are never opened."}],"sources":{"all":9,"top":[{"name":"News","arrived":30,"opened":8}]},"asked":{"searches":{"app":4,"cli":1}},"ai":{"tokensIn":1000,"tokensOut":50,"cost":0.42}}`)
+		case r.URL.Path == "/api/v1/stats/prices":
+			raw, _ := io.ReadAll(r.Body)
+			patched = append(patched, r.UserAgent()+" "+r.URL.Path+" "+string(raw))
+			_, _ = io.WriteString(w, `{"prices":{}}`)
 		case r.URL.Path == "/api/v1/memory/order":
 			_, _ = io.WriteString(w, `{"placed":2,"unplaced":1}`)
 		case r.URL.Path == "/api/v1/search":
@@ -270,6 +276,18 @@ func TestCLI(t *testing.T) {
 		len(patched) != 1 || patched[0] != `PUT /api/v1/search {"use":"words"}` {
 		t.Fatalf("search: %q %v %v", out, err, patched)
 	}
+	t.Setenv("TZ", "Europe/Rome")
+	if out, err := do("stats", "-period", "7"); err != nil || !strings.Contains(out, "counted since 2026-12-18") || !strings.Contains(out, "• 3 sources are never opened.") ||
+		!strings.Contains(out, "12") || !strings.Contains(out, "(7 before)") || !strings.Contains(out, "about 0.42 at your prices") {
+		t.Fatalf("stats: %q %v", out, err)
+	}
+	patched = nil
+	if _, err := do("stats", "-prices", "gpt=x=3:15"); err != nil || patched[0] != `otr/dev /api/v1/stats/prices {"prices":{"gpt=x":{"in":3,"out":15}}}` {
+		t.Fatalf("stats -prices: %v %v", err, patched)
+	}
+	if _, err := do("stats", "-prices", "gpt"); err == nil {
+		t.Fatal("a price without numbers was taken")
+	}
 	if out, err := do("categories"); err != nil || !strings.Contains(out, "1  Tech") || !strings.Contains(out, "2  (not placed") {
 		t.Fatalf("categories: %q %v", out, err)
 	}
@@ -314,6 +332,12 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 			_, _ = io.WriteString(w, `{"suggestions":[{"key":"s1:crypto","source":"Wire","word":"crypto","skipped":6}]}`)
 		case strings.HasSuffix(r.URL.Path, "/summary"):
 			_, _ = io.WriteString(w, `{"summary":"• One file."}`)
+		case r.URL.Path == "/api/v1/health":
+			_, _ = io.WriteString(w, `{"version":"0.2.0","uptimeSeconds":3661,"ready":false,"checks":{"database":"ok","fetcher":"late"},
+				"requests":{"count":12,"failed":1,"medianMs":4.2,"p95Ms":80},"database":{"bytes":2097152,"walBytes":0,"articles":900,"kept":7},
+				"diskFreeBytes":5368709120,"sources":{"all":20,"failing":1,"due":3,"lagSeconds":600,"troubled":[{"id":"s1","name":"Il\nPost","error":"timeout","failures":4}]},
+				"search":[{"index":"articles","items":900,"vectors":1200,"bytes":1048576}],
+				"jobs":[{"name":"fetch","runs":3,"failures":2,"lastRun":"2027-01-01T03:00:00Z","lastSeconds":1.5,"lastError":"database is locked"},{"name":"mail"}],"memoryBytes":52428800}`)
 		case r.URL.Path == "/api/v1/backups" && r.Method == "GET":
 			_, _ = io.WriteString(w, `{"backups":[{"name":"read-20270101-030000.tar.gz","size":2097152,"createdAt":"2027-01-01T03:00:00Z"}],"keep":7,"folder":"/data/backups"}`)
 		case r.URL.Path == "/api/v1/backups" && r.Method == "POST":
@@ -389,6 +413,11 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 	}
 	if do("fetch", "s1"); sent[0] != "POST /api/v1/sources/s1/refresh " {
 		t.Fatalf("fetch one: %v", sent)
+	}
+	if out := do("health"); !strings.Contains(out, "NOT READY, fetcher late: version 0.2.0, up 1h1m1s, 50.0 MB") ||
+		!strings.Contains(out, "s1  Il Post: timeout (4 times)") || !strings.Contains(out, "FAILED 2 times: database is locked") ||
+		!strings.Contains(out, "mail      not yet") || !strings.Contains(out, "5.0 GB free") {
+		t.Fatalf("health: %q", out)
 	}
 	if out := do("backups"); !strings.Contains(out, "newest 7 kept, in /data/backups") || !strings.Contains(out, "read-20270101-030000.tar.gz  2.0 MB") {
 		t.Fatalf("backups: %q", out)

@@ -48,7 +48,7 @@ connection for everything**, a handful of **fetcher behaviours every mature read
 | M5 | The rate limiter forgets **everyone** once it has seen 10,000 keys, and keys IPv6 by /128: one /64 is 2^64 fresh budgets, and spraying 10,000 addresses resets the limit on sign-in and setup. The threat model already admits the /64 part. | `internal/server/limit.go:31`, `docs/security/threat-model.md:58` | Key IPv6 by /64; drop only expired windows; when still full, refuse new keys rather than reset. | Fixed in #61 |
 | M6 | Shutdown waits 10 s for HTTP only; the fetcher, tagger, vectorizer, notifier, linker and mail reader are not waited for, and the store is closed under them. | `cmd/opentodoread/main.go:96-108`, `internal/server/accounts.go:349-355` | `Run` returns when its workers have; `main` waits for both before closing the store. | Fixed in #61 |
 | M7 | No limit on sources per person: a 2 MB OPML is about 20,000 feeds, each a transaction, and then 20,000 scheduled fetches. A member can turn the server into a fetch amplifier. | `internal/server/sources.go:242-274` | A per-person ceiling (say 2,000), one transaction per import, and a clear refusal. | Open |
-| M8 | Observability is a text log. No request log, no log level setting, no metrics (fetch durations, failures, queue depth, DB wait). `/healthz` pings the database only. OpenTodo has `internal/perf`. | `cmd/opentodoread/main.go:56`; no `metrics` anywhere | `OTR_LOG_LEVEL`, JSON logs, a request log line with route, status and duration; an owner-only `/api/v1/health/details` with the fetcher's numbers. | Open |
+| M8 | Observability is a text log. No request log, no log level setting, no metrics (fetch durations, failures, queue depth, DB wait). `/healthz` pings the database only. OpenTodo has `internal/perf`. | `cmd/opentodoread/main.go:56`; no `metrics` anywhere | `OTR_LOG_LEVEL`, JSON logs, a request log line with route, status and duration; an owner-only `/api/v1/health/details` with the fetcher's numbers. | Fixed (`internal/observe`, `docs/observability.md`) |
 | M9 | REST, MCP and CLI implement the same features three times. `mcpCall` is one 700-line switch over 61 tools that re-parses arguments the REST handlers also parse (e.g. `show`), and nothing checks that a REST capability has its MCP tool and CLI command, although "every feature on API, MCP and CLI" is a standing rule. | `internal/server/mcp.go:392`; `cmd/otr/main.go` (1,638 lines, one file) | Shared request types and one function per capability used by both transports; a test that maps every route to a tool and a command (or to an explicit "app only" list). | Open |
 | M10 | `Reader.tsx` is a 1,022-line component with 35 `useState` and 11 `useEffect`, and hand-written routing with `pushState`. It is where every new feature lands. | `web/src/Reader.tsx` | Split by place (list, article, memory, sources) with a small reducer or store per place, and one routing module. | Open |
 | M11 | Watcher hooks are unsigned: a receiver cannot tell Read from anyone else who learns the address. | `internal/server/watchers.go:180` | An HMAC header with a per-watcher secret, as webhooks usually do. | Open |
@@ -75,10 +75,60 @@ connection for everything**, a handful of **fetcher behaviours every mature read
   offline beyond what the shell caches.
 - **Mail:** not reviewed beyond the threat model; it goes through `outbound.Dial`.
 
+## Scale, measured
+
+The first version of this review measured scale with a throwaway test: 200 sources × 500 articles, no full text, one
+query at a time, the vectors left out as another thread's work. That missed the worst problem (searching by meaning
+was a scan of every vector, 300 ms and 435 MB at 200,000 articles, fixed by the vector index thread). Scale is now
+measured, not estimated, by a test that stays:
+
+- `internal/scale` makes a realistic database through the store's own code: sources from a few that publish 20 to 60
+  articles a day to many that publish a few a week, full texts of about 4,000 characters (up to 30,000), Zipf-shaped
+  words in English and Italian, a person who reads what is older than ten days, saves some and keeps some with
+  highlights. Plan `ci`: 60 sources for 120 days. Plan `full`: 200 sources for a year, three years of memory.
+- `internal/server/scale_test.go` (`OTR_SCALE=ci|full`) measures through the API what a person and the server do, with
+  a target each: vectors made, size on disk, start until search is ready, memory, lists and pagination, search, the
+  memory, your five, fetching 200 feeds (new and unchanged, some slow), backup and restore. A target missed fails the
+  test unless the line names the finding below that tracks it.
+- `scripts/scale-upgrade.sh` makes a database with the last release's own store (v0.1.0 had accounts:
+  `internal/scale/compat/`), then opens it with this code: the upgrade, migrations included, on a large database.
+- `.github/workflows/scale.yml`: plan `ci` on every pull request that touches the server, the store, fetching,
+  embedding or backups; every week and by hand, plan `full` in a container of a small server (1 GB of memory, no
+  swap, 1 CPU) and the upgrade. Each run writes its table to the run's summary.
+
+### What does not hold
+
+| # | Finding | Measured | Fix | State |
+|---|---|---|---|---|
+| S1 | **Searching a common word or a phrase takes most of a second, and grows with the database.** `Items` computes every column of every match (labels, stories, memory, echoes: five subqueries a row) before sorting, then keeps 50. The generator itself slows from 17 s to 70 s a simulated week as the database grows, for the same reason (it lists unread articles). | plan `ci` (13,000 stored articles): a common word 914 ms, a phrase 673 ms (p95), a rare word 0.5 ms; the same query without the columns: 28 ms | Sort and page on the ids first, then read the columns of those 50 (a `WITH page AS (...)`), as for any list. | Fixed in #71: 49 ms and 61 ms at plan `ci` |
+| S2 | **A fetch round waits for its slowest feed.** The fetcher takes 16 due sources, 4 at a time, waits for all of them, then sleeps until the next 30 s tick. One feed that answers slowly holds the other 15; one that hangs until the 45 s timeout holds the round for 45 s. The ceiling is 32 sources a minute: past about 480 sources at the default of every 15 minutes, sources fall behind for ever. | 200 feeds, 1 in 20 answering in 1.5 s: 15.7 s with new articles, **15.0 s unchanged** (the slow ones are the whole time; the rest takes about 1 s) | A pool that takes the next due source as soon as a worker is free (no rounds), and a per-host limit instead of a per-round one. | Open |
+| S3 | **Each article costs about 14 KB on disk**, its text twice: the HTML in `items.content` and the plain text again inside `items_fts` (an FTS5 table that keeps its own copy). `secure_delete` also writes zeros over every page retention frees. | plan `ci`: 180 MB for 13,000 articles and 400 kept; `items` 75 MB, `items_fts` 41 MB | An external-content FTS5 table over a plain-text column, or contentless with `contentless_delete=1`; keep `secure_delete` (it is a privacy choice) but say so in the docs. | Open |
+| S4 | **Backups are full copies every day.** Seven daily archives are seven times the compressed database. | plan `ci`: a 90 MB archive in 9.3 s, restore in 1.7 s | Fine at this size; document the space needed (`docs/backups.md`); later, keep fewer old ones (7 daily, 4 weekly). | Open |
+
+### What holds
+
+Plan `ci` on a 4-core machine (the weekly `full` run in 1 GB and 1 CPU writes its table to the workflow's summary):
+
+| Measure | Got | Target |
+|---|---:|---:|
+| Vectors made a second, built-in model | 508 | ≥ 50 |
+| Start until search is ready | 293 ms | ≤ 5 s |
+| Memory after start (RSS, model included) | 196 MB | ≤ 400 MB |
+| Peak memory while reading, fetching, backing up | 272 MB | ≤ 500 MB |
+| First page of unread; page 21 of everything; a folder | 8 ms; 32 ms; 20 ms | ≤ 150 ms |
+| Sources with unread counts (M12) | 29 ms | ≤ 150 ms |
+| Memory: first page, search, categories | 3 ms, 4 ms, 4 ms | ≤ 150 ms |
+| Your five of today | 64 ms | ≤ 150 ms |
+| Upgrade from v0.1.0 (a 137 MB database, accounts to one person included): open and migrate | 94 ms | ≤ 30 s |
+| Upgrade from v0.1.0: vectors for every article again | 26 s | ≤ 30 min |
+
+Retention keeps 500 articles a source, so 200 sources hold about 100,000 articles however much they publish (the
+`full` plan publishes about 390,000 in a year); what a person kept or chose is kept as well, without limit.
+
 ## How this was checked
 
 - Read every Go package and the main web modules; compared the store, outbound and server with OpenTodo's.
 - `go test -race ./...` and `go test -coverpkg=./internal/... ./internal/...` (80.1 % of statements).
-- A throwaway scale test: 200 sources × 500 articles (100,000) in a fresh store. Listing 50 unread: ~1 ms. Counting
+- A first, throwaway scale test (replaced by "Scale, measured" above): 200 sources × 500 articles (100,000). Listing 50 unread: ~1 ms. Counting
   unread: ~60 ms. Searching a word every article has: ~250 ms. Refetching an unchanged 500-item feed: ~12 ms.
 - Reproduced H3 with a three-item JSON Feed.

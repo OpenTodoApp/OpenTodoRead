@@ -50,6 +50,12 @@ send newsletters as checkable rows, new ones chosen, with the folder they land i
 on the Sources page. A letter has no address of its own: the list and the article show a mail icon beside the source
 and no "Open the original".
 
+The statistics are "Il campo" (proposal A of `Proposals/stats`, chosen on 2026-12-21, `web/src/stats`, stories in
+`Stats/Il campo`): every article of the period is a dot, a column is a day (a week or a month over long periods), and
+what was opened and kept is the lit strip at the foot; the three large numbers are its legend. Charts are drawn by hand,
+with one hue for what the person did (`stat-top`, `stat-mid`), grey for what only arrived (`stat-rest`), a tooltip, and
+every number again in a table at the end. An insight has a button only when there is something to do.
+
 ## Settings
 
 As OpenTodo's (its `SettingsView`, `SettingsSection` and `SettingRow`): a page per section at `/settings/<section>`,

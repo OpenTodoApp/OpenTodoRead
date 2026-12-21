@@ -1380,6 +1380,256 @@
         ]
       }
     },
+    "/api/v1/health": {
+      "get": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "getHealth",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "checks": {
+                      "properties": {
+                        "database": {
+                          "type": "string"
+                        },
+                        "fetcher": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "database",
+                        "fetcher"
+                      ],
+                      "type": "object"
+                    },
+                    "database": {
+                      "properties": {
+                        "articles": {
+                          "type": "integer"
+                        },
+                        "bytes": {
+                          "type": "integer"
+                        },
+                        "freeBytes": {
+                          "type": "integer"
+                        },
+                        "kept": {
+                          "type": "integer"
+                        },
+                        "schema": {
+                          "type": "integer"
+                        },
+                        "waitMs": {
+                          "type": "integer"
+                        },
+                        "walBytes": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "articles",
+                        "bytes",
+                        "freeBytes",
+                        "kept",
+                        "schema",
+                        "waitMs",
+                        "walBytes"
+                      ],
+                      "type": "object"
+                    },
+                    "diskFreeBytes": {
+                      "type": "integer"
+                    },
+                    "jobs": {
+                      "items": {
+                        "properties": {
+                          "everySeconds": {
+                            "type": "integer"
+                          },
+                          "failures": {
+                            "type": "integer"
+                          },
+                          "lastSeconds": {
+                            "type": "integer"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "runs": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "everySeconds",
+                          "failures",
+                          "lastSeconds",
+                          "name",
+                          "runs"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "memoryBytes": {
+                      "type": "integer"
+                    },
+                    "ready": {
+                      "type": "boolean"
+                    },
+                    "requests": {
+                      "properties": {
+                        "count": {
+                          "type": "integer"
+                        },
+                        "failed": {
+                          "type": "integer"
+                        },
+                        "medianMs": {
+                          "type": "number"
+                        },
+                        "p95Ms": {
+                          "type": "number"
+                        }
+                      },
+                      "required": [
+                        "count",
+                        "failed",
+                        "medianMs",
+                        "p95Ms"
+                      ],
+                      "type": "object"
+                    },
+                    "search": {
+                      "items": {
+                        "properties": {
+                          "bytes": {
+                            "type": "integer"
+                          },
+                          "index": {
+                            "type": "string"
+                          },
+                          "items": {
+                            "type": "integer"
+                          },
+                          "model": {
+                            "type": "string"
+                          },
+                          "vectors": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "bytes",
+                          "index",
+                          "items",
+                          "model",
+                          "vectors"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "sources": {
+                      "properties": {
+                        "all": {
+                          "type": "integer"
+                        },
+                        "due": {
+                          "type": "integer"
+                        },
+                        "failed": {
+                          "type": "integer"
+                        },
+                        "failing": {
+                          "type": "integer"
+                        },
+                        "fetches": {
+                          "type": "integer"
+                        },
+                        "lagSeconds": {
+                          "type": "integer"
+                        },
+                        "troubled": {
+                          "items": {},
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "all",
+                        "due",
+                        "failed",
+                        "failing",
+                        "fetches",
+                        "lagSeconds",
+                        "troubled"
+                      ],
+                      "type": "object"
+                    },
+                    "startedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "tracing": {
+                      "type": "boolean"
+                    },
+                    "uptimeSeconds": {
+                      "type": "integer"
+                    },
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "checks",
+                    "database",
+                    "diskFreeBytes",
+                    "jobs",
+                    "memoryBytes",
+                    "ready",
+                    "requests",
+                    "search",
+                    "sources",
+                    "startedAt",
+                    "tracing",
+                    "uptimeSeconds",
+                    "version"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`, `token`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          }
+        },
+        "summary": "How the server is doing: whether it is ready, requests and their speed since the start, the database's size, failing sources, the indexes that search by meaning, and what each background job did last.",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
     "/api/v1/image": {
       "get": {
         "description": "Signed in, with a session or a token.",
@@ -1444,6 +1694,13 @@
         "description": "Signed in, with a session or a token.",
         "operationId": "getItems",
         "parameters": [
+          {
+            "in": "query",
+            "name": "before",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "in": "query",
             "name": "entity",
@@ -1513,6 +1770,9 @@
                             "type": "integer"
                           },
                           "id": {
+                            "type": "integer"
+                          },
+                          "kept": {
                             "type": "integer"
                           },
                           "labels": {
@@ -3271,7 +3531,6 @@
                                 "createdAt",
                                 "id",
                                 "keptId",
-                                "note",
                                 "quote",
                                 "title"
                               ],
@@ -3749,7 +4008,6 @@
                           "createdAt",
                           "id",
                           "keptId",
-                          "note",
                           "quote",
                           "title"
                         ],
@@ -4403,7 +4661,6 @@
                         "createdAt",
                         "id",
                         "keptId",
-                        "note",
                         "quote",
                         "title"
                       ],
@@ -6903,7 +7160,7 @@
                 }
               }
             },
-            "description": "Unauthorized: `signed_out`"
+            "description": "Unauthorized: `signed_out`, `token`"
           }
         },
         "summary": "The sources the person follows, with their folder, last fetch and its error.",
@@ -8000,6 +8257,687 @@
         "summary": "Fetches one source now.",
         "tags": [
           "Sources"
+        ]
+      }
+    },
+    "/api/v1/stats": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getStats",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "timezone",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "ai": {
+                      "properties": {
+                        "cost": {
+                          "type": "integer"
+                        },
+                        "models": {
+                          "items": {
+                            "properties": {
+                              "cost": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "requests": {
+                                "type": "integer"
+                              },
+                              "tokensIn": {
+                                "type": "integer"
+                              },
+                              "tokensOut": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "cost",
+                              "name",
+                              "requests",
+                              "tokensIn",
+                              "tokensOut"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "prices": {
+                          "properties": {
+                            "m-1": {
+                              "properties": {
+                                "in": {
+                                  "type": "integer"
+                                },
+                                "out": {
+                                  "type": "integer"
+                                }
+                              },
+                              "required": [
+                                "in",
+                                "out"
+                              ],
+                              "type": "object"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "ready": {
+                          "type": "boolean"
+                        },
+                        "requests": {
+                          "type": "integer"
+                        },
+                        "tasks": {
+                          "items": {
+                            "properties": {
+                              "name": {
+                                "type": "string"
+                              },
+                              "requests": {
+                                "type": "integer"
+                              },
+                              "tokensIn": {
+                                "type": "integer"
+                              },
+                              "tokensOut": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "requests",
+                              "tokensIn",
+                              "tokensOut"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "tokensIn": {
+                          "type": "integer"
+                        },
+                        "tokensOut": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "models",
+                        "prices",
+                        "ready",
+                        "requests",
+                        "tasks",
+                        "tokensIn",
+                        "tokensOut"
+                      ],
+                      "type": "object"
+                    },
+                    "asked": {
+                      "properties": {
+                        "calls": {
+                          "type": "integer"
+                        },
+                        "memory": {
+                          "properties": {
+                            "app": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "questions": {
+                          "properties": {},
+                          "type": "object"
+                        },
+                        "searches": {
+                          "properties": {
+                            "api": {
+                              "type": "integer"
+                            },
+                            "app": {
+                              "type": "integer"
+                            },
+                            "cli": {
+                              "type": "integer"
+                            },
+                            "mcp": {
+                              "type": "integer"
+                            }
+                          },
+                          "type": "object"
+                        },
+                        "tools": {
+                          "items": {
+                            "properties": {
+                              "count": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "count",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "calls",
+                        "memory",
+                        "questions",
+                        "searches",
+                        "tools"
+                      ],
+                      "type": "object"
+                    },
+                    "before": {
+                      "properties": {
+                        "arrived": {
+                          "type": "integer"
+                        },
+                        "kept": {
+                          "type": "integer"
+                        },
+                        "minutes": {
+                          "type": "integer"
+                        },
+                        "opened": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "arrived",
+                        "kept",
+                        "minutes",
+                        "opened"
+                      ],
+                      "type": "object"
+                    },
+                    "days": {
+                      "items": {
+                        "properties": {
+                          "arrived": {
+                            "type": "integer"
+                          },
+                          "date": {
+                            "type": "string"
+                          },
+                          "kept": {
+                            "type": "integer"
+                          },
+                          "memory": {
+                            "type": "integer"
+                          },
+                          "minutes": {
+                            "type": "integer"
+                          },
+                          "opened": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "arrived",
+                          "date",
+                          "kept",
+                          "memory",
+                          "minutes",
+                          "opened"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "five": {
+                      "properties": {
+                        "chosen": {
+                          "type": "integer"
+                        },
+                        "days": {
+                          "type": "integer"
+                        },
+                        "less": {
+                          "type": "integer"
+                        },
+                        "more": {
+                          "type": "integer"
+                        },
+                        "opened": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "chosen",
+                        "days",
+                        "less",
+                        "more",
+                        "opened"
+                      ],
+                      "type": "object"
+                    },
+                    "from": {
+                      "type": "string"
+                    },
+                    "insights": {
+                      "items": {
+                        "properties": {
+                          "count": {
+                            "type": "integer"
+                          },
+                          "from": {
+                            "type": "integer"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "n": {
+                            "type": "integer"
+                          },
+                          "percent": {
+                            "type": "integer"
+                          },
+                          "text": {
+                            "type": "string"
+                          },
+                          "until": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "percent",
+                          "text"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "mail": {
+                      "properties": {
+                        "letters": {
+                          "type": "integer"
+                        },
+                        "newsletters": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "letters",
+                        "newsletters"
+                      ],
+                      "type": "object"
+                    },
+                    "memory": {
+                      "properties": {
+                        "all": {
+                          "type": "integer"
+                        },
+                        "echoes": {
+                          "type": "integer"
+                        },
+                        "fresh": {
+                          "type": "integer"
+                        },
+                        "highlights": {
+                          "type": "integer"
+                        },
+                        "notes": {
+                          "type": "integer"
+                        },
+                        "subjects": {
+                          "items": {
+                            "properties": {
+                              "category": {
+                                "type": "string"
+                              },
+                              "count": {
+                                "type": "integer"
+                              },
+                              "fresh": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "category",
+                              "count",
+                              "fresh"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "all",
+                        "echoes",
+                        "fresh",
+                        "highlights",
+                        "notes",
+                        "subjects"
+                      ],
+                      "type": "object"
+                    },
+                    "opentodo": {
+                      "properties": {
+                        "done": {
+                          "type": "integer"
+                        },
+                        "linked": {
+                          "type": "boolean"
+                        },
+                        "sent": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "done",
+                        "linked",
+                        "sent"
+                      ],
+                      "type": "object"
+                    },
+                    "period": {
+                      "type": "string"
+                    },
+                    "server": {
+                      "properties": {
+                        "bytes": {
+                          "type": "integer"
+                        },
+                        "failed": {
+                          "type": "integer"
+                        },
+                        "fetches": {
+                          "type": "integer"
+                        },
+                        "grew": {
+                          "type": "integer"
+                        },
+                        "grewSince": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "bytes",
+                        "failed",
+                        "fetches",
+                        "grew"
+                      ],
+                      "type": "object"
+                    },
+                    "since": {
+                      "type": "string"
+                    },
+                    "sources": {
+                      "properties": {
+                        "all": {
+                          "type": "integer"
+                        },
+                        "broken": {
+                          "type": "integer"
+                        },
+                        "loud": {
+                          "type": "integer"
+                        },
+                        "loved": {
+                          "type": "integer"
+                        },
+                        "never": {
+                          "type": "integer"
+                        },
+                        "quiet": {
+                          "type": "integer"
+                        },
+                        "top": {
+                          "items": {
+                            "properties": {
+                              "arrived": {
+                                "type": "integer"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "minutes": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "opened": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "arrived",
+                              "id",
+                              "minutes",
+                              "name",
+                              "opened"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "required": [
+                        "all",
+                        "broken",
+                        "loud",
+                        "loved",
+                        "never",
+                        "quiet",
+                        "top"
+                      ],
+                      "type": "object"
+                    },
+                    "timezone": {
+                      "type": "string"
+                    },
+                    "to": {
+                      "type": "string"
+                    },
+                    "totals": {
+                      "properties": {
+                        "arrived": {
+                          "type": "integer"
+                        },
+                        "kept": {
+                          "type": "integer"
+                        },
+                        "minutes": {
+                          "type": "integer"
+                        },
+                        "opened": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "arrived",
+                        "kept",
+                        "minutes",
+                        "opened"
+                      ],
+                      "type": "object"
+                    },
+                    "week": {
+                      "items": {
+                        "items": {
+                          "type": "integer"
+                        },
+                        "type": "array"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "ai",
+                    "asked",
+                    "days",
+                    "five",
+                    "from",
+                    "insights",
+                    "mail",
+                    "memory",
+                    "opentodo",
+                    "period",
+                    "server",
+                    "sources",
+                    "timezone",
+                    "to",
+                    "totals",
+                    "week"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `period`, `timezone`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "What came in, what was opened and what was kept over a period, by day and by hour; the five, the sources, the memory, searches and questions, newsletters, OpenTodo, the AI's tokens and cost, and what Read noticed. `period` is 7, 30 (the default), 365 or all; `timezone` is a name such as Europe/Rome, UTC when left out.",
+        "tags": [
+          "Statistics"
+        ]
+      }
+    },
+    "/api/v1/stats/prices": {
+      "put": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "putStatsPrices",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "prices": {
+                    "properties": {
+                      "m-1": {
+                        "properties": {
+                          "in": {
+                            "type": "integer"
+                          },
+                          "out": {
+                            "type": "integer"
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "object"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "prices": {
+                      "properties": {
+                        "m-1": {
+                          "properties": {
+                            "in": {
+                              "type": "integer"
+                            },
+                            "out": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "in",
+                            "out"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "m-1"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "prices"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `prices`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "Keeps the price of a million tokens in and out of each model, by its name, replacing those there were. The statistics count the cost with them.",
+        "tags": [
+          "Set the AI's prices"
         ]
       }
     },
@@ -10540,6 +11478,10 @@
     {
       "description": "Newsletters from the person's own mailbox, read over IMAP: never changed, the password never shown.",
       "name": "Mail"
+    },
+    {
+      "description": "How the server is doing.",
+      "name": "Health"
     },
     {
       "description": "Copies of the whole server, made each day; downloaded only in the app.",

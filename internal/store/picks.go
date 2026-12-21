@@ -51,17 +51,31 @@ func (s *Store) SetPicks(ctx context.Context, picks []Pick, by string, now time.
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
+	before, err := pickedBefore(ctx, tx)
+	if err != nil {
+		return err
+	}
 	if _, err := tx.ExecContext(ctx, "DELETE FROM picks"); err != nil {
 		return err
 	}
+	chosen := 0
 	for i, p := range picks {
 		why := strings.TrimSpace(p.Why)
 		if r := []rune(why); len(r) > 200 {
 			why = string(r[:200])
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO picks (item_id, rank, why, picked_by, picked_at)
+		res, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO picks (item_id, rank, why, picked_by, picked_at)
 			SELECT i.id, ?, ?, ?, ? FROM items i JOIN subscriptions sub ON sub.source_id = i.source_id
-			WHERE i.id = ?`, i, why, by, now.Unix(), p.ItemID); err != nil {
+			WHERE i.id = ?`, i, why, by, now.Unix(), p.ItemID)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n > 0 && !before[p.ItemID] {
+			chosen++
+		}
+	}
+	if chosen > 0 {
+		if err := note(ctx, tx, now, ActChosen, by, chosen, 0); err != nil {
 			return err
 		}
 	}

@@ -1,0 +1,77 @@
+package scale
+
+import (
+	"context"
+	"math"
+	"time"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+)
+
+// person.go for releases up to v0.1.x, when Read had accounts: the owner is a user, and the store takes the user's id.
+
+type person struct {
+	st *store.Store
+	id string
+}
+
+func setUp(ctx context.Context, st *store.Store, email, password string, now time.Time) (person, error) {
+	u, err := st.SetupOwner(ctx, email, "Owner", password, now)
+	if err != nil {
+		return person{}, err
+	}
+	return person{st, u.ID}, nil
+}
+
+func addRule(ctx context.Context, p person, r *store.Rule, now time.Time) error {
+	_, err := p.st.AddRule(ctx, p.id, r, now)
+	return err
+}
+
+func subscribe(ctx context.Context, p person, url, title, site, folder string, now time.Time) (string, error) {
+	src, err := p.st.Subscribe(ctx, p.id, url, title, site, folder, now)
+	if err != nil {
+		return "", err
+	}
+	return src.ID, nil
+}
+
+func addItems(ctx context.Context, p person, sourceID string, items []store.NewItem, now time.Time) (int, error) {
+	return p.st.AddItems(ctx, sourceID, items, now)
+}
+
+func list(ctx context.Context, p person, unread bool, now, before time.Time, limit int) ([]store.Item, error) {
+	q := store.Query{UserID: p.id, Unread: unread, Now: now, Limit: limit}
+	if !before.IsZero() {
+		q.BeforeTime, q.BeforeID = before, math.MaxInt64
+	}
+	return p.st.Items(ctx, q)
+}
+
+func item(ctx context.Context, p person, id int64) (*store.Item, error) { return p.st.Item(ctx, p.id, id) }
+
+func setState(ctx context.Context, p person, id int64, read, saved *bool, now time.Time) error {
+	return p.st.SetState(ctx, p.id, id, read, saved, now)
+}
+
+func keep(ctx context.Context, p person, it *store.Item, text, category, placedBy string, now time.Time) (int64, error) {
+	k, err := p.st.Keep(ctx, p.id, it, text, category, placedBy, now)
+	if err != nil {
+		return 0, err
+	}
+	return k.ID, nil
+}
+
+func addMark(ctx context.Context, p person, kept int64, quote, note string, now time.Time) error {
+	_, err := p.st.AddMark(ctx, p.id, kept, quote, 0, note, now)
+	return err
+}
+
+// Stored counts the articles in the database.
+func Stored(ctx context.Context, st *store.Store, now time.Time) (int, error) {
+	users, err := st.Users(ctx)
+	if err != nil || len(users) == 0 {
+		return 0, err
+	}
+	return st.CountItems(ctx, store.Query{UserID: users[0].ID, Now: now})
+}

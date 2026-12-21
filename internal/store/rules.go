@@ -478,10 +478,3 @@ func (s *Store) SetLabel(ctx context.Context, itemID int64, label string, on boo
 	}
 	return err
 }
-
-// Opened notes that a person opened an item, which tells suggestions what they read.
-func (s *Store) Opened(ctx context.Context, itemID int64, now time.Time) error {
-	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, opened_at) VALUES (?, ?)
-		ON CONFLICT DO UPDATE SET opened_at = excluded.opened_at`, itemID, now.Unix())
-	return err
-}

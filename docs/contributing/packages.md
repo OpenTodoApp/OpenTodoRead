@@ -20,6 +20,7 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | `internal/words` | Splits text into the words search, rules and vectors share. |
 | `internal/vindex` | Where vectors are searched: the `Index` interface (put, remove, get, compare, search) and `Memory`, 4-bit vectors with an exact scan on every core below `GraphFrom` vectors and HNSW graphs above, saved in `<data>/index/` (`internal/server/graphs.go`). Another index implements `Index`. |
 | `internal/embed` | Vectors: the built-in multilingual model (`model/`, rebuilt by `scripts/model/build.py`), an external embedding model, or hashed words; passages of long texts, packed int8 vectors. |
+| `internal/observe` | How the server is doing: metrics in Prometheus's format, what each background job did last, spans over OTLP. Written by hand, no dependency. A new background job runs through `Observer.Run` and is named in `observeSelf`. |
 | `internal/ai` | The model the owner configured (BYOK); the pretend model of the demo. Fetched text is always data. |
 
 ## Web app (React, TypeScript)
@@ -28,6 +29,7 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | --- | --- |
 | `web/src/ui/` | Tokens and primitives, ported from OpenTodo's code (`Button`, `Field`, `Select`, `Switch`, `SettingsSection`, `SidebarItem`…), exported by `index.ts`. A screen never hand-makes one. |
 | `web/src/reader/` | The reader's pieces (sidebar, list header, rows, article, edition). They only draw what they are given. |
+| `web/src/stats` | The statistics page and its charts, drawn by hand. |
 | `web/src/Reader.tsx` | The reader's state and its calls to the server. |
 | `web/src/settings/` | The settings page, one file per section, at `/settings/<section>`. |
 | `web/src/proposals/` | Design proposals for the maintainer to choose, on the fixed data of `api-fixtures.ts`. |

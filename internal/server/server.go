@@ -19,6 +19,7 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/backup"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/fetch"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/observe"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
@@ -44,6 +45,10 @@ type Config struct {
 	Signer    content.Signer
 	App       fs.FS
 	Log       *slog.Logger
+	// Observe counts and times the server's work; one is made when it is nil.
+	Observe *observe.Observer
+	// MetricsToken, when set, reads /metrics and nothing else.
+	MetricsToken string
 	// Now is the clock; nothing else here asks for the time.
 	Now func() time.Time
 }
@@ -74,6 +79,8 @@ type Server struct {
 	backupMu sync.Mutex
 	// boxes are the sandboxes of the demo's visitors (demo.go).
 	boxes sandboxes
+	// typing tells a search that goes on as the person types from a new one (stats.go).
+	typing typing
 	// openAPIAnonymous and openAPISigned are the API description as served, built at the first request.
 	openAPIAnonymous, openAPISigned openAPIServed
 }
@@ -89,6 +96,8 @@ type policy struct {
 	kind, reason string
 	// notInDemo closes the route on the public demo; humans closes it to tokens.
 	notInDemo, humans bool
+	// secret is a token of its own that also opens the route, and only that.
+	secret string
 }
 
 var signedIn = policy{kind: "signed in"}
@@ -98,6 +107,9 @@ func (p policy) demoDenied() policy { p.notInDemo = true; return p }
 
 // humansOnly closes a route to tokens: the account, keys and tokens are changed in the app, by a person.
 func (p policy) humansOnly() policy { p.humans = true; return p }
+
+// orSecret also opens a route to whoever sends this bearer token; an empty one opens it to no one else.
+func (p policy) orSecret(token string) policy { p.secret = token; return p }
 
 // public opens a route to anyone. The reason is for the reader.
 func public(reason string) policy { return policy{kind: "public", reason: reason} }
@@ -119,10 +131,14 @@ const (
 
 // New makes the server.
 func New(c Config) *Server {
+	if c.Observe == nil {
+		c.Observe = observe.New(c.Now, nil)
+	}
 	s := &Server{Config: c, mux: http.NewServeMux(), limit: limiter{every: time.Minute, most: 10},
 		aiLimit: limiter{every: time.Minute, most: 20}, tagWake: make(chan struct{}, 1),
 		vecWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1)}
 	s.handle("GET /healthz", public("the container's health check"), s.health)
+	s.observeRoutes()
 	s.handle("GET /api/v1/status", public("the app asks what this server is and who is signed in before anything else"), s.status)
 	s.handle("GET /api/v1/openapi.json", public("the API's description: it describes routes, not anyone's data"), s.openAPI)
 	s.handle("/api/", signedIn, func(http.ResponseWriter, *http.Request, *visitor) error { return errNotFound })
@@ -145,6 +161,7 @@ func New(c Config) *Server {
 	s.mailRoutes()
 	s.careRoutes()
 	s.backupRoutes()
+	s.statsRoutes()
 	s.mcpRoutes()
 	return s
 }
@@ -155,6 +172,12 @@ func (s *Server) handle(pattern string, p policy, h handler) {
 	}
 	s.routes = append(s.routes, route{pattern, p})
 	s.mux.HandleFunc(pattern, func(w http.ResponseWriter, r *http.Request) {
+		if p.secret != "" && sentToken(r, p.secret) {
+			if err := h(w, r, nil); err != nil {
+				s.fail(w, r, err)
+			}
+			return
+		}
 		v, err := s.visitor(r)
 		switch {
 		case err != nil:
@@ -182,6 +205,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if s.visitorServes(w, r) {
 		return
 	}
+	w, r, done := s.watch(w, r)
+	defer done()
 	h := w.Header()
 	h.Set("Content-Security-Policy", policyCSP)
 	h.Set("X-Content-Type-Options", "nosniff")
@@ -296,7 +321,7 @@ func (s *Server) app(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
 	// The app's own addresses (the reader, the sources page, the settings and their sections) are its page.
 	// /share is where the phone's share menu sends a page (the manifest's share target).
-	if name == "" || name == "sources" || name == "share" || name == "settings" || strings.HasPrefix(name, "settings/") {
+	if name == "" || name == "sources" || name == "statistics" || name == "share" || name == "settings" || strings.HasPrefix(name, "settings/") {
 		name = "index.html"
 	}
 	info, err := fs.Stat(s.App, name)

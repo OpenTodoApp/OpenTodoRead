@@ -49,6 +49,7 @@ const KeepItems = 500
 func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, now time.Time) (added int, err error) {
 	err = s.inTx(ctx, func(tx *sql.Tx) error {
 		var fresh []storedItem
+		arrived := 0
 		for _, it := range items {
 			published := it.Published
 			if published.IsZero() || published.After(now) {
@@ -68,6 +69,9 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 					fresh = append(fresh, storedItem{id: id, NewItem: it})
 				}
 				added++
+				if published.After(now.Add(-freshFor)) {
+					arrived++
+				}
 			case err == nil: // an edit: the text changes, the date and whether it was read do not
 				var old string
 				if err = tx.QueryRowContext(ctx, "SELECT content || title || url FROM items WHERE id = ?", id).Scan(&old); err != nil || old == it.Content+it.Title+it.URL {
@@ -91,6 +95,11 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 		}
 		if err := applyRules(ctx, tx, sourceID, fresh, now); err != nil {
 			return err
+		}
+		if arrived > 0 {
+			if err := note(ctx, tx, now, ActArrived, sourceID, arrived, 0); err != nil {
+				return err
+			}
 		}
 		// The oldest go, except what the person chose to keep.
 		// #nosec G202 -- chosen is fixed SQL with a fixed column name; the values are parameters
@@ -227,11 +236,13 @@ func (q Query) where() (string, []any) {
 		where = append(where, "(i.published < ? OR (i.published = ? AND i.id < ?))")
 		args = append(args, q.BeforeTime.Unix(), q.BeforeTime.Unix(), q.BeforeID)
 	}
-	return `FROM items i JOIN sources s ON s.id = i.source_id
-		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id
-		LEFT JOIN item_states st ON st.item_id = i.id
-		WHERE ` + strings.Join(where, " AND "), args
+	return "FROM items i " + itemJoins + " WHERE " + strings.Join(where, " AND "), args
 }
+
+// itemJoins are the tables itemColumns and Query.where read beside items i.
+const itemJoins = `JOIN sources s ON s.id = i.source_id
+	LEFT JOIN subscriptions sub ON sub.source_id = i.source_id
+	LEFT JOIN item_states st ON st.item_id = i.id`
 
 // Items lists items, newest first. Content is left out: a list shows the summary.
 func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
@@ -241,9 +252,13 @@ func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 		limit = 50
 	}
 	args = append(args, limit)
+	// The page is chosen on ids alone, and only its rows get their columns: SQLite computes every column of every
+	// match before it sorts, and a column here runs five subqueries, so a search that matches thousands of articles
+	// took most of a second (finding S1 of docs/review/2026-12-21-architecture-review.md).
 	// #nosec G202 -- fixed columns and the filter of Query.where, whose values are parameters
-	rows, err := s.rd.QueryContext(ctx, "SELECT "+strings.Replace(itemColumns, "i.content", "''", 1)+" "+from+
-		" ORDER BY i.published DESC, i.id DESC LIMIT ?", args...)
+	rows, err := s.rd.QueryContext(ctx, "WITH page AS MATERIALIZED (SELECT i.id, i.published "+from+
+		" ORDER BY i.published DESC, i.id DESC LIMIT ?) SELECT "+strings.Replace(itemColumns, "i.content", "''", 1)+
+		" FROM page JOIN items i ON i.id = page.id "+itemJoins+" ORDER BY page.published DESC, page.id DESC", args...)
 	if err != nil {
 		return nil, err
 	}

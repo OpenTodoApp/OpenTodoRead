@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type CareSummary, type Fetching, type Mail, type Source } from '../api'
+import { api, type Care as CareGroup, type CareSummary, type Fetching, type Mail, type Source } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Icon, Problem } from '../ui'
 import { AddSource } from './AddSource'
@@ -9,6 +9,7 @@ import { Care } from './Care'
  * often they are fetched and OPML stay in Settings › Sources. */
 export function SourcesPage({
   words,
+  group,
   demo,
   onMenu,
   onOpenSource,
@@ -16,6 +17,8 @@ export function SourcesPage({
   onChanged,
 }: {
   words: Words
+  /** The care group to show first. */
+  group?: CareGroup
   demo: boolean
   onMenu: () => void
   /** Opens the reader on one source's articles. */
@@ -97,6 +100,7 @@ export function SourcesPage({
         {sources && sources.length > 0 && care && (
           <Care
             words={words}
+            shows={group}
             demo={demo}
             sources={sources}
             care={care}

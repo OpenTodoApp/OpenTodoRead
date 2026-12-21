@@ -108,6 +108,24 @@ otr opentodo 42 -json              # send articles to OpenTodo now
 otr opentodo -sync -json
 ```
 
+## Statistics
+
+```bash
+otr stats -json                    # 30 days: arrived, opened, kept, sources, memory, AI use, and what stands out (insights)
+otr stats -period 365 -json        # 7, 30, 365 or all
+otr stats -prices claude-opus-5-6=5:25 -json   # what a million tokens in and out cost, only with the user's own prices
+```
+
+Start from `insights`; `totals` against `before` is this period against the one before it. `since` is when counting began: do not read a trend into days before it.
+
+## The server
+
+```bash
+otr health -json                   # ready or not, speed, sizes, failing sources, each background job's last run
+```
+
+Run it when something seems slow, late or missing, before guessing.
+
 ## Backups
 
 ```bash

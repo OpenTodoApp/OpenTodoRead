@@ -96,6 +96,10 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            -use chooses (an external model, such as Ollama, is chosen in the app)
   otr backups              the backups of the server, newest first (downloaded in the app)
   otr backup               make a backup of the server now
+  otr health               how the server is: speed, sizes, failing sources, background jobs
+  otr stats [-period 7|30|365|all]   what came in, what you opened and kept, your sources, memory and AI, and what
+                           stands out; nothing is counted outside your server
+  otr stats -prices MODEL=IN:OUT…   what a million tokens in and out of each AI model cost you, to count the cost
   otr mcp                  the settings for an MCP client, such as Claude
   otr skill [-mcp]         the guide for an AI agent that uses otr (or, with -mcp, the MCP server); no sign-in needed
   otr version              this otr's version
@@ -157,6 +161,7 @@ func (c *client) download(ctx context.Context, path, to string) (int64, error) {
 		return 0, err
 	}
 	req.Header.Set("Authorization", "Bearer "+c.Token)
+	req.Header.Set("User-Agent", "otr/"+version)
 	resp, err := c.http.Do(req)
 	if err != nil {
 		return 0, err
@@ -197,6 +202,7 @@ func (c *client) call(ctx context.Context, method, path string, body, out any) e
 		return err
 	}
 	req.Header.Set("Authorization", "Bearer "+c.Token)
+	req.Header.Set("User-Agent", "otr/"+version)
 	req.Header.Set("Accept", "application/json")
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
@@ -303,6 +309,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	outFile := fs.String("o", "", "")
 	check := fs.Bool("check", false, "")
 	mcp := fs.Bool("mcp", false, "")
+	period := fs.String("period", "30", "")
+	prices := fs.Bool("prices", false, "")
 	otd := map[string]any{}
 	fs.Func("moments", "", func(v string) error {
 		list := []string{}
@@ -753,6 +761,37 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintln(out, show(b))
 		}
 		return nil
+	case "stats":
+		if *prices {
+			list, err := pricesOf(words)
+			if err != nil {
+				return err
+			}
+			body := map[string]any{"prices": list}
+			if *asJSON {
+				return raw("PUT", "/api/v1/stats/prices", body)
+			}
+			if err := c.call(ctx, "PUT", "/api/v1/stats/prices", body, nil); err != nil {
+				return err
+			}
+			fmt.Fprintf(out, "Kept %d prices.\n", len(list))
+			return nil
+		}
+		if len(words) > 0 {
+			return errors.New("otr stats takes no words, unless with -prices")
+		}
+		if *asJSON {
+			return raw("GET", statsPath(*period), nil)
+		}
+		return showStats(ctx, c, *period, out)
+	case "health":
+		if len(words) > 0 {
+			return errors.New("otr health takes no words")
+		}
+		if *asJSON {
+			return raw("GET", "/api/v1/health", nil)
+		}
+		return showHealth(ctx, c, out)
 	case "fetch":
 		path := "/api/v1/sources/refresh"
 		if len(words) == 1 {

@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Searching is fast again on a large server.** A search for a common word took most of a second with a few months
+  of articles; it now takes some tens of milliseconds, and lists get faster the more articles they match.
+- **Measured at scale.** Every change to the server is now measured on a realistic database (200 sources for a year
+  weekly, in 1 GB of memory and 1 CPU), and so is the upgrade from the last release: the numbers and what does not hold
+  yet are in `docs/review/2026-12-21-architecture-review.md`.
 - **One server, one person. This removes accounts.** Read is now for one person: invitations, members, roles and
   Settings → People are gone. Signing in, the password and your tokens stay as they are, and if you are the only one on
   your server nothing changes. **If others use your server, read this before updating:** the owner's data stays, and
@@ -13,9 +18,19 @@ until 1.0, a new 0.x may need a step, and it is written here.
   everyone has what is theirs. Each person can run a Read of their own. In the API, `/api/v1/invites`, `/join` and
   `/people` are gone, and `me` no longer has `id` and `role`.
 - **A demo apart for each visitor.** Everyone who tries the demo gets a whole Read of their own for a day.
+- **Statistics.** A page of everything Read can count for you: every article of the period as a dot, with the few you
+  opened and kept; when you read; your sources, your five and your memory; searches, agents, newsletters, OpenTodo; the
+  AI's tokens, and their cost at prices you write; and what stands out, with something to do about it. The same from
+  `otr stats`, `GET /api/v1/stats` and the MCP tool `reading_stats`. Only numbers are kept, on your server, never what
+  you searched or asked. See `docs/statistics.md`.
+- **Watch your server.** `/metrics` for Prometheus (requests, sources, background jobs, the database, the search
+  indexes, AI tokens), opened by your token or by one of its own (`OTR_METRICS_TOKEN`); `/readyz` for uptime monitors;
+  `otr health`, `GET /api/v1/health` and the MCP tool `server_health` for how it is now; traces to your OpenTelemetry
+  collector (`OTR_OTLP_URL`); a line per request with `OTR_LOG_LEVEL=debug`, and `OTR_LOG_FORMAT=json`. Alerts and a
+  Grafana dashboard are in `deploy/observability`. See `docs/observability.md`.
 - **Backups.** The server copies its database and secrets to `/data/backups` once a day and keeps the newest 7
   (`OTR_BACKUPS`, `0` for none). List them and make one now from the API, MCP (`list_backups`, `make_backup`)
-  and the CLI (`otr backups`, `otr backup`), download one in the app, and restore one with the server stopped
+  and the CLI (`otr backups`, `otr backup`), download one from a signed-in browser, and restore one with the server stopped
   (`opentodoread restore ARCHIVE`), which checks every file first and keeps what it replaces. See `docs/backups.md`.
 - **Take your memory with you.** Export everything you kept, with its text, notes and highlights: one JSON file, or a
   zip of Markdown files in folders by category, ready for Obsidian or any notes app. On the API

@@ -34,7 +34,7 @@ func (s *Server) tagger(ctx context.Context) {
 	tick := time.NewTicker(tagEvery)
 	defer tick.Stop()
 	for {
-		if _, err := s.tagPass(ctx); err != nil && ctx.Err() == nil {
+		if err := s.Observe.Run(ctx, jobTag, func(ctx context.Context) error { _, err := s.tagPass(ctx); return err }); err != nil && ctx.Err() == nil {
 			s.Log.Warn("tagging articles", "error", err)
 		}
 		select {
@@ -52,7 +52,7 @@ func (s *Server) tagPass(ctx context.Context) (int, error) {
 	if err != nil || !ok || !c.Tag {
 		return 0, err
 	}
-	m, err := ai.New(c, s.ModelHTTP)
+	m, err := s.newModel(c)
 	if err != nil {
 		return 0, err
 	}
@@ -89,7 +89,7 @@ const tagSystem = `You index articles of a feed reader. For each article, list w
 	`Add up to 3 topics: one or two lowercase words in the language of the article, general enough to group articles (“elections”, “intelligenza artificiale”). ` +
 	`Answer with a JSON array only, no other text, one object per article: [{"n": 1, "people": [], "orgs": [], "places": [], "topics": []}]`
 
-func (s *Server) tagBatch(ctx context.Context, m ai.Model, model string, batch []store.ToTag) error {
+func (s *Server) tagBatch(ctx context.Context, m *ai.Model, model string, batch []store.ToTag) error {
 	var data strings.Builder
 	texts := make([]string, len(batch))
 	for i, it := range batch {

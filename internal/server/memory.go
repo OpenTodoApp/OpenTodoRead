@@ -97,6 +97,9 @@ func (s *Server) memory(w http.ResponseWriter, r *http.Request, v *visitor) erro
 	if err != nil {
 		return err
 	}
+	if q.Before == 0 {
+		s.noteSearch(r.Context(), q.Search, v.via(r))
+	}
 	out := map[string]any{"kept": list}
 	if len(list) == q.Limit && q.Search == "" {
 		out["next"] = strconv.FormatInt(list[len(list)-1].ID, 10)

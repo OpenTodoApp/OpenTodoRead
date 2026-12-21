@@ -3,6 +3,7 @@ package server
 import (
 	"context"
 	"errors"
+	"math/rand/v2"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -113,6 +114,9 @@ func (s *Server) newSandbox(ctx context.Context) (*sandbox, error) {
 	if err != nil {
 		return nil, errors.Join(err, os.RemoveAll(dir))
 	}
+	if err := sampleReading(ctx, st, s.Now()); err != nil {
+		return nil, errors.Join(err, st.Close(), os.RemoveAll(dir))
+	}
 	c := s.Config
 	c.Store = st
 	// A visitor can refresh one of the demo's sources by hand; nothing is fetched for them in the background.
@@ -126,6 +130,64 @@ func (s *Server) newSandbox(ctx context.Context) (*sandbox, error) {
 	workers.Go(func() { b.vectorizer(work) })
 	b.stop = func() { cancel(); workers.Wait() }
 	return b, nil
+}
+
+// sampleReading gives a visitor two months of made-up reading, so that the statistics have something to show; the page
+// says that it is an example. What arrived is real from the day the demo began to fetch.
+func sampleReading(ctx context.Context, st *store.Store, now time.Time) error {
+	const days = 60
+	subs, err := st.Subscriptions(ctx)
+	if err != nil || len(subs) == 0 {
+		return err
+	}
+	real, err := st.ActivityByHour(ctx, now.AddDate(0, 0, -days), now.Add(time.Hour))
+	if err != nil {
+		return err
+	}
+	began := now
+	for _, h := range real {
+		if h.Kind == store.ActArrived && h.At().Before(began) {
+			began = h.At()
+		}
+	}
+	var all []store.Happened
+	add := func(t time.Time, kind, key string, n, amount int64) {
+		if !t.After(now) {
+			all = append(all, store.Happened{Hour: t.Unix() / 3600, Kind: kind, Key: key, N: n, Amount: amount})
+		}
+	}
+	r := rand.New(rand.NewPCG(7, 20261221)) // #nosec G404 -- a made-up example, the same for every visitor
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	for d := range days {
+		day := today.AddDate(0, 0, d-days+1)
+		weekend := day.Weekday() == time.Saturday || day.Weekday() == time.Sunday
+		for i, sub := range subs {
+			for _, h := range []int{6, 11, 17} {
+				if t := day.Add(time.Duration(h) * time.Hour); t.Before(began) {
+					if n := r.IntN(max(2, 12-i)); n > 0 {
+						add(t, store.ActArrived, sub.ID, int64(n), 0)
+					}
+				}
+			}
+			if r.IntN(len(subs)) < i { // the first sources are read most, the last never
+				continue
+			}
+			h := []int{7, 7, 8, 8, 13, 21, 22}[r.IntN(7)]
+			if weekend {
+				h = []int{9, 10, 10, 11, 22}[r.IntN(5)]
+			}
+			n := int64(1 + r.IntN(2) + d/40)
+			add(day.Add(time.Duration(h)*time.Hour), store.ActOpened, sub.ID, n, n*int64(2+r.IntN(6)))
+		}
+		add(day.Add(6*time.Hour), store.ActChosen, "rules", 5, 0)
+		add(day.Add(8*time.Hour), store.ActChosenOpened, subs[0].ID, int64(2+r.IntN(3)), 0)
+		add(day.Add(9*time.Hour), store.ActSearch, []string{"app", "app", "cli", "mcp"}[r.IntN(4)], int64(1+r.IntN(4)), 0)
+		if d%3 == 0 {
+			add(day.Add(10*time.Hour), store.ActKnow, "app", 1, 0)
+			add(day.Add(10*time.Hour), store.ActTool, []string{"get_today", "search_memory", "read_article"}[r.IntN(3)], int64(1+r.IntN(5)), 0)
+		}
+	}
+	return st.NoteAll(ctx, all)
 }
 
 // roomForSandbox says whether one more fits, closing the one unused for longest when they are too many.

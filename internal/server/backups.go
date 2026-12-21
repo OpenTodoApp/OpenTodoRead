@@ -115,14 +115,8 @@ func (s *Server) backupper(ctx context.Context) {
 	tick := time.NewTicker(backupLook)
 	defer tick.Stop()
 	for {
-		if due, err := s.Backups.Due(s.Now()); err != nil {
-			s.Log.Error("backups", "error", err)
-		} else if due {
-			if made, err := s.backupNow(ctx); err != nil && ctx.Err() == nil {
-				s.Log.Error("making the daily backup", "error", err)
-			} else if err == nil {
-				s.Log.Info("backup made", "name", made.Name, "bytes", made.Size)
-			}
+		if err := s.Observe.Run(ctx, jobBackup, s.backupIfDue); err != nil && ctx.Err() == nil {
+			s.Log.Error("making the daily backup", "error", err)
 		}
 		select {
 		case <-ctx.Done():
@@ -130,4 +124,16 @@ func (s *Server) backupper(ctx context.Context) {
 		case <-tick.C:
 		}
 	}
+}
+
+func (s *Server) backupIfDue(ctx context.Context) error {
+	due, err := s.Backups.Due(s.Now())
+	if err != nil || !due {
+		return err
+	}
+	made, err := s.backupNow(ctx)
+	if err == nil {
+		s.Log.Info("backup made", "name", made.Name, "bytes", made.Size)
+	}
+	return err
 }
