@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Faster under load.** Lists, searches and the memory read from their own pool of database connections, so they no
+  longer wait behind a fetch, the vectors or another person's search; the database also writes with less waiting
+  (`synchronous=NORMAL` in WAL mode, as OpenTodo does).
 - **An Android app.** A small app (in `mobile/android`) that opens your own Read server: it asks for the address once,
   puts Read in the phone's share menu, and Back closes an article before leaving. CI builds the APK; signed releases
   come later.

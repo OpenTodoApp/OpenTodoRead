@@ -90,12 +90,12 @@ func (w *Watcher) UntoldQuery() Query {
 // newest is the id of the newest item stored: what comes after it is new.
 func (s *Store) newest(ctx context.Context) (int64, error) {
 	var id int64
-	err := s.db.QueryRowContext(ctx, "SELECT coalesce(max(id), 0) FROM items").Scan(&id)
+	err := s.rd.QueryRowContext(ctx, "SELECT coalesce(max(id), 0) FROM items").Scan(&id)
 	return id, err
 }
 
 func (s *Store) watchers(ctx context.Context, where string, args ...any) ([]Watcher, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT "+watcherColumns+" FROM watchers "+where, args...)
+	rows, err := s.rd.QueryContext(ctx, "SELECT "+watcherColumns+" FROM watchers "+where, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -113,7 +113,7 @@ func (s *Store) watchers(ctx context.Context, where string, args ...any) ([]Watc
 
 // Watcher reads one of a person's watchers.
 func (s *Store) Watcher(ctx context.Context, userID, id string) (*Watcher, error) {
-	return scanWatcher(s.db.QueryRowContext(ctx, "SELECT "+watcherColumns+" FROM watchers WHERE id = ? AND user_id = ?", id, userID))
+	return scanWatcher(s.rd.QueryRowContext(ctx, "SELECT "+watcherColumns+" FROM watchers WHERE id = ? AND user_id = ?", id, userID))
 }
 
 // AddWatcher keeps a new watcher. What is already there is not new: it starts from now.

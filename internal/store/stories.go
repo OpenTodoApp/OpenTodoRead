@@ -55,7 +55,7 @@ func (s *Store) Stories(ctx context.Context, ids []int64) (map[int64]int64, erro
 	for i, id := range ids {
 		args[i] = id
 	}
-	rows, err := s.db.QueryContext(ctx, "SELECT item_id, story_id FROM story_items WHERE item_id IN (?"+strings.Repeat(", ?", len(ids)-1)+")", args...)
+	rows, err := s.rd.QueryContext(ctx, "SELECT item_id, story_id FROM story_items WHERE item_id IN (?"+strings.Repeat(", ?", len(ids)-1)+")", args...)
 	if err != nil {
 		return nil, err
 	}
@@ -72,7 +72,7 @@ func (s *Store) Stories(ctx context.Context, ids []int64) (map[int64]int64, erro
 
 // StoryItems lists the articles of a story a person can read, newest first.
 func (s *Store) StoryItems(ctx context.Context, userID string, story int64) ([]Item, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT "+strings.Replace(itemColumns, "i.content", "''", 1)+`
+	rows, err := s.rd.QueryContext(ctx, "SELECT "+strings.Replace(itemColumns, "i.content", "''", 1)+`
 		FROM story_items si JOIN items i ON i.id = si.item_id JOIN sources s ON s.id = i.source_id
 		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
 		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = ?
@@ -103,7 +103,7 @@ func (s *Store) ForgetStories(ctx context.Context) error {
 // EditionAt is when a person last finished an edition; zero if never.
 func (s *Store) EditionAt(ctx context.Context, userID string) (time.Time, error) {
 	var at int64
-	err := s.db.QueryRowContext(ctx, "SELECT edition_at FROM users WHERE id = ?", userID).Scan(&at)
+	err := s.rd.QueryRowContext(ctx, "SELECT edition_at FROM users WHERE id = ?", userID).Scan(&at)
 	if errors.Is(err, sql.ErrNoRows) {
 		return time.Time{}, ErrNotFound
 	}

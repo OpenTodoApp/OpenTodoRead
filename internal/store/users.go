@@ -106,7 +106,7 @@ func scanUser(row interface{ Scan(...any) error }) (*User, error) {
 // HasUsers says whether anyone has an account (the server is set up).
 func (s *Store) HasUsers(ctx context.Context) (bool, error) {
 	var n int
-	err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM users WHERE demo_until = 0").Scan(&n)
+	err := s.rd.QueryRowContext(ctx, "SELECT count(*) FROM users WHERE demo_until = 0").Scan(&n)
 	return n > 0, err
 }
 
@@ -151,7 +151,7 @@ func (s *Store) SetupOwner(ctx context.Context, email, name, password string, no
 // SignIn checks an email address and password. ErrNotFound for either being wrong.
 func (s *Store) SignIn(ctx context.Context, email, password string) (*User, error) {
 	var encoded string
-	err := s.db.QueryRowContext(ctx, "SELECT password FROM users WHERE email = ?", strings.TrimSpace(email)).Scan(&encoded)
+	err := s.rd.QueryRowContext(ctx, "SELECT password FROM users WHERE email = ?", strings.TrimSpace(email)).Scan(&encoded)
 	if errors.Is(err, sql.ErrNoRows) {
 		CheckPassword(dummy, password)
 		return nil, ErrNotFound
@@ -162,7 +162,7 @@ func (s *Store) SignIn(ctx context.Context, email, password string) (*User, erro
 	if encoded == "" || !CheckPassword(encoded, password) {
 		return nil, ErrNotFound
 	}
-	return scanUser(s.db.QueryRowContext(ctx, "SELECT "+userColumns+" FROM users WHERE email = ?", strings.TrimSpace(email)))
+	return scanUser(s.rd.QueryRowContext(ctx, "SELECT "+userColumns+" FROM users WHERE email = ?", strings.TrimSpace(email)))
 }
 
 // SetPassword changes a password and ends every other sign-in of that person.
@@ -179,7 +179,7 @@ func (s *Store) SetPassword(ctx context.Context, userID, password string, keep [
 // CheckUserPassword says whether password is the user's.
 func (s *Store) CheckUserPassword(ctx context.Context, userID, password string) (bool, error) {
 	var encoded string
-	if err := s.db.QueryRowContext(ctx, "SELECT password FROM users WHERE id = ?", userID).Scan(&encoded); err != nil {
+	if err := s.rd.QueryRowContext(ctx, "SELECT password FROM users WHERE id = ?", userID).Scan(&encoded); err != nil {
 		return false, err
 	}
 	return encoded != "" && CheckPassword(encoded, password), nil
@@ -187,7 +187,7 @@ func (s *Store) CheckUserPassword(ctx context.Context, userID, password string) 
 
 // Users lists the accounts, oldest first, without demo visitors.
 func (s *Store) Users(ctx context.Context) ([]User, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT "+userColumns+" FROM users WHERE demo_until = 0 ORDER BY created_at, email")
+	rows, err := s.rd.QueryContext(ctx, "SELECT "+userColumns+" FROM users WHERE demo_until = 0 ORDER BY created_at, email")
 	if err != nil {
 		return nil, err
 	}
@@ -230,11 +230,11 @@ func (s *Store) StartSession(ctx context.Context, userID, device string, now tim
 func (s *Store) Session(ctx context.Context, secret string, now time.Time) (*User, []byte, error) {
 	h := hash(secret)
 	var used int64
-	u, err := scanUser(s.db.QueryRowContext(ctx, "SELECT u.id, u.email, u.name, u.role, u.created_at, u.demo_until FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.hash = ?", h))
+	u, err := scanUser(s.rd.QueryRowContext(ctx, "SELECT u.id, u.email, u.name, u.role, u.created_at, u.demo_until FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.hash = ?", h))
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := s.db.QueryRowContext(ctx, "SELECT used_at FROM sessions WHERE hash = ?", h).Scan(&used); err != nil {
+	if err := s.rd.QueryRowContext(ctx, "SELECT used_at FROM sessions WHERE hash = ?", h).Scan(&used); err != nil {
 		return nil, nil, err
 	}
 	if now.Sub(time.Unix(used, 0)) > SessionLasts || (!u.DemoUntil.IsZero() && now.After(u.DemoUntil)) {
@@ -265,7 +265,7 @@ func (s *Store) CreateInvite(ctx context.Context, by string, now, until time.Tim
 // Invite says whether an invite's secret is still good.
 func (s *Store) Invite(ctx context.Context, secret string, now time.Time) error {
 	var until int64
-	err := s.db.QueryRowContext(ctx, "SELECT until FROM invites WHERE hash = ?", hash(secret)).Scan(&until)
+	err := s.rd.QueryRowContext(ctx, "SELECT until FROM invites WHERE hash = ?", hash(secret)).Scan(&until)
 	if errors.Is(err, sql.ErrNoRows) || (err == nil && now.Unix() > until) {
 		return ErrNotFound
 	}

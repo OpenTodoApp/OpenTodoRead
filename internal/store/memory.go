@@ -139,7 +139,7 @@ func scanKept(row interface{ Scan(...any) error }, content *string) (*Kept, erro
 // KeptOne reads one kept thing with its content and every highlight.
 func (s *Store) KeptOne(ctx context.Context, userID string, id int64) (*Kept, error) {
 	var content string
-	k, err := scanKept(s.db.QueryRowContext(ctx, "SELECT "+keptColumns+", m.content FROM memory m WHERE m.id = ? AND m.user_id = ?",
+	k, err := scanKept(s.rd.QueryRowContext(ctx, "SELECT "+keptColumns+", m.content FROM memory m WHERE m.id = ? AND m.user_id = ?",
 		id, userID), &content)
 	if err != nil {
 		return nil, err
@@ -150,7 +150,7 @@ func (s *Store) KeptOne(ctx context.Context, userID string, id int64) (*Kept, er
 }
 
 func (s *Store) marks(ctx context.Context, where string, args ...any) ([]Mark, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT k.id, k.quote, k.at, k.note, k.created_at, k.memory_id, m.title
+	rows, err := s.rd.QueryContext(ctx, `SELECT k.id, k.quote, k.at, k.note, k.created_at, k.memory_id, m.title
 		FROM marks k JOIN memory m ON m.id = k.memory_id `+where, args...)
 	if err != nil {
 		return nil, err
@@ -225,7 +225,7 @@ func (s *Store) Memory(ctx context.Context, q MemoryQuery) ([]Kept, error) {
 		q.Limit = 50
 	}
 	// #nosec G202 -- from, order and where are fixed fragments of this function; values go in args.
-	rows, err := s.db.QueryContext(ctx, "SELECT "+keptColumns+" FROM "+from+" WHERE "+strings.Join(where, " AND ")+
+	rows, err := s.rd.QueryContext(ctx, "SELECT "+keptColumns+" FROM "+from+" WHERE "+strings.Join(where, " AND ")+
 		" ORDER BY "+order+" LIMIT ?", append(args, q.Limit)...)
 	if err != nil {
 		return nil, err
@@ -257,7 +257,7 @@ func (s *Store) Memory(ctx context.Context, q MemoryQuery) ([]Kept, error) {
 // Categories lists the places in a person's memory, each with what it holds, its own and below it, by path; the
 // parents of a path are listed even when they hold nothing of their own.
 func (s *Store) Categories(ctx context.Context, userID string) (all []Category, unplaced int, err error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT category, count(*) FROM memory WHERE user_id = ? GROUP BY category", userID)
+	rows, err := s.rd.QueryContext(ctx, "SELECT category, count(*) FROM memory WHERE user_id = ? GROUP BY category", userID)
 	if err != nil {
 		return nil, 0, err
 	}

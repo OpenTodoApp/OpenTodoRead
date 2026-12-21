@@ -68,12 +68,12 @@ func scanSource(row interface{ Scan(...any) error }, extra ...any) (*Source, err
 
 // SourceByURL finds the source with this feed address.
 func (s *Store) SourceByURL(ctx context.Context, url string) (*Source, error) {
-	return scanSource(s.db.QueryRowContext(ctx, "SELECT "+sourceColumns+" FROM sources s WHERE s.url = ?", url))
+	return scanSource(s.rd.QueryRowContext(ctx, "SELECT "+sourceColumns+" FROM sources s WHERE s.url = ?", url))
 }
 
 // Source finds a source by id.
 func (s *Store) Source(ctx context.Context, id string) (*Source, error) {
-	return scanSource(s.db.QueryRowContext(ctx, "SELECT "+sourceColumns+" FROM sources s WHERE s.id = ?", id))
+	return scanSource(s.rd.QueryRowContext(ctx, "SELECT "+sourceColumns+" FROM sources s WHERE s.id = ?", id))
 }
 
 // Subscribe makes userID follow the feed at url, adding the source if nobody followed it yet. It is fetched at once.
@@ -124,7 +124,7 @@ func (s *Store) RenameSubscription(ctx context.Context, userID, sourceID, name, 
 // WantedEvery is how often a source should be fetched: the most often any of its followers wants it.
 func (s *Store) WantedEvery(ctx context.Context, sourceID string) (time.Duration, error) {
 	var n sql.NullInt64
-	err := s.db.QueryRowContext(ctx, "SELECT min("+wantedSQL()+`) FROM subscriptions sub JOIN users u ON u.id = sub.user_id
+	err := s.rd.QueryRowContext(ctx, "SELECT min("+wantedSQL()+`) FROM subscriptions sub JOIN users u ON u.id = sub.user_id
 		WHERE sub.source_id = ?`, sourceID).Scan(&n)
 	if err != nil || !n.Valid {
 		return DefaultEvery, err
@@ -135,7 +135,7 @@ func (s *Store) WantedEvery(ctx context.Context, sourceID string) (time.Duration
 // FetchEvery is how often userID wants their sources fetched; 0 is DefaultEvery.
 func (s *Store) FetchEvery(ctx context.Context, userID string) (time.Duration, error) {
 	var n int64
-	err := s.db.QueryRowContext(ctx, "SELECT fetch_every FROM users WHERE id = ?", userID).Scan(&n)
+	err := s.rd.QueryRowContext(ctx, "SELECT fetch_every FROM users WHERE id = ?", userID).Scan(&n)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, ErrNotFound
 	}
@@ -191,7 +191,7 @@ func (s *Store) FetchAllNow(ctx context.Context, userID string, now time.Time) (
 // Subscriptions lists what userID follows, by folder and name, with how many items are unread.
 func (s *Store) Subscriptions(ctx context.Context, userID string) ([]Subscription, error) {
 	var chosen int64
-	rows, err := s.db.QueryContext(ctx, "SELECT "+sourceColumns+`, sub.title, sub.folder, sub.every,
+	rows, err := s.rd.QueryContext(ctx, "SELECT "+sourceColumns+`, sub.title, sub.folder, sub.every,
 		(SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = sub.user_id
 		 WHERE i.source_id = s.id AND coalesce(st.read_at, 0) = 0)
 		FROM subscriptions sub JOIN sources s ON s.id = sub.source_id WHERE sub.user_id = ?
@@ -219,14 +219,14 @@ func (s *Store) Subscriptions(ctx context.Context, userID string) ([]Subscriptio
 // Follows says whether userID follows sourceID.
 func (s *Store) Follows(ctx context.Context, userID, sourceID string) (bool, error) {
 	var n int
-	err := s.db.QueryRowContext(ctx, "SELECT count(*) FROM subscriptions WHERE user_id = ? AND source_id = ?", userID, sourceID).Scan(&n)
+	err := s.rd.QueryRowContext(ctx, "SELECT count(*) FROM subscriptions WHERE user_id = ? AND source_id = ?", userID, sourceID).Scan(&n)
 	return n > 0, err
 }
 
 // DueSources lists the sources whose time to be fetched has come, the most overdue first. Newsletters (mail:) come
 // with their mailbox instead.
 func (s *Store) DueSources(ctx context.Context, now time.Time, limit int) ([]Source, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT "+sourceColumns+` FROM sources s WHERE s.next_fetch <= ? AND s.url NOT LIKE 'mail:%'
+	rows, err := s.rd.QueryContext(ctx, "SELECT "+sourceColumns+` FROM sources s WHERE s.next_fetch <= ? AND s.url NOT LIKE 'mail:%'
 		AND EXISTS (SELECT 1 FROM subscriptions sub WHERE sub.source_id = s.id) ORDER BY s.next_fetch LIMIT ?`, now.Unix(), limit)
 	if err != nil {
 		return nil, err

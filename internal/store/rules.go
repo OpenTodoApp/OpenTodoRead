@@ -99,7 +99,7 @@ func scanRule(row interface{ Scan(...any) error }) (*Rule, error) {
 
 // Rules lists a person's rules, oldest first.
 func (s *Store) Rules(ctx context.Context, userID string) ([]Rule, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT id, source_id, field, words, action, label, hits FROM rules WHERE user_id = ? ORDER BY created_at, rowid", userID)
+	rows, err := s.rd.QueryContext(ctx, "SELECT id, source_id, field, words, action, label, hits FROM rules WHERE user_id = ? ORDER BY created_at, rowid", userID)
 	if err != nil {
 		return nil, err
 	}
@@ -211,7 +211,7 @@ func (s *Store) PreviewRule(ctx context.Context, userID string, r *Rule, since t
 	if err := s.checkRule(ctx, userID, r); err != nil {
 		return 0, nil, err
 	}
-	rows, err := s.db.QueryContext(ctx, `SELECT i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), i.title, i.summary, i.author, i.published
+	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), i.title, i.summary, i.author, i.published
 		FROM items i JOIN sources s ON s.id = i.source_id JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
 		WHERE i.fetched_at >= ? ORDER BY i.published DESC, i.id DESC`, userID, since.Unix())
 	if err != nil {
@@ -336,7 +336,7 @@ var stopwords = words.Stop
 
 // Suggestions looks at the last 30 days of a person's reading.
 func (s *Store) Suggestions(ctx context.Context, userID string, now time.Time) ([]Suggestion, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT i.id, i.source_id, coalesce(nullif(sub.title, ''), so.title), i.title, st.opened_at > 0
+	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.source_id, coalesce(nullif(sub.title, ''), so.title), i.title, st.opened_at > 0
 		FROM item_states st JOIN items i ON i.id = st.item_id JOIN sources so ON so.id = i.source_id
 		JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = st.user_id
 		WHERE st.user_id = ? AND st.read_at > ? `, userID, now.Add(-30*24*time.Hour).Unix())
@@ -378,7 +378,7 @@ func (s *Store) Suggestions(ctx context.Context, userID string, now time.Time) (
 		return nil, err
 	}
 	known := map[string]bool{}
-	drows, err := s.db.QueryContext(ctx, "SELECT key FROM dismissed WHERE user_id = ?", userID)
+	drows, err := s.rd.QueryContext(ctx, "SELECT key FROM dismissed WHERE user_id = ?", userID)
 	if err != nil {
 		return nil, err
 	}
@@ -451,7 +451,7 @@ func (s *Store) Dismiss(ctx context.Context, userID, key string) error {
 
 // Labels lists a person's labels with how many unread items each has.
 func (s *Store) Labels(ctx context.Context, userID string) ([]LabelCount, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT l.label, count(*) FILTER (WHERE coalesce(st.read_at, 0) = 0) FROM item_labels l
+	rows, err := s.rd.QueryContext(ctx, `SELECT l.label, count(*) FILTER (WHERE coalesce(st.read_at, 0) = 0) FROM item_labels l
 		LEFT JOIN item_states st ON st.item_id = l.item_id AND st.user_id = l.user_id
 		WHERE l.user_id = ? GROUP BY l.label ORDER BY l.label COLLATE NOCASE`, userID)
 	if err != nil {

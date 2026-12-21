@@ -12,7 +12,7 @@ import (
 // Summary reads what the model wrote of an item in lang, if it did.
 func (s *Store) Summary(ctx context.Context, itemID int64, lang string) (string, error) {
 	var text string
-	err := s.db.QueryRowContext(ctx, "SELECT text FROM summaries WHERE item_id = ? AND lang = ?", itemID, lang).Scan(&text)
+	err := s.rd.QueryRowContext(ctx, "SELECT text FROM summaries WHERE item_id = ? AND lang = ?", itemID, lang).Scan(&text)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", ErrNotFound
 	}
@@ -42,7 +42,7 @@ func (s *Store) Related(ctx context.Context, userID, question string, limit int)
 	if len(terms) == 0 {
 		return nil, nil
 	}
-	rows, err := s.db.QueryContext(ctx, "SELECT "+itemColumns+`
+	rows, err := s.rd.QueryContext(ctx, "SELECT "+itemColumns+`
 		FROM (SELECT rowid, rank FROM items_fts WHERE items_fts MATCH ? ORDER BY rank LIMIT 200) f
 		JOIN items i ON i.id = f.rowid JOIN sources s ON s.id = i.source_id
 		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?

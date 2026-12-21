@@ -22,7 +22,7 @@ type OTDLink struct {
 func (s *Store) OTDLink(ctx context.Context, userID string) (*OTDLink, error) {
 	l := OTDLink{UserID: userID}
 	var created, checked int64
-	err := s.db.QueryRowContext(ctx, `SELECT url, token, account, choices, created_at, checked_at, problem FROM otd_links
+	err := s.rd.QueryRowContext(ctx, `SELECT url, token, account, choices, created_at, checked_at, problem FROM otd_links
 		WHERE user_id = ?`, userID).Scan(&l.URL, &l.Token, &l.Account, &l.Choices, &created, &checked, &l.Problem)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
@@ -97,7 +97,7 @@ func (s *Store) OTDChecked(ctx context.Context, userID string, at time.Time, pro
 
 // OTDLinked lists who has linked an OpenTodo.
 func (s *Store) OTDLinked(ctx context.Context) ([]string, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT user_id FROM otd_links ORDER BY user_id")
+	rows, err := s.rd.QueryContext(ctx, "SELECT user_id FROM otd_links ORDER BY user_id")
 	if err != nil {
 		return nil, err
 	}
@@ -190,7 +190,7 @@ func (s *Store) OTDSent(ctx context.Context, userID string, openOnly bool, limit
 }
 
 func (s *Store) otdArticles(ctx context.Context, from string, args ...any) ([]OTDArticle, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT i.id, i.title, i.url, coalesce(nullif(sub.title, ''), s.title, ''),
+	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.title, i.url, coalesce(nullif(sub.title, ''), s.title, ''),
 		coalesce(st.later_until, 0), coalesce(st.read_at, 0) > 0, coalesce(t.task_id, ''), coalesce(t.digest, ''),
 		coalesce(t.closed_by, ''), coalesce(t.sent_at, 0), coalesce(t.closed_at, 0) `+from, args...)
 	if err != nil {
@@ -228,7 +228,7 @@ func (s *Store) OTDClose(ctx context.Context, userID string, itemID int64, by st
 // OTDDigestTask finds the task of a digest, if one was made.
 func (s *Store) OTDDigestTask(ctx context.Context, userID, digest string) (string, error) {
 	var id string
-	err := s.db.QueryRowContext(ctx, "SELECT task_id FROM otd_tasks WHERE user_id = ? AND digest = ? LIMIT 1", userID, digest).Scan(&id)
+	err := s.rd.QueryRowContext(ctx, "SELECT task_id FROM otd_tasks WHERE user_id = ? AND digest = ? LIMIT 1", userID, digest).Scan(&id)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", ErrNotFound
 	}
@@ -245,7 +245,7 @@ func (s *Store) OTDDigest(ctx context.Context, userID, digest string) ([]OTDArti
 
 // OTDCount says how many articles went to OpenTodo, and how many of them are still open.
 func (s *Store) OTDCount(ctx context.Context, userID string) (all, open int, err error) {
-	err = s.db.QueryRowContext(ctx, "SELECT count(*), coalesce(sum(closed_at = 0), 0) FROM otd_tasks WHERE user_id = ?", userID).Scan(&all, &open)
+	err = s.rd.QueryRowContext(ctx, "SELECT count(*), coalesce(sum(closed_at = 0), 0) FROM otd_tasks WHERE user_id = ?", userID).Scan(&all, &open)
 	return all, open, err
 }
 

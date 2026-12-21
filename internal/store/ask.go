@@ -26,7 +26,7 @@ func (s *Store) KeptPlain(ctx context.Context, userID string, ids []int64) (map[
 	if len(ids) == 0 {
 		return out, nil
 	}
-	rows, err := s.db.QueryContext(ctx, "SELECT id, text FROM memory WHERE user_id = ? AND id IN (SELECT value FROM json_each(?))",
+	rows, err := s.rd.QueryContext(ctx, "SELECT id, text FROM memory WHERE user_id = ? AND id IN (SELECT value FROM json_each(?))",
 		userID, idList(ids))
 	if err != nil {
 		return nil, err

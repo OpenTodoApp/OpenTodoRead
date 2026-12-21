@@ -39,7 +39,7 @@ func MailSourceURL(userID, sender string) string { return MailSourcePrefix + use
 func (s *Store) MailboxOf(ctx context.Context, userID string) (*Mailbox, error) {
 	m := Mailbox{UserID: userID}
 	var created, checked int64
-	err := s.db.QueryRowContext(ctx, `SELECT address, host, login, folder, mode, validity, last_uid, created_at, checked_at, problem
+	err := s.rd.QueryRowContext(ctx, `SELECT address, host, login, folder, mode, validity, last_uid, created_at, checked_at, problem
 		FROM mailboxes WHERE user_id = ?`, userID).Scan(&m.Address, &m.Host, &m.Login, &m.Folder, &m.Mode, &m.Validity, &m.LastUID,
 		&created, &checked, &m.Problem)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -105,7 +105,7 @@ func (s *Store) MailboxRead(ctx context.Context, userID string, validity, lastUI
 
 // MailboxOwners are the people with a mailbox connected.
 func (s *Store) MailboxOwners(ctx context.Context) ([]string, error) {
-	rows, err := s.db.QueryContext(ctx, "SELECT user_id FROM mailboxes ORDER BY user_id")
+	rows, err := s.rd.QueryContext(ctx, "SELECT user_id FROM mailboxes ORDER BY user_id")
 	if err != nil {
 		return nil, err
 	}
@@ -170,7 +170,7 @@ func (s *Store) SeenLetter(ctx context.Context, userID, address, name, subject s
 
 // Senders are the senders of a person's mailbox, the most recent first.
 func (s *Store) Senders(ctx context.Context, userID string) ([]Sender, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT m.address, m.name, coalesce(m.source_id, ''), sub.source_id IS NOT NULL,
+	rows, err := s.rd.QueryContext(ctx, `SELECT m.address, m.name, coalesce(m.source_id, ''), sub.source_id IS NOT NULL,
 		  m.letters, m.last_subject, m.last_at, m.dismissed_at
 		FROM mail_senders m LEFT JOIN subscriptions sub ON sub.user_id = m.user_id AND sub.source_id = m.source_id
 		WHERE m.user_id = ? ORDER BY m.last_at DESC, m.address`, userID)
@@ -200,7 +200,7 @@ func (s *Store) Senders(ctx context.Context, userID string) ([]Sender, error) {
 // FollowSender makes a sender a source the person follows, in folder. Its source is the person's alone.
 func (s *Store) FollowSender(ctx context.Context, userID, address, folder string, now time.Time) (*Source, error) {
 	var name string
-	err := s.db.QueryRowContext(ctx, "SELECT name FROM mail_senders WHERE user_id = ? AND address = ?", userID, address).Scan(&name)
+	err := s.rd.QueryRowContext(ctx, "SELECT name FROM mail_senders WHERE user_id = ? AND address = ?", userID, address).Scan(&name)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	} else if err != nil {

@@ -39,7 +39,7 @@ type ToTag struct {
 
 // Untagged lists the newest articles published since then that someone follows and the model has not read yet.
 func (s *Store) Untagged(ctx context.Context, since time.Time, limit int) ([]ToTag, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT i.id, i.title, i.content FROM items i
+	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.title, i.content FROM items i
 		WHERE i.published >= ? AND i.id NOT IN (SELECT item_id FROM tagged)
 		AND EXISTS (SELECT 1 FROM subscriptions sub WHERE sub.source_id = i.source_id)
 		ORDER BY i.published DESC, i.id DESC LIMIT ?`, since.Unix(), limit)
@@ -92,7 +92,7 @@ func (s *Store) SetEntities(ctx context.Context, itemID int64, model string, fou
 
 // ItemEntities lists what an article is about: people, then organisations, places and topics.
 func (s *Store) ItemEntities(ctx context.Context, itemID int64) ([]Entity, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT e.id, e.kind, e.name FROM item_entities ie JOIN entities e ON e.id = ie.entity_id
+	rows, err := s.rd.QueryContext(ctx, `SELECT e.id, e.kind, e.name FROM item_entities ie JOIN entities e ON e.id = ie.entity_id
 		WHERE ie.item_id = ? ORDER BY `+kindOrder+`, e.name COLLATE NOCASE`, itemID)
 	if err != nil {
 		return nil, err
@@ -114,7 +114,7 @@ const kindOrder = "CASE e.kind WHEN 'person' THEN 0 WHEN 'org' THEN 1 WHEN 'plac
 // EntityByID reads one entity.
 func (s *Store) EntityByID(ctx context.Context, id int64) (*Entity, error) {
 	var e Entity
-	err := s.db.QueryRowContext(ctx, "SELECT id, kind, name FROM entities WHERE id = ?", id).Scan(&e.ID, &e.Kind, &e.Name)
+	err := s.rd.QueryRowContext(ctx, "SELECT id, kind, name FROM entities WHERE id = ?", id).Scan(&e.ID, &e.Kind, &e.Name)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -124,7 +124,7 @@ func (s *Store) EntityByID(ctx context.Context, id int64) (*Entity, error) {
 // FindEntity finds an entity by its name, of any kind; people and organisations come first.
 func (s *Store) FindEntity(ctx context.Context, name string) (*Entity, error) {
 	var e Entity
-	err := s.db.QueryRowContext(ctx, "SELECT e.id, e.kind, e.name FROM entities e WHERE e.key = ? ORDER BY "+kindOrder+" LIMIT 1",
+	err := s.rd.QueryRowContext(ctx, "SELECT e.id, e.kind, e.name FROM entities e WHERE e.key = ? ORDER BY "+kindOrder+" LIMIT 1",
 		fold(strings.TrimSpace(name))).Scan(&e.ID, &e.Kind, &e.Name)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
@@ -135,7 +135,7 @@ func (s *Store) FindEntity(ctx context.Context, name string) (*Entity, error) {
 // TopEntities lists what most articles a person follows, published since then, are about. kind may be empty for all.
 // An entity of one article only is left out: it says nothing about what is being talked about.
 func (s *Store) TopEntities(ctx context.Context, userID string, since time.Time, kind string, limit int) ([]EntityCount, error) {
-	rows, err := s.db.QueryContext(ctx, `SELECT e.id, e.kind, e.name, count(*) AS n FROM item_entities ie
+	rows, err := s.rd.QueryContext(ctx, `SELECT e.id, e.kind, e.name, count(*) AS n FROM item_entities ie
 		JOIN entities e ON e.id = ie.entity_id
 		JOIN items i ON i.id = ie.item_id
 		JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
