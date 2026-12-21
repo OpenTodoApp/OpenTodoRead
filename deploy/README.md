@@ -11,8 +11,8 @@ a version changes name the release; `make release-prepare VERSION=x.y.z` moves t
 | --- | --- | --- | --- |
 | `systemd` | | The `.deb` and `.rpm` of each release | Nothing |
 | `helm` | version | `oci://ghcr.io/opentodoapp/charts/opentodo-read`, by the release | Nothing |
-| `unraid` | latest | [opentodo-unraid](https://github.com/OpenTodoApp/opentodo-unraid), by the release | Nothing |
-| `runtipi` | version | [opentodo-runtipi](https://github.com/OpenTodoApp/opentodo-runtipi), by the release | Nothing |
+| `unraid` | latest | [opentodo-unraid](https://github.com/OpenTodoApp/opentodo-unraid), by the release | Merge its pull request, if any |
+| `runtipi` | version | [opentodo-runtipi](https://github.com/OpenTodoApp/opentodo-runtipi), by the release | Merge its pull request |
 | `homeassistant` | version | [opentodo-homeassistant-addons](https://github.com/OpenTodoApp/opentodo-homeassistant-addons), by the release | Nothing |
 | Homebrew, Scoop | version | [homebrew-tap](https://github.com/OpenTodoApp/homebrew-tap), [scoop-bucket](https://github.com/OpenTodoApp/scoop-bucket), made by `scripts/release/stores.sh` | Nothing |
 | `coolify`, `podman`, `portainer`, `synology`, `fly`, `render` | latest | Used from here | Nothing |
@@ -31,10 +31,11 @@ None of the outside stores has Read yet.
 
 The release's last job (`stores`) writes to the five repositories of ours. It needs, once, in **Settings → Environments →
 release** of this repository, the secrets `PACKAGES_APP_ID` and `PACKAGES_APP_KEY` of the GitHub App that publishes
-OpenTodo's packages, and that App installed on `opentodo-runtipi`, `opentodo-homeassistant-addons` and `opentodo-unraid`
-too, with write access to contents. Without them it warns, and the release is whole all the same.
+OpenTodo's packages, and that App installed on all five, with write access to contents and to pull requests.
+Without the secrets it warns, and the release is whole all the same.
 
-After the first release with the chart, make the package `charts/opentodo-read` public on GitHub.
+Where main takes only pull requests (`opentodo-runtipi` and `opentodo-unraid`), the job opens one, and merging it
+publishes. A store that fails does not stop the others: re-run the job once it is fixed.
 
 ## Sending it to an outside store
 

@@ -439,6 +439,31 @@ describe('Reader', () => {
     expect(calls.some((c) => c.method === 'PATCH' && c.body === '{"read":false}')).toBe(false)
   })
 
+  it('gives a thumb to any article, in the list and in the article, and takes it back', async () => {
+    const calls = server()
+    const sent = (method: string, body?: string) =>
+      calls.filter((c) => c.method === method && c.url.startsWith('/api/v1/today/feedback/1') && c.body === body).length
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await screen.findByText('Go 2')
+    const row = () => within(screen.getByRole('toolbar', { name: en.decisions('Go 2') }))
+    const less = () => row().getByRole('button', { name: en.lessLikeThis })
+    fireEvent.click(less())
+    // It is a thumb, not a skip: the article stays.
+    await waitFor(() => expect(less().getAttribute('aria-pressed')).toBe('true'))
+    expect(sent('POST', '{"more":false}')).toBe(1)
+    fireEvent.click(less())
+    await waitFor(() => expect(less().getAttribute('aria-pressed')).toBe('false'))
+    expect(sent('DELETE')).toBe(1)
+    // In the article: the list shows it too.
+    fireEvent.click(screen.getByText('Go 2'))
+    const page = within(await screen.findByRole('article', { name: 'Go 2' }))
+    fireEvent.click(page.getByRole('button', { name: en.moreLikeThis }))
+    await waitFor(() =>
+      expect(page.getByRole('button', { name: en.moreLikeThis }).getAttribute('aria-pressed')).toBe('true'),
+    )
+    expect(row().getByRole('button', { name: en.moreLikeThis }).getAttribute('aria-pressed')).toBe('true')
+  })
+
   it('corrects a choice: less like this gives its place to another, and the corrections propose a rule', async () => {
     localStorage.clear()
     const calls = server(12, true)

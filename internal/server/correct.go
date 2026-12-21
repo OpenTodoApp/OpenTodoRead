@@ -16,7 +16,7 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/words"
 )
 
-// Correcting the five: "more like this" or "less like this" on a pick. A "less" gives its place to the next best;
+// Correcting the choice: "more like this" or "less like this" on any article. A "less" on a pick gives its place to the next best;
 // corrections weigh on the next choices, and become proposals the person accepts or not: more or fewer of a source, a
 // rule for words they keep refusing, a new prompt drafted by the AI (OpenSpec change correct-the-five).
 func (s *Server) correctRoutes() {
@@ -292,7 +292,7 @@ func (s *Server) draftPrompt(w http.ResponseWriter, r *http.Request, v *visitor)
 	return nil
 }
 
-var errNoFeedback = &failure{http.StatusUnprocessableEntity, "no_feedback", "No corrections yet: say more or less like this on the five first."}
+var errNoFeedback = &failure{http.StatusUnprocessableEntity, "no_feedback", "No corrections yet: say more or less like this on an article first."}
 
 func (s *Server) drafted(ctx context.Context, v *visitor, prompt, l string) (string, error) {
 	if strings.TrimSpace(prompt) == "" {
