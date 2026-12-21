@@ -236,12 +236,16 @@ function FrontPage() {
         </article>
         <div className="grid gap-x-8 gap-y-5 border-t border-default pt-5 lg:grid-cols-2">
           {rest.map((p) => (
-            <article key={p.title} className={`flex flex-col gap-1.5 ${p.done ? 'opacity-55' : ''}`}>
-              <p className="flex items-center gap-1.5 text-hint font-semibold tracking-wide text-accent uppercase">
+            <article key={p.title} className="flex flex-col gap-1.5">
+              <p
+                className={`flex items-center gap-1.5 text-hint font-semibold tracking-wide uppercase ${p.done ? 'text-muted' : 'text-accent'}`}
+              >
                 <Icon name={p.done ? 'check' : p.icon} size="xs" />
                 {p.done ? 'Letto' : p.why}
               </p>
-              <h3 className="font-serif text-[1.25rem] leading-[1.25] text-strong">{p.title}</h3>
+              <h3 className={`font-serif text-[1.25rem] leading-[1.25] ${p.done ? 'text-muted' : 'text-strong'}`}>
+                {p.title}
+              </h3>
               <span className="flex items-center gap-2 text-meta text-muted">
                 <Dot hue={p.hue} />
                 {p.source} · {p.minutes} min

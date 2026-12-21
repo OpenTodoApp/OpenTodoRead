@@ -452,7 +452,7 @@ function Folders() {
           >
             <Icon name={i === 0 ? 'rss' : 'folder'} size="sm" className="text-muted" />
             <span className="flex-1 truncate">{f}</span>
-            {broken && <span aria-label="una da sistemare" className="size-1.5 rounded-full bg-danger" />}
+            {broken && <span role="img" aria-label="una da sistemare" className="size-1.5 rounded-full bg-danger" />}
             <span className="text-meta text-muted tabular-nums">{n}</span>
           </button>
         ))}
@@ -697,7 +697,7 @@ function Care() {
                 <Spark weeks={s.weeks} label={`${perWeek(s)} articoli l’ultima settimana`} />
               </span>
               <Meter value={s.read} />
-              {s.error && <span aria-label="Da sistemare" className="size-2 rounded-full bg-danger" />}
+              {s.error && <span role="img" aria-label="Da sistemare" className="size-2 rounded-full bg-danger" />}
             </li>
           ))}
         </ul>
