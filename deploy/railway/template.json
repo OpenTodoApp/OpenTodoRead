@@ -1,0 +1,20 @@
+{
+  "$comment": "What OpenTodo Read's Railway template holds. Railway has no file to import: it is entered in its template composer. See deploy/README.md.",
+  "name": "OpenTodo Read",
+  "description": "A self-hosted reader: everything you follow, down to five articles a day, and a memory of what you keep.",
+  "icon": "https://raw.githubusercontent.com/OpenTodoApp/OpenTodoRead/main/web/public/icon-512.png",
+  "service": {
+    "name": "OpenTodo Read",
+    "source": { "image": "ghcr.io/opentodoapp/opentodoread:latest" },
+    "healthcheckPath": "/healthz",
+    "replicas": 1,
+    "networking": { "http": true, "targetPort": 8080 },
+    "volume": { "mountPath": "/data" },
+    "variables": [
+      { "name": "OTR_PUBLIC_URL", "value": "https://${{RAILWAY_PUBLIC_DOMAIN}}", "description": "The address people open. Change it if you add a domain of your own." },
+      { "name": "OTR_SETUP_CODE", "value": "${{secret(32)}}", "description": "The first visit asks for it to make your account." },
+      { "name": "PORT", "value": "8080", "description": "The port Read listens on. Do not change it." },
+      { "name": "RAILWAY_RUN_UID", "value": "0", "description": "Lets Read write to the volume, which Railway gives to root." }
+    ]
+  }
+}

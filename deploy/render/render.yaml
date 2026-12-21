@@ -1,0 +1,25 @@
+# OpenTodo Read on Render: one web service with a disk on /data. A disk needs a paid instance, so plan is the smallest.
+# Every install made with the button follows this file on main: change it with care. Guide: https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#render
+services:
+  - type: web
+    name: opentodo-read
+    runtime: image
+    image:
+      url: ghcr.io/opentodoapp/opentodoread:latest
+    plan: 0.5c-512mb
+    healthCheckPath: /healthz
+    disk:
+      name: opentodo-read-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: OTR_PUBLIC_URL
+        fromService:
+          name: opentodo-read
+          type: web
+          envVarKey: RENDER_EXTERNAL_URL
+      # The first visit asks for it; it is shown under Environment.
+      - key: OTR_SETUP_CODE
+        generateValue: true

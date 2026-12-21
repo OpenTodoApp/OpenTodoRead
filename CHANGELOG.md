@@ -120,6 +120,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Security, written down.** [SECURITY.md](SECURITY.md) says how to report a problem, what to expect and what Read
   protects; the [threat model](docs/security/threat-model.md) says from whom, how, which test proves it and what is not
   defended yet. CodeQL, gosec and govulncheck run on every change and weekly; Dependabot proposes updates after a 7-day cooldown.
+- **Install it where you already are.** A template for Umbrel, CasaOS, Unraid, TrueNAS, Synology, Runtipi, Cosmos, Home
+  Assistant, Coolify, Dokploy, CapRover, Easypanel, Portainer, Podman, Render, Railway and Fly.io, and a Helm chart for
+  Kubernetes. Without Docker: `.deb` and `.rpm` packages with a sandboxed service, Homebrew, Scoop, and the steps for
+  Uberspace. One guide has a section for each: `docs/install.md`.
 
 ## 0.1.0 - 2026-12-21
 

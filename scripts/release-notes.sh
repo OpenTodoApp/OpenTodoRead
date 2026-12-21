@@ -15,6 +15,10 @@ cat <<NOTES
 
 - Docker: \`docker run -d -p 8080:8080 -v read:/data ghcr.io/opentodoapp/opentodoread:$version\`, or the
   \`compose.yaml\` below: \`docker compose up -d\`. To update: \`docker compose pull && docker compose up -d\`.
+- Debian, Ubuntu, Fedora: \`opentodoread_${version}_<arch>.deb\` or \`.rpm\` below, then
+  \`sudo systemctl enable --now opentodoread\`.
+- Everything else (Umbrel, Unraid, Kubernetes, Homebrew, Uberspace…):
+  [the install guide](https://github.com/OpenTodoApp/OpenTodoRead/blob/v$version/docs/install.md).
 - Binary: \`opentodoread-<os>-<arch>\` below, then \`OTR_DATA_DIR=./data ./opentodoread-<os>-<arch>\`.
 - Command line: \`otr-<os>-<arch>\` below, then \`otr login https://your-server otr_…\`.
 

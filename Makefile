@@ -1,7 +1,7 @@
 # What CI runs, in the same order. `make check` before every pull request.
-.PHONY: check web server specs openapi image android run storybook proposal-shots ui-check ui-baselines gosec gosec-sarif govulncheck-sarif
+.PHONY: check web server specs deploy release-prepare openapi image android run storybook proposal-shots ui-check ui-baselines gosec gosec-sarif govulncheck-sarif
 
-check: web server specs
+check: web server specs deploy
 
 web:
 	cd web && npm ci --no-fund --no-audit && npm run check && npm test
@@ -15,6 +15,14 @@ openapi:
 
 specs:
 	OPENSPEC_TELEMETRY=0 npx --yes @fission-ai/openspec@1.14.0 validate --all --strict
+
+# The templates in deploy/, for every platform Read installs on (deploy/README.md).
+deploy:
+	./scripts/check-deploy.sh
+
+# Moves everything that names a version: make release-prepare VERSION=0.2.0
+release-prepare:
+	./scripts/release/prepare.sh $(VERSION)
 
 image:
 	docker build -t opentodoread .

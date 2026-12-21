@@ -1,0 +1,13 @@
+{
+  "id": "opentodo-read",
+  "name": "OpenTodo Read",
+  "version": "0.1.0",
+  "description": "A self-hosted reader: everything you follow, down to five articles a day, and a memory of what you keep.",
+  "logo": "opentodo-read.svg",
+  "links": {
+    "github": "https://github.com/OpenTodoApp/OpenTodoRead",
+    "website": "https://read.open-todo.app",
+    "docs": "https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#dokploy"
+  },
+  "tags": ["rss", "reader", "self-hosted"]
+}

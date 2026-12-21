@@ -1,0 +1,36 @@
+# OpenTodo Read as a Podman Quadlet (Podman 4.6 or later). Copy this file and opentodo-read.volume to
+# ~/.config/containers/systemd/ (or /etc/containers/systemd/ as root). Guide: https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#podman
+
+[Unit]
+Description=OpenTodo Read
+Documentation=https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#podman
+Wants=network-online.target
+After=network-online.target
+
+[Container]
+ContainerName=opentodo-read
+Image=ghcr.io/opentodoapp/opentodoread:latest
+AutoUpdate=registry
+PublishPort=8082:8080
+Volume=opentodo-read.volume:/data
+# A JSON array, because the image has no shell.
+HealthCmd=["/opentodoread", "healthcheck"]
+HealthInterval=30s
+HealthTimeout=5s
+HealthStartPeriod=5s
+HealthRetries=3
+ReadOnly=true
+NoNewPrivileges=true
+DropCapability=all
+# The https address people open, once it has a domain.
+Environment=OTR_PUBLIC_URL=
+# 12 characters or more. Empty, a new one is in the log at each start.
+Environment=OTR_SETUP_CODE=
+
+[Service]
+Restart=always
+# The first start pulls the image.
+TimeoutStartSec=900
+
+[Install]
+WantedBy=default.target

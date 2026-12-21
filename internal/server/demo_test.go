@@ -4,17 +4,30 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
-func demoServer(t *testing.T) (*Server, *time.Time) {
+// demoClock is moved by the test while a sandbox's workers read it.
+type demoClock struct{ at atomic.Pointer[time.Time] }
+
+func (c *demoClock) now() time.Time { return *c.at.Load() }
+
+func (c *demoClock) advance(d time.Duration) {
+	at := c.now().Add(d)
+	c.at.Store(&at)
+}
+
+func demoServer(t *testing.T) (*Server, *demoClock) {
 	t.Helper()
 	s := newServer(t, "http://localhost:8080", true)
 	now := time.Now()
-	s.Now = func() time.Time { return now }
+	clock := &demoClock{}
+	clock.at.Store(&now)
+	s.Now = clock.now
 	src, err := s.Store.SourceByURL(t.Context(), DemoSources[0].URL)
 	if err != nil {
 		t.Fatal(err)
@@ -22,7 +35,7 @@ func demoServer(t *testing.T) (*Server, *time.Time) {
 	if _, err := s.Store.AddItems(t.Context(), src.ID, []store.NewItem{{GUID: "1", URL: "https://go.dev/1", Title: "Go news", Published: now}}, now); err != nil {
 		t.Fatal(err)
 	}
-	return s, &now
+	return s, clock
 }
 
 func sandboxFolders(t *testing.T, s *Server) int {
@@ -37,7 +50,7 @@ func sandboxFolders(t *testing.T, s *Server) int {
 // A visitor sees nothing of another's, nor leaves anything in the demo (OpenSpec: accounts, "The demo gives each
 // visitor a sandbox").
 func TestDemoVisitorsAreApart(t *testing.T) {
-	s, now := demoServer(t)
+	s, clock := demoServer(t)
 	a, b := &browser{t: t, s: s}, &browser{t: t, s: s}
 	a.must(200, "POST", "/api/v1/demo", nil)
 	b.must(200, "POST", "/api/v1/demo", nil)
@@ -65,12 +78,12 @@ func TestDemoVisitorsAreApart(t *testing.T) {
 	if st := a.must(200, "GET", "/api/v1/stats", nil); st["totals"].(map[string]any)["opened"].(float64) < 20 || st["before"] == nil || len(st["insights"].([]any)) == 0 {
 		t.Fatalf("the demo's statistics: %v", st["totals"])
 	}
-	if own, err := s.Store.ActivityByKey(t.Context(), now.AddDate(-1, 0, 0), now.AddDate(0, 0, 1)); err != nil || len(own) > 2 {
+	if own, err := s.Store.ActivityByKey(t.Context(), clock.now().AddDate(-1, 0, 0), clock.now().AddDate(0, 0, 1)); err != nil || len(own) > 2 {
 		t.Fatalf("left in the demo: %v %v", own, err)
 	}
 
 	// After a day it is gone, also from the disk.
-	*now = now.Add(demoLasts)
+	clock.advance(demoLasts)
 	a.must(401, "GET", "/api/v1/items", nil)
 	s.expireSandboxes()
 	if n := sandboxFolders(t, s); n != 0 {
@@ -79,17 +92,17 @@ func TestDemoVisitorsAreApart(t *testing.T) {
 }
 
 func TestDemoIsBounded(t *testing.T) {
-	s, now := demoServer(t)
+	s, clock := demoServer(t)
 	first := &browser{t: t, s: s}
 	first.must(200, "POST", "/api/v1/demo", nil)
 	for len(s.boxes.all) < demoMost { // the rest stand in: only how long they went unused counts
-		s.boxes.all[fmt.Sprint(len(s.boxes.all))] = &sandbox{used: *now, until: now.Add(demoLasts)}
+		s.boxes.all[fmt.Sprint(len(s.boxes.all))] = &sandbox{used: clock.now(), until: clock.now().Add(demoLasts)}
 	}
 	(&browser{t: t, s: s}).must(503, "POST", "/api/v1/demo", nil)
-	*now = now.Add(demoIdle)
+	clock.advance(demoIdle)
 	for k, b := range s.boxes.all {
 		if b.Server == nil {
-			b.used = *now
+			b.used = clock.now()
 			s.boxes.all[k] = b
 		}
 	}

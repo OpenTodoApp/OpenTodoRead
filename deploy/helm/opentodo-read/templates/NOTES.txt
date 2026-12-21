@@ -1,0 +1,25 @@
+OpenTodo Read {{ .Chart.AppVersion }} is starting ({{ include "opentodo-read.image" . }}).
+
+{{- if .Values.ingress.enabled }}
+Open {{ if .Values.ingress.tls }}https{{ else }}http{{ end }}://{{ .Values.ingress.host }}
+{{- else if .Values.httpRoute.enabled }}
+{{- with include "opentodo-read.publicUrl" . }}
+Open {{ . }}
+{{- else }}
+Open {{ with .Values.httpRoute.hostnames }}http://{{ first . }}{{ else }}your Gateway's address{{ end }} (over https, set env.OTR_PUBLIC_URL to it)
+{{- end }}
+{{- else }}
+Open it with a port-forward:
+  kubectl --namespace {{ .Release.Namespace }} port-forward svc/{{ include "opentodo-read.fullname" . }} 8080:{{ .Values.service.port }}
+and visit http://localhost:8080
+{{- end }}
+
+The first visitor creates the account.
+{{- with include "opentodo-read.setupCodeSecret" . }}
+It asks for the setup code:
+  kubectl --namespace {{ $.Release.Namespace }} get secret {{ . }} -o jsonpath='{.data.{{ $.Values.setupCode.secretKey }}}' | base64 -d; echo
+{{- end }}
+{{- if not .Values.persistence.enabled }}
+
+persistence.enabled is false: the data lives in an emptyDir and is lost when the pod goes.
+{{- end }}

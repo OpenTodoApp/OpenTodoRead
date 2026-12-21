@@ -1,0 +1,36 @@
+# OpenTodo Read without a container. The .deb and .rpm packages install it. Guide: https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#linux-packages
+[Unit]
+Description=OpenTodo Read
+Documentation=https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#linux-packages
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/opentodoread
+Environment=OTR_DATA_DIR=/var/lib/opentodoread
+EnvironmentFile=-/etc/opentodoread.env
+Restart=on-failure
+# A user of its own, made while the service runs, that can write only to /var/lib/opentodoread.
+DynamicUser=yes
+StateDirectory=opentodoread
+StateDirectoryMode=0700
+ProtectHome=yes
+PrivateDevices=yes
+ProtectClock=yes
+ProtectControlGroups=yes
+ProtectHostname=yes
+ProtectKernelLogs=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@privileged @resources
+CapabilityBoundingSet=
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

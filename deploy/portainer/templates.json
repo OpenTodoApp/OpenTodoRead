@@ -1,0 +1,39 @@
+{
+  "version": "3",
+  "templates": [
+    {
+      "type": 1,
+      "title": "OpenTodo Read",
+      "name": "opentodo-read",
+      "description": "A self-hosted reader: everything you follow, down to five articles a day, and a memory of what you keep.",
+      "categories": ["RSS", "Productivity"],
+      "platform": "linux",
+      "logo": "https://raw.githubusercontent.com/OpenTodoApp/OpenTodoRead/main/web/public/icon-512.png",
+      "image": "ghcr.io/opentodoapp/opentodoread:latest",
+      "restart_policy": "unless-stopped",
+      "ports": ["8082:8080/tcp"],
+      "volumes": [{ "container": "/data" }],
+      "env": [
+        {
+          "name": "OTR_SETUP_CODE",
+          "label": "Setup code (12 characters or more)",
+          "description": "The first visit asks for it to make your account. Empty, a new one is in the container's log at each start (code=).",
+          "default": ""
+        },
+        {
+          "name": "OTR_PUBLIC_URL",
+          "label": "Address (optional)",
+          "description": "The https address people open behind a reverse proxy, such as https://read.example.com. Leave it empty when you open Read by the server's address.",
+          "default": ""
+        },
+        {
+          "name": "OTR_ALLOW_PRIVATE",
+          "label": "Feeds on my network",
+          "description": "true lets Read fetch feeds from your own network.",
+          "default": "false"
+        }
+      ],
+      "note": "Open <code>http://&lt;your-host&gt;:8082</code> and make your account with the setup code. Everything is in the <code>/data</code> volume. Guide: <a href=\"https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#portainer\" target=\"_blank\">Portainer</a>"
+    }
+  ]
+}

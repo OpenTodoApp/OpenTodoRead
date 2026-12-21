@@ -1,0 +1,69 @@
+# Values of the OpenTodo Read chart. It always runs one pod: SQLite has one writer.
+# Guide: https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#kubernetes
+
+image:
+  repository: ghcr.io/opentodoapp/opentodoread
+  # Empty: the release this chart was published with.
+  tag: ""
+  pullPolicy: IfNotPresent
+
+imagePullSecrets: []
+
+# OTR_* variables, as strings. All of them: https://github.com/OpenTodoApp/OpenTodoRead#run-it
+env:
+  # The https address people open. Empty with an Ingress that has tls: https://<ingress.host>.
+  OTR_PUBLIC_URL: ""
+  # "true" lets Read fetch feeds from the cluster's network.
+  OTR_ALLOW_PRIVATE: "false"
+
+# More environment entries in Kubernetes form, such as values from your own Secrets.
+extraEnv: []
+
+# OTR_SETUP_CODE: the first visit asks for it. The install prints how to read it.
+setupCode:
+  # Make a random one, kept across upgrades.
+  generate: true
+  # Or use a Secret of your own.
+  existingSecret: ""
+  secretKey: setup-code
+
+persistence:
+  # false loses everything when the pod goes: only to try the chart.
+  enabled: true
+  existingClaim: ""
+  # Empty: the cluster's default.
+  storageClass: ""
+  accessMode: ReadWriteOnce
+  size: 2Gi
+  # helm uninstall leaves the data.
+  keep: true
+
+service:
+  type: ClusterIP
+  port: 8080
+  annotations: {}
+
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  host: read.example.com
+  tls: []
+
+# A Gateway API HTTPRoute, instead of the Ingress. Its TLS is the Gateway's: set env.OTR_PUBLIC_URL.
+httpRoute:
+  enabled: false
+  annotations: {}
+  parentRefs: []
+  hostnames: []
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+
+podAnnotations: {}
+podLabels: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
