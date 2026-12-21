@@ -5,10 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
-- **Install it where you already are.** A template for Umbrel, CasaOS, Unraid, TrueNAS, Synology, Runtipi, Cosmos, Home
-  Assistant, Coolify, Dokploy, CapRover, Easypanel, Portainer, Podman, Render, Railway and Fly.io, and a Helm chart for
-  Kubernetes. Without Docker: `.deb` and `.rpm` packages with a sandboxed service, Homebrew, Scoop, and the steps for
-  Uberspace. One guide has a section for each: `docs/install.md`.
+- **Images are kept.** The images of articles you open are kept in `/data/cache/images` (at most 256 MB), so
+  opening an article again is faster and its site is not asked again.
 - **Signed watcher calls.** What a watcher sends to its address is signed with Standard Webhooks headers, so the
   receiver can check it came from your server; the key is in the watcher's dialog, with a button for a new one.
 - **Atom feeds read as written.** Plain-text entries keep their `<` and `&` as characters, relative links and images
@@ -122,6 +120,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Security, written down.** [SECURITY.md](SECURITY.md) says how to report a problem, what to expect and what Read
   protects; the [threat model](docs/security/threat-model.md) says from whom, how, which test proves it and what is not
   defended yet. CodeQL, gosec and govulncheck run on every change and weekly; Dependabot proposes updates after a 7-day cooldown.
+- **Install it where you already are.** A template for Umbrel, CasaOS, Unraid, TrueNAS, Synology, Runtipi, Cosmos, Home
+  Assistant, Coolify, Dokploy, CapRover, Easypanel, Portainer, Podman, Render, Railway and Fly.io, and a Helm chart for
+  Kubernetes. Without Docker: `.deb` and `.rpm` packages with a sandboxed service, Homebrew, Scoop, and the steps for
+  Uberspace. One guide has a section for each: `docs/install.md`.
 
 ## 0.1.0 - 2026-12-21
 
