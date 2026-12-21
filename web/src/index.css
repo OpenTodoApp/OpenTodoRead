@@ -604,6 +604,12 @@
   & h4 {
     font-size: 1.1em;
   }
+  & mark[data-mark] {
+    background: var(--color-highlight);
+    color: var(--ot-highlight-text);
+    border-radius: 2px;
+    cursor: pointer;
+  }
   & a {
     color: var(--ot-accent-text);
     text-decoration: underline;

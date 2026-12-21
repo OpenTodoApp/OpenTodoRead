@@ -123,6 +123,10 @@ export const Article: StoryObj = {
         onBack={nothing}
         onPatch={nothing}
         onLabel={nothing}
+        onKeep={nothing}
+        onMark={nothing}
+        onMarkNote={nothing}
+        onUnmark={nothing}
       />
     </article>
   ),
@@ -143,6 +147,7 @@ export const Sidebar: StoryObj = {
         watchers={watchers}
         onPlace={nothing}
         onNewWatcher={nothing}
+        onMemory={nothing}
         onSearch={nothing}
         onAdd={nothing}
         onSettings={nothing}

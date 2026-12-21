@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import type { Entity, Item } from '../api'
+import type { Entity, Item, Mark } from '../api'
 import type { Words } from '../i18n/words'
+import { Prose } from '../memory/Prose'
 import { Button, Chip, hueOf, Icon, Problem } from '../ui'
 
 /** One article on a quiet page: a few icon actions, the title large, then the text in a serif. Similar articles and
@@ -21,6 +22,11 @@ export function ArticleView({
   onBack,
   onPatch,
   onLabel,
+  marks,
+  onKeep,
+  onMark,
+  onMarkNote,
+  onUnmark,
 }: {
   words: Words
   item: Item
@@ -37,6 +43,14 @@ export function ArticleView({
   onBack: () => void
   onPatch: (id: number, s: Partial<Pick<Item, 'read' | 'saved'>>) => void
   onLabel: (id: number, label: string, on: boolean) => void
+  /** The person's highlights, when the article is kept. */
+  marks?: Mark[]
+  /** Keeps the article, or opens it in the memory when kept. */
+  onKeep: () => void
+  /** Highlights words, keeping the article first if needed. */
+  onMark: (quote: string, at: number, note: string) => void
+  onMarkNote: (id: number, note: string) => void
+  onUnmark: (id: number) => void
 }) {
   const [label, setLabel] = useState('')
   function addLabel(e: FormEvent) {
@@ -64,6 +78,9 @@ export function ArticleView({
             onClick={() => onPatch(item.id, { read: !item.read })}
           >
             <Icon name={item.read ? 'circle' : 'check'} />
+          </Tool>
+          <Tool label={item.kept ? words.kept : words.keep} pressed={!!item.kept} onClick={onKeep}>
+            <Icon name="bookmark" className={item.kept ? 'fill-current text-accent' : ''} />
           </Tool>
           <Tool
             label={item.saved ? words.unsave : words.save}
@@ -154,11 +171,17 @@ export function ArticleView({
             {words.listen}
           </audio>
         )}
-        {/* Sanitised by the server (internal/content); the content policy blocks any script besides. */}
-        <div
-          className="article mt-10 text-default"
-          dangerouslySetInnerHTML={{ __html: item.content ?? `<p>${item.summary}</p>` }}
-        />
+        <div className="mt-10">
+          <Prose
+            words={words}
+            html={item.content ?? `<p>${item.summary}</p>`}
+            marks={marks}
+            cite={`${item.title}, ${item.source}, ${item.url}`}
+            onMark={onMark}
+            onNote={onMarkNote}
+            onUnmark={onUnmark}
+          />
+        </div>
         <p className="mt-10 text-meta">
           <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-accent underline">
             {words.openOriginal} ↗

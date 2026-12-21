@@ -187,6 +187,23 @@ var mcpTools = []schema{
 		"description": "Gives articles a label, or takes it away with remove true.",
 		"inputSchema": object([]string{"ids", "label"}, schema{"ids": ids, "label": schema{"type": "string", "maxLength": 40},
 			"remove": schema{"type": "boolean"}})},
+	{"name": "keep_articles", "title": "Keep", "annotations": changes,
+		"description": "Keeps articles in the person's memory for good: a copy of the full text that outlives its source, to find again, cite and learn from. category is a path like \"Tecnologia/Database\"; leave it empty to place them later.",
+		"inputSchema": object([]string{"ids"}, schema{"ids": ids, "category": str("A path of up to 4 levels, parts separated by /.")})},
+	{"name": "search_memory", "title": "Search the memory", "annotations": readOnly,
+		"description": "Searches what the person kept: titles, full texts, their highlights and notes. category narrows to a place and what is below it; \"-\" lists what is not placed yet. Newest first, 50 at most; before is the last id of the previous page.",
+		"inputSchema": object(nil, schema{"q": str("Words, as in search."), "category": str("A path from list_categories, or -."),
+			"before": schema{"type": "integer"}})},
+	{"name": "read_kept", "title": "Read something kept", "annotations": readOnly,
+		"description": "One thing the person kept, with its plain text, its category, their note and every highlight with its note.",
+		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer", "description": "A kept id from search_memory."}})},
+	{"name": "list_categories", "title": "Categories", "annotations": readOnly,
+		"description": "The places of the person's memory as paths, each with how much it holds (its own and below it), and how many kept things are not placed yet.",
+		"inputSchema": object(nil, schema{})},
+	{"name": "place_kept", "title": "Place in a category", "annotations": changes,
+		"description": "Puts kept things in a category of the memory, marked as placed by an AI so the person can tell. Prefer the person's existing categories (list_categories); a new path is created by using it. Tell the person where you put what.",
+		"inputSchema": object([]string{"ids", "category"}, schema{"ids": schema{"type": "array", "items": schema{"type": "integer"}, "minItems": 1, "maxItems": 200},
+			"category": str("A path of up to 4 levels, parts separated by /; empty takes them out of any category.")})},
 	{"name": "list_watchers", "title": "Watchers", "annotations": readOnly,
 		"description": "The person's watchers, standing questions over what arrives, each with how many matching articles are new since the person last looked.",
 		"inputSchema": object(nil, schema{})},
@@ -431,6 +448,83 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 				continue
 			} else if err != nil {
 				return nil, err
+			}
+			done++
+		}
+		return map[string]any{"changed": done, "notFound": missing}, nil
+	case "keep_articles":
+		var in struct {
+			IDs      []int64
+			Category string
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if len(in.IDs) == 0 || len(in.IDs) > 200 {
+			return nil, &failure{http.StatusBadRequest, "ids", "Give 1 to 200 article ids."}
+		}
+		kept, missing := []map[string]any{}, []int64{}
+		for _, id := range in.IDs {
+			k, err := s.keepItem(ctx, v.user.ID, id, in.Category)
+			if errors.Is(err, errNotFound) {
+				missing = append(missing, id)
+				continue
+			} else if err != nil {
+				return nil, err
+			}
+			kept = append(kept, map[string]any{"article": id, "kept": k.ID, "category": k.Category})
+		}
+		return map[string]any{"kept": kept, "notFound": missing}, nil
+	case "search_memory":
+		var in struct {
+			Q, Category string
+			Before      int64
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		list, err := s.Store.Memory(ctx, store.MemoryQuery{UserID: v.user.ID, Search: in.Q, Category: in.Category, Before: in.Before, Limit: 50})
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"kept": list}, nil
+	case "read_kept":
+		var in struct{ ID int64 }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		k, err := s.Store.KeptOne(ctx, v.user.ID, in.ID)
+		if err != nil {
+			return nil, memoryErr(err)
+		}
+		text := strings.Join(strings.Fields(content.Text(k.Content, content.MaxText)), " ")
+		k.Content = ""
+		return map[string]any{"kept": k, "text": text}, nil
+	case "list_categories":
+		all, unplaced, err := s.Store.Categories(ctx, v.user.ID)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"categories": all, "unplaced": unplaced}, nil
+	case "place_kept":
+		var in struct {
+			IDs      []int64
+			Category *string
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if len(in.IDs) == 0 || len(in.IDs) > 200 || in.Category == nil {
+			return nil, &failure{http.StatusBadRequest, "ids", "Give 1 to 200 kept ids and a category."}
+		}
+		done, missing := 0, []int64{}
+		for _, id := range in.IDs {
+			err := s.Store.ChangeKept(ctx, v.user.ID, id, in.Category, "ai", nil)
+			if errors.Is(err, store.ErrNotFound) {
+				missing = append(missing, id)
+				continue
+			} else if err != nil {
+				return nil, memoryErr(err)
 			}
 			done++
 		}

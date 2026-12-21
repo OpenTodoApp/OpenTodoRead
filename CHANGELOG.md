@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **A memory.** "Conserva" on an article keeps it for good (its text stays when the source moves on). Select words to
+  highlight them, with a note if you like; place kept articles in categories like "Tecnologia/Database", and find them
+  again in Memoria by search or by category. MCP: `keep_articles`, `search_memory`, `read_kept`, `list_categories`,
+  `place_kept`.
 - **No more edition in the app, for now.** The page beside the list waits for an article you open. The edition
   stays for scripts and agents (API, MCP, `otr edition`).
 - **A quieter triage.** Rows keep one height and open the article beside a wider list; a small bar of icons decides

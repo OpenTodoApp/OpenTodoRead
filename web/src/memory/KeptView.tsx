@@ -1,0 +1,173 @@
+import { useState, type FormEvent } from 'react'
+import type { Category, Kept } from '../api'
+import type { Words } from '../i18n/words'
+import { Button, Icon } from '../ui'
+import { Prose } from './Prose'
+
+/** Something kept, on a quiet page like an article: its place in the memory, a note on the whole, the kept text with
+ * the highlights in it, and the highlights with their notes after it. */
+export function KeptView({
+  words,
+  kept: k,
+  lang,
+  categories,
+  onBack,
+  onPlace,
+  onNote,
+  onForget,
+  onMark,
+  onMarkNote,
+  onUnmark,
+}: {
+  words: Words
+  kept: Kept
+  lang: string
+  categories: Category[]
+  onBack: () => void
+  onPlace: (category: string) => void
+  onNote: (note: string) => void
+  onForget: () => void
+  onMark: (quote: string, at: number, note: string) => void
+  onMarkNote: (id: number, note: string) => void
+  onUnmark: (id: number) => void
+}) {
+  const [placing, setPlacing] = useState(false)
+  const [path, setPath] = useState(k.category)
+  const [note, setNote] = useState(k.note ?? '')
+  const [sure, setSure] = useState(false)
+  const date = new Date(k.published).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' })
+
+  function place(e: FormEvent) {
+    e.preventDefault()
+    onPlace(path)
+    setPlacing(false)
+  }
+
+  return (
+    <>
+      <div className="sticky top-0 z-10 flex h-12 items-center gap-1 bg-surface/95 px-3 backdrop-blur">
+        <Button variant="ghost" size="sm" className="ui-btn--icon lg:hidden" aria-label={words.back} onClick={onBack}>
+          <Icon name="arrow-left" />
+        </Button>
+        <div className="ml-auto flex items-center gap-1">
+          <Button
+            variant={sure ? 'danger' : 'ghost'}
+            size="sm"
+            className={sure ? '' : 'ui-btn--icon'}
+            aria-label={words.forget}
+            title={words.forget}
+            onClick={() => (sure ? onForget() : setSure(true))}
+            onBlur={() => setSure(false)}
+          >
+            {sure ? words.forgetSure : <Icon name="x" />}
+          </Button>
+          <a
+            href={k.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={words.openOriginal}
+            title={words.openOriginal}
+            className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon"
+          >
+            <Icon name="external-link" />
+          </a>
+        </div>
+      </div>
+      <div className="mx-auto max-w-[38rem] px-5 pt-4 pb-16 lg:px-8 lg:pt-6">
+        <p className="text-meta text-muted">
+          {k.source} — <time dateTime={k.published}>{date}</time>
+          {k.author ? ` · ${k.author}` : ''}
+        </p>
+        <h1 className="mt-4 font-serif text-[1.875rem] leading-[1.12] tracking-[-0.015em] text-strong lg:text-[2.375rem] lg:leading-[1.1]">
+          {k.title}
+        </h1>
+        {placing ? (
+          <form className="mt-4 flex items-center gap-2" onSubmit={place}>
+            <input
+              autoFocus
+              value={path}
+              onChange={(e) => setPath(e.target.value)}
+              aria-label={words.category}
+              title={words.categoryHint}
+              placeholder={words.categoryHint}
+              list="memory-categories"
+              maxLength={120}
+              className="ui-input min-w-0 flex-1"
+            />
+            <datalist id="memory-categories">
+              {categories.map((c) => (
+                <option key={c.path} value={c.path} />
+              ))}
+            </datalist>
+            <Button variant="primary" size="sm" type="submit">
+              {words.save}
+            </Button>
+          </form>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setPlacing(true)}
+            className="mt-4 flex cursor-pointer items-center gap-1.5 rounded-chip px-1 text-meta text-muted hover:bg-hover hover:text-strong"
+          >
+            <Icon name="folder" size="xs" />
+            {k.category ? k.category.split('/').join(' › ') : words.unplaced}
+            {k.placedBy === 'ai' && (
+              <span title={words.placedByAi} className="text-faint">
+                <Icon name="sparkles" size="xs" />
+              </span>
+            )}
+          </button>
+        )}
+        <textarea
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          onBlur={() => note !== (k.note ?? '') && onNote(note.trim())}
+          aria-label={words.keptNote}
+          placeholder={words.keptNote}
+          maxLength={4000}
+          rows={note ? 3 : 1}
+          className="mt-4 w-full resize-none rounded-card bg-sunken px-3 py-2 text-body text-default outline-none placeholder:text-faint focus:ring-2 focus:ring-focus/30"
+        />
+        <div className="mt-8">
+          <Prose
+            words={words}
+            html={k.content ?? ''}
+            marks={k.marks}
+            cite={`${k.title}, ${k.source}, ${k.url}`}
+            onMark={onMark}
+            onNote={onMarkNote}
+            onUnmark={onUnmark}
+          />
+        </div>
+        {k.marks.length > 0 && (
+          <section aria-labelledby="marks" className="mt-12">
+            <h2 id="marks" className="text-hint font-semibold tracking-wide text-muted uppercase">
+              {words.marks}
+            </h2>
+            <ul className="mt-3 flex flex-col gap-4">
+              {k.marks.map((m) => (
+                <li key={m.id} className="flex flex-col gap-1">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      document.querySelector(`mark[data-mark="${m.id}"]`)?.scrollIntoView({ block: 'center' })
+                    }
+                    className="cursor-pointer border-l-2 border-accent pl-3 text-left font-serif text-[1rem] leading-[1.5] text-default hover:text-strong"
+                  >
+                    {m.quote}
+                  </button>
+                  {m.note && (
+                    <p className="flex items-start gap-1.5 pl-3 text-meta text-muted">
+                      <Icon name="pencil" size="xs" className="mt-0.5 shrink-0" />
+                      {m.note}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+    </>
+  )
+}

@@ -5,6 +5,7 @@ import {
   type Cited,
   type EntityCount,
   type Item,
+  type Mark,
   type LabelCount,
   type Person,
   type Source,
@@ -22,6 +23,7 @@ import { Pills } from './reader/Pills'
 import { plain, type Place } from './reader/place'
 import { Sidebar } from './reader/Sidebar'
 import { WatcherDialog } from './reader/WatcherDialog'
+import { Memory } from './memory/Memory'
 import { go } from './settings/route'
 import { Button, Field, Problem } from './ui'
 
@@ -46,6 +48,10 @@ export function Reader({
   const [items, setItems] = useState<Item[]>([])
   const [next, setNext] = useState<string | undefined>()
   const [open, setOpen] = useState<Item | null>(null)
+  // The memory, in place of the list and the article; open is a kept thing to show first.
+  const [memory, setMemory] = useState<{ open?: number } | null>(null)
+  // The highlights of the open article, when it is kept.
+  const [marks, setMarks] = useState<{ id: number; marks: Mark[] }>({ id: 0, marks: [] })
   // The row open in place, to decide before reading; and the last decision, which can be undone for a while.
   const [peek, setPeek] = useState<number | null>(null)
   const [leaving, setLeaving] = useState<Record<number, 'left' | 'right'>>({})
@@ -186,6 +192,7 @@ export function Reader({
   }
 
   function setPlace(p: Place) {
+    setMemory(null)
     setPlaceOnly(p)
     setOpen(null)
     setMenu(false)
@@ -321,6 +328,43 @@ export function Reader({
     return () => clearTimeout(t)
   }, [undo])
 
+  async function loadMarks(itemId: number, keptId: number) {
+    const { kept } = await api.kept(keptId)
+    setMarks({ id: itemId, marks: kept.marks })
+  }
+
+  /** Keeps an article, and says so in the list and the page; gives the kept id. */
+  async function keep(item: Item): Promise<number> {
+    if (item.kept) return item.kept
+    const { kept } = await api.keep(item.id)
+    const set = (i: Item) => (i.id === item.id ? { ...i, kept: kept.id } : i)
+    setItems((list) => list.map(set))
+    setOpen((o) => (o ? set(o) : o))
+    return kept.id
+  }
+
+  /** Highlights words of the open article, keeping it first. */
+  async function markOpen(quote: string, at: number, note: string) {
+    if (!open) return
+    try {
+      const id = await keep(open)
+      await api.mark(id, { quote, at, note })
+      await loadMarks(open.id, id)
+    } catch (e) {
+      setArticleProblem(e instanceof Refusal && e.message ? e.message : words.offline)
+    }
+  }
+
+  async function changeMarks(work: () => Promise<unknown>) {
+    if (!open?.kept) return
+    try {
+      await work()
+      await loadMarks(open.id, open.kept)
+    } catch {
+      setArticleProblem(words.offline)
+    }
+  }
+
   async function show(item: Item) {
     setPeek(null)
     setOpen(item)
@@ -329,6 +373,7 @@ export function Reader({
     try {
       const full = (await api.item(item.id)).item
       setOpen((o) => (o && o.id === item.id ? { ...full, read: true } : o))
+      if (full.kept) await loadMarks(full.id, full.kept)
     } catch {
       setProblem(words.offline)
     }
@@ -424,7 +469,13 @@ export function Reader({
       labels={labels}
       talked={talked}
       watchers={watchers}
+      memory={memory !== null}
       onPlace={setPlace}
+      onMemory={() => {
+        setMenu(false)
+        setOpen(null)
+        setMemory({})
+      }}
       onNewWatcher={() => {
         setMenu(false)
         setEditing({})
@@ -451,169 +502,184 @@ export function Reader({
       )}
       <div className="flex w-full flex-1 lg:min-h-0">
         <aside className="hidden w-60 shrink-0 border-r border-default lg:block lg:min-h-0">{sidebar()}</aside>
-        <section
-          aria-label={title}
-          className={`w-full flex-col lg:flex lg:min-h-0 lg:min-w-[26rem] lg:flex-1 lg:border-r lg:border-default ${open ? 'hidden' : 'flex'}`}
-        >
-          <ListHeader
-            words={words}
-            title={title}
-            count={count}
-            searchRef={searchRef}
-            typed={typed}
-            canAsk={aiReady}
-            asking={asking}
-            onTyped={setTyped}
-            onAsk={() => void ask()}
-            onMenu={() => setMenu(true)}
-            onMarkAll={canMarkAll ? () => void markAll() : undefined}
-            onWatch={place.watcher ? undefined : () => void watch()}
-            onEdit={
-              place.watcher
-                ? { label: words.editWatcher, run: () => setEditing({ watcher: place.watcher }) }
-                : undefined
-            }
-          >
-            <Pills place={place} talked={talked} words={words} onPlace={setPlace} />
-          </ListHeader>
-          {(asking || answer) && (
-            <AnswerPanel
-              words={words}
-              asking={asking}
-              answer={answer}
-              onOpen={(c) => void openCited(c)}
-              onClose={() => setAnswer(null)}
-            />
-          )}
-          {suggestions[0] && !place.q && (
-            <div
-              role="status"
-              className="mx-2 mb-2 flex flex-col gap-2 rounded-card bg-surface px-4 py-3 text-meta shadow-1"
+        {memory ? (
+          <Memory words={words} lang={lang} open={memory.open} onMenu={() => setMenu(true)} onOut={onOut} />
+        ) : (
+          <>
+            <section
+              aria-label={title}
+              className={`w-full flex-col lg:flex lg:min-h-0 lg:min-w-[26rem] lg:flex-1 lg:border-r lg:border-default ${open ? 'hidden' : 'flex'}`}
             >
-              <p className="text-default">
-                {words.suggestion(suggestions[0].word, suggestions[0].source, suggestions[0].skipped)}
-              </p>
-              <div className="flex gap-2">
-                <Button variant="primary" size="sm" onClick={() => void adopt(suggestions[0])}>
-                  {words.makeRule}
-                </Button>
-                <Button size="sm" onClick={() => decline(suggestions[0])}>
-                  {words.notNow}
-                </Button>
-              </div>
-            </div>
-          )}
-          {currentSource?.error && (
-            <p className="mx-2 mb-2 rounded-card bg-danger-soft px-4 py-2 text-meta text-danger">
-              {words.sourceError}: {currentSource.error}{' '}
-              <Button
-                variant="link"
-                onClick={() =>
-                  api.refreshSource(currentSource.id).then(
-                    (r) => setSources(r.sources),
-                    () => {},
-                  )
+              <ListHeader
+                words={words}
+                title={title}
+                count={count}
+                searchRef={searchRef}
+                typed={typed}
+                canAsk={aiReady}
+                asking={asking}
+                onTyped={setTyped}
+                onAsk={() => void ask()}
+                onMenu={() => setMenu(true)}
+                onMarkAll={canMarkAll ? () => void markAll() : undefined}
+                onWatch={place.watcher ? undefined : () => void watch()}
+                onEdit={
+                  place.watcher
+                    ? { label: words.editWatcher, run: () => setEditing({ watcher: place.watcher }) }
+                    : undefined
                 }
               >
-                {words.refresh}
-              </Button>
-            </p>
-          )}
-          <div className="px-4">
-            <Problem>{problem}</Problem>
-          </div>
-          <ul ref={listRef} className="flex-1 overflow-y-auto px-2 pb-4">
-            {items.map((item) => (
-              <ItemRow
-                key={item.id}
-                item={item}
-                words={words}
-                lang={lang}
-                active={open?.id === item.id}
-                onOpen={(it) => void show(it)}
-                decide={{
-                  selected: peek === item.id && !open,
-                  leaving: leaving[item.id],
-                  collections: labels.map((l) => l.label),
-                  onLater: later,
-                  onCollect: (it, c) => setLabel(it.id, c, true),
-                  onSkip: skip,
-                }}
-              />
-            ))}
-            {next && (
-              <li className="px-2 pt-2">
-                <Button variant="ghost" size="sm" onClick={() => void more()}>
-                  {words.more}
-                </Button>
-              </li>
-            )}
-          </ul>
-          {loaded && items.length === 0 && !answer && !asking && (
-            <Empty
-              title={
-                sources.length === 0
-                  ? words.noSources
-                  : place.watcher
-                    ? words.watcherNothing
-                    : place.q
-                      ? words.noResults
-                      : place.show === 'saved'
-                        ? words.nothingSaved
-                        : place.show === 'later'
-                          ? words.nothingLater
-                          : words.nothingUnread
-              }
-              body={
-                sources.length === 0
-                  ? words.noSourcesBody
-                  : place.watcher
-                    ? words.watcherNothingBody
-                    : place.q
-                      ? words.noResultsBody
-                      : place.show === 'saved'
-                        ? words.nothingSavedBody
-                        : place.show === 'later'
-                          ? words.nothingLaterBody
-                          : words.nothingUnreadBody
-              }
-            >
-              {sources.length === 0 && (
-                <Button variant="primary" onClick={() => setAdding(true)}>
-                  {words.addSource}
-                </Button>
+                <Pills place={place} talked={talked} words={words} onPlace={setPlace} />
+              </ListHeader>
+              {(asking || answer) && (
+                <AnswerPanel
+                  words={words}
+                  asking={asking}
+                  answer={answer}
+                  onOpen={(c) => void openCited(c)}
+                  onClose={() => setAnswer(null)}
+                />
               )}
-            </Empty>
-          )}
-        </section>
+              {suggestions[0] && !place.q && (
+                <div
+                  role="status"
+                  className="mx-2 mb-2 flex flex-col gap-2 rounded-card bg-surface px-4 py-3 text-meta shadow-1"
+                >
+                  <p className="text-default">
+                    {words.suggestion(suggestions[0].word, suggestions[0].source, suggestions[0].skipped)}
+                  </p>
+                  <div className="flex gap-2">
+                    <Button variant="primary" size="sm" onClick={() => void adopt(suggestions[0])}>
+                      {words.makeRule}
+                    </Button>
+                    <Button size="sm" onClick={() => decline(suggestions[0])}>
+                      {words.notNow}
+                    </Button>
+                  </div>
+                </div>
+              )}
+              {currentSource?.error && (
+                <p className="mx-2 mb-2 rounded-card bg-danger-soft px-4 py-2 text-meta text-danger">
+                  {words.sourceError}: {currentSource.error}{' '}
+                  <Button
+                    variant="link"
+                    onClick={() =>
+                      api.refreshSource(currentSource.id).then(
+                        (r) => setSources(r.sources),
+                        () => {},
+                      )
+                    }
+                  >
+                    {words.refresh}
+                  </Button>
+                </p>
+              )}
+              <div className="px-4">
+                <Problem>{problem}</Problem>
+              </div>
+              <ul ref={listRef} className="flex-1 overflow-y-auto px-2 pb-4">
+                {items.map((item) => (
+                  <ItemRow
+                    key={item.id}
+                    item={item}
+                    words={words}
+                    lang={lang}
+                    active={open?.id === item.id}
+                    onOpen={(it) => void show(it)}
+                    decide={{
+                      selected: peek === item.id && !open,
+                      leaving: leaving[item.id],
+                      collections: labels.map((l) => l.label),
+                      onLater: later,
+                      onCollect: (it, c) => setLabel(it.id, c, true),
+                      onSkip: skip,
+                    }}
+                  />
+                ))}
+                {next && (
+                  <li className="px-2 pt-2">
+                    <Button variant="ghost" size="sm" onClick={() => void more()}>
+                      {words.more}
+                    </Button>
+                  </li>
+                )}
+              </ul>
+              {loaded && items.length === 0 && !answer && !asking && (
+                <Empty
+                  title={
+                    sources.length === 0
+                      ? words.noSources
+                      : place.watcher
+                        ? words.watcherNothing
+                        : place.q
+                          ? words.noResults
+                          : place.show === 'saved'
+                            ? words.nothingSaved
+                            : place.show === 'later'
+                              ? words.nothingLater
+                              : words.nothingUnread
+                  }
+                  body={
+                    sources.length === 0
+                      ? words.noSourcesBody
+                      : place.watcher
+                        ? words.watcherNothingBody
+                        : place.q
+                          ? words.noResultsBody
+                          : place.show === 'saved'
+                            ? words.nothingSavedBody
+                            : place.show === 'later'
+                              ? words.nothingLaterBody
+                              : words.nothingUnreadBody
+                  }
+                >
+                  {sources.length === 0 && (
+                    <Button variant="primary" onClick={() => setAdding(true)}>
+                      {words.addSource}
+                    </Button>
+                  )}
+                </Empty>
+              )}
+            </section>
 
-        <article
-          ref={pageRef}
-          aria-label={open?.title}
-          className={`min-w-0 flex-1 overflow-y-auto bg-surface lg:block lg:min-h-0 lg:w-[min(40rem,46%)] lg:flex-none ${open ? 'block' : 'hidden'}`}
-        >
-          {open ? (
-            <ArticleView
-              words={words}
-              item={open}
-              lang={lang}
-              labels={labels.map((l) => l.label)}
-              ai={aiReady}
-              summary={summary?.id === open.id ? summary.text : undefined}
-              summing={summing}
-              failed={articleProblem}
-              similar={similar.id === open.id ? similar.items : []}
-              onSummarise={() => void summarise()}
-              onAbout={(e) => setPlace({ show: 'all', entity: e })}
-              onOpen={(it) => void show(it)}
-              onBack={() => setOpen(null)}
-              onPatch={patch}
-              onLabel={setLabel}
-            />
-          ) : (
-            <p className="flex h-full items-center justify-center p-10 text-meta text-faint">{words.keys}</p>
-          )}
-        </article>
+            <article
+              ref={pageRef}
+              aria-label={open?.title}
+              className={`min-w-0 flex-1 overflow-y-auto bg-surface lg:block lg:min-h-0 lg:w-[min(40rem,46%)] lg:flex-none ${open ? 'block' : 'hidden'}`}
+            >
+              {open ? (
+                <ArticleView
+                  words={words}
+                  item={open}
+                  lang={lang}
+                  labels={labels.map((l) => l.label)}
+                  ai={aiReady}
+                  summary={summary?.id === open.id ? summary.text : undefined}
+                  summing={summing}
+                  failed={articleProblem}
+                  similar={similar.id === open.id ? similar.items : []}
+                  onSummarise={() => void summarise()}
+                  onAbout={(e) => setPlace({ show: 'all', entity: e })}
+                  onOpen={(it) => void show(it)}
+                  onBack={() => setOpen(null)}
+                  onPatch={patch}
+                  onLabel={setLabel}
+                  marks={marks.id === open.id ? marks.marks : []}
+                  onKeep={() =>
+                    open.kept
+                      ? setMemory({ open: open.kept })
+                      : void keep(open).catch(() => setArticleProblem(words.offline))
+                  }
+                  onMark={(quote, at, note) => void markOpen(quote, at, note)}
+                  onMarkNote={(id, note) => void changeMarks(() => api.changeMark(id, note))}
+                  onUnmark={(id) => void changeMarks(() => api.removeMark(id))}
+                />
+              ) : (
+                <p className="flex h-full items-center justify-center p-10 text-meta text-faint">{words.keys}</p>
+              )}
+            </article>
+          </>
+        )}
       </div>
       {undo && (
         <div className="fixed inset-x-4 bottom-4 z-overlay mx-auto flex max-w-sm items-center gap-3 rounded-control border border-default bg-surface px-3 py-2 text-body shadow-2">

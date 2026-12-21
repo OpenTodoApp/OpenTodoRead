@@ -36,6 +36,30 @@ function server() {
       return json({ watcher: { id: 'w2', name: words, words, new: 0 } })
     }
     if (url === '/api/v1/watchers') return json({ watchers: [{ id: 'w1', name: 'SQLite', words: 'sqlite', new: 2 }] })
+    const kept = {
+      id: 9,
+      itemId: 1,
+      url: 'https://go.dev',
+      title: 'Kept Go',
+      source: 'Go',
+      published: '2026-12-20T10:00:00Z',
+      category: 'Tech/Go',
+      keptAt: '2026-12-20T11:00:00Z',
+      marks: [{ id: 3, quote: 'small and fast', at: 4, note: 'cite', createdAt: '', keptId: 9 }],
+      markCount: 1,
+      noteCount: 1,
+    }
+    if (url === '/api/v1/memory/categories')
+      return json({
+        categories: [
+          { path: 'Tech', n: 1 },
+          { path: 'Tech/Go', n: 1 },
+        ],
+        unplaced: 0,
+      })
+    if (url === '/api/v1/memory' && init.method === 'POST') return json({ kept })
+    if (url.startsWith('/api/v1/memory?')) return json({ kept: [kept] })
+    if (url === '/api/v1/memory/9') return json({ kept: { ...kept, content: '<p>Go is small and fast.</p>' } })
     if (url === '/api/v1/ai')
       return json({ provider: 'ollama', baseUrl: '', model: 'llama3.2', hasKey: false, ready: true, tag: true })
     if (url === '/api/v1/ask')
@@ -209,5 +233,32 @@ describe('Reader', () => {
       name: '',
       words: 'gopher',
     })
+  })
+
+  it('keeps an article from its page', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click((await screen.findAllByText('Go 2'))[0])
+    fireEvent.click(await screen.findByRole('button', { name: en.keep }))
+    await waitFor(() =>
+      expect(
+        calls.some((c) => c.method === 'POST' && c.url === '/api/v1/memory' && c.body === '{"itemId":1,"category":""}'),
+      ).toBe(true),
+    )
+    expect(await screen.findByRole('button', { name: en.kept })).toBeTruthy()
+  })
+
+  it('opens the memory: the categories, what is kept with its highlight, and a kept page', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
+    const row = await screen.findByRole('button', { name: /Kept Go/ })
+    expect(within(row).getByText('small and fast')).toBeTruthy()
+    expect(screen.getAllByRole('button', { name: /Tech/ }).length).toBeGreaterThan(0)
+    fireEvent.click(row)
+    expect(await screen.findByRole('heading', { name: 'Kept Go' })).toBeTruthy()
+    await waitFor(() => expect(document.querySelector('mark[data-mark="3"]')?.textContent).toBe('small and fast'))
+    fireEvent.click(screen.getAllByRole('button', { name: /Tech/ })[0])
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/memory?category=Tech')).toBe(true))
   })
 })

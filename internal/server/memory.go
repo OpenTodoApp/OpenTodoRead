@@ -1,0 +1,205 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"net/http"
+	"strconv"
+	"strings"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+)
+
+// The memory: what a person keeps for good, with highlights and notes, in categories (OpenSpec change memory).
+func (s *Server) memoryRoutes() {
+	s.handle("GET /api/v1/memory", signedIn, s.memory)
+	s.handle("POST /api/v1/memory", signedIn, s.keep)
+	s.handle("GET /api/v1/memory/categories", signedIn, s.categories)
+	s.handle("GET /api/v1/memory/{id}", signedIn, s.keptOne)
+	s.handle("PATCH /api/v1/memory/{id}", signedIn, s.changeKept)
+	s.handle("DELETE /api/v1/memory/{id}", signedIn, s.forget)
+	s.handle("POST /api/v1/memory/{id}/marks", signedIn, s.addMark)
+	s.handle("PATCH /api/v1/marks/{id}", signedIn, s.changeMark)
+	s.handle("DELETE /api/v1/marks/{id}", signedIn, s.removeMark)
+}
+
+var errMemory = &failure{http.StatusBadRequest, "memory",
+	"A category has at most 4 levels and 120 characters; a highlight must be words of the text; notes are at most 4000 characters."}
+
+// memoryErr says a store error as the API says it.
+func memoryErr(err error) error {
+	switch {
+	case errors.Is(err, store.ErrNotFound):
+		return errNotFound
+	case errors.Is(err, store.ErrMemory):
+		return errMemory
+	}
+	return err
+}
+
+func pathID(r *http.Request) (int64, error) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil {
+		return 0, errNotFound
+	}
+	return id, nil
+}
+
+// keepItem copies an article the person may see into their memory, with its plain text.
+func (s *Server) keepItem(ctx context.Context, userID string, itemID int64, category string) (*store.Kept, error) {
+	it, err := s.Store.Item(ctx, userID, itemID)
+	if err != nil {
+		return nil, memoryErr(err)
+	}
+	text := strings.Join(strings.Fields(content.Text(it.Content, content.MaxText)), " ")
+	if text == "" {
+		text = it.Summary
+	}
+	k, err := s.Store.Keep(ctx, userID, it, text, category, "", s.Now())
+	return k, memoryErr(err)
+}
+
+func (s *Server) keep(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	var in struct {
+		ItemID   int64  `json:"itemId"`
+		Category string `json:"category"`
+	}
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	k, err := s.keepItem(r.Context(), v.user.ID, in.ItemID, in.Category)
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusCreated, map[string]any{"kept": k})
+	return nil
+}
+
+func (s *Server) memory(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	q := store.MemoryQuery{UserID: v.user.ID, Search: r.URL.Query().Get("q"), Category: r.URL.Query().Get("category")}
+	if len(q.Search) > 200 || len(q.Category) > 120 {
+		return errUnclear
+	}
+	if b := r.URL.Query().Get("before"); b != "" {
+		var err error
+		if q.Before, err = strconv.ParseInt(b, 10, 64); err != nil {
+			return errUnclear
+		}
+	}
+	q.Limit = 50
+	list, err := s.Store.Memory(r.Context(), q)
+	if err != nil {
+		return err
+	}
+	out := map[string]any{"kept": list}
+	if len(list) == q.Limit {
+		out["next"] = strconv.FormatInt(list[len(list)-1].ID, 10)
+	}
+	s.answer(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Server) categories(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	all, unplaced, err := s.Store.Categories(r.Context(), v.user.ID)
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]any{"categories": all, "unplaced": unplaced})
+	return nil
+}
+
+func (s *Server) keptOne(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	k, err := s.Store.KeptOne(r.Context(), v.user.ID, id)
+	if err != nil {
+		return memoryErr(err)
+	}
+	s.answer(w, http.StatusOK, map[string]any{"kept": k})
+	return nil
+}
+
+func (s *Server) changeKept(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	var in struct {
+		Category *string `json:"category"`
+		Note     *string `json:"note"`
+	}
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	if err := s.Store.ChangeKept(r.Context(), v.user.ID, id, in.Category, "", in.Note); err != nil {
+		return memoryErr(err)
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func (s *Server) forget(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	if err := s.Store.Forget(r.Context(), v.user.ID, id); err != nil {
+		return memoryErr(err)
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func (s *Server) addMark(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	var in struct {
+		Quote string `json:"quote"`
+		At    int    `json:"at"`
+		Note  string `json:"note"`
+	}
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	m, err := s.Store.AddMark(r.Context(), v.user.ID, id, in.Quote, in.At, in.Note, s.Now())
+	if err != nil {
+		return memoryErr(err)
+	}
+	s.answer(w, http.StatusCreated, map[string]any{"mark": m})
+	return nil
+}
+
+func (s *Server) changeMark(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	var in struct {
+		Note string `json:"note"`
+	}
+	if err := read(r, &in); err != nil {
+		return err
+	}
+	if err := s.Store.ChangeMark(r.Context(), v.user.ID, id, in.Note); err != nil {
+		return memoryErr(err)
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
+
+func (s *Server) removeMark(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	if err := s.Store.RemoveMark(r.Context(), v.user.ID, id); err != nil {
+		return memoryErr(err)
+	}
+	w.WriteHeader(http.StatusNoContent)
+	return nil
+}
