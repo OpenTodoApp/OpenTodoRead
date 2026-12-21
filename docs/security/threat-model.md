@@ -41,7 +41,7 @@ for people who run Read and the disclosure policy.
 | Server → trace collector | `internal/observe` through `outbound.ForCollector` | The collector in `OTR_OTLP_URL`, only when the owner sets it |
 | Server → AI provider | `internal/ai`, `internal/embed` through `outbound.ForModel` | The provider the owner configured; the external search model, only when the owner chose one (the built-in model makes no request) |
 | Fetched text → browser | Article HTML, letters, titles, summaries | Whoever wrote the feed or the newsletter |
-| Fetched text → AI | Questions, summaries, tags, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
+| Fetched text → AI | Questions, summaries, tags, collections, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
 | Host → data | `/data` volume | The operator, a backup, a stolen disk |
 
 ## Attacker profiles
@@ -138,7 +138,9 @@ A feed, a site, or whoever controls its DNS.
   `TestClean` (`internal/content/content_test.go`), `TestReader` (images through the server, only with their
   signature), `TestChat` (`internal/ai/ai_test.go`: the guard and a stray `</material>`), `TestArticleEscapesEverything`.
 - **Not defended:** a feed can lie (titles, dates, authors) and flood a person's list. Prompt injection is reduced, not
-  removed: a convincing article can still bias a summary, a tag, the five of today or where a kept article goes. Those
+  removed: a convincing article can still bias a summary, a tag, the collection it is put in (or the name of a new one: at most
+  two a day, 40 bytes, temporary, taken off with one button; `placeIn` in `internal/server/collect.go`, `TestPlaceIn`),
+  the five of today or where a kept article goes. Those
   are all things the person sees and can change; no AI action reaches accounts, tokens, settings or the network.
 
 ### Watcher hooks

@@ -21,6 +21,8 @@ type Item struct {
 	// Opened is whether the person ever opened it: read without it is an article they skipped.
 	Opened bool
 	Labels []string
+	// AILabels are those of Labels the AI put it in.
+	AILabels []AILabel
 	// LaterAt is when the person put it off to read later (zero: not put off), LaterUntil when it comes back among
 	// the unread (zero: when they have time).
 	LaterAt, LaterUntil time.Time
@@ -116,10 +118,10 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 // chosen is the condition that the person chose the item whose id is the column named: saved it, put it in a collection
 // themselves, put it off until later and not read it yet, has it among today's five, or sent it to OpenTodo and not
 // done it yet. A chosen item outlives the KeepItems of its source and the source itself, when it is not followed any
-// more; what a rule labelled does not count, or a broad rule would keep everything.
+// more; what a rule or the AI labelled does not count, or a broad rule would keep everything.
 func chosen(id string) string {
 	return `(EXISTS (SELECT 1 FROM item_states c WHERE c.item_id = ` + id + ` AND (c.saved_at > 0 OR (c.later_at > 0 AND c.read_at = 0)))
-		OR EXISTS (SELECT 1 FROM item_labels c WHERE c.item_id = ` + id + ` AND c.rule_id = '')
+		OR EXISTS (SELECT 1 FROM item_labels c WHERE c.item_id = ` + id + ` AND c.rule_id = '' AND c.by_ai = 0)
 		OR EXISTS (SELECT 1 FROM picks c WHERE c.item_id = ` + id + `)
 		OR EXISTS (SELECT 1 FROM otd_tasks c WHERE c.item_id = ` + id + ` AND c.closed_at = 0))`
 }
@@ -152,9 +154,11 @@ type Query struct {
 	Limit      int
 }
 
-const itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), i.url, i.title, i.author, i.content, i.summary,
+var itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), i.url, i.title, i.author, i.content, i.summary,
 	i.enclosure_url, i.enclosure_type, i.published, coalesce(st.read_at, 0) > 0, coalesce(st.saved_at, 0) > 0,
 	coalesce((SELECT json_group_array(label) FROM (SELECT label FROM item_labels WHERE item_id = i.id ORDER BY label)), '[]'),
+	coalesce((SELECT json_group_array(json_object('label', label, 'temporary', json(iif(temporary, 'true', 'false')))) FROM
+	 (SELECT l.label, ` + temporary("l.label") + ` AS temporary FROM item_labels l WHERE l.item_id = i.id AND l.by_ai = 1 ORDER BY l.label)), '[]'),
 	coalesce(st.later_at, 0), coalesce(st.later_until, 0), length(i.content),
 	(SELECT count(DISTINCT o.source_id) FROM story_items a JOIN story_items b ON b.story_id = a.story_id
 	 JOIN items o ON o.id = b.item_id WHERE a.item_id = i.id AND o.source_id != i.source_id),
@@ -169,9 +173,9 @@ const itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title,
 func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	var it Item
 	var published, laterAt, laterUntil int64
-	var labels string
+	var labels, byAI string
 	err := row.Scan(&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
-		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &it.Saved, &labels, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.Echo, &it.EchoTitle, &it.Opened)
+		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &it.Saved, &labels, &byAI, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.Echo, &it.EchoTitle, &it.Opened)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -185,8 +189,7 @@ func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	if laterUntil > 0 {
 		it.LaterUntil = time.Unix(laterUntil, 0)
 	}
-	err = json.Unmarshal([]byte(labels), &it.Labels)
-	return &it, err
+	return &it, errors.Join(json.Unmarshal([]byte(labels), &it.Labels), json.Unmarshal([]byte(byAI), &it.AILabels))
 }
 
 // where is the filter of q, after the joins of itemsFrom, with its arguments.

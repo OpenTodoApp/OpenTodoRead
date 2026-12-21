@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The AI fills your collections.** Turn on "Put new articles in your collections" in Settings → AI, and each new
+  article goes into the collection it belongs in, if one fits. Rarely (two a day at most) the AI makes a new one: it has
+  a dashed outline, goes away once empty, and is yours when you keep it or use it. One button on an article takes
+  off every collection the AI put it in. Also `otr collect` and `otr labels`, the MCP tools `collect_articles` and
+  `keep_label`, and the API.
 - **Skip takes the article away.** One of your five that you skip or put off now leaves the page instead of staying as
   a ticked line, and does not come back when you open Read again; Undo brings it back. In the list to read, skipping an
   article you had already opened works too. The end of the day counts as read only what you read.

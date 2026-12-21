@@ -18,6 +18,7 @@ const off: AIConfig = {
   hasKey: false,
   ready: false,
   tag: false,
+  collect: false,
   embed: 'builtin',
 }
 
@@ -28,16 +29,18 @@ type Draft = {
   baseUrl: string
   key?: string
   tag: boolean
+  collect: boolean
 }
 
 function draftOf(c: AIConfig | null): Draft {
   if (!c?.provider || c.provider === 'demo')
-    return { provider: 'anthropic', model: providers[0].model, baseUrl: '', tag: false }
+    return { provider: 'anthropic', model: providers[0].model, baseUrl: '', tag: false, collect: false }
   return {
     provider: c.provider,
     model: c.model,
     baseUrl: c.baseUrl,
     tag: c.tag,
+    collect: c.collect,
   }
 }
 
@@ -195,6 +198,14 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
           label={words.tagNew}
           description={words.tagLine}
           control={<Switch checked={d.tag} onChange={(tag) => set({ tag })} label={words.tagNew} hideLabel />}
+          inline
+        />
+        <SettingRow
+          label={words.collectNew}
+          description={words.collectLine}
+          control={
+            <Switch checked={d.collect} onChange={(collect) => set({ collect })} label={words.collectNew} hideLabel />
+          }
           inline
         />
       </SettingsSection>

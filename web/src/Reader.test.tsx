@@ -14,14 +14,19 @@ Element.prototype.scrollIntoView = () => {}
 window.scrollTo = () => {}
 
 /** A server that answers the reader's calls and remembers the ones it was sent. */
-function server(many = 1, picked = false, picks = 1, skipped = false) {
+function server(many = 1, picked = false, picks = 1, skipped = false, byAI = false) {
   const calls: { method: string; url: string; body?: string }[] = []
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     calls.push({ method: init.method ?? 'GET', url, body: init.body as string | undefined })
     const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 })
     if (url.startsWith('/api/v1/sources'))
       return json({ sources: [{ id: 's1', url: '', name: 'Go', title: '', siteUrl: '', folder: '', unread: many }] })
-    if (url.startsWith('/api/v1/labels')) return json({ labels: [{ label: 'later', unread: 1 }] })
+    if (url === '/api/v1/labels/Space/keep') return json({})
+    if (url.endsWith('/ai-labels')) return json({ removed: 1 })
+    if (url.startsWith('/api/v1/labels'))
+      return json({
+        labels: [{ label: 'later', unread: 1 }, ...(byAI ? [{ label: 'Space', unread: 1, temporary: true }] : [])],
+      })
     if (url.startsWith('/api/v1/suggestions'))
       return json({
         suggestions: calls.some((c) => c.url === '/api/v1/rules')
@@ -185,7 +190,8 @@ function server(many = 1, picked = false, picks = 1, skipped = false) {
           published: '2026-12-20T10:00:00Z',
           read: true,
           saved: false,
-          labels: [],
+          labels: byAI ? ['later', 'Space'] : [],
+          aiLabels: byAI ? [{ label: 'Space', temporary: true }] : undefined,
           entities: [{ id: 7, kind: 'org', name: 'Google' }],
         },
       })
@@ -531,6 +537,23 @@ describe('Reader', () => {
     expect(await screen.findByText(en.ordered(2))).toBeTruthy()
     fireEvent.click(screen.getAllByRole('button', { name: /Tech/ })[0])
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/memory?category=Tech')).toBe(true))
+  })
+
+  it('takes off what the AI put on an article with one button, and keeps a collection it made', async () => {
+    const calls = server(1, false, 1, false, true)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await sidebar().findByRole('button', { name: /Space/ }))
+    fireEvent.click(await screen.findByRole('button', { name: en.keepLabel }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: en.keepLabel })).toBeNull())
+    expect(calls.some((c) => c.method === 'POST' && c.url === '/api/v1/labels/Space/keep')).toBe(true)
+    fireEvent.click(await screen.findByRole('button', { name: /Go 2/ }))
+    fireEvent.click(await screen.findByRole('button', { name: en.removeAILabels }))
+    expect(screen.queryByRole('button', { name: en.removeAILabels })).toBeNull()
+    expect(screen.queryByRole('button', { name: new RegExp(en.removeLabel('Space')) })).toBeNull()
+    expect(screen.getByRole('button', { name: en.removeLabel('later') })).toBeTruthy()
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === 'DELETE' && c.url === '/api/v1/items/1/ai-labels')).toBe(true),
+    )
   })
 
   it('says when an article follows up something kept', async () => {
