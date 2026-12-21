@@ -11,7 +11,7 @@ cp "$root"/deploy/systemd/* "$stage"
 for ARCH in amd64 arm64; do
   for cmd in opentodoread otr; do cp "$dist/$cmd-linux-$ARCH" "$stage/$cmd"; done
   for format in deb rpm; do
-    (cd "$stage" && go run github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.49.0 package --packager "$format" \
+    (cd "$stage" && go run github.com/goreleaser/nfpm/v2/cmd/nfpm@v2.48.0 package --packager "$format" \
       --target "$dist/opentodoread_${VERSION}_$ARCH.$format")
   done
 done
