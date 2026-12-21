@@ -23,6 +23,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | Who and what their articles are about | `list_entities` (empty when they did not turn tagging on) |
 | "What do I know about X?" | `what_do_i_know` (`answer: true` adds a cited answer, with the AI); for an article, `known_of_article` |
 | Something they kept | `search_memory` (by words and meaning, any language: search in the words they use), `read_kept`, `list_categories`, `related_kept` |
+| The questions they carry, and what they think now | `list_questions`, `read_question` (with what could continue it); for where a kept article belongs, `list_questions` with `kept` |
 | What moved on subjects they kept | `memory_echoes` |
 | A question answered from what they follow | `ask_articles` (needs the AI); for what they kept, `what_do_i_know` |
 | A short summary of an article | `summarize_article` (needs the AI) |
@@ -53,6 +54,10 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 - `mark_read` (or `read: false`), `save_articles` (or `saved: false`), `label_articles` (labels are their collections).
 - `read_later` with `until`: an RFC 3339 time within a year, `"someday"` (the default) or `""` to take back. Compute "tonight" (19:00), "tomorrow" (8:00) or "the weekend" (Saturday 9:00) in the user's time zone.
 - `watch` adds a watcher for words, from now on. An address to notify is set only by the person in the app.
+
+## Questions
+
+A question the person carries ("Do simple things last longer?") holds what they think now and how they got there: kept articles, each with how it bears on it (`supports`, `deepens`, `contradicts`), and their earlier thoughts. It crosses categories, and an article can be in several. `add_to_question` adds a kept article with why, marked as added by an AI; `change_step` changes or removes a step. Read the question and the article first, and look for what contradicts it as well as what supports it. Thoughts are the person's own: write one only in words they gave you. `open_question` and `change_question` only when they ask.
 
 ## Sources and newsletters
 

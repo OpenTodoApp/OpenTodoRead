@@ -246,6 +246,27 @@ var mcpTools = []schema{
 	{"name": "known_of_article", "title": "Known of an article", "annotations": readOnly,
 		"description": "The kept articles (at most 3) closest to an article, other than itself, each with the person's highlights and notes: what they already know before reading it.",
 		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer", "description": "An article id."}})},
+	{"name": "list_questions", "title": "Questions", "annotations": readOnly,
+		"description": "The questions the person carries in their memory (\"Do simple things last longer?\"), the last changed first, each with what they think now (answer) and how many kept articles bear on it. With kept, those closest to that kept thing first, in saying which it is already in: use it to find where an article belongs.",
+		"inputSchema": object(nil, schema{"kept": schema{"type": "integer", "description": "A kept id from search_memory."}})},
+	{"name": "read_question", "title": "Read a question", "annotations": readOnly,
+		"description": "One question with its steps in the order they were added: kept articles, each with how it bears on the question (bond) and why (text), and thoughts (steps without kept), which are what the person thought from then on; the last thought is what they think now. next are kept things that could continue it. addedBy ai marks what an agent added.",
+		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer", "description": "A question id from list_questions."}})},
+	{"name": "open_question", "title": "Open a question", "annotations": changes,
+		"description": "Opens a question in the person's memory. Only when they ask, in their words; answer is what they think so far, only if they said it.",
+		"inputSchema": object([]string{"question"}, schema{"question": str("The question, at most 200 characters."), "answer": str("What the person thinks so far, in their words.")})},
+	{"name": "change_question", "title": "Reword or remove a question", "annotations": changes,
+		"description": "Rewords a question, or removes it with its steps (remove true: what was kept stays, the thoughts are gone for good). Only when the person asks.",
+		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer"}, "question": str("The new words."), "remove": schema{"type": "boolean"}})},
+	{"name": "add_to_question", "title": "Add to a question", "annotations": changes,
+		"description": "Adds a step to a question, marked as added by an AI: a kept article (kept) with how it bears on the question and why in a sentence, or, without kept, a thought (text), which becomes what the person thinks now: write one only in their own words. Read the article and the question first; tell the person what you added.",
+		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer", "description": "A question id."},
+			"kept": schema{"type": "integer", "description": "A kept id; left out for a thought."},
+			"bond": schema{"type": "string", "enum": store.Bonds}, "text": str("Why the article bears on it, or the thought.")})},
+	{"name": "change_step", "title": "Change a step of a question", "annotations": changes,
+		"description": "Changes how an article bears on its question or a step's text, or takes the step out (remove true). Change or remove what the person wrote only when they ask.",
+		"inputSchema": object([]string{"step"}, schema{"step": schema{"type": "integer", "description": "A step id from read_question."},
+			"bond": schema{"type": "string", "enum": store.Bonds}, "text": str("The new text."), "remove": schema{"type": "boolean"}})},
 	{"name": "how_five_are_chosen", "title": "How the five are chosen", "annotations": readOnly,
 		"description": "How the reader chooses the person's five when it chooses by its signals: how much each signal weighs for them (covered: news several of their sources cover; echo: follows up something they kept; taste: sources they open often; rule: collected by their rules; recent: new), from 0 (off) to 2 (twice), 1 by default; what it learned from their corrections, source by source; and their prompt for the AI.",
 		"inputSchema": object(nil, schema{})},
@@ -808,6 +829,80 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return map[string]any{"echoes": echoes}, nil
+	case "list_questions":
+		var in struct{ Kept int64 }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if in.Kept != 0 {
+			all, err := s.questionsFor(ctx, in.Kept)
+			if err != nil {
+				return nil, err
+			}
+			return map[string]any{"questions": all}, nil
+		}
+		all, err := s.Store.Questions(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"questions": all}, nil
+	case "read_question":
+		var in struct{ ID int64 }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		return s.questionOf(ctx, in.ID)
+	case "open_question":
+		var in struct{ Question, Answer string }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		id, err := s.Store.AddQuestion(ctx, in.Question, in.Answer, "ai", s.Now())
+		if err != nil {
+			return nil, questionErr(err)
+		}
+		return s.questionOf(ctx, id)
+	case "change_question":
+		var in struct {
+			ID       int64
+			Question string
+			Remove   bool
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if in.Remove {
+			return map[string]any{"removed": in.ID}, questionErr(s.Store.RemoveQuestion(ctx, in.ID))
+		}
+		if err := s.Store.ChangeQuestion(ctx, in.ID, in.Question, s.Now()); err != nil {
+			return nil, questionErr(err)
+		}
+		return s.questionOf(ctx, in.ID)
+	case "add_to_question":
+		var in struct {
+			ID, Kept   int64
+			Bond, Text string
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if err := s.Store.AddStep(ctx, in.ID, in.Kept, in.Bond, in.Text, "ai", s.Now()); err != nil {
+			return nil, questionErr(err)
+		}
+		return s.questionOf(ctx, in.ID)
+	case "change_step":
+		var in struct {
+			Step       int64
+			Bond, Text *string
+			Remove     bool
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if in.Remove {
+			return map[string]any{"removed": in.Step}, questionErr(s.Store.RemoveStep(ctx, in.Step, s.Now()))
+		}
+		return map[string]any{"changed": in.Step}, questionErr(s.Store.ChangeStep(ctx, in.Step, in.Bond, in.Text, "ai", s.Now()))
 	case "source_care":
 		list, care, err := s.sourceList(ctx)
 		if err != nil {

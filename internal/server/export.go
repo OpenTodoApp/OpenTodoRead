@@ -43,7 +43,57 @@ func (s *Server) exportMemory(w http.ResponseWriter, r *http.Request, v *visitor
 	}
 }
 
-// exportJSON writes {"format", "version", "exportedAt", "kept": [...]}, one thing at a time.
+// exportedQuestion is a question as an export gives it, with its steps.
+type exportedQuestion struct {
+	store.Question
+	Steps []store.Step `json:"steps"`
+}
+
+func (s *Server) exportedQuestions(ctx context.Context) ([]exportedQuestion, error) {
+	all, err := s.Store.Questions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]exportedQuestion, len(all))
+	for i, q := range all {
+		_, steps, err := s.Store.QuestionOne(ctx, q.ID)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = exportedQuestion{q, steps}
+	}
+	return out, nil
+}
+
+// questionMarkdown is a question as Markdown: what the person thinks now, then how they got there.
+func questionMarkdown(q exportedQuestion) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "# %s\n\n", oneLine(q.Question.Question))
+	if q.Answer != "" {
+		fmt.Fprintf(&b, "%s\n\n", q.Answer)
+	}
+	for _, st := range q.Steps {
+		day := st.At.UTC().Format("2006-01-02")
+		if st.Kept == nil {
+			fmt.Fprintf(&b, "## %s\n\n%s\n\n", day, st.Text)
+			continue
+		}
+		fmt.Fprintf(&b, "## %s: %s\n\n%s (%d)", day, oneLine(st.Kept.Title), st.Kept.Source, st.Kept.ID)
+		if st.Bond != "" {
+			fmt.Fprintf(&b, ", %s", st.Bond)
+		}
+		b.WriteString("\n\n")
+		if st.Kept.Quote != "" {
+			b.WriteString(quoteBlock(st.Kept.Quote, "") + "\n\n")
+		}
+		if st.Text != "" {
+			b.WriteString(st.Text + "\n\n")
+		}
+	}
+	return b.String()
+}
+
+// exportJSON writes {"format", "version", "exportedAt", "kept": [...], "questions": [...]}, one thing at a time.
 func (s *Server) exportJSON(ctx context.Context, w http.ResponseWriter) error {
 	head, err := json.Marshal(map[string]any{"format": exportFormat, "version": 1, "exportedAt": s.Now().UTC().Format(time.RFC3339)})
 	if err != nil {
@@ -71,7 +121,16 @@ func (s *Server) exportJSON(ctx context.Context, w http.ResponseWriter) error {
 		s.Log.Error("exporting the memory", "error", err) // the answer has started: it ends unfinished, as invalid JSON
 		return nil
 	}
-	_, _ = w.Write([]byte("]}\n"))
+	questions, err := s.exportedQuestions(ctx)
+	if err != nil {
+		s.Log.Error("exporting the questions", "error", err)
+		return nil
+	}
+	raw, err := json.Marshal(questions)
+	if err != nil {
+		return err
+	}
+	_, _ = fmt.Fprintf(w, "],\"questions\":%s}\n", raw)
 	return nil
 }
 
@@ -89,6 +148,22 @@ func (s *Server) exportMarkdown(ctx context.Context, w http.ResponseWriter) erro
 	if err != nil {
 		s.Log.Error("exporting the memory", "error", err)
 		return nil
+	}
+	questions, err := s.exportedQuestions(ctx)
+	if err != nil {
+		s.Log.Error("exporting the questions", "error", err)
+		return nil
+	}
+	for _, q := range questions {
+		f, err := z.CreateHeader(&zip.FileHeader{Name: fmt.Sprintf("questions/%s (%d).md", safeName(q.Question.Question, 80), q.ID),
+			Method: zip.Deflate, Modified: q.ChangedAt})
+		if err == nil {
+			_, err = f.Write([]byte(questionMarkdown(q)))
+		}
+		if err != nil {
+			s.Log.Debug("export not sent", "error", err)
+			return nil
+		}
 	}
 	if err := z.Close(); err != nil {
 		s.Log.Debug("export not sent", "error", err)

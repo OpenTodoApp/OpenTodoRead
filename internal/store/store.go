@@ -338,6 +338,24 @@ var migrations = []string{
 	`DELETE FROM story_items WHERE story_id IN (SELECT si.story_id FROM story_items si JOIN items i ON i.id = si.item_id
 	   GROUP BY si.story_id HAVING max(i.published) - min(i.published) > 259200);
 	 DELETE FROM stories WHERE id NOT IN (SELECT story_id FROM story_items);`,
+	// 23: the questions a person carries, with the kept articles that bear on them and what they thought along the way.
+	`CREATE TABLE questions (
+	   id INTEGER PRIMARY KEY,
+	   question TEXT NOT NULL,
+	   created_at INTEGER NOT NULL,
+	   changed_at INTEGER NOT NULL
+	 ) STRICT;
+	 CREATE TABLE question_steps ( -- in order of id: a kept article, or a thought when memory_id is null
+	   id INTEGER PRIMARY KEY AUTOINCREMENT,
+	   question_id INTEGER NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+	   memory_id INTEGER REFERENCES memory(id) ON DELETE CASCADE,
+	   bond TEXT NOT NULL DEFAULT '', -- how the article bears on it: supports, deepens, contradicts
+	   text TEXT NOT NULL DEFAULT '', -- why it does, or the thought
+	   added_by TEXT NOT NULL DEFAULT '', -- ai when an agent added it
+	   created_at INTEGER NOT NULL,
+	   UNIQUE (question_id, memory_id)
+	 ) STRICT;
+	 CREATE INDEX question_steps_memory ON question_steps(memory_id);`,
 }
 
 const databaseFile = "read.db"

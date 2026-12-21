@@ -116,6 +116,17 @@ var ways = map[string]way{
 	"PATCH /api/v1/marks/{id}":        {gap: "highlights and notes on MCP and the CLI"},
 	"DELETE /api/v1/marks/{id}":       {gap: "highlights and notes on MCP and the CLI"},
 
+	// Questions.
+	"GET /api/v1/questions":             {mcp: "list_questions", cli: "questions"},
+	"POST /api/v1/questions":            {mcp: "open_question", cli: "questions -new"},
+	"GET /api/v1/questions/{id}":        {mcp: "read_question", cli: "questions"},
+	"PATCH /api/v1/questions/{id}":      {mcp: "change_question", cli: "questions -rename"},
+	"DELETE /api/v1/questions/{id}":     {mcp: "change_question", cli: "questions -rm"},
+	"POST /api/v1/questions/{id}/steps": {mcp: "add_to_question", cli: "questions -add|-think"},
+	"PATCH /api/v1/steps/{id}":          {mcp: "change_step", cli: "questions -step"},
+	"DELETE /api/v1/steps/{id}":         {mcp: "change_step", cli: "questions -step"},
+	"GET /api/v1/memory/{id}/questions": {mcp: "list_questions", cli: "questions -kept"},
+
 	// The five of today.
 	"GET /api/v1/today":                  {mcp: "get_today", cli: "today"},
 	"PUT /api/v1/today":                  {mcp: "pick_today", cli: "today"},

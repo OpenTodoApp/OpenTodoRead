@@ -1,0 +1,177 @@
+package server
+
+import (
+	"archive/zip"
+	"bytes"
+	"fmt"
+	"io"
+	"strings"
+	"testing"
+)
+
+// memoryOf signs in with some articles and gives a way to keep them by title.
+func memoryOf(t *testing.T) (*Server, *browser, func(title string) string) {
+	t.Helper()
+	s := newServer(t, "http://localhost:8080", false)
+	feeds, _ := growingFeed(t)
+	b := &browser{t: t, s: s}
+	b.must(401, "GET", "/api/v1/questions", nil)
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "A", "password": "a long password"})
+	b.must(201, "POST", "/api/v1/sources", map[string]string{"url": feeds.URL})
+	ids := map[string]any{}
+	for _, it := range b.must(200, "GET", "/api/v1/items?show=all", nil)["items"].([]any) {
+		ids[it.(map[string]any)["title"].(string)] = it.(map[string]any)["id"]
+	}
+	return s, b, func(title string) string {
+		k := b.must(201, "POST", "/api/v1/memory", map[string]any{"itemId": ids[title]})["kept"].(map[string]any)
+		return fmt.Sprint(k["id"])
+	}
+}
+
+func TestQuestions(t *testing.T) {
+	s, b, keep := memoryOf(t)
+	first, second, sqlite := keep("Startup 0 raises funding round"), keep("Startup 1 raises funding round"), keep("Why SQLite is enough")
+	if _, err := s.memoryPass(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+
+	b.must(400, "POST", "/api/v1/questions", map[string]string{"question": "  "})
+	b.must(400, "POST", "/api/v1/questions", map[string]string{"question": strings.Repeat("x", 201)})
+	made := b.must(201, "POST", "/api/v1/questions", map[string]string{"question": " Do small  teams win? ", "answer": "Yes."})
+	q := made["question"].(map[string]any)
+	if q["question"] != "Do small teams win?" || q["answer"] != "Yes." || len(made["steps"].([]any)) != 1 {
+		t.Fatalf("made %v", made)
+	}
+	path := "/api/v1/questions/" + fmt.Sprint(q["id"])
+
+	// A kept article, once; then a thought, which becomes the answer while the first stays where it was.
+	add := func(status int, body map[string]any) map[string]any {
+		return b.must(status, "POST", path+"/steps", body)
+	}
+	page := add(201, map[string]any{"keptId": num(first), "bond": "contradicts", "text": "Money did it."})
+	if next := page["next"].([]any); len(next) == 0 || fmt.Sprint(next[0].(map[string]any)["id"]) != second {
+		t.Fatalf("next %v, want the other round %s first", next, second)
+	}
+	for _, n := range page["next"].([]any) {
+		if fmt.Sprint(n.(map[string]any)["id"]) == first {
+			t.Fatal("suggests what is already in it")
+		}
+	}
+	add(409, map[string]any{"keptId": num(first)})
+	add(404, map[string]any{"keptId": 9999})
+	add(400, map[string]any{"keptId": num(second), "bond": "likes"})
+	add(400, map[string]any{"text": " "})
+	b.must(404, "POST", "/api/v1/questions/999/steps", map[string]any{"text": "x"})
+	page = add(201, map[string]any{"text": "Only with money."})
+	steps := page["steps"].([]any)
+	if page["question"].(map[string]any)["answer"] != "Only with money." || len(steps) != 3 || steps[0].(map[string]any)["text"] != "Yes." {
+		t.Fatalf("changed my mind: %v", page)
+	}
+
+	// The closest questions to a kept thing, and whether it is in them.
+	other := b.must(201, "POST", "/api/v1/questions", map[string]string{"question": "Is one file enough?"})["question"].(map[string]any)
+	b.must(201, "POST", fmt.Sprintf("/api/v1/questions/%v/steps", other["id"]), map[string]any{"keptId": num(sqlite)})
+	near := b.must(200, "GET", "/api/v1/memory/"+second+"/questions", nil)["questions"].([]any)
+	if len(near) != 2 || near[0].(map[string]any)["id"] != q["id"] || near[0].(map[string]any)["in"] != false {
+		t.Fatalf("near %v", near)
+	}
+	if in := b.must(200, "GET", "/api/v1/memory/"+first+"/questions", nil)["questions"].([]any)[0].(map[string]any); in["in"] != true {
+		t.Fatalf("in %v", in)
+	}
+	b.must(404, "GET", "/api/v1/memory/999/questions", nil)
+
+	// Changing and removing.
+	step := func(i int) string { return fmt.Sprint(steps[i].(map[string]any)["id"]) }
+	b.must(204, "PATCH", "/api/v1/steps/"+step(1), map[string]any{"bond": "supports"})
+	b.must(400, "PATCH", "/api/v1/steps/"+step(2), map[string]any{"bond": "supports"}) // a thought bears on nothing
+	b.must(404, "PATCH", "/api/v1/steps/999", map[string]any{"text": "x"})
+	b.must(204, "PATCH", path, map[string]string{"question": "Do small teams last?"})
+	b.must(400, "PATCH", path, map[string]string{"question": ""})
+
+	// The export has them.
+	w, _ := b.call("GET", "/api/v1/memory/export", nil)
+	if !strings.Contains(w.Body.String(), `"questions":[{`) || !strings.Contains(w.Body.String(), "Do small teams last?") {
+		t.Fatalf("json export without the questions: %s", w.Body)
+	}
+	w, _ = b.call("GET", "/api/v1/memory/export?format=markdown", nil)
+	z, err := zip.NewReader(bytes.NewReader(w.Body.Bytes()), int64(w.Body.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f, err := z.Open(fmt.Sprintf("questions/Do small teams last (%v).md", q["id"]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, _ := io.ReadAll(f)
+	for _, want := range []string{"# Do small teams last?\n\nOnly with money.", ", supports", "Money did it.", "Yes."} {
+		if !strings.Contains(string(raw), want) {
+			t.Errorf("markdown without %q: %s", want, raw)
+		}
+	}
+
+	b.must(204, "DELETE", "/api/v1/steps/"+step(2), nil)
+	b.must(404, "DELETE", "/api/v1/steps/"+step(2), nil)
+	if a := b.must(200, "GET", path, nil)["question"].(map[string]any)["answer"]; a != "Yes." {
+		t.Fatalf("answer after removing the last thought: %v", a)
+	}
+	// Forgetting an article takes it out; the thoughts stay.
+	b.must(204, "DELETE", "/api/v1/memory/"+first, nil)
+	if left := b.must(200, "GET", path, nil)["steps"].([]any); len(left) != 1 {
+		t.Fatalf("left %v", left)
+	}
+	b.must(204, "DELETE", path, nil)
+	b.must(404, "GET", path, nil)
+	b.must(404, "DELETE", path, nil)
+	b.must(404, "PATCH", path, map[string]string{"question": "x"})
+	b.must(200, "GET", "/api/v1/memory/"+second, nil)
+	if all := b.must(200, "GET", "/api/v1/questions", nil)["questions"].([]any); len(all) != 1 {
+		t.Fatalf("all %v", all)
+	}
+}
+
+func TestQuestionsForAgents(t *testing.T) {
+	_, b, keep := memoryOf(t)
+	kept := num(keep("Why SQLite is enough"))
+	agent := &browser{t: t, s: b.s, token: b.must(201, "POST", "/api/v1/tokens", map[string]string{"name": "agent"})["secret"].(string)}
+	do := func(name string, args map[string]any) map[string]any {
+		t.Helper()
+		out, failed := tool(t, agent, name, args)
+		if failed {
+			t.Fatalf("%s: %v", name, out)
+		}
+		return out
+	}
+	q := do("open_question", map[string]any{"question": "Is one file enough?"})["question"].(map[string]any)["id"]
+	page := do("add_to_question", map[string]any{"id": q, "kept": kept, "bond": "supports", "text": "One file, no server."})
+	step := page["steps"].([]any)[0].(map[string]any)
+	if step["addedBy"] != "ai" || step["bond"] != "supports" {
+		t.Fatalf("step %v", step)
+	}
+	if _, failed := tool(t, agent, "add_to_question", map[string]any{"id": q, "kept": kept}); !failed {
+		t.Fatal("added twice")
+	}
+	// What the person changes is theirs.
+	b.must(204, "PATCH", fmt.Sprintf("/api/v1/steps/%v", step["id"]), map[string]any{"text": "One file."})
+	if st := do("read_question", map[string]any{"id": q})["steps"].([]any)[0].(map[string]any); st["addedBy"] != nil || st["text"] != "One file." {
+		t.Fatalf("after the person's change %v", st)
+	}
+	if near := do("list_questions", map[string]any{"kept": kept})["questions"].([]any); near[0].(map[string]any)["in"] != true {
+		t.Fatalf("near %v", near)
+	}
+	do("change_step", map[string]any{"step": step["id"], "bond": "deepens"})
+	do("change_step", map[string]any{"step": step["id"], "remove": true})
+	do("change_question", map[string]any{"id": q, "question": "Is a file enough?"})
+	if all := do("list_questions", nil)["questions"].([]any); len(all) != 1 || all[0].(map[string]any)["question"] != "Is a file enough?" {
+		t.Fatalf("all %v", all)
+	}
+	do("change_question", map[string]any{"id": q, "remove": true})
+	if _, failed := tool(t, agent, "read_question", map[string]any{"id": q}); !failed {
+		t.Fatal("still there")
+	}
+}
+
+func num(id string) int64 {
+	var n int64
+	_, _ = fmt.Sscan(id, &n)
+	return n
+}
