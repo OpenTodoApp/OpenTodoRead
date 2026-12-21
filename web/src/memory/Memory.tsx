@@ -1,14 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import {
-  api,
-  Refusal,
-  type Category,
-  type Dossier,
-  type Echo,
-  type Kept,
-  type Route,
-  type RouteFor,
-} from '../api'
+import { api, Refusal, type Category, type Dossier, type Echo, type Kept, type Route, type RouteFor } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, hueOf, Icon, Problem, SIDEBAR_HEADING, SidebarGroup, SidebarItem } from '../ui'
 import { ContinueRoute } from './ContinueRoute'

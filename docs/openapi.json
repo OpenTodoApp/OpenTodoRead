@@ -4709,102 +4709,6 @@
         ]
       }
     },
-    "/api/v1/memory/{id}/questions": {
-      "get": {
-        "description": "Signed in, with a session or a token.",
-        "operationId": "getMemoryIdQuestions",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "required": true,
-            "schema": {
-              "type": "integer"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "properties": {
-                    "questions": {
-                      "items": {
-                        "properties": {
-                          "answer": {
-                            "type": "string"
-                          },
-                          "articles": {
-                            "type": "integer"
-                          },
-                          "changedAt": {
-                            "format": "date-time",
-                            "type": "string"
-                          },
-                          "createdAt": {
-                            "format": "date-time",
-                            "type": "string"
-                          },
-                          "id": {
-                            "type": "integer"
-                          },
-                          "in": {
-                            "type": "boolean"
-                          },
-                          "question": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "articles",
-                          "changedAt",
-                          "createdAt",
-                          "id",
-                          "in",
-                          "question"
-                        ],
-                        "type": "object"
-                      },
-                      "type": "array"
-                    }
-                  },
-                  "required": [
-                    "questions"
-                  ],
-                  "type": "object"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Unauthorized: `signed_out`"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Error"
-                }
-              }
-            },
-            "description": "Not Found: `not_found`"
-          }
-        },
-        "summary": "The questions, closest to a kept thing first, saying which it is already in.",
-        "tags": [
-          "Questions"
-        ]
-      }
-    },
     "/api/v1/memory/{id}/related": {
       "get": {
         "description": "Signed in, with a session or a token.",
@@ -5022,6 +4926,102 @@
         "summary": "The kept things closest to one, and the new articles that echo it.",
         "tags": [
           "Memory"
+        ]
+      }
+    },
+    "/api/v1/memory/{id}/routes": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getMemoryIdRoutes",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "routes": {
+                      "items": {
+                        "properties": {
+                          "answer": {
+                            "type": "string"
+                          },
+                          "articles": {
+                            "type": "integer"
+                          },
+                          "changedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "in": {
+                            "type": "boolean"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "articles",
+                          "changedAt",
+                          "createdAt",
+                          "id",
+                          "in",
+                          "title"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "routes"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "The routes, closest to a kept thing first, saying which it is already in.",
+        "tags": [
+          "Routes"
         ]
       }
     },
@@ -5990,17 +5990,17 @@
         ]
       }
     },
-    "/api/v1/questions": {
+    "/api/v1/routes": {
       "get": {
         "description": "Signed in, with a session or a token.",
-        "operationId": "getQuestions",
+        "operationId": "getRoutes",
         "responses": {
           "200": {
             "content": {
               "application/json": {
                 "schema": {
                   "properties": {
-                    "questions": {
+                    "routes": {
                       "items": {
                         "properties": {
                           "articles": {
@@ -6017,7 +6017,7 @@
                           "id": {
                             "type": "integer"
                           },
-                          "question": {
+                          "title": {
                             "type": "string"
                           }
                         },
@@ -6026,7 +6026,7 @@
                           "changedAt",
                           "createdAt",
                           "id",
-                          "question"
+                          "title"
                         ],
                         "type": "object"
                       },
@@ -6034,7 +6034,7 @@
                     }
                   },
                   "required": [
-                    "questions"
+                    "routes"
                   ],
                   "type": "object"
                 }
@@ -6053,14 +6053,14 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "The person's questions, the last changed first, each with what they think now and how many kept articles bear on it.",
+        "summary": "The person's routes, the last changed first, each with what they think now and how many kept articles bear on it.",
         "tags": [
-          "Questions"
+          "Routes"
         ]
       },
       "post": {
         "description": "Signed in, with a session or a token.",
-        "operationId": "postQuestions",
+        "operationId": "postRoutes",
         "requestBody": {
           "content": {
             "application/json": {
@@ -6070,7 +6070,7 @@
                   "answer": {
                     "type": "string"
                   },
-                  "question": {
+                  "title": {
                     "type": "string"
                   }
                 },
@@ -6147,7 +6147,7 @@
                       },
                       "type": "array"
                     },
-                    "question": {
+                    "route": {
                       "properties": {
                         "answer": {
                           "type": "string"
@@ -6166,7 +6166,7 @@
                         "id": {
                           "type": "integer"
                         },
-                        "question": {
+                        "title": {
                           "type": "string"
                         }
                       },
@@ -6175,7 +6175,7 @@
                         "changedAt",
                         "createdAt",
                         "id",
-                        "question"
+                        "title"
                       ],
                       "type": "object"
                     },
@@ -6205,7 +6205,7 @@
                   },
                   "required": [
                     "next",
-                    "question",
+                    "route",
                     "steps"
                   ],
                   "type": "object"
@@ -6222,7 +6222,7 @@
                 }
               }
             },
-            "description": "Bad Request: `question`"
+            "description": "Bad Request: `route`"
           },
           "401": {
             "content": {
@@ -6235,16 +6235,16 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "Opens a question, with what the person thinks of it so far if they say.",
+        "summary": "Opens a route, a question or a subject in the person's words, with what the person thinks of it so far if they say.",
         "tags": [
-          "Questions"
+          "Routes"
         ]
       }
     },
-    "/api/v1/questions/{id}": {
+    "/api/v1/routes/{id}": {
       "delete": {
         "description": "Signed in, with a session or a token.",
-        "operationId": "deleteQuestionsId",
+        "operationId": "deleteRoutesId",
         "parameters": [
           {
             "in": "path",
@@ -6280,14 +6280,14 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Removes a question with its steps; what was kept stays.",
+        "summary": "Removes a route with its steps; what was kept stays.",
         "tags": [
-          "Questions"
+          "Routes"
         ]
       },
       "get": {
         "description": "Signed in, with a session or a token.",
-        "operationId": "getQuestionsId",
+        "operationId": "getRoutesId",
         "parameters": [
           {
             "in": "path",
@@ -6361,7 +6361,7 @@
                       },
                       "type": "array"
                     },
-                    "question": {
+                    "route": {
                       "properties": {
                         "answer": {
                           "type": "string"
@@ -6380,7 +6380,7 @@
                         "id": {
                           "type": "integer"
                         },
-                        "question": {
+                        "title": {
                           "type": "string"
                         }
                       },
@@ -6390,7 +6390,7 @@
                         "changedAt",
                         "createdAt",
                         "id",
-                        "question"
+                        "title"
                       ],
                       "type": "object"
                     },
@@ -6446,7 +6446,7 @@
                   },
                   "required": [
                     "next",
-                    "question",
+                    "route",
                     "steps"
                   ],
                   "type": "object"
@@ -6476,14 +6476,14 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "A question with its steps in order (kept articles and thoughts; the last thought is the answer), and kept things that could continue it.",
+        "summary": "A route with its steps in order (kept articles and thoughts; the last thought is the answer), and kept things that could continue it.",
         "tags": [
-          "Questions"
+          "Routes"
         ]
       },
       "patch": {
         "description": "Signed in, with a session or a token.",
-        "operationId": "patchQuestionsId",
+        "operationId": "patchRoutesId",
         "parameters": [
           {
             "in": "path",
@@ -6500,7 +6500,7 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
-                  "question": {
+                  "title": {
                     "type": "string"
                   }
                 },
@@ -6522,7 +6522,7 @@
                 }
               }
             },
-            "description": "Bad Request: `question`"
+            "description": "Bad Request: `route`"
           },
           "401": {
             "content": {
@@ -6545,16 +6545,16 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Rewords a question.",
+        "summary": "Rewords a route.",
         "tags": [
-          "Questions"
+          "Routes"
         ]
       }
     },
-    "/api/v1/questions/{id}/steps": {
+    "/api/v1/routes/{id}/steps": {
       "post": {
         "description": "Signed in, with a session or a token.",
-        "operationId": "postQuestionsIdSteps",
+        "operationId": "postRoutesIdSteps",
         "parameters": [
           {
             "in": "path",
@@ -6650,7 +6650,7 @@
                       },
                       "type": "array"
                     },
-                    "question": {
+                    "route": {
                       "properties": {
                         "answer": {
                           "type": "string"
@@ -6669,7 +6669,7 @@
                         "id": {
                           "type": "integer"
                         },
-                        "question": {
+                        "title": {
                           "type": "string"
                         }
                       },
@@ -6678,7 +6678,7 @@
                         "changedAt",
                         "createdAt",
                         "id",
-                        "question"
+                        "title"
                       ],
                       "type": "object"
                     },
@@ -6734,7 +6734,7 @@
                   },
                   "required": [
                     "next",
-                    "question",
+                    "route",
                     "steps"
                   ],
                   "type": "object"
@@ -6751,7 +6751,7 @@
                 }
               }
             },
-            "description": "Bad Request: `question`"
+            "description": "Bad Request: `route`"
           },
           "401": {
             "content": {
@@ -6784,9 +6784,9 @@
             "description": "Conflict: `twice`"
           }
         },
-        "summary": "Adds a step: a kept article (keptId) with how it bears on the question (supports, deepens, contradicts) and why, or without one a thought, which becomes the answer.",
+        "summary": "Adds a step: a kept article (keptId) with how it bears on the route (supports, deepens, contradicts) and why, or without one a thought, which becomes the answer.",
         "tags": [
-          "Questions"
+          "Routes"
         ]
       }
     },
@@ -9956,9 +9956,9 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Takes a step out of its question.",
+        "summary": "Takes a step out of its route.",
         "tags": [
-          "Questions"
+          "Routes"
         ]
       },
       "patch": {
@@ -10005,7 +10005,7 @@
                 }
               }
             },
-            "description": "Bad Request: `question`"
+            "description": "Bad Request: `route`"
           },
           "401": {
             "content": {
@@ -10028,9 +10028,9 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Changes how an article bears on its question, or a step's text.",
+        "summary": "Changes how an article bears on its route, or a step's text.",
         "tags": [
-          "Questions"
+          "Routes"
         ]
       }
     },
@@ -12620,8 +12620,8 @@
       "name": "Memory"
     },
     {
-      "description": "The questions a person carries, with the kept articles that bear on them and how their answer changed.",
-      "name": "Questions"
+      "description": "The routes a person carries, with the kept articles that bear on them and how their answer changed.",
+      "name": "Routes"
     },
     {
       "description": "What makes the vectors that search by meaning: the model built into Read, an external one, or words alone.",

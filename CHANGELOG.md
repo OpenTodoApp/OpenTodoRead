@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Routes.** In the memory you can now open a route: a question you carry ("Do simple things last longer?") or just a
+  subject ("French cooking"). Put kept articles in it, whatever their category, saying whether each supports, deepens
+  or contradicts it and why. Write what you think now, if you want to; when you change your mind, what you thought
+  before stays in its place. Read suggests what could continue a route, without an AI, and offers one to continue when
+  you keep an article. Also over the API, MCP and `otr routes`, and in the memory's export.
 - **Thumbs on every article.** "More like this" and "Less like this" are now on every article, in every list and on its
   page, not only on your five. They teach Read what to choose; pressing one again takes it back. A thumb down does not
   hide an article: Skip does.

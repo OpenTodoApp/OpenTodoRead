@@ -21,5 +21,5 @@ Out of scope: a map of all routes (proposal C), routes Read finds by itself, an 
 
 ## Impact
 
-- One migration: `routes` and `route_steps`. `internal/store/routes.go`, `internal/server/routes.go`,
+- One migration: `routes` and `route_steps`. `internal/store/memory_routes.go`, `internal/server/memory_routes.go`,
   `web/src/memory/`, `cmd/otr`, the skills. No dependency.

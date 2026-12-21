@@ -43,6 +43,14 @@ line that counts what was kept and where), the person's highlights first, then t
 the subject, all as one row pattern under sentence-case group headings. «Lo sai già» is a neutral well under the
 article's facts with the closest highlight and every close kept article.
 
+What a person carries through the memory is a route, "Rotta" in Italian (proposal A of `Proposals/threads`, chosen on
+2026-12-21, `web/src/memory/RouteView.tsx`, stories in `Memory/Rotte`): its title, a question or a subject, large on
+top; what the person thinks now in the accent well, a quiet line when they have not said; below, on one rail in the
+order they came, the kept articles with their highlight, how they bear on it (one hue each: supports green, deepens
+blue, contradicts orange) and why, and the moments the person changed their mind; at the end, what could continue it.
+After keeping an article, "Continue a route" is a card at the bottom right on a computer and a sheet on a phone, only
+when there is a route to continue.
+
 Newsletters from the mail are "Chi ti scrive" (proposal A of `Proposals/mail`, chosen on 2026-12-21,
 `web/src/sources/Mail.tsx`, stories in `Sources/Newsletter`): a "Newsletter" tab beside "Un sito" in "Aggiungi una
 fonte"; first the mailbox (address, the server guessed from it, an app password, two promises), then the senders that
