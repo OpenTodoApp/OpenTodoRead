@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { api, Refusal, type Preview, type Source } from '../api'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
@@ -12,13 +12,16 @@ export function AddSource({
   folders,
   onClose,
   onAdded,
+  address = '',
 }: {
   words: Words
   folders: string[]
+  /** An address to look at at once: a page shared to Read from the phone. */
+  address?: string
   onClose: () => void
   onAdded: (s: Source) => void
 }) {
-  const [url, setUrl] = useState('')
+  const [url, setUrl] = useState(address)
   const [folder, setFolder] = useState('')
   const [preview, setPreview] = useState<Preview | null>(null)
   const [busy, setBusy] = useState(false)
@@ -39,6 +42,13 @@ export function AddSource({
       setBusy(false)
     }
   }
+  useEffect(() => {
+    // A shared page is looked at as soon as the dialog opens: the external system is the server's preview.
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (address) void look(address)
+    // Once, for the address it opened with.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [address])
   async function follow() {
     if (!preview) return
     setBusy(true)

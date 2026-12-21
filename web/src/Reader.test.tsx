@@ -409,13 +409,46 @@ describe('Reader', () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     fireEvent.click((await screen.findAllByText('Go 2'))[0])
-    fireEvent.click(await screen.findByRole('button', { name: en.keep }))
+    // On a phone the action sits under the thumb, with its word; the top bar has the same on a computer.
+    const bar = await screen.findByRole('toolbar', { name: en.articleActions })
+    fireEvent.click(within(bar).getByRole('button', { name: en.keep }))
     await waitFor(() =>
       expect(
         calls.some((c) => c.method === 'POST' && c.url === '/api/v1/memory' && c.body === '{"itemId":1,"category":""}'),
       ).toBe(true),
     )
-    expect(await screen.findByRole('button', { name: en.kept })).toBeTruthy()
+    expect((await screen.findAllByRole('button', { name: en.kept })).length).toBe(2)
+  })
+
+  it('goes between places with the phone tab bar', async () => {
+    server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    const places = await screen.findByRole('navigation', { name: en.places })
+    expect(within(places).getByRole('button', { name: en.tabToday }).getAttribute('aria-current')).toBe('page')
+    fireEvent.click(within(places).getByRole('button', { name: en.everything }))
+    await waitFor(() =>
+      expect(within(places).getByRole('button', { name: en.everything }).getAttribute('aria-current')).toBe('page'),
+    )
+    fireEvent.click(within(places).getByRole('button', { name: en.memory }))
+    await waitFor(() =>
+      expect(within(places).getByRole('button', { name: en.memory }).getAttribute('aria-current')).toBe('page'),
+    )
+  })
+
+  it('the round button puts the keyboard on the search', async () => {
+    server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: en.askOrSearch }))
+    expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: en.search }))
+  })
+
+  it('hides the tab bar on an article; Next is off with nothing left to read', async () => {
+    server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click((await screen.findAllByText('Go 2'))[0])
+    const bar = await screen.findByRole('toolbar', { name: en.articleActions })
+    expect(screen.queryByRole('navigation', { name: en.places })).toBeNull()
+    expect(within(bar).getByRole('button', { name: en.nextArticle }).hasAttribute('disabled')).toBe(true)
   })
 
   it('opens the memory: the categories, what is kept with its highlight, and a kept page', async () => {
