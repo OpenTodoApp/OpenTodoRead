@@ -20,6 +20,7 @@ text is the system serif.
 
 `web/src/ui`: `Button` (primary, secondary, ghost, link, danger; sm, md, lg), `Field`, `Chip`, `Kbd`, `Problem`,
 `Notice` (one line of status: info, success, warning, danger), `SaveBar` with `useDraft`,
+`Markdown` (the light Markdown a model writes, with `plainText` and `markdownSource`), `copyText`,
 `Icon` (a Lucide subset, ISC, in `icons.ts`; copy more from OpenTodo's `web/src/ui/icons/lucide.ts`).
 
 ## The reader
@@ -36,6 +37,10 @@ what they are given, each with a story in `Reader/Quiete` on the fixed data of `
 The edition ("Rassegna", proposal B of `Proposals/edition`) is out of the app since 2026-12-21: the maintainer no longer
 wants the concept for now. `EditionView` and its stories stay in the workbench; the edition stays in the API, MCP and
 `otr edition`.
+
+After the article come only things that are not it: similar articles (`Similar.tsx`) are a band across the page on
+`bg-sunken`, in the app's type and never in the article's serif. The AI's summary (`Summary.tsx`) is light Markdown shown
+by `Markdown`, which draws no links, images or HTML.
 
 The memory's "What do I know about…?" is the dossier (proposal A of `Proposals/ask-memory`, chosen on 2026-12-21,
 `web/src/memory/Dossier.tsx`): the subject large on top, the AI's answer with numbers that match the kept rows (or one

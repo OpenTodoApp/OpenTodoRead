@@ -128,7 +128,8 @@ A feed, a site, or whoever controls its DNS.
   route; the image route serves only `image/*` and an SVG opened alone runs in a sandbox; the AI gets fetched text only
   inside `<material>`, which it cannot close, each article written by `ai.Article` (every value escaped), with
   `ai.Guard` in every system prompt; an Atom `xml:base` only ever resolves to an http(s) address, and the images it
-  points at still go through the signed image route.
+  points at still go through the signed image route; the Markdown of a summary is drawn without links, images or HTML
+  (`web/src/ui/Markdown.tsx`), so an article that steers it cannot send the reader anywhere or load anything.
 - **Defended, too:** a list of feeds that would turn the server into a fetcher of thousands of addresses, or keep
   private addresses as sources: an OPML import checks each address as the fetcher will (`Client.Check`) and skips the
   refused ones, and the server follows at most `store.MaxSources` (2,000) sources, by hand or by import.
@@ -136,7 +137,8 @@ A feed, a site, or whoever controls its DNS.
   `TestRedirectIsChecked`, `TestRedirectsEndAndDialIsChecked` (`internal/outbound/outbound_test.go`),
   `TestImportChecksAddressesAndStopsAtTheLimit` (`internal/server/sources_limits_test.go`), `TestPrivateAddressesAreRefused` (`internal/server/reader_test.go`),
   `TestClean` (`internal/content/content_test.go`), `TestReader` (images through the server, only with their
-  signature), `TestChat` (`internal/ai/ai_test.go`: the guard and a stray `</material>`), `TestArticleEscapesEverything`.
+  signature), `TestChat` (`internal/ai/ai_test.go`: the guard and a stray `</material>`), `TestArticleEscapesEverything`,
+  `markdown.test.tsx` (`web/src/ui`).
 - **Not defended:** a feed can lie (titles, dates, authors) and flood a person's list. Prompt injection is reduced, not
   removed: a convincing article can still bias a summary, a tag, the five of today or where a kept article goes. Those
   are all things the person sees and can change; no AI action reaches accounts, tokens, settings or the network.

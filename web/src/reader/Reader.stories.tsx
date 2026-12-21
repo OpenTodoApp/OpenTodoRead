@@ -148,7 +148,9 @@ export const Article: StoryObj = {
         lang="it"
         labels={labels.map((l) => l.label)}
         ai
-        summary={'• Regole più strette per scuole, ospedali e tribunali.\n• In vigore dal 2028.'}
+        summary={
+          'L’Unione stringe le regole sull’intelligenza artificiale **dove un errore costa caro**.\n\n- Regole più strette per **scuole, ospedali e tribunali**.\n- Chi le usa deve dire *come* decide la macchina.\n- In vigore dal **2028**.'
+        }
         similar={similar}
         onSummarise={nothing}
         onAbout={nothing}

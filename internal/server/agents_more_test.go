@@ -60,7 +60,7 @@ func TestAgentsRulesQuestionsAndSummaries(t *testing.T) {
 	}
 	item := ask["sources"].([]any)[0].(map[string]any)["id"]
 	sum, failed := tool(t, agent, "summarize_article", map[string]any{"id": json.Number(fmt.Sprint(item))})
-	if failed || !strings.HasPrefix(sum["summary"].(string), "•") {
+	if failed || !strings.Contains(sum["summary"].(string), "\n- **One file.**") {
 		t.Fatalf("summarize_article %v", sum)
 	}
 	if out, failed := tool(t, agent, "summarize_article", map[string]any{"id": 999999}); !failed {

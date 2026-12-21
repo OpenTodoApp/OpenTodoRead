@@ -24,7 +24,7 @@ Rust plans a new edition for the compiler next year.
 		t.Errorf("ask %q", ask)
 	}
 	sum, _ := m.Complete(t.Context(), Prompt{System: "Write in English.", Data: data, Task: TaskSummary})
-	if lines := strings.Split(sum, "\n"); len(lines) != 3 || !strings.Contains(lines[0], "Demo") || lines[2] != "• Maps use less memory now." {
+	if lines := strings.Split(sum, "\n"); len(lines) != 4 || !strings.Contains(lines[0], "Demo") || lines[3] != "- Maps use less memory now." {
 		t.Errorf("summary %q", sum)
 	}
 	var rule struct {

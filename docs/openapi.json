@@ -2671,7 +2671,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "A short summary of an article, kept once made.",
+        "summary": "A short summary of an article in light Markdown, kept once made.",
         "tags": [
           "AI"
         ]

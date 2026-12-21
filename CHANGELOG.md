@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Summaries are formatted.** The summary of an article opens with its heart, then its points with the words that
+  matter in bold, and has two buttons: Copy, for the text, and Copy Markdown. The API, MCP and `otr summary` give the
+  Markdown. Summaries made before stay as they were.
+- **Similar articles stand apart.** They sit in their own band after the end of the article, no longer in its type and
+  on its page.
+- **Copying works over plain http.** Copying a quote on a home server without https said it had copied, and had not.
 - **Skip takes the article away.** One of your five that you skip or put off now leaves the page instead of staying as
   a ticked line, and does not come back when you open Read again; Undo brings it back. In the list to read, skipping an
   article you had already opened works too. The end of the day counts as read only what you read.
