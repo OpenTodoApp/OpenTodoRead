@@ -92,7 +92,7 @@ func (s *Server) demo(w http.ResponseWriter, r *http.Request, _ *visitor) error 
 	}
 	s.boxes.all[secret] = b
 	s.boxes.mu.Unlock()
-	s.setCookie(w, secret, demoLasts)
+	s.setCookie(w, r, secret, demoLasts)
 	s.answer(w, http.StatusOK, map[string]any{"me": b.personOf(owner)})
 	return nil
 }
@@ -220,7 +220,7 @@ func (s *Server) visitorServes(w http.ResponseWriter, r *http.Request) bool {
 	if !s.Demo || r.URL.Path == "/api/v1/demo" {
 		return false
 	}
-	c, err := r.Cookie(s.cookieName())
+	c, err := r.Cookie(s.cookieName(r))
 	if err != nil {
 		return false
 	}
