@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+## 0.2.0 - 2026-12-21
+
 - **Images are kept.** The images of articles you open are kept in `/data/cache/images` (at most 256 MB), so
   opening an article again is faster and its site is not asked again.
 - **Signed watcher calls.** What a watcher sends to its address is signed with Standard Webhooks headers, so the
