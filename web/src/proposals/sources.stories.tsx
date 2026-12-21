@@ -526,7 +526,10 @@ function Folders() {
             <div className="flex h-24 items-end gap-2">
               {s.weeks.map((w, i) => (
                 <span key={i} className="flex flex-1 flex-col items-center gap-1">
-                  <span className="w-full rounded-t-sm bg-accent/25" style={{ height: `${(w / 80) * 100}%` }}>
+                  <span
+                    className="flex w-full flex-col justify-end rounded-t-sm bg-accent/25"
+                    style={{ height: `${(w / 80) * 100}%` }}
+                  >
                     <span className="block w-full rounded-t-sm bg-accent" style={{ height: `${s.read * 100}%` }} />
                   </span>
                 </span>
@@ -703,6 +706,230 @@ function Care() {
   )
 }
 
+/* D: Tutto insieme (pushed further, recommended now). The three ideas in one page. On top, one line in words about
+   your sources and three small "care" tiles you can open (do not work, never read, you love). Then the list of A, with
+   its search, filters and folders. A tap on a source opens its card from B beside the list (over it on a phone), so you
+   never leave the page. Every number explains itself on hover, and the card says in a sentence what Read does with
+   this source and what you could change. */
+function Together() {
+  const s = sources[0]
+  const tiles: [IconName, string, number, string][] = [
+    ['rotate-ccw', 'Non funzionano', totals.broken, 'bg-danger-soft text-on-danger-soft'],
+    ['eye', 'Non le leggi mai', totals.never, 'bg-warning-soft text-on-warning-soft'],
+    ['heart', 'Le ami', totals.loved, 'bg-success-soft text-on-success-soft'],
+  ]
+  return (
+    <div className="flex min-h-dvh bg-canvas">
+      <div className="flex min-w-0 flex-1 flex-col gap-4 px-4 pt-4 pb-16 lg:px-8 lg:pt-8">
+        <PageHead />
+        <p className="max-w-[46rem] text-body text-muted">
+          Segui <b className="text-strong">{totals.all} fonti</b>. Nell’ultima settimana hanno scritto{' '}
+          <b className="text-strong">1.840 articoli</b>; ne hai aperti <b className="text-strong">63</b>, quasi tutti da
+          20 fonti. Le altre sono soprattutto rumore: qui sotto vedi quali.
+        </p>
+        <div className="grid grid-cols-3 gap-2">
+          {tiles.map(([icon, label, n, tone]) => (
+            <button
+              key={label}
+              type="button"
+              className="flex cursor-pointer flex-col items-start gap-2 rounded-card border border-default bg-surface p-3 text-left hover:bg-hover lg:flex-row lg:items-center"
+            >
+              <span className={`grid size-8 shrink-0 place-items-center rounded-full ${tone}`}>
+                <Icon name={icon} size="sm" />
+              </span>
+              <span className="flex flex-col">
+                <span className="text-h2 leading-none text-strong tabular-nums">{n}</span>
+                <span className="text-meta text-muted">{label}</span>
+              </span>
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+          <Search placeholder="Cerca tra 214 fonti" />
+          <Filters
+            items={[
+              ['Tutte', totals.all, true],
+              ['Notizie', 42],
+              ['Tecnologia', 55],
+              ['Scienza', 31],
+              ['Altre', 86],
+            ]}
+          />
+        </div>
+        <ul className="flex flex-col divide-y [&>*]:border-default overflow-hidden rounded-card border border-default bg-surface">
+          {sources.slice(0, 10).map((x, i) => (
+            <li
+              key={x.name}
+              className={`flex items-center gap-3 px-3 py-2.5 ${i === 0 ? 'bg-selected-row' : 'hover:bg-hover'}`}
+            >
+              <Avatar s={x} />
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-body font-medium text-strong">{x.name}</span>
+                <span className="truncate text-meta text-muted">
+                  {x.error ? (
+                    <span className="text-danger">{x.error}</span>
+                  ) : (
+                    `${x.folder || 'Senza cartella'} · ${x.site}`
+                  )}
+                </span>
+              </span>
+              <span className="hidden xl:block">
+                <Spark weeks={x.weeks} label={`${perWeek(x)} articoli l’ultima settimana`} />
+              </span>
+              <Meter value={x.read} />
+            </li>
+          ))}
+        </ul>
+      </div>
+      <aside
+        aria-label={s.name}
+        className="fixed inset-0 z-10 flex flex-col gap-5 overflow-y-auto bg-surface px-5 pt-4 pb-10 lg:static lg:w-[26rem] lg:shrink-0 lg:border-l lg:border-default lg:pt-8"
+      >
+        <div className="flex items-center gap-3">
+          <Avatar s={s} size="lg" />
+          <div className="flex min-w-0 flex-1 flex-col">
+            <h2 className="text-h2 text-strong">{s.name}</h2>
+            <span className="truncate text-meta text-muted">{s.site} · Notizie</span>
+          </div>
+          <Button variant="ghost" size="sm" className="ui-btn--icon" aria-label="Chiudi">
+            <Icon name="x" />
+          </Button>
+        </div>
+        <p className="rounded-card bg-sunken p-3 text-meta text-default">
+          <b>In breve:</b> scrive tanto (circa 10 articoli al giorno) e ne apri meno di uno su cinque. Nei tuoi 5 arriva
+          solo quando la stessa notizia è anche su altre fonti. Se ti basta così, va bene; se no, puoi dargli meno
+          spazio.
+        </p>
+        <div className="flex h-20 items-end gap-1.5">
+          {s.weeks.map((w, i) => (
+            <span
+              key={i}
+              className="flex flex-1 flex-col justify-end rounded-t-sm bg-accent/25"
+              style={{ height: `${(w / 80) * 100}%` }}
+            >
+              <span className="block w-full rounded-t-sm bg-accent" style={{ height: `${s.read * 100}%` }} />
+            </span>
+          ))}
+        </div>
+        <p className="-mt-3 text-hint text-muted">8 settimane · pieno: quello che hai aperto</p>
+        <div className="flex flex-col divide-y [&>*]:border-default rounded-card border border-default">
+          {[
+            ['Nei tuoi 5', 'Come le altre', 'Di più · Come le altre · Di meno · Mai'],
+            ['Controlla', 'Ogni 30 minuti', 'Quando hai scelto per tutte'],
+            ['Cartella', 'Notizie', ''],
+          ].map(([k, v, hint]) => (
+            <div key={k} className="flex items-center gap-3 px-3 py-2.5">
+              <span className="flex min-w-0 flex-1 flex-col">
+                <span className="text-body text-strong">{k}</span>
+                {hint && <span className="text-meta text-muted">{hint}</span>}
+              </span>
+              <span className="text-body text-default">{v}</span>
+              <Icon name="chevron-right" size="xs" className="rotate-90 text-muted" />
+            </div>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <Button>
+            <Icon name="list" size="sm" />I suoi articoli
+          </Button>
+          <Button variant="ghost" className="ml-auto text-danger">
+            Non seguire più
+          </Button>
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+/* Aggiungi una fonte: following a source is a decision, so Read shows it before you take it. Paste a site, a feed or a
+   name; Read finds the feed, says in words how much it writes and what about, shows its last articles, guesses a
+   folder from the ones you have, and says what will happen ("about 6 articles a day; you will see them in Da leggere,
+   and in your five only when they stand out"). A few sources like it are suggested from what it found. */
+function Add() {
+  const last = [
+    ['Perché i treni regionali arrivano in ritardo', 'ieri'],
+    ['Il prezzo dell’energia spiegato in cinque grafici', 'ieri'],
+    ['Una giornata con chi ripara le dighe', 'mar'],
+  ]
+  return (
+    <div className="grid min-h-dvh place-items-start bg-scrim/40 lg:place-items-center">
+      <section
+        role="dialog"
+        aria-label="Aggiungi una fonte"
+        className="flex w-full flex-col gap-5 bg-surface p-5 lg:max-w-[38rem] lg:rounded-surface lg:border lg:border-default lg:p-7 lg:shadow-3"
+      >
+        <div className="flex items-center gap-2">
+          <h1 className="text-h2 text-strong">Aggiungi una fonte</h1>
+          <Button variant="ghost" size="sm" className="ui-btn--icon ml-auto" aria-label="Chiudi">
+            <Icon name="x" />
+          </Button>
+        </div>
+        <label className="flex items-center gap-2 rounded-control border border-default px-3 py-2">
+          <Icon name="search" size="sm" className="text-muted" />
+          <input
+            defaultValue="valigiablu.it"
+            aria-label="Sito, feed o nome"
+            className="min-w-0 flex-1 bg-transparent text-body text-default outline-none"
+          />
+          <span className="flex items-center gap-1 text-meta text-success">
+            <Icon name="check" size="xs" />
+            Feed trovato
+          </span>
+        </label>
+        <div className="flex items-start gap-3">
+          <Avatar s={sources[2]} size="lg" />
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="text-h3 text-strong">Valigia Blu</p>
+            <p className="text-meta text-muted">
+              Giornalismo di approfondimento su politica, clima e diritti. Scrive <b>circa 1 articolo al giorno</b>,
+              lunghi (12 minuti in media).
+            </p>
+          </div>
+        </div>
+        <ul className="flex flex-col">
+          {last.map(([t, d]) => (
+            <li key={t} className="flex items-baseline gap-3 border-b border-default py-2 text-body">
+              <span className="flex-1 text-strong">{t}</span>
+              <span className="text-meta text-muted">{d}</span>
+            </li>
+          ))}
+        </ul>
+        <div className="flex flex-col gap-2 rounded-card bg-sunken p-3 text-meta text-default">
+          <p className="flex items-start gap-2">
+            <Icon name="inbox" size="sm" className="mt-0.5 shrink-0 text-muted" />I suoi articoli arriveranno in Da
+            leggere, nella cartella <b>Notizie</b> (ce l’hanno già Il Post e Internazionale).
+          </p>
+          <p className="flex items-start gap-2">
+            <Icon name="sparkles" size="sm" className="mt-0.5 shrink-0 text-muted" />
+            Nei tuoi 5 compariranno quando una notizia è anche altrove o quando riprendono qualcosa che hai conservato.
+          </p>
+        </div>
+        <div className="flex flex-col gap-2">
+          <p className="text-hint font-medium tracking-wide text-muted uppercase">Fonti che cita spesso</p>
+          <div className="flex flex-wrap gap-2">
+            {['Il Tascabile', 'Pagella Politica', 'Altreconomia'].map((n) => (
+              <button
+                key={n}
+                type="button"
+                className="flex items-center gap-1.5 rounded-full border border-default px-3 py-1 text-meta text-default hover:bg-hover"
+              >
+                <Icon name="plus" size="xs" />
+                {n}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex justify-end gap-2">
+          <Button variant="ghost">Annulla</Button>
+          <Button variant="primary">Segui Valigia Blu</Button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
 export const A_Elenco_con_filtri: StoryObj = { name: 'A · Elenco con filtri', render: () => <List /> }
 export const B_Cartelle_e_scheda: StoryObj = { name: 'B · Cartelle e scheda', render: () => <Folders /> }
 export const C_Prima_la_cura: StoryObj = { name: 'C · Prima la cura', render: () => <Care /> }
+export const D_Tutto_insieme: StoryObj = { name: 'D · Tutto insieme', render: () => <Together /> }
+export const Aggiungi_una_fonte: StoryObj = { name: 'Aggiungi una fonte', render: () => <Add /> }

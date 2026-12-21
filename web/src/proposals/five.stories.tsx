@@ -430,7 +430,163 @@ function HowIChoose() {
   )
 }
 
+/* D: Il mattino, più avanti (recommended now). A, with every choice opened up. The head says what happened overnight
+   in one sentence ("214 articoli nuovi da 61 fonti; ne ho scelti 5, circa 38 minuti"). Each article has "Perché?":
+   open, it shows the signals that chose it as bars with their weight, in words, and what a thumb would change
+   ("Meno come questo: Il Post scende un po’ e questo articolo lascia il posto al sesto"). The sixth, the one that
+   would come next, waits in grey under the fifth, so the choice is never a black box. */
+function MorningFurther() {
+  const open = picks[2]
+  const parts: [IconName, string, number][] = [
+    ['heart', 'Di Quanta Magazine apri 9 articoli su 10', 6],
+    ['clock', 'Uscito stamattina', 2],
+    ['newspaper', 'Ne parla solo lei', 0],
+  ]
+  return (
+    <div className="min-h-dvh bg-canvas">
+      <div className="mx-auto flex max-w-[42rem] flex-col gap-6 px-4 pt-4 pb-16 lg:px-8 lg:pt-10">
+        <header className="flex flex-col gap-3">
+          <div className="flex items-center gap-2">
+            <Menu />
+            <p className="text-meta font-medium tracking-wide text-muted uppercase">Sabato 21 dicembre</p>
+          </div>
+          <h1 className="font-serif text-[2rem] leading-[1.1] tracking-[-0.015em] text-strong lg:text-[2.5rem]">
+            I tuoi 5 di oggi
+          </h1>
+          <p className="text-body text-default">
+            Da ieri sera sono arrivati <b>214 articoli</b> da 61 fonti. Ne ho scelti 5, circa <b>{total} minuti</b>: due
+            notizie di cui parlano tutti, uno che riprende qualcosa che hai conservato, e due dalle fonti che ami.
+          </p>
+          <div className="flex flex-wrap items-center gap-3 text-meta text-muted">
+            <Progress />
+            <span>{done} di 5</span>
+            <a href="#" className="ml-auto text-accent">
+              Come scelgo
+            </a>
+          </div>
+        </header>
+        <ol className="flex flex-col gap-3">
+          {picks.map((p, i) =>
+            p.done ? (
+              <li key={p.title} className="flex items-center gap-3 rounded-card px-4 py-2 text-meta text-muted">
+                <span className="grid size-6 place-items-center rounded-full bg-success-soft text-on-success-soft">
+                  <Icon name="check" size="xs" />
+                </span>
+                <span className="truncate">{p.title}</span>
+              </li>
+            ) : (
+              <li key={p.title} className="flex gap-4 rounded-card border border-default bg-surface p-4 lg:p-5">
+                <span className="font-serif text-[2rem] leading-none text-faint tabular-nums">{i + 1}</span>
+                <div className="flex min-w-0 flex-1 flex-col gap-2">
+                  <span className="flex items-center gap-2 text-meta text-muted">
+                    <Dot hue={p.hue} />
+                    <span className="text-default">{p.source}</span>
+                    <span aria-hidden="true">·</span>
+                    {p.minutes} min
+                  </span>
+                  <h2 className="text-[1.1875rem] leading-[1.3] font-semibold text-strong">{p.title}</h2>
+                  {p !== open && <p className="line-clamp-2 text-body text-muted">{p.excerpt}</p>}
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <Why p={p} />
+                    <button type="button" aria-expanded={p === open} className="text-meta text-accent">
+                      Perché?
+                    </button>
+                    <span className="ml-auto">
+                      <Correct />
+                    </span>
+                  </div>
+                  {p === open && (
+                    <div className="mt-1 flex flex-col gap-3 rounded-card bg-sunken p-3">
+                      <ul className="flex flex-col gap-2">
+                        {parts.map(([icon, text, w]) => (
+                          <li key={text} className="flex items-center gap-2 text-meta text-default">
+                            <Icon name={icon} size="xs" className="shrink-0 text-muted" />
+                            <span className="min-w-0 flex-1">{text}</span>
+                            <span className="h-1.5 w-20 overflow-hidden rounded-full bg-surface">
+                              <span
+                                className="block h-full rounded-full bg-accent"
+                                style={{ width: `${(w / 6) * 100}%` }}
+                              />
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                      <p className="text-meta text-muted">
+                        <b className="text-default">Meno come questo</b>: Quanta Magazine scende un po’ nelle prossime
+                        scelte e al suo posto arriva il sesto. <b className="text-default">Più come questo</b>: più
+                        matematica e scienza spiegata.
+                      </p>
+                    </div>
+                  )}
+                </div>
+              </li>
+            ),
+          )}
+          <li className="flex items-center gap-4 rounded-card border border-dashed border-default px-4 py-3 text-meta text-muted">
+            <span className="font-serif text-[1.5rem] leading-none text-faint">6</span>
+            <span className="min-w-0 flex-1">
+              Il sesto, se ne scarti uno:{' '}
+              <span className="text-default">Come funziona il nuovo sistema di allerta meteo</span>
+            </span>
+          </li>
+        </ol>
+      </div>
+    </div>
+  )
+}
+
+/* Fine: after the fifth, the day ends with a small summary instead of a bare question: what you read and kept, the
+   time it took, what Read learned from your thumbs, and what will happen tomorrow. "Altri 5" and "Basta per oggi" stay;
+   the rest of the list is still one tap away. */
+function End() {
+  return (
+    <div className="grid min-h-dvh place-items-center bg-canvas px-4 py-10">
+      <section aria-label="Hai finito" className="flex w-full max-w-[32rem] flex-col items-center gap-5 text-center">
+        <span className="grid size-14 place-items-center rounded-full bg-success-soft text-on-success-soft">
+          <Icon name="check" size="lg" />
+        </span>
+        <h1 className="font-serif text-[1.875rem] leading-tight text-strong">Fatto per oggi</h1>
+        <dl className="grid w-full grid-cols-3 gap-2">
+          {[
+            ['5', 'letti'],
+            ['34', 'minuti'],
+            ['2', 'conservati'],
+          ].map(([v, k]) => (
+            <div key={k} className="flex flex-col rounded-card bg-surface p-3">
+              <dt className="order-2 text-meta text-muted">{k}</dt>
+              <dd className="text-h1 text-strong tabular-nums">{v}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex w-full flex-col gap-2 rounded-card border border-default bg-surface p-4 text-left text-meta text-default">
+          <p className="flex items-start gap-2">
+            <Icon name="thumbs-up" size="sm" className="mt-0.5 shrink-0 text-muted" />
+            Ho capito che ti interessa la matematica spiegata: domani Quanta Magazine avrà un po’ più spazio.
+          </p>
+          <p className="flex items-start gap-2">
+            <Icon name="library" size="sm" className="mt-0.5 shrink-0 text-muted" />
+            «Leggere meno, ricordare di più» è nella tua memoria, sotto Studio.
+          </p>
+          <p className="flex items-start gap-2">
+            <Icon name="clock" size="sm" className="mt-0.5 shrink-0 text-muted" />I prossimi 5 domattina. Gli altri 209
+            restano in Da leggere.
+          </p>
+        </div>
+        <div className="flex gap-2">
+          <Button>Basta per oggi</Button>
+          <Button variant="primary">Altri 5</Button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
 export const A_Il_mattino: StoryObj = { name: 'A · Il mattino', render: () => <Morning /> }
 export const B_Rassegna: StoryObj = { name: 'B · Rassegna', render: () => <FrontPage /> }
 export const C_Uno_alla_volta: StoryObj = { name: 'C · Uno alla volta', render: () => <OneAtATime /> }
 export const Come_scelgo: StoryObj = { name: 'Come scelgo', render: () => <HowIChoose /> }
+export const D_Il_mattino_piu_avanti: StoryObj = {
+  name: 'D · Il mattino, più avanti',
+  render: () => <MorningFurther />,
+}
+export const Fine_della_giornata: StoryObj = { name: 'Fine della giornata', render: () => <End /> }
