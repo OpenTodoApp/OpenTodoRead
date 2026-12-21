@@ -217,7 +217,7 @@ export const en = {
     'Where the model answers: Ollama on another machine, or any server that speaks the OpenAI protocol (/chat/completions).',
   // Search by meaning
   searchSettings: 'Search and embeddings',
-  searchLine: 'The embedding model that finds what you mean: built in, external such as Ollama, or none.',
+  searchLine: 'The embedding model that finds what you mean: built in, external such as Ollama, or words only.',
   chooseEmbedding: 'Choose',
   searchSection: 'Search by meaning',
   searchBody:
@@ -457,6 +457,8 @@ export const en = {
   sourceCode: 'Source code',
   docs: 'Documentation',
   issues: 'Reported problems',
+  joinDiscord: 'Join on Discord',
+  followX: 'Follow on X',
   support: 'Support Read',
   supportLine: 'There is no paid plan: if Read is useful to you, a coffee helps.',
   coffee: 'Buy me a coffee',
@@ -1043,7 +1045,7 @@ export const it: Words = {
     'Dove risponde il modello: Ollama su un’altra macchina, o un server qualsiasi che parla il protocollo di OpenAI (/chat/completions).',
   // Search by meaning
   searchSettings: 'Ricerca ed embedding',
-  searchLine: 'Il modello di embedding che trova ciò che intendi: incorporato, esterno come Ollama, o nessuno.',
+  searchLine: 'Il modello di embedding che trova ciò che intendi: incorporato, esterno come Ollama, o solo parole.',
   chooseEmbedding: 'Scegli',
   searchSection: 'Ricerca per significato',
   searchBody:
@@ -1282,6 +1284,8 @@ export const it: Words = {
   sourceCode: 'Codice sorgente',
   docs: 'Documentazione',
   issues: 'Problemi segnalati',
+  joinDiscord: 'Unisciti su Discord',
+  followX: 'Segui su X',
   support: 'Sostieni Read',
   supportLine: 'Non c’è un piano a pagamento: se Read ti è utile, un caffè aiuta.',
   coffee: 'Offrimi un caffè',

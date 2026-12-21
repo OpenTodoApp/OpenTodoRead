@@ -28,8 +28,8 @@ export function About({ words, version }: { words: Words; version: string }) {
           <Out href={LINKS.website}>read.open-todo.app</Out>
           <Out href={LINKS.repo}>{words.sourceCode}</Out>
           <Out href={LINKS.issues}>{words.issues}</Out>
-          <Out href={LINKS.discord}>Discord</Out>
-          <Out href={LINKS.x}>X</Out>
+          <Out href={LINKS.discord}>{words.joinDiscord}</Out>
+          <Out href={LINKS.x}>{words.followX}</Out>
         </div>
       </SettingsSection>
       <SettingsSection title={words.support} description={words.supportLine}>

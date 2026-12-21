@@ -11,12 +11,25 @@ const BROWSER_LIMIT = 120
 
 export type FeedbackContext = { version: string; browser: string; language: string; offline: boolean }
 
+/** The browser and its system in a few words, such as "Firefox 132 (X11; Linux x86_64)"; the user agent's start for
+ * one it does not know. */
+export function browserName(agent: string): string {
+  const system = /\([^)]*\)/.exec(agent)?.[0] ?? ''
+  const known =
+    /(Edg|OPR|Firefox|FxiOS|CriOS)[a-zA-Z]*\/(\d+)/.exec(agent) ??
+    /(Chrome)\/(\d+)/.exec(agent) ??
+    /Version\/(?<v>\d+).*(Safari)/.exec(agent)
+  if (!known) return agent.trim().slice(0, BROWSER_LIMIT)
+  const name = known.groups?.v ? `Safari ${known.groups.v}` : `${known[1]} ${known[2]}`
+  return `${name} ${system}`.trim().slice(0, BROWSER_LIMIT)
+}
+
 /** What the box ends with. The labels stay English, so that whoever reads the report understands them. */
 export function contextBlock(c: FeedbackContext): string {
   return [
     '--',
     `OpenTodo Read ${c.version || 'unknown'}`,
-    `Browser: ${c.browser.trim().slice(0, BROWSER_LIMIT)}`,
+    `Browser: ${c.browser}`,
     `Language: ${c.language}`,
     `Offline: ${c.offline ? 'yes' : 'no'}`,
   ].join('\n')

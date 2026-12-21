@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
 import { Icon } from '../ui'
-import { contextBlock, door, githubUrl, mailtoUrl } from './feedback'
+import { browserName, contextBlock, door, githubUrl, mailtoUrl } from './feedback'
 
 /** Puts the text on the clipboard. Over plain http there is no Clipboard API: the text stays selected, and the older
  * copy command is tried. */
@@ -24,7 +24,7 @@ export function FeedbackDialog({ words, version, onClose }: { words: Words; vers
     () =>
       `\n\n${contextBlock({
         version,
-        browser: navigator.userAgent,
+        browser: browserName(navigator.userAgent),
         language: navigator.language,
         offline: !navigator.onLine,
       })}`,
