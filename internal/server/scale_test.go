@@ -337,7 +337,6 @@ func dirSize(t *testing.T, dir string) int64 {
 }
 
 func mb(n int64) float64                   { return float64(n) / (1 << 20) }
-func ms(d time.Duration) float64           { return float64(d.Microseconds()) / 1000 }
 func (r *scaleReport) fact(what, v string) { r.facts = append(r.facts, [2]string{what, v}) }
 
 type scaleReport struct {

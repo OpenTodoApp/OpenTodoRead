@@ -247,7 +247,7 @@ func newWords(r *rand.Rand) *words {
 		}
 		w.all = append(w.all, b.String())
 	}
-	w.zipf = rand.NewZipf(r, 1.07, 2, uint64(len(w.all)-1))
+	w.zipf = rand.NewZipf(r, 1.07, 2, uint64(len(w.all)-1)) // #nosec G115 -- 40,000 words
 	return w
 }
 
