@@ -5,7 +5,7 @@ The web app is the engine. The phone apps are thin shells around the person's ow
 
 ## Android (`mobile/android`)
 
-Kotlin, platform APIs and AndroidX only, no third-party libraries. minSdk 26, targetSdk 36.
+Kotlin, platform APIs and AndroidX only (androidx.activity for Back), no third-party libraries. minSdk 26, targetSdk 36.
 
 - First start: the address of the Read server, checked with `GET /api/v1/status`, saved on the device.
 - Then the server's web app in a WebView. Only that origin opens inside; other links go to the browser.

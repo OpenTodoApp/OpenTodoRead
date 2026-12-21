@@ -1,12 +1,10 @@
 package app.opentodo.read
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
@@ -21,7 +19,8 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.window.OnBackInvokedDispatcher
+import androidx.activity.ComponentActivity
+import androidx.activity.OnBackPressedCallback
 
 /**
  * The app: the person's own Read server in a full-screen web view, as OpenTodo's shell does with OpenTodo. The web app
@@ -29,7 +28,7 @@ import android.window.OnBackInvokedDispatcher
  * in the phone's share menu, the Back gesture, and staying on the one server it was given (other addresses open in the
  * browser). When the server does not answer, a page says so with Try again and Change server.
  */
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     private lateinit var origin: String
     private lateinit var failed: View
@@ -64,9 +63,9 @@ class MainActivity : Activity() {
             }
         }
         setContentView(root)
-        if (Build.VERSION.SDK_INT >= 33) {
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT) { back() }
-        }
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() = back()
+        })
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
         else web.loadUrl(shared(intent) ?: "$origin/")
     }
@@ -82,15 +81,12 @@ class MainActivity : Activity() {
         if (::web.isInitialized) web.saveState(outState)
     }
 
-    @Deprecated("Before Android 13 Back arrives here; from 13 the dispatcher's callback handles it.")
-    override fun onBackPressed() = back()
-
     /** Back goes back in the web app (an open article, the sources page), then leaves the app. */
     private fun back() {
         if (::web.isInitialized && web.canGoBack()) web.goBack() else finish()
     }
 
-    @Deprecated("The platform's file chooser answers here; the app uses no AndroidX.")
+    @Deprecated("The platform's file chooser answers here; kept on the platform API (no result contract needed for one chooser).")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != PICK) return
