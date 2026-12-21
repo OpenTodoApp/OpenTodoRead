@@ -118,6 +118,7 @@ func New(c Config) *Server {
 	s.editionRoutes()
 	s.watcherRoutes()
 	s.memoryRoutes()
+	s.askRoutes()
 	s.todayRoutes()
 	s.correctRoutes()
 	s.orderRoutes()

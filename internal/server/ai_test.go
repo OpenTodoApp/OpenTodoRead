@@ -51,6 +51,8 @@ func fakeModel(t *testing.T) (*httptest.Server, *atomic.Int32, *atomic.Value) {
 		switch {
 		case strings.Contains(system, "connection works"):
 			answer = "OK"
+		case strings.Contains(system, "already know"):
+			answer = "You noted that one file is enough [1]; funding is elsewhere [7]."
 		case strings.Contains(system, "answer questions"):
 			answer = "SQLite is enough for most apps [1]."
 		case strings.Contains(system, "summarise"):

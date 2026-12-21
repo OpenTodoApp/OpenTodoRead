@@ -68,6 +68,10 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"kept":{"id":4,"title":"Why SQLite","source":"News","category":"Tech","note":"for the talk","content":"<p>One file.</p>","marks":[{"quote":"One file","note":"cite"}]}}`)
 		case r.URL.Path == "/api/v1/memory/4/related":
 			_, _ = io.WriteString(w, `{"related":[{"id":5,"title":"Postgres too"}],"echoes":[{"kept":{"id":4,"title":"Why SQLite"},"item":{"id":9,"title":"SQLite 4","source":"News"}}]}`)
+		case r.URL.Path == "/api/v1/memory/ask":
+			raw, _ := io.ReadAll(r.Body)
+			patched = append(patched, r.Method+" "+r.URL.Path+" "+string(raw))
+			_, _ = io.WriteString(w, `{"subject":"sqlite","kept":[{"id":4,"title":"Why SQLite","source":"News","category":"Tech","keptAt":"2026-12-01T10:00:00Z"}],"quotes":[{"quote":"One file","note":"cite","title":"Why SQLite","keptId":4}],"counts":{"kept":1,"quotes":1,"notes":1},"first":"2026-12-01T10:00:00Z","last":"2026-12-01T10:00:00Z","fresh":[{"id":9,"title":"SQLite 4","source":"News"}],"answer":"One file [1].","cited":[{"n":1,"id":4,"title":"Why SQLite","source":"News"}]}`)
 		case r.URL.Path == "/api/v1/memory/echoes":
 			_, _ = io.WriteString(w, `{"echoes":[{"kept":{"id":4,"title":"Why SQLite"},"item":{"id":9,"title":"SQLite 4","source":"News"}}]}`)
 		case r.URL.Path == "/api/v1/today/how" || r.URL.Path == "/api/v1/today/signals":
@@ -242,6 +246,13 @@ func TestCLI(t *testing.T) {
 	}
 	if out, err := do("echoes"); err != nil || !strings.Contains(out, `follows up 4 "Why SQLite"`) {
 		t.Fatalf("echoes: %q %v", out, err)
+	}
+	patched = nil
+	if out, err := do("know", "-ai", "sqlite"); err != nil || !strings.Contains(out, `About "sqlite" you kept 1, with 1 highlights and 1 notes`) || !strings.Contains(out, "[1] Why SQLite · News (otr kept 4)") || !strings.Contains(out, "“One file” (Why SQLite)") || !strings.Contains(out, "9  SQLite 4 · News") || !strings.Contains(patched[0], `"answer":true`) {
+		t.Fatalf("know: %q %v %v", out, err, patched)
+	}
+	if _, err := do("know"); err == nil {
+		t.Fatal("know without a subject")
 	}
 	if out, err := do("categories"); err != nil || !strings.Contains(out, "1  Tech") || !strings.Contains(out, "2  (not placed") {
 		t.Fatalf("categories: %q %v", out, err)

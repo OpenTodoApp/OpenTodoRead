@@ -256,24 +256,33 @@ func (s *Server) nearest(vec []float32, threshold float32, leaveOut int64, limit
 // similar lists up to limit articles a person can read that are similar to the article id.
 func (s *Server) similar(ctx context.Context, userID string, id int64, limit int) ([]store.Item, error) {
 	e := s.embedder(ctx)
+	vec, err := s.itemVector(ctx, e, id)
+	if err != nil || vec == nil {
+		return nil, err
+	}
+	// More than asked for: some may be of sources the person does not follow.
+	items, err := s.Store.ItemsByID(ctx, userID, s.nearest(vec, e.Threshold(), id, 50))
+	if err != nil {
+		return nil, err
+	}
+	return items[:min(limit, len(items))], nil
+}
+
+// itemVector is the vector of the article id made by e, or nil when it has none yet.
+func (s *Server) itemVector(ctx context.Context, e embed.Embedder, id int64) ([]float32, error) {
 	if err := s.loadVectors(ctx, e.Name(), s.Now().Add(-vecDays*24*time.Hour)); err != nil {
 		return nil, err
 	}
 	s.vecs.mu.RLock()
 	v, ok := s.vecs.byID[id]
 	s.vecs.mu.RUnlock()
-	if !ok { // older than the days in memory, or not made yet
-		err := s.Store.Vectors(ctx, e.Name(), s.Now(), id, func(found store.Vector) { v.vec, ok = embed.Decode(found.Vec), true })
-		if err != nil || !ok {
-			return nil, err
-		}
+	if ok {
+		return v.vec, nil
 	}
-	// More than asked for: some may be of sources the person does not follow.
-	items, err := s.Store.ItemsByID(ctx, userID, s.nearest(v.vec, e.Threshold(), id, 50))
-	if err != nil {
-		return nil, err
-	}
-	return items[:min(limit, len(items))], nil
+	// Older than the days in memory, or not made yet.
+	var vec []float32
+	err := s.Store.Vectors(ctx, e.Name(), s.Now(), id, func(found store.Vector) { vec = embed.Decode(found.Vec) })
+	return vec, err
 }
 
 // material finds the articles a question is about: by its words (FTS5) and by its vector, merged by reciprocal rank
