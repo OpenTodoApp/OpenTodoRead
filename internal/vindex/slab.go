@@ -1,6 +1,10 @@
 package vindex
 
-import "github.com/OpenTodoApp/OpenTodoRead/internal/embed"
+import (
+	"math"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/embed"
+)
 
 // chunkSize is how many vectors a chunk of the slab holds. The vectors of one id are always in one chunk.
 const chunkSize = 1 << 14
@@ -8,23 +12,72 @@ const chunkSize = 1 << 14
 // maxChunks bounds the slab: 4,096 chunks of 16,384 vectors are 67 million vectors, far more than a server holds.
 const maxChunks = 1 << 12
 
-// slab is where the vectors live, int8 with a scale each, numbered in the order they came.
+// slab is where the vectors live, numbered in the order they came. Each is 4 bits a dimension with one scale: half
+// the room of int8, and the retrieval evaluation finds the same with it (docs/search.md). A 256-dimension vector takes
+// 132 bytes.
 type slab struct {
 	dims   int
+	row    int // bytes a vector: two dimensions a byte
 	chunks [maxChunks]*chunk
 	n      uint32 // the next number
 }
 
 type chunk struct {
 	scales []float32
-	values []int8
+	values []byte
 }
 
-// add stores the vectors of p and gives the number of the first; ok is false when the slab is full.
-func (s *slab) add(p embed.Packed) (uint32, bool) {
+// raw is vectors as the slab holds them, to copy them into another slab.
+type raw struct {
+	scales []float32
+	values []byte
+}
+
+func (r raw) len() int { return len(r.scales) }
+
+func (s *slab) setDims(dims int) {
+	s.dims, s.row = dims, (dims+1)/2
+}
+
+// pack4 turns int8 vectors into the slab's 4 bits.
+func (s *slab) pack4(p embed.Packed) raw {
+	out := raw{scales: make([]float32, p.Len()), values: make([]byte, p.Len()*s.row)}
+	for i := range p.Len() {
+		row := p.Values[i*p.Dims : (i+1)*p.Dims]
+		var most int
+		for _, x := range row {
+			most = max(most, abs8(x))
+		}
+		if most == 0 {
+			most = 1
+		}
+		out.scales[i] = p.Scales[i] * float32(most) / 7
+		dst := out.values[i*s.row : (i+1)*s.row]
+		for j, x := range row {
+			v := int(math.Round(float64(x) * 7 / float64(most)))
+			nib := byte(max(-8, min(7, v))) & 0x0f // #nosec G115 -- within -8..7
+			if j%2 == 0 {
+				dst[j/2] = nib
+			} else {
+				dst[j/2] |= nib << 4
+			}
+		}
+	}
+	return out
+}
+
+func abs8(x int8) int {
+	if x < 0 {
+		return -int(x)
+	}
+	return int(x)
+}
+
+// add stores vectors and gives the number of the first; ok is false when the slab is full.
+func (s *slab) add(r raw) (uint32, bool) {
 	at := int(s.n % chunkSize)
-	if at+p.Len() > chunkSize {
-		s.n += uint32(chunkSize - at) // they would not fit: the next chunk
+	if at+r.len() > chunkSize {
+		s.n += uint32(chunkSize - at) // #nosec G115 -- at most chunkSize; they would not fit: the next chunk
 		at = 0
 	}
 	c := int(s.n / chunkSize)
@@ -35,57 +88,79 @@ func (s *slab) add(p embed.Packed) (uint32, bool) {
 		s.chunks[c] = &chunk{}
 	}
 	ch := s.chunks[c]
-	if need := at + p.Len(); need > len(ch.scales) {
-		// A chunk grows as it fills, so that a small index stays small. Views of the old arrays stay right: what was
-		// written is never written again.
+	if need := at + r.len(); need > len(ch.scales) {
+		// A chunk grows as it fills, so that a small index stays small. What was taken from the old arrays stays
+		// right: what was written is never written again.
 		size := min(chunkSize, max(need, 2*len(ch.scales), 64))
-		scales, values := make([]float32, size), make([]int8, size*s.dims)
+		scales, values := make([]float32, size), make([]byte, size*s.row)
 		copy(scales, ch.scales)
 		copy(values, ch.values)
 		ch.scales, ch.values = scales, values
 	}
-	copy(ch.scales[at:], p.Scales)
-	copy(ch.values[at*s.dims:], p.Values)
+	copy(ch.scales[at:], r.scales)
+	copy(ch.values[at*s.row:], r.values)
 	first := s.n
-	s.n += uint32(p.Len()) // #nosec G115 -- at most chunkSize
+	s.n += uint32(r.len()) // #nosec G115 -- at most chunkSize
 	return first, true
 }
 
-// view is n vectors from first, without copying them.
-func (s *slab) view(first uint32, n int) embed.Packed {
+// raw is n vectors from first, without copying them.
+func (s *slab) raw(first uint32, n int) raw {
 	ch, at := s.chunks[first/chunkSize], int(first%chunkSize)
-	return embed.Packed{Dims: s.dims, Scales: ch.scales[at : at+n : at+n], Values: ch.values[at*s.dims : (at+n)*s.dims : (at+n)*s.dims]}
+	return raw{scales: ch.scales[at : at+n : at+n], values: ch.values[at*s.row : (at+n)*s.row : (at+n)*s.row]}
 }
 
-func (s *slab) row(n uint32) ([]int8, float32) {
+func (s *slab) vec(n uint32) ([]byte, float32) {
 	ch, at := s.chunks[n/chunkSize], int(n%chunkSize)
-	return ch.values[at*s.dims : (at+1)*s.dims], ch.scales[at]
+	return ch.values[at*s.row : (at+1)*s.row], ch.scales[at]
 }
 
 // dot is the similarity of q to the vector n.
 func (s *slab) dot(n uint32, q []float32) float32 {
-	row, scale := s.row(n)
-	q = q[:len(row)]
-	var a, b, c, d float32
-	i := 0
-	for ; i+4 <= len(row); i += 4 {
-		a += q[i] * float32(row[i])
-		b += q[i+1] * float32(row[i+1])
-		c += q[i+2] * float32(row[i+2])
-		d += q[i+3] * float32(row[i+3])
+	row, scale := s.vec(n)
+	q = q[:s.dims]
+	var a, b float32
+	j := 0
+	for _, x := range row[:s.dims/2] {
+		a += q[j] * float32(int8(x<<4)>>4)
+		b += q[j+1] * float32(int8(x)>>4)
+		j += 2
 	}
-	for ; i < len(row); i++ {
-		a += q[i] * float32(row[i])
+	if s.dims%2 == 1 {
+		a += q[j] * float32(int8(row[j/2]<<4)>>4)
 	}
-	return (a + b + c + d) * scale
+	return (a + b) * scale
 }
 
 // float is the vector n, unpacked.
 func (s *slab) float(n uint32) []float32 {
-	row, scale := s.row(n)
-	v := make([]float32, len(row))
-	for i, x := range row {
-		v[i] = float32(x) * scale
+	row, scale := s.vec(n)
+	v := make([]float32, s.dims)
+	for j := range v {
+		x := row[j/2]
+		if j%2 == 0 {
+			v[j] = float32(int8(x<<4)>>4) * scale
+		} else {
+			v[j] = float32(int8(x)>>4) * scale
+		}
 	}
 	return v
+}
+
+// packed is n vectors from first as int8, for those who read them.
+func (s *slab) packed(first uint32, n int) embed.Packed {
+	p := embed.Packed{Dims: s.dims, Scales: make([]float32, n), Values: make([]int8, n*s.dims)}
+	for i := range n {
+		row, scale := s.vec(first + uint32(i)) // #nosec G115 -- i < n, fewer than a chunk
+		p.Scales[i] = scale
+		for j := range s.dims {
+			x := row[j/2]
+			if j%2 == 0 {
+				p.Values[i*s.dims+j] = int8(x<<4) >> 4
+			} else {
+				p.Values[i*s.dims+j] = int8(x) >> 4
+			}
+		}
+	}
+	return p
 }

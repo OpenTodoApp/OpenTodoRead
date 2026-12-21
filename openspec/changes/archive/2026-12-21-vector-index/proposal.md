@@ -9,7 +9,7 @@ could implement. pixari chose "Interfaccia + HNSW".
 ## What Changes
 
 - `internal/vindex`: the `Index` interface (Put, Remove, Get, Search with Whole and Keep), and `Memory`, the index
-  Read ships: int8 vectors in one slab; an exact scan on every core below `GraphFrom` (30,000 vectors); above it two
+  Read ships: vectors at 4 bits a dimension in one slab (the retrieval evaluation is unchanged); an exact scan on every core below `GraphFrom` (30,000 vectors); above it two
   HNSW graphs in pure Go (the whole texts, every vector), built on every core in the background, searched once built.
   Removed ids are skipped, and the graphs are built again without them when a third is dead.
 - The graphs of the article index are saved in `<data>/index/` (at the end of a build, every hour when changed, at

@@ -18,6 +18,8 @@ type Index interface {
 	Remove(id int64)
 	// Get is the vectors of id.
 	Get(id int64) (embed.Packed, bool)
+	// Compare is how close q is to id: to the vector of its whole text with Whole, else to the closest of its vectors.
+	Compare(id int64, q []float32, o Options) (Hit, bool)
 	// Search is up to k ids closest to q, best first, each by the closest of its vectors (only the first with Whole).
 	Search(q []float32, k int, o Options) []Hit
 	// Len is how many ids there are.

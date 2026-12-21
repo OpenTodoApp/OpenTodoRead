@@ -31,12 +31,17 @@ search works meanwhile.
 - Each article as a whole (its title and first 2,000 characters), and each passage of a long one (about 700
   characters, cut at paragraphs and sentences, each with the title): at most 24 passages of an article, 96 of a kept
   thing. A question finds the tenth paragraph of a newsletter by that paragraph.
-- Vectors are in the database (`vectors`, `memory`) and, packed as int8, in the vector index in memory (see below).
+- Vectors are in the database (`vectors`, `memory`, int8) and in the vector index in memory, at 4 bits a dimension
+  (see below).
 
 ## The vector index
 
 SQLite is not a vector database here: it keeps the vectors as blobs, and the server searches them in memory, through
-one interface, `vindex.Index` (put, remove, get, search). `vindex.Memory` is the index Read ships, in pure Go:
+one interface, `vindex.Index` (put, remove, get, compare, search). `vindex.Memory` is the index Read ships, in pure
+Go:
+
+- Each vector is kept at 4 bits a dimension with one scale (132 bytes for 256 dimensions): half the room of int8, and
+  the retrieval evaluation gives the same numbers with it.
 
 - Below 30,000 vectors (`GraphFrom`), a question is compared with every vector, on every core: exact, and a few
   milliseconds.

@@ -206,10 +206,8 @@ func (s *Server) cluster(ctx context.Context, id int64, same float32) error {
 			if other == id || v.source == me.source || absHours(v.published.Sub(me.published)) > storyHours {
 				continue
 			}
-			if vecs, has := s.vecs.index.Get(other); has {
-				if d := vecs.DotAt(0, q); d >= bestScore {
-					best, bestScore = other, d
-				}
+			if h, has := s.vecs.index.Compare(other, q, vindex.Options{Whole: true}); has && h.Score >= bestScore {
+				best, bestScore = other, h.Score
 			}
 		}
 	}

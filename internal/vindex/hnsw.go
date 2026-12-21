@@ -44,8 +44,6 @@ func newGraph(s *slab, seed uint64) *graph {
 		rng: rand.New(rand.NewPCG(seed, 0x0d1e)), upper: map[uint32][][]uint32{}, top: -1}
 }
 
-func (g *graph) len() int { return len(g.nodes) }
-
 // visited marks the nodes a search has seen; one for each search at the same time, reused.
 type visited struct {
 	gen  uint32
@@ -131,7 +129,7 @@ func (g *graph) grow(slabs []uint32) uint32 {
 	g.count0 = append(g.count0, make([]uint8, len(slabs))...)
 	for i := range slabs {
 		if level := int(-math.Log(1-g.rng.Float64()) * g.mult); level > 0 {
-			g.upper[first+uint32(i)] = make([][]uint32, level, level) // #nosec G115 -- as above
+			g.upper[first+uint32(i)] = make([][]uint32, level) // #nosec G115 -- as above
 		}
 	}
 	return first
@@ -149,6 +147,12 @@ func (g *graph) build(slabs []uint32, workers int) {
 	next := atomic.Uint32{}
 	next.Store(first + 1)
 	end := first + uint32(len(slabs)) // #nosec G115 -- as above
+	if workers <= 1 {
+		for n := first + 1; n < end; n++ {
+			g.insert(n)
+		}
+		return
+	}
 	g.parallel = true
 	var wg sync.WaitGroup
 	for range workers {
@@ -236,12 +240,15 @@ func (g *graph) link(from, to uint32, sim float32, layer, most int) {
 }
 
 // choose keeps up to most of the candidates, best first, leaving out one that is closer to a kept one than to the
-// node: the neighbours then point in different directions, and a search reaches every part of the graph.
+// node: the neighbours then point in different directions, and a search reaches every part of the graph. When that
+// leaves room, the closest of those left out fill it, so that passages of one text, all close to each other, stay
+// reachable.
 func (g *graph) choose(cands []scoredNode, most int) []scoredNode {
 	if len(cands) <= most {
 		return cands
 	}
 	kept := make([]scoredNode, 0, most)
+	var left []scoredNode
 	vecs := make([][]float32, 0, most)
 	for _, c := range cands {
 		ok := true
@@ -251,14 +258,18 @@ func (g *graph) choose(cands []scoredNode, most int) []scoredNode {
 				break
 			}
 		}
-		if ok {
-			kept = append(kept, c)
-			vecs = append(vecs, g.s.float(g.nodes[c.n]))
-			if len(kept) == most {
-				break
-			}
+		if !ok {
+			left = append(left, c)
+			continue
+		}
+		kept = append(kept, c)
+		vecs = append(vecs, g.s.float(g.nodes[c.n]))
+		if len(kept) == most {
+			return kept
 		}
 	}
+	kept = append(kept, left[:min(len(left), most-len(kept))]...)
+	sortScored(kept)
 	return kept
 }
 

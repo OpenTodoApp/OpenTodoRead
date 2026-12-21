@@ -55,7 +55,7 @@ type span struct {
 
 type op struct {
 	id   int64
-	vecs embed.Packed // none: removed
+	vecs raw // none: removed
 }
 
 // NewMemory is an empty index; seed makes its graphs the same every time.
@@ -70,13 +70,19 @@ func (m *Memory) Put(id int64, vecs embed.Packed) {
 		m.Remove(id)
 		return
 	}
-	vecs = embed.Packed{Dims: vecs.Dims, Scales: vecs.Scales, Values: vecs.Values}
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.busy {
-		m.log = append(m.log, op{id, clonePacked(vecs)})
+	if m.st.s.dims == 0 {
+		m.st.s.setDims(vecs.Dims)
 	}
-	m.st.put(id, vecs)
+	if vecs.Dims != m.st.s.dims {
+		return
+	}
+	r := m.st.s.pack4(vecs)
+	if m.busy {
+		m.log = append(m.log, op{id, r})
+	}
+	m.st.put(id, r)
 	if m.st.parts != nil {
 		m.changed.Store(true)
 	}
@@ -101,7 +107,26 @@ func (m *Memory) Get(id int64) (embed.Packed, bool) {
 	if !ok {
 		return embed.Packed{}, false
 	}
-	return m.st.s.view(sp.first, int(sp.n)), true
+	return m.st.s.packed(sp.first, int(sp.n)), true
+}
+
+func (m *Memory) Compare(id int64, q []float32, o Options) (Hit, bool) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	st := m.st
+	sp, ok := st.ids[id]
+	if !ok || len(q) != st.s.dims {
+		return Hit{}, false
+	}
+	h := Hit{ID: id, Score: st.s.dot(sp.first, q)}
+	if !o.Whole {
+		for i := uint32(1); i < uint32(sp.n); i++ {
+			if d := st.s.dot(sp.first+i, q); d > h.Score {
+				h.Score, h.At = d, int(i)
+			}
+		}
+	}
+	return h, true
 }
 
 func (m *Memory) Len() int {
@@ -139,12 +164,9 @@ func (m *Memory) Stats() Stats {
 	return Stats{IDs: len(st.ids), Vectors: int(st.s.n) - st.deadN, Dead: st.deadN, Graph: st.parts != nil, Bytes: bytes}
 }
 
-func (st *state) put(id int64, vecs embed.Packed) {
+func (st *state) put(id int64, vecs raw) {
 	st.remove(id)
-	if st.s.dims == 0 {
-		st.s.dims = vecs.Dims
-	}
-	if vecs.Dims != st.s.dims || vecs.Len() > chunkSize || vecs.Len() > 0xffff {
+	if vecs.len() == 0 || vecs.len() > chunkSize {
 		return
 	}
 	before := st.s.n
@@ -156,12 +178,12 @@ func (st *state) put(id int64, vecs embed.Packed) {
 		st.owner, st.at, st.dead = append(st.owner, 0), append(st.at, 0), append(st.dead, true)
 		st.deadN++
 	}
-	for i := range vecs.Len() {
+	for i := range vecs.len() {
 		st.owner, st.at, st.dead = append(st.owner, id), append(st.at, uint16(i)), append(st.dead, false) // #nosec G115 -- checked above
 	}
-	st.ids[id] = span{first, uint16(vecs.Len())} // #nosec G115 -- checked above
+	st.ids[id] = span{first, uint16(vecs.len())} // #nosec G115 -- checked above
 	if st.parts != nil {
-		for i := range uint32(vecs.Len()) { // #nosec G115 -- checked above
+		for i := range uint32(vecs.len()) { // #nosec G115 -- checked above
 			if i == 0 {
 				st.whole.add(first)
 			}
@@ -198,16 +220,18 @@ func (m *Memory) Tidy() bool {
 	type entry struct {
 		id    int64
 		first uint32
-		vecs  embed.Packed
+		vecs  raw
 	}
 	all := make([]entry, 0, len(st.ids))
 	for id, sp := range st.ids {
-		all = append(all, entry{id, sp.first, st.s.view(sp.first, int(sp.n))})
+		all = append(all, entry{id, sp.first, st.s.raw(sp.first, int(sp.n))})
 	}
+	dims := st.s.dims
 	m.mu.Unlock()
 	slices.SortFunc(all, func(a, b entry) int { return int(a.first) - int(b.first) }) // the order they came
 	go func() {
 		next := newState()
+		next.s.setDims(dims)
 		for _, e := range all {
 			next.put(e.id, e.vecs)
 		}
@@ -217,7 +241,7 @@ func (m *Memory) Tidy() bool {
 		m.mu.Lock()
 		defer m.mu.Unlock()
 		for _, o := range m.log {
-			if o.vecs.Len() == 0 {
+			if o.vecs.len() == 0 {
 				next.remove(o.id)
 			} else {
 				next.put(o.id, o.vecs)
@@ -256,15 +280,15 @@ func (st *state) build(seed uint64) {
 			}
 		}
 	}
+	// On every core when it is worth it; one core makes the same graph every time, which tests rely on.
 	workers := runtime.GOMAXPROCS(0)
+	if len(all) < 20000 {
+		workers = 1
+	}
 	whole, parts := newGraph(&st.s, seed), newGraph(&st.s, seed+1)
 	whole.build(wholes, workers)
 	parts.build(all, workers)
 	st.whole, st.parts = whole, parts
-}
-
-func clonePacked(p embed.Packed) embed.Packed {
-	return embed.Packed{Dims: p.Dims, Scales: slices.Clone(p.Scales), Values: slices.Clone(p.Values)}
 }
 
 func (m *Memory) Search(q []float32, k int, o Options) []Hit {

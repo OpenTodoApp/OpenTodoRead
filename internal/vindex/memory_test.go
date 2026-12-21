@@ -205,7 +205,7 @@ func TestScale(t *testing.T) {
 	if sizes == "" {
 		t.Skip("OTR_SCALE not set")
 	}
-	fmt.Println("| articles | vectors | memory | graph built in | graph file | graph read in | exact scan | graph search | recall@10 | recall@10 whole |")
+	fmt.Println("| articles | vectors | index memory | graph built in | graph file | graph read in | exact scan | graph search | recall@10 | recall@10 whole |")
 	fmt.Println("|---|---|---|---|---|---|---|---|---|---|")
 	for _, s := range splitInts(sizes) {
 		runtime.GC()
@@ -283,7 +283,7 @@ func TestScale(t *testing.T) {
 		if stats.Graph {
 			g = built.Round(time.Second).String()
 		}
-		fmt.Printf("| %d | %d | %.0f MB | %s | %.0f MB | %v | %v | %v | %.3f | %.3f |\n", s, vectors, float64(m1.HeapAlloc-m0.HeapAlloc)/1e6, g,
+		fmt.Printf("| %d | %d | %.0f MB | %s | %.0f MB | %v | %v | %v | %.3f | %.3f |\n", s, vectors, float64(stats.Bytes)/1e6, g,
 			float64(size)/1e6, read.Round(10*time.Millisecond), (scan / n).Round(100*time.Microsecond), (search / n).Round(10*time.Microsecond), r/n, rw/n)
 	}
 }
