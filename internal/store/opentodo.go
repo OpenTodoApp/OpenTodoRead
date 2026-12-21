@@ -30,11 +30,21 @@ func (s *Store) OTDLink(ctx context.Context, userID string) (*OTDLink, error) {
 		return nil, err
 	}
 	l.CreatedAt, l.CheckedAt = time.Unix(created, 0), unixOrZero(checked)
+	// The token is kept in the secrets file, not in the database; a token still in the database was not moved yet.
+	if token, err := s.otdTokens.Get(userID); err != nil {
+		return nil, err
+	} else if token != "" {
+		l.Token = token
+	}
 	return &l, nil
 }
 
-// SetOTDLink saves a link. A link to another address or account starts again: what was sent before is forgotten.
+// SetOTDLink saves a link. A link to another address or account starts again: what was sent before is forgotten. The
+// token goes to the secrets file, before the link is saved.
 func (s *Store) SetOTDLink(ctx context.Context, l OTDLink) error {
+	if err := s.otdTokens.Set(l.UserID, l.Token); err != nil {
+		return err
+	}
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -55,7 +65,7 @@ func (s *Store) SetOTDLink(ctx context.Context, l OTDLink) error {
 		VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET url = excluded.url, token = excluded.token,
 		account = excluded.account, choices = excluded.choices, problem = '',
 		created_at = CASE WHEN otd_links.url = excluded.url THEN otd_links.created_at ELSE excluded.created_at END`,
-		l.UserID, l.URL, l.Token, l.Account, l.Choices, l.CreatedAt.Unix()); err != nil {
+		l.UserID, l.URL, "", l.Account, l.Choices, l.CreatedAt.Unix()); err != nil {
 		return err
 	}
 	return tx.Commit()
@@ -73,7 +83,10 @@ func (s *Store) DeleteOTDLink(ctx context.Context, userID string) error {
 		return err
 	}
 	r, err := s.db.ExecContext(ctx, "DELETE FROM otd_links WHERE user_id = ?", userID)
-	return one(r, err)
+	if err := one(r, err); err != nil {
+		return err
+	}
+	return s.otdTokens.Delete(userID)
 }
 
 // OTDChecked notes a pass, and what went wrong in it ("" when nothing did).

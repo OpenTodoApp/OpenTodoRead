@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestOpenMigratesAndReopens(t *testing.T) {
@@ -63,5 +64,88 @@ func TestMentions(t *testing.T) {
 		if got := Mentions(text, name); got != want {
 			t.Errorf("Mentions(%q) = %v", name, got)
 		}
+	}
+}
+
+func TestSecretsLeaveTheDatabase(t *testing.T) {
+	dir := t.TempDir()
+	ctx := t.Context()
+	s, err := Open(ctx, dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	owner, err := s.SetupOwner(ctx, "a@example.com", "A", "a long password", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	member, err := s.CreateUser(ctx, "b@example.com", "B", "a long password", "member", time.Now(), time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// As 0.1.0 kept them: in the database.
+	for _, q := range []string{
+		`INSERT INTO settings VALUES ('ai', CAST('{"provider":"openai","model":"m","key":"sk-old","embedKey":"ek-old"}' AS BLOB))`,
+		`INSERT INTO settings VALUES ('image_key', CAST('img-old' AS BLOB))`,
+		`INSERT INTO otd_links (user_id, url, token, account, created_at) VALUES ('` + owner.ID + `', 'https://todo.example', 'ot-owner', 'A', 1)`,
+		`INSERT INTO otd_links (user_id, url, token, account, created_at) VALUES ('` + member.ID + `', 'https://todo.example', 'ot-member', 'B', 1)`,
+	} {
+		if _, err := s.db.Exec(q); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = s.Close()
+	if s, err = Open(ctx, dir); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = s.Close() }()
+
+	var left int
+	if err := s.db.QueryRow(`SELECT (SELECT count(*) FROM settings WHERE CAST(value AS TEXT) LIKE '%-old%' OR name = 'image_key')
+		+ (SELECT count(*) FROM otd_links WHERE token != '')`).Scan(&left); err != nil || left != 0 {
+		t.Fatalf("%d secrets left in the database, %v", left, err)
+	}
+	if raw, _ := s.Setting(ctx, "ai"); string(raw) != `{"model":"m","provider":"openai"}` {
+		t.Fatalf("the rest of the AI setting: %s", raw)
+	}
+	if key, embed, err := s.AIKeys(); key != "sk-old" || embed != "ek-old" || err != nil {
+		t.Fatalf("AI keys %q %q %v", key, embed, err)
+	}
+	if key, err := s.Key(ctx, "image_key"); string(key) != "img-old" || err != nil {
+		t.Fatalf("image key %q %v", key, err)
+	}
+	if l, err := s.OTDLink(ctx, owner.ID); err != nil || l.Token != "ot-owner" {
+		t.Fatalf("owner's link %+v %v", l, err)
+	}
+	for _, f := range []string{"ai", "opentodo", "server"} {
+		if info, err := os.Stat(filepath.Join(dir, "secrets", f+".json")); err != nil || info.Mode().Perm() != 0o600 {
+			t.Fatalf("%s: %v", f, err)
+		}
+	}
+
+	// A new token goes to the file; the account's removal takes its token with it; reopening moves nothing twice.
+	if err := s.SetOTDLink(ctx, OTDLink{UserID: owner.ID, URL: "https://todo.example", Token: "ot-new", Account: "A", Choices: "{}", CreatedAt: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.DeleteUser(ctx, member.ID); err != nil {
+		t.Fatal(err)
+	}
+	_ = s.Close()
+	if s, err = Open(ctx, dir); err != nil {
+		t.Fatal(err)
+	}
+	if l, _ := s.OTDLink(ctx, owner.ID); l.Token != "ot-new" {
+		t.Fatalf("token %q", l.Token)
+	}
+	if v, _ := s.otdTokens.Load(); len(v) != 1 {
+		t.Fatalf("tokens of %d people", len(v))
+	}
+	if key, _, _ := s.AIKeys(); key != "sk-old" {
+		t.Fatalf("AI key %q after reopening", key)
+	}
+	if err := s.DeleteOTDLink(ctx, owner.ID); err != nil {
+		t.Fatal(err)
+	}
+	if v, _ := s.otdTokens.Load(); len(v) != 0 {
+		t.Fatalf("an unlinked token is kept")
 	}
 }

@@ -11,12 +11,17 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/OpenTodoApp/OpenTodoRead/internal/secrets"
+
 	_ "modernc.org/sqlite" // the "sqlite" driver
 )
 
 // Store is safe for use by several goroutines.
 type Store struct {
 	db *sql.DB
+	// Keys and tokens live outside the database (package secrets): the AI's keys, each person's OpenTodo token, and
+	// the server's own keys.
+	aiKeys, otdTokens, serverKeys *secrets.File
 }
 
 // ErrNotFound says that there is no such row.
@@ -305,9 +310,12 @@ func Open(ctx context.Context, dir string) (*Store, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1) // one writer is what SQLite allows; reads get their own pool when they need one
-	s := &Store{db: db}
+	s := &Store{db: db, aiKeys: secrets.Open(dir, "ai"), otdTokens: secrets.Open(dir, "opentodo"), serverKeys: secrets.Open(dir, "server")}
 	if err := s.prepare(ctx); err != nil {
 		return nil, errors.Join(err, db.Close())
+	}
+	if err := s.moveSecrets(ctx); err != nil {
+		return nil, errors.Join(fmt.Errorf("moving keys out of the database: %w", err), db.Close())
 	}
 	return s, os.Chmod(path, 0o600)
 }
@@ -382,17 +390,16 @@ func (s *Store) SetSetting(ctx context.Context, name string, value []byte) error
 }
 
 // Key returns the random key stored under name, making it the first time.
-func (s *Store) Key(ctx context.Context, name string) ([]byte, error) {
-	key, err := s.Setting(ctx, name)
-	if errors.Is(err, ErrNotFound) {
-		key = []byte(Secret())
-		_, err = s.db.ExecContext(ctx, "INSERT INTO settings VALUES (?, ?) ON CONFLICT DO NOTHING", name, key)
-		if err != nil {
-			return nil, err
-		}
-		return s.Setting(ctx, name)
+func (s *Store) Key(_ context.Context, name string) ([]byte, error) {
+	key, err := s.serverKeys.Get(name)
+	if err != nil || key != "" {
+		return []byte(key), err
 	}
-	return key, err
+	if err := s.serverKeys.Set(name, Secret()); err != nil {
+		return nil, err
+	}
+	key, err = s.serverKeys.Get(name)
+	return []byte(key), err
 }
 
 // DeleteSetting removes one setting.

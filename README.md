@@ -62,7 +62,7 @@ version (`0.1.0`), the minor line (`0.1`) and `latest`. From the source: `docker
 | Variable | Default | |
 | --- | --- | --- |
 | `OTR_PUBLIC_URL` | `http://localhost:8080` | The address people open. Changes from any other address are refused. |
-| `OTR_DATA_DIR` | `/data` | Where the database is. |
+| `OTR_DATA_DIR` | `/data` | Where the database is, and in `secrets/` the AI's keys and OpenTodo tokens. |
 | `OTR_ADDR` | `:8080` | Where the server listens. |
 | `OTR_DEMO` | `false` | `true` on the public demo: a sandbox per visitor, a fixed list of feeds, a pretend AI. |
 | `OTR_SETUP_CODE` | in the log | The code that makes the owner's account. Without it, a new one is in the log at each start. |

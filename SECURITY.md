@@ -92,15 +92,16 @@ feeds can be followed, and watchers tell no address.
 
 Off until the owner sets one up. The owner's key is used for everyone on the server, at most 20 requests a minute per
 person; members never see the key, the address or the embedding settings. Requests go only to the provider address the
-owner configured. The key is stored in the database (`/data`), not encrypted: anyone who can read the data directory
-can read it. Keeping it in a separate secrets file, as OpenTodo does, is planned.
+owner configured. The keys are kept out of the database, in `<data>/secrets/ai.json` (readable only by the server's
+user), as OpenTodo does: a copy of `read.db` holds no key. They are never returned by the API, only whether one is
+set. The files are not encrypted: whoever can read the data directory can read them.
 
 ### The link to OpenTodo
 
 A person can link their own OpenTodo with an API token made there. Requests to it go through `internal/outbound` like
 any other; only a person in the app (not a token, not the demo) can link, try or unlink it, and the token is never
-shown again. Like the AI key, it is stored in the database without encryption. Give Read an `agent` or `full` token,
-never an `admin` one.
+shown again. It is kept in `<data>/secrets/opentodo.json`, not in the database, and removed when the person unlinks
+or is removed. Give Read an `agent` or `full` token, never an `admin` one.
 
 ### Web and container
 
