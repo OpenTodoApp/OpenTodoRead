@@ -95,7 +95,7 @@ func itemOf(it *store.Item) itemView {
 }
 
 func query(r *http.Request, v *visitor, now time.Time) (store.Query, error) {
-	q := store.Query{UserID: v.user.ID, Now: now, SourceID: r.URL.Query().Get("source"), Folder: r.URL.Query().Get("folder"),
+	q := store.Query{Now: now, SourceID: r.URL.Query().Get("source"), Folder: r.URL.Query().Get("folder"),
 		Label: r.URL.Query().Get("label"), Search: r.URL.Query().Get("q")}
 	if len(q.Search) > 200 {
 		return q, errUnclear
@@ -143,7 +143,7 @@ func (s *Server) items(w http.ResponseWriter, r *http.Request, v *visitor) error
 		return err
 	}
 	if id := r.URL.Query().Get("watcher"); id != "" { // what a watcher finds, with the other filters
-		w, err := s.Store.Watcher(r.Context(), v.user.ID, id)
+		w, err := s.Store.Watcher(r.Context(), id)
 		if errors.Is(err, store.ErrNotFound) {
 			return errNotFound
 		} else if err != nil {
@@ -188,14 +188,14 @@ func (s *Server) item(w http.ResponseWriter, r *http.Request, v *visitor) error 
 	if err != nil {
 		return err
 	}
-	it, err := s.Store.Item(r.Context(), v.user.ID, id)
+	it, err := s.Store.Item(r.Context(), id)
 	if errors.Is(err, store.ErrNotFound) {
 		return errNotFound
 	}
 	if err != nil {
 		return err
 	}
-	if err := s.Store.Opened(r.Context(), v.user.ID, id, s.Now()); err != nil {
+	if err := s.Store.Opened(r.Context(), id, s.Now()); err != nil {
 		return err
 	}
 	view := itemOf(it)
@@ -212,12 +212,12 @@ func (s *Server) similarItems(w http.ResponseWriter, r *http.Request, v *visitor
 	if err != nil {
 		return err
 	}
-	if _, err := s.Store.Item(r.Context(), v.user.ID, id); errors.Is(err, store.ErrNotFound) {
+	if _, err := s.Store.Item(r.Context(), id); errors.Is(err, store.ErrNotFound) {
 		return errNotFound
 	} else if err != nil {
 		return err
 	}
-	found, err := s.similar(r.Context(), v.user.ID, id, 5)
+	found, err := s.similar(r.Context(), id, 5)
 	if err != nil {
 		return err
 	}
@@ -263,13 +263,13 @@ func (s *Server) setItem(w http.ResponseWriter, r *http.Request, v *visitor) err
 		return err
 	}
 	now := s.Now()
-	err = s.Store.SetState(r.Context(), v.user.ID, id, in.Read, in.Saved, now)
+	err = s.Store.SetState(r.Context(), id, in.Read, in.Saved, now)
 	if err == nil && in.Later != nil {
 		at, until, lerr := laterOf(*in.Later, now)
 		if lerr != nil {
 			return lerr
 		}
-		err = s.Store.SetLater(r.Context(), v.user.ID, id, at, until)
+		err = s.Store.SetLater(r.Context(), id, at, until)
 	}
 	if errors.Is(err, store.ErrNotFound) {
 		return errNotFound
@@ -290,7 +290,7 @@ func (s *Server) markRead(w http.ResponseWriter, r *http.Request, v *visitor) er
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	n, err := s.Store.MarkAllRead(r.Context(), store.Query{UserID: v.user.ID, SourceID: in.Source, Folder: in.Folder}, in.UpTo, s.Now())
+	n, err := s.Store.MarkAllRead(r.Context(), store.Query{SourceID: in.Source, Folder: in.Folder}, in.UpTo, s.Now())
 	if err != nil {
 		return err
 	}
@@ -340,7 +340,7 @@ func (s *Server) label(on bool) handler {
 		if label == "" || len(label) > 40 {
 			return errLabel
 		}
-		if err := s.Store.SetLabel(r.Context(), v.user.ID, id, label, on); errors.Is(err, store.ErrNotFound) {
+		if err := s.Store.SetLabel(r.Context(), id, label, on); errors.Is(err, store.ErrNotFound) {
 			return errNotFound
 		} else if err != nil {
 			return err
@@ -351,7 +351,7 @@ func (s *Server) label(on bool) handler {
 }
 
 func (s *Server) labels(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	list, err := s.Store.Labels(r.Context(), v.user.ID)
+	list, err := s.Store.Labels(r.Context())
 	if err != nil {
 		return err
 	}
@@ -363,7 +363,7 @@ func (s *Server) labels(w http.ResponseWriter, r *http.Request, v *visitor) erro
 }
 
 func (s *Server) rules(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	list, err := s.Store.Rules(r.Context(), v.user.ID)
+	list, err := s.Store.Rules(r.Context())
 	if err != nil {
 		return err
 	}
@@ -382,7 +382,7 @@ func (s *Server) addRule(w http.ResponseWriter, r *http.Request, v *visitor) err
 		return err
 	}
 	in.Hits = 0
-	n, err := s.Store.AddRule(r.Context(), v.user.ID, &in, s.Now())
+	n, err := s.Store.AddRule(r.Context(), &in, s.Now())
 	switch {
 	case errors.Is(err, store.ErrRule):
 		return errRule
@@ -401,7 +401,7 @@ func (s *Server) changeRule(w http.ResponseWriter, r *http.Request, v *visitor) 
 		return err
 	}
 	in.ID = r.PathValue("id")
-	n, err := s.Store.ChangeRule(r.Context(), v.user.ID, &in, s.Now())
+	n, err := s.Store.ChangeRule(r.Context(), &in, s.Now())
 	switch {
 	case errors.Is(err, store.ErrRule):
 		return errRule
@@ -423,7 +423,7 @@ func (s *Server) previewRule(w http.ResponseWriter, r *http.Request, v *visitor)
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	n, sample, err := s.Store.PreviewRule(r.Context(), v.user.ID, &in, s.Now().Add(-previewDays*24*time.Hour), 5)
+	n, sample, err := s.Store.PreviewRule(r.Context(), &in, s.Now().Add(-previewDays*24*time.Hour), 5)
 	switch {
 	case errors.Is(err, store.ErrRule):
 		return errRule
@@ -441,7 +441,7 @@ func (s *Server) previewRule(w http.ResponseWriter, r *http.Request, v *visitor)
 }
 
 func (s *Server) deleteRule(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	if err := s.Store.DeleteRule(r.Context(), v.user.ID, r.PathValue("id")); errors.Is(err, store.ErrNotFound) {
+	if err := s.Store.DeleteRule(r.Context(), r.PathValue("id")); errors.Is(err, store.ErrNotFound) {
 		return errNotFound
 	} else if err != nil {
 		return err
@@ -451,7 +451,7 @@ func (s *Server) deleteRule(w http.ResponseWriter, r *http.Request, v *visitor) 
 }
 
 func (s *Server) suggestions(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	list, err := s.Store.Suggestions(r.Context(), v.user.ID, s.Now())
+	list, err := s.Store.Suggestions(r.Context(), s.Now())
 	if err != nil {
 		return err
 	}
@@ -472,7 +472,7 @@ func (s *Server) dismiss(w http.ResponseWriter, r *http.Request, v *visitor) err
 	if in.Key == "" || len(in.Key) > 200 {
 		return errUnclear
 	}
-	if err := s.Store.Dismiss(r.Context(), v.user.ID, in.Key); err != nil {
+	if err := s.Store.Dismiss(r.Context(), in.Key); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -494,7 +494,7 @@ func (s *Server) entities(w http.ResponseWriter, r *http.Request, v *visitor) er
 	default:
 		return errUnclear
 	}
-	list, err := s.Store.TopEntities(r.Context(), v.user.ID, s.Now().AddDate(0, 0, -days), kind, 30)
+	list, err := s.Store.TopEntities(r.Context(), s.Now().AddDate(0, 0, -days), kind, 30)
 	if err != nil {
 		return err
 	}

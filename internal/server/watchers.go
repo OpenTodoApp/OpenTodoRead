@@ -35,7 +35,7 @@ var (
 )
 
 func (s *Server) watchers(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	list, err := s.Store.Watchers(r.Context(), v.user.ID)
+	list, err := s.Store.Watchers(r.Context())
 	if err != nil {
 		return err
 	}
@@ -69,7 +69,7 @@ func (s *Server) addWatcher(w http.ResponseWriter, r *http.Request, v *visitor) 
 	if err := s.checkHook(in.Hook); err != nil {
 		return err
 	}
-	if err := s.Store.AddWatcher(r.Context(), v.user.ID, &in, s.Now()); errors.Is(err, store.ErrWatcher) {
+	if err := s.Store.AddWatcher(r.Context(), &in, s.Now()); errors.Is(err, store.ErrWatcher) {
 		return errWatcher
 	} else if err != nil {
 		return err
@@ -87,7 +87,7 @@ func (s *Server) changeWatcher(w http.ResponseWriter, r *http.Request, v *visito
 		return err
 	}
 	in.ID = r.PathValue("id")
-	switch err := s.Store.ChangeWatcher(r.Context(), v.user.ID, &in); {
+	switch err := s.Store.ChangeWatcher(r.Context(), &in); {
 	case errors.Is(err, store.ErrWatcher):
 		return errWatcher
 	case errors.Is(err, store.ErrNotFound):
@@ -100,7 +100,7 @@ func (s *Server) changeWatcher(w http.ResponseWriter, r *http.Request, v *visito
 }
 
 func (s *Server) removeWatcher(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	if err := s.Store.RemoveWatcher(r.Context(), v.user.ID, r.PathValue("id")); errors.Is(err, store.ErrNotFound) {
+	if err := s.Store.RemoveWatcher(r.Context(), r.PathValue("id")); errors.Is(err, store.ErrNotFound) {
 		return errNotFound
 	} else if err != nil {
 		return err
@@ -110,7 +110,7 @@ func (s *Server) removeWatcher(w http.ResponseWriter, r *http.Request, v *visito
 }
 
 func (s *Server) seeWatcher(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	if err := s.Store.SeeWatcher(r.Context(), v.user.ID, r.PathValue("id")); errors.Is(err, store.ErrNotFound) {
+	if err := s.Store.SeeWatcher(r.Context(), r.PathValue("id")); errors.Is(err, store.ErrNotFound) {
 		return errNotFound
 	} else if err != nil {
 		return err

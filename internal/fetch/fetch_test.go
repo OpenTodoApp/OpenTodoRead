@@ -39,11 +39,7 @@ func TestPoliteFetching(t *testing.T) {
 	defer func() { _ = st.Close() }()
 	now := time.Unix(1_800_000_000, 0)
 	f := &Fetcher{Store: st, Client: outbound.New("test", true), Signer: content.Signer{Key: []byte("k")}, Log: slog.New(slog.DiscardHandler), Now: func() time.Time { return now }}
-	u, err := st.CreateUser(t.Context(), "a@example.com", "A", "a long password", "owner", now, time.Time{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	src, err := st.Subscribe(t.Context(), u.ID, srv.URL, "x", "", "", now)
+	src, err := st.Subscribe(t.Context(), srv.URL, "x", "", "", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,13 +62,13 @@ func TestPoliteFetching(t *testing.T) {
 	if src.Failures != 2 || !src.NextFetch.Equal(now.Add(4*store.DefaultEvery)) || src.LastError == "" {
 		t.Fatalf("backoff %+v", src)
 	}
-	items, err := st.Items(t.Context(), store.Query{UserID: u.ID})
+	items, err := st.Items(t.Context(), store.Query{})
 	if err != nil || len(items) != 1 || items[0].Title != "Hi" {
 		t.Fatalf("%v %v", items, err)
 	}
 }
 
-// fixture is a store with one person following the address the test gives, and a fetcher at a fixed time.
+// fixture is a store following the address the test gives, and a fetcher at a fixed time.
 func fixture(t *testing.T, address string) (*Fetcher, *store.Store, *store.Source, time.Time) {
 	t.Helper()
 	st, err := store.Open(t.Context(), t.TempDir())
@@ -82,11 +78,7 @@ func fixture(t *testing.T, address string) (*Fetcher, *store.Store, *store.Sourc
 	t.Cleanup(func() { _ = st.Close() })
 	now := time.Unix(1_800_000_000, 0)
 	f := &Fetcher{Store: st, Client: outbound.New("test", true), Signer: content.Signer{Key: []byte("k")}, Log: slog.New(slog.DiscardHandler), Now: func() time.Time { return now }}
-	u, err := st.CreateUser(t.Context(), "a@example.com", "A", "", "owner", now, time.Time{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	src, err := st.Subscribe(t.Context(), u.ID, address, "x", "", "", now)
+	src, err := st.Subscribe(t.Context(), address, "x", "", "", now)
 	if err != nil {
 		t.Fatal(err)
 	}

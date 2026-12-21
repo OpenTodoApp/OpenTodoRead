@@ -233,7 +233,7 @@ export const Sidebar: StoryObj = {
     <div className="h-dvh w-60 border-r border-default bg-canvas">
       <AppSidebar
         words={words}
-        me={{ id: 'u1', email: 'ada@example.com', name: 'Ada', role: 'owner' }}
+        me={{ email: 'ada@example.com', name: 'Ada' }}
         version="0.4.0"
         place={{ show: 'unread', source: sources[0].id }}
         sources={sources}

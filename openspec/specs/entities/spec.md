@@ -7,7 +7,7 @@ People, organisations, places and topics read from articles when the owner turns
 
 ### Requirement: Reading articles for entities
 
-When the owner has configured a model and turned tagging on, the server SHALL read new articles that someone follows
+When the owner has configured a model and turned tagging on, the server SHALL read new articles of the sources followed
 for the people, organisations, places and topics they are about, each article once. A person, organisation or place
 SHALL be kept only when its name is written in the article. With tagging off or no model, no article SHALL be sent.
 

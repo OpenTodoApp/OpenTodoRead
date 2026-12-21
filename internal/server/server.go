@@ -29,7 +29,7 @@ type Config struct {
 	// Demo says that this is the public demo: a banner, and what could be abused is off.
 	Demo    bool
 	Version string
-	// SetupCode lets the first person make the owner's account; it is in the log.
+	// SetupCode lets the owner make their account; it is in the log.
 	SetupCode string
 	Store     *store.Store
 	Fetcher   *fetch.Fetcher
@@ -53,7 +53,7 @@ type Server struct {
 	mux    *http.ServeMux
 	routes []route
 	limit  limiter
-	// aiLimit counts uses of the AI per person: the owner pays for them.
+	// aiLimit counts uses of the AI, which are paid for.
 	aiLimit limiter
 	// tagWake starts a pass of the tagger now, rather than at its next turn.
 	tagWake chan struct{}
@@ -69,6 +69,8 @@ type Server struct {
 	mailMu sync.Mutex
 	// backupMu keeps the daily backup and one asked for from running together.
 	backupMu sync.Mutex
+	// boxes are the sandboxes of the demo's visitors (demo.go).
+	boxes sandboxes
 	// openAPIAnonymous and openAPISigned are the API description as served, built at the first request.
 	openAPIAnonymous, openAPISigned openAPIServed
 }
@@ -82,19 +84,16 @@ type route struct {
 // Every route is signed in unless public names why it is not (OpenTodo's rule, internal/httpapi/policy.go there).
 type policy struct {
 	kind, reason string
-	// owner limits the route to the owner; notInDemo closes it on the public demo; humans closes it to tokens.
-	owner, notInDemo, humans bool
+	// notInDemo closes the route on the public demo; humans closes it to tokens.
+	notInDemo, humans bool
 }
 
-var (
-	signedIn  = policy{kind: "signed in"}
-	ownerOnly = policy{kind: "signed in", owner: true}
-)
+var signedIn = policy{kind: "signed in"}
 
 // demoDenied closes a route on the public demo, where it could be abused.
 func (p policy) demoDenied() policy { p.notInDemo = true; return p }
 
-// humansOnly closes a route to tokens: accounts, people, keys and tokens are changed in the app, by a person.
+// humansOnly closes a route to tokens: the account, keys and tokens are changed in the app, by a person.
 func (p policy) humansOnly() policy { p.humans = true; return p }
 
 // public opens a route to anyone. The reason is for the reader.
@@ -102,7 +101,6 @@ func public(reason string) policy { return policy{kind: "public", reason: reason
 
 // visitor is who asks; nil on a public route without a sign-in.
 type visitor struct {
-	user    *store.User
 	session []byte
 	// token says that a token signed the request in: a script, the CLI or an agent, not the app.
 	token bool
@@ -161,8 +159,6 @@ func (s *Server) handle(pattern string, p policy, h handler) {
 			err = errDemo
 		case v == nil && p.kind == signedIn.kind:
 			err = errSignedOut
-		case p.owner && !v.user.Owner():
-			err = errOwner
 		case p.humans && v != nil && v.token:
 			err = errHumans
 		}
@@ -180,6 +176,9 @@ const policyCSP = "default-src 'none'; script-src 'self'; style-src 'self'; font
 
 // ServeHTTP puts what every answer has in common around the routes.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if s.visitorServes(w, r) {
+		return
+	}
 	h := w.Header()
 	h.Set("Content-Security-Policy", policyCSP)
 	h.Set("X-Content-Type-Options", "nosniff")
@@ -230,7 +229,6 @@ func (f *failure) Error() string { return f.Code }
 
 var (
 	errSignedOut = &failure{http.StatusUnauthorized, "signed_out", "Sign in first."}
-	errOwner     = &failure{http.StatusForbidden, "owner_only", "Only the owner of this server can do this."}
 	errDemo      = &failure{http.StatusForbidden, "demo", "This is switched off on the public demo."}
 	errUnclear   = &failure{http.StatusBadRequest, "unclear", "The request could not be read."}
 	errSlowDown  = &failure{http.StatusTooManyRequests, "slow_down", "Too many attempts. Wait a minute."}

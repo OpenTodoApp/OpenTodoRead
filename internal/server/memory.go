@@ -48,8 +48,8 @@ func pathID(r *http.Request) (int64, error) {
 }
 
 // keepItem copies an article the person may see into their memory, with its plain text.
-func (s *Server) keepItem(ctx context.Context, userID string, itemID int64, category string) (*store.Kept, error) {
-	it, err := s.Store.Item(ctx, userID, itemID)
+func (s *Server) keepItem(ctx context.Context, itemID int64, category string) (*store.Kept, error) {
+	it, err := s.Store.Item(ctx, itemID)
 	if err != nil {
 		return nil, memoryErr(err)
 	}
@@ -57,7 +57,7 @@ func (s *Server) keepItem(ctx context.Context, userID string, itemID int64, cate
 	if text == "" {
 		text = it.Summary
 	}
-	k, err := s.Store.Keep(ctx, userID, it, text, category, "", s.Now())
+	k, err := s.Store.Keep(ctx, it, text, category, "", s.Now())
 	if err == nil {
 		s.wakeVectors() // what is kept gets its vector, a place and its echoes soon
 		s.wakeLinker()  // and goes to OpenTodo, when the person chose so
@@ -73,7 +73,7 @@ func (s *Server) keep(w http.ResponseWriter, r *http.Request, v *visitor) error 
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	k, err := s.keepItem(r.Context(), v.user.ID, in.ItemID, in.Category)
+	k, err := s.keepItem(r.Context(), in.ItemID, in.Category)
 	if err != nil {
 		return err
 	}
@@ -82,7 +82,7 @@ func (s *Server) keep(w http.ResponseWriter, r *http.Request, v *visitor) error 
 }
 
 func (s *Server) memory(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	q := store.MemoryQuery{UserID: v.user.ID, Search: r.URL.Query().Get("q"), Category: r.URL.Query().Get("category")}
+	q := store.MemoryQuery{Search: r.URL.Query().Get("q"), Category: r.URL.Query().Get("category")}
 	if len(q.Search) > 200 || len(q.Category) > 120 {
 		return errUnclear
 	}
@@ -111,7 +111,7 @@ func (s *Server) searchMemory(ctx context.Context, q store.MemoryQuery) ([]store
 	if strings.TrimSpace(q.Search) == "" || q.Before > 0 {
 		return s.Store.Memory(ctx, q)
 	}
-	ids, err := s.findKept(ctx, q.UserID, q.Search, q.Limit)
+	ids, err := s.findKept(ctx, q.Search, q.Limit)
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +129,7 @@ func (s *Server) searchMemory(ctx context.Context, q store.MemoryQuery) ([]store
 }
 
 func (s *Server) categories(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	all, unplaced, err := s.Store.Categories(r.Context(), v.user.ID)
+	all, unplaced, err := s.Store.Categories(r.Context())
 	if err != nil {
 		return err
 	}
@@ -142,7 +142,7 @@ func (s *Server) keptOne(w http.ResponseWriter, r *http.Request, v *visitor) err
 	if err != nil {
 		return err
 	}
-	k, err := s.Store.KeptOne(r.Context(), v.user.ID, id)
+	k, err := s.Store.KeptOne(r.Context(), id)
 	if err != nil {
 		return memoryErr(err)
 	}
@@ -162,7 +162,7 @@ func (s *Server) changeKept(w http.ResponseWriter, r *http.Request, v *visitor) 
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	if err := s.Store.ChangeKept(r.Context(), v.user.ID, id, in.Category, "", in.Note); err != nil {
+	if err := s.Store.ChangeKept(r.Context(), id, in.Category, "", in.Note); err != nil {
 		return memoryErr(err)
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -174,7 +174,7 @@ func (s *Server) forget(w http.ResponseWriter, r *http.Request, v *visitor) erro
 	if err != nil {
 		return err
 	}
-	if err := s.Store.Forget(r.Context(), v.user.ID, id); err != nil {
+	if err := s.Store.Forget(r.Context(), id); err != nil {
 		return memoryErr(err)
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -194,7 +194,7 @@ func (s *Server) addMark(w http.ResponseWriter, r *http.Request, v *visitor) err
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	m, err := s.Store.AddMark(r.Context(), v.user.ID, id, in.Quote, in.At, in.Note, s.Now())
+	m, err := s.Store.AddMark(r.Context(), id, in.Quote, in.At, in.Note, s.Now())
 	if err != nil {
 		return memoryErr(err)
 	}
@@ -213,7 +213,7 @@ func (s *Server) changeMark(w http.ResponseWriter, r *http.Request, v *visitor) 
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	if err := s.Store.ChangeMark(r.Context(), v.user.ID, id, in.Note); err != nil {
+	if err := s.Store.ChangeMark(r.Context(), id, in.Note); err != nil {
 		return memoryErr(err)
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -225,7 +225,7 @@ func (s *Server) removeMark(w http.ResponseWriter, r *http.Request, v *visitor) 
 	if err != nil {
 		return err
 	}
-	if err := s.Store.RemoveMark(r.Context(), v.user.ID, id); err != nil {
+	if err := s.Store.RemoveMark(r.Context(), id); err != nil {
 		return memoryErr(err)
 	}
 	w.WriteHeader(http.StatusNoContent)

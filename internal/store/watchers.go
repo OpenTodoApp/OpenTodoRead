@@ -20,7 +20,6 @@ type Watcher struct {
 	SeenID   int64     `json:"-"`
 	ToldID   int64     `json:"-"`
 	ToldAt   time.Time `json:"-"`
-	UserID   string    `json:"-"`
 }
 
 // ErrWatcher says that a watcher is not complete.
@@ -41,17 +40,17 @@ func (w *Watcher) Check() error {
 	return nil
 }
 
-// Query is what the watcher looks for, for its person.
+// Query is what the watcher looks for.
 func (w *Watcher) Query() Query {
-	return Query{UserID: w.UserID, Search: w.Words, Entity: w.EntityID}
+	return Query{Search: w.Words, Entity: w.EntityID}
 }
 
-const watcherColumns = "id, user_id, name, words, entity_id, hook, seen_id, told_id, told_at"
+const watcherColumns = "id, name, words, entity_id, hook, seen_id, told_id, told_at"
 
 func scanWatcher(row interface{ Scan(...any) error }) (*Watcher, error) {
 	var w Watcher
 	var told int64
-	err := row.Scan(&w.ID, &w.UserID, &w.Name, &w.Words, &w.EntityID, &w.Hook, &w.SeenID, &w.ToldID, &told)
+	err := row.Scan(&w.ID, &w.Name, &w.Words, &w.EntityID, &w.Hook, &w.SeenID, &w.ToldID, &told)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -60,8 +59,8 @@ func scanWatcher(row interface{ Scan(...any) error }) (*Watcher, error) {
 }
 
 // Watchers lists a person's watchers, oldest first, each with how many matches are new.
-func (s *Store) Watchers(ctx context.Context, userID string) ([]Watcher, error) {
-	all, err := s.watchers(ctx, "WHERE user_id = ? ORDER BY created_at, rowid", userID)
+func (s *Store) Watchers(ctx context.Context) ([]Watcher, error) {
+	all, err := s.watchers(ctx, "ORDER BY created_at, rowid")
 	if err != nil {
 		return nil, err
 	}
@@ -113,12 +112,12 @@ func (s *Store) watchers(ctx context.Context, where string, args ...any) ([]Watc
 }
 
 // Watcher reads one of a person's watchers.
-func (s *Store) Watcher(ctx context.Context, userID, id string) (*Watcher, error) {
-	return scanWatcher(s.rd.QueryRowContext(ctx, "SELECT "+watcherColumns+" FROM watchers WHERE id = ? AND user_id = ?", id, userID))
+func (s *Store) Watcher(ctx context.Context, id string) (*Watcher, error) {
+	return scanWatcher(s.rd.QueryRowContext(ctx, "SELECT "+watcherColumns+" FROM watchers WHERE id = ?", id))
 }
 
 // AddWatcher keeps a new watcher. What is already there is not new: it starts from now.
-func (s *Store) AddWatcher(ctx context.Context, userID string, w *Watcher, now time.Time) error {
+func (s *Store) AddWatcher(ctx context.Context, w *Watcher, now time.Time) error {
 	if err := w.Check(); err != nil {
 		return err
 	}
@@ -126,29 +125,29 @@ func (s *Store) AddWatcher(ctx context.Context, userID string, w *Watcher, now t
 	if err != nil {
 		return err
 	}
-	w.ID, w.UserID, w.SeenID, w.ToldID, w.ToldAt = NewID(), userID, newest, newest, now
-	_, err = s.db.ExecContext(ctx, `INSERT INTO watchers (id, user_id, name, words, entity_id, hook, created_at, seen_id, told_id, told_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, w.ID, userID, w.Name, w.Words, w.EntityID, w.Hook, now.Unix(), newest, newest, now.Unix())
+	w.ID, w.SeenID, w.ToldID, w.ToldAt = NewID(), newest, newest, now
+	_, err = s.db.ExecContext(ctx, `INSERT INTO watchers (id, name, words, entity_id, hook, created_at, seen_id, told_id, told_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, w.ID, w.Name, w.Words, w.EntityID, w.Hook, now.Unix(), newest, newest, now.Unix())
 	return err
 }
 
 // ChangeWatcher keeps a watcher's new name, words, entity and hook.
-func (s *Store) ChangeWatcher(ctx context.Context, userID string, w *Watcher) error {
+func (s *Store) ChangeWatcher(ctx context.Context, w *Watcher) error {
 	if err := w.Check(); err != nil {
 		return err
 	}
-	return affected(s.db.ExecContext(ctx, "UPDATE watchers SET name = ?, words = ?, entity_id = ?, hook = ? WHERE id = ? AND user_id = ?",
-		w.Name, w.Words, w.EntityID, w.Hook, w.ID, userID))
+	return affected(s.db.ExecContext(ctx, "UPDATE watchers SET name = ?, words = ?, entity_id = ?, hook = ? WHERE id = ?",
+		w.Name, w.Words, w.EntityID, w.Hook, w.ID))
 }
 
 // RemoveWatcher forgets a watcher.
-func (s *Store) RemoveWatcher(ctx context.Context, userID, id string) error {
-	return affected(s.db.ExecContext(ctx, "DELETE FROM watchers WHERE id = ? AND user_id = ?", id, userID))
+func (s *Store) RemoveWatcher(ctx context.Context, id string) error {
+	return affected(s.db.ExecContext(ctx, "DELETE FROM watchers WHERE id = ?", id))
 }
 
 // SeeWatcher says that the person looked at the watcher: its matches are no longer new.
-func (s *Store) SeeWatcher(ctx context.Context, userID, id string) error {
-	return affected(s.db.ExecContext(ctx, "UPDATE watchers SET seen_id = (SELECT coalesce(max(id), 0) FROM items) WHERE id = ? AND user_id = ?", id, userID))
+func (s *Store) SeeWatcher(ctx context.Context, id string) error {
+	return affected(s.db.ExecContext(ctx, "UPDATE watchers SET seen_id = (SELECT coalesce(max(id), 0) FROM items) WHERE id = ?", id))
 }
 
 // WatchersToTell lists the watchers with a hook that were last told before then.

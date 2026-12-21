@@ -69,7 +69,7 @@ func viewOf(sub store.Subscription) sourceView {
 }
 
 func (s *Server) sources(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	list, care, err := s.sourceList(r.Context(), v.user.ID)
+	list, care, err := s.sourceList(r.Context())
 	if err != nil {
 		return err
 	}
@@ -102,7 +102,7 @@ func (s *Server) addSource(w http.ResponseWriter, r *http.Request, v *visitor) e
 			return errDemoURL
 		}
 	}
-	// A source someone already follows needs no fetch.
+	// A source already known needs no fetch.
 	if known, err := s.Store.SourceByURL(r.Context(), in.URL); err == nil {
 		return s.subscribed(w, r, v, known.URL, known.Title, known.SiteURL, in.Folder, nil)
 	}
@@ -140,7 +140,7 @@ func shortError(err error) string {
 }
 
 func (s *Server) subscribed(w http.ResponseWriter, r *http.Request, v *visitor, feedURL, title, site, folder string, found *fetch.Found) error {
-	src, err := s.Store.Subscribe(r.Context(), v.user.ID, feedURL, title, site, folder, s.Now())
+	src, err := s.Store.Subscribe(r.Context(), feedURL, title, site, folder, s.Now())
 	if err != nil {
 		return err
 	}
@@ -156,7 +156,7 @@ func (s *Server) subscribed(w http.ResponseWriter, r *http.Request, v *visitor, 
 			return err
 		}
 	}
-	subs, err := s.Store.Subscriptions(r.Context(), v.user.ID)
+	subs, err := s.Store.Subscriptions(r.Context())
 	if err != nil {
 		return err
 	}
@@ -180,7 +180,7 @@ func (s *Server) renameSource(w http.ResponseWriter, r *http.Request, v *visitor
 	if utf8.RuneCountInString(in.Name) > 120 || utf8.RuneCountInString(in.Folder) > 60 {
 		return errName
 	}
-	if err := s.Store.RenameSubscription(r.Context(), v.user.ID, r.PathValue("id"), in.Name, in.Folder); errors.Is(err, store.ErrNotFound) {
+	if err := s.Store.RenameSubscription(r.Context(), r.PathValue("id"), in.Name, in.Folder); errors.Is(err, store.ErrNotFound) {
 		return errNotFound
 	} else if err != nil {
 		return err
@@ -190,7 +190,7 @@ func (s *Server) renameSource(w http.ResponseWriter, r *http.Request, v *visitor
 }
 
 func (s *Server) removeSource(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	if err := s.Store.Unsubscribe(r.Context(), v.user.ID, r.PathValue("id")); errors.Is(err, store.ErrNotFound) {
+	if err := s.Store.Unsubscribe(r.Context(), r.PathValue("id")); errors.Is(err, store.ErrNotFound) {
 		return errNotFound
 	} else if err != nil {
 		return err
@@ -201,7 +201,7 @@ func (s *Server) removeSource(w http.ResponseWriter, r *http.Request, v *visitor
 
 func (s *Server) refreshSource(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	id := r.PathValue("id")
-	if ok, err := s.Store.Follows(r.Context(), v.user.ID, id); err != nil {
+	if ok, err := s.Store.Follows(r.Context(), id); err != nil {
 		return err
 	} else if !ok {
 		return errNotFound
@@ -220,7 +220,7 @@ func (s *Server) refreshSource(w http.ResponseWriter, r *http.Request, v *visito
 }
 
 func (s *Server) exportOPML(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	subs, err := s.Store.Subscriptions(r.Context(), v.user.ID)
+	subs, err := s.Store.Subscriptions(r.Context())
 	if err != nil {
 		return err
 	}
@@ -263,7 +263,7 @@ func (s *Server) importOPML(w http.ResponseWriter, r *http.Request, v *visitor) 
 		if title == "" {
 			title = u.Hostname()
 		}
-		if _, err := s.Store.Subscribe(r.Context(), v.user.ID, u.String(), title, e.SiteURL, e.Folder, s.Now()); err != nil {
+		if _, err := s.Store.Subscribe(r.Context(), u.String(), title, e.SiteURL, e.Folder, s.Now()); err != nil {
 			return err
 		}
 		added++
@@ -286,7 +286,7 @@ func everyOf(minutes int) (time.Duration, error) {
 
 // fetching is how often the person wants their sources fetched, and the choices.
 func (s *Server) fetching(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	every, err := s.Store.FetchEvery(r.Context(), v.user.ID)
+	every, err := s.Store.FetchEvery(r.Context())
 	if err != nil {
 		return err
 	}
@@ -312,7 +312,7 @@ func (s *Server) setFetching(w http.ResponseWriter, r *http.Request, v *visitor)
 	if err != nil || every == 0 {
 		return errEvery
 	}
-	if err := s.Store.SetFetchEvery(r.Context(), v.user.ID, every); err != nil {
+	if err := s.Store.SetFetchEvery(r.Context(), every); err != nil {
 		return err
 	}
 	return s.fetching(w, r, v)
@@ -329,7 +329,7 @@ func (s *Server) chooseEvery(w http.ResponseWriter, r *http.Request, v *visitor)
 	if err != nil {
 		return err
 	}
-	if err := s.Store.ChooseEvery(r.Context(), v.user.ID, r.PathValue("id"), every); errors.Is(err, store.ErrNotFound) {
+	if err := s.Store.ChooseEvery(r.Context(), r.PathValue("id"), every); errors.Is(err, store.ErrNotFound) {
 		return errNotFound
 	} else if err != nil {
 		return err
@@ -342,7 +342,7 @@ func (s *Server) refreshAll(w http.ResponseWriter, r *http.Request, v *visitor) 
 	if err := s.slow(r); err != nil {
 		return err
 	}
-	n, err := s.Store.FetchAllNow(r.Context(), v.user.ID, s.Now())
+	n, err := s.Store.FetchAllNow(r.Context(), s.Now())
 	if err != nil {
 		return err
 	}

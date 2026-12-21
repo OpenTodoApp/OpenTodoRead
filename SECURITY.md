@@ -58,16 +58,23 @@ The full picture, attacker by attacker, with the code and the tests behind each 
 
 - Passwords are hashed with argon2id (OWASP's minimum parameters). Sessions are random secrets stored as SHA-256
   hashes, sent as `HttpOnly`, `SameSite=Lax` cookies, `Secure` when the public address is https; they last 90 days.
-- The first account (the owner) needs a setup code printed in the server's log (`OTR_SETUP_CODE` to choose it). Others
-  join only with an invitation from the owner: a random secret stored hashed, used once, valid for 7 days.
-- Signing in, setting up, joining and the routes that fetch an address a person typed allow 10 attempts a minute per
+- A server has one account, its owner's. Making it needs a setup code printed in the server's log (`OTR_SETUP_CODE` to
+  choose it); after that no route makes another. There are no invitations, members or roles.
+- Signing in, setting up and the routes that fetch an address a person typed allow 10 attempts a minute per
   address.
-- Tokens (Settings → Tokens) are random secrets stored hashed and shown once. A token acts as its person for reading
-  and ordering, and is refused on every route that changes accounts, people, the AI or tokens (`humansOnly`).
-- Every route is registered with a policy: signed in, owner only, or public with a written reason; a test fails for a
+- Tokens (Settings → Tokens) are random secrets stored hashed and shown once. A token acts as the owner for reading
+  and ordering, and is refused on every route that changes the account, the AI or tokens (`humansOnly`).
+- Every route is registered with a policy: signed in, or public with a written reason; a test fails for a
   route without one.
 - A request that changes something with a cookie is refused unless its `Origin` is the public address
   (`OTR_PUBLIC_URL`). A request with a token ignores cookies.
+
+### From several people to one
+
+Earlier versions let the owner invite others. The first start of the version that removed this keeps the owner's data and
+removes the other accounts, their keys included. When there were others, a copy of the whole database is first written to
+`<data>/read-before-single-user.db` (readable only by the server's user; it holds everyone's reading and password hashes,
+and no keys). The app never reads it. Give people what is theirs, then delete it.
 
 ### Fetching what people follow
 
@@ -76,7 +83,7 @@ Reaching an address a person typed is the largest risk of a reader. Every outbou
 multicast and IPv4-mapped addresses at connection time (so a name that changes answer cannot slip through), checks every
 redirect (at most 5), uses no environment proxy, and limits time (45 s) and size (8 MB, 10 MB for images).
 `OTR_ALLOW_PRIVATE=true` lets the owner read sources on their own network. On the public demo only a fixed list of
-feeds can be followed, and watchers tell no address.
+feeds can be followed, watchers tell no address, and each visitor works on a temporary copy of the demo's database.
 
 ### Fetched content is data
 
@@ -90,18 +97,16 @@ feeds can be followed, and watchers tell no address.
 
 ### The AI
 
-Off until the owner sets one up. The owner's key is used for everyone on the server, at most 20 requests a minute per
-person; members never see the key, the address or the embedding settings. Requests go only to the provider address the
+Off until the owner sets one up. At most 20 requests a minute. Requests go only to the provider address the
 owner configured. The keys are kept out of the database, in `<data>/secrets/ai.json` (readable only by the server's
 user), as OpenTodo does: a copy of `read.db` holds no key. They are never returned by the API, only whether one is
 set. The files are not encrypted: whoever can read the data directory can read them.
 
 ### The link to OpenTodo
 
-A person can link their own OpenTodo with an API token made there. Requests to it go through `internal/outbound` like
-any other; only a person in the app (not a token, not the demo) can link, try or unlink it, and the token is never
-shown again. It is kept in `<data>/secrets/opentodo.json`, not in the database, and removed when the person unlinks
-or is removed. Give Read an `agent` or `full` token, never an `admin` one.
+You can link your own OpenTodo with an API token made there. Requests to it go through `internal/outbound` like
+any other; only you in the app (not a token, not the demo) can link, try or unlink it, and the token is never
+shown again. It is kept in `<data>/secrets/opentodo.json`, not in the database, and removed when you unlink it. Give Read an `agent` or `full` token, never an `admin` one.
 
 ### Web and container
 
@@ -116,7 +121,7 @@ or is removed. Give Read an `agent` or `full` token, never an `admin` one.
 ### Network
 
 No telemetry and no third-party requests. The server contacts only the sources people follow (and their images), the
-addresses a watcher is told to call, the OpenTodo a person linked, and the AI provider the owner configured.
+addresses a watcher is told to call, the OpenTodo you linked, and the AI provider the owner configured.
 
 ## Checks
 

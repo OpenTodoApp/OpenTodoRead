@@ -8,14 +8,14 @@ How agents and scripts reach a person's reading: personal tokens, the MCP server
 ### Requirement: Tokens
 
 A person SHALL make named tokens and remove them; a token's secret SHALL be shown only when it is made. A request with
-`Authorization: Bearer` and a valid token SHALL act as that person without a cookie or an Origin. A token SHALL NOT
-change accounts, people, the AI or tokens. A removed or wrong token SHALL be refused with 401. On the public demo, no
+`Authorization: Bearer` and a valid token SHALL act for the owner without a cookie or an Origin. A token SHALL NOT
+change the account, the AI or tokens. A removed or wrong token SHALL be refused with 401. On the public demo, no
 token SHALL be made.
 
 #### Scenario: A script
 
 - **WHEN** a script with a token adds a source and lists articles
-- **THEN** both work as the person who made the token
+- **THEN** both work as if the owner did them in the app
 
 #### Scenario: A leaked token
 

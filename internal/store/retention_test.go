@@ -16,11 +16,7 @@ func TestRetentionKeepsWhatAPersonChose(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = s.Close() })
 	now := time.Unix(1_800_000_000, 0)
-	u, err := s.CreateUser(ctx, "ada@example.com", "Ada", "", "owner", now, time.Time{})
-	if err != nil {
-		t.Fatal(err)
-	}
-	src, err := s.Subscribe(ctx, u.ID, "https://busy.example/feed", "Busy", "", "", now)
+	src, err := s.Subscribe(ctx, "https://busy.example/feed", "Busy", "", "", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,16 +46,16 @@ func TestRetentionKeepsWhatAPersonChose(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	must(s.SetState(ctx, u.ID, ids["saved"], nil, &yes, now))
-	must(s.SetLater(ctx, u.ID, ids["later"], now, time.Time{}))
-	must(s.SetLater(ctx, u.ID, ids["read-later"], now, time.Time{}))
-	must(s.SetState(ctx, u.ID, ids["read-later"], &yes, nil, now)) // read since: nothing to wait for
-	must(s.SetLabel(ctx, u.ID, ids["collection"], "Weekend", true))
-	_, err = s.db.ExecContext(ctx, "INSERT INTO item_labels (user_id, item_id, label, rule_id) VALUES (?, ?, 'Go', 'r1')", u.ID, ids["rule-label"])
+	must(s.SetState(ctx, ids["saved"], nil, &yes, now))
+	must(s.SetLater(ctx, ids["later"], now, time.Time{}))
+	must(s.SetLater(ctx, ids["read-later"], now, time.Time{}))
+	must(s.SetState(ctx, ids["read-later"], &yes, nil, now)) // read since: nothing to wait for
+	must(s.SetLabel(ctx, ids["collection"], "Weekend", true))
+	_, err = s.db.ExecContext(ctx, "INSERT INTO item_labels (item_id, label, rule_id) VALUES (?, 'Go', 'r1')", ids["rule-label"])
 	must(err)
-	must(s.SetPicks(ctx, u.ID, []Pick{{ItemID: ids["picked"]}}, "rules", now))
-	_, err = s.db.ExecContext(ctx, `INSERT INTO otd_tasks (user_id, item_id, task_id, sent_at) VALUES (?, ?, 't1', ?), (?, ?, 't2', ?)`,
-		u.ID, ids["opentodo"], now.Unix(), u.ID, ids["done-opentodo"], now.Unix())
+	must(s.SetPicks(ctx, []Pick{{ItemID: ids["picked"]}}, "rules", now))
+	_, err = s.db.ExecContext(ctx, `INSERT INTO otd_tasks (item_id, task_id, sent_at) VALUES (?, 't1', ?), (?, 't2', ?)`,
+		ids["opentodo"], now.Unix(), ids["done-opentodo"], now.Unix())
 	must(err)
 	_, err = s.db.ExecContext(ctx, "UPDATE otd_tasks SET closed_at = ? WHERE task_id = 't2'", now.Unix())
 	must(err)
@@ -87,7 +83,7 @@ func TestRetentionKeepsWhatAPersonChose(t *testing.T) {
 
 	// Unfollowed: the sweep keeps the source while it holds a chosen article, never fetches it, and the saved one is
 	// still under Saved.
-	must(s.Unsubscribe(ctx, u.ID, src.ID))
+	must(s.Unsubscribe(ctx, src.ID))
 	must(s.RemoveExpired(ctx, later.Add(time.Hour)))
 	var left int
 	must(s.db.QueryRowContext(ctx, "SELECT count(*) FROM items WHERE source_id = ?", src.ID).Scan(&left))
@@ -99,7 +95,7 @@ func TestRetentionKeepsWhatAPersonChose(t *testing.T) {
 	if len(due) != 0 {
 		t.Fatalf("a source no one follows is still fetched: %v", due)
 	}
-	saved, err := s.Items(ctx, Query{UserID: u.ID, Saved: true})
+	saved, err := s.Items(ctx, Query{Saved: true})
 	must(err)
 	if len(saved) != 1 || saved[0].ID != ids["saved"] {
 		t.Fatalf("saved after unfollowing: %v", saved)
@@ -107,7 +103,7 @@ func TestRetentionKeepsWhatAPersonChose(t *testing.T) {
 
 	// Once nothing is chosen, the source goes with its articles.
 	no := false
-	must(s.SetState(ctx, u.ID, ids["saved"], nil, &no, later))
+	must(s.SetState(ctx, ids["saved"], nil, &no, later))
 	_, err = s.db.ExecContext(ctx, "DELETE FROM item_states; DELETE FROM item_labels; DELETE FROM picks; DELETE FROM otd_tasks")
 	must(err)
 	must(s.RemoveExpired(ctx, later.Add(2*time.Hour)))

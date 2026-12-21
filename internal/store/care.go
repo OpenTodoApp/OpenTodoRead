@@ -18,11 +18,11 @@ type SourceStats struct {
 	Last time.Time
 }
 
-// SourceStats counts, for each source the user follows, its articles of the last weeks and how many the user opened.
-func (s *Store) SourceStats(ctx context.Context, userID string, now time.Time) (map[string]*SourceStats, error) {
+// SourceStats counts, for each source followed, its articles of the last weeks and how many the person opened.
+func (s *Store) SourceStats(ctx context.Context, now time.Time) (map[string]*SourceStats, error) {
 	stats := map[string]*SourceStats{}
 	rows, err := s.rd.QueryContext(ctx, `SELECT sub.source_id, (SELECT max(published) FROM items WHERE source_id = sub.source_id)
-		FROM subscriptions sub WHERE sub.user_id = ?`, userID)
+		FROM subscriptions sub`)
 	if err != nil {
 		return nil, err
 	}
@@ -45,9 +45,9 @@ func (s *Store) SourceStats(ctx context.Context, userID string, now time.Time) (
 	week := 7 * 24 * time.Hour
 	since := now.Add(-Weeks * week)
 	rows, err = s.rd.QueryContext(ctx, `SELECT i.source_id, i.published, coalesce(st.opened_at, 0) > 0
-		FROM items i JOIN subscriptions sub ON sub.source_id = i.source_id AND sub.user_id = ?
-		LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = sub.user_id
-		WHERE i.published >= ?`, userID, since.Unix())
+		FROM items i JOIN subscriptions sub ON sub.source_id = i.source_id
+		LEFT JOIN item_states st ON st.item_id = i.id
+		WHERE i.published >= ?`, since.Unix())
 	if err != nil {
 		return nil, err
 	}

@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// Source is a feed, fetched once for everyone who follows it.
+// Source is a feed.
 type Source struct {
 	ID, URL, Title, SiteURL string
 	ETag, LastModified      string
@@ -20,7 +20,7 @@ type Source struct {
 	LastError               string
 }
 
-// Subscription is a source as one person follows it.
+// Subscription is a source as the person follows it.
 type Subscription struct {
 	Source
 	// Name is the person's own name for it, or the source's title.
@@ -30,7 +30,7 @@ type Subscription struct {
 	Chosen time.Duration
 }
 
-// DefaultEvery is how often a source is fetched when nobody chose otherwise.
+// DefaultEvery is how often a source is fetched when the person did not choose otherwise.
 const DefaultEvery = 30 * time.Minute
 
 // Everies are the choices a person has for how often sources are fetched.
@@ -41,8 +41,8 @@ func ValidEvery(d time.Duration) bool {
 	return d == 0 || slices.Contains(Everies, d)
 }
 
-// wanted is, for a subscription sub of the user u, how many seconds they want between fetches.
-const wanted = `coalesce(nullif(sub.every, 0), nullif(u.fetch_every, 0), %d)`
+// wanted is, for a subscription sub, how many seconds the person wants between fetches.
+const wanted = `coalesce(nullif(sub.every, 0), nullif((SELECT fetch_every FROM owner), 0), %d)`
 
 func wantedSQL() string { return fmt.Sprintf(wanted, int64(DefaultEvery/time.Second)) }
 
@@ -76,8 +76,8 @@ func (s *Store) Source(ctx context.Context, id string) (*Source, error) {
 	return scanSource(s.rd.QueryRowContext(ctx, "SELECT "+sourceColumns+" FROM sources s WHERE s.id = ?", id))
 }
 
-// Subscribe makes userID follow the feed at url, adding the source if nobody followed it yet. It is fetched at once.
-func (s *Store) Subscribe(ctx context.Context, userID, url, title, siteURL, folder string, now time.Time) (*Source, error) {
+// Subscribe follows the feed at url, adding the source if it is new. It is fetched at once.
+func (s *Store) Subscribe(ctx context.Context, url, title, siteURL, folder string, now time.Time) (*Source, error) {
 	var src *Source
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
 		_, err := tx.ExecContext(ctx, `INSERT INTO sources (id, url, title, site_url, every, next_fetch, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -88,17 +88,17 @@ func (s *Store) Subscribe(ctx context.Context, userID, url, title, siteURL, fold
 		if src, err = scanSource(tx.QueryRowContext(ctx, "SELECT "+sourceColumns+" FROM sources s WHERE s.url = ?", url)); err != nil {
 			return err
 		}
-		_, err = tx.ExecContext(ctx, `INSERT INTO subscriptions (user_id, source_id, folder, created_at) VALUES (?, ?, ?, ?)
-			ON CONFLICT DO UPDATE SET folder = CASE WHEN excluded.folder != '' THEN excluded.folder ELSE folder END`, userID, src.ID, strings.TrimSpace(folder), now.Unix())
+		_, err = tx.ExecContext(ctx, `INSERT INTO subscriptions (source_id, folder, created_at) VALUES (?, ?, ?)
+			ON CONFLICT DO UPDATE SET folder = CASE WHEN excluded.folder != '' THEN excluded.folder ELSE folder END`, src.ID, strings.TrimSpace(folder), now.Unix())
 		return err
 	})
 	return src, err
 }
 
-// Unsubscribe stops userID following a source. Items they saved from it stay readable until the source is removed,
-// which happens when nobody follows it.
-func (s *Store) Unsubscribe(ctx context.Context, userID, sourceID string) error {
-	res, err := s.db.ExecContext(ctx, "DELETE FROM subscriptions WHERE user_id = ? AND source_id = ?", userID, sourceID)
+// Unsubscribe stops following a source. Items saved from it stay readable until the source is removed,
+// at the next clean-up.
+func (s *Store) Unsubscribe(ctx context.Context, sourceID string) error {
+	res, err := s.db.ExecContext(ctx, "DELETE FROM subscriptions WHERE source_id = ?", sourceID)
 	if err != nil {
 		return err
 	}
@@ -109,9 +109,9 @@ func (s *Store) Unsubscribe(ctx context.Context, userID, sourceID string) error 
 }
 
 // RenameSubscription sets the person's own name and folder for a source.
-func (s *Store) RenameSubscription(ctx context.Context, userID, sourceID, name, folder string) error {
-	res, err := s.db.ExecContext(ctx, "UPDATE subscriptions SET title = ?, folder = ? WHERE user_id = ? AND source_id = ?",
-		strings.TrimSpace(name), strings.TrimSpace(folder), userID, sourceID)
+func (s *Store) RenameSubscription(ctx context.Context, sourceID, name, folder string) error {
+	res, err := s.db.ExecContext(ctx, "UPDATE subscriptions SET title = ?, folder = ? WHERE source_id = ?",
+		strings.TrimSpace(name), strings.TrimSpace(folder), sourceID)
 	if err != nil {
 		return err
 	}
@@ -121,10 +121,10 @@ func (s *Store) RenameSubscription(ctx context.Context, userID, sourceID, name, 
 	return nil
 }
 
-// WantedEvery is how often a source should be fetched: the most often any of its followers wants it.
+// WantedEvery is how often a source should be fetched: the person's choice for it, or for all of them.
 func (s *Store) WantedEvery(ctx context.Context, sourceID string) (time.Duration, error) {
 	var n sql.NullInt64
-	err := s.rd.QueryRowContext(ctx, "SELECT min("+wantedSQL()+`) FROM subscriptions sub JOIN users u ON u.id = sub.user_id
+	err := s.rd.QueryRowContext(ctx, "SELECT "+wantedSQL()+` FROM subscriptions sub
 		WHERE sub.source_id = ?`, sourceID).Scan(&n)
 	if err != nil || !n.Valid {
 		return DefaultEvery, err
@@ -132,55 +132,55 @@ func (s *Store) WantedEvery(ctx context.Context, sourceID string) (time.Duration
 	return time.Duration(n.Int64) * time.Second, nil
 }
 
-// FetchEvery is how often userID wants their sources fetched; 0 is DefaultEvery.
-func (s *Store) FetchEvery(ctx context.Context, userID string) (time.Duration, error) {
+// FetchEvery is how often the person wants sources fetched; 0 is DefaultEvery.
+func (s *Store) FetchEvery(ctx context.Context) (time.Duration, error) {
 	var n int64
-	err := s.rd.QueryRowContext(ctx, "SELECT fetch_every FROM users WHERE id = ?", userID).Scan(&n)
+	err := s.rd.QueryRowContext(ctx, "SELECT fetch_every FROM owner").Scan(&n)
 	if errors.Is(err, sql.ErrNoRows) {
 		return 0, ErrNotFound
 	}
 	return time.Duration(n) * time.Second, err
 }
 
-// SetFetchEvery sets how often userID wants their sources fetched, and brings forward the sources now due by it.
-func (s *Store) SetFetchEvery(ctx context.Context, userID string, every time.Duration) error {
+// SetFetchEvery sets how often the person wants sources fetched, and brings forward the sources now due by it.
+func (s *Store) SetFetchEvery(ctx context.Context, every time.Duration) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, "UPDATE users SET fetch_every = ? WHERE id = ?", int64(every/time.Second), userID); err != nil {
+		if _, err := tx.ExecContext(ctx, "UPDATE owner SET fetch_every = ?", int64(every/time.Second)); err != nil {
 			return err
 		}
-		return bringForward(ctx, tx, "sub.user_id = ?", userID)
+		return bringForward(ctx, tx, "1")
 	})
 }
 
-// ChooseEvery sets how often userID wants sourceID fetched (0 follows their default).
-func (s *Store) ChooseEvery(ctx context.Context, userID, sourceID string, every time.Duration) error {
+// ChooseEvery sets how often the person wants sourceID fetched (0 follows their default).
+func (s *Store) ChooseEvery(ctx context.Context, sourceID string, every time.Duration) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, "UPDATE subscriptions SET every = ? WHERE user_id = ? AND source_id = ?",
-			int64(every/time.Second), userID, sourceID)
+		res, err := tx.ExecContext(ctx, "UPDATE subscriptions SET every = ? WHERE source_id = ?",
+			int64(every/time.Second), sourceID)
 		if err != nil {
 			return err
 		}
 		if n, _ := res.RowsAffected(); n == 0 {
 			return ErrNotFound
 		}
-		return bringForward(ctx, tx, "sub.user_id = ? AND sub.source_id = ?", userID, sourceID)
+		return bringForward(ctx, tx, "sub.source_id = ?", sourceID)
 	})
 }
 
-// bringForward makes the sources of the subscriptions in where due no later than their last fetch and what their
-// follower now wants. A source fetched less often is left to its turn: its next fetch reschedules it.
+// bringForward makes the sources of the subscriptions in where due no later than their last fetch and what
+// the person now wants. A source fetched less often is left to its turn: its next fetch reschedules it.
 func bringForward(ctx context.Context, tx *sql.Tx, where string, args ...any) error {
-	_, err := tx.ExecContext(ctx, `UPDATE sources SET next_fetch = min(next_fetch, last_fetch + (SELECT min(`+wantedSQL()+`)
-		FROM subscriptions sub JOIN users u ON u.id = sub.user_id WHERE sub.source_id = sources.id))
+	_, err := tx.ExecContext(ctx, `UPDATE sources SET next_fetch = min(next_fetch, last_fetch + (SELECT `+wantedSQL()+`
+		FROM subscriptions sub WHERE sub.source_id = sources.id))
 		WHERE last_fetch > 0 AND id IN (SELECT sub.source_id FROM subscriptions sub WHERE `+where+`)`, args...)
 	return err
 }
 
-// FetchAllNow asks for every source userID follows to be fetched at the next look, but not those fetched in the last
+// FetchAllNow asks for every source followed to be fetched at the next look, but not those fetched in the last
 // minute.
-func (s *Store) FetchAllNow(ctx context.Context, userID string, now time.Time) (int, error) {
+func (s *Store) FetchAllNow(ctx context.Context, now time.Time) (int, error) {
 	res, err := s.db.ExecContext(ctx, `UPDATE sources SET next_fetch = ? WHERE last_fetch < ? AND next_fetch > ?
-		AND id IN (SELECT source_id FROM subscriptions WHERE user_id = ?)`, now.Unix(), now.Add(-time.Minute).Unix(), now.Unix(), userID)
+		AND id IN (SELECT source_id FROM subscriptions)`, now.Unix(), now.Add(-time.Minute).Unix(), now.Unix())
 	if err != nil {
 		return 0, err
 	}
@@ -188,14 +188,14 @@ func (s *Store) FetchAllNow(ctx context.Context, userID string, now time.Time) (
 	return int(n), nil
 }
 
-// Subscriptions lists what userID follows, by folder and name, with how many items are unread.
-func (s *Store) Subscriptions(ctx context.Context, userID string) ([]Subscription, error) {
+// Subscriptions lists the sources followed, by folder and name, with how many items are unread.
+func (s *Store) Subscriptions(ctx context.Context) ([]Subscription, error) {
 	var chosen int64
 	rows, err := s.rd.QueryContext(ctx, "SELECT "+sourceColumns+`, sub.title, sub.folder, sub.every,
-		(SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id AND st.user_id = sub.user_id
+		(SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id
 		 WHERE i.source_id = s.id AND coalesce(st.read_at, 0) = 0)
-		FROM subscriptions sub JOIN sources s ON s.id = sub.source_id WHERE sub.user_id = ?
-		ORDER BY sub.folder COLLATE NOCASE, coalesce(nullif(sub.title, ''), s.title) COLLATE NOCASE`, userID)
+		FROM subscriptions sub JOIN sources s ON s.id = sub.source_id
+		ORDER BY sub.folder COLLATE NOCASE, coalesce(nullif(sub.title, ''), s.title) COLLATE NOCASE`)
 	if err != nil {
 		return nil, err
 	}
@@ -216,10 +216,10 @@ func (s *Store) Subscriptions(ctx context.Context, userID string) ([]Subscriptio
 	return all, rows.Err()
 }
 
-// Follows says whether userID follows sourceID.
-func (s *Store) Follows(ctx context.Context, userID, sourceID string) (bool, error) {
+// Follows says whether the person follows sourceID.
+func (s *Store) Follows(ctx context.Context, sourceID string) (bool, error) {
 	var n int
-	err := s.rd.QueryRowContext(ctx, "SELECT count(*) FROM subscriptions WHERE user_id = ? AND source_id = ?", userID, sourceID).Scan(&n)
+	err := s.rd.QueryRowContext(ctx, "SELECT count(*) FROM subscriptions WHERE source_id = ?", sourceID).Scan(&n)
 	return n > 0, err
 }
 
@@ -260,10 +260,10 @@ func (s *Store) Fetched(ctx context.Context, src *Source) error {
 	return err
 }
 
-// MoveSubscription puts a source the user follows in a folder, empty for none.
-func (s *Store) MoveSubscription(ctx context.Context, userID, sourceID, folder string) error {
-	res, err := s.db.ExecContext(ctx, "UPDATE subscriptions SET folder = ? WHERE user_id = ? AND source_id = ?",
-		strings.TrimSpace(folder), userID, sourceID)
+// MoveSubscription puts a followed source in a folder, empty for none.
+func (s *Store) MoveSubscription(ctx context.Context, sourceID, folder string) error {
+	res, err := s.db.ExecContext(ctx, "UPDATE subscriptions SET folder = ? WHERE source_id = ?",
+		strings.TrimSpace(folder), sourceID)
 	if err != nil {
 		return err
 	}

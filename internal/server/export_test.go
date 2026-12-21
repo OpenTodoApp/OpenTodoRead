@@ -79,7 +79,7 @@ func TestExportMemory(t *testing.T) {
 	}
 	b.must(400, "GET", "/api/v1/memory/export?format=pdf", nil)
 
-	// An agent pages through it; another person's export is their own.
+	// An agent pages through it.
 	secret := b.must(201, "POST", "/api/v1/tokens", map[string]string{"name": "agent"})["secret"].(string)
 	agent := &browser{t: t, s: s, token: secret}
 	page, isErr := tool(t, agent, "export_memory", map[string]any{"limit": 1})
@@ -89,13 +89,6 @@ func TestExportMemory(t *testing.T) {
 	rest, _ := tool(t, agent, "export_memory", map[string]any{"after": page["next"], "limit": 1})
 	if len(rest["kept"].([]any)) != 1 || rest["kept"].([]any)[0].(map[string]any)["id"] == page["kept"].([]any)[0].(map[string]any)["id"] {
 		t.Fatalf("second page: %v", rest)
-	}
-	link := b.must(201, "POST", "/api/v1/invites", nil)["link"].(string)
-	other := &browser{t: t, s: s}
-	other.must(200, "POST", "/api/v1/join", map[string]string{"invite": link[strings.LastIndex(link, "/")+1:], "email": "b@example.com", "name": "B", "password": "a long password"})
-	w, _ = other.call("GET", "/api/v1/memory/export", nil)
-	if !strings.Contains(w.Body.String(), `"kept":[]`) {
-		t.Fatalf("another person's export: %s", w.Body)
 	}
 }
 

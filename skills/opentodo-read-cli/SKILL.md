@@ -16,7 +16,7 @@ otr login https://read.example.com otr_…
 otr whoami
 ```
 
-The address and token are kept in `otr/config.json` in the user's config folder, readable only by them; `OTR_URL` and `OTR_TOKEN` override it. A token reads and orders their reading and can never change accounts, people, the AI or tokens. `otr help` lists every command; `otr skill` prints this guide.
+The address and token are kept in `otr/config.json` in the user's config folder, readable only by them; `OTR_URL` and `OTR_TOKEN` override it. A token reads and orders their reading and can never change the account, the AI or tokens. `otr help` lists every command; `otr skill` prints this guide.
 
 ## Rules
 
@@ -67,7 +67,7 @@ otr keep 42 -category Tecnologia/Database -json   # keep for good; the category 
 otr memory sqlite -json            # what was kept, best first, by words and meaning in any language;
                                    # -category PATH, -category - for what is not placed
 otr search -json                   # what makes search understand meaning, and how many vectors are ready;
-                                   # -use builtin|words only when the owner asks
+                                   # -use builtin|words only when they ask
 otr kept 7                         # something kept, with highlights and notes
 otr categories -json
 otr export -o memory.json          # the whole memory to a file (-markdown: a zip of .md by category), when asked
@@ -108,7 +108,7 @@ otr opentodo 42 -json              # send articles to OpenTodo now
 otr opentodo -sync -json
 ```
 
-## Backups (the owner's token only)
+## Backups
 
 ```bash
 otr backups -json                  # the server's backups, newest first, and how many it keeps
