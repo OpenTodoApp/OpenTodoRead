@@ -133,6 +133,11 @@ func (f *Fetcher) One(ctx context.Context, src store.Source) error {
 		return nil
 	}
 	defer f.release(src.ID)
+	return f.one(ctx, src)
+}
+
+// one fetches a source that the caller claimed.
+func (f *Fetcher) one(ctx context.Context, src store.Source) error {
 	now := f.Now()
 	src.LastFetch = now
 	if every, err := f.Store.WantedEvery(ctx, src.ID); err == nil {
@@ -249,7 +254,9 @@ func (f *Fetcher) Wake() {
 
 func (f *Fetcher) init() { f.once.Do(func() { f.wake = make(chan struct{}, 1) }) }
 
-// Run fetches due sources until ctx ends.
+// Run fetches due sources until ctx ends. Parallel workers fetch; a source goes to the first worker that is free, so
+// a slow feed holds one worker, never the others (rounds that waited for their slowest feed were finding S2 of
+// docs/review/2026-12-21-architecture-review.md). Every Every, and when woken, it hands out the sources that are due.
 func (f *Fetcher) Run(ctx context.Context) {
 	f.init()
 	every, parallel := f.Every, f.Parallel
@@ -260,10 +267,31 @@ func (f *Fetcher) Run(ctx context.Context) {
 	if parallel <= 0 {
 		parallel = 4
 	}
+	work := make(chan store.Source)
+	var workers sync.WaitGroup
+	defer workers.Wait()
+	defer close(work)
+	for range parallel {
+		workers.Go(func() {
+			for src := range work {
+				if err := f.one(ctx, src); err != nil && ctx.Err() == nil {
+					f.Log.Info("fetch failed", "source", src.URL, "error", err)
+				}
+				f.release(src.ID)
+			}
+		})
+	}
 	tick := time.NewTicker(every)
 	defer tick.Stop()
 	for {
-		_ = f.Observe.Run(ctx, Job, func(ctx context.Context) error { return f.round(ctx, parallel) })
+		more := false
+		_ = f.Observe.Run(ctx, Job, func(ctx context.Context) (err error) {
+			more, err = f.handOut(ctx, work, parallel*4)
+			return err
+		})
+		if more { // a full batch: more may be due
+			continue
+		}
 		select {
 		case <-ctx.Done():
 			return
@@ -276,27 +304,32 @@ func (f *Fetcher) Run(ctx context.Context) {
 // Job is the name of the fetcher among the background jobs.
 const Job = "fetch"
 
-func (f *Fetcher) round(ctx context.Context, parallel int) error {
-	due, err := f.Store.DueSources(ctx, f.Now(), parallel*4)
+// handOut gives work up to batch due sources that are not being fetched, as workers become free, and says whether it
+// gave a full batch. A source is claimed before it is handed out, so it is never queued twice.
+func (f *Fetcher) handOut(ctx context.Context, work chan<- store.Source, batch int) (bool, error) {
+	f.mu.Lock()
+	busy := len(f.busy)
+	f.mu.Unlock()
+	due, err := f.Store.DueSources(ctx, f.Now(), batch+busy)
 	if err != nil {
 		f.Log.Error("due sources", "error", err)
-		return err
+		return false, err
 	}
-	work := make(chan store.Source)
-	var wg sync.WaitGroup
-	for range parallel {
-		wg.Go(func() {
-			for src := range work {
-				if err := f.One(ctx, src); err != nil && ctx.Err() == nil {
-					f.Log.Info("fetch failed", "source", src.URL, "error", err)
-				}
-			}
-		})
-	}
+	given := 0
 	for _, src := range due {
-		work <- src
+		if given == batch {
+			break
+		}
+		if !f.claim(src.ID) {
+			continue
+		}
+		select {
+		case work <- src:
+			given++
+		case <-ctx.Done():
+			f.release(src.ID)
+			return false, nil
+		}
 	}
-	close(work)
-	wg.Wait()
-	return nil
+	return given == batch, nil
 }

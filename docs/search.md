@@ -31,8 +31,44 @@ search works meanwhile.
 - Each article as a whole (its title and first 2,000 characters), and each passage of a long one (about 700
   characters, cut at paragraphs and sentences, each with the title): at most 24 passages of an article, 96 of a kept
   thing. A question finds the tenth paragraph of a newsletter by that paragraph.
-- Vectors are in the database (`vectors`, `memory`) and, packed as int8, in memory: a year of a busy reader's articles
-  is some tens of megabytes, searched in milliseconds.
+- Vectors are in the database (`vectors`, `memory`, int8) and in the vector index in memory, at 4 bits a dimension
+  (see below).
+
+## The vector index
+
+SQLite is not a vector database here: it keeps the vectors as blobs, and the server searches them in memory, through
+one interface, `vindex.Index` (put, remove, get, compare, search). `vindex.Memory` is the index Read ships, in pure
+Go:
+
+- Each vector is kept at 4 bits a dimension with one scale (132 bytes for 256 dimensions): half the room of int8, and
+  the retrieval evaluation gives the same numbers with it.
+
+- Below 30,000 vectors (`GraphFrom`), a question is compared with every vector, on every core: exact, and a few
+  milliseconds.
+- Above, it builds two HNSW graphs in the background on every core, one of the whole texts and one of every vector, and
+  searches them once built; until then it scans exactly. Removed articles are skipped, and the graphs are built again
+  without them when a third of what the index holds is dead.
+- The article graphs are saved in `<data>/index/` (after a build, hourly when they changed, and when the server stops)
+  and used again at the next start if they still fit the vectors in the store; otherwise they are built again.
+
+Another index (a file, Qdrant, pgvector) can take its place by implementing `Index`.
+
+Measured by `TestScale` (`OTR_SCALE=10000,50000,200000 go test ./internal/vindex -run TestScale -v`) on 4 cores, with
+8 vectors of 256 dimensions an article (the whole and 7 passages), as the built-in model makes them. Recall is how
+many of the ten the exact scan finds the graph also finds. Before this index, a question scanned every vector on one
+core: 14 ms at 10,000 articles, 75 ms at 50,000, 300 ms at 200,000.
+
+| Articles | Vectors | Index memory | Graph built in | Graph file | Graph read at start | Exact scan | Graph search | Recall@10 | Recall@10, whole texts |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10,000 | 80,000 | 21 MB | 20 s | 8 MB | 0.05 s | 6.5 ms | 1.8 ms | 0.99 | 1.00 |
+| 50,000 | 400,000 | 106 MB | 2 min | 39 MB | 0.3 s | 22 ms | 2.6 ms | 1.00 | 1.00 |
+| 200,000 | 1,600,000 | 423 MB | 6 to 10 min | 159 MB | 1.4 s | 82 ms | 4.0 ms | 0.98 | 0.97 |
+
+At 200,000 articles the index takes about what the vectors alone took before (435 MB at int8, scanned on one core),
+and answers twenty times faster. That is still too much for a 1 GB server holding that many articles; the next step
+keeps only the whole texts' vectors in memory and the passages as 1-bit codes, re-ranked from the database.
+`EfParts` (640) trades recall for time. The retrieval evaluation runs by scan and by graph and reaches the same
+floors.
 
 ## How a question is answered
 

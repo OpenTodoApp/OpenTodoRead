@@ -8,6 +8,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Works at whatever address you open.** Without `OTR_PUBLIC_URL`, Read refused every address but `localhost`, so on a
   home server you could not even make your account. It now works at the server's IP address, its name or its domain with
   nothing to set. With `OTR_PUBLIC_URL` set, as a server on the internet should, it is as strict as before.
+- **At most 2,000 sources.** Following one more, or importing a list past that, says so instead of making the server
+  fetch thousands of feeds. An imported list also skips feeds at private addresses the server would not fetch.
+- **A slow feed no longer holds the others.** Sources are fetched as soon as a worker is free, instead of in rounds
+  that waited for their slowest feed: 200 feeds with a few slow ones take a third of the time, and there is no longer
+  a ceiling of 32 sources a minute.
 - **Searching is fast again on a large server.** A search for a common word took most of a second with a few months
   of articles; it now takes some tens of milliseconds, and lists get faster the more articles they match.
 - **Measured at scale.** Every change to the server is now measured on a realistic database (200 sources for a year
@@ -38,6 +43,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Take your memory with you.** Export everything you kept, with its text, notes and highlights: one JSON file, or a
   zip of Markdown files in folders by category, ready for Obsidian or any notes app. On the API
   (`/api/v1/memory/export?format=json|markdown`), MCP (`export_memory`) and the CLI (`otr export [-markdown]`).
+- **Search by meaning stays fast with many articles.** With a few hundred thousand vectors, Read builds a search graph
+  (HNSW) in the background and answers a question in a few milliseconds instead of a tenth of a second or more, with
+  vectors kept at 4 bits so the index takes no more memory than before; until it is
+  built, and on small servers, it compares every vector on every core. The graph is saved in the data folder
+  (`index/`), so a restart does not build it again. Vectors are searched through one interface, so another index can
+  take its place.
 - **Sturdier limits and a clean stop.** The limit on signing in counts an IPv6 network (`/64`) as one, and can no
   longer be reset by trying from thousands of addresses. On stopping, the server lets its background work (fetching,
   vectors, OpenTodo, mail) finish before it closes the database.

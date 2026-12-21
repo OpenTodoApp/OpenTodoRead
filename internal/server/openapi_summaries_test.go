@@ -4,8 +4,10 @@ package server
 // /api/v1 route needs one (TestMain fails otherwise); write it for the people and agents who call it.
 type apiDoc struct{ tag, summary string }
 
-// The groups, in the order the description lists them.
-var apiTags = []struct{ name, about string }{
+type apiTag struct{ name, about string }
+
+// The groups, in the order the description lists them. A route outside them fails the tests.
+var apiTags = []apiTag{
 	{"Server", "What this server is, and its API description."},
 	{"Account", "Setting up, signing in and API tokens."},
 	{"Sources", "What a person follows: feeds and sites, how often they are fetched, OPML, care of many sources."},
@@ -19,13 +21,14 @@ var apiTags = []struct{ name, about string }{
 	{"Edition", "The edition of the day and stories (kept in the API; not in the app for now)."},
 	{"OpenTodo", "The link to the person's own OpenTodo, both ways."},
 	{"Mail", "Newsletters from the person's own mailbox, read over IMAP: never changed, the password never shown."},
+	{"Statistics", "What came in, was read and was kept over a period, and what the AI cost at the prices the person writes."},
 	{"Health", "How the server is doing."},
 	{"Backups", "Copies of the whole server, made each day; downloaded only in the app."},
 }
 
 var apiDocs = map[string]apiDoc{
 	"GET /api/v1/stats":          {"Statistics", "What came in, what was opened and what was kept over a period, by day and by hour; the five, the sources, the memory, searches and questions, newsletters, OpenTodo, the AI's tokens and cost, and what Read noticed. `period` is 7, 30 (the default), 365 or all; `timezone` is a name such as Europe/Rome, UTC when left out."},
-	"PUT /api/v1/stats/prices":   {"Set the AI's prices", "Keeps the price of a million tokens in and out of each model, by its name, replacing those there were. The statistics count the cost with them."},
+	"PUT /api/v1/stats/prices":   {"Statistics", "Keeps the price of a million tokens in and out of each model, by its name, replacing those there were. The statistics count the cost with them."},
 	"GET /api/v1/health":         {"Health", "How the server is doing: whether it is ready, requests and their speed since the start, the database's size, failing sources, the indexes that search by meaning, and what each background job did last."},
 	"GET /api/v1/backups":        {"Backups", "The backups this server keeps, newest first, how many it keeps (0: the daily backup is off) and their folder."},
 	"POST /api/v1/backups":       {"Backups", "Makes a backup now; the oldest beyond the number kept goes."},

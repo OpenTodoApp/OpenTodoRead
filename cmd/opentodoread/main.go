@@ -190,14 +190,20 @@ func restore(archive string, getenv func(string) string) error {
 // setupCode is 12 letters and digits that are hard to mix up, in three groups.
 func setupCode() string {
 	const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
-	b := make([]byte, 12)
-	_, _ = rand.Read(b)
+	// A byte from 248 up is drawn again, so every letter is as likely (248 is 8 × 31).
+	const fair = 256 - 256%len(alphabet)
 	var out []byte
-	for i, c := range b {
-		if i > 0 && i%4 == 0 {
+	b := make([]byte, 1)
+	for n := 0; n < 12; {
+		_, _ = rand.Read(b)
+		if int(b[0]) >= fair {
+			continue
+		}
+		if n > 0 && n%4 == 0 {
 			out = append(out, '-')
 		}
-		out = append(out, alphabet[int(c)%len(alphabet)])
+		out = append(out, alphabet[int(b[0])%len(alphabet)])
+		n++
 	}
 	return string(out)
 }

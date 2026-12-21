@@ -13,6 +13,7 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/ai"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/embed"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/vindex"
 )
 
 // The memory orders itself (OpenSpec change memory-orders-itself): what is kept gets a vector; what nobody placed is
@@ -199,17 +200,23 @@ func (s *Server) findEchoes(ctx context.Context, e embed.Embedder) error {
 	for _, k := range kept {
 		keptItems[k.ItemID] = true
 	}
-	var echoes [][]found
+	// The articles of the last echoDays of followed sources: an exact scan of a few days.
+	var candidates []int64
 	s.vecs.mu.RLock()
+	index := s.vecs.index
+	for id, v := range s.vecs.about {
+		if !keptItems[id] && !v.published.Before(floor) && follows[v.source] {
+			candidates = append(candidates, id)
+		}
+	}
+	s.vecs.mu.RUnlock()
+	var echoes [][]found
 	for _, k := range kept {
 		me := embed.Decode(k.Vec)
 		var best []found
-		for id, v := range s.vecs.byID {
-			if keptItems[id] || v.published.Before(floor) || !follows[v.source] {
-				continue
-			}
-			if d := v.vecs.DotAt(0, me); d >= near(e) {
-				best = append(best, found{id, d})
+		for _, id := range candidates {
+			if h, ok := index.Compare(id, me, vindex.Options{Whole: true}); ok && h.Score >= near(e) {
+				best = append(best, found{id, h.Score})
 			}
 		}
 		sort.Slice(best, func(i, j int) bool { // equal scores by id, so that a pass finds the same echoes every time
@@ -217,7 +224,6 @@ func (s *Server) findEchoes(ctx context.Context, e embed.Embedder) error {
 		})
 		echoes = append(echoes, best[:min(echoEach, len(best))])
 	}
-	s.vecs.mu.RUnlock()
 	for i, k := range kept {
 		for _, f := range echoes[i] {
 			if err := s.Store.AddEcho(ctx, k.ID, f.item, f.score, s.Now()); err != nil {
