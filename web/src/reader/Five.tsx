@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { Item, Chosen, Today } from '../api'
+import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Button, Icon, Logo } from '../ui'
 import { ItemRow, type Decide } from './ItemRow'
@@ -108,6 +109,7 @@ export function Five({
             </Button>
           )}
           <h1 className="min-w-0 truncate text-h1 text-strong">{words.yourPicks(picks.length)}</h1>
+          <HelpLink words={words} page="five" topic={words.yourFive} />
         </div>
         <p className="flex items-center gap-2 text-meta text-muted">
           <span role="img" aria-label={words.fiveDone(done.length, picks.length)} className="flex gap-1">

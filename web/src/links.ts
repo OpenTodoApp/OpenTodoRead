@@ -2,6 +2,7 @@
 export const LINKS = {
   website: 'https://read.open-todo.app',
   docs: 'https://read.open-todo.app/docs/',
+  guide: 'https://read.open-todo.app/docs/guide/',
   repo: 'https://github.com/OpenTodoApp/OpenTodoRead',
   issues: 'https://github.com/OpenTodoApp/OpenTodoRead/issues',
   discord: 'https://discord.gg/mmSsuCRduD',

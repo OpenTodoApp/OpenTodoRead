@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, Refusal, type Category, type Dossier, type Echo, type Kept, type Route } from '../api'
+import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { ContinueRoute } from '../routes/ContinueRoute'
 import { Button, Icon, Problem, SIDEBAR_HEADING } from '../ui'
@@ -257,6 +258,7 @@ export function Memory({
                 {total !== undefined && total > 0 && (
                   <span className="mt-1 text-meta text-muted tabular-nums">{total}</span>
                 )}
+                <HelpLink words={words} page="memory" topic={words.memory} />
                 {total !== undefined && total > 0 && (
                   <span className="ml-auto flex items-center gap-2">
                     {ordered && (

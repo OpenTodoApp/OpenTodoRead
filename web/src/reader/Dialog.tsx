@@ -9,12 +9,15 @@ export function Dialog({
   title,
   words,
   onClose,
+  help,
   sheet = false,
   children,
 }: {
   title: string
   words: Words
   onClose: () => void
+  /** Beside the title: the question mark that opens the guide. */
+  help?: ReactNode
   sheet?: boolean
   children: ReactNode
 }) {
@@ -34,7 +37,10 @@ export function Dialog({
       <div className="flex flex-col gap-4 p-6">
         {/* A sheet's title is an article's, which may take two lines. */}
         <div className={`flex justify-between ${sheet ? 'items-start gap-3' : 'items-center'}`}>
-          <h2 className="text-h3 font-semibold text-strong">{title}</h2>
+          <span className="flex min-w-0 items-center gap-1">
+            <h2 className="text-h3 font-semibold text-strong">{title}</h2>
+            {help}
+          </span>
           <Button
             variant="ghost"
             size="sm"

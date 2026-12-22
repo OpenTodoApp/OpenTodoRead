@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, Refusal, type Mail, type Preview, type Source } from '../api'
+import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
 import { Button, Field, Icon, Problem, SegmentedControl } from '../ui'
@@ -82,7 +83,18 @@ export function AddSource({
   const p = preview
   const name = p?.title || (p ? siteOf(p.siteUrl || p.url) : '')
   return (
-    <Dialog title={words.addSource} onClose={onClose} words={words}>
+    <Dialog
+      title={words.addSource}
+      onClose={onClose}
+      words={words}
+      help={
+        tab === 'mail' ? (
+          <HelpLink words={words} page="newsletters" topic={words.newsletter} />
+        ) : (
+          <HelpLink words={words} page="sources" topic={words.sources} />
+        )
+      }
+    >
       {!address && (
         <SegmentedControl
           className="mb-1 w-full"

@@ -1,4 +1,6 @@
 import type { ReactNode, RefObject } from 'react'
+import { HelpLink } from '../help/HelpLink'
+import type { GuidePage } from '../help/pages'
 import type { Words } from '../i18n/words'
 import { Button, Icon, Logo } from '../ui'
 
@@ -21,6 +23,7 @@ export function ListHeader({
   onEdit,
   columns,
   onKeep,
+  help,
   phone = {},
   children,
 }: {
@@ -47,6 +50,8 @@ export function ListHeader({
   columns?: { one: boolean; away: boolean; onToggle: () => void }
   /** Makes the temporary collection shown the person's own; absent for any other place. */
   onKeep?: () => void
+  /** The page of the guide about what is shown. */
+  help: GuidePage
   /** On a phone (below 1024 px) at most two rows come before the first article: the five bring their own title, the
    * search shows once the tab bar's round button asks for it, and the pills stay away from Today. */
   phone?: { title?: boolean; search?: boolean; pills?: boolean }
@@ -76,6 +81,7 @@ export function ListHeader({
             {of !== undefined ? words.fiveOf(of, count) : count}
           </span>
         )}
+        <HelpLink words={words} page={help} topic={title} />
         <span className="ml-auto flex shrink-0 items-center gap-1">
           {onKeep && (
             <Button variant="ghost" size="sm" className="shrink-0" title={words.temporaryLabel} onClick={onKeep}>

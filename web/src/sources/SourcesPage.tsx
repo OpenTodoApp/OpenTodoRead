@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, type Care as CareGroup, type CareSummary, type Fetching, type Mail, type Source } from '../api'
+import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Button, Icon, Problem } from '../ui'
 import { AddSource } from './AddSource'
@@ -67,6 +68,7 @@ export function SourcesPage({
           </Button>
           <h1 className="text-h1 text-strong">{words.sources}</h1>
           {care && <span className="mt-1 text-meta text-muted tabular-nums">{care.all}</span>}
+          <HelpLink words={words} page="sources" topic={words.sources} />
           <Button variant="ghost" size="sm" className="ml-auto" aria-label={words.fetchingAndOpml} onClick={onSettings}>
             <Icon name="settings" size="sm" />
             <span className="hidden sm:inline">{words.fetchingAndOpml}</span>

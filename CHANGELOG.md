@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **A question mark that explains.** Beside the title of the memory, the routes, the sources, the statistics, the lists,
+  the watchers and the settings, a question mark opens a page of the new guide over the screen: what the thing is for,
+  with an example, and how to use it. The guide has fourteen short pages, in English and Italian, comes with the app and
+  works without a network once opened; it is also in `docs/guide` and on read.open-todo.app.
+- **Routes explain themselves.** With no route yet, the page says what one is and draws an example.
 - **One card for every article.** The five, every list and similar articles show the same compact card: the source, the
   minutes, why it is here in a word or two ("Most read", "3 sources", "From memory"), and the title. Rest on the reason
   for the whole of it. Later, collections, skip and the thumbs show under the pointer or on the selected card; on a phone

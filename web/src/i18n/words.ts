@@ -1,3 +1,8 @@
+import type { Bond } from '../api'
+
+/** A route drawn as an example; a stop without a bond is a thought. */
+type RouteExample = { title: string; stops: { bond: Bond; text: string }[] }
+
 /** Every word the app shows, in each language it speaks. English is the reference: another language has every key. */
 export const en = {
   name: 'OpenTodo Read',
@@ -544,6 +549,10 @@ export const en = {
   exportFile: 'Export OPML',
   imported: (n: number) => `${n} ${n === 1 ? 'source' : 'sources'} added.`,
   close: 'Close',
+  // The guide
+  guide: 'Guide',
+  helpOn: (topic: string) => `Help: ${topic}`,
+  guideOnWebsite: 'Open on the website',
   // Watchers
   watchers: 'Watchers',
   newWatcher: 'New watcher',
@@ -567,7 +576,18 @@ export const en = {
   // Routes
   routes: 'Routes',
   findOrOpenRoute: 'Find or open a route',
-  routeHint: 'French cooking, or a question',
+  routeHint: 'What do you want to understand?',
+  whatRoutesAre:
+    'A route joins the articles you keep in the order they led you from one idea to the next, and shows where one contradicts the others. In a year you can walk it again and see how you got there.',
+  forExample: 'For example',
+  routeExample: {
+    title: 'Do simple things last longer?',
+    stops: [
+      { bond: 'supports', text: 'The software that has run for forty years' },
+      { bond: 'contradicts', text: 'The simple bridge that fell' },
+      { bond: 'deepens', text: 'Who looks after old code' },
+    ],
+  } as RouteExample,
   openRoute: 'Open',
   routeTitle: 'Title of the route',
   removeRoute: 'Remove the route',
@@ -1465,6 +1485,10 @@ export const it: Words = {
   exportFile: 'Esporta OPML',
   imported: (n: number) => `${n} ${n === 1 ? 'fonte aggiunta' : 'fonti aggiunte'}.`,
   close: 'Chiudi',
+  // The guide
+  guide: 'Guida',
+  helpOn: (topic: string) => `Aiuto: ${topic}`,
+  guideOnWebsite: 'Apri sul sito, in inglese',
   // Watchers
   watchers: 'Osservatori',
   newWatcher: 'Nuovo osservatore',
@@ -1488,7 +1512,18 @@ export const it: Words = {
   // Routes
   routes: 'Rotte',
   findOrOpenRoute: 'Cerca o apri una rotta',
-  routeHint: 'Cucina francese, o una domanda',
+  routeHint: 'Che cosa vuoi capire?',
+  whatRoutesAre:
+    'Una rotta unisce gli articoli che conservi nell’ordine in cui ti hanno portato da un’idea all’altra, e fa vedere dove uno contraddice gli altri. Tra un anno puoi ripercorrerla e rivedere come ci sei arrivato.',
+  forExample: 'Per esempio',
+  routeExample: {
+    title: 'Le cose semplici durano di più?',
+    stops: [
+      { bond: 'supports', text: 'Il software che gira da quarant’anni' },
+      { bond: 'contradicts', text: 'Il ponte semplice che è crollato' },
+      { bond: 'deepens', text: 'Chi mantiene il vecchio codice' },
+    ],
+  },
   openRoute: 'Apri',
   routeTitle: 'Titolo della rotta',
   removeRoute: 'Togli la rotta',

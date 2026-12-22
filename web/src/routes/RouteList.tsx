@@ -1,8 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Route } from '../api'
+import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Button, Icon, Problem } from '../ui'
 import { hueOfRoute, LINE, trace } from './line'
+import { RouteExample } from './RouteExample'
 
 /** The routes: one field that finds a route or opens it, and a line for each, whose shape is the shape of the
  * thinking. Resting on one shows where it crosses the others: the same article in both. */
@@ -76,6 +78,7 @@ export function RouteList({
           <Icon name="menu" />
         </Button>
         <h1 className="text-h1 text-strong">{words.routes}</h1>
+        <HelpLink words={words} page="routes" topic={words.routes} />
       </header>
       <form
         className="mt-6"
@@ -94,14 +97,15 @@ export function RouteList({
             maxLength={200}
             className="min-h-11 min-w-0 flex-1 bg-transparent font-serif text-[1.5rem] text-strong outline-none placeholder:text-muted lg:text-[2rem]"
           />
-          {said && !exact && (
-            <Button variant="primary" type="submit" className="route-rise max-lg:min-h-11">
+          {((said && !exact) || routes.length === 0) && (
+            <Button variant="primary" type="submit" disabled={!said} className="route-rise max-lg:min-h-11">
               {words.openRoute}
             </Button>
           )}
         </div>
       </form>
       <Problem>{problem}</Problem>
+      {routes.length === 0 && !problem && <RouteExample words={words} />}
       <div ref={box} className="relative mt-4" onPointerLeave={() => rest()}>
         <svg
           aria-hidden="true"

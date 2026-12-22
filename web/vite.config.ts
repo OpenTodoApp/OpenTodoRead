@@ -20,6 +20,9 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(version()) },
   plugins: [react(), tailwindcss()],
   // `npm run dev` talks to a server on its usual port.
-  server: { proxy: { '/api': { target: 'http://127.0.0.1:8080', changeOrigin: false } } },
+  server: {
+    fs: { allow: ['..'] }, // the guide is in docs/guide
+    proxy: { '/api': { target: 'http://127.0.0.1:8080', changeOrigin: false } },
+  },
   test: { environment: 'jsdom', include: ['src/**/*.test.{ts,tsx}'] },
 })

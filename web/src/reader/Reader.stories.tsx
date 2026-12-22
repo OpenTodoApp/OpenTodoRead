@@ -41,6 +41,7 @@ export const List: StoryObj = {
   render: () => (
     <section className="w-full max-w-[400px]">
       <ListHeader
+        help="deciding"
         words={words}
         title={words.unread}
         count={30}
@@ -79,6 +80,7 @@ export const PhoneEverything: StoryObj = {
     <div className="min-h-dvh bg-canvas pb-28">
       <section className="w-full max-w-[400px]">
         <ListHeader
+          help="deciding"
           words={words}
           title={words.everything}
           count={0}
@@ -117,6 +119,7 @@ export const Watcher: StoryObj = {
   render: () => (
     <section className="w-full max-w-[400px]">
       <ListHeader
+        help="deciding"
         words={words}
         title={watchers[0].name}
         count={0}
@@ -144,6 +147,7 @@ export const Watch: StoryObj = {
   render: () => (
     <section className="w-full max-w-[400px]">
       <ListHeader
+        help="deciding"
         words={words}
         title={words.everything}
         count={0}
@@ -281,6 +285,7 @@ export const CollectedList: StoryObj = {
       </div>
       <section className="w-full max-w-[400px]">
         <ListHeader
+          help="deciding"
           words={words}
           title="Europa"
           count={0}
@@ -550,6 +555,7 @@ export const Five: StoryObj = {
         <main className="min-w-0 flex-1 border-default lg:max-w-[28.75rem] lg:border-r">
           <div className="max-lg:hidden">
             <ListHeader
+              help="five"
               words={words}
               title={words.yourPicks(5)}
               count={0}
