@@ -100,8 +100,49 @@ func (s *Server) todayOf(ctx context.Context, v *visitor, l string, again bool) 
 		if picks, note, err = s.choose(ctx, v, l); err != nil {
 			return todayView{}, err
 		}
+	} else if picks, err = s.withNewSources(ctx, picks, l); err != nil {
+		return todayView{}, err
 	}
 	return s.viewToday(ctx, v, picks, note, l)
+}
+
+// withNewSources gives the articles of a source just followed their chance today: when one brought its first articles
+// after the signals chose, the picks still to read are chosen again; those read or put off keep their place.
+// What the AI or an agent chose stands.
+func (s *Server) withNewSources(ctx context.Context, picks []store.Pick, l string) ([]store.Pick, error) {
+	if picks[0].By != "rules" {
+		return picks, nil
+	}
+	if arrived, err := s.Store.FirstArticlesSince(ctx, picks[0].PickedAt); err != nil || !arrived {
+		return picks, err
+	}
+	var next []store.Pick
+	for _, p := range picks {
+		it, err := s.Store.Item(ctx, p.ItemID)
+		if errors.Is(err, store.ErrNotFound) {
+			continue
+		} else if err != nil {
+			return nil, err
+		}
+		if it.Read || !it.LaterAt.IsZero() {
+			next = append(next, p)
+		}
+	}
+	all, err := s.candidates(ctx, l)
+	if err != nil {
+		return nil, err
+	}
+	for _, p := range byRules(all) {
+		if len(next) < pickCount {
+			next = append(next, p)
+		}
+	}
+	if err := s.Store.SetPicks(ctx, next, "rules", s.Now()); err != nil {
+		return nil, err
+	}
+	s.wakeLinker() // the five may go to OpenTodo
+	s.wakePages()  // and are read whole
+	return s.Store.Picks(ctx)
 }
 
 // setToday is an agent's (or a person's) own choice, with why for each.
@@ -279,13 +320,13 @@ type signal struct {
 }
 
 type pickWording struct {
-	covered, rule, taste, recent, echo, fresh, justOut, more, less string
+	covered, rule, taste, recent, older, echo, fresh, justOut, more, less string
 }
 
 var pickWords = map[string]pickWording{
-	"en": {"%d of your sources cover it", "Your rule: %s", "You open %[1]d in 10 of %[2]s", "Among the newest",
+	"en": {"%d of your sources cover it", "Your rule: %s", "You open %[1]d in 10 of %[2]s", "Among the newest", "From before: little is new",
 		"Follows up “%s”, which you kept", "Out %d hours ago", "Just out", "You asked for more of %s", "You asked for less of %s"},
-	"it": {"Ne parlano %d delle tue fonti", "Regola: %s", "Di %[2]s apri %[1]d articoli su 10", "Tra i più recenti",
+	"it": {"Ne parlano %d delle tue fonti", "Regola: %s", "Di %[2]s apri %[1]d articoli su 10", "Tra i più recenti", "Di prima: di nuovo c’è poco",
 		"Riprende «%s», che hai conservato", "Uscito %d ore fa", "Appena uscito", "Hai chiesto più articoli di %s", "Hai chiesto meno articoli di %s"},
 }
 
@@ -372,7 +413,7 @@ func (s *Server) candidates(ctx context.Context, l string) ([]candidate, error) 
 			c.parts = append(c.parts, signal{"source", fmt.Sprintf(text, it.SourceName), n})
 		}
 		sort.SliceStable(c.parts, func(i, j int) bool { return c.parts[i].Weight > c.parts[j].Weight })
-		c.why, c.reason = whyOf(c, taste[it.SourceID], w)
+		c.why, c.reason = whyOf(c, taste[it.SourceID], age, w)
 		all = append(all, c)
 	}
 	sort.SliceStable(all, func(i, j int) bool { return all[i].score > all[j].score })
@@ -380,14 +421,17 @@ func (s *Server) candidates(ctx context.Context, l string) ([]candidate, error) 
 }
 
 // whyOf is the strongest reason worth saying: news covered by two sources or more, a follow-up of something kept, a
-// source the person reads often, a rule; otherwise that it is new.
-func whyOf(c candidate, taste float64, w pickWording) (why, reason string) {
+// source the person reads often, a rule; otherwise that it is new, or that it is from before the days looked at.
+func whyOf(c candidate, taste float64, age time.Duration, w pickWording) (why, reason string) {
 	for _, p := range c.parts {
 		switch {
 		case p.Kind == "covered" && c.item.Covered >= 2, p.Kind == "echo", p.Kind == "rule",
 			p.Kind == "taste" && taste >= 0.3:
 			return p.Text, p.Kind
 		}
+	}
+	if age > pickWindow {
+		return w.older, "older"
 	}
 	return w.recent, "recent"
 }

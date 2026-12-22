@@ -20,7 +20,9 @@ import { Day } from './Day'
 import { EditionView } from './EditionView'
 import { Five as FivePage } from './Five'
 import { ItemRow, type Decide } from './ItemRow'
+import { Keys } from './Keys'
 import { ListHeader } from './ListHeader'
+import { EmptyList } from './ListNotes'
 import { MarkAllDialog } from './MarkAllDialog'
 import { Pause } from './pace'
 import { reasonsOf } from './reasons'
@@ -194,6 +196,18 @@ export const NothingLeft: StoryObj = {
   render: () => (
     <div className="bg-canvas py-1">
       <Pause words={words} rest={0} onGo={nothing} onStop={nothing} />
+    </div>
+  ),
+}
+
+// The first look: nothing followed yet, and the keys that show beside a list once it has articles.
+export const FirstLook: StoryObj = {
+  render: () => (
+    <div className="grid bg-canvas lg:grid-cols-2">
+      <EmptyList words={words} place={{ show: 'unread' }} noSources onAdd={nothing} onImport={nothing} />
+      <div className="h-80 bg-surface">
+        <Keys words={words} />
+      </div>
     </div>
   ),
 }

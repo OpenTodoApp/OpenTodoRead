@@ -16,7 +16,7 @@ import (
 
 // Care: with two hundred sources, a person needs to see which ones work, which they read, which they never open, and
 // to change many at once. A source is in one care group at most, the first that fits: broken (its last fetch failed),
-// quiet (nothing in 30 days), never (at least 3 articles in 30 days and none opened), loved (opened 2 or more and at
+// quiet (nothing in 30 days), never (followed for a week, at least 3 articles in 30 days and none opened), loved (opened 2 or more and at
 // least 40% of them, or given more room in the five).
 
 func (s *Server) careRoutes() {
@@ -50,7 +50,7 @@ func careOf(sub store.Subscription, st *store.SourceStats, weight int, now time.
 		return careBroken
 	case st.Last.IsZero() || now.Sub(st.Last) > 30*24*time.Hour:
 		return careQuiet
-	case st.Articles30 >= 3 && st.Opened30 == 0:
+	case st.Articles30 >= 3 && st.Opened30 == 0 && now.Sub(sub.Since) >= 7*24*time.Hour:
 		return careNever
 	case weight > 0 || st.Opened30 >= 2 && float64(st.Opened30) >= 0.4*float64(st.Articles30):
 		return careLoved
@@ -207,7 +207,7 @@ type preview struct {
 	Description string `json:"description,omitempty"`
 	// Following says the person already follows it.
 	Following bool `json:"following"`
-	// PerDay is how many articles it writes a day, over the span of its feed; Minutes is how long they take to read.
+	// PerDay is how many articles it writes a day, from the oldest in its feed to now; Minutes is how long they take to read.
 	PerDay   float64          `json:"perDay"`
 	Minutes  int              `json:"minutes"`
 	Articles []previewArticle `json:"articles"`
@@ -277,7 +277,7 @@ func (s *Server) preview(ctx context.Context, address string) (*preview, error) 
 		self = hostOf(found.URL)
 	}
 	var texts []string
-	var oldest, newest time.Time
+	var oldest time.Time
 	words, counted := 0, 0
 	sites := map[string]int{}
 	if found.Feed != nil {
@@ -297,9 +297,6 @@ func (s *Server) preview(ctx context.Context, address string) (*preview, error) 
 				if oldest.IsZero() || it.Published.Before(oldest) {
 					oldest = it.Published
 				}
-				if it.Published.After(newest) {
-					newest = it.Published
-				}
 			}
 			if len(p.Articles) < 5 {
 				a := previewArticle{Title: content.Shorten(it.Title, 200), URL: it.URL}
@@ -310,15 +307,15 @@ func (s *Server) preview(ctx context.Context, address string) (*preview, error) 
 			}
 		}
 		if n := len(found.Feed.Items); n > 0 {
-			days := max(1, newest.Sub(oldest).Hours()/24)
+			days := max(1, s.Now().Sub(oldest).Hours()/24)
 			if oldest.IsZero() {
 				days = 1
 			}
-			p.PerDay = math.Round(float64(n)/days*10) / 10
+			p.PerDay = math.Round(float64(n)/days*1000) / 1000
 		}
 	}
 	if counted > 0 {
-		p.Minutes = max(1, int(math.Round(float64(words)/float64(counted)/220)))
+		p.Minutes = max(1, words/counted/230) // as the list says
 	}
 	for site, n := range sites {
 		if n >= 2 {

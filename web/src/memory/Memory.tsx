@@ -143,7 +143,7 @@ export function Memory({
     setOrdering(true)
     try {
       const r = await api.orderMemory()
-      setOrdered(words.ordered(r.placed))
+      setOrdered(r.placed === 0 && r.unplaced > 0 ? words.orderedNone : words.ordered(r.placed))
       await Promise.all([load(), loadCategories(), open ? show(open.id) : null])
     } catch (e) {
       failed(e)
@@ -261,11 +261,6 @@ export function Memory({
                 <HelpLink words={words} page="memory" topic={words.memory} />
                 {total !== undefined && total > 0 && (
                   <span className="ml-auto flex items-center gap-2">
-                    {ordered && (
-                      <span role="status" className="text-meta text-muted">
-                        {ordered}
-                      </span>
-                    )}
                     <Button
                       variant="ghost"
                       size="sm"
@@ -279,6 +274,11 @@ export function Memory({
                   </span>
                 )}
               </div>
+              {ordered && (
+                <p role="status" className="text-meta text-muted">
+                  {ordered}
+                </p>
+              )}
               <label className="flex items-center gap-2 rounded-control bg-sunken px-3 py-2 text-body">
                 <Icon name="search" size="sm" className="text-muted" />
                 <input
@@ -362,7 +362,7 @@ export function Memory({
               />
             ) : (
               <p className="flex h-full items-center justify-center p-10 text-center text-meta text-faint">
-                {words.keepHint}
+                {list.length > 0 && words.openKept}
               </p>
             )}
           </article>

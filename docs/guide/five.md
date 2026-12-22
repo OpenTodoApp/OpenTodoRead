@@ -13,6 +13,8 @@ Read looks at the unread articles of the last three days and adds up signals, wi
 - it is new;
 - your thumbs asked for more, or less, of its source.
 
+When little is new, older articles fill the five and say **From before**. When you follow a new source, those you have not read yet are chosen again, so its articles have their chance the same day.
+
 With [the AI](ai.md) set up you can also write what you want to read, in your own words. The AI then chooses among the best by the signals.
 
 ## The day beside them

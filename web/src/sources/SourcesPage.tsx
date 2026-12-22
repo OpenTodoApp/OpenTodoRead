@@ -67,14 +67,13 @@ export function SourcesPage({
             <Icon name="menu" />
           </Button>
           <h1 className="text-h1 text-strong">{words.sources}</h1>
-          {care && <span className="mt-1 text-meta text-muted tabular-nums">{care.all}</span>}
+          {care && care.all > 0 && <span className="mt-1 text-meta text-muted tabular-nums">{care.all}</span>}
           <HelpLink words={words} page="sources" topic={words.sources} />
           <Button variant="ghost" size="sm" className="ml-auto" aria-label={words.fetchingAndOpml} onClick={onSettings}>
             <Icon name="settings" size="sm" />
             <span className="hidden sm:inline">{words.fetchingAndOpml}</span>
           </Button>
         </header>
-        <p className="-mt-3 max-w-[72ch] text-body text-muted">{words.sourcesPageLead}</p>
         <Problem>{problem}</Problem>
         {note && (
           <p role="status" className="rounded-card bg-success-soft px-4 py-2.5 text-meta text-on-success-soft">
@@ -93,10 +92,13 @@ export function SourcesPage({
         {sources?.length === 0 && (
           <div className="flex flex-col items-start gap-3 py-6">
             <p className="text-body text-muted">{words.noSourcesBody}</p>
-            <Button variant="primary" onClick={() => setAdding('site')}>
-              <Icon name="plus" />
-              {words.addSource}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" onClick={() => setAdding('site')}>
+                <Icon name="plus" />
+                {words.addSource}
+              </Button>
+              <Button onClick={onSettings}>{words.importFile}</Button>
+            </div>
           </div>
         )}
         {sources && sources.length > 0 && care && (

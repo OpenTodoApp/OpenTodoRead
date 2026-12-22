@@ -80,7 +80,7 @@ func (s *Server) sources(w http.ResponseWriter, r *http.Request, v *visitor) err
 }
 
 var (
-	errNoFeed  = &failure{http.StatusUnprocessableEntity, "no_feed", "There is no feed at this address, and the page names none."}
+	errNoFeed  = &failure{http.StatusUnprocessableEntity, "no_feed", "This page has no feed. Try the address of its blog or its news."}
 	errReach   = &failure{http.StatusBadGateway, "unreachable", "That address could not be reached."}
 	errAddress = &failure{http.StatusBadRequest, "address", "Write the address of a site or a feed, such as https://go.dev/blog."}
 	errPrivate = &failure{http.StatusForbidden, "private_address", "This server does not fetch addresses on a private network. Its owner can allow it with OTR_ALLOW_PRIVATE."}
@@ -130,6 +130,8 @@ func findError(err error) error {
 		return errNoFeed
 	case errors.Is(err, outbound.ErrRefused):
 		return errPrivate
+	case errors.Is(err, fetch.ErrNoAddress):
+		return errAddress
 	default:
 		return &failure{errReach.status, errReach.Code, errReach.Message + " " + shortError(err)}
 	}

@@ -6,12 +6,13 @@ type RouteExample = { title: string; stops: { bond: Bond; text: string }[] }
 /** Every word the app shows, in each language it speaks. English is the reference: another language has every key. */
 export const en = {
   name: 'OpenTodo Read',
-  lead: 'Everything you follow, in one place. The AI does the editing, you do the reading.',
+  lead: 'Everything you follow, in one place. Five to read each day, the best kept for good.',
   demo: 'Demo: a public preview. Do not store anything personal.',
   version: 'Version',
   // Getting in
   setupTitle: 'Make your account',
-  setupBody: 'The code is in the server’s log, on the line that says “code=”.',
+  setupBody:
+    'The code is in the server’s log, on the line that says “code=”, or it is the one you chose when you installed it.',
   code: 'Code',
   yourName: 'Your name',
   email: 'Email address',
@@ -55,7 +56,7 @@ export const en = {
   skipped: 'Skipped',
   undo: 'Undo',
   decisions: (title: string) => `Decide: ${title}`,
-  nothingLater: 'Nothing put off.',
+  nothingLater: 'Nothing put off',
   nothingLaterBody: 'Put an article off with “Later”: it leaves the list until then, and waits here.',
   sources: 'Sources',
   menu: 'Menu',
@@ -77,16 +78,21 @@ export const en = {
   offlineCopy: 'No network: this is the copy on this device.',
   show: 'Show',
   addSource: 'Add a source',
-  addSourceBody: 'The address of a site, blog or feed. The feed it names is found.',
+  addSourceBody: 'The address of a site, blog or feed. Read finds its articles.',
+  sourceRefused: {
+    address: 'Write the address of a site or a feed, such as https://go.dev/blog.',
+    no_feed: 'This page has no feed. Try the address of its blog or its news.',
+    unreachable: 'That address could not be reached.',
+  } as Record<string, string>,
   address: 'Address',
   folder: 'Folder',
   folderHint: 'Optional, such as Tech.',
   add: 'Add',
   adding: 'Looking for the feed…',
   cancel: 'Cancel',
-  nothingUnread: 'All read.',
+  nothingUnread: 'All read',
   nothingUnreadBody: 'Nothing new since you last looked.',
-  nothingSaved: 'Nothing saved.',
+  nothingSaved: 'Nothing saved',
   nothingSavedBody: 'Save an article to keep it here, even after its source has moved on.',
   noSources: 'Nothing to read yet',
   noSourcesBody: 'Add a site or a feed, or import the OPML file of your current reader.',
@@ -152,12 +158,20 @@ export const en = {
         ? 'One source is being fetched.'
         : `${n} sources are being fetched.`,
   nextAt: (when: string) => `next ${when}`,
-  keys: 'j and k move, Enter opens, d puts off, x skips; in an article m marks read, s saves, v opens the original; [ folds the sidebar, ] gives one column the room',
+  keys: [
+    ['j k', 'Next, previous'],
+    ['Enter', 'Open'],
+    ['d', 'Later'],
+    ['x', 'Skip'],
+    ['/', 'Search'],
+    ['[ ]', 'Arrange the columns'],
+  ] as [string, string][],
   // Finding and ordering
   search: 'Search',
   searchHint: 'Search what you follow',
-  noResults: 'Nothing found.',
-  noResultsBody: 'Try fewer or other words, or look in All.',
+  noResults: 'Nothing found',
+  noResultsBody: 'Try fewer or other words.',
+  noResultsElsewhere: 'Try fewer or other words, or look in Everything.',
   labels: 'Collections',
   talkedAbout: 'Talked about',
   about: 'About',
@@ -191,7 +205,8 @@ export const en = {
   applied: (n: number) =>
     n === 1 ? 'Rule added. It matched 1 unread article.' : `Rule added. It matched ${n} unread articles.`,
   hits: (n: number) => (n === 1 ? '1 match' : `${n} matches`),
-  noRules: 'No rules yet. Make one below, or take a suggestion.',
+  noRules: 'No rules yet. Make one below.',
+  noRulesSuggested: 'No rules yet. Make one below, or take a suggestion.',
   saveRule: 'Save the rule',
   editRule: 'Edit rule',
   removeWord: (w: string) => `Remove “${w}”`,
@@ -414,7 +429,6 @@ export const en = {
   } as Record<string, string>,
   weeksLegend: 'Last 8 weeks · filled: what you opened',
   nothingInWeeks: 'Nothing in the last 8 weeks.',
-  sourcesPageLead: 'Everything you follow: how much each one writes, how much of it you read, and which need care.',
   fetchingAndOpml: 'Fetching and OPML',
   openSourcesPage: 'Open the sources page',
   openSourcesPageLine: 'Your sources, how each one writes and how much you read it, have a page of their own.',
@@ -426,13 +440,16 @@ export const en = {
   previewWrites: (perDay: number, minutes: number) =>
     (perDay >= 1
       ? `About ${Math.round(perDay)} ${Math.round(perDay) === 1 ? 'article' : 'articles'} a day`
-      : `About ${Math.max(1, Math.round(perDay * 7))} ${perDay * 7 < 1.5 ? 'article' : 'articles'} a week`) +
-    (minutes > 0 ? `, ${minutes} min to read each.` : '.'),
+      : perDay * 7 >= 1
+        ? `About ${Math.round(perDay * 7)} ${perDay * 7 < 1.5 ? 'article' : 'articles'} a week`
+        : perDay * 30 >= 1
+          ? `About ${Math.round(perDay * 30)} ${perDay * 30 < 1.5 ? 'article' : 'articles'} a month`
+          : 'A few articles a year') + (minutes > 0 ? `, ${minutes} min to read each.` : '.'),
   latest: 'Latest',
   willLand: 'Its articles will land in Unread',
   willLandIn: (folder: string) => `Its articles will land in Unread, in the folder ${folder}`,
   alikeThere: (names: string) => ` (where ${names} already are).`,
-  inFiveWhen: 'In your five they appear when a story is covered elsewhere too, or follows up something you kept.',
+  inFiveWhen: 'The best of them reach your five.',
   citesOften: 'Sites it cites often',
   followName: (name: string) => `Follow ${name}`,
   followingAlready: 'You follow it already.',
@@ -469,6 +486,7 @@ export const en = {
     taste: 'Most read',
     rule: 'Your rule',
     recent: 'New',
+    older: 'From before',
     source: 'You asked for more',
     chosen: 'Chosen for you',
     someday: 'When there is time',
@@ -484,7 +502,7 @@ export const en = {
   learnedLess: (s: string) => `${s} gets a little less room from tomorrow.`,
   nextTomorrow: (n: number) =>
     `The next five come tomorrow morning. ${n === 1 ? 'The other one stays' : `The other ${n} stay`} in Unread.`,
-  nothingLeftTomorrow: 'Nothing else to read for now. The next five come tomorrow morning.',
+  nothingLeftTomorrow: 'Nothing else to read for now.',
   moreLikeThis: 'More like this',
   lessLikeThis: 'Less like this',
   replaced: 'Less like this: another took its place.',
@@ -610,6 +628,7 @@ export const en = {
   searchKept: 'Search memory',
   showOthers: 'Show others',
   nothingToAdd: 'The articles you keep come here.',
+  allOnRoute: 'Keep another article, and it can come next.',
   walkRoute: 'Walk it',
   routeLead: { supports: 'Indeed', deepens: 'Deeper', contradicts: 'But', then: 'Then', thought: 'So I thought' },
   stop: 'Stop',
@@ -627,7 +646,7 @@ export const en = {
   keptOn: (when: string) => `kept ${when}`,
   keep: 'Keep',
   kept: 'Kept',
-  keepHint: 'Keep it for good, with your highlights and notes',
+  openKept: 'Choose an article to read it here',
   category: 'Category',
   categoryHint: 'Levels apart with /, like Technology/Databases',
   placedByAi: 'Placed here by the AI',
@@ -638,11 +657,12 @@ export const en = {
   orderMemory: 'Order',
   orderMemoryHint: 'Place what has no place yet, link it, and look for what is new about it',
   ordered: (n: number) => (n === 1 ? 'One placed' : `${n} placed`),
+  orderedNone: 'Nothing was close enough. Place one yourself, and those like it follow.',
   forget: 'Take out of the memory',
   forgetSure: 'Yes, take it out',
   nothingKept: 'Nothing kept yet',
   nothingKeptBody:
-    'Keep an article with the bookmark above it, or highlight words in it: it stays here for good, with your notes.',
+    'Keep an article with its bookmark, or highlight words in it: it stays here for good, with your notes.',
   noKeptFound: 'Nothing in the memory with these words',
   askMemory: 'What do I know about…',
   askMemoryHint: 'A subject: SQLite, local-first, a person, a place',
@@ -948,11 +968,12 @@ export type Words = typeof en
 
 export const it: Words = {
   name: 'OpenTodo Read',
-  lead: "Tutto quello che segui, in un posto solo. L'AI fa la redazione, tu leggi.",
+  lead: 'Tutto quello che segui, in un posto solo. Cinque da leggere al giorno, il meglio conservato per sempre.',
   demo: 'Demo: un’anteprima pubblica. Non salvare niente di personale.',
   version: 'Versione',
   setupTitle: 'Crea il tuo account',
-  setupBody: 'Il codice è nel log del server, sulla riga che dice “code=”.',
+  setupBody:
+    'Il codice è nel log del server, sulla riga che dice “code=”, oppure è quello che hai scelto installandolo.',
   code: 'Codice',
   yourName: 'Il tuo nome',
   email: 'Indirizzo email',
@@ -995,7 +1016,7 @@ export const it: Words = {
   skipped: 'Saltato',
   undo: 'Annulla',
   decisions: (title: string) => `Decidi: ${title}`,
-  nothingLater: 'Niente rimandato.',
+  nothingLater: 'Niente rimandato',
   nothingLaterBody: 'Rimanda un articolo con “Più tardi”: esce dalla lista fino ad allora e aspetta qui.',
   sources: 'Fonti',
   menu: 'Menu',
@@ -1017,16 +1038,21 @@ export const it: Words = {
   offlineCopy: 'Niente rete: questa è la copia sul dispositivo.',
   show: 'Mostra',
   addSource: 'Aggiungi una fonte',
-  addSourceBody: 'L’indirizzo di un sito, un blog o un feed. Il feed che indica viene trovato.',
+  addSourceBody: 'L’indirizzo di un sito, un blog o un feed. Read ne trova gli articoli.',
+  sourceRefused: {
+    address: 'Scrivi l’indirizzo di un sito o di un feed, per esempio https://go.dev/blog.',
+    no_feed: 'Questa pagina non ha un feed. Prova l’indirizzo del suo blog o delle sue notizie.',
+    unreachable: 'Non riesco a raggiungere questo indirizzo.',
+  },
   address: 'Indirizzo',
   folder: 'Cartella',
   folderHint: 'Facoltativa, per esempio Tech.',
   add: 'Aggiungi',
   adding: 'Cerco il feed…',
   cancel: 'Annulla',
-  nothingUnread: 'Tutto letto.',
+  nothingUnread: 'Tutto letto',
   nothingUnreadBody: 'Niente di nuovo dall’ultima volta.',
-  nothingSaved: 'Niente di salvato.',
+  nothingSaved: 'Niente di salvato',
   nothingSavedBody: 'Salva un articolo per tenerlo qui, anche quando la sua fonte è andata avanti.',
   noSources: 'Ancora niente da leggere',
   noSourcesBody: 'Aggiungi un sito o un feed, oppure importa il file OPML del lettore che usi ora.',
@@ -1089,11 +1115,19 @@ export const it: Words = {
   fetchingAll: (n: number) =>
     n === 0 ? 'Era già tutto aggiornato.' : n === 1 ? 'Sto scaricando una fonte.' : `Sto scaricando ${n} fonti.`,
   nextAt: (when: string) => `prossima ${when}`,
-  keys: 'j e k per muoversi, Invio apre, d rimanda, x salta; nell’articolo m segna letto, s salva, v apre l’originale; [ riduce la barra, ] dà spazio a una colonna sola',
+  keys: [
+    ['j k', 'Successivo, precedente'],
+    ['Invio', 'Apri'],
+    ['d', 'Più tardi'],
+    ['x', 'Salta'],
+    ['/', 'Cerca'],
+    ['[ ]', 'Disponi le colonne'],
+  ],
   search: 'Cerca',
   searchHint: 'Cerca in quello che segui',
-  noResults: 'Non ho trovato niente.',
-  noResultsBody: 'Prova con meno parole o con altre, oppure cerca in Tutti.',
+  noResults: 'Non ho trovato niente',
+  noResultsBody: 'Prova con meno parole o con altre.',
+  noResultsElsewhere: 'Prova con meno parole o con altre, oppure cerca in Tutto.',
   labels: 'Raccolte',
   talkedAbout: 'Se ne parla',
   about: 'Parla di',
@@ -1129,7 +1163,8 @@ export const it: Words = {
       ? 'Regola aggiunta. Ha trovato 1 articolo da leggere.'
       : `Regola aggiunta. Ha trovato ${n} articoli da leggere.`,
   hits: (n: number) => (n === 1 ? '1 volta' : `${n} volte`),
-  noRules: 'Ancora nessuna regola. Creane una qui sotto, o prendi un suggerimento.',
+  noRules: 'Ancora nessuna regola. Creane una qui sotto.',
+  noRulesSuggested: 'Ancora nessuna regola. Creane una qui sotto, o prendi un suggerimento.',
   saveRule: 'Salva la regola',
   editRule: 'Modifica la regola',
   removeWord: (w: string) => `Togli “${w}”`,
@@ -1351,7 +1386,6 @@ export const it: Words = {
   } as Record<string, string>,
   weeksLegend: 'Ultime 8 settimane · pieno: quello che hai aperto',
   nothingInWeeks: 'Niente nelle ultime 8 settimane.',
-  sourcesPageLead: 'Tutto quello che segui: quanto scrive ognuna, quanto ne leggi, e quali hanno bisogno di cura.',
   fetchingAndOpml: 'Scaricamento e OPML',
   openSourcesPage: 'Apri la pagina delle fonti',
   openSourcesPageLine: 'Le tue fonti, quanto scrive ognuna e quanto la leggi, hanno una pagina tutta loro.',
@@ -1363,14 +1397,17 @@ export const it: Words = {
   previewWrites: (perDay: number, minutes: number) =>
     (perDay >= 1
       ? `Circa ${Math.round(perDay)} ${Math.round(perDay) === 1 ? 'articolo' : 'articoli'} al giorno`
-      : `Circa ${Math.max(1, Math.round(perDay * 7))} ${perDay * 7 < 1.5 ? 'articolo' : 'articoli'} a settimana`) +
+      : perDay * 7 >= 1
+        ? `Circa ${Math.round(perDay * 7)} ${perDay * 7 < 1.5 ? 'articolo' : 'articoli'} a settimana`
+        : perDay * 30 >= 1
+          ? `Circa ${Math.round(perDay * 30)} ${perDay * 30 < 1.5 ? 'articolo' : 'articoli'} al mese`
+          : 'Pochi articoli all’anno') +
     (minutes > 0 ? `, ${minutes === 1 ? 'un minuto' : `${minutes} minuti`} per leggerne uno.` : '.'),
   latest: 'Gli ultimi',
   willLand: 'I suoi articoli arriveranno in Da leggere',
   willLandIn: (folder: string) => `I suoi articoli arriveranno in Da leggere, nella cartella ${folder}`,
   alikeThere: (names: string) => ` (dove ci sono già ${names}).`,
-  inFiveWhen:
-    'Nei tuoi 5 compariranno quando una notizia è anche altrove, o quando riprendono qualcosa che hai conservato.',
+  inFiveWhen: 'I migliori arrivano nei tuoi 5.',
   citesOften: 'Siti che cita spesso',
   followName: (name: string) => `Segui ${name}`,
   followingAlready: 'La segui già.',
@@ -1405,6 +1442,7 @@ export const it: Words = {
     taste: 'Tra le più lette',
     rule: 'Tua regola',
     recent: 'Recente',
+    older: 'Di prima',
     source: 'Ne vuoi di più',
     chosen: 'Scelto per te',
     someday: 'Quando hai tempo',
@@ -1420,7 +1458,7 @@ export const it: Words = {
   learnedLess: (s: string) => `Da domani ${s} avrà un po’ meno spazio.`,
   nextTomorrow: (n: number) =>
     `I prossimi 5 arrivano domattina. ${n === 1 ? 'L’altro resta' : `Gli altri ${n} restano`} in Da leggere.`,
-  nothingLeftTomorrow: 'Per ora non c’è altro da leggere. I prossimi 5 arrivano domattina.',
+  nothingLeftTomorrow: 'Per ora non c’è altro da leggere.',
   moreLikeThis: 'Di più così',
   lessLikeThis: 'Meno così',
   replaced: 'Meno così: al suo posto ce n’è un altro.',
@@ -1546,6 +1584,7 @@ export const it: Words = {
   searchKept: 'Cerca in memoria',
   showOthers: 'Mostra altri',
   nothingToAdd: 'Gli articoli che conservi arrivano qui.',
+  allOnRoute: 'Conserva un altro articolo e potrà venire dopo.',
   walkRoute: 'Percorri',
   routeLead: {
     supports: 'Infatti',
@@ -1569,7 +1608,7 @@ export const it: Words = {
   keptOn: (when: string) => `conservato ${when}`,
   keep: 'Conserva',
   kept: 'Conservato',
-  keepHint: 'Conservalo per sempre, con le tue sottolineature e note',
+  openKept: 'Scegli un articolo per leggerlo qui',
   category: 'Categoria',
   categoryHint: 'Livelli separati da /, per esempio Tecnologia/Database',
   placedByAi: 'Messo qui dall’AI',
@@ -1580,11 +1619,12 @@ export const it: Words = {
   orderMemory: 'Ordina',
   orderMemoryHint: 'Colloca ciò che non ha ancora un posto, collegalo e cerca le novità',
   ordered: (n: number) => (n === 1 ? 'Uno collocato' : `${n} collocati`),
+  orderedNone: 'Niente era abbastanza vicino. Collocane uno tu, e i simili lo seguono.',
   forget: 'Togli dalla memoria',
   forgetSure: 'Sì, toglilo',
   nothingKept: 'Ancora niente in memoria',
   nothingKeptBody:
-    'Conserva un articolo con il segnalibro in alto, o sottolinea qualcosa: resta qui per sempre, con le tue note.',
+    'Conserva un articolo con il suo segnalibro, o sottolinea qualcosa: resta qui per sempre, con le tue note.',
   noKeptFound: 'Niente in memoria con queste parole',
   askMemory: 'Cosa so di…',
   askMemoryHint: 'Un tema: SQLite, local-first, una persona, un luogo',

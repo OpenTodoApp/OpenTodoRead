@@ -3,6 +3,7 @@ import { api, Refusal, type Mail, type Preview, type Source } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
+import { shortDay } from '../reader/place'
 import { Button, Field, Icon, Problem, SegmentedControl } from '../ui'
 import { MailSource } from './Mail'
 import { SourceAvatar, siteOf } from './parts'
@@ -51,7 +52,7 @@ export function AddSource({
       setPreview(p)
       setFolder(p.folder ?? '')
     } catch (err) {
-      setProblem(err instanceof Refusal && err.message ? err.message : words.offline)
+      setProblem(refused(err, words))
     } finally {
       setBusy(false)
     }
@@ -70,7 +71,7 @@ export function AddSource({
     try {
       onAdded((await api.addSource(preview.url, folder.trim())).source)
     } catch (err) {
-      setProblem(err instanceof Refusal && err.message ? err.message : words.offline)
+      setProblem(refused(err, words))
       setBusy(false)
     }
   }
@@ -159,7 +160,7 @@ export function AddSource({
                         <span className="min-w-0 flex-1 truncate text-body text-strong">{a.title}</span>
                         {a.published && (
                           <span className="shrink-0 text-meta text-muted tabular-nums">
-                            {new Date(a.published).toLocaleDateString(lang, { day: 'numeric', month: 'short' })}
+                            {shortDay(new Date(a.published), lang)}
                           </span>
                         )}
                       </li>
@@ -240,4 +241,10 @@ export function AddSource({
       )}
     </Dialog>
   )
+}
+
+/** Why an address could not be followed, in the person's language where the app knows the reason. */
+function refused(err: unknown, words: Words): string {
+  if (!(err instanceof Refusal)) return words.offline
+  return words.sourceRefused[err.code] ?? (err.message || words.offline)
 }

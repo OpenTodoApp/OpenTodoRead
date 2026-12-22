@@ -13,12 +13,18 @@ export type Place = {
   q?: string
 }
 
-/** A list's time: the hour today, the day before that. */
+/** A list's time: the hour today, the day before that, with its year when it is another one. */
 export function when(iso: string, lang: string, now = Date.now()): string {
   const d = new Date(iso)
   const hours = (now - d.getTime()) / 3_600_000
   if (hours < 24) return d.toLocaleTimeString(lang, { hour: '2-digit', minute: '2-digit' })
-  return d.toLocaleDateString(lang, { day: 'numeric', month: 'short' })
+  return shortDay(d, lang, now)
+}
+
+/** A day in a list: "Dec 2", and "Dec 2, 2025" when it is not of this year. */
+export function shortDay(d: Date, lang: string, now = Date.now()): string {
+  const year = d.getFullYear() === new Date(now).getFullYear() ? undefined : 'numeric'
+  return d.toLocaleDateString(lang, { day: 'numeric', month: 'short', year })
 }
 
 /** The day, written out: "Sunday 20 December". */

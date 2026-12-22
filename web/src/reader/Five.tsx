@@ -22,6 +22,7 @@ export function Five({
   onCorrect,
   onMore,
   onStop,
+  onAdd,
   onMenu,
   children,
 }: {
@@ -39,6 +40,8 @@ export function Five({
   onCorrect: (item: Item, more: boolean) => void
   onMore: () => void
   onStop: () => void
+  /** With few sources and nothing left, following another is what comes next. */
+  onAdd?: () => void
   /** On a phone the five are the page's top: the logo beside the title opens the sidebar. */
   onMenu?: () => void
   /** What follows the five where nothing is beside them. */
@@ -57,9 +60,30 @@ export function Five({
   const done = picks.filter((p) => p.done)
   const minutes = (list: { pick: Chosen }[]) => list.reduce((n, p) => n + (p.pick.minutes ?? 1), 0)
 
+  // On a computer the list's own header says it.
+  const title = (
+    <div className="flex items-center gap-2 lg:hidden">
+      {onMenu && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="ui-btn--icon -ms-2"
+          aria-label={words.menu}
+          aria-haspopup="dialog"
+          onClick={onMenu}
+        >
+          <Logo size={22} />
+        </Button>
+      )}
+      <h1 className="min-w-0 truncate text-h1 text-strong">{words.yourPicks(picks.length)}</h1>
+      <HelpLink words={words} page="five" topic={words.yourFive} />
+    </div>
+  )
+
   if (picks.length > 0 && done.length === picks.length)
     return (
       <End
+        title={title}
         words={words}
         picks={picks.map((p) => p.pick)}
         items={items}
@@ -68,6 +92,7 @@ export function Five({
         rest={rest}
         onMore={onMore}
         onStop={onStop}
+        onAdd={onAdd}
       />
     )
 
@@ -94,23 +119,7 @@ export function Five({
   return (
     <section aria-label={words.yourFive} className="px-1 pb-4 lg:pe-0">
       <header className="flex flex-col gap-1.5 px-3 pb-2 max-lg:pt-[max(1rem,env(safe-area-inset-top))]">
-        {/* On a computer the list's own header says it. */}
-        <div className="flex items-center gap-2 lg:hidden">
-          {onMenu && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="ui-btn--icon -ms-2"
-              aria-label={words.menu}
-              aria-haspopup="dialog"
-              onClick={onMenu}
-            >
-              <Logo size={22} />
-            </Button>
-          )}
-          <h1 className="min-w-0 truncate text-h1 text-strong">{words.yourPicks(picks.length)}</h1>
-          <HelpLink words={words} page="five" topic={words.yourFive} />
-        </div>
+        {title}
         <p className="flex items-center gap-2 text-meta text-muted">
           <span role="img" aria-label={words.fiveDone(done.length, picks.length)} className="flex gap-1">
             {picks.map((p) => (
@@ -152,6 +161,7 @@ const swipedKey = 'otr.swiped'
 
 /** The end of the day: what was read, in how long, what was kept, what the thumbs taught, what comes next. */
 function End({
+  title,
   words,
   picks,
   items,
@@ -160,7 +170,9 @@ function End({
   rest,
   onMore,
   onStop,
+  onAdd,
 }: {
+  title: ReactNode
   words: Words
   picks: Chosen[]
   items: Item[]
@@ -170,53 +182,59 @@ function End({
   rest: number
   onMore: () => void
   onStop: () => void
+  onAdd?: () => void
 }) {
   const kept = picks.filter((p) => (items.find((i) => i.id === p.id) ?? p).kept).length
   const said = picks.filter((p) => p.said !== undefined)
   return (
-    <section
-      aria-label={words.doneToday}
-      className="mx-auto flex w-full max-w-[32rem] flex-col items-center gap-5 px-4 py-10 text-center"
-    >
-      <span className="grid size-14 place-items-center rounded-full bg-success-soft text-on-success-soft">
-        <Icon name="check" />
-      </span>
-      <h2 className="font-serif text-[1.875rem] leading-tight text-strong">{words.doneToday}</h2>
-      {/* Everything skipped or marked read at once: three zeros would say nothing. */}
-      {read + kept > 0 && (
-        <dl className="grid w-full grid-cols-3 gap-2">
-          {[
-            [read, words.statRead],
-            [minutes, words.statMinutes],
-            [kept, words.statKept],
-          ].map(([v, k]) => (
-            <div key={k} className="flex flex-col-reverse rounded-card bg-surface p-3">
-              <dt className="text-meta text-muted">{k}</dt>
-              <dd className="text-h1 text-strong tabular-nums">{v}</dd>
-            </div>
+    <section aria-label={words.doneToday}>
+      <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))]">{title}</div>
+      <div className="mx-auto flex w-full max-w-[32rem] flex-col items-center gap-5 px-4 py-10 text-center">
+        <span className="grid size-14 place-items-center rounded-full bg-success-soft text-on-success-soft">
+          <Icon name="check" />
+        </span>
+        <h2 className="font-serif text-[1.875rem] leading-tight text-strong">{words.doneToday}</h2>
+        {/* Everything skipped or marked read at once: three zeros would say nothing. */}
+        {read + kept > 0 && (
+          <dl className="grid w-full grid-cols-3 gap-2">
+            {[
+              [read, words.statRead],
+              [minutes, words.statMinutes],
+              [kept, words.statKept],
+            ].map(([v, k]) => (
+              <div key={k} className="flex flex-col-reverse rounded-card bg-surface p-3">
+                <dt className="text-meta text-muted">{k}</dt>
+                <dd className="text-h1 text-strong tabular-nums">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <div className="flex w-full flex-col gap-2 rounded-card border border-default bg-surface p-4 text-left text-meta text-default">
+          {said.map((p) => (
+            <p key={p.id} className="flex items-start gap-2">
+              <Icon name={p.said ? 'thumbs-up' : 'thumbs-down'} size="sm" className="mt-0.5 shrink-0 text-muted" />
+              {p.said ? words.learnedMore(p.source) : words.learnedLess(p.source)}
+            </p>
           ))}
-        </dl>
-      )}
-      <div className="flex w-full flex-col gap-2 rounded-card border border-default bg-surface p-4 text-left text-meta text-default">
-        {said.map((p) => (
-          <p key={p.id} className="flex items-start gap-2">
-            <Icon name={p.said ? 'thumbs-up' : 'thumbs-down'} size="sm" className="mt-0.5 shrink-0 text-muted" />
-            {p.said ? words.learnedMore(p.source) : words.learnedLess(p.source)}
+          <p className="flex items-start gap-2">
+            <Icon name="clock" size="sm" className="mt-0.5 shrink-0 text-muted" />
+            {rest > 0 ? words.nextTomorrow(rest) : words.nothingLeftTomorrow}
           </p>
-        ))}
-        <p className="flex items-start gap-2">
-          <Icon name="clock" size="sm" className="mt-0.5 shrink-0 text-muted" />
-          {rest > 0 ? words.nextTomorrow(rest) : words.nothingLeftTomorrow}
-        </p>
-      </div>
-      {rest > 0 && (
-        <div className="flex gap-2">
-          <Button onClick={onStop}>{words.enough}</Button>
-          <Button variant="primary" onClick={onMore}>
-            {words.nextFive}
-          </Button>
         </div>
-      )}
+        {rest > 0 && (
+          <div className="flex gap-2">
+            <Button onClick={onStop}>{words.enough}</Button>
+            <Button variant="primary" onClick={onMore}>
+              {words.nextFive}
+            </Button>
+          </div>
+        )}
+        {rest === 0 && onAdd && (
+          <Button variant="primary" onClick={onAdd}>
+            {words.addSource}
+          </Button>
+        )}
+      </div>
     </section>
   )
 }

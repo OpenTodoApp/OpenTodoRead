@@ -9417,7 +9417,6 @@
                         },
                         "required": [
                           "articles30",
-                          "care",
                           "every",
                           "folder",
                           "id",
@@ -11118,7 +11117,6 @@
                   "required": [
                     "by",
                     "fresh",
-                    "next",
                     "pickedAt",
                     "picks",
                     "upcoming"

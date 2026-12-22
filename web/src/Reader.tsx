@@ -6,6 +6,7 @@ import { AnswerPanel } from './reader/AnswerPanel'
 import { ArticleView } from './reader/ArticleView'
 import { Drawer } from './reader/Drawer'
 import { ItemRow, type Decide } from './reader/ItemRow'
+import { Keys } from './reader/Keys'
 import { ListHeader } from './reader/ListHeader'
 import { EmptyList, placeTitle, ProposalNote, SourceErrorNote, SuggestionNote } from './reader/ListNotes'
 import { MarkAllDialog } from './reader/MarkAllDialog'
@@ -408,6 +409,8 @@ export function Reader({
   // The five of today, while the five in view are today's: shown as their own small edition.
   const fiveView =
     paced && !resting && !!today && today.picks.length > 0 && batch.join() === today.picks.map((x) => x.id).join()
+  // Nothing to list, and nothing that says why: the empty list does.
+  const empty = list.loaded && items.length === 0 && rest === 0 && !asker.answer && !asker.asking
   const canMarkAll =
     place.show === 'unread' && !place.label && !place.entity && !place.q && items.length > 0 && count > 0
 
@@ -712,13 +715,14 @@ export function Reader({
                     onCorrect={(it, more) => void list.correct(it, more)}
                     onMore={() => void nextFive()}
                     onStop={() => stop(true)}
+                    onAdd={sources.length < 5 ? () => setAdding(true) : undefined}
                     onMenu={() => setMenu(true)}
                   >
                     <div className={`mt-4 border-t border-default ${columns.one ? '' : 'lg:hidden'}`}>{day(true)}</div>
                   </Five>
                 </div>
               ) : (
-                <ul ref={listRef} className="flex-1 overflow-y-auto px-1 pb-4">
+                <ul ref={listRef} className={`flex-1 overflow-y-auto px-1 pb-4 ${empty ? 'hidden' : ''}`}>
                   {(resting ? [] : shown).map((item) => (
                     <ItemRow
                       key={item.id}
@@ -745,8 +749,14 @@ export function Reader({
                   )}
                 </ul>
               )}
-              {list.loaded && items.length === 0 && rest === 0 && !asker.answer && !asker.asking && (
-                <EmptyList words={words} place={place} noSources={sources.length === 0} onAdd={() => setAdding(true)} />
+              {empty && (
+                <EmptyList
+                  words={words}
+                  place={place}
+                  noSources={sources.length === 0}
+                  onAdd={() => setAdding(true)}
+                  onImport={() => go({ view: 'settings', section: 'sources' })}
+                />
               )}
             </section>
 
@@ -814,9 +824,7 @@ export function Reader({
                     onOpenTodo={article.sendToOpenTodo}
                   />
                 ) : (
-                  day(false) || (
-                    <p className="flex h-full items-center justify-center p-10 text-meta text-faint">{words.keys}</p>
-                  )
+                  day(false) || (items.length > 0 && <Keys words={words} />)
                 )}
               </article>
             </div>

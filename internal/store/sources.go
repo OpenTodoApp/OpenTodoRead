@@ -28,6 +28,8 @@ type Subscription struct {
 	Unread       int
 	// Chosen is how often the person wants this source fetched; 0 follows their default.
 	Chosen time.Duration
+	// Since is when the person followed it.
+	Since time.Time
 	// Pages is when its articles are read whole from their pages: PagesOpened, PagesAlways or PagesNever.
 	Pages string
 }
@@ -217,8 +219,8 @@ func (s *Store) FetchAllNow(ctx context.Context, now time.Time) (int, error) {
 // Subscriptions lists the sources followed, by folder and name, with how many items are among the
 // unread at now (what is put off until later is not).
 func (s *Store) Subscriptions(ctx context.Context, now time.Time) ([]Subscription, error) {
-	var chosen int64
-	rows, err := s.rd.QueryContext(ctx, "SELECT "+sourceColumns+`, sub.title, sub.folder, sub.every, sub.pages,
+	var chosen, since int64
+	rows, err := s.rd.QueryContext(ctx, "SELECT "+sourceColumns+`, sub.title, sub.folder, sub.every, sub.pages, sub.created_at,
 		(SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id
 		 WHERE i.source_id = s.id AND `+unreadNow+`)
 		FROM subscriptions sub JOIN sources s ON s.id = sub.source_id
@@ -230,11 +232,11 @@ func (s *Store) Subscriptions(ctx context.Context, now time.Time) ([]Subscriptio
 	var all []Subscription
 	for rows.Next() {
 		var sub Subscription
-		src, err := scanSource(rows, &sub.Name, &sub.Folder, &chosen, &sub.Pages, &sub.Unread)
+		src, err := scanSource(rows, &sub.Name, &sub.Folder, &chosen, &sub.Pages, &since, &sub.Unread)
 		if err != nil {
 			return nil, err
 		}
-		sub.Source, sub.Chosen = *src, time.Duration(chosen)*time.Second
+		sub.Source, sub.Chosen, sub.Since = *src, time.Duration(chosen)*time.Second, time.Unix(since, 0)
 		if sub.Name == "" {
 			sub.Name = src.Title
 		}

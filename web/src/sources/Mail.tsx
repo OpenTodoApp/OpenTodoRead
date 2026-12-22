@@ -133,7 +133,7 @@ export function MailConnect({
           if (!changing) setHost('')
         }}
         onBlur={() => void guess()}
-        placeholder="nome@example.com"
+        placeholder="name@example.com"
         required
         autoFocus
       />

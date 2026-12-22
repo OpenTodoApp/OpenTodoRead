@@ -13,6 +13,8 @@ Read guarda gli articoli non letti degli ultimi tre giorni e somma dei segnali, 
 - è recente;
 - i tuoi pollici hanno chiesto di più, o di meno, della sua fonte.
 
+Quando di nuovo c’è poco, i cinque si completano con articoli meno recenti, che dicono **Di prima**. Quando segui una nuova fonte, quelli che non hai ancora letto vengono scelti di nuovo, così i suoi articoli hanno la loro occasione lo stesso giorno.
+
 Con [la AI](ai.md) configurata puoi anche scrivere che cosa vuoi leggere, con parole tue. La AI sceglie allora tra i migliori secondo i segnali.
 
 ## La giornata accanto
