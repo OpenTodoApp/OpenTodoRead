@@ -1,6 +1,6 @@
 # Routes
 
-A category says where an article goes. A route says why one article led you to another. It is a line through what you keep, with your own thoughts between the articles, so that in a year you can walk it again and see how you came to think what you think.
+A category says where an article goes. A route says why one article led you to another. It is a line through what you keep, that turns where an article contradicts the others. In a year you can walk it again and see how you got there.
 
 ## An example
 
@@ -8,8 +8,7 @@ You wonder: **do simple things last longer?**
 
 1. You add an article on software that has run for forty years. It **supports** the idea.
 2. You add one on a bridge that was simple, and fell. It **contradicts** it, and the line turns there.
-3. You write a thought: simple things last when someone looks after them.
-4. Months later you keep an article on who looks after old code. It **deepens** the thought, and the route goes on.
+3. Months later you keep an article on who looks after old code. It **deepens** the question: maybe what lasts is what someone cares for. The route goes on.
 
 A route can also be just a subject you like, such as French cooking: a few articles in the order that makes sense to you, and no question to answer.
 
@@ -20,10 +19,9 @@ Write a question or a subject in the field at the top of **Routes** and choose *
 ## Adding to it
 
 - After the last stop Read offers articles you kept that could come next: the closest first, then **Show others** and a search when there are many.
-- After two articles the route asks **What do these tell you?** Your answer is what the route is for: the articles are what others wrote, the answer is what you made of them. The last one shows under the title in the list, and those before it stay where they were.
 - When you keep an article, **Continue a route** adds it to one with a touch.
 
-Only articles in your [memory](memory.md) can be in a route, and one article can be in many. No AI is needed, and no answer is required.
+Only articles in your [memory](memory.md) can be in a route, and one article can be in many. No AI is needed, and there is nothing to write unless you want to say why a stop is there.
 
 ## Changing it
 
@@ -34,4 +32,4 @@ Only articles in your [memory](memory.md) can be in a route, and one article can
 
 ## From elsewhere
 
-`otr routes`, the API and an agent over MCP do the same. What an agent adds is marked as added by an AI, until you change it.
+`otr routes`, the API and an agent over MCP do the same. What an agent adds is marked as added by an AI, until you change it. An agent can also leave a thought between two articles, as a stop of its own.

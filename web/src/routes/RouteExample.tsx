@@ -37,19 +37,11 @@ export function RouteExample({ words }: { words: Words }) {
               <span
                 aria-hidden="true"
                 style={{ left: at[i], borderColor: 'var(--hue-solid)' }}
-                className={`absolute top-3 z-raised -translate-1/2 rounded-full border-4 ${s.bond ? 'size-5 bg-surface' : 'size-4 bg-hue-solid'}`}
+                className="absolute top-3 z-raised size-5 -translate-1/2 rounded-full border-4 bg-surface"
               />
-              <span
-                className={
-                  s.bond
-                    ? 'block text-title text-strong'
-                    : 'block font-serif text-[1.25rem] leading-snug text-hue italic'
-                }
-              >
-                {s.text}
-              </span>
+              <span className="block text-title text-strong">{s.text}</span>
               <span className={`block text-meta ${s.bond === 'contradicts' ? 'font-medium text-hue' : 'text-muted'}`}>
-                {s.bond ? words[s.bond] : words.yourThought}
+                {words[s.bond]}
               </span>
             </li>
           ))}

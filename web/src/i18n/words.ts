@@ -1,7 +1,7 @@
 import type { Bond } from '../api'
 
 /** A route drawn as an example; a stop without a bond is a thought. */
-type RouteExample = { title: string; stops: { bond?: Bond; text: string }[] }
+type RouteExample = { title: string; stops: { bond: Bond; text: string }[] }
 
 /** Every word the app shows, in each language it speaks. English is the reference: another language has every key. */
 export const en = {
@@ -570,15 +570,13 @@ export const en = {
   findOrOpenRoute: 'Find or open a route',
   routeHint: 'What do you want to understand?',
   whatRoutesAre:
-    'A route joins the articles you keep in the order they led you from one idea to the next, with your own thoughts between them. In a year you can walk it again and see how you came to think what you think.',
+    'A route joins the articles you keep in the order they led you from one idea to the next, and shows where one contradicts the others. In a year you can walk it again and see how you got there.',
   forExample: 'For example',
-  yourThought: 'your thought',
   routeExample: {
     title: 'Do simple things last longer?',
     stops: [
       { bond: 'supports', text: 'The software that has run for forty years' },
       { bond: 'contradicts', text: 'The simple bridge that fell' },
-      { text: 'They last when someone looks after them.' },
       { bond: 'deepens', text: 'Who looks after old code' },
     ],
   } as RouteExample,
@@ -1500,15 +1498,13 @@ export const it: Words = {
   findOrOpenRoute: 'Cerca o apri una rotta',
   routeHint: 'Che cosa vuoi capire?',
   whatRoutesAre:
-    'Una rotta unisce gli articoli che conservi nell’ordine in cui ti hanno portato da un’idea all’altra, con i tuoi pensieri in mezzo. Tra un anno puoi ripercorrerla e rivedere come hai cambiato idea.',
+    'Una rotta unisce gli articoli che conservi nell’ordine in cui ti hanno portato da un’idea all’altra, e fa vedere dove uno contraddice gli altri. Tra un anno puoi ripercorrerla e rivedere come ci sei arrivato.',
   forExample: 'Per esempio',
-  yourThought: 'il tuo pensiero',
   routeExample: {
     title: 'Le cose semplici durano di più?',
     stops: [
       { bond: 'supports', text: 'Il software che gira da quarant’anni' },
       { bond: 'contradicts', text: 'Il ponte semplice che è crollato' },
-      { text: 'Durano quando qualcuno se ne prende cura.' },
       { bond: 'deepens', text: 'Chi mantiene il vecchio codice' },
     ],
   },

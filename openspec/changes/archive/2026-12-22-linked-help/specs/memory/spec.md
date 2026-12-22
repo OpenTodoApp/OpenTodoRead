@@ -3,7 +3,7 @@
 ### Requirement: The first route
 
 While a person has no route, the page of routes SHALL say what a route is and show an example drawn as a real one, with
-an article that supports, one that contradicts, a thought and one that deepens. The example SHALL be marked as one, and
+an article that supports, one that contradicts and one that deepens. The example SHALL be marked as one, and
 SHALL be gone once there is a route.
 
 #### Scenario: No route yet
