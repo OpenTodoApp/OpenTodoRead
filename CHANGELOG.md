@@ -8,6 +8,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Starting a route is plain.** Your kept articles are offered on the route's own line, one touch each, in place of the
   card at the bottom and its slider, which made no sense with few articles. With many there is a search and "Show
   others". After two articles the line asks what they tell you, and your last answer stands under the route in the list.
+- **Copy a summary with its links.** Under a summary, two toggles add the link to the original article and the link that
+  opens it in OpenTodo Read, one, both or neither, to Copy and Copy Markdown. Your choice stays on the device.
 - **Whole articles.** When a feed gives only the first lines of an article, Read now reads the rest from the article's
   page and shows it in the same place, with its images, lists and code, without the page's menus and ads. Your five and
   what you keep are read ahead, so they are whole offline and in the memory; copies kept before are completed while
@@ -17,6 +19,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   `otr sources -pages`, the MCP tool `full_text`, and the API.
 - **Quieter scrollbars.** The sidebar, the list and every other part that scrolls have a thin scrollbar in the colours of
   the theme, instead of the browser's thick one.
+- **Numbers that agree.** The count beside "Unread" no longer says "2 of 1" once you have read some of the five. A source
+  that writes little is no longer said to write nothing above the chart of its articles, "most of them (80%)" shows only
+  when it says something, sentences about one source or one article read right, and quiet weeks can be seen in the dark
+  theme.
 
 ## 0.3.0 - 2026-12-22
 

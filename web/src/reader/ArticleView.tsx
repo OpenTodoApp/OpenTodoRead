@@ -292,7 +292,7 @@ export function ArticleView({
         </div>
         <Problem>{failed}</Problem>
         {known.length > 0 && <Known words={words} lang={lang} known={known} onOpen={onOpenKept} />}
-        {summary !== undefined && <Summary key={item.id} words={words} source={summary} />}
+        {summary !== undefined && <Summary key={item.id} words={words} source={summary} item={item} />}
         {audio && (
           <audio controls preload="none" className="mt-8 w-full" src={item.enclosureUrl}>
             {words.listen}
