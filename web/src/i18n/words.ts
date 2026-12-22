@@ -349,8 +349,14 @@ export const en = {
   learnedNone: 'Nothing yet: use the thumbs on any article, and I will learn which sources you want more or less of.',
   aiChooses: 'With the AI: tell it what you want',
   sourcesSummary: (all: number, folders: number, articles: number, opened: number, few: number) =>
-    `You follow ${all} ${all === 1 ? 'source' : 'sources'} in ${folders} ${folders === 1 ? 'folder' : 'folders'}. In the last week they wrote ${articles} articles; you opened ${opened}` +
-    (opened > 0 ? `, most of them (80%) from ${few} ${few === 1 ? 'source' : 'sources'}.` : '.'),
+    `You follow ${all} ${all === 1 ? 'source' : 'sources'}` +
+    (folders > 0 ? ` in ${folders} ${folders === 1 ? 'folder' : 'folders'}` : '') +
+    `. In the last week ${all === 1 ? 'it' : 'they'} wrote ` +
+    (articles === 0
+      ? 'nothing.'
+      : `${articles} ${articles === 1 ? 'article' : 'articles'}; you opened ${opened || 'none'}` +
+        // Where most of the reading comes from says something only when it is fewer than all of them.
+        (opened > 1 && few < all ? `, most of them (80%) from ${few} ${few === 1 ? 'source' : 'sources'}.` : '.')),
   careName: { broken: 'Not working', quiet: 'Gone quiet', never: 'Never read', loved: 'Loved' } as Record<
     string,
     string
@@ -363,11 +369,11 @@ export const en = {
   } as Record<string, string>,
   careAll: 'All',
   noFolder: 'No folder',
-  searchSources: (n: number) => `Search ${n} sources`,
+  searchSources: (n: number) => (n === 1 ? 'Search your source' : `Search ${n} sources`),
   noSourceFound: 'No source matches.',
   selectSource: (name: string) => `Select ${name}`,
   selectedN: (n: number) => `${n} selected`,
-  selectAll: (n: number) => `Select all ${n}`,
+  selectAll: (n: number) => (n === 1 ? 'Select all' : `Select all ${n}`),
   clearSelection: 'Clear',
   moveTo: 'Move to',
   newFolderPrompt: 'New folder name',
@@ -384,9 +390,12 @@ export const en = {
   inShort: 'In short',
   writesMuch: (perDay: number) => `It writes a lot, about ${perDay} articles a day`,
   writesWeek: (n: number) => `It writes about ${n} ${n === 1 ? 'article' : 'articles'} a week`,
+  writesFew: (n: number) => `It wrote ${n} ${n === 1 ? 'article' : 'articles'} in the last 8 weeks`,
   writesNothing: 'It wrote nothing in the last weeks',
-  readNone: (n: number) => `, and you opened none of the last ${n}.`,
-  readSome: (opened: number, n: number) => `, and you opened ${opened} of the last ${n}.`,
+  readNone: (n: number) =>
+    n === 1 ? ', and you did not open the last one.' : `, and you opened none of the last ${n}.`,
+  readSome: (opened: number, n: number) =>
+    n === 1 ? ', and you opened the last one.' : `, and you opened ${opened} of the last ${n}.`,
   readNothing: '.',
   careAdvice: {
     broken: 'Its last fetch failed: check the address, or try fetching it now.',
@@ -403,13 +412,13 @@ export const en = {
   openSourcesPageLine: 'Your sources, how each one writes and how much you read it, have a page of their own.',
   itsArticles: 'Its articles',
   openedOf: (opened: number, n: number) => `Opened ${opened} of ${n} in 30 days`,
-  lastWeekN: (n: number) => `${n} articles last week`,
+  lastWeekN: (n: number) => `${n} ${n === 1 ? 'article' : 'articles'} last week`,
   look: 'Look',
   looking: 'Looking…',
   previewWrites: (perDay: number, minutes: number) =>
     (perDay >= 1
-      ? `About ${Math.round(perDay)} articles a day`
-      : `About ${Math.max(1, Math.round(perDay * 7))} articles a week`) +
+      ? `About ${Math.round(perDay)} ${Math.round(perDay) === 1 ? 'article' : 'articles'} a day`
+      : `About ${Math.max(1, Math.round(perDay * 7))} ${perDay * 7 < 1.5 ? 'article' : 'articles'} a week`) +
     (minutes > 0 ? `, ${minutes} min to read each.` : '.'),
   latest: 'Latest',
   willLand: 'Its articles will land in To read',
@@ -512,7 +521,7 @@ export const en = {
   importBody: 'An OPML file from another reader. Its feeds are fetched in the background.',
   importFile: 'Import OPML',
   exportFile: 'Export OPML',
-  imported: (n: number) => `${n} sources added.`,
+  imported: (n: number) => `${n} ${n === 1 ? 'source' : 'sources'} added.`,
   close: 'Close',
   // Watchers
   watchers: 'Watchers',
@@ -776,8 +785,8 @@ export const en = {
     noticed: 'What I noticed',
     insights: {
       never: (n: number, count: string, percent: number) => ({
-        title: `${n} sources you never open`,
-        why: `They brought ${count} articles, ${percent}% of everything.`,
+        title: n === 1 ? 'One source you never open' : `${n} sources you never open`,
+        why: `${n === 1 ? 'It' : 'They'} brought ${count} articles, ${percent}% of everything.`,
         act: 'Look at them',
       }),
       hours: (percent: number, from: string, until: string) => ({
@@ -790,8 +799,8 @@ export const en = {
         act: 'What I know about it',
       }),
       broken: (n: number, count: number) => ({
-        title: `${n} sources do not answer`,
-        why: `Out of ${count}. Maybe they moved, or closed.`,
+        title: n === 1 ? 'One source does not answer' : `${n} sources do not answer`,
+        why: `Out of ${count}. Maybe ${n === 1 ? 'it' : 'they'} moved, or closed.`,
         act: 'Fix them',
       }),
       five_good: (percent: number) => ({
@@ -1240,8 +1249,14 @@ export const it: Words = {
   learnedNone: 'Ancora niente: usa i pollici sugli articoli e imparerò di quali fonti vuoi di più o di meno.',
   aiChooses: 'Con l’AI: dille cosa vuoi',
   sourcesSummary: (all: number, folders: number, articles: number, opened: number, few: number) =>
-    `Segui ${all} ${all === 1 ? 'fonte' : 'fonti'} in ${folders} ${folders === 1 ? 'cartella' : 'cartelle'}. Nell’ultima settimana hanno scritto ${articles} articoli; ne hai aperti ${opened}` +
-    (opened > 0 ? `, quasi tutti (80%) da ${few} ${few === 1 ? 'fonte' : 'fonti'}.` : '.'),
+    `Segui ${all} ${all === 1 ? 'fonte' : 'fonti'}` +
+    (folders > 0 ? ` in ${folders} ${folders === 1 ? 'cartella' : 'cartelle'}` : '') +
+    '. Nell’ultima settimana ' +
+    (articles === 0
+      ? `non ${all === 1 ? 'ha' : 'hanno'} scritto niente.`
+      : `${all === 1 ? 'ha' : 'hanno'} scritto ${articles} ${articles === 1 ? 'articolo' : 'articoli'}; ` +
+        (opened === 0 ? 'non ne hai aperto nessuno' : `ne hai ${opened === 1 ? 'aperto' : 'aperti'} ${opened}`) +
+        (opened > 1 && few < all ? `, quasi tutti (80%) da ${few} ${few === 1 ? 'fonte' : 'fonti'}.` : '.')),
   careName: {
     broken: 'Non funzionano',
     quiet: 'Si sono fermate',
@@ -1256,11 +1271,11 @@ export const it: Words = {
   } as Record<string, string>,
   careAll: 'Tutte',
   noFolder: 'Senza cartella',
-  searchSources: (n: number) => `Cerca tra ${n} fonti`,
+  searchSources: (n: number) => (n === 1 ? 'Cerca nella tua fonte' : `Cerca tra ${n} fonti`),
   noSourceFound: 'Nessuna fonte corrisponde.',
   selectSource: (name: string) => `Seleziona ${name}`,
   selectedN: (n: number) => `${n} ${n === 1 ? 'selezionata' : 'selezionate'}`,
-  selectAll: (n: number) => `Seleziona tutte e ${n}`,
+  selectAll: (n: number) => (n === 1 ? 'Seleziona tutte' : `Seleziona tutte e ${n}`),
   clearSelection: 'Annulla',
   moveTo: 'Sposta in',
   newFolderPrompt: 'Nome della nuova cartella',
@@ -1277,9 +1292,14 @@ export const it: Words = {
   inShort: 'In breve',
   writesMuch: (perDay: number) => `Scrive tanto, circa ${perDay} articoli al giorno`,
   writesWeek: (n: number) => `Scrive circa ${n} ${n === 1 ? 'articolo' : 'articoli'} a settimana`,
+  writesFew: (n: number) => `Ha scritto ${n} ${n === 1 ? 'articolo' : 'articoli'} nelle ultime 8 settimane`,
   writesNothing: 'Nelle ultime settimane non ha scritto niente',
-  readNone: (n: number) => `, e degli ultimi ${n} non ne hai aperto nessuno.`,
-  readSome: (opened: number, n: number) => `, e degli ultimi ${n} ne hai aperti ${opened}.`,
+  readNone: (n: number) =>
+    n === 1 ? ', e l’ultimo non l’hai aperto.' : `, e degli ultimi ${n} non ne hai aperto nessuno.`,
+  readSome: (opened: number, n: number) =>
+    n === 1
+      ? ', e l’ultimo l’hai aperto.'
+      : `, e degli ultimi ${n} ne hai ${opened === 1 ? 'aperto' : 'aperti'} ${opened}.`,
   readNothing: '.',
   careAdvice: {
     broken: 'L’ultimo scaricamento è fallito: controlla l’indirizzo, o prova a scaricarla ora.',
@@ -1296,13 +1316,13 @@ export const it: Words = {
   openSourcesPageLine: 'Le tue fonti, quanto scrive ognuna e quanto la leggi, hanno una pagina tutta loro.',
   itsArticles: 'I suoi articoli',
   openedOf: (opened: number, n: number) => `Aperti ${opened} su ${n} in 30 giorni`,
-  lastWeekN: (n: number) => `${n} articoli l’ultima settimana`,
+  lastWeekN: (n: number) => `${n} ${n === 1 ? 'articolo' : 'articoli'} l’ultima settimana`,
   look: 'Guarda',
   looking: 'Guardo…',
   previewWrites: (perDay: number, minutes: number) =>
     (perDay >= 1
-      ? `Circa ${Math.round(perDay)} articoli al giorno`
-      : `Circa ${Math.max(1, Math.round(perDay * 7))} articoli a settimana`) +
+      ? `Circa ${Math.round(perDay)} ${Math.round(perDay) === 1 ? 'articolo' : 'articoli'} al giorno`
+      : `Circa ${Math.max(1, Math.round(perDay * 7))} ${perDay * 7 < 1.5 ? 'articolo' : 'articoli'} a settimana`) +
     (minutes > 0 ? `, ${minutes === 1 ? 'un minuto' : `${minutes} minuti`} per leggerne uno.` : '.'),
   latest: 'Gli ultimi',
   willLand: 'I suoi articoli arriveranno in Da leggere',
@@ -1406,7 +1426,7 @@ export const it: Words = {
   importBody: 'Un file OPML da un altro lettore. I suoi feed vengono scaricati in background.',
   importFile: 'Importa OPML',
   exportFile: 'Esporta OPML',
-  imported: (n: number) => `${n} fonti aggiunte.`,
+  imported: (n: number) => `${n} ${n === 1 ? 'fonte aggiunta' : 'fonti aggiunte'}.`,
   close: 'Chiudi',
   // Watchers
   watchers: 'Osservatori',
@@ -1677,8 +1697,8 @@ export const it: Words = {
     noticed: 'Cosa ho notato',
     insights: {
       never: (n: number, count: string, percent: number) => ({
-        title: `${n} fonti non le apri mai`,
-        why: `Hanno portato ${count} articoli, il ${percent}% di tutto.`,
+        title: n === 1 ? 'Una fonte non la apri mai' : `${n} fonti non le apri mai`,
+        why: `${n === 1 ? 'Ha' : 'Hanno'} portato ${count} articoli, il ${percent}% di tutto.`,
         act: 'Guardale',
       }),
       hours: (percent: number, from: string, until: string) => ({
@@ -1691,8 +1711,11 @@ export const it: Words = {
         act: 'Cosa ne so',
       }),
       broken: (n: number, count: number) => ({
-        title: `${n} fonti non rispondono`,
-        why: `Su ${count}. Forse hanno cambiato indirizzo, o hanno chiuso.`,
+        title: n === 1 ? 'Una fonte non risponde' : `${n} fonti non rispondono`,
+        why:
+          n === 1
+            ? `Su ${count}. Forse ha cambiato indirizzo, o ha chiuso.`
+            : `Su ${count}. Forse hanno cambiato indirizzo, o hanno chiuso.`,
         act: 'Sistemale',
       }),
       five_good: (percent: number) => ({
