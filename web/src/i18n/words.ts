@@ -325,7 +325,7 @@ export const en = {
   today: 'Your five',
   todayLine: 'How I choose the five articles of each day.',
   todayBody:
-    'Each morning I look at the unread articles of the last three days and choose five, at most two from one source; the others stay in To read. Here you see what counts, what I learned from your thumbs, and what you can change. An agent can choose them too, through MCP.',
+    'Each morning I look at the unread articles of the last three days and choose five, at most two from one source; the others stay in Unread. Here you see what counts, what I learned from your thumbs, and what you can change. An agent can choose them too, through MCP.',
   whatCounts: 'What counts',
   whatCountsLine:
     'Each signal adds to an article’s score. Move one to change how much it weighs; at zero it no longer counts.',
@@ -424,8 +424,8 @@ export const en = {
       : `About ${Math.max(1, Math.round(perDay * 7))} ${perDay * 7 < 1.5 ? 'article' : 'articles'} a week`) +
     (minutes > 0 ? `, ${minutes} min to read each.` : '.'),
   latest: 'Latest',
-  willLand: 'Its articles will land in To read',
-  willLandIn: (folder: string) => `Its articles will land in To read, in the folder ${folder}`,
+  willLand: 'Its articles will land in Unread',
+  willLandIn: (folder: string) => `Its articles will land in Unread, in the folder ${folder}`,
   alikeThere: (names: string) => ` (where ${names} already are).`,
   inFiveWhen: 'In your five they appear when a story is covered elsewhere too, or follows up something you kept.',
   citesOften: 'Sites it cites often',
