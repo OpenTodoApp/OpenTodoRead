@@ -53,7 +53,6 @@ const view = (page: RoutePage) => (
       onRemoveStep={nothing}
       onRemove={nothing}
       onAdd={nothing}
-      onThink={nothing}
       onBack={nothing}
       onCross={nothing}
       onRead={nothing}
@@ -85,7 +84,7 @@ export const Short: StoryObj = { name: 'Una rotta', render: () => view(short) }
 export const Long: StoryObj = { name: 'Una rotta di 80 tappe', render: () => view(long) }
 export const Walking: StoryObj = {
   name: 'Percorri',
-  render: () => <Walk words={words} page={long} onThink={nothing} onRead={nothing} onClose={nothing} />,
+  render: () => <Walk words={words} page={long} onRead={nothing} onClose={nothing} />,
 }
 const near: RouteFor[] = routes.slice(0, 6).map((r, i) => ({ ...r, in: i === 1 }))
 export const Continue: StoryObj = {

@@ -601,7 +601,6 @@ export const en = {
   goOn: 'Go on',
   startFrom: 'Start from something you kept',
   comesNext: 'What comes next?',
-  whatTheyTell: 'What do these tell you?',
   searchKept: 'Search memory',
   showOthers: 'Show others',
   nothingToAdd: 'The articles you keep come here.',
@@ -612,8 +611,6 @@ export const en = {
   stopAfter: 'The stop after',
   onlyWhatCounts: (n: number) => `Only the ${n} that count`,
   allStops: (n: number) => `All ${n} stops`,
-  endOfRoute: 'And now, what do you think?',
-  addToRoute: 'Add to the route',
   finishWalk: 'Done',
   continueRoute: 'Continue a route',
   // Memory
@@ -1534,7 +1531,6 @@ export const it: Words = {
   goOn: 'Prosegui',
   startFrom: 'Parti da qualcosa che hai conservato',
   comesNext: 'E poi?',
-  whatTheyTell: 'Che cosa ne ricavi?',
   searchKept: 'Cerca in memoria',
   showOthers: 'Mostra altri',
   nothingToAdd: 'Gli articoli che conservi arrivano qui.',
@@ -1551,8 +1547,6 @@ export const it: Words = {
   stopAfter: 'Tappa dopo',
   onlyWhatCounts: (n: number) => `Solo le ${n} che contano`,
   allStops: (n: number) => `Tutte le ${n} tappe`,
-  endOfRoute: 'E adesso, cosa pensi?',
-  addToRoute: 'Aggiungi alla rotta',
   finishWalk: 'Fine',
   continueRoute: 'Continua una rotta',
   // Memory

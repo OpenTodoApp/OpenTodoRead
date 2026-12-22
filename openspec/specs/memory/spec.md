@@ -266,8 +266,9 @@ under the words typed, and each route is a line that changes side at an article 
 SHALL be able to change its title, move a stop, say how it bears on the route and why, and take it out, all in place,
 with a pointer, a finger or the keyboard. On the route's own line it SHALL
 offer a few kept articles that could come next, the closest first, others when asked, and a search over what was kept;
-with few kept articles it SHALL offer them all and neither. After two articles in a row it SHALL ask what they tell,
-and what the person answers SHALL be shown under the route in the list. A route of more than eight stops SHALL fold what lies between the thoughts, the
+with few kept articles it SHALL offer them all and neither. It SHALL NOT
+ask what the person thinks: not on the line, nor at the end of a walk. A thought already in a route, or added by an
+agent, SHALL stay a stop that can be changed, and the last one SHALL be shown under the route in the list. A route of more than eight stops SHALL fold what lies between the thoughts, the
 contradictions, the explained stops and the last three. A person SHALL be able to walk a route one stop at a time. What
 is taken out SHALL be possible to have back for a few seconds. Where the person asks for less motion, nothing SHALL
 glide.
@@ -282,10 +283,10 @@ glide.
 - **WHEN** a person adds an article offered on the line
 - **THEN** it is the last stop of the route, and others are offered after it
 
-#### Scenario: What they tell
+#### Scenario: Only articles
 
-- **WHEN** a person has put two articles one after the other and answers what they tell
-- **THEN** the answer is the last stop, and the list shows it under the route's title
+- **WHEN** a person puts articles in a route and walks it to the end
+- **THEN** nothing has asked them to write anything
 
 #### Scenario: Contradicting
 

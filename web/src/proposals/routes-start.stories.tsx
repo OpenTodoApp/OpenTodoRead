@@ -97,7 +97,6 @@ function Start() {
             go()
           }}
           onAdd={(id) => add({ kept: kept.find((k) => k.id === id) })}
-          onThink={(text) => add({ text })}
           onFind={async (q) => {
             const inside = new Set(route.steps.map((s) => s.kept?.id))
             const said = q.toLowerCase()
@@ -138,15 +137,7 @@ function Start() {
           />
         </>
       )}
-      {page && walking && (
-        <Walk
-          words={words}
-          page={page}
-          onThink={(text) => add({ text })}
-          onRead={() => {}}
-          onClose={() => setWalking(false)}
-        />
-      )}
+      {page && walking && <Walk words={words} page={page} onRead={() => {}} onClose={() => setWalking(false)} />}
     </main>
   )
 }

@@ -25,7 +25,6 @@ export function RouteView({
   onRemoveStep,
   onRemove,
   onAdd,
-  onThink,
   onFind,
   onBack,
   onCross,
@@ -45,7 +44,6 @@ export function RouteView({
   onRemoveStep: (id: number) => void
   onRemove: () => void
   onAdd: (keptId: number) => void
-  onThink: (text: string) => void
   /** Kept articles about some words. */
   onFind: (q: string) => Promise<NonNullable<Step['kept']>[]>
   onBack: () => void
@@ -137,7 +135,7 @@ export function RouteView({
     p.x === q.x
       ? `M${p.x} ${p.y} V${q.y}`
       : `M${p.x} ${p.y} C${p.x} ${(p.y + q.y) / 2} ${q.x} ${(p.y + q.y) / 2} ${q.x} ${q.y}`
-  const ahead = points.ways ?? points.thought
+  const ahead = points.ways
   const end = items.length ? points[items[items.length - 1].key] : undefined
 
   return (
@@ -170,7 +168,7 @@ export function RouteView({
           </Button>
         </div>
       </div>
-      <h1 className="mt-4 lg:mt-6">
+      <h1 className="mt-3 lg:mt-5">
         <textarea
           value={title.text}
           onChange={(e) => title.setText(e.target.value.replace(/\n/g, ' '))}
@@ -183,7 +181,7 @@ export function RouteView({
           aria-label={words.routeTitle}
           rows={1}
           maxLength={200}
-          className="field-sizing-content block w-full resize-none rounded-control bg-transparent font-serif text-[2rem] leading-[1.12] tracking-[-0.015em] text-strong outline-none lg:text-[2.75rem]"
+          className="field-sizing-content block w-full resize-none rounded-control bg-transparent font-serif text-[2rem] py-1 leading-[1.25] tracking-[-0.015em] text-strong outline-none [scrollbar-width:none] lg:text-[2.75rem]"
         />
       </h1>
       <Problem>{problem}</Problem>
@@ -258,7 +256,6 @@ export function RouteView({
           right={side.at(-1) ?? false}
           busy={busy}
           onAdd={onAdd}
-          onThink={onThink}
           onFind={onFind}
         />
       </div>
