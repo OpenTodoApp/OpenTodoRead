@@ -2,7 +2,7 @@ manifestVersion: 1
 id: opentodo-read
 category: files
 name: OpenTodo Read
-version: "0.3.0"
+version: "0.4.0"
 tagline: Everything you follow, down to five a day
 description: >-
   OpenTodo Read fetches the feeds, blogs, sites, newsletters and podcasts you follow, puts them in order with rules you
