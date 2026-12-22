@@ -1,0 +1,99 @@
+import { useState } from 'react'
+import type { Item } from '../api'
+import type { Words } from '../i18n/words'
+import { Icon, type IconName } from '../ui'
+import { CollectMenu, LaterMenu } from './DecideMenus'
+import { Dialog } from './Dialog'
+import type { Decide } from './ItemRow'
+import { Reasons } from './Reasons'
+import type { Reason } from './reasons'
+
+/** What a card has no room for: every reason the article is here, and its actions by name. On a phone it comes from the
+ * bottom, where the thumb is. A decision closes it. */
+export function CardSheet({
+  item,
+  words,
+  lang,
+  reasons,
+  decide,
+  onCorrect,
+  onClose,
+}: {
+  item: Item
+  words: Words
+  lang: string
+  reasons: Reason[]
+  decide?: Decide
+  onCorrect?: (item: Item, more: boolean) => void
+  onClose: () => void
+}) {
+  const [menu, setMenu] = useState<'later' | 'collect' | null>(null)
+  const after = (run: () => void) => () => {
+    onClose()
+    run()
+  }
+  const actions: { icon: IconName; label: string; run: () => void; on?: boolean }[] = [
+    ...(decide
+      ? [
+          { icon: 'clock' as const, label: words.readLater, run: () => setMenu('later') },
+          { icon: 'layers' as const, label: words.toCollection, run: () => setMenu('collect') },
+          { icon: 'x' as const, label: words.skip, run: after(() => decide.onSkip(item)) },
+        ]
+      : []),
+    ...(onCorrect
+      ? [
+          {
+            icon: 'thumbs-up' as const,
+            label: words.moreLikeThis,
+            on: item.said === true,
+            run: after(() => onCorrect(item, true)),
+          },
+          {
+            icon: 'thumbs-down' as const,
+            label: words.lessLikeThis,
+            on: item.said === false,
+            run: after(() => onCorrect(item, false)),
+          },
+        ]
+      : []),
+  ]
+  return (
+    <Dialog title={item.title} words={words} onClose={onClose} sheet>
+      {reasons.length > 0 && <Reasons reasons={reasons} />}
+      {item.why && onCorrect && (
+        <p className="text-meta text-muted">
+          {words.thumbLess(item.source)} {words.thumbMore(item.source)}
+        </p>
+      )}
+      {actions.length > 0 && (
+        <div className="-mx-2 border-t border-soft pt-2">
+          {decide && menu === 'later' ? (
+            <LaterMenu words={words} lang={lang} onPick={(until) => after(() => decide.onLater(item, until))()} />
+          ) : decide && menu === 'collect' ? (
+            <CollectMenu
+              words={words}
+              collections={decide.collections.filter((c) => !item.labels.includes(c))}
+              onPick={(c) => after(() => decide.onCollect(item, c))()}
+            />
+          ) : (
+            <ul>
+              {actions.map((a) => (
+                <li key={a.icon}>
+                  <button
+                    type="button"
+                    aria-pressed={a.on}
+                    onClick={a.run}
+                    className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-control px-2 text-left text-body text-default hover:bg-hover"
+                  >
+                    <Icon name={a.icon} size="sm" className={a.on ? 'fill-current text-accent' : 'text-muted'} />
+                    {a.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </Dialog>
+  )
+}

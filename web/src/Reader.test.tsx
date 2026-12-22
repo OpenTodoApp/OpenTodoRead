@@ -139,6 +139,7 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
         by: 'rules',
         pickedAt: '2026-12-21T07:00:00Z',
         fresh: { articles: 12, sources: 1 },
+        upcoming: [],
         picks: [
           {
             id: 10,
@@ -161,20 +162,22 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
         by: init.method === 'POST' ? 'ai' : 'rules',
         pickedAt: '2026-12-21T07:00:00Z',
         fresh: { articles: 12, sources: 1 },
-        next: {
-          id: 11,
-          sourceId: 's1',
-          source: 'Go',
-          url: '',
-          title: 'Article 11',
-          summary: '',
-          published: '2026-12-20T09:00:00Z',
-          read: false,
-          saved: false,
-          labels: [],
-          why: 'Among the newest',
-          signals: [],
-        },
+        upcoming: [
+          {
+            id: 11,
+            sourceId: 's1',
+            source: 'Go',
+            url: '',
+            title: 'Article 11',
+            summary: '',
+            published: '2026-12-20T09:00:00Z',
+            read: false,
+            saved: false,
+            labels: [],
+            why: 'Among the newest',
+            signals: [],
+          },
+        ],
         picks: [
           {
             id: 9,
@@ -419,19 +422,25 @@ describe('Reader', () => {
     localStorage.clear()
     const calls = server(12, true)
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    expect(await screen.findByRole('heading', { name: en.yourFive })).toBeTruthy()
-    expect(screen.getByText('Your rule: Go')).toBeTruthy()
+    expect((await screen.findAllByRole('heading', { name: en.yourPicks(1) })).length).toBeGreaterThan(0)
     expect(screen.getByText('Article 9')).toBeTruthy()
-    expect(screen.getByText(/^In the last day 12 articles came in from 1 source\. I chose/)).toBeTruthy()
-    // Why: every signal with its weight, and what a thumb would change; and the one that would come next.
-    fireEvent.click(screen.getByRole('button', { name: en.whyThis }))
-    expect(screen.getByText('Out 4 hours ago')).toBeTruthy()
-    expect(screen.getByText(new RegExp(en.thumbLess('Go').slice(0, 30)))).toBeTruthy()
-    expect(screen.getByText('Article 11')).toBeTruthy()
+    // Why in a word on the card; pressed, every signal in a sentence, and what a thumb would change.
+    fireEvent.click(screen.getByRole('button', { name: en.short.rule }))
+    const sheet = within(screen.getByRole('dialog', { name: 'Article 9' }))
+    expect(sheet.getByText('Your rule: Go')).toBeTruthy()
+    expect(sheet.getByText('Out 4 hours ago')).toBeTruthy()
+    expect(sheet.getByText(new RegExp(en.thumbLess('Go').slice(0, 30)))).toBeTruthy()
+    fireEvent(screen.getByRole('dialog', { name: 'Article 9' }), new Event('close'))
+    expect(screen.queryByRole('dialog', { name: 'Article 9' })).toBeNull()
+    // The day beside them: from how many, what counted, who is next and where the others are.
+    const day = within(screen.getByRole('article'))
+    expect(day.getByText('12')).toBeTruthy()
+    expect(day.getByText(en.signalName.rule)).toBeTruthy()
+    expect(day.getByText('Article 11')).toBeTruthy()
+    expect(day.getByRole('button', { name: /^Go ?11/ })).toBeTruthy()
     expect(screen.queryByText('Article 2')).toBeNull()
-    expect(screen.getByText(en.chosenByRules)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: en.chooseAgain }))
-    expect(await screen.findByText(en.chosenByAI)).toBeTruthy()
+    fireEvent.click(day.getByRole('button', { name: en.chooseAgain }))
+    expect(await day.findByText(en.chosenByAI)).toBeTruthy()
     expect(calls.some((c) => c.method === 'POST' && c.url.startsWith('/api/v1/today/again'))).toBe(true)
     await goThrough()
     // Gone through, the day ends with what was done, and more if wanted.
@@ -448,11 +457,11 @@ describe('Reader', () => {
     fireEvent.click(screen.getAllByRole('button', { name: en.skip })[0])
     await waitFor(() => expect(screen.queryByText('Article 9')).toBeNull())
     expect(screen.getByText('Article 8')).toBeTruthy()
-    expect(screen.getByText(en.fiveDone(1, 2))).toBeTruthy()
+    expect(screen.getByRole('img', { name: en.fiveDone(1, 2) })).toBeTruthy()
     expect(calls.some((c) => c.url === '/api/v1/items/9' && c.body === '{"read":true}')).toBe(true)
     fireEvent.click(screen.getByRole('button', { name: en.undo }))
     expect(await screen.findByText('Article 9')).toBeTruthy()
-    expect(screen.getByText(en.fiveDone(0, 2))).toBeTruthy()
+    expect(screen.getByRole('img', { name: en.fiveDone(0, 2) })).toBeTruthy()
   })
 
   it('leaves out of the five what was skipped before, as the server says', async () => {
@@ -507,7 +516,8 @@ describe('Reader', () => {
     const calls = server(12, true)
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     await screen.findByText('Article 9')
-    fireEvent.click(screen.getByRole('button', { name: en.lessLikeThis }))
+    const bar = within(screen.getByRole('toolbar', { name: en.decisions('Article 9') }))
+    fireEvent.click(bar.getByRole('button', { name: en.lessLikeThis }))
     expect(await screen.findByText('Article 10')).toBeTruthy()
     await waitFor(() => expect(screen.queryByText('Article 9')).toBeNull())
     expect(calls.some((c) => c.url.startsWith('/api/v1/today/feedback/9') && c.body === '{"more":false}')).toBe(true)
@@ -699,7 +709,7 @@ describe('Reader', () => {
     fireEvent.click(await screen.findByRole('button', { name: en.keepLabel }))
     await waitFor(() => expect(screen.queryByRole('button', { name: en.keepLabel })).toBeNull())
     expect(calls.some((c) => c.method === 'POST' && c.url === '/api/v1/labels/Space/keep')).toBe(true)
-    fireEvent.click(await screen.findByRole('button', { name: /Go 2/ }))
+    fireEvent.click(await screen.findByRole('button', { name: /^Go 2/ }))
     fireEvent.click(await screen.findByRole('button', { name: en.removeAILabels }))
     expect(screen.queryByRole('button', { name: en.removeAILabels })).toBeNull()
     expect(screen.queryByRole('button', { name: new RegExp(en.removeLabel('Space')) })).toBeNull()
@@ -721,7 +731,7 @@ describe('Reader', () => {
     fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
     fireEvent.click(await screen.findByRole('button', { name: /Kept Go/ }))
     const echoes = await screen.findByRole('region', { name: en.echoesOfKept })
-    fireEvent.click(within(echoes).getByRole('button', { name: /Go 2/ }))
+    fireEvent.click(within(echoes).getByRole('button', { name: /^Go 2/ }))
     expect(await screen.findByRole('heading', { name: 'Go 2' })).toBeTruthy()
   })
 })

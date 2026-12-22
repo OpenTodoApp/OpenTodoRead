@@ -64,7 +64,7 @@ type todayView struct {
 	Next *pickView `json:"next,omitempty"`
 	// Upcoming are the best few beyond the picks, Next first.
 	Upcoming []pickView `json:"upcoming"`
-	// Fresh is how many unread articles came in the last day, and from how many sources.
+	// Fresh is how many articles came in the last day, read or not, and from how many sources.
 	Fresh struct {
 		Articles int `json:"articles"`
 		Sources  int `json:"sources"`
@@ -129,6 +129,7 @@ func (s *Server) pickByHand(ctx context.Context, v *visitor, in []pickIn, l stri
 		return todayView{}, err
 	}
 	s.wakeLinker() // the five may go to OpenTodo
+	s.wakePages()  // and are read whole
 	saved, err := s.Store.Picks(ctx)
 	if err != nil {
 		return todayView{}, err
@@ -196,15 +197,12 @@ func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, 
 		return out, err
 	}
 	byID := map[int64]candidate{}
-	sources := map[string]bool{}
 	for _, c := range all {
 		byID[c.item.ID] = c
-		if s.Now().Sub(c.item.Published) <= 24*time.Hour {
-			out.Fresh.Articles++
-			sources[c.item.SourceID] = true
-		}
 	}
-	out.Fresh.Sources = len(sources)
+	if out.Fresh.Articles, out.Fresh.Sources, err = s.Store.Arrived(ctx, s.Now().Add(-24*time.Hour)); err != nil {
+		return out, err
+	}
 	taken := map[int64]bool{}
 	for _, p := range picks {
 		taken[p.ItemID] = true
@@ -446,6 +444,7 @@ func (s *Server) choose(ctx context.Context, v *visitor, l string) ([]store.Pick
 		return nil, "", err
 	}
 	s.wakeLinker() // the five may go to OpenTodo
+	s.wakePages()  // and are read whole
 	saved, err := s.Store.Picks(ctx)
 	return saved, note, err
 }

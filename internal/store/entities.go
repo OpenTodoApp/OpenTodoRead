@@ -45,7 +45,7 @@ func (s *Store) Untagged(ctx context.Context, since time.Time, limit int) ([]ToT
 // toTag lists the newest articles published since then that the person follows and that still wait, by a fixed condition.
 func (s *Store) toTag(ctx context.Context, waits string, since time.Time, limit int) ([]ToTag, error) {
 	// #nosec G202 -- waits is fixed SQL of the callers; the values are parameters
-	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.title, i.content FROM items i
+	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.title, `+itemContent+` FROM items i `+itemPage+`
 		WHERE i.published >= ? AND `+waits+`
 		AND EXISTS (SELECT 1 FROM subscriptions sub WHERE sub.source_id = i.source_id)
 		ORDER BY i.published DESC, i.id DESC LIMIT ?`, since.Unix(), limit)

@@ -2,131 +2,110 @@ package content
 
 import (
 	"bytes"
+	"fmt"
+	"net/url"
+	"regexp"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
-	"golang.org/x/net/html"
+	readability "codeberg.org/readeck/go-readability/v2"
 	"golang.org/x/net/html/charset"
+
+	"golang.org/x/net/html"
 )
 
-// noise is what a page has around its article: never part of it.
-var noise = map[string]bool{"script": true, "style": true, "noscript": true, "template": true, "nav": true,
-	"header": true, "footer": true, "aside": true, "form": true, "button": true, "select": true, "svg": true,
-	"iframe": true, "dialog": true, "menu": true, "figure": true}
+// maxElements bounds the work a page can ask for: the longest articles have a few thousand elements.
+const maxElements = 60_000
 
-// noiseRoles are the ARIA roles of the same.
-var noiseRoles = map[string]bool{"navigation": true, "banner": true, "contentinfo": true, "complementary": true,
-	"search": true, "dialog": true, "alertdialog": true}
+// leastArticle is the fewest characters worth calling an article: less is a menu, a notice, a page made by a script.
+const leastArticle = 140
 
-// Page is the plain text of the article in a web page, up to max characters, with paragraphs on their own lines: the
-// text of the element whose paragraphs say the most, without menus, headers, footers, forms and scripts. contentType
-// is the page's Content-Type, for its character set. Empty when the page has no paragraph to speak of.
-func Page(page []byte, contentType string, max int) string {
+// Article finds the article in a web page and returns its safe HTML and its plain text, as Clean does: without the
+// page's menus, ads, forms and scripts. at is where the page was found, for its relative addresses; contentType is its
+// Content-Type, for its character set. Both are empty when the page has no article to speak of.
+func Article(page []byte, contentType string, at *url.URL, signer Signer) (safe, text string, err error) {
 	r, err := charset.NewReader(bytes.NewReader(page), contentType)
 	if err != nil {
-		return ""
+		return "", "", err
 	}
 	doc, err := html.Parse(r)
 	if err != nil {
-		return ""
+		return "", "", err
 	}
-	// Each paragraph gives its length to the element that holds it, and half to the one above: the article is the
-	// element that collects the most.
-	score := map[*html.Node]int{}
-	var best *html.Node
-	var walk func(*html.Node)
-	walk = func(n *html.Node) {
-		if isNoise(n) {
-			return
+	// The page is anyone's: one that breaks the parser is a page that cannot be read, not a server that stops.
+	defer func() {
+		if p := recover(); p != nil {
+			safe, text, err = "", "", fmt.Errorf("reading the page: %v", p)
 		}
-		if n.Type == html.ElementNode && (n.Data == "p" || n.Data == "pre" || n.Data == "blockquote") && n.Parent != nil {
-			if l := utf8.RuneCountInString(strings.Join(strings.Fields(textOf(n)), " ")); l >= 25 {
-				score[n.Parent] += l
-				if best == nil || score[n.Parent] > score[best] {
-					best = n.Parent
-				}
-				if up := n.Parent.Parent; up != nil {
-					score[up] += l / 2
-					if score[up] > score[best] {
-						best = up
-					}
-				}
-			}
-			return
-		}
-		for c := n.FirstChild; c != nil; c = c.NextSibling {
-			walk(c)
-		}
+	}()
+	parser := readability.NewParser()
+	parser.MaxElemsToParse = maxElements
+	found, err := parser.ParseAndMutate(doc, at)
+	if err != nil || found.Node == nil {
+		return "", "", err
 	}
-	walk(doc)
-	if best == nil {
-		return ""
+	var buf bytes.Buffer
+	if err := html.Render(&buf, found.Node); err != nil {
+		return "", "", err
 	}
-	var b strings.Builder
-	var write func(*html.Node)
-	write = func(n *html.Node) {
-		if b.Len() > max*4 || isNoise(n) {
-			return
-		}
-		switch {
-		case n.Type == html.TextNode:
-			b.WriteString(n.Data)
-		case n.Type == html.ElementNode && blocks[n.Data]:
-			b.WriteString("\n")
-		}
-		for c := n.FirstChild; c != nil; c = c.NextSibling {
-			write(c)
-		}
-		if n.Type == html.ElementNode && blocks[n.Data] {
-			b.WriteString("\n")
-		}
+	safe, text = Clean(buf.String(), at, signer)
+	if utf8.RuneCountInString(text) < leastArticle {
+		return "", "", nil
 	}
-	write(best)
-	var lines []string
-	for _, l := range strings.Split(b.String(), "\n") {
-		if l = strings.Join(strings.Fields(l), " "); l != "" {
-			lines = append(lines, l)
-		}
-	}
-	return Shorten(strings.Join(lines, "\n"), max)
+	return safe, text, nil
 }
 
-// isNoise says whether n is something around the article, or hidden.
-func isNoise(n *html.Node) bool {
-	if n.Type == html.CommentNode {
+// fewLines is the length, in characters, under which the text a feed gave is taken as its first lines only.
+const fewLines = 500
+
+var (
+	// readMore is a last line that sends the reader to the page, in the languages feeds are mostly written in.
+	readMore = regexp.MustCompile(`(?i)^\W*(read (more|on|the (full|rest|whole))|continue reading|keep reading|full (story|article)|` +
+		`leggi (tutto|di più|l['’]articolo|ancora)|continua a leggere|continua la lettura|lire la suite|weiterlesen|mehr lesen|` +
+		`leer más|seguir leyendo|sigue leyendo|leia mais|continue lendo)`)
+	// elided is the mark blogs leave where they cut: "[…]" or "[...]".
+	elided = regexp.MustCompile(`\[\s*(…|\.\.\.)\s*\]`)
+)
+
+// Cut says whether text, the plain text a feed gave with its paragraphs on their own lines, looks like the start of
+// an article and not all of it.
+func Cut(text string) bool {
+	text = strings.TrimSpace(text)
+	if utf8.RuneCountInString(text) < fewLines {
 		return true
 	}
-	if n.Type != html.ElementNode {
-		return false
-	}
-	if noise[n.Data] {
+	if strings.HasSuffix(text, "…") || strings.HasSuffix(text, "...") {
 		return true
 	}
-	for _, a := range n.Attr {
-		switch {
-		case a.Key == "hidden", a.Key == "aria-hidden" && a.Val == "true", a.Key == "role" && noiseRoles[a.Val]:
-			return true
-		}
+	// What comes after the cut is short: a link, "The post … appeared first on …".
+	end := text[max(0, len(text)-400):]
+	if elided.MatchString(end) {
+		return true
 	}
-	return false
+	last := text[strings.LastIndexByte(text, '\n')+1:]
+	return utf8.RuneCountInString(last) <= 80 && readMore.MatchString(last)
 }
 
-// textOf is all the text under n, scripts and styles left out.
-func textOf(n *html.Node) string {
-	var b strings.Builder
-	var walk func(*html.Node)
-	walk = func(n *html.Node) {
-		if isNoise(n) {
-			return
-		}
-		if n.Type == html.TextNode {
-			b.WriteString(n.Data)
-			b.WriteByte(' ')
-		}
-		for c := n.FirstChild; c != nil; c = c.NextSibling {
-			walk(c)
+// Whole puts together the text of a feed and that of the article's page, both safe HTML. The page's is enough when it
+// has how the feed's begins; otherwise they are two texts, such as a comment and what it is about, and the feed's
+// stays above.
+func Whole(feed, page string) string {
+	start := letters(Text(feed, 1000))
+	start = start[:min(len(start), 40)]
+	if len(start) < 20 || strings.Contains(string(letters(Text(page, MaxText))), string(start)) {
+		return page
+	}
+	return feed + "\n<hr>\n" + page
+}
+
+// letters are the letters and digits of s in lower case, so that spaces and punctuation do not tell two texts apart.
+func letters(s string) []rune {
+	var out []rune
+	for _, r := range s {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			out = append(out, unicode.ToLower(r))
 		}
 	}
-	walk(n)
-	return b.String()
+	return out
 }

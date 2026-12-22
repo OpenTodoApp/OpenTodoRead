@@ -370,7 +370,17 @@ var migrations = []string{
 	   UNIQUE (route_id, memory_id)
 	 ) STRICT;
 	 CREATE INDEX route_steps_memory ON route_steps(memory_id);`,
-	// A pick keeps what the signals said of it when it was chosen, so it still explains itself once read.
+	// 25: the text of an article read from its own page, beside what its feed gave (pages.go).
+	`CREATE TABLE item_pages (
+	   item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+	   content TEXT NOT NULL DEFAULT '', -- sanitised HTML, safe to show; empty while there is none
+	   text TEXT NOT NULL DEFAULT '', -- its plain text, for search
+	   tries INTEGER NOT NULL DEFAULT 0,
+	   tried_at INTEGER NOT NULL DEFAULT 0,
+	   refused INTEGER NOT NULL DEFAULT 0 -- the person went back to the feed's text
+	 ) STRICT;
+	 ALTER TABLE subscriptions ADD COLUMN pages TEXT NOT NULL DEFAULT ''; -- when its articles are read whole: '' opened or kept, always, never`,
+	// 26: a pick keeps what the signals said of it when it was chosen, so it still explains itself once read.
 	`ALTER TABLE picks ADD COLUMN reason TEXT NOT NULL DEFAULT '';
 	ALTER TABLE picks ADD COLUMN signals TEXT NOT NULL DEFAULT '';`,
 }

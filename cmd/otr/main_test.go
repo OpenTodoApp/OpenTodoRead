@@ -32,6 +32,12 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"items":[{"id":7,"source":"News","title":"Why SQLite","read":false}]}`)
 		case r.URL.Path == "/api/v1/items/7" && r.Method == "GET":
 			_, _ = io.WriteString(w, `{"item":{"id":7,"source":"News","title":"Why SQLite","url":"https://x/7","published":"2026-12-20T10:00:00Z","content":"<p>One file.</p><p>Two.</p>"}}`)
+		case r.URL.Path == "/api/v1/items/11":
+			_, _ = io.WriteString(w, `{"item":{"id":11,"title":"Cut","page":"wanted","content":"<p>Two lines […]</p>"}}`)
+		case r.URL.Path == "/api/v1/items/11/page" && r.Method == "POST":
+			_, _ = io.WriteString(w, `{"item":{"id":11,"title":"Cut","page":"read","content":"<p>All of it.</p>"}}`)
+		case r.URL.Path == "/api/v1/items/11/page" && r.Method == "DELETE":
+			_, _ = io.WriteString(w, `{"item":{"id":11,"title":"Cut","content":"<p>From the feed.</p>"}}`)
 		case r.URL.Path == "/api/v1/edition":
 			_, _ = io.WriteString(w, `{"since":"2026-12-19T12:00:00Z","stories":[{"story":3,"lead":{"id":8,"source":"Wire","title":"Rates cut"},"also":[{"id":9,"source":"Daily","title":"Bank cuts rates"}],"sources":2}],"more":4}`)
 		case r.URL.Path == "/api/v1/edition/done":
@@ -159,6 +165,18 @@ func TestCLI(t *testing.T) {
 	if out, err := do("read", "7"); err != nil || !strings.Contains(out, "One file.\nTwo.") || !strings.Contains(out, "20 December 2026") {
 		t.Fatalf("read: %q %v", out, err)
 	}
+	if out, err := do("read", "11"); err != nil || !strings.Contains(out, "All of it.") {
+		t.Fatalf("read a cut article: %q %v", out, err)
+	}
+	if out, err := do("read", "11", "-feed"); err != nil || !strings.Contains(out, "From the feed.") {
+		t.Fatalf("read -feed: %q %v", out, err)
+	}
+	if out, err := do("read", "11", "-page"); err != nil || !strings.Contains(out, "All of it.") {
+		t.Fatalf("read -page: %q %v", out, err)
+	}
+	if _, err := do("read", "11", "-page", "-feed"); err == nil {
+		t.Fatal("read -page -feed")
+	}
 	if _, err := do("mark", "7", "8", "-unread"); err != nil {
 		t.Fatal(err)
 	}
@@ -247,6 +265,10 @@ func TestCLI(t *testing.T) {
 	}
 	if out, err := do("sources", "-care", "never"); err != nil || !strings.Contains(out, "2 sources in 1 folders. Last week: 10 articles, 2 opened, 80% of them from 1 sources.") || !strings.Contains(out, "s1  never") || strings.Contains(out, "Blog") {
 		t.Fatalf("sources: %q %v", out, err)
+	}
+	patched = nil
+	if _, err := do("sources", "s1", "-pages", "always"); err != nil || patched[0] != `/api/v1/sources/bulk {"every":null,"folder":null,"ids":["s1"],"pages":"always","unfollow":false,"weight":null}` {
+		t.Fatalf("sources -pages: %v %v", err, patched)
 	}
 	patched = nil
 	if _, err := do("sources", "s1", "s2", "-weight", "-2"); err != nil || patched[0] != `/api/v1/sources/bulk {"every":null,"folder":null,"ids":["s1","s2"],"unfollow":false,"weight":-2}` {

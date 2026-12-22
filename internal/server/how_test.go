@@ -36,6 +36,8 @@ func TestFiveExplained(t *testing.T) {
 	if p := b.must(200, "GET", "/api/v1/today?lang=it", nil)["picks"].([]any)[0].(map[string]any); p["reason"] != "recent" || fmt.Sprint(p["signals"]) != fmt.Sprint(sig) {
 		t.Fatalf("read, it no longer explains itself: %v", p)
 	}
+	// What came in stays the same as the day is read.
+	today = b.must(200, "GET", "/api/v1/today", nil)
 	b.must(204, "PATCH", path, map[string]bool{"read": false})
 	if fresh := today["fresh"].(map[string]any); fresh["articles"] != 7.0 || fresh["sources"] != 1.0 {
 		t.Fatalf("fresh %v", fresh)

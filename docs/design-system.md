@@ -50,6 +50,21 @@ The edition ("Rassegna", proposal B of `Proposals/edition`) is out of the app si
 wants the concept for now. `EditionView` and its stories stay in the workbench; the edition stays in the API, MCP and
 `otr edition`.
 
+Where an article's text ends, one quiet line (`WholeText.tsx`) says where the text is from: read whole from its page,
+being read, or why not, with the one other choice beside it. Where the text may not be all of it, the way to the
+original follows. The line is as high in every state, so nothing moves when the page arrives.
+
+An article has one card everywhere (`ItemRow`, chosen on 2026-12-22 with `Proposals/five-page`): one line with the source,
+the minutes and the reason as a badge of a word or two, then the title on at most two lines. It never shows the article's text and
+never grows. The actions take the end of the line under the pointer, on focus and on the card the keys are on, where the time was;
+nothing lies over the text. The whole reason is a tooltip on the badge. Without a pointer the dots open `CardSheet`, a
+`Dialog` with `sheet`, which comes from the bottom. A new list of articles uses this card; a kept thing has its own, because it shows
+its highlight.
+
+The five of today are "La giornata accanto" (proposal C, chosen on 2026-12-22): the page holds the progress and the five
+cards, and the article's column, until one opens, holds the day (`Day.tsx`): from how many articles, what counted, the next
+three, what is still to read by folder. With one column, or on a phone, the day follows the five.
+
 After the article come only things that are not it: similar articles (`Similar.tsx`) are a band across the page on
 `bg-sunken`, in the app's type and never in the article's serif. The AI's summary (`Summary.tsx`) is light Markdown shown
 by `Markdown`, which draws no links, images or HTML.

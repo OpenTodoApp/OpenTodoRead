@@ -16,6 +16,8 @@ export type Source = {
   nextFetch?: string
   /** Minutes the person chose for this source; 0 follows their default. */
   every: number
+  /** When its articles are read whole from their pages. */
+  pages?: Pages
   error?: string
   /** Articles in each of the last 8 weeks, oldest first, and those the person opened. */
   weeks?: number[]
@@ -28,6 +30,8 @@ export type Source = {
   weight?: number
   care?: Care
 }
+/** When a source's articles are read whole from their pages, if its feed cuts them. */
+export type Pages = 'opened' | 'always' | 'never'
 /** The care group of a source: its fetch fails, it wrote nothing in 30 days, it is never opened, or it is loved. */
 export type Care = 'broken' | 'quiet' | 'never' | 'loved'
 /** The whole of what a person follows. */
@@ -53,7 +57,8 @@ export type Preview = {
   cites: { site: string; times: number }[]
 }
 /** One change to many sources. */
-export type SourcesChange = { folder: string } | { every: number } | { weight: number } | { unfollow: true }
+export type SourcesChange =
+  { folder: string } | { every: number } | { weight: number } | { pages: Pages } | { unfollow: true }
 export type Fetching = { every: number; choices: number[] }
 /** The five of today: what chose them, and why the AI did not when it was asked to. */
 /** One reason an article is a candidate for the five, said in words, with its weight in the choice. */
@@ -65,8 +70,8 @@ export type Today = {
   by: 'rules' | 'ai' | 'agent'
   pickedAt: string
   note?: string
-  /** What would come if one of the five were refused. */
-  next?: Chosen
+  /** The best few beyond the picks: the first takes the place of one refused. */
+  upcoming: Chosen[]
   /** Unread articles of the last day, and from how many sources. */
   fresh: { articles: number; sources: number }
 }
@@ -118,6 +123,9 @@ export type Item = {
   id: number
   /** Why it is among the five of today, when it is. */
   why?: string
+  /** The kind of signal why states, when the signals chose it; and what each signal said of it. */
+  reason?: Signal['kind']
+  signals?: Signal[]
   /** The person's thumb on it: more like this, or less. */
   said?: boolean
   sourceId: string
@@ -127,6 +135,8 @@ export type Item = {
   author?: string
   summary: string
   content?: string
+  /** The content is from the article's own page, or its feed cut it and the page is to be read. */
+  page?: 'read' | 'wanted'
   published: string
   read: boolean
   saved: boolean
@@ -525,6 +535,10 @@ export const api = {
     return call<{ items: Item[]; next?: string }>('GET', `/api/v1/items?${q}`)
   },
   item: (id: number) => call<{ item: Item }>('GET', `/api/v1/items/${id}`),
+  /** Reads the whole text of an article from its page. */
+  itemPage: (id: number) => call<{ item: Item }>('POST', `/api/v1/items/${id}/page`),
+  /** Goes back to the text its feed gave. */
+  itemFeed: (id: number) => call<{ item: Item }>('DELETE', `/api/v1/items/${id}/page`),
   /** An article fetched ahead, to read it offline: it does not count as opened. */
   itemAhead: (id: number) =>
     call<{ item: Item }>('GET', `/api/v1/items/${id}`, undefined, undefined, { Purpose: 'prefetch' }),

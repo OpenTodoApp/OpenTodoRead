@@ -78,6 +78,12 @@ Homebrew, Uberspace and more: **[the install guide](docs/install.md)** has a sec
 The first time, open the address and make your account with the code from the log (`code=`). A server is for one person:
 somebody else runs their own.
 
+### Whole articles
+
+When a feed gives only the first lines, Read reads the rest from the article's page, on opening or keeping it (or as soon
+as it arrives, or never: you choose for each source). Once read, a page is not asked for again. Read never signs in
+anywhere and runs none of a page's scripts, so what is behind a paywall stays there.
+
 ### AI
 
 Optional, and set up in Settings: Anthropic, OpenAI, Google Gemini, Ollama, or any server that speaks the

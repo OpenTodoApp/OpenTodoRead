@@ -55,7 +55,7 @@ var ways = map[string]way{
 	"GET /api/v1/sources":               {mcp: "list_sources source_care", cli: "sources"},
 	"POST /api/v1/sources":              {cli: "add", gap: "an MCP tool to follow a source"},
 	"POST /api/v1/sources/preview":      {mcp: "preview_source", cli: "preview"},
-	"POST /api/v1/sources/bulk":         {mcp: "change_sources", cli: "sources -folder|-every|-weight|-unfollow"},
+	"POST /api/v1/sources/bulk":         {mcp: "change_sources", cli: "sources -folder|-every|-weight|-pages|-unfollow"},
 	"PATCH /api/v1/sources/{id}":        {mcp: "change_sources", cli: "sources -folder"},
 	"DELETE /api/v1/sources/{id}":       {mcp: "change_sources", cli: "sources -unfollow"},
 	"PUT /api/v1/sources/{id}/every":    {mcp: "change_sources", cli: "sources -every"},
@@ -69,6 +69,8 @@ var ways = map[string]way{
 	// Articles.
 	"GET /api/v1/items":                        {mcp: "list_articles", cli: "list"},
 	"GET /api/v1/items/{id}":                   {mcp: "read_article", cli: "read"},
+	"POST /api/v1/items/{id}/page":             {mcp: "read_article full_text", cli: "read -page"},
+	"DELETE /api/v1/items/{id}/page":           {mcp: "full_text", cli: "read -feed"},
 	"PATCH /api/v1/items/{id}":                 {mcp: "mark_read save_articles read_later", cli: "mark"},
 	"POST /api/v1/items/read":                  {mcp: "mark_read", cli: "mark"},
 	"GET /api/v1/items/{id}/similar":           {mcp: "similar_articles", gap: "similar articles on the CLI"},

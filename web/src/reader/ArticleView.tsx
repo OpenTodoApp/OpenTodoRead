@@ -5,6 +5,7 @@ import { Prose } from '../memory/Prose'
 import { Button, Chip, hueOf, Icon, Problem, type IconName } from '../ui'
 import { Similar } from './Similar'
 import { Summary } from './Summary'
+import { WholeText, type PageWork } from './WholeText'
 
 /** One article on a quiet page: a few icon actions, the title large, then the text in a serif. Similar articles and
  * the summary come from the container, which fetches them. */
@@ -17,6 +18,9 @@ export function ArticleView({
   summary,
   summing,
   failed,
+  page,
+  onPage,
+  onFeed,
   similar,
   onSummarise,
   onAbout,
@@ -47,6 +51,10 @@ export function ArticleView({
   summary?: string
   summing?: boolean
   failed?: string
+  /** What is happening with the article's page, reading the whole text from it, and going back to the feed's. */
+  page?: PageWork
+  onPage?: () => void
+  onFeed?: () => void
   similar: Item[]
   onSummarise: () => void
   onAbout: (e: Entity) => void
@@ -301,15 +309,9 @@ export function ArticleView({
             onUnmark={onUnmark}
           />
         </div>
-        {item.url && (
-          <p className="mt-10 text-meta">
-            <a href={item.url} target="_blank" rel="noopener noreferrer" className="text-accent underline">
-              {words.openOriginal} ↗
-            </a>
-          </p>
-        )}
+        <WholeText words={words} item={item} work={page} onPage={onPage} onFeed={onFeed} />
       </div>
-      {similar.length > 0 && <Similar words={words} items={similar} onOpen={onOpen} />}
+      {similar.length > 0 && <Similar words={words} lang={lang} items={similar} onOpen={onOpen} />}
       <PhoneActions
         words={words}
         kept={!!item.kept}

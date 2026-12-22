@@ -32,6 +32,7 @@ const (
 	jobWatchers = "watchers"
 	jobOpenTodo = "opentodo"
 	jobMail     = "mail"
+	jobPages    = "pages"
 	jobBackup   = "backup"
 	jobSweep    = "sweep"
 
@@ -55,6 +56,9 @@ func (s *Server) observeSelf() {
 	for name, every := range map[string]time.Duration{jobTag: tagEvery, jobCollect: tagEvery, jobVectors: vecEvery, jobMemory: vecEvery,
 		jobWatchers: tellPass, jobOpenTodo: otdEvery, jobMail: mailEvery, jobSweep: sweepEvery} {
 		s.Observe.Expect(name, every)
+	}
+	if !s.Demo {
+		s.Observe.Expect(jobPages, pagesEvery)
 	}
 	if s.Backups != nil && !s.Demo {
 		s.Observe.Expect(jobBackup, backupLook)
