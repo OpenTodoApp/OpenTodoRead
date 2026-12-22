@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Item, Chosen, Signal, Today } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, hueOf, Icon, Logo, type IconName } from '../ui'
+import { putOff } from './place'
 import { Swipe } from './Swipe'
 
 const signalIcon: Record<Signal['kind'], IconName> = {
@@ -68,7 +69,7 @@ export function Five({
     const now = items.find((i) => i.id === p.id)
     const merged: Chosen = now ? { ...p, ...now, why: p.why, signals: p.signals } : p
     // Skipped or put off, it leaves the page; read, it stays as a line that opens it again.
-    const gone = !now || !!p.skipped || !!now.later
+    const gone = !now || !!p.skipped || putOff(now)
     return { pick: merged, gone, done: gone || now.read }
   })
   const visible = picks.filter((p) => !p.gone)
@@ -348,18 +349,21 @@ function End({
         <Icon name="check" />
       </span>
       <h2 className="font-serif text-[1.875rem] leading-tight text-strong">{words.doneToday}</h2>
-      <dl className="grid w-full grid-cols-3 gap-2">
-        {[
-          [read, words.statRead],
-          [minutes, words.statMinutes],
-          [kept, words.statKept],
-        ].map(([v, k]) => (
-          <div key={k} className="flex flex-col-reverse rounded-card bg-surface p-3">
-            <dt className="text-meta text-muted">{k}</dt>
-            <dd className="text-h1 text-strong tabular-nums">{v}</dd>
-          </div>
-        ))}
-      </dl>
+      {/* Everything skipped or marked read at once: three zeros would say nothing. */}
+      {read + kept > 0 && (
+        <dl className="grid w-full grid-cols-3 gap-2">
+          {[
+            [read, words.statRead],
+            [minutes, words.statMinutes],
+            [kept, words.statKept],
+          ].map(([v, k]) => (
+            <div key={k} className="flex flex-col-reverse rounded-card bg-surface p-3">
+              <dt className="text-meta text-muted">{k}</dt>
+              <dd className="text-h1 text-strong tabular-nums">{v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
       <div className="flex w-full flex-col gap-2 rounded-card border border-default bg-surface p-4 text-left text-meta text-default">
         {said.map((p) => (
           <p key={p.id} className="flex items-start gap-2">
@@ -369,17 +373,17 @@ function End({
         ))}
         <p className="flex items-start gap-2">
           <Icon name="clock" size="sm" className="mt-0.5 shrink-0 text-muted" />
-          {words.nextTomorrow(rest)}
+          {rest > 0 ? words.nextTomorrow(rest) : words.nothingLeftTomorrow}
         </p>
       </div>
-      <div className="flex gap-2">
-        <Button onClick={onStop}>{words.enough}</Button>
-        {rest > 0 && (
+      {rest > 0 && (
+        <div className="flex gap-2">
+          <Button onClick={onStop}>{words.enough}</Button>
           <Button variant="primary" onClick={onMore}>
             {words.nextFive}
           </Button>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   )
 }

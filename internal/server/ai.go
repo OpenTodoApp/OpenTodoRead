@@ -554,7 +554,7 @@ func (s *Server) draftRule(w http.ResponseWriter, r *http.Request, v *visitor) e
 	if in.Text == "" || len([]rune(in.Text)) > 500 {
 		return errQuestion
 	}
-	subs, err := s.Store.Subscriptions(r.Context())
+	subs, err := s.Store.Subscriptions(r.Context(), s.Now())
 	if err != nil {
 		return err
 	}

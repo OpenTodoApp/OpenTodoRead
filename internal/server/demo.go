@@ -136,7 +136,7 @@ func (s *Server) newSandbox(ctx context.Context) (*sandbox, error) {
 // says that it is an example. What arrived is real from the day the demo began to fetch.
 func sampleReading(ctx context.Context, st *store.Store, now time.Time) error {
 	const days = 60
-	subs, err := st.Subscriptions(ctx)
+	subs, err := st.Subscriptions(ctx, now)
 	if err != nil || len(subs) == 0 {
 		return err
 	}

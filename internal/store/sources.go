@@ -212,14 +212,15 @@ func (s *Store) FetchAllNow(ctx context.Context, now time.Time) (int, error) {
 	return int(n), nil
 }
 
-// Subscriptions lists the sources followed, by folder and name, with how many items are unread.
-func (s *Store) Subscriptions(ctx context.Context) ([]Subscription, error) {
+// Subscriptions lists the sources followed, by folder and name, with how many items are among the
+// unread at now (what is put off until later is not).
+func (s *Store) Subscriptions(ctx context.Context, now time.Time) ([]Subscription, error) {
 	var chosen int64
 	rows, err := s.rd.QueryContext(ctx, "SELECT "+sourceColumns+`, sub.title, sub.folder, sub.every,
 		(SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id
-		 WHERE i.source_id = s.id AND coalesce(st.read_at, 0) = 0)
+		 WHERE i.source_id = s.id AND `+unreadNow+`)
 		FROM subscriptions sub JOIN sources s ON s.id = sub.source_id
-		ORDER BY sub.folder COLLATE NOCASE, coalesce(nullif(sub.title, ''), s.title) COLLATE NOCASE`)
+		ORDER BY sub.folder COLLATE NOCASE, coalesce(nullif(sub.title, ''), s.title) COLLATE NOCASE`, now.Unix())
 	if err != nil {
 		return nil, err
 	}

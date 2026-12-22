@@ -61,7 +61,7 @@ func careOf(sub store.Subscription, st *store.SourceStats, weight int, now time.
 // sourceList is every source the person follows with how it writes and how they read it, and the summary.
 func (s *Server) sourceList(ctx context.Context) ([]sourceView, careSummary, error) {
 	var sum careSummary
-	subs, err := s.Store.Subscriptions(ctx)
+	subs, err := s.Store.Subscriptions(ctx, s.Now())
 	if err != nil {
 		return nil, sum, err
 	}
@@ -339,7 +339,7 @@ func (s *Server) fitFolder(ctx context.Context, texts []string) (string, []strin
 	if err != nil || len(items) == 0 {
 		return "", []string{}
 	}
-	subs, err := s.Store.Subscriptions(ctx)
+	subs, err := s.Store.Subscriptions(ctx, s.Now())
 	if err != nil {
 		return "", []string{}
 	}
