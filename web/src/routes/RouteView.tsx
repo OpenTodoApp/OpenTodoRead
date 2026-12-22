@@ -4,15 +4,14 @@ import type { Words } from '../i18n/words'
 import { Button, Icon, Problem } from '../ui'
 import { glide } from './glide'
 import { fold, hueOfRoute, lanes } from './line'
-import { Onward } from './Onward'
+import { Next } from './Next'
 import { laneX, StopRow } from './StopRow'
 import { useWords } from './useWords'
 
 type Point = { x: number; y: number }
 export type StepPatch = { bond?: Bond | ''; text?: string; place?: number }
 
-/** A route: its title, its stops on one line in the person's order, and at its end one kept article at a time to go on
- * with. Everything is changed where it is. */
+/** A route: its title, its stops on one line in the person's order, and at its end a few kept articles to go on with. Everything is changed where it is. */
 export function RouteView({
   words,
   page: { route, steps, next },
@@ -25,7 +24,7 @@ export function RouteView({
   onRemoveStep,
   onRemove,
   onAdd,
-  onThink,
+  onFind,
   onBack,
   onCross,
   onRead,
@@ -44,7 +43,8 @@ export function RouteView({
   onRemoveStep: (id: number) => void
   onRemove: () => void
   onAdd: (keptId: number) => void
-  onThink: (text: string) => void
+  /** Kept articles about some words. */
+  onFind: (q: string) => Promise<NonNullable<Step['kept']>[]>
   onBack: () => void
   onCross: (route: number) => void
   onRead: (keptId: number) => void
@@ -72,8 +72,9 @@ export function RouteView({
     if (!el) return
     const measure = () => {
       const now: Record<string, Point> = {}
+      const { top } = el.getBoundingClientRect()
       el.querySelectorAll<HTMLElement>('[data-item]').forEach((s) => {
-        now[s.dataset.item!] = { x: laneX(s.dataset.right === 'true'), y: s.offsetTop + 22 }
+        now[s.dataset.item!] = { x: laneX(s.dataset.right === 'true'), y: s.getBoundingClientRect().top - top + 22 }
       })
       setPoints((was) => (JSON.stringify(was) === JSON.stringify(now) ? was : now))
     }
@@ -133,6 +134,7 @@ export function RouteView({
     p.x === q.x
       ? `M${p.x} ${p.y} V${q.y}`
       : `M${p.x} ${p.y} C${p.x} ${(p.y + q.y) / 2} ${q.x} ${(p.y + q.y) / 2} ${q.x} ${q.y}`
+  const ahead = points.ways
   const end = items.length ? points[items[items.length - 1].key] : undefined
 
   return (
@@ -164,7 +166,7 @@ export function RouteView({
           </Button>
         </div>
       </div>
-      <h1 className="mt-4 lg:mt-6">
+      <h1 className="mt-3 lg:mt-5">
         <textarea
           value={title.text}
           onChange={(e) => title.setText(e.target.value.replace(/\n/g, ' '))}
@@ -177,7 +179,7 @@ export function RouteView({
           aria-label={words.routeTitle}
           rows={1}
           maxLength={200}
-          className="field-sizing-content block w-full resize-none rounded-control bg-transparent font-serif text-[2rem] leading-[1.12] tracking-[-0.015em] text-strong outline-none lg:text-[2.75rem]"
+          className="field-sizing-content block w-full resize-none rounded-control bg-transparent font-serif text-[2rem] py-1 leading-[1.25] tracking-[-0.015em] text-strong outline-none [scrollbar-width:none] lg:text-[2.75rem]"
         />
       </h1>
       <Problem>{problem}</Problem>
@@ -194,8 +196,8 @@ export function RouteView({
             const [p, q] = [points[items[i].key], points[it.key]]
             return p && q && <path key={it.key} className="route-line" d={down(p, q)} />
           })}
-          {/* The way on, down to the card: hidden behind it. */}
-          {end && <path d={`M${end.x} ${end.y} V${end.y + 400}`} strokeWidth={4} strokeDasharray="1 10" />}
+          {/* The way on, through the stops not taken yet. */}
+          {end && ahead && <path d={`M${end.x} ${end.y} V${ahead.y}`} strokeWidth={4} strokeDasharray="1 10" />}
         </svg>
         <ol className="relative">
           {items.map((it) => {
@@ -243,15 +245,18 @@ export function RouteView({
             )
           })}
         </ol>
+        <Next
+          // What was typed goes with the stop it was typed after.
+          key={steps.at(-1)?.id ?? 0}
+          words={words}
+          steps={steps}
+          next={next}
+          right={side.at(-1) ?? false}
+          busy={busy}
+          onAdd={onAdd}
+          onFind={onFind}
+        />
       </div>
-      <Onward
-        words={words}
-        next={next}
-        busy={busy}
-        aside={open !== undefined || held !== undefined}
-        onAdd={onAdd}
-        onThink={onThink}
-      />
     </div>
   )
 }

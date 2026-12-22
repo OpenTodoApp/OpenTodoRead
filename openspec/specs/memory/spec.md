@@ -264,16 +264,29 @@ in. Both SHALL work without an AI, and SHALL change nothing.
 The app SHALL have a page of routes at `/routes`, reachable from the sidebar, where one field finds a route or opens one
 under the words typed, and each route is a line that changes side at an article that contradicts it. In a route a person
 SHALL be able to change its title, move a stop, say how it bears on the route and why, and take it out, all in place,
-with a pointer, a finger or the keyboard. It SHALL offer one kept article at a time to go on with, and a control from
-near to far that chooses which. A route of more than eight stops SHALL fold what lies between the thoughts, the
+with a pointer, a finger or the keyboard. On the route's own line it SHALL
+offer a few kept articles that could come next, the closest first, others when asked, and a search over what was kept;
+with few kept articles it SHALL offer them all and neither. It SHALL NOT
+ask what the person thinks: not on the line, nor at the end of a walk. A thought already in a route, or added by an
+agent, SHALL stay a stop that can be changed, and the last one SHALL be shown under the route in the list. A route of more than eight stops SHALL fold what lies between the thoughts, the
 contradictions, the explained stops and the last three. A person SHALL be able to walk a route one stop at a time. What
 is taken out SHALL be possible to have back for a few seconds. Where the person asks for less motion, nothing SHALL
 glide.
 
+#### Scenario: Starting with two kept articles
+
+- **WHEN** a person who kept two articles opens a route
+- **THEN** both are offered under its title, with no search and nothing else to operate
+
 #### Scenario: Going on
 
-- **WHEN** a person moves the control and adds the article shown
-- **THEN** it is the last stop of the route, and another article is offered
+- **WHEN** a person adds an article offered on the line
+- **THEN** it is the last stop of the route, and others are offered after it
+
+#### Scenario: Only articles
+
+- **WHEN** a person puts articles in a route and walks it to the end
+- **THEN** nothing has asked them to write anything
 
 #### Scenario: Contradicting
 

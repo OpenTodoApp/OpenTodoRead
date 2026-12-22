@@ -28,6 +28,7 @@ const pages: RoutePage[] = memory.routes.map((r, i) => {
   const route: Route = {
     id: i + 1,
     title: r.title,
+    answer: r.stops.findLast((s) => !s.kept)?.text,
     articles: steps.filter((s) => s.kept).length,
     line: steps.map((s) => ({ kept: s.kept?.id, contradicts: s.bond === 'contradicts' })),
     createdAt: AT,
@@ -52,10 +53,10 @@ const view = (page: RoutePage) => (
       onRemoveStep={nothing}
       onRemove={nothing}
       onAdd={nothing}
-      onThink={nothing}
       onBack={nothing}
       onCross={nothing}
       onRead={nothing}
+      onFind={async () => []}
       onWalk={nothing}
     />
   </main>
@@ -69,11 +70,13 @@ export const List: StoryObj = {
     </main>
   ),
 }
+const fresh: RoutePage = { ...pages[1], steps: [] }
+export const Fresh: StoryObj = { name: 'Appena aperta', render: () => view(fresh) }
 export const Short: StoryObj = { name: 'Una rotta', render: () => view(short) }
 export const Long: StoryObj = { name: 'Una rotta di 80 tappe', render: () => view(long) }
 export const Walking: StoryObj = {
   name: 'Percorri',
-  render: () => <Walk words={words} page={long} onThink={nothing} onRead={nothing} onClose={nothing} />,
+  render: () => <Walk words={words} page={long} onRead={nothing} onClose={nothing} />,
 }
 const near: RouteFor[] = routes.slice(0, 6).map((r, i) => ({ ...r, in: i === 1 }))
 export const Continue: StoryObj = {

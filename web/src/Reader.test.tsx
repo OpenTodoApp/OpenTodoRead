@@ -69,6 +69,15 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
     if (url === '/api/v1/routes') return json({ routes: [carried] })
     if (url.startsWith('/api/v1/routes/6'))
       return json({ route: { ...carried, id: 6, title: 'French cooking', answer: '' }, steps: [], next: [] })
+    // One that ends with two articles, in a memory with more to offer.
+    if (url.startsWith('/api/v1/routes/7')) {
+      const way = (n: number) => ({ id: 20 + n, title: `Way ${n}`, source: 'Go', category: '' })
+      return json({
+        route: { ...carried, id: 7, answer: '' },
+        steps: [11, 12].map((n) => ({ id: n, kept: way(n), text: '', at: '2026-12-01T10:00:00Z' })),
+        next: [1, 2, 3, 4, 5].map(way),
+      })
+    }
     if (url.startsWith('/api/v1/routes/5'))
       return json({
         route: carried,
@@ -674,10 +683,8 @@ describe('Reader', () => {
     )
     expect(location.pathname).toBe('/routes/5')
 
-    // The kept article closest to where the route is, in one touch.
-    const onward = within(screen.getByRole('form', { name: en.goOn }))
-    expect(onward.getByText('Kept Go')).toBeTruthy()
-    fireEvent.click(onward.getByRole('button', { name: en.add }))
+    // A kept article that could come next, in one touch on the line.
+    fireEvent.click(screen.getByRole('button', { name: /^Add: Kept Go/ }))
     await waitFor(() => expect(sent('POST', '/api/v1/routes/5/steps?ways=60')).toBe('{"keptId":9,"text":""}'))
 
     // How it bears on the route and why, where the stop is.
@@ -704,6 +711,26 @@ describe('Reader', () => {
     )
   })
 
+  it('asks for nothing but the next article, and finds any kept article to go on with', async () => {
+    const calls = server()
+    history.replaceState(null, '', '/routes/7')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    // Nothing is asked for: the only field of what goes on is the search.
+    const on = within(await screen.findByRole('region', { name: en.goOn }))
+    expect(on.queryAllByRole('textbox')).toHaveLength(0)
+    // More kept articles than are offered: a search, and others farther on.
+    expect(screen.queryByRole('button', { name: /^Add: Way 4/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.showOthers }))
+    expect(screen.getByRole('button', { name: /^Add: Way 4/ })).toBeTruthy()
+    fireEvent.change(screen.getByRole('searchbox', { name: en.searchMemory }), { target: { value: 'go' } })
+    fireEvent.click(await screen.findByRole('button', { name: /^Add: Kept Go/ }))
+    await waitFor(() =>
+      expect(calls.filter((c) => c.url === '/api/v1/routes/7/steps?ways=60').at(-1)?.body).toBe(
+        '{"keptId":9,"text":""}',
+      ),
+    )
+  })
+
   it('opens a route with any words, and removes one only once there is no going back', async () => {
     const calls = server()
     const removed = () => calls.some((c) => c.method === 'DELETE' && c.url === '/api/v1/routes/6')
@@ -725,8 +752,8 @@ describe('Reader', () => {
     await waitFor(() => expect(removed()).toBe(true))
   })
 
-  it('walks a route one stop at a time, and ends with what one thinks now', async () => {
-    const calls = server()
+  it('walks a route one stop at a time, and ends at the last one', async () => {
+    server()
     history.replaceState(null, '', '/routes/5')
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     fireEvent.click(await screen.findByRole('button', { name: en.walkRoute }))
@@ -734,12 +761,9 @@ describe('Reader', () => {
     expect(walk.getByText('Yes, always')).toBeTruthy()
     fireEvent.click(walk.getByRole('button', { name: en.stopAfter }))
     expect(walk.getByText(en.routeLead.contradicts)).toBeTruthy()
-    fireEvent.change(walk.getByRole('slider', { name: en.stop }), { target: { value: '3' } })
-    fireEvent.change(walk.getByRole('textbox', { name: en.endOfRoute }), { target: { value: 'It depends' } })
-    fireEvent.click(walk.getByRole('button', { name: en.addToRoute }))
-    await waitFor(() =>
-      expect(calls.find((c) => c.url === '/api/v1/routes/5/steps?ways=60')?.body).toBe('{"text":"It depends"}'),
-    )
+    fireEvent.change(walk.getByRole('slider', { name: en.stop }), { target: { value: '2' } })
+    expect(walk.queryByRole('textbox')).toBeNull()
+    fireEvent.click(walk.getByRole('button', { name: en.finishWalk }))
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
