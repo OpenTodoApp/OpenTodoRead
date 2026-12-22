@@ -183,3 +183,9 @@ jobs:
         with:
           name: ui-check-report
           path: web/test-results/ui-visual
+      - name: TEMP print the changed baselines
+        if: failure()
+        run: |
+          find web/test-results/ui-visual -name '*-actual.png' | sort | while read -r f; do
+            echo "PNG-START $(basename "$f")"; base64 -w 2000 "$f"; echo "PNG-END"
+          done
