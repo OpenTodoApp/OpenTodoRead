@@ -1,13 +1,14 @@
-import type { Item, Signal } from '../api'
+import type { Item } from '../api'
 import type { Words } from '../i18n/words'
 import type { IconName } from '../ui'
 
-export const signalIcon: Record<Signal['kind'], IconName> = {
+export const signalIcon: Record<NonNullable<Item['reason']>, IconName> = {
   covered: 'newspaper',
   echo: 'library',
   taste: 'heart',
   rule: 'layers',
   recent: 'clock',
+  older: 'clock',
   source: 'thumbs-up',
 }
 
@@ -57,7 +58,7 @@ export function reasonsOf(item: Item, words: Words, lang: string): Reason[] {
   return all
 }
 
-function shortOf(kind: Signal['kind'], item: Item, words: Words): string {
+function shortOf(kind: NonNullable<Item['reason']>, item: Item, words: Words): string {
   if (kind === 'covered') return words.short.covered(item.covered ?? 1)
   if (kind === 'rule') return item.byRule || words.short.rule
   return words.short[kind]

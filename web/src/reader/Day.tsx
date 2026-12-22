@@ -82,7 +82,7 @@ export function Day({
         )}
         {today.by === 'rules' ? (
           <ul className="flex flex-col gap-2.5">
-            {counted.map((c) => (
+            {(counted.length > 1 ? counted : []).map((c) => (
               <li key={c.kind} className="flex items-center gap-3 text-meta text-default">
                 <Icon name={signalIcon[c.kind]} size="sm" className="shrink-0 text-muted" />
                 <span className="min-w-0 flex-1 truncate">{words.signalName[c.kind]}</span>

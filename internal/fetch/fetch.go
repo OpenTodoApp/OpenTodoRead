@@ -70,11 +70,17 @@ type Found struct {
 // ErrNoFeed says that the address is neither a feed nor a page that names one.
 var ErrNoFeed = errors.New("no feed at this address")
 
+// ErrNoAddress says that what was written is not an address.
+var ErrNoAddress = errors.New("not an address")
+
 // Find reads the address a person gave: a feed, or a page that names one in its head.
 func (f *Fetcher) Find(ctx context.Context, address string) (*Found, error) {
 	address = strings.TrimSpace(address)
 	if !strings.Contains(address, "://") {
 		address = "https://" + address
+	}
+	if u, err := url.Parse(address); err != nil || u.Hostname() == "" {
+		return nil, ErrNoAddress
 	}
 	for attempt := 0; attempt < 2; attempt++ {
 		a, err := f.Client.Get(ctx, outbound.Request{URL: address, Accept: accept})

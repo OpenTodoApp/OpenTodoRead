@@ -12,7 +12,7 @@ Arrivi da un altro lettore? Importa il suo file OPML da **Scaricamento e OPML**.
 
 - **Non funzionano**: l’ultimo scaricamento è fallito. La fonte dice perché.
 - **Si sono fermate**: niente di nuovo da 30 giorni.
-- **Non le leggi mai**: scrivono, e non le apri mai.
+- **Non le leggi mai**: le segui da una settimana o più, scrivono, e non le apri mai.
 - **Le ami**: apri molto di quello che scrivono.
 
 Selezionane molte insieme per spostarle in una cartella, cambiare ogni quanto vengono scaricate, dare più o meno spazio nei [tuoi 5](five.md), o smettere di seguirle.

@@ -113,7 +113,9 @@ export function Rules({ words, onNote, onFail }: PageProps) {
   return (
     <>
       <SettingsSection title={words.rules} bare>
-        {rules.length === 0 && <p className="py-4 text-meta text-muted">{words.noRules}</p>}
+        {rules.length === 0 && (
+          <p className="py-4 text-meta text-muted">{suggestions.length > 0 ? words.noRulesSuggested : words.noRules}</p>
+        )}
         <ul className="divide-y divide-soft">
           {rules.map((r) => (
             <RuleCard

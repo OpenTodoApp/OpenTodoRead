@@ -20,6 +20,8 @@ const groups: { id: CareGroup; icon: IconName; tone: string }[] = [
 ]
 const pagesWhen: Pages[] = ['opened', 'always', 'never']
 const weights = [-2, -1, 0, 1, 2]
+/** Up to this many sources are seen whole: no search, no folders to filter by, no empty groups. */
+const few = 5
 
 type Props = {
   words: Words
@@ -105,6 +107,8 @@ export function Care({
     setSelected(next)
   }
 
+  // With few sources a group with nothing in it says nothing.
+  const tiles = groups.filter((g) => sources.length > few || care.groups[g.id] > 0 || group === g.id)
   const all = shown.length > 0 && shown.every((s) => selected.has(s.id))
   return (
     <div className={current ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-6' : ''}>
@@ -119,7 +123,7 @@ export function Care({
           </Button>
         </div>
         <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          {groups.map((g) => {
+          {tiles.map((g) => {
             const on = group === g.id
             return (
               <button
@@ -143,30 +147,34 @@ export function Care({
             )
           })}
         </div>
-        <label className="flex items-center gap-2 rounded-control bg-sunken px-3 py-2">
-          <Icon name="search" size="sm" className="text-muted" />
-          <input
-            type="search"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            aria-label={words.searchSources(sources.length)}
-            placeholder={words.searchSources(sources.length)}
-            className="min-w-0 flex-1 bg-transparent text-body text-default outline-none placeholder:text-faint"
-          />
-        </label>
-        <nav
-          aria-label={words.folder}
-          className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 lg:mx-0 lg:flex-wrap lg:px-0"
-        >
-          <Pill on={folder === null} n={sources.length} onClick={() => setFolder(null)}>
-            {words.careAll}
-          </Pill>
-          {folders.map(([f, n]) => (
-            <Pill key={f || '-'} on={folder === f} n={n} onClick={() => setFolder(folder === f ? null : f)}>
-              {f || words.noFolder}
-            </Pill>
-          ))}
-        </nav>
+        {sources.length > few && (
+          <>
+            <label className="flex items-center gap-2 rounded-control bg-sunken px-3 py-2">
+              <Icon name="search" size="sm" className="text-muted" />
+              <input
+                type="search"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                aria-label={words.searchSources(sources.length)}
+                placeholder={words.searchSources(sources.length)}
+                className="min-w-0 flex-1 bg-transparent text-body text-default outline-none placeholder:text-faint"
+              />
+            </label>
+            <nav
+              aria-label={words.folder}
+              className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 lg:mx-0 lg:flex-wrap lg:px-0"
+            >
+              <Pill on={folder === null} n={sources.length} onClick={() => setFolder(null)}>
+                {words.careAll}
+              </Pill>
+              {folders.map(([f, n]) => (
+                <Pill key={f || '-'} on={folder === f} n={n} onClick={() => setFolder(folder === f ? null : f)}>
+                  {f || words.noFolder}
+                </Pill>
+              ))}
+            </nav>
+          </>
+        )}
         {chosen.length > 0 && (
           <Bulk
             words={words}

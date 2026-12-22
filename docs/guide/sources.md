@@ -12,7 +12,7 @@ Coming from another reader? Import its OPML file from **Fetching and OPML**.
 
 - **Not working**: the last fetch failed. The source says why.
 - **Gone quiet**: nothing new in 30 days.
-- **Never read**: it writes, and you never open it.
+- **Never read**: you have followed it for a week or more, it writes, and you never open it.
 - **Loved**: you open much of what it writes.
 
 Select many at once to move them to a folder, change how often they are fetched, give them more or less room in [your five](five.md), or unfollow them.

@@ -123,8 +123,8 @@ export type Item = {
   id: number
   /** Why it is among the five of today, when it is. */
   why?: string
-  /** The kind of signal why states, when the signals chose it; and what each signal said of it. */
-  reason?: Signal['kind']
+  /** The kind of signal why states, when the signals chose it (older: from before the days looked at, as little is new); and what each signal said of it. */
+  reason?: Signal['kind'] | 'older'
   signals?: Signal[]
   /** The person's thumb on it: more like this, or less. */
   said?: boolean

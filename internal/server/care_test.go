@@ -67,6 +67,21 @@ func TestSourceCare(t *testing.T) {
 		t.Fatalf("care %v", care)
 	}
 
+	// A source just followed is not said to be never read; after a week it is.
+	c := b.must(201, "POST", "/api/v1/sources", map[string]string{"url": feeds.URL + "/c"})["source"].(map[string]any)["id"].(string)
+	never := func() any { return b.must(200, "GET", "/api/v1/sources", nil)["care"].(map[string]any)["groups"].(map[string]any)[careNever] }
+	if n := never(); n != 0.0 {
+		t.Fatalf("never read on the first day: %v", n)
+	}
+	s.Now = func() time.Time { return time.Now().Add(8 * 24 * time.Hour) }
+	if n := never(); n != 1.0 {
+		t.Fatalf("never read after a week: %v", n)
+	}
+	b.must(200, "POST", "/api/v1/sources/"+c+"/refresh", nil)
+	b.must(200, "PUT", "/api/v1/sources/"+c+"/every", map[string]int{"every": 60})
+	s.Now = time.Now
+	b.must(204, "DELETE", "/api/v1/sources/"+c, nil)
+
 	// One change to many: folder, weight, how often, unfollow; never two at once, never more than allowed.
 	b.must(400, "POST", "/api/v1/sources/bulk", map[string]any{"ids": []string{a}, "folder": "X", "weight": 1})
 	b.must(400, "POST", "/api/v1/sources/bulk", map[string]any{"ids": []string{a}, "weight": 3})
@@ -105,6 +120,7 @@ func TestSourceCare(t *testing.T) {
 		t.Fatalf("a preview followed something: %d", n)
 	}
 	b.must(400, "POST", "/api/v1/sources/preview", map[string]string{"url": ""})
+	b.must(400, "POST", "/api/v1/sources/preview", map[string]string{"url": "not a site"})
 	b.must(200, "POST", "/api/v1/sources/bulk", map[string]any{"ids": []string{old}, "unfollow": true})
 
 	// The same through MCP.

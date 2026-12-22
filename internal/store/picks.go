@@ -47,6 +47,15 @@ func (s *Store) Picks(ctx context.Context) ([]Pick, error) {
 	return all, rows.Err()
 }
 
+// FirstArticlesSince says whether a source followed lately brought its first articles after a moment.
+func (s *Store) FirstArticlesSince(ctx context.Context, t time.Time) (bool, error) {
+	var yes bool
+	err := s.rd.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM subscriptions sub WHERE sub.created_at > ?
+		AND (SELECT min(fetched_at) FROM items WHERE source_id = sub.source_id) > ?)`,
+		t.Add(-24*time.Hour).Unix(), t.Unix()).Scan(&yes)
+	return yes, err
+}
+
 // SetPicks replaces the person's picks with these, in this order. Articles the person does not follow are left out.
 func (s *Store) SetPicks(ctx context.Context, picks []Pick, by string, now time.Time) error {
 	tx, err := s.db.BeginTx(ctx, nil)

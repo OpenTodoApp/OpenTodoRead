@@ -2,6 +2,7 @@ package server
 
 import (
 	"fmt"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -109,4 +110,57 @@ func TestToday(t *testing.T) {
 
 	// Signed out, nothing.
 	(&browser{t: t, s: s}).must(401, "GET", "/api/v1/today", nil)
+}
+
+// A source followed after the choice has its chance the same day: what is still to read is chosen again, what was read
+// keeps its place, and the choice then stands.
+func TestTodayWithNewSource(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	feed := func(name string, days int, titles ...string) string {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			var items strings.Builder
+			for i, title := range titles {
+				fmt.Fprintf(&items, "<item><title>%s</title><guid>%s%d</guid><description>About it.</description><pubDate>%s</pubDate></item>", title, name, i,
+					time.Now().AddDate(0, 0, -days).Format(time.RFC1123Z))
+			}
+			_, _ = fmt.Fprintf(w, `<rss version="2.0"><channel><title>%s</title>%s</channel></rss>`, name, items.String())
+		}))
+		t.Cleanup(srv.Close)
+		return srv.URL
+	}
+	b := &browser{t: t, s: s}
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "A", "password": "a long password"})
+	b.must(201, "POST", "/api/v1/sources", map[string]string{"url": feed("Old blog", 200, "One", "Two", "Three")})
+	view := func() (map[string]any, []string) {
+		today := b.must(200, "GET", "/api/v1/today", nil)
+		var titles []string
+		for _, p := range today["picks"].([]any) {
+			titles = append(titles, p.(map[string]any)["title"].(string))
+		}
+		return today, titles
+	}
+	today, titles := view()
+	first := today["picks"].([]any)[0].(map[string]any)
+	if len(titles) != 3 || first["reason"] != "older" || first["why"] != "From before: little is new" {
+		t.Fatalf("the first choice: %v", today)
+	}
+	b.must(204, "PATCH", fmt.Sprintf("/api/v1/items/%v", first["id"]), map[string]bool{"read": true})
+
+	time.Sleep(1100 * time.Millisecond) // the choice and the first articles are told apart by the second
+	b.must(201, "POST", "/api/v1/sources", map[string]string{"url": feed("News", 0, "Fresh one", "Fresh two", "Fresh three")})
+	today, titles = view()
+	if len(titles) != 5 || titles[0] != first["title"] || !strings.HasPrefix(titles[1], "Fresh") || !strings.HasPrefix(titles[2], "Fresh") {
+		t.Fatalf("with a new source: %v", titles)
+	}
+	if again, _ := view(); fmt.Sprint(again["picks"]) != fmt.Sprint(today["picks"]) || again["pickedAt"] != today["pickedAt"] {
+		t.Fatalf("the choice did not stand: %v", again)
+	}
+
+	// What an agent chose stands, whatever is followed next.
+	b.must(200, "PUT", "/api/v1/today", map[string]any{"picks": []any{map[string]any{"id": first["id"], "why": "mine"}}})
+	time.Sleep(1100 * time.Millisecond)
+	b.must(201, "POST", "/api/v1/sources", map[string]string{"url": feed("More", 0, "Another")})
+	if today, titles = view(); today["by"] != "agent" || len(titles) != 1 {
+		t.Fatalf("an agent's choice: %v", today)
+	}
 }

@@ -94,18 +94,21 @@ export function EmptyList({
   place,
   noSources,
   onAdd,
+  onImport,
 }: {
   words: Words
   place: Place
   noSources: boolean
   onAdd: () => void
+  /** Where an OPML file is brought in. */
+  onImport: () => void
 }) {
   const [title, body] = noSources
     ? [words.noSources, words.noSourcesBody]
     : place.watcher
       ? [words.watcherNothing, words.watcherNothingBody]
       : place.q
-        ? [words.noResults, words.noResultsBody]
+        ? [words.noResults, place.show === 'all' ? words.noResultsBody : words.noResultsElsewhere]
         : place.show === 'saved'
           ? [words.nothingSaved, words.nothingSavedBody]
           : place.show === 'later'
@@ -116,9 +119,12 @@ export function EmptyList({
       <h2 className="text-h3 font-semibold text-strong">{title}</h2>
       <p className="max-w-[40ch] text-body text-muted">{body}</p>
       {noSources && (
-        <Button variant="primary" onClick={onAdd}>
-          {words.addSource}
-        </Button>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button variant="primary" onClick={onAdd}>
+            {words.addSource}
+          </Button>
+          <Button onClick={onImport}>{words.importFile}</Button>
+        </div>
       )}
     </div>
   )

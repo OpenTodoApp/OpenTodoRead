@@ -55,7 +55,10 @@ function server(sources: unknown[] = [], mail: unknown = { connected: false, sen
     if (url === '/api/v1/sources' && init.method === 'POST')
       return json({ source: { ...go, id: 's2', name: 'Ocean Daily' } }, 201)
     if (url === '/api/v1/sources' || url === '/api/v1/sources/bulk') return json({ sources, care })
-    if (url === '/api/v1/sources/preview') return json({ preview })
+    if (url === '/api/v1/sources/preview')
+      return String(init.body).includes('nothing here')
+        ? json({ error: { code: 'address', message: 'from the server' } }, 400)
+        : json({ preview })
     if (url === '/api/v1/mail' || url === '/api/v1/mail/senders') return json(mail)
     if (url === '/api/v1/fetching') return json({ every: 30, choices: [15, 30, 60, 180, 360, 720, 1440] })
     return json({})
@@ -117,8 +120,9 @@ describe('SourcesPage', () => {
     expect(await screen.findByText(en.sourcesSummary(1, 1, 7, 3, 1))).toBeTruthy()
     expect(screen.getByRole('img', { name: en.openedOf(7, 20) })).toBeTruthy()
     // A care group filters the list; the card says in words how it writes and how it is read.
-    fireEvent.click(screen.getByRole('button', { name: /Never read/ }))
-    expect(screen.getByText(en.noSourceFound)).toBeTruthy()
+    // With few sources a group with nothing in it is not there, nor a search.
+    expect(screen.queryByRole('button', { name: /Never read/ })).toBeNull()
+    expect(screen.queryByRole('searchbox')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /Loved/ }))
     fireEvent.click(screen.getByText('Go', { selector: 'span' }).closest('button')!)
     const card = screen.getByRole('complementary', { name: 'Go' })
@@ -135,6 +139,26 @@ describe('SourcesPage', () => {
       target: { value: '15' },
     })
     await waitFor(() => expect(calls).toContain('POST /api/v1/sources/bulk {"ids":["s1"],"every":15}'))
+  })
+
+  it('with many sources, shows every group and searches', async () => {
+    server(Array.from({ length: 6 }, (_, i) => ({ ...go, id: `s${i}`, name: `Source ${i}` })))
+    render(
+      <SourcesPage
+        words={en}
+        demo={false}
+        onMenu={nothing}
+        onOpenSource={opened}
+        onSettings={nothing}
+        onChanged={nothing}
+      />,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: /Never read/ }))
+    expect(screen.getByText(en.noSourceFound)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Never read/ }))
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Source 4' } })
+    expect(screen.getByRole('checkbox', { name: en.selectSource('Source 4') })).toBeTruthy()
+    expect(screen.queryByRole('checkbox', { name: en.selectSource('Source 3') })).toBeNull()
   })
 
   it('does not say a source that writes little writes nothing', async () => {
@@ -191,6 +215,10 @@ describe('SourcesPage', () => {
       />,
     )
     fireEvent.click(await screen.findByRole('button', { name: en.addSource }))
+    // What is not an address says what to write, in the app's words.
+    fireEvent.change(screen.getByLabelText(en.address), { target: { value: 'nothing here' } })
+    fireEvent.click(screen.getByRole('button', { name: en.look }))
+    expect(await screen.findByText(en.sourceRefused.address)).toBeTruthy()
     fireEvent.change(screen.getByLabelText(en.address), { target: { value: 'sea.test' } })
     fireEvent.click(screen.getByRole('button', { name: en.look }))
     expect(await screen.findByText(en.previewWrites(2.4, 3))).toBeTruthy()

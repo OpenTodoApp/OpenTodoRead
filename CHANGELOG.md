@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The first day makes sense.** Read was walked from an empty server, with one source and then a few. An empty list says
+  what to do at its top, with a button for a source and one for an OPML file. When you follow a new source, the articles
+  of your five you have not read yet are chosen again, so the new source has its chance the same day. Older articles say
+  "From before" instead of "New", and dates of another year show it. After the five, a phone keeps the way to the menu.
+  A source's preview says how much it really writes, a wrong address says what to write instead, and a source is "never
+  read" only after you have followed it for a week. In `GET /api/v1/today`, `reason` can now be `older`.
 - **A question mark that explains.** Beside the title of the memory, the routes, the sources, the statistics, the lists,
   the watchers and the settings, a question mark opens a page of the new guide over the screen: what the thing is for,
   with an example, and how to use it. The guide has fourteen short pages, in English and Italian, comes with the app and

@@ -458,6 +458,12 @@ describe('Reader', () => {
     expect(await screen.findByRole('heading', { name: en.doneToday })).toBeTruthy()
     expect(screen.getByText(en.nothingLeftTomorrow)).toBeTruthy()
     expect(screen.queryByRole('button', { name: en.nextFive })).toBeNull()
+    // The page keeps its title and the way to the sidebar, and with few sources offers another.
+    const end = within(screen.getByRole('region', { name: en.doneToday }))
+    expect(end.getByRole('heading', { name: en.yourPicks(1) })).toBeTruthy()
+    expect(end.getByRole('button', { name: en.menu })).toBeTruthy()
+    fireEvent.click(end.getByRole('button', { name: en.addSource }))
+    expect(screen.getByRole('dialog', { name: en.addSource })).toBeTruthy()
   })
 
   it('brings with five more what arrived since the list was read', async () => {
