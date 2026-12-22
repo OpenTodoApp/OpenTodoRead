@@ -406,6 +406,9 @@ describe('Reader', () => {
     expect(screen.queryByRole('button', { name: en.nextFive })).toBeNull()
     await goThrough()
     expect(await screen.findByText(en.restStays(7))).toBeTruthy()
+    // Read ones are not counted as in view: never "5 of 7", let alone more than there are.
+    expect(screen.queryByText(en.fiveOf(5, 7))).toBeNull()
+    expect(screen.getByRole('heading', { level: 1, name: en.unread }).nextElementSibling?.textContent).toBe('7')
     fireEvent.click(screen.getByRole('button', { name: en.nextFive }))
     expect(await screen.findByText('Article 6')).toBeTruthy()
     expect(screen.queryByText('Article 5')).toBeNull()
