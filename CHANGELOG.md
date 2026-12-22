@@ -14,6 +14,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   `otr sources -pages`, the MCP tool `full_text`, and the API.
 - **Quieter scrollbars.** The sidebar, the list and every other part that scrolls have a thin scrollbar in the colours of
   the theme, instead of the browser's thick one.
+- **Numbers that agree.** The count beside "Unread" no longer says "2 of 1" once you have read some of the five. A source
+  that writes little is no longer said to write nothing above the chart of its articles, "most of them (80%)" shows only
+  when it says something, sentences about one source or one article read right, and quiet weeks can be seen in the dark
+  theme.
 
 ## 0.3.0 - 2026-12-22
 
