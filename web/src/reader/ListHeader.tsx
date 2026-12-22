@@ -30,7 +30,7 @@ export function ListHeader({
   words: Words
   title: string
   count: number
-  /** With a pace, how many of count are in view: "5 of 42". */
+  /** With a pace, how many of count are in view, when not all of them: "5 of 42". */
   of?: number
   searchRef?: RefObject<HTMLInputElement | null>
   typed: string

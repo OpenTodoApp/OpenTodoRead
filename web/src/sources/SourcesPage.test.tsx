@@ -137,6 +137,25 @@ describe('SourcesPage', () => {
     await waitFor(() => expect(calls).toContain('POST /api/v1/sources/bulk {"ids":["s1"],"every":15}'))
   })
 
+  it('does not say a source that writes little writes nothing', async () => {
+    const few = { ...go, weeks: [0, 0, 0, 0, 0, 0, 0, 2], articles30: 2, opened30: 2 }
+    server([few])
+    render(
+      <SourcesPage
+        words={en}
+        demo={false}
+        onMenu={nothing}
+        onOpenSource={opened}
+        onSettings={nothing}
+        onChanged={nothing}
+      />,
+    )
+    fireEvent.click((await screen.findByText('Go', { selector: 'span' })).closest('button')!)
+    const card = screen.getByRole('complementary', { name: 'Go' })
+    expect(card.textContent).toContain(en.writesFew(2) + en.readSome(2, 2))
+    expect(card.textContent).not.toContain(en.writesNothing)
+  })
+
   it('changes many sources at once', async () => {
     const calls = server([go])
     render(
