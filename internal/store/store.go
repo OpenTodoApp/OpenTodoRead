@@ -370,6 +370,9 @@ var migrations = []string{
 	   UNIQUE (route_id, memory_id)
 	 ) STRICT;
 	 CREATE INDEX route_steps_memory ON route_steps(memory_id);`,
+	// A pick keeps what the signals said of it when it was chosen, so it still explains itself once read.
+	`ALTER TABLE picks ADD COLUMN reason TEXT NOT NULL DEFAULT '';
+	ALTER TABLE picks ADD COLUMN signals TEXT NOT NULL DEFAULT '';`,
 }
 
 const databaseFile = "read.db"

@@ -29,6 +29,8 @@ func (s *Server) todayRoutes() {
 const (
 	// pickCount is how many articles a day's choice holds.
 	pickCount = 5
+	// upcomingCount is how many articles the choice shows beyond its own.
+	upcomingCount = 3
 	// pickFresh is how long a choice stands before the next look chooses again.
 	pickFresh = 16 * time.Hour
 	// pickWindow is how far back the candidates go.
@@ -42,8 +44,10 @@ var errPicks = &failure{http.StatusBadRequest, "picks", "Choose from 1 to 10 art
 type pickView struct {
 	itemView
 	Why string `json:"why"`
-	// Signals are what the reader's signals said of it, strongest first, each with its weight in the choice; empty
-	// when it is no longer a candidate (read, or older than the window).
+	// Reason is the kind of signal Why states (covered, echo, taste, rule, recent), when the signals chose it.
+	Reason string `json:"reason,omitempty"`
+	// Signals are what the reader's signals said of it when it was chosen, strongest first, each with its weight in the
+	// choice. For an agent's own pick, what they say now: none once it is read or older than the window.
 	Signals []signal `json:"signals"`
 	// Skipped is whether the person marked it read without opening it.
 	Skipped bool `json:"skipped,omitempty"`
@@ -58,6 +62,8 @@ type todayView struct {
 	Note string `json:"note,omitempty"`
 	// Next is the article that would come if one of the five were refused, so the choice is never a black box.
 	Next *pickView `json:"next,omitempty"`
+	// Upcoming are the best few beyond the picks, Next first.
+	Upcoming []pickView `json:"upcoming"`
 	// Fresh is how many unread articles came in the last day, and from how many sources.
 	Fresh struct {
 		Articles int `json:"articles"`
@@ -184,7 +190,7 @@ func (s *Server) setTodayPrompt(w http.ResponseWriter, r *http.Request, v *visit
 // viewToday is the picks as articles, best first, each with what the signals said of it; picks whose article is gone
 // are left out. It also tells what would come next and what came in the last day.
 func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, note, l string) (todayView, error) {
-	out := todayView{Picks: []pickView{}, Note: note}
+	out := todayView{Picks: []pickView{}, Upcoming: []pickView{}, Note: note}
 	all, err := s.candidates(ctx, l)
 	if err != nil {
 		return out, err
@@ -210,7 +216,12 @@ func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, 
 		}
 		view := itemOf(it)
 		view.Content = ""
-		pv := pickView{itemView: view, Why: p.Why, Signals: byID[p.ItemID].parts, Skipped: it.Read && !it.Opened}
+		pv := pickView{itemView: view, Why: p.Why, Reason: p.Reason, Signals: byID[p.ItemID].parts, Skipped: it.Read && !it.Opened}
+		if p.Signals != "" {
+			if err := json.Unmarshal([]byte(p.Signals), &pv.Signals); err != nil {
+				return out, fmt.Errorf("the signals of pick %d: %w", p.ItemID, err)
+			}
+		}
 		if pv.Signals == nil {
 			pv.Signals = []signal{}
 		}
@@ -218,23 +229,47 @@ func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, 
 		out.By, out.PickedAt = p.By, p.PickedAt.UTC().Format(time.RFC3339)
 	}
 	for _, c := range all {
-		if !taken[c.item.ID] {
-			view := itemOf(&c.item)
-			view.Content = ""
-			out.Next = &pickView{itemView: view, Why: c.why, Signals: c.parts}
+		if len(out.Upcoming) == upcomingCount {
 			break
 		}
+		if taken[c.item.ID] {
+			continue
+		}
+		view := itemOf(&c.item)
+		view.Content = ""
+		pv := pickView{itemView: view, Why: c.why, Reason: c.reason, Signals: c.parts}
+		if pv.Signals == nil {
+			pv.Signals = []signal{}
+		}
+		out.Upcoming = append(out.Upcoming, pv)
+	}
+	if len(out.Upcoming) > 0 {
+		out.Next = &out.Upcoming[0]
 	}
 	return out, nil
 }
 
 // candidate is an unread article with how well the reader's signals rate it, what each signal said, and the
-// strongest reason.
+// strongest reason, with the kind of signal it is.
 type candidate struct {
-	item  store.Item
-	score float64
-	parts []signal
-	why   string
+	item        store.Item
+	score       float64
+	parts       []signal
+	why, reason string
+}
+
+// pick is the candidate chosen, with what the signals said of it.
+func (c candidate) pick() store.Pick {
+	return store.Pick{ItemID: c.item.ID, Why: c.why, Reason: c.reason, Signals: signalsJSON(c.parts)}
+}
+
+// signalsJSON is what the signals said, as a pick keeps it; "[]" when they said nothing.
+func signalsJSON(parts []signal) string {
+	if len(parts) == 0 {
+		return "[]"
+	}
+	b, _ := json.Marshal(parts) // strings and finite numbers: it cannot fail
+	return string(b)
 }
 
 // signal is one reason an article is a candidate: its kind (covered, echo, taste, rule, recent, source), what it says
@@ -339,7 +374,7 @@ func (s *Server) candidates(ctx context.Context, l string) ([]candidate, error) 
 			c.parts = append(c.parts, signal{"source", fmt.Sprintf(text, it.SourceName), n})
 		}
 		sort.SliceStable(c.parts, func(i, j int) bool { return c.parts[i].Weight > c.parts[j].Weight })
-		c.why = whyOf(c, taste[it.SourceID], w)
+		c.why, c.reason = whyOf(c, taste[it.SourceID], w)
 		all = append(all, c)
 	}
 	sort.SliceStable(all, func(i, j int) bool { return all[i].score > all[j].score })
@@ -348,15 +383,15 @@ func (s *Server) candidates(ctx context.Context, l string) ([]candidate, error) 
 
 // whyOf is the strongest reason worth saying: news covered by two sources or more, a follow-up of something kept, a
 // source the person reads often, a rule; otherwise that it is new.
-func whyOf(c candidate, taste float64, w pickWording) string {
+func whyOf(c candidate, taste float64, w pickWording) (why, reason string) {
 	for _, p := range c.parts {
 		switch {
 		case p.Kind == "covered" && c.item.Covered >= 2, p.Kind == "echo", p.Kind == "rule",
 			p.Kind == "taste" && taste >= 0.3:
-			return p.Text
+			return p.Text, p.Kind
 		}
 	}
-	return w.recent
+	return w.recent, "recent"
 }
 
 // byRules takes the best candidates, at most two from one source so that a busy source does not fill the five; when
@@ -375,7 +410,7 @@ func byRules(all []candidate) []store.Pick {
 			}
 			per[c.item.SourceID]++
 			taken[c.item.ID] = true
-			picks = append(picks, store.Pick{ItemID: c.item.ID, Why: c.why})
+			picks = append(picks, c.pick())
 		}
 	}
 	return picks
@@ -467,7 +502,7 @@ Answer with a JSON array only, no other text: [{"n": 3, "why": "..."}]. Write "w
 			continue
 		}
 		seen[c.N] = true
-		picks = append(picks, store.Pick{ItemID: pool[c.N-1].item.ID, Why: c.Why})
+		picks = append(picks, store.Pick{ItemID: pool[c.N-1].item.ID, Why: c.Why, Signals: signalsJSON(pool[c.N-1].parts)})
 		if len(picks) == pickCount {
 			break
 		}

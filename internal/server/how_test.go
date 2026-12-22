@@ -26,6 +26,17 @@ func TestFiveExplained(t *testing.T) {
 			t.Fatalf("the next is already among the five: %v", next)
 		}
 	}
+	if up := today["upcoming"].([]any); len(up) != 2 || up[0].(map[string]any)["id"] != next["id"] || up[0].(map[string]any)["reason"] != "recent" {
+		t.Fatalf("upcoming %v", up)
+	}
+
+	// Once read, a pick still says why it was chosen.
+	path := fmt.Sprintf("/api/v1/items/%v", first["id"])
+	b.must(204, "PATCH", path, map[string]bool{"read": true})
+	if p := b.must(200, "GET", "/api/v1/today?lang=it", nil)["picks"].([]any)[0].(map[string]any); p["reason"] != "recent" || fmt.Sprint(p["signals"]) != fmt.Sprint(sig) {
+		t.Fatalf("read, it no longer explains itself: %v", p)
+	}
+	b.must(204, "PATCH", path, map[string]bool{"read": false})
 	if fresh := today["fresh"].(map[string]any); fresh["articles"] != 7.0 || fresh["sources"] != 1.0 {
 		t.Fatalf("fresh %v", fresh)
 	}
