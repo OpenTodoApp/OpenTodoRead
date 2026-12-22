@@ -535,6 +535,7 @@ export const Five: StoryObj = {
         <main className="min-w-0 flex-1 border-default lg:max-w-[28.75rem] lg:border-r">
           <div className="max-lg:hidden">
             <ListHeader
+              help="five"
               words={words}
               title={words.yourPicks(5)}
               count={0}
