@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-22
+
 - **Routes.** String together what you keep: a route is a question ("Do simple things last longer?") or just a subject
   ("French cooking"), with the articles that lead from one to the next and your thoughts between them. Each route is a
   line, and an article that contradicts it turns the line. One field finds a route or opens it; at its end Read offers
