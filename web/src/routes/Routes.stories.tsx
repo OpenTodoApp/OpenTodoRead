@@ -56,6 +56,7 @@ const view = (page: RoutePage) => (
       onBack={nothing}
       onCross={nothing}
       onRead={nothing}
+      onFind={async () => []}
       onWalk={nothing}
     />
   </main>

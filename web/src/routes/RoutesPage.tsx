@@ -231,6 +231,11 @@ export function RoutesPage({
           onRemove={removeRoute}
           onAdd={(keptId) => void add({ keptId, text: '' })}
           onThink={(text) => void add({ text })}
+          onFind={async (q) => {
+            const { kept } = await api.memory({ q })
+            const had = new Set(page.steps.map((s) => s.kept?.id))
+            return kept.filter((k) => !had.has(k.id)).map((k) => ({ ...k, quote: k.marks[0]?.quote }))
+          }}
           onBack={() => onRoute()}
           onCross={onRoute}
           onRead={onOpenKept}

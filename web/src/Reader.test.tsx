@@ -607,10 +607,8 @@ describe('Reader', () => {
     )
     expect(location.pathname).toBe('/routes/5')
 
-    // The kept article closest to where the route is, in one touch.
-    const onward = within(screen.getByRole('form', { name: en.goOn }))
-    expect(onward.getByText('Kept Go')).toBeTruthy()
-    fireEvent.click(onward.getByRole('button', { name: en.add }))
+    // A kept article that could come next, in one touch on the line.
+    fireEvent.click(screen.getByRole('button', { name: `${en.add}: Kept Go` }))
     await waitFor(() => expect(sent('POST', '/api/v1/routes/5/steps?ways=60')).toBe('{"keptId":9,"text":""}'))
 
     // How it bears on the route and why, where the stop is.
