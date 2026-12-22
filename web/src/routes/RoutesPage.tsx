@@ -230,7 +230,6 @@ export function RoutesPage({
           onRemoveStep={removeStep}
           onRemove={removeRoute}
           onAdd={(keptId) => void add({ keptId, text: '' })}
-          onThink={(text) => void add({ text })}
           onFind={async (q) => {
             const { kept } = await api.memory({ q })
             const had = new Set(page.steps.map((s) => s.kept?.id))
@@ -243,15 +242,7 @@ export function RoutesPage({
         />
       )}
       <div ref={end} />
-      {page && walking && (
-        <Walk
-          onRead={onOpenKept}
-          words={words}
-          page={page}
-          onThink={(text) => void add({ text })}
-          onClose={() => setWalking(false)}
-        />
-      )}
+      {page && walking && <Walk onRead={onOpenKept} words={words} page={page} onClose={() => setWalking(false)} />}
       {undo && (
         <div
           role="status"

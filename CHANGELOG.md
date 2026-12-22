@@ -30,7 +30,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   theme.
 - **Starting a route is plain.** Your kept articles are offered on the route's own line, one touch each, in place of the
   card at the bottom and its slider, which made no sense with few articles. With many there is a search and "Show
-  others". After two articles the line asks what they tell you, and your last answer stands under the route in the list.
+  others". A route no longer asks what you think, on its line or at the end of a walk; thoughts already there stay. The
+  title is no longer cut at the bottom or shown with a scrollbar.
 
 ## 0.3.0 - 2026-12-22
 

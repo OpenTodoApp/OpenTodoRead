@@ -657,16 +657,13 @@ describe('Reader', () => {
     )
   })
 
-  it('asks what two articles tell, and finds any kept article to go on with', async () => {
+  it('asks for nothing but the next article, and finds any kept article to go on with', async () => {
     const calls = server()
     history.replaceState(null, '', '/routes/7')
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    const tell = await screen.findByRole('textbox', { name: en.whatTheyTell })
-    fireEvent.change(tell, { target: { value: 'Small is fast' } })
-    fireEvent.keyDown(tell, { key: 'Enter' })
-    await waitFor(() =>
-      expect(calls.find((c) => c.url === '/api/v1/routes/7/steps?ways=60')?.body).toBe('{"text":"Small is fast"}'),
-    )
+    // Nothing is asked for: the only field of what goes on is the search.
+    const on = within(await screen.findByRole('region', { name: en.goOn }))
+    expect(on.queryAllByRole('textbox')).toHaveLength(0)
     // More kept articles than are offered: a search, and others farther on.
     expect(screen.queryByRole('button', { name: /^Add: Way 4/ })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: en.showOthers }))
@@ -701,8 +698,8 @@ describe('Reader', () => {
     await waitFor(() => expect(removed()).toBe(true))
   })
 
-  it('walks a route one stop at a time, and ends with what one thinks now', async () => {
-    const calls = server()
+  it('walks a route one stop at a time, and ends at the last one', async () => {
+    server()
     history.replaceState(null, '', '/routes/5')
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     fireEvent.click(await screen.findByRole('button', { name: en.walkRoute }))
@@ -710,12 +707,9 @@ describe('Reader', () => {
     expect(walk.getByText('Yes, always')).toBeTruthy()
     fireEvent.click(walk.getByRole('button', { name: en.stopAfter }))
     expect(walk.getByText(en.routeLead.contradicts)).toBeTruthy()
-    fireEvent.change(walk.getByRole('slider', { name: en.stop }), { target: { value: '3' } })
-    fireEvent.change(walk.getByRole('textbox', { name: en.endOfRoute }), { target: { value: 'It depends' } })
-    fireEvent.click(walk.getByRole('button', { name: en.addToRoute }))
-    await waitFor(() =>
-      expect(calls.find((c) => c.url === '/api/v1/routes/5/steps?ways=60')?.body).toBe('{"text":"It depends"}'),
-    )
+    fireEvent.change(walk.getByRole('slider', { name: en.stop }), { target: { value: '2' } })
+    expect(walk.queryByRole('textbox')).toBeNull()
+    fireEvent.click(walk.getByRole('button', { name: en.finishWalk }))
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
