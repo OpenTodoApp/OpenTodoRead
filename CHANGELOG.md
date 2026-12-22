@@ -10,6 +10,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   with an example, and how to use it. The guide has fourteen short pages, in English and Italian, comes with the app and
   works without a network once opened; it is also in `docs/guide` and on read.open-todo.app.
 - **Routes explain themselves.** With no route yet, the page says what one is and draws an example.
+- **Starting a route is plain.** Your kept articles are offered on the route's own line, one touch each, in place of the
+  card at the bottom and its slider, which made no sense with few articles. With many there is a search and "Show
+  others". After two articles the line asks what they tell you, and your last answer stands under the route in the list.
 - **Whole articles.** When a feed gives only the first lines of an article, Read now reads the rest from the article's
   page and shows it in the same place, with its images, lists and code, without the page's menus and ads. Your five and
   what you keep are read ahead, so they are whole offline and in the memory; copies kept before are completed while

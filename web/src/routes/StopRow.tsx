@@ -70,7 +70,7 @@ export function StopRow({
       data-item={item}
       data-right={right}
       style={{ viewTransitionName: k ? `k-${k.id}` : `t-${s.id}` }}
-      className={`relative scroll-mt-16 scroll-mb-60 pl-16 ${held ? 'z-raised' : ''}`}
+      className={`relative scroll-mt-16 scroll-mb-16 pl-16 ${held ? 'z-raised' : ''}`}
     >
       <button
         type="button"

@@ -15,15 +15,15 @@ A route can also be just a subject you like, such as French cooking: a few artic
 
 ## Opening one
 
-Write a question or a subject in the field at the top of **Routes** and choose **Open**. The same field finds the routes you have.
+Write a question or a subject in the field at the top of **Routes** and choose **Open**. Then tap one of the articles you kept, offered under the title, to start from it. The same field finds the routes you have.
 
 ## Adding to it
 
-- At the end of a route Read offers articles you kept that could come next.
+- After the last stop Read offers articles you kept that could come next: the closest first, then **Show others** and a search when there are many.
+- After two articles the route asks **What do these tell you?** Your answer is what the route is for: the articles are what others wrote, the answer is what you made of them. The last one shows under the title in the list, and those before it stay where they were.
 - When you keep an article, **Continue a route** adds it to one with a touch.
-- **Write a thought** adds what you think now. What you thought before stays where it was.
 
-Only articles in your [memory](memory.md) can be in a route, and one article can be in many. No AI is needed.
+Only articles in your [memory](memory.md) can be in a route, and one article can be in many. No AI is needed, and no answer is required.
 
 ## Changing it
 

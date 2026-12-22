@@ -15,15 +15,15 @@ Una rotta può anche essere solo un argomento che ti piace, come la cucina franc
 
 ## Aprirne una
 
-Scrivi una domanda o un argomento nel campo in cima a **Rotte** e scegli **Apri**. Lo stesso campo trova le rotte che hai già.
+Scrivi una domanda o un argomento nel campo in cima a **Rotte** e scegli **Apri**. Poi tocca uno degli articoli che hai conservato, proposti sotto il titolo, per partire da lì. Lo stesso campo trova le rotte che hai già.
 
 ## Aggiungere tappe
 
-- In fondo a una rotta Read ti propone articoli conservati che potrebbero venire dopo.
+- Dopo l’ultima tappa Read ti propone articoli conservati che potrebbero venire dopo: prima i più vicini, poi **Mostra altri** e una ricerca quando sono tanti.
+- Dopo due articoli la rotta ti chiede **Che cosa ne ricavi?** La tua risposta è il senso della rotta: gli articoli sono quello che hanno scritto altri, la risposta è quello che ne hai fatto tu. L’ultima si vede sotto il titolo nell’elenco, e quelle prima restano dov’erano.
 - Quando conservi un articolo, **Continua una rotta** lo aggiunge a una con un tocco.
-- **Scrivi un pensiero** aggiunge quello che pensi adesso. Quello che pensavi prima resta dov’era.
 
-In una rotta entrano solo gli articoli della tua [memoria](memory.md), e lo stesso articolo può stare in tante rotte. Non serve nessuna AI.
+In una rotta entrano solo gli articoli della tua [memoria](memory.md), e lo stesso articolo può stare in tante rotte. Non serve nessuna AI, e nessuna risposta è obbligatoria.
 
 ## Cambiarla
 

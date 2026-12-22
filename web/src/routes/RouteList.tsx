@@ -44,8 +44,8 @@ export function RouteList({
   // With room, the title is beside its line; else above it.
   const wide = room >= 860
   const from = wide ? 272 : 0
-  const height = wide ? LINE : 104
-  const top = wide ? 0 : 36
+  const height = wide ? LINE : 124
+  const top = wide ? 0 : 56
 
   const said = text.trim().toLowerCase()
   const shown = routes.filter((r) => r.title.toLowerCase().includes(said))
@@ -148,7 +148,11 @@ export function RouteList({
                     style={wide ? { width: from - 24 } : undefined}
                     className={`${wide ? 'absolute inset-y-0 flex items-center' : 'w-full pt-3'} font-serif text-[1.125rem] text-strong`}
                   >
-                    <span className="block truncate">{r.title}</span>
+                    <span className="min-w-0 max-w-full">
+                      <span className="block truncate">{r.title}</span>
+                      {/* What the person thinks now: what the route is for. */}
+                      {r.answer && <span className="block truncate text-body text-hue italic">{r.answer}</span>}
+                    </span>
                   </span>
                   <svg
                     aria-hidden="true"
