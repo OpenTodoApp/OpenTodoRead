@@ -62,10 +62,11 @@ export function Walk({
       </div>
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto" aria-live="polite">
         <div key={s.id} className="route-rise mx-auto my-auto flex w-full max-w-[52rem] flex-col px-5 py-6 lg:px-10">
-          {lead && <p className="font-serif text-[1.5rem] text-hue italic lg:text-[2rem]">{lead}</p>}
-          <p className="mt-2 font-serif text-[1.875rem] leading-[1.2] tracking-[-0.01em] text-balance lg:text-[3.25rem] lg:leading-[1.12]">
-            {s.kept ? s.kept.quote || s.kept.title : s.text}
+          {lead && <p className="font-serif text-[1.125rem] text-hue italic lg:text-[1.25rem]">{lead}</p>}
+          <p className="mt-2 font-serif text-[1.5rem] leading-[1.25] tracking-[-0.01em] text-balance lg:text-[2.25rem]">
+            {s.kept ? s.kept.title : s.text}
           </p>
+          {s.kept?.quote && <p className="mt-3 max-w-[36rem] text-prose text-default">{s.kept.quote}</p>}
           {s.kept && (
             <button
               type="button"
@@ -73,11 +74,13 @@ export function Walk({
               title={words.readKept}
               className="mt-4 flex min-h-11 cursor-pointer items-center gap-2 self-start text-left text-prose text-default hover:underline"
             >
-              {s.kept.quote ? s.kept.title : s.kept.source}
+              {s.kept.source || words.readKept}
               <Icon name="arrow-right" size="sm" className="shrink-0" />
             </button>
           )}
-          {s.kept && s.text && <p className="mt-4 max-w-[36rem] font-serif text-[1.25rem] text-hue italic">{s.text}</p>}
+          {s.kept && s.text && (
+            <p className="mt-4 max-w-[36rem] font-serif text-[1.0625rem] text-hue italic">{s.text}</p>
+          )}
         </div>
       </div>
       <div className="mx-auto w-full max-w-[52rem] px-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] lg:px-10 lg:pb-10">

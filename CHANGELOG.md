@@ -23,7 +23,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Starting a route is plain.** Your kept articles are offered on the route's own line, one touch each, in place of the
   card at the bottom and its slider, which made no sense with few articles. With many there is a search and "Show
   others". A route no longer asks what you think, on its line or at the end of a walk; thoughts already there stay. The
-  title is no longer cut at the bottom or shown with a scrollbar.
+  title is no longer cut at the bottom or shown with a scrollbar. Highlights are small: one line under the
+  title of an article, whole when you open it or walk the route.
 - **Whole articles.** When a feed gives only the first lines of an article, Read now reads the rest from the article's
   page and shows it in the same place, with its images, lists and code, without the page's menus and ads. Your five and
   what you keep are read ahead, so they are whole offline and in the memory; copies kept before are completed while

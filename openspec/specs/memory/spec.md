@@ -271,7 +271,8 @@ ask what the person thinks: not on the line, nor at the end of a walk. A thought
 agent, SHALL stay a stop that can be changed, and the last one SHALL be shown under the route in the list. A route of more than eight stops SHALL fold what lies between the thoughts, the
 contradictions, the explained stops and the last three. A person SHALL be able to walk a route one stop at a time. What
 is taken out SHALL be possible to have back for a few seconds. Where the person asks for less motion, nothing SHALL
-glide.
+glide. An article on a route SHALL be named by its title, with at most one line of its first highlight under it; a
+highlight SHALL be whole only when the stop is opened or walked, and never larger than the title.
 
 #### Scenario: Starting with two kept articles
 
@@ -307,6 +308,11 @@ glide.
 
 - **WHEN** a person keeps an article and has a route
 - **THEN** the closest routes are offered, one touch adds the article to one, and another takes it back
+
+#### Scenario: A long highlight
+
+- **WHEN** an article on a route has a highlight of several lines
+- **THEN** one line of it stands under the title, and opening the stop shows the rest
 
 ### Requirement: Routes for agents and in the export
 
