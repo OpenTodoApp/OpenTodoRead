@@ -38,7 +38,7 @@ var (
 	errNoMatter  = &failure{http.StatusUnprocessableEntity, "nothing_found", "Nothing you follow speaks of that. Try other words."}
 	errNoRule    = &failure{http.StatusUnprocessableEntity, "no_rule", "That does not read as a rule. Try “mark read what mentions …”."}
 	errQuestion  = &failure{http.StatusBadRequest, "question", "Write a question of up to 500 characters."}
-	languageName = map[string]string{"it": "Italian", "en": "English"}
+	languageName = map[string]string{"it": "Italian", "en": "English", "uk": "Ukrainian"}
 )
 
 // loadAI reads the owner's configuration; ok is false when there is none.
@@ -447,12 +447,13 @@ func (s *Server) summary(w http.ResponseWriter, r *http.Request, v *visitor) err
 		return err
 	}
 	var in struct {
-		Lang string `json:"lang"`
+		Lang    string `json:"lang"`
+		Refresh bool   `json:"refresh,omitempty"`
 	}
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	out, err := s.summaryOf(r.Context(), v, id, in.Lang)
+	out, err := s.summaryOfWithRefresh(r.Context(), v, id, in.Lang, in.Refresh)
 	if err != nil {
 		return err
 	}
@@ -462,16 +463,25 @@ func (s *Server) summary(w http.ResponseWriter, r *http.Request, v *visitor) err
 
 // summaryOf is a short summary of an article, made by the AI once per language and kept.
 func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, language string) (string, error) {
+	return s.summaryOfWithRefresh(ctx, v, id, language, false)
+}
+
+func (s *Server) summaryOfWithRefresh(ctx context.Context, v *visitor, id int64, language string, refresh bool) (string, error) {
 	l := lang(language)
+	if language == "original" {
+		l = "original"
+	}
 	if _, err := s.Store.Item(ctx, id); errors.Is(err, store.ErrNotFound) {
 		return "", errNotFound
 	} else if err != nil {
 		return "", err
 	}
-	if text, err := s.Store.Summary(ctx, id, l); err == nil {
-		return text, nil
-	} else if !errors.Is(err, store.ErrNotFound) {
-		return "", err
+	if !refresh {
+		if text, err := s.Store.Summary(ctx, id, l); err == nil {
+			return text, nil
+		} else if !errors.Is(err, store.ErrNotFound) {
+			return "", err
+		}
 	}
 	m, c, err := s.model(ctx, v)
 	if err != nil {
@@ -485,12 +495,16 @@ func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, language s
 	if text == "" {
 		text = it.Summary
 	}
+	instruction := "Write in " + languageName[l] + "."
+	if l == "original" {
+		instruction = "Write in the dominant language of the article, without translating it."
+	}
 	out, err := s.complete(ctx, m, ai.Prompt{
 		System: "You summarise one article for a busy reader: one opening sentence with the heart of it, an " +
 			"empty line, then three to five short points with what is new, what is claimed and by whom, and numbers " +
 			"that matter. Write light Markdown: each point on its own line starting with “- ”, and the few words that " +
 			"matter most in each in **bold**. No headings, links, images, tables or code, and nothing before or after " +
-			"the summary. Write in " + languageName[l] + ".",
+			"the summary. " + instruction,
 		Data:  ai.Article{Title: it.Title, Text: text}.String(),
 		Ask:   "Summarise the article.",
 		Quick: true,

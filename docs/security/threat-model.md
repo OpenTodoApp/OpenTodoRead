@@ -44,6 +44,8 @@ for people who run Read and the disclosure policy.
 | Fetched text → AI | Questions, summaries, tags, collections, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
 | Host → data | `/data` volume | The operator, a backup, a stolen disk |
 
+Summary languages are allowlisted; the original-language option uses a fixed instruction, not caller-supplied prompt text. Regeneration uses the existing signed-in route and AI rate limit. It only replaces the cached language after a successful completion.
+
 ## Attacker profiles
 
 ### Anonymous internet user

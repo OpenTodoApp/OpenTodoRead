@@ -810,6 +810,9 @@ export function Reader({
                     labels={labels.map((l) => l.label)}
                     ai={aiReady}
                     summary={article.summary}
+                    summaryLanguage={demo ? undefined : article.summaryLanguage}
+                    onSummaryLanguage={(language) => void article.summarise(language)}
+                    onRegenerateSummary={() => void article.summarise(article.summaryLanguage, true)}
                     summing={article.summing}
                     failed={article.problem}
                     page={article.page}

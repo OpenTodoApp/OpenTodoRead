@@ -4,6 +4,7 @@ import type { Words } from '../i18n/words'
 import { Prose } from '../memory/Prose'
 import { Button, Chip, hueOf, Icon, Problem, type IconName } from '../ui'
 import { Similar } from './Similar'
+import type { SummaryLanguage } from '../i18n/summaryLanguage'
 import { Summary } from './Summary'
 import { WholeText, type PageWork } from './WholeText'
 
@@ -16,6 +17,9 @@ export function ArticleView({
   labels,
   ai,
   summary,
+  summaryLanguage,
+  onSummaryLanguage,
+  onRegenerateSummary,
   summing,
   failed,
   page,
@@ -49,6 +53,9 @@ export function ArticleView({
   labels: string[]
   ai: boolean
   summary?: string
+  summaryLanguage?: SummaryLanguage
+  onSummaryLanguage?: (language: SummaryLanguage) => void
+  onRegenerateSummary?: () => void
   summing?: boolean
   failed?: string
   /** What is happening with the article's page, reading the whole text from it, and going back to the feed's. */
@@ -285,7 +292,19 @@ export function ArticleView({
         </div>
         <Problem>{failed}</Problem>
         {known.length > 0 && <Known words={words} lang={lang} known={known} onOpen={onOpenKept} />}
-        {summary !== undefined && <Summary key={item.id} words={words} source={summary} item={item} />}
+        {summary !== undefined && (
+          <Summary
+            key={item.id}
+            words={words}
+            source={summary}
+            item={item}
+            lang={lang}
+            language={summaryLanguage}
+            busy={summing}
+            onLanguage={onSummaryLanguage}
+            onRegenerate={onRegenerateSummary}
+          />
+        )}
         {audio && (
           <audio controls preload="none" className="mt-8 w-full" src={item.enclosureUrl}>
             {words.listen}

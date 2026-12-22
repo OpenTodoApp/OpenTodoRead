@@ -143,7 +143,7 @@ var apiDocs = map[string]apiDoc{
 	"POST /api/v1/ai/test":            {"AI", "Tries the saved AI with a tiny question."},
 	"POST /api/v1/ai/try":             {"AI", "Tries AI settings before saving them, and says what is wrong."},
 	"POST /api/v1/ask":                {"AI", "An answer to a question from the articles the person follows, citing them."},
-	"POST /api/v1/items/{id}/summary": {"AI", "A short summary of an article in light Markdown, kept once made."},
+	"POST /api/v1/items/{id}/summary": {"AI", "A short summary in light Markdown, kept per language. `lang` is en, it, uk or original; `refresh: true` regenerates it."},
 	"POST /api/v1/rules/draft":        {"AI", "A rule drafted from a sentence, not saved."},
 
 	"GET /api/v1/edition":       {"Edition", "Today's edition: the news most sources cover first."},

@@ -3078,6 +3078,9 @@
                 "properties": {
                   "lang": {
                     "type": "string"
+                  },
+                  "refresh": {
+                    "type": "boolean"
                   }
                 },
                 "type": "object"
@@ -3116,7 +3119,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "A short summary of an article in light Markdown, kept once made.",
+        "summary": "A short summary in light Markdown, kept per language. `lang` is en, it, uk or original; `refresh: true` regenerates it.",
         "tags": [
           "AI"
         ]

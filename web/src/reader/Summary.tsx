@@ -1,13 +1,33 @@
 import { useEffect, useState } from 'react'
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
-import { Button, copyText, Icon, Markdown } from '../ui'
+import { isSummaryLanguage, summaryLabels, summaryOptions, type SummaryLanguage } from '../i18n/summaryLanguage'
+import { Button, copyText, Icon, Markdown, Select } from '../ui'
 import { itemAddress } from './route'
 import { asMarkdown, asText, useCopyLinks } from './summaryCopy'
 
 /** The AI's summary, formatted, with a toolbar to take it elsewhere: as text or as its Markdown, and with the links the
  * person wants along. */
-export function Summary({ words, source, item }: { words: Words; source: string; item: Pick<Item, 'id' | 'url'> }) {
+export function Summary({
+  words,
+  source,
+  item,
+  lang = 'en',
+  language,
+  busy,
+  onLanguage,
+  onRegenerate,
+}: {
+  words: Words
+  source: string
+  item: Pick<Item, 'id' | 'url'>
+  lang?: string
+  language?: SummaryLanguage
+  busy?: boolean
+  onLanguage?: (language: SummaryLanguage) => void
+  onRegenerate?: () => void
+}) {
+  const labels = summaryLabels(lang)
   const [copied, setCopied] = useState<{ what: 'text' | 'markdown'; ok: boolean } | null>(null)
   const [withLinks, toggle] = useCopyLinks()
   useEffect(() => {
@@ -31,6 +51,27 @@ export function Summary({ words, source, item }: { words: Words; source: string;
       aria-label={words.summarise}
       className="mt-6 rounded-card bg-accent-soft px-4 pt-3.5 pb-2 text-body text-default"
     >
+      {language && onLanguage && onRegenerate && (
+        <div className="mb-3 flex flex-wrap items-center gap-2" aria-busy={busy}>
+          <Select
+            aria-label={labels.language}
+            value={language}
+            disabled={busy}
+            onChange={(e) => {
+              if (isSummaryLanguage(e.target.value)) onLanguage(e.target.value)
+            }}
+          >
+            {summaryOptions(lang).map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+          <Button variant="ghost" size="sm" disabled={busy} onClick={onRegenerate}>
+            {labels.regenerate}
+          </Button>
+        </div>
+      )}
       <Markdown source={source} />
       <div
         role="group"

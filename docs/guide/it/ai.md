@@ -8,7 +8,7 @@ In **Impostazioni › AI** scegli un fornitore, un modello e la tua chiave. **Pr
 
 ## Che cosa fa
 
-- **Riassunto**, su un articolo: il succo, poi i punti principali.
+- **Riassunto**, su un articolo: il succo, poi i punti principali. In **Impostazioni › AI** scegli la lingua predefinita dei riassunti per questo dispositivo: quella dell’interfaccia, quella dell’articolo, inglese, italiano o ucraino. Nel riassunto puoi cambiare lingua o rigenerarlo. Ogni lingua è conservata separatamente; rigenerare comporta una nuova richiesta alla AI, che può consumare token. La demo non traduce.
 - **Chiedi**, accanto alla ricerca: una risposta dagli articoli che segui, con quelli che ha usato.
 - I tuoi [5](five.md), scelti in base a quello che dici di voler leggere.
 - La tua [memoria](memory.md): una risposta da ciò che hai conservato, e un posto per ciò che non ne ha.

@@ -8,7 +8,7 @@ In **Settings › AI** choose a provider, a model and your key. **Try it** check
 
 ## What it does
 
-- **Summary**, on an article: its heart, then the main points.
+- **Summary**, on an article: its heart, then the main points. In **Settings › AI**, choose the default summary language for this device: the interface, the article's own language, English, Italian or Ukrainian. Once a summary is shown, choose another language or regenerate it. Each language is cached separately; regeneration makes a fresh AI request and may cost tokens. The demo does not translate.
 - **Ask**, beside the search: an answer from the articles you follow, with those it used.
 - Your [five](five.md), chosen by what you say you want to read.
 - Your [memory](memory.md): an answer from what you kept, and a place for what has none.

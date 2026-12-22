@@ -1,5 +1,12 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { api, Refusal, type AIConfig, type AIInput, type Provider, type Tried } from '../api'
+import {
+  isSummaryLanguage,
+  readSummaryPreference,
+  saveSummaryPreference,
+  summaryLabels,
+  summaryOptions,
+} from '../i18n/summaryLanguage'
 import { Button, Notice, SaveBar, Select, SettingRow, SettingsSection, Switch, useDraft } from '../ui'
 import { EmbeddingRow } from './EmbeddingRow'
 import type { PageProps } from './page'
@@ -48,6 +55,10 @@ function draftOf(c: AIConfig | null): Draft {
 const input = (d: Draft): AIInput => ({ ...d, model: d.model.trim(), baseUrl: d.baseUrl.trim() })
 
 export function AI({ words, demo, onNote, onFail }: PageProps) {
+  const [summaryLanguage, setSummaryLanguage] = useState(readSummaryPreference)
+  const summaryLangId = useId()
+  const lang = document.documentElement.lang || 'en'
+  const summaryWords = summaryLabels(lang)
   const [config, setConfig] = useState<AIConfig | null>(null)
   const saved = useMemo(() => draftOf(config), [config])
   const { draft: d, set, dirty, reset } = useDraft<Draft>(saved)
@@ -200,6 +211,31 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
       </SettingsSection>
 
       <SettingsSection title={words.readingSection}>
+        <SettingRow
+          label={summaryWords.defaultLanguage}
+          description={summaryWords.hint}
+          htmlFor={summaryLangId}
+          control={
+            <Select
+              id={summaryLangId}
+              value={summaryLanguage}
+              onChange={(e) => {
+                const value = e.target.value
+                if (value === 'interface' || isSummaryLanguage(value)) {
+                  setSummaryLanguage(value)
+                  saveSummaryPreference(value)
+                }
+              }}
+            >
+              <option value="interface">{summaryWords.interface}</option>
+              {summaryOptions(lang).map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          }
+        />
         <SettingRow
           label={words.tagNew}
           description={words.tagLine}

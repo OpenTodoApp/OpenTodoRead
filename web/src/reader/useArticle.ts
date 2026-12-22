@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, Refusal, type Item, type Kept, type Mark, type OTDItem } from '../api'
+import { resolveSummaryLanguage, type SummaryLanguage } from '../i18n/summaryLanguage'
 import type { Words } from '../i18n/words'
 import type { PageWork } from './WholeText'
 import { articleOpened, closeArticle, useArticleBack } from './route'
@@ -16,7 +17,7 @@ export function useArticle(words: Words, lang: string) {
   const [otd, setOtd] = useState<Of<OTDItem> | null>(null)
   const [known, setKnown] = useState<Of<Kept[]> | null>(null)
   const [marks, setMarks] = useState<Of<Mark[]> | null>(null)
-  const [summary, setSummary] = useState<Of<string> | null>(null)
+  const [summary, setSummary] = useState<Of<{ text: string; language: SummaryLanguage }> | null>(null)
   const [similar, setSimilar] = useState<Of<Item[]> | null>(null)
   const [summing, setSumming] = useState(false)
   const [page, setPage] = useState<Of<PageWork> | null>(null)
@@ -88,14 +89,16 @@ export function useArticle(words: Words, lang: string) {
     }
   }
 
-  async function summarise() {
-    if (!open) return
-    if (summary?.id === open.id) return setSummary(null)
+  async function summarise(language?: SummaryLanguage, refresh = false) {
+    if (!open || summing) return
+    if (!language && summary?.id === open.id) return setSummary(null)
     const itemId = open.id
+    const selected = language ?? resolveSummaryLanguage(lang)
     setSumming(true)
     setProblem('')
     try {
-      setSummary({ id: itemId, value: (await api.summary(itemId, lang)).summary })
+      const { summary: text } = await api.summary(itemId, selected, refresh)
+      setSummary({ id: itemId, value: { text, language: selected } })
     } catch (err) {
       setProblem(err instanceof Refusal && err.message ? err.message : words.offline)
     } finally {
@@ -144,7 +147,8 @@ export function useArticle(words: Words, lang: string) {
     otd: at(otd, id),
     known: at(known, id) ?? [],
     marks: at(marks, id) ?? [],
-    summary: at(summary, id),
+    summary: at(summary, id)?.text,
+    summaryLanguage: at(summary, id)?.language ?? resolveSummaryLanguage(lang),
     similar: at(similar, id) ?? [],
     summing,
     page: at(page, id),

@@ -650,7 +650,8 @@ export const api = {
   testAI: () => call<{ answer: string; model: string }>('POST', '/api/v1/ai/test'),
   ask: (question: string, lang: string) =>
     call<{ answer: string; sources: Cited[] }>('POST', '/api/v1/ask', { question, lang }),
-  summary: (id: number, lang: string) => call<{ summary: string }>('POST', `/api/v1/items/${id}/summary`, { lang }),
+  summary: (id: number, lang: string, refresh = false) =>
+    call<{ summary: string }>('POST', `/api/v1/items/${id}/summary`, refresh ? { lang, refresh } : { lang }),
   tokens: () => call<{ tokens: Token[] }>('GET', '/api/v1/tokens'),
   addToken: (name: string) => call<{ token: Token; secret: string }>('POST', '/api/v1/tokens', { name }),
   deleteToken: (id: string) => call<void>('DELETE', `/api/v1/tokens/${encodeURIComponent(id)}`),

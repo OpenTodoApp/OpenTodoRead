@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Summary language.** Choose a default language independently of the interface, including the article's own language,
+  English, Italian or Ukrainian. Change it in an article or regenerate its summary; each language is kept separately.
+
 ## 0.4.0 - 2026-12-22
 
 - **One place for what stays.** Saved and Memory were two places for the same wish, so there is one: the memory. The star

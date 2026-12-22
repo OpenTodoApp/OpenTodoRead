@@ -152,6 +152,26 @@ func TestAI(t *testing.T) {
 		t.Fatalf("the summary was not kept: %d calls", calls.Load()-before)
 	}
 
+	// Language variants have independent caches; refreshing only replaces the chosen variant.
+	for language, prompt := range map[string]string{"uk": "Write in Ukrainian.", "it": "Write in Italian.", "original": "Write in the dominant language of the article, without translating it."} {
+		before := calls.Load()
+		b.must(200, "POST", "/api/v1/items/"+id+"/summary", map[string]string{"lang": language})
+		if !strings.Contains(last.Load().(string), prompt) {
+			t.Fatalf("summary language %s: %s", language, last.Load())
+		}
+		b.must(200, "POST", "/api/v1/items/"+id+"/summary", map[string]string{"lang": language})
+		if calls.Load() != before+1 {
+			t.Fatalf("summary language %s was not kept", language)
+		}
+	}
+	before = calls.Load()
+	b.must(200, "POST", "/api/v1/items/"+id+"/summary", map[string]any{"lang": "uk", "refresh": true})
+	b.must(200, "POST", "/api/v1/items/"+id+"/summary", map[string]string{"lang": "uk"})
+	b.must(200, "POST", "/api/v1/items/"+id+"/summary", map[string]string{"lang": "en"})
+	if calls.Load() != before+1 {
+		t.Fatal("refresh did not replace just the requested summary")
+	}
+
 	// A sentence becomes a rule, which is not saved until the person adds it.
 	rule := b.must(200, "POST", "/api/v1/rules/draft", map[string]string{"text": "segna letti i round di finanziamento di News"})["rule"].(map[string]any)
 	if rule["sourceId"] != src["id"] || rule["action"] != "read" || len(rule["words"].([]any)) != 2 {
