@@ -380,6 +380,9 @@ var migrations = []string{
 	   refused INTEGER NOT NULL DEFAULT 0 -- the person went back to the feed's text
 	 ) STRICT;
 	 ALTER TABLE subscriptions ADD COLUMN pages TEXT NOT NULL DEFAULT ''; -- when its articles are read whole: '' opened or kept, always, never`,
+	// 26: a pick keeps what the signals said of it when it was chosen, so it still explains itself once read.
+	`ALTER TABLE picks ADD COLUMN reason TEXT NOT NULL DEFAULT '';
+	ALTER TABLE picks ADD COLUMN signals TEXT NOT NULL DEFAULT '';`,
 }
 
 const databaseFile = "read.db"

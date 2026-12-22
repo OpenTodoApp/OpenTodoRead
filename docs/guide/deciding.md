@@ -9,7 +9,7 @@ Most articles can be decided from their title, without opening them. Each row in
 - **In a collection**: it is filed under a name of [yours](collections.md).
 - **Skip**: it is marked read without being opened.
 
-On a phone, swipe a row right for later and left to skip. Each choice can be undone for a few seconds.
+The buttons show when you point at a row. On a phone its three dots open them by name; or swipe the row right for later and left to skip. Each choice can be undone for a few seconds.
 
 ## Save or keep?
 

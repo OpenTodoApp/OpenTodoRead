@@ -1,11 +1,27 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
 import { it as words } from '../i18n/words'
-import { article, edition, items, labels, NOW, similar, sources, talked, watchers } from '../proposals/api-fixtures'
+import {
+  article,
+  edition,
+  items,
+  labels,
+  NOW,
+  similar,
+  sources,
+  talked,
+  today,
+  watchers,
+} from '../proposals/api-fixtures'
 import { AnswerPanel } from './AnswerPanel'
 import { ArticleView } from './ArticleView'
+import { CardSheet } from './CardSheet'
+import { Day } from './Day'
 import { EditionView } from './EditionView'
-import { ItemRow } from './ItemRow'
+import { Five as FivePage } from './Five'
+import { ItemRow, type Decide } from './ItemRow'
 import { ListHeader } from './ListHeader'
+import { reasonsOf } from './reasons'
 import { Pills } from './Pills'
 import { Sidebar as AppSidebar, SidebarEdge } from './Sidebar'
 import { ShareSheet } from './ShareSheet'
@@ -480,6 +496,91 @@ export const Share: StoryObj = {
       onFollow={nothing}
       onKnow={nothing}
       onSearch={nothing}
+      onClose={nothing}
+    />
+  ),
+}
+
+const deciding = (selected: boolean): Decide => ({
+  selected,
+  collections: labels.map((l) => l.label),
+  onLater: nothing,
+  onCollect: nothing,
+  onSkip: nothing,
+})
+
+// The five of today with the day beside them (Proposals/five-page, C · La giornata accanto): one read, the second with
+// its actions, as under the pointer or the keys; on a phone the day follows the five.
+export const Five: StoryObj = {
+  render: function Render() {
+    // The story does not depend on what this browser has done before.
+    useState(() => localStorage.removeItem('otr.swiped'))
+    const day = (after: boolean) => (
+      <Day
+        words={words}
+        lang="it"
+        today={today}
+        sources={sources}
+        now={NOW}
+        onOpen={nothing}
+        onCorrect={nothing}
+        onAgain={nothing}
+        onHow={nothing}
+        onPlace={nothing}
+        after={after}
+      />
+    )
+    return (
+      <div className="flex min-h-dvh bg-canvas">
+        <main className="min-w-0 flex-1 border-default lg:max-w-[28.75rem] lg:border-r">
+          <div className="max-lg:hidden">
+            <ListHeader
+              words={words}
+              title={words.yourPicks(5)}
+              count={0}
+              typed=""
+              canAsk
+              asking={false}
+              onTyped={nothing}
+              onAsk={nothing}
+              onMenu={nothing}
+            >
+              {null}
+            </ListHeader>
+          </div>
+          <FivePage
+            words={words}
+            lang="it"
+            today={today}
+            items={today.picks}
+            rest={25}
+            now={NOW}
+            decide={(it) => deciding(it.id === today.picks[1].id)}
+            onOpen={nothing}
+            onCorrect={nothing}
+            onMore={nothing}
+            onStop={nothing}
+            onMenu={nothing}
+          >
+            <div className="mt-4 border-t border-default lg:hidden">{day(true)}</div>
+          </FivePage>
+        </main>
+        <div className="flex-1 bg-surface max-lg:hidden">{day(true)}</div>
+      </div>
+    )
+  },
+}
+
+// What a card has no room for, from its reason or, without a pointer, from its dots.
+export const CardReasons: StoryObj = {
+  render: () => (
+    <CardSheet
+      item={today.picks[1]}
+      words={words}
+      lang="it"
+      reasons={reasonsOf(today.picks[1], words, 'it')}
+      decide={deciding(false)}
+      onCorrect={nothing}
       onClose={nothing}
     />
   ),

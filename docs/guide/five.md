@@ -15,9 +15,17 @@ Read looks at the unread articles of the last three days and adds up signals, wi
 
 With [the AI](ai.md) set up you can also write what you want to read, in your own words. The AI then chooses among the best by the signals.
 
+## The day beside them
+
+Each card says why it is there in a word or two; rest on it for the whole reason. Beside the five, or after them on a phone:
+
+- **How I chose**: how many articles they come from, and what counted most;
+- **Next in line**: the next three;
+- **Still to read**: how many others wait in each folder. Touch one to go there.
+
 ## Correcting them
 
-**More like this** and **Less like this** are on every article. On one of the five, less gives its place to the next. After a few corrections Read may propose a rule, or more or less of a source, and does it only if you say yes.
+**More like this** and **Less like this** show when you point at an article; on a phone they are under its three dots. On one of the five, less gives its place to the next. After a few corrections Read may propose a rule, or more or less of a source, and does it only if you say yes.
 
 ## Changing what counts
 

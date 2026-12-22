@@ -1883,12 +1883,12 @@ type today struct {
 		Why     string `json:"why"`
 		Skipped bool   `json:"skipped"`
 	} `json:"picks"`
-	By   string `json:"by"`
-	Note string `json:"note"`
-	Next *struct {
+	By       string `json:"by"`
+	Note     string `json:"note"`
+	Upcoming []struct {
 		article
 		Why string `json:"why"`
-	} `json:"next"`
+	} `json:"upcoming"`
 }
 
 func printToday(out io.Writer, err error, t *today) error {
@@ -1918,8 +1918,14 @@ func printToday(out io.Writer, err error, t *today) error {
 	}
 	by := map[string]string{"rules": "your signals", "ai": "the AI, by your prompt", "agent": "an agent, or you"}[t.By]
 	fmt.Fprintf(out, "\nChosen by %s. otr read ID to read one.\n", by)
-	if t.Next != nil {
-		fmt.Fprintf(out, "If you refuse one (-less ID), next comes: %d %s (%s)\n", t.Next.ID, t.Next.Title, t.Next.Why)
+	if len(t.Upcoming) > 0 {
+		fmt.Fprintln(out, "\nNext, if you refuse one (-less ID):")
+		for _, n := range t.Upcoming {
+			fmt.Fprintf(tw, "%d\t%s\t%s\t%s\n", n.ID, n.Source, n.Title, n.Why)
+		}
+		if err := tw.Flush(); err != nil {
+			return err
+		}
 	}
 	if t.Note != "" {
 		fmt.Fprintf(out, "The AI did not choose: %s\n", t.Note)

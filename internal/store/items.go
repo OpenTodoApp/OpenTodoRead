@@ -311,6 +311,13 @@ func (s *Store) CountItems(ctx context.Context, q Query) (int, error) {
 	return n, err
 }
 
+// Arrived counts the articles published since then in the sources followed, read or not, and those sources.
+func (s *Store) Arrived(ctx context.Context, since time.Time) (articles, sources int, err error) {
+	err = s.rd.QueryRowContext(ctx, `SELECT count(*), count(DISTINCT i.source_id) FROM items i
+		JOIN subscriptions sub ON sub.source_id = i.source_id WHERE i.published >= ?`, since.Unix()).Scan(&articles, &sources)
+	return articles, sources, err
+}
+
 // matchQuery turns what a person typed into an FTS5 query: every word must be there, the last one may be the start
 // of a word. Quotes keep FTS5's syntax out.
 func matchQuery(typed string) string {

@@ -9,7 +9,7 @@ Per quasi tutti gli articoli basta il titolo per decidere, senza aprirli. Ogni r
 - **In una raccolta**: lo metti sotto un nome [tuo](collections.md).
 - **Salta**: è segnato come letto senza aprirlo.
 
-Sul telefono fai scorrere la riga a destra per più tardi e a sinistra per saltarla. Ogni scelta si può annullare per qualche secondo.
+I pulsanti compaiono quando passi sopra una riga. Sul telefono i suoi tre puntini li aprono per nome; oppure fai scorrere la riga a destra per più tardi e a sinistra per saltarla. Ogni scelta si può annullare per qualche secondo.
 
 ## Salvare o conservare?
 

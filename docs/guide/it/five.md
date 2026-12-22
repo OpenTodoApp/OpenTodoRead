@@ -15,9 +15,17 @@ Read guarda gli articoli non letti degli ultimi tre giorni e somma dei segnali, 
 
 Con [la AI](ai.md) configurata puoi anche scrivere che cosa vuoi leggere, con parole tue. La AI sceglie allora tra i migliori secondo i segnali.
 
+## La giornata accanto
+
+Ogni scheda dice perché è lì in una parola o due; fermati sopra per leggere il motivo intero. Accanto ai cinque, o sotto di loro sul telefono:
+
+- **Come ho scelto**: da quanti articoli vengono, e che cosa ha contato di più;
+- **I prossimi**: i tre che seguono;
+- **Ancora da leggere**: quanti altri aspettano in ogni cartella. Toccane una per andarci.
+
 ## Correggerli
 
-**Di più così** e **Meno così** sono su ogni articolo. Su uno dei cinque, «Meno così» lascia il posto al prossimo. Dopo qualche correzione Read può proporti una regola, o più o meno spazio a una fonte, e lo fa solo se dici di sì.
+**Di più così** e **Meno così** compaiono quando passi sopra un articolo; sul telefono sono sotto i suoi tre puntini. Su uno dei cinque, «Meno così» lascia il posto al prossimo. Dopo qualche correzione Read può proporti una regola, o più o meno spazio a una fonte, e lo fa solo se dici di sì.
 
 ## Cambiare cosa conta
 

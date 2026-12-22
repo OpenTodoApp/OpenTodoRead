@@ -13,6 +13,14 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Starting a route is plain.** Your kept articles are offered on the route's own line, one touch each, in place of the
   card at the bottom and its slider, which made no sense with few articles. With many there is a search and "Show
   others". After two articles the line asks what they tell you, and your last answer stands under the route in the list.
+- **One card for every article.** The five, every list and similar articles show the same compact card: the source, the
+  minutes, why it is here in a word or two ("Most read", "3 sources", "From memory"), and the title. Rest on the reason
+  for the whole of it. Later, collections, skip and the thumbs show under the pointer or on the selected card; on a phone
+  the three dots open them by name, and swiping works as before.
+- **The day beside your five.** Where the empty column was, you now see how many articles the five come from, what counted in
+  the choice, the next three in line and how many are still to read in each folder, one touch away. On a phone it
+  follows the five. An article you have read keeps the reason it was chosen. `upcoming` and `reason` are new in
+  `GET /api/v1/today` and in the MCP tool `get_today`; `otr today` lists the next three.
 - **Copy a summary with its links.** Under a summary, two toggles add the link to the original article and the link that
   opens it in OpenTodo Read, one, both or neither, to Copy and Copy Markdown. Your choice stays on the device.
 - **Whole articles.** When a feed gives only the first lines of an article, Read now reads the rest from the article's
