@@ -84,7 +84,8 @@ a route everything is changed where it is: the title, the stops (the dot is the 
 line contradicts; the arrows do the same), why each is there. A long one folds between what counts: thoughts,
 contradictions, what was explained, the last three stops. It goes on along
 its own line (`Proposals/routes-start`): a few kept articles as dashed stops and a search. It never asks for a
-thought (the maintainer found no use in it): those written before, or by an agent, stay stops. "Percorri" walks it one stop at a time, full screen. What is removed can be had back for six
+thought (the maintainer found no use in it): those written before, or by an agent, stay stops. Nothing on a route is larger than its title: a highlight is one small
+line under the article, whole when it is opened or walked. "Percorri" walks it one stop at a time, full screen. What is removed can be had back for six
 seconds; nothing asks "are you sure". After keeping an article, "Continue a route" is a card at the bottom right on a
 computer and a sheet on a phone, only when there is a route to continue: a touch adds, another takes back.
 

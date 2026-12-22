@@ -10,7 +10,7 @@ const bonds: Bond[] = ['supports', 'deepens', 'contradicts']
 /** Where the line passes on each side, from the left of the stops. */
 export const laneX = (right: boolean) => (right ? 36 : 12)
 
-/** A stop of a route: a kept article with its highlight or why it is there, or a thought. Its dot is the handle: up
+/** A stop of a route: a kept article with one small line, its highlight or why it is there, or a thought. Its dot is the handle: up
  * and down moves it, across the line makes it contradict. Opened, everything about it can be changed in place. */
 export function StopRow({
   words,
@@ -121,14 +121,14 @@ export function StopRow({
                 </span>
                 {(why || k.quote) && (
                   <span
-                    className={`mt-0.5 block font-serif text-[1.0625rem] leading-[1.45] ${why ? 'text-hue italic' : 'text-default'}`}
+                    className={`mt-0.5 text-body ${why ? 'block text-hue italic' : `text-muted ${open ? 'block' : 'line-clamp-1'}`}`}
                   >
                     {why || k.quote}
                   </span>
                 )}
               </>
             ) : (
-              <span className="block font-serif text-[1.375rem] leading-[1.35] text-hue italic">
+              <span className="block font-serif text-[1.0625rem] leading-[1.45] text-hue italic">
                 {s.text} {s.addedBy === 'ai' && <ByAi words={words} />}
               </span>
             )}
@@ -226,7 +226,7 @@ function Text({
       className={`field-sizing-content resize-none ${
         s.kept
           ? 'ui-input h-auto max-lg:min-h-11'
-          : 'block w-full bg-transparent py-2.5 font-serif text-[1.375rem] leading-[1.35] text-hue italic outline-none'
+          : 'block w-full bg-transparent py-2.5 font-serif text-[1.0625rem] leading-[1.45] text-hue italic outline-none'
       }`}
     />
   )
