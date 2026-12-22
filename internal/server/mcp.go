@@ -477,7 +477,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 	}
 	switch name {
 	case "list_sources":
-		subs, err := s.Store.Subscriptions(ctx)
+		subs, err := s.Store.Subscriptions(ctx, s.Now())
 		if err != nil {
 			return nil, err
 		}

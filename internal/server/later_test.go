@@ -16,6 +16,9 @@ func TestLater(t *testing.T) {
 	list := func(show string) []any { return b.must(200, "GET", "/api/v1/items?show="+show, nil)["items"].([]any) }
 	unread := list("unread")
 	all := len(unread)
+	count := func() int {
+		return int(b.must(200, "GET", "/api/v1/sources", nil)["sources"].([]any)[0].(map[string]any)["unread"].(float64))
+	}
 	if all < 3 {
 		t.Fatalf("unread: %d", all)
 	}
@@ -29,6 +32,10 @@ func TestLater(t *testing.T) {
 	b.must(204, "PATCH", id(second), map[string]any{"later": tonight})
 	if u, l := list("unread"), list("later"); len(u) != all-2 || len(l) != 2 {
 		t.Fatalf("2 fewer unread, 2 later: %d %d", len(u), len(l))
+	}
+	// The source's count is what the list to read holds: it does not promise what was put off.
+	if n := count(); n != all-2 {
+		t.Fatalf("the source counts %d unread, the list has %d", n, all-2)
 	}
 	if l := list("later"); l[0].(map[string]any)["later"] != "someday" && l[1].(map[string]any)["later"] != "someday" {
 		t.Fatalf("someday: %v", l)
@@ -46,6 +53,9 @@ func TestLater(t *testing.T) {
 	s.Now = func() time.Time { return time.Now().Add(4 * time.Hour) }
 	if u := list("unread"); len(u) != 1 || u[0].(map[string]any)["id"] != second["id"] {
 		t.Fatalf("back tonight: %v", u)
+	}
+	if n := count(); n != 1 {
+		t.Fatalf("back in the count: %d", n)
 	}
 	// Read: gone from later. Taken back: gone too.
 	b.must(204, "PATCH", id(second), map[string]any{"read": true})
