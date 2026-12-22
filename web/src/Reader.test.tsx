@@ -731,3 +731,66 @@ async function goThrough() {
   for (const b of screen.getAllByRole('button', { name: en.skip })) fireEvent.click(b)
   await waitFor(() => expect(screen.queryAllByRole('button', { name: en.skip })).toHaveLength(0))
 }
+
+describe('the columns', () => {
+  afterEach(() => localStorage.clear())
+  const stored = () => JSON.parse(localStorage.getItem('otr.columns') ?? '{}')
+  const reader = () => render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+
+  it('folds the sidebar to icons, keeps its places, and remembers', async () => {
+    server()
+    reader()
+    await screen.findByText('Go 2')
+    fireEvent.click(screen.getByRole('button', { name: en.hideSidebar }))
+    expect(screen.getByRole('button', { name: en.showSidebar }).getAttribute('aria-expanded')).toBe('false')
+    expect(screen.getByRole('button', { name: en.stats.title })).toBeTruthy()
+    expect(screen.queryByRole('navigation', { name: en.watchers })).toBeNull()
+    expect(screen.queryByRole('separator', { name: en.resizeSidebar })).toBeNull()
+    cleanup()
+    reader()
+    await screen.findByText('Go 2')
+    fireEvent.keyDown(document.body, { key: '[' })
+    expect(screen.getByRole('navigation', { name: en.watchers })).toBeTruthy()
+    expect(stored().strip).toBe(false)
+  })
+
+  it('sizes the sidebar from the keyboard, within its limits', async () => {
+    server()
+    reader()
+    await screen.findByText('Go 2')
+    const edge = screen.getByRole('separator', { name: en.resizeSidebar })
+    fireEvent.keyDown(edge, { key: 'Home' })
+    expect(stored().sidebar).toBe(13)
+    expect(edge.getAttribute('aria-valuenow')).toBe('13')
+    expect(edge.parentElement!.style.getPropertyValue('--col-w')).toBe('13rem')
+  })
+
+  it('shows one column at a time: the article in place of the list, and back', async () => {
+    server()
+    reader()
+    await screen.findByText('Go 2')
+    fireEvent.click(screen.getByRole('button', { name: en.hideArticleColumn }))
+    expect(screen.queryByRole('separator', { name: en.resizeArticle })).toBeNull()
+    fireEvent.click(screen.getByText('Go 2'))
+    fireEvent.click(await screen.findByRole('button', { name: en.showList }))
+    expect(screen.getByRole('separator', { name: en.resizeArticle })).toBeTruthy()
+    fireEvent.keyDown(document.body, { key: ']' })
+    expect(stored().one).toBe(true)
+  })
+
+  it('leaves [ and ] to a field being typed in', async () => {
+    server()
+    reader()
+    await screen.findByText('Go 2')
+    fireEvent.keyDown(screen.getByRole('searchbox'), { key: '[' })
+    expect(localStorage.getItem('otr.columns')).toBeNull()
+  })
+
+  it('opens with the usual columns when what was kept cannot be read', async () => {
+    localStorage.setItem('otr.columns', '{"sidebar":"wide",')
+    server()
+    reader()
+    await screen.findByText('Go 2')
+    expect(screen.getByRole('button', { name: en.hideSidebar })).toBeTruthy()
+  })
+})

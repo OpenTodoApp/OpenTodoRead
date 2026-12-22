@@ -1,0 +1,11 @@
+/** The project's addresses, in one place. They are links a person follows: the app loads nothing from them. */
+export const LINKS = {
+  website: 'https://read.open-todo.app',
+  docs: 'https://read.open-todo.app/docs/',
+  repo: 'https://github.com/OpenTodoApp/OpenTodoRead',
+  issues: 'https://github.com/OpenTodoApp/OpenTodoRead/issues',
+  discord: 'https://discord.gg/mmSsuCRduD',
+  x: 'https://x.com/opentodoapp',
+  coffee: 'https://buymeacoffee.com/pixari',
+  sponsors: 'https://github.com/sponsors/pixari',
+} as const

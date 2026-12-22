@@ -7,7 +7,7 @@ import { EditionView } from './EditionView'
 import { ItemRow } from './ItemRow'
 import { ListHeader } from './ListHeader'
 import { Pills } from './Pills'
-import { Sidebar as AppSidebar } from './Sidebar'
+import { Sidebar as AppSidebar, SidebarEdge } from './Sidebar'
 import { ShareSheet } from './ShareSheet'
 import { TabBar } from './TabBar'
 import { WatcherDialog } from './WatcherDialog'
@@ -166,7 +166,9 @@ export const Article: StoryObj = {
         lang="it"
         labels={labels.map((l) => l.label)}
         ai
-        summary={'• Regole più strette per scuole, ospedali e tribunali.\n• In vigore dal 2028.'}
+        summary={
+          'L’Unione stringe le regole sull’intelligenza artificiale **dove un errore costa caro**.\n\n- Regole più strette per **scuole, ospedali e tribunali**.\n- Chi le usa deve dire *come* decide la macchina.\n- In vigore dal **2028**.'
+        }
         similar={similar}
         onSummarise={nothing}
         onAbout={nothing}
@@ -363,6 +365,35 @@ export const Sidebar: StoryObj = {
         onAdd={nothing}
         onSettings={nothing}
       />
+    </div>
+  ),
+}
+
+// The sidebar folded to icons, with the button on its edge that opens it.
+export const SidebarStrip: StoryObj = {
+  render: () => (
+    <div className="relative h-dvh w-14 border-r border-default bg-canvas">
+      <AppSidebar
+        strip
+        words={words}
+        me={{ email: 'ada@example.com', name: 'Ada' }}
+        version="0.4.0"
+        place={{ show: 'unread', source: sources[0].id }}
+        sources={sources}
+        labels={labels}
+        talked={talked.slice(0, 4)}
+        watchers={watchers}
+        onPlace={nothing}
+        onNewWatcher={nothing}
+        onMemory={nothing}
+        onStatsPage={nothing}
+        onSourcesPage={nothing}
+        onRoutesPage={nothing}
+        onSearch={nothing}
+        onAdd={nothing}
+        onSettings={nothing}
+      />
+      <SidebarEdge words={words} strip onToggle={nothing} />
     </div>
   ),
 }

@@ -21,6 +21,7 @@ text is the system serif.
 `web/src/ui`: `Button` (primary, secondary, ghost, link, danger; sm, md, lg), `Field`, `Chip`, `Kbd`, `Problem`,
 `Notice` (one line of status: info, success, warning, danger), `SaveBar` with `useDraft`,
 `ui-range` (a slider in the hue around it), `useModal`,
+`Markdown` (the light Markdown a model writes, with `plainText` and `markdownSource`), `copyText`,
 `Icon` (a Lucide subset, ISC, in `icons.ts`; copy more from OpenTodo's `web/src/ui/icons/lucide.ts`).
 
 ## The reader
@@ -30,6 +31,14 @@ logo and name at the top, the destinations, what is talked about, sources in fol
 brand line at the foot (`web/src/reader/Sidebar.tsx`, built from `SidebarItem`, `SidebarGroup` and `BrandLine`). On a
 phone the logo above the list opens it as a drawer.
 
+From 1024 px the person arranges the columns, kept on the device (`web/src/reader/useColumns.ts`). `Resizer` in `web/src/ui`
+is OpenTodo's drag edge: a focusable separator on a column's edge that sets its `--col-w`; arrows, Home, End and a click
+do what a drag does. The style of each column holds its width between limits, so the list and the article never get less
+than 22rem and a chosen width comes back when the window has room. The round button on the sidebar's edge (`SidebarEdge`,
+key `[`) folds it to a 3.5rem strip of icons. Key `]`, or the button at the top of the list and of the article, shows one
+column at a time: the list, and an open article in its place. The list's rows take at most 56rem from the
+left, however wide its column.
+
 The reader is "Quiete" (proposal C, chosen on 2026-12-20): the list beside the sidebar, its search, pills above the list
 on phones, the article in large type. `web/src/Reader.tsx` holds the state; the pieces in `web/src/reader/` only draw
 what they are given, each with a story in `Reader/Quiete` on the fixed data of `web/src/proposals/api-fixtures.ts`.
@@ -37,6 +46,10 @@ what they are given, each with a story in `Reader/Quiete` on the fixed data of `
 The edition ("Rassegna", proposal B of `Proposals/edition`) is out of the app since 2026-12-21: the maintainer no longer
 wants the concept for now. `EditionView` and its stories stay in the workbench; the edition stays in the API, MCP and
 `otr edition`.
+
+After the article come only things that are not it: similar articles (`Similar.tsx`) are a band across the page on
+`bg-sunken`, in the app's type and never in the article's serif. The AI's summary (`Summary.tsx`) is light Markdown shown
+by `Markdown`, which draws no links, images or HTML.
 
 The memory's "What do I know about…?" is the dossier (proposal A of `Proposals/ask-memory`, chosen on 2026-12-21,
 `web/src/memory/Dossier.tsx`): the subject large on top, the AI's answer with numbers that match the kept rows (or one

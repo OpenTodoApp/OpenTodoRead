@@ -484,9 +484,11 @@ func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, language s
 	}
 	text := s.articleText(ctx, it, 20000)
 	out, err := s.complete(ctx, m, ai.Prompt{
-		System: "You summarise one article for a busy reader: three to five short bullet points with what is new, " +
-			"what is claimed and by whom, and numbers that matter. Plain text, each point on its own line starting " +
-			"with “• ”. No introduction. Write in " + languageName[l] + ".",
+		System: "You summarise one article for a busy reader: one opening sentence with the heart of it, an " +
+			"empty line, then three to five short points with what is new, what is claimed and by whom, and numbers " +
+			"that matter. Write light Markdown: each point on its own line starting with “- ”, and the few words that " +
+			"matter most in each in **bold**. No headings, links, images, tables or code, and nothing before or after " +
+			"the summary. Write in " + languageName[l] + ".",
 		Data:  ai.Article{Title: it.Title, Text: text}.String(),
 		Ask:   "Summarise the article.",
 		Quick: true,

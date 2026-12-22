@@ -11,6 +11,19 @@ until 1.0, a new 0.x may need a step, and it is written here.
   one kept article at a time, and a slider says how far from there to look, without an AI. Drag the stops to move them,
   say why each is there, and walk the route one stop at a time. When you keep an article, one touch continues a route
   with it. Also over the API, MCP and `otr routes`, and in the memory's export.
+- **About has everything about the project.** Settings → About now links the documentation, the website, the source
+  code, the reported problems, Discord and X, and has the Buy me a coffee and GitHub Sponsors buttons. "Something isn't
+  working" writes your report with the version already in it, and opens it as a GitHub issue or an email: Read itself
+  sends nothing.
+- **The embedding model is easier to find.** Settings → AI now says which model searches by meaning and leads to the
+  choice (built in, external such as Ollama, or words only). It is still in Settings → Search, now called "Search and
+  embeddings".
+- **Summaries are formatted.** The summary of an article opens with its heart, then its points with the words that
+  matter in bold, and has two buttons: Copy, for the text, and Copy Markdown. The API, MCP and `otr summary` give the
+  Markdown. Summaries made before stay as they were.
+- **Similar articles stand apart.** They sit in their own band after the end of the article, no longer in its type and
+  on its page.
+- **Copying works over plain http.** Copying a quote on a home server without https said it had copied, and had not.
 - **Summaries of articles whose feed gives no text.** When a feed gives only a title and “Read more…”, or a few
   lines, the AI summary now reads the article from its page, without the page's menus and ads around it.
 - **The AI fills your collections.** Turn on "Put new articles in your collections" in Settings → AI, and each new
@@ -29,6 +42,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Faster with a year of articles.** With 200 sources and a year of reading, lists open in under 10 ms, a search
   in about 20 ms, your five in about 30 ms and the sources page in under 100 ms (were 0.2 to 0.5 s). Stories now
   span at most three days; longer ones made by earlier versions are broken up when you upgrade.
+- **Arrange the columns.** On a computer, drag the edge between two columns to make the sidebar, the list or the
+  article wider; fold the sidebar to icons with the button on its edge or `[`; and hide the list or the article's column
+  with the button at their top or `]`, so an open article has the whole window and Back returns to the list. Each device
+  remembers its own. Columns also no longer overflow in a window of about 1024 px. (#60)
 
 ## 0.2.0 - 2026-12-21
 
