@@ -513,6 +513,28 @@
 }
 
 @layer base {
+  /* Every scroller has OpenTodo's scrollbar: thin, no track, in the border colour, a little stronger while the pointer
+     or the focus is inside. Standard properties only, never ::-webkit-scrollbar, so an overlay scrollbar (macOS, iOS,
+     Android) stays an overlay one; forced colours keep the system's. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--ot-border) transparent;
+  }
+  :focus-within {
+    scrollbar-color: color-mix(in oklab, var(--ot-border-input) 50%, transparent) transparent;
+  }
+  @media (hover: hover) {
+    :hover {
+      scrollbar-color: color-mix(in oklab, var(--ot-border-input) 50%, transparent) transparent;
+    }
+  }
+  @media (forced-colors: active) {
+    *,
+    :hover,
+    :focus-within {
+      scrollbar-color: auto;
+    }
+  }
   html {
     font-optical-sizing: auto;
     -webkit-text-size-adjust: 100%;
