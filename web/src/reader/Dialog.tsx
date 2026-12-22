@@ -32,12 +32,13 @@ export function Dialog({
       }`}
     >
       <div className="flex flex-col gap-4 p-6">
-        <div className="flex items-start justify-between gap-3">
+        {/* A sheet's title is an article's, which may take two lines. */}
+        <div className={`flex justify-between ${sheet ? 'items-start gap-3' : 'items-center'}`}>
           <h2 className="text-h3 font-semibold text-strong">{title}</h2>
           <Button
             variant="ghost"
             size="sm"
-            className="ui-btn--icon -mt-1 -mr-2"
+            className={`ui-btn--icon -mr-2 ${sheet ? '-mt-1' : ''}`}
             aria-label={words.close}
             onClick={onClose}
           >
