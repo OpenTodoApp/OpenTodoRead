@@ -153,7 +153,12 @@ jobs:
         run: |
           helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$GH_TOKEN"
           helm package deploy/helm/opentodo-read -d chart
-          helm push "chart/opentodo-read-$VERSION.tgz" oci://ghcr.io/opentodoapp/charts
+          # Helm uploads the chart, then names it, and ghcr.io may not find yet what it has just taken ("Tag": not found).
+          for wait in 10 30 60 0; do
+            helm push "chart/opentodo-read-$VERSION.tgz" oci://ghcr.io/opentodoapp/charts && exit
+            sleep "$wait"
+          done
+          exit 1
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: binaries
