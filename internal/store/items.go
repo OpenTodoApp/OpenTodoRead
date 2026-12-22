@@ -141,6 +141,11 @@ type storedItem struct {
 	NewItem
 }
 
+// unreadNow says that an item (its state is st) is among the unread: not read, nor put off until later than the
+// moment given. The lists, their counts and "mark all read" share it, so that they never disagree.
+const unreadNow = `coalesce(st.read_at, 0) = 0
+	AND NOT (coalesce(st.later_at, 0) > 0 AND (coalesce(st.later_until, 0) = 0 OR st.later_until > ?))`
+
 // Query says which items to list.
 type Query struct {
 	SourceID string // empty for every source followed
@@ -225,8 +230,7 @@ func (q Query) where() (string, []any) {
 		args = append(args, q.Folder)
 	}
 	if q.Unread {
-		where = append(where, `coalesce(st.read_at, 0) = 0
-			AND NOT (coalesce(st.later_at, 0) > 0 AND (coalesce(st.later_until, 0) = 0 OR st.later_until > ?))`)
+		where = append(where, unreadNow)
 		args = append(args, q.Now.Unix())
 	}
 	if q.Later {
@@ -396,8 +400,7 @@ func (s *Store) MarkAllRead(ctx context.Context, q Query, upTo int64, now time.T
 	res, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at)
 		SELECT i.id, ? FROM items i JOIN subscriptions sub ON sub.source_id = i.source_id
 		LEFT JOIN item_states st ON st.item_id = i.id
-		WHERE coalesce(st.read_at, 0) = 0 AND i.id <= ?
-		AND NOT (coalesce(st.later_at, 0) > 0 AND (coalesce(st.later_until, 0) = 0 OR st.later_until > ?))`+extra+`
+		WHERE i.id <= ? AND `+unreadNow+extra+`
 		ON CONFLICT DO UPDATE SET read_at = excluded.read_at`, args...)
 	if err != nil {
 		return 0, err

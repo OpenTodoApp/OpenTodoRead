@@ -21,6 +21,8 @@ import { EditionView } from './EditionView'
 import { Five as FivePage } from './Five'
 import { ItemRow, type Decide } from './ItemRow'
 import { ListHeader } from './ListHeader'
+import { MarkAllDialog } from './MarkAllDialog'
+import { Pause } from './pace'
 import { reasonsOf } from './reasons'
 import { Pills } from './Pills'
 import { Sidebar as AppSidebar, SidebarEdge } from './Sidebar'
@@ -170,6 +172,24 @@ export const WatcherEdit: StoryObj = {
         onSaved={nothing}
         onRemoved={nothing}
       />
+    </div>
+  ),
+}
+
+// "Mark all read" asks first: how many, and where.
+export const MarkAll: StoryObj = {
+  render: () => (
+    <div className="h-dvh bg-canvas">
+      <MarkAllDialog words={words} title={words.unread} count={42} onYes={nothing} onClose={nothing} />
+    </div>
+  ),
+}
+
+// The five are done and no other article is left: it says so, with no button that would do nothing.
+export const NothingLeft: StoryObj = {
+  render: () => (
+    <div className="bg-canvas py-1">
+      <Pause words={words} rest={0} onGo={nothing} onStop={nothing} />
     </div>
   ),
 }

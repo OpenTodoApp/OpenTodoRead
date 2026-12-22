@@ -23,7 +23,8 @@ export function useEnough(): [boolean, (yes: boolean) => void] {
   return [enough, stop]
 }
 
-/** The end of five: done, or keep going? The rest stays where it is. With enough, the person already stopped today. */
+/** The end of five: done, or keep going? The rest stays where it is; with no rest there is nothing to keep going with,
+ * and it says so. With enough, the person already stopped today. */
 export function Pause({
   words,
   rest,
@@ -37,6 +38,13 @@ export function Pause({
   onGo: () => void
   onStop: () => void
 }) {
+  if (rest === 0 && !enough)
+    return (
+      <section aria-label={words.nothingLeft} className="mx-2 my-8 flex flex-col items-center gap-3 px-4 text-center">
+        <p className="text-h3 text-strong">{words.nothingLeft}</p>
+        <p className="text-meta text-muted">{words.nothingLeftBody}</p>
+      </section>
+    )
   return (
     <section aria-label={words.doneOrMore} className="mx-2 my-8 flex flex-col items-center gap-3 px-4 text-center">
       <p className="text-h3 text-strong">{enough ? words.enoughToday : words.doneOrMore}</p>

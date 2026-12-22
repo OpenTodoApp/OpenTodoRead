@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, Refusal, type Item, type PickProposal, type Today, type Watcher } from '../api'
 import type { Words } from '../i18n/words'
 import { pace } from './pace'
-import { plain, type Place } from './place'
+import { plain, putOff, type Place } from './place'
 
 /** Whether a place is the plain list to read, shown five at a time. */
 export function isPaced(p: Place): boolean {
@@ -132,12 +132,15 @@ export function useList({
   async function nextFive(): Promise<boolean> {
     let list = items
     let cursor = next
-    const fresh = (l: Item[]) => l.filter((i) => !batch.includes(i.id) && !i.read)
-    while (fresh(list).length < pace && cursor) {
-      const r = await api.items({ ...place, before: cursor })
-      list = [...list, ...r.items]
+    const fresh = (l: Item[]) => l.filter((i) => !batch.includes(i.id) && !i.read && !putOff(i))
+    const fetch = async (before?: string) => {
+      const r = await api.items({ ...place, before })
+      list = [...list, ...r.items.filter((i) => !batch.includes(i.id) && !list.some((x) => x.id === i.id))]
       cursor = r.next
     }
+    while (fresh(list).length < pace && cursor) await fetch(cursor)
+    // Older articles are over: those that arrived since the list was read are at its top.
+    if (fresh(list).length < pace) await fetch()
     setItems(list)
     setNext(cursor)
     if (fresh(list).length === 0) return false

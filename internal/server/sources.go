@@ -166,7 +166,7 @@ func (s *Server) subscribed(w http.ResponseWriter, r *http.Request, v *visitor, 
 			return err
 		}
 	}
-	subs, err := s.Store.Subscriptions(r.Context())
+	subs, err := s.Store.Subscriptions(r.Context(), s.Now())
 	if err != nil {
 		return err
 	}
@@ -230,7 +230,7 @@ func (s *Server) refreshSource(w http.ResponseWriter, r *http.Request, v *visito
 }
 
 func (s *Server) exportOPML(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	subs, err := s.Store.Subscriptions(r.Context())
+	subs, err := s.Store.Subscriptions(r.Context(), s.Now())
 	if err != nil {
 		return err
 	}

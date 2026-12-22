@@ -421,6 +421,60 @@ describe('Reader', () => {
     expect(await screen.findByText('Article 11')).toBeTruthy()
   })
 
+  it('asks before marking all read, and says how many', async () => {
+    const calls = server(12)
+    const marked = () => calls.filter((c) => c.url === '/api/v1/items/read')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await screen.findByText('Article 5')
+    fireEvent.click(await screen.findByRole('button', { name: en.markAllRead }))
+    const ask = await screen.findByRole('dialog', { name: en.markAllAsk(12) })
+    expect(within(ask).getByText(en.markAllBody(en.unread))).toBeTruthy()
+    fireEvent.click(within(ask).getByRole('button', { name: en.cancel }))
+    expect(screen.queryByRole('dialog', { name: en.markAllAsk(12) })).toBeNull()
+    expect(marked()).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: en.markAllRead }))
+    fireEvent.click(await screen.findByRole('button', { name: en.markAllSure(12) }))
+    await waitFor(() => expect(marked().map((c) => c.body)).toEqual(['{"upTo":12}']))
+    expect(screen.queryByRole('button', { name: en.markAllSure(12) })).toBeNull()
+  })
+
+  it('offers no five more when all that is left was put off, and says so', async () => {
+    localStorage.clear()
+    server(1, true)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await screen.findByText('Article 9')
+    const five = within(screen.getByRole('region', { name: en.yourFive }))
+    fireEvent.click(five.getByRole('button', { name: en.later }))
+    fireEvent.click(screen.getByRole('menuitem', { name: en.someday }))
+    expect(await screen.findByRole('heading', { name: en.doneToday })).toBeTruthy()
+    expect(screen.getByText(en.nothingLeftTomorrow)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: en.nextFive })).toBeNull()
+  })
+
+  it('brings with five more what arrived since the list was read', async () => {
+    localStorage.clear()
+    server(12)
+    firstLists(1, 5)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await screen.findByText('Article 5')
+    await goThrough()
+    fireEvent.click(await screen.findByRole('button', { name: en.nextFive }))
+    expect(await screen.findByText('Article 6')).toBeTruthy()
+  })
+
+  it('says that nothing is left when five more finds none', async () => {
+    localStorage.clear()
+    server(12)
+    const left = firstLists(Infinity, 5)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await screen.findByText('Article 5')
+    await goThrough()
+    left.unread = 0
+    fireEvent.click(await screen.findByRole('button', { name: en.nextFive }))
+    expect(await screen.findByText(en.nothingUnread)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: en.nextFive })).toBeNull()
+  })
+
   it('puts the five of today first, with why, and chooses again', async () => {
     localStorage.clear()
     const calls = server(12, true)
@@ -740,6 +794,24 @@ describe('Reader', () => {
 })
 
 /** Skips every article in view, as a person going through the five. */
+/** Over server(): the first `times` lists hold only their first `n` articles, and the unread count can be changed. */
+function firstLists(times: number, n: number) {
+  const answer = globalThis.fetch
+  const left: { unread?: number } = {}
+  let asked = 0
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const r = await answer(url, init)
+    if (url.startsWith('/api/v1/items?') && asked++ < times)
+      return new Response(JSON.stringify({ items: (await r.json()).items.slice(0, n) }))
+    if (url.startsWith('/api/v1/sources') && left.unread !== undefined) {
+      const { sources } = await r.json()
+      return new Response(JSON.stringify({ sources: sources.map((s: object) => ({ ...s, unread: left.unread })) }))
+    }
+    return r
+  })
+  return left
+}
+
 async function goThrough() {
   for (const b of screen.getAllByRole('button', { name: en.skip })) fireEvent.click(b)
   await waitFor(() => expect(screen.queryAllByRole('button', { name: en.skip })).toHaveLength(0))

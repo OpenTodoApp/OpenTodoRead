@@ -28,6 +28,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
   that writes little is no longer said to write nothing above the chart of its articles, "most of them (80%)" shows only
   when it says something, sentences about one source or one article read right, and quiet weeks can be seen in the dark
   theme.
+- **"Mark all read" asks first.** It says how many articles it is about to mark, and that it is not only the ones you
+  see, before it does anything.
+- **"Five more" always answers.** Articles you put off no longer count as unread, so the button is there only when there
+  is something more to read; articles that arrived while the page was open come too; and when nothing is left, it
+  says so.
 
 ## 0.3.0 - 2026-12-22
 
