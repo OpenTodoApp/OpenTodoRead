@@ -1,0 +1,23 @@
+import { LINKS } from '../links'
+
+/** The pages of the guide, in its order: docs/guide/<page>.md and docs/guide/it/<page>.md. */
+export const PAGES = [
+  'five',
+  'deciding',
+  'memory',
+  'routes',
+  'collections',
+  'watchers',
+  'sources',
+  'newsletters',
+  'rules',
+  'search',
+  'ai',
+  'agents',
+  'opentodo',
+  'statistics',
+] as const
+export type GuidePage = (typeof PAGES)[number]
+
+/** The same page on the website, in English. */
+export const onWebsite = (page?: GuidePage) => `${LINKS.guide}${page ? `${page}/` : ''}`

@@ -8,11 +8,14 @@ export function Dialog({
   title,
   words,
   onClose,
+  help,
   children,
 }: {
   title: string
   words: Words
   onClose: () => void
+  /** Beside the title: the question mark that opens the guide. */
+  help?: ReactNode
   children: ReactNode
 }) {
   const ref = useModal()
@@ -25,7 +28,10 @@ export function Dialog({
     >
       <div className="flex flex-col gap-4 p-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-h3 font-semibold text-strong">{title}</h2>
+          <span className="flex min-w-0 items-center gap-1">
+            <h2 className="text-h3 font-semibold text-strong">{title}</h2>
+            {help}
+          </span>
           <Button variant="ghost" size="sm" className="ui-btn--icon -mr-2" aria-label={words.close} onClick={onClose}>
             <Icon name="x" />
           </Button>

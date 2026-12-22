@@ -1,3 +1,4 @@
+import type { GuidePage } from '../help/pages'
 import type { Words } from '../i18n/words'
 import type { IconName } from '../ui'
 
@@ -5,8 +6,8 @@ export type SectionId = 'account' | 'sources' | 'rules' | 'today' | 'opentodo' |
 
 /** A section of the settings: its address, icon, words, and the group it is listed under (as OpenTodo's
  * settingsSections). */
-/** line is said in the list; lead, when there is one, opens the section's page instead. */
-export type Section = { id: SectionId; icon: IconName; label: string; line: string; lead?: string }
+/** line is said in the list; lead, when there is one, opens the section's page instead; help is its page of the guide. */
+export type Section = { id: SectionId; icon: IconName; label: string; line: string; lead?: string; help?: GuidePage }
 export type Group = { id: string; label: string; sections: Section[] }
 
 /** The groups of sections: nothing that the demo refuses. */
@@ -21,9 +22,23 @@ export function groups(words: Words, demo: boolean): Group[] {
       id: 'reading',
       label: words.groupReading,
       sections: [
-        { id: 'sources', icon: 'rss', label: words.sources, line: words.sourcesLine },
-        { id: 'rules', icon: 'list-checks', label: words.rules, line: words.rulesLine, lead: words.rulesBody },
-        { id: 'today', icon: 'sparkles', label: words.today, line: words.todayLine, lead: words.todayBody },
+        { id: 'sources', icon: 'rss', label: words.sources, line: words.sourcesLine, help: 'sources' },
+        {
+          id: 'rules',
+          icon: 'list-checks',
+          label: words.rules,
+          line: words.rulesLine,
+          lead: words.rulesBody,
+          help: 'rules',
+        },
+        {
+          id: 'today',
+          icon: 'sparkles',
+          label: words.today,
+          line: words.todayLine,
+          lead: words.todayBody,
+          help: 'five',
+        },
         ...(demo
           ? []
           : [
@@ -33,6 +48,7 @@ export function groups(words: Words, demo: boolean): Group[] {
                 label: words.opentodo,
                 line: words.opentodoLine,
                 lead: words.opentodoBody,
+                help: 'opentodo' as const,
               },
             ]),
       ],
@@ -41,8 +57,8 @@ export function groups(words: Words, demo: boolean): Group[] {
       id: 'ai',
       label: words.groupAI,
       sections: [
-        { id: 'search', icon: 'search', label: words.searchSettings, line: words.searchLine },
-        { id: 'ai', icon: 'sparkles', label: words.ai, line: words.aiLine },
+        { id: 'search', icon: 'search', label: words.searchSettings, line: words.searchLine, help: 'search' },
+        { id: 'ai', icon: 'sparkles', label: words.ai, line: words.aiLine, help: 'ai' },
         ...(demo
           ? []
           : [
@@ -52,6 +68,7 @@ export function groups(words: Words, demo: boolean): Group[] {
                 label: words.tokens,
                 line: words.tokensLine,
                 lead: words.tokensBody,
+                help: 'agents' as const,
               },
             ]),
       ],

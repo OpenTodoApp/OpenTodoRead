@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, Refusal, type Watcher } from '../api'
+import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Button, Field, Problem } from '../ui'
 import { Dialog } from './Dialog'
@@ -66,7 +67,12 @@ export function WatcherDialog({
   }
 
   return (
-    <Dialog title={watcher ? words.editWatcher : words.newWatcher} onClose={onClose} words={words}>
+    <Dialog
+      title={watcher ? words.editWatcher : words.newWatcher}
+      onClose={onClose}
+      words={words}
+      help={<HelpLink words={words} page="watchers" topic={words.watchers} />}
+    >
       <form className="flex flex-col gap-4" onSubmit={submit}>
         <Field
           label={words.watcherWords}

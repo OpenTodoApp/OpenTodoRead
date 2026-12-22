@@ -317,7 +317,8 @@ export function Reader({
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const busy = adding || menu
-      const typing = e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable]')
+      const typing =
+        e.target instanceof Element && e.target.closest('input, textarea, select, dialog, [contenteditable]')
       if (e.key === '/' && !typing && !busy) {
         e.preventDefault()
         search()
@@ -591,6 +592,17 @@ export function Reader({
                 }
                 onKeep={
                   labels.some((l) => l.temporary && l.label === place.label) ? () => keepLabel(place.label!) : undefined
+                }
+                help={
+                  place.watcher
+                    ? 'watchers'
+                    : place.label
+                      ? 'collections'
+                      : place.entity
+                        ? 'ai'
+                        : fiveView
+                          ? 'five'
+                          : 'deciding'
                 }
                 phone={{ title: !fiveView, search: searching || !!typed, pills: tab !== 'today' }}
               >

@@ -42,5 +42,7 @@ improve the experience of the people who use it (UX), of those who build it (DX)
   (`docs/design-system.md`); a new screen or layout starts as a proposal in the workbench (`web/src/proposals/`,
   `make proposal-shots`), chosen by the maintainer before it is built. Attach shots at 390 and 1280 px, light and dark.
 - Text people read is in `web/src/i18n/words.ts`, in English and Italian.
+- A feature a person uses has its page in `docs/guide/` (English, and Italian in `it/`), which the question mark beside
+  its title opens (`HelpLink`); a change to what it does or to a word on it changes the page too.
 - Changelog: a line under "Unreleased" in `CHANGELOG.md`, written for the people who use or run it.
 - Pull request titles follow Conventional Commits (`feat(sources): import OPML`).

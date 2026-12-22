@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **A question mark that explains.** Beside the title of the memory, the routes, the sources, the statistics, the lists,
+  the watchers and the settings, a question mark opens a page of the new guide over the screen: what the thing is for,
+  with an example, and how to use it. The guide has fourteen short pages, in English and Italian, comes with the app and
+  works without a network once opened; it is also in `docs/guide` and on read.open-todo.app.
+- **Routes explain themselves.** With no route yet, the page says what one is and draws an example.
 - **Quieter scrollbars.** The sidebar, the list and every other part that scrolls have a thin scrollbar in the colours of
   the theme, instead of the browser's thick one.
 

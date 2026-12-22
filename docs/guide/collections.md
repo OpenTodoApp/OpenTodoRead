@@ -1,0 +1,23 @@
+# Collections
+
+A collection is a name you give to articles that belong together for you, such as Weekend, Databases or For Anna. An article can be in many, and stays as long as it is in one you put it in.
+
+## Filling one
+
+- By hand, with the collection button on a row or on an article.
+- With a [rule](rules.md), which puts there every new article with certain words.
+- With [the AI](ai.md), if you turn on **Put new articles in your collections** in **Settings › AI**. It reads the start of each new article and puts it in the collections it fits, or in none.
+
+## Temporary ones
+
+Now and then the AI finds several articles on a subject you have no collection for, and makes one. It has a dashed outline and is temporary: **Keep collection** makes it yours, and it goes by itself once it is empty.
+
+If the AI got an article wrong, **Remove the AI’s** takes it out of every collection the AI chose, and leaves yours.
+
+## Collection, category or route?
+
+A collection gathers articles to read or to find soon. A category orders what you keep for good in your [memory](memory.md). A [route](routes.md) says how one kept article led to another.
+
+## From elsewhere
+
+`otr labels`, `otr label` and `otr collect`, the API and an agent over MCP do the same.

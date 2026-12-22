@@ -84,6 +84,14 @@ what was opened and kept is the lit strip at the foot; the three large numbers a
 with one hue for what the person did (`stat-top`, `stat-mid`), grey for what only arrived (`stat-rest`), a tooltip, and
 every number again in a table at the end. An insight has a button only when there is something to do.
 
+## Help
+
+As OpenTodo's: a screen does not explain itself with lines of text, it has one question mark right after its title
+(`HelpLink`, `web/src/help`), which opens a page of the guide in a panel at the right, the whole screen on a phone, over
+what the person was doing. One per screen or dialog, and one per settings section. The pages are `docs/guide/*.md`
+(`docs/guide/README.md` says how to write one), also on the website. A screen that is empty until the person makes the
+first thing may say what the thing is and draw one, as the routes do (`RouteExample`).
+
 ## Settings
 
 As OpenTodo's (its `SettingsView`, `SettingsSection` and `SettingRow`): a page per section at `/settings/<section>`,

@@ -5,6 +5,8 @@ WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-fund --no-audit
 COPY web/ ./
+# The guide the app opens beside its screens.
+COPY docs/guide/ /docs/guide/
 # Shown beside the version, when given.
 ARG SOURCE_COMMIT
 RUN SOURCE_COMMIT=$SOURCE_COMMIT npm run build

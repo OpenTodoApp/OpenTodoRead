@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { Refusal, type Person } from '../api'
+import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Button, Icon, Problem } from '../ui'
 import { About } from './About'
@@ -123,7 +124,10 @@ export function SettingsView({
           className={`min-w-0 space-y-8 px-4 pt-4 pb-16 lg:ps-8 lg:pt-6 ${shown.id === 'sources' || shown.id === 'opentodo' ? 'lg:max-w-[76rem]' : 'lg:max-w-[49rem]'}`}
         >
           <div>
-            <h1 className="text-h1 text-strong">{shown.label}</h1>
+            <div className="flex min-h-8 items-center gap-1">
+              <h1 className="text-h1 text-strong">{shown.label}</h1>
+              {shown.help && <HelpLink key={shown.help} words={words} page={shown.help} topic={shown.label} />}
+            </div>
             <p className="mt-2 max-w-[72ch] text-body text-muted">{shown.lead ?? shown.line}</p>
           </div>
           <Problem>{problem}</Problem>

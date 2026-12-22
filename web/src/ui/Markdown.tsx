@@ -1,21 +1,24 @@
-import { Fragment } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { readMarkdown, type Span } from './markdownText'
 
-/** Light Markdown shown formatted, in the type of what is around it. */
-export function Markdown({ source }: { source: string }) {
+type DrawLink = (href: string, text: ReactNode) => ReactNode
+
+/** Light Markdown shown formatted, in the type of what is around it. Without link, a link is only its words: never give
+ * one for a text that a source or a model wrote. */
+export function Markdown({ source, link }: { source: string; link?: DrawLink }) {
   return (
     <div className="flex flex-col gap-2.5">
-      {readMarkdown(source).map((b, i) => {
+      {readMarkdown(source, !!link).map((b, i) => {
         if (b.kind === 'paragraph')
           return (
             <p key={i}>
-              <Spans spans={b.spans} />
+              <Spans spans={b.spans} link={link} />
             </p>
           )
         if (b.kind === 'heading')
           return (
             <p key={i} role="heading" aria-level={3} className="font-semibold text-strong">
-              <Spans spans={b.spans} />
+              <Spans spans={b.spans} link={link} />
             </p>
           )
         const List = b.ordered ? 'ol' : 'ul'
@@ -26,7 +29,7 @@ export function Markdown({ source }: { source: string }) {
           >
             {b.items.map((it, j) => (
               <li key={j} className="pl-0.5">
-                <Spans spans={it} />
+                <Spans spans={it} link={link} />
               </li>
             ))}
           </List>
@@ -36,7 +39,7 @@ export function Markdown({ source }: { source: string }) {
   )
 }
 
-function Spans({ spans }: { spans: Span[] }) {
+function Spans({ spans, link }: { spans: Span[]; link?: DrawLink }) {
   return spans.map((s, i) => {
     if (s.kind === 'text') return <Fragment key={i}>{s.text}</Fragment>
     if (s.kind === 'code')
@@ -45,10 +48,11 @@ function Spans({ spans }: { spans: Span[] }) {
           {s.text}
         </code>
       )
+    if (s.kind === 'link') return <Fragment key={i}>{link?.(s.href, <Spans spans={s.spans} />)}</Fragment>
     const Tag = s.kind
     return (
       <Tag key={i} className={s.kind === 'strong' ? 'font-semibold text-strong' : undefined}>
-        <Spans spans={s.spans} />
+        <Spans spans={s.spans} link={link} />
       </Tag>
     )
   })

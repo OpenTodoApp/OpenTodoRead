@@ -1,5 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { Bond, Route, RoutePage, Step } from '../api'
+import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Button, Icon, Problem } from '../ui'
 import { glide } from './glide'
@@ -152,6 +153,7 @@ export function RouteView({
               {words.walkRoute}
             </Button>
           )}
+          <HelpLink words={words} page="routes" topic={words.routes} />
           <Button
             variant="ghost"
             size="sm"

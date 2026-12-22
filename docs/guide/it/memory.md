@@ -1,0 +1,25 @@
+# Memoria
+
+Quello che leggi si dimentica presto, e i link smettono di funzionare. La memoria tiene gli articoli che scegli di conservare: una copia intera sul tuo server, per sempre, con quello che hai sottolineato e scritto. È lì che Read guarda quando chiedi che cosa sai di qualcosa.
+
+## Conservare
+
+Scegli **Conserva** su un articolo, o sottolinea delle parole: anche questo lo conserva. La copia resta quando il sito toglie l’articolo, e quando smetti di seguire la fonte.
+
+## Il suo posto
+
+Ogni articolo conservato ha una categoria, a livelli, come `Tecnologia/Database`. La scegli tu, oppure Read mette l’articolo accanto a quelli simili; con [la AI](ai.md) configurata può trovare un posto anche a qualcosa di nuovo. **Ordina** lo fa subito per ciò che è ancora **Da sistemare**. Quello che hai messo a posto tu non viene mai spostato.
+
+## Ritrovare
+
+Cerca per parole o [per significato](search.md), nei testi, nelle sottolineature e nelle note. Mentre scrivi, **Cosa so di…** raccoglie tutto su un argomento: prima le tue sottolineature, poi gli articoli, quando li hai conservati, e che cosa c’è di nuovo. Con la AI configurata può anche rispondere, citando gli articoli conservati che ha usato.
+
+Quando apri un articolo vicino a qualcosa che hai conservato, Read ti dice che lo sai già e ti mostra la tua sottolineatura.
+
+## Collegare le cose
+
+Una categoria dice dove sta una cosa. Per dire perché una cosa ti ha portato a un’altra, apri una [rotta](routes.md).
+
+## Da altre parti
+
+`otr keep`, `otr memory` e `otr know`, l’API e un agente via MCP fanno lo stesso. `otr export` ti dà tutta la memoria in JSON, o come file Markdown.

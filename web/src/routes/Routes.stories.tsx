@@ -69,6 +69,14 @@ export const List: StoryObj = {
     </main>
   ),
 }
+export const Empty: StoryObj = {
+  name: 'Nessuna rotta',
+  render: () => (
+    <main className="min-h-dvh bg-surface">
+      <RouteList words={words} routes={[]} onMenu={nothing} onOpen={nothing} onNew={nothing} />
+    </main>
+  ),
+}
 export const Short: StoryObj = { name: 'Una rotta', render: () => view(short) }
 export const Long: StoryObj = { name: 'Una rotta di 80 tappe', render: () => view(long) }
 export const Walking: StoryObj = {

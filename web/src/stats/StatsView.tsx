@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import type { Insight, InsightKind, Price, Stats, StatsPeriod } from '../api'
+import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { useWide } from '../settings/route'
 import { Button, hueOf, Icon, SegmentedControl, type IconName } from '../ui'
@@ -108,7 +109,8 @@ export function StatsView({
           >
             <Icon name="menu" />
           </Button>
-          <h1 className="flex-1 text-h1 text-strong">{w.title}</h1>
+          <h1 className="text-h1 text-strong">{w.title}</h1>
+          <HelpLink words={words} page="statistics" topic={w.title} className="mr-auto" />
           <SegmentedControl
             label={w.period}
             className="max-sm:w-full max-sm:*:min-h-10"
