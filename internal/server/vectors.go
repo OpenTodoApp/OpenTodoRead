@@ -56,8 +56,10 @@ func (s *Server) vectorsOf(id int64) (embed.Packed, bool) {
 	return s.vecs.index.Get(id)
 }
 
-// Added says that a fetch kept new articles: their vectors are made now, and the tagger reads them.
+// Added says that a fetch kept new articles: their pages are read when wanted, their vectors are made now, and the
+// tagger reads them.
 func (s *Server) Added() {
+	s.wakePages()
 	s.wakeVectors()
 	s.wakeTagger()
 }

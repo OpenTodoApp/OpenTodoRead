@@ -17,7 +17,7 @@ type ToEmbed struct {
 // Unembedded lists the newest articles published since then, or saved, that the person follows and that
 // have no vectors of model, with their passages.
 func (s *Store) Unembedded(ctx context.Context, model string, since time.Time, limit int) ([]ToEmbed, error) {
-	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.source_id, i.title, i.content, i.published FROM items i
+	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.source_id, i.title, `+itemContent+`, i.published FROM items i `+itemPage+`
 		WHERE (i.published >= ? OR i.id IN (SELECT item_id FROM item_states WHERE saved_at > 0))
 		AND NOT EXISTS (SELECT 1 FROM vectors v WHERE v.item_id = i.id AND v.model = ? AND v.passages IS NOT NULL)
 		AND EXISTS (SELECT 1 FROM subscriptions sub WHERE sub.source_id = i.source_id)
@@ -102,9 +102,7 @@ func (s *Store) ItemsByID(ctx context.Context, ids []int64) ([]Item, error) {
 		args = append(args, id)
 	}
 	// #nosec G202 -- fixed columns and one placeholder per id
-	rows, err := s.rd.QueryContext(ctx, "SELECT "+itemColumns+` FROM items i JOIN sources s ON s.id = i.source_id
-		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id
-		LEFT JOIN item_states st ON st.item_id = i.id
+	rows, err := s.rd.QueryContext(ctx, "SELECT "+itemColumns+` FROM items i `+itemJoins+`
 		WHERE `+visible+` AND i.id IN (?`+strings.Repeat(", ?", len(ids)-1)+")", args...)
 	if err != nil {
 		return nil, err

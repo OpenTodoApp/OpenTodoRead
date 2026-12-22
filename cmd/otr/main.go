@@ -40,12 +40,14 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr whoami               who the token signs in as
   otr sources [-care GROUP]   the sources you follow: articles last week, opened in 30 days, care group
       GROUP: broken (fetch fails), quiet (nothing in 30 days), never (never opened), loved
-  otr sources ID… -folder NAME | -every MIN | -weight N | -unfollow   one change to many sources
-      -every 15, 30, 60, 180, 360, 720, 1440 or 0 (your default); -weight -2..2 (room in your five)
+  otr sources ID… -folder NAME | -every MIN | -weight N | -pages WHEN | -unfollow   one change to many sources
+      -every 15, 30, 60, 180, 360, 720, 1440 or 0 (your default); -weight -2..2 (room in your five);
+      -pages opened (default), always or never: when articles are read whole from their own pages
   otr preview URL          what a site or feed would bring, without following it
   otr list [flags] [words] articles, newest first: unread by default, or those with the words
       -all -saved -source ID -label NAME -n 20
-  otr read ID              an article as plain text
+  otr read ID              an article as plain text, whole: from its own page when its feed cuts it
+      -page reads the page anyway; -feed goes back to the feed's text
   otr mark ID…  [-unread]  mark read, or unread
   otr later                what you put off, with when it comes back
   otr later ID… [-until tonight|tomorrow|weekend|someday|TIME]   put off for later (someday by default);
@@ -255,6 +257,7 @@ type article struct {
 	Author    string   `json:"author"`
 	Summary   string   `json:"summary"`
 	Content   string   `json:"content"`
+	Page      string   `json:"page"`
 	Published string   `json:"published"`
 	Read      bool     `json:"read"`
 	Saved     bool     `json:"saved"`
@@ -304,6 +307,10 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	fs.Func("folder", "", func(v string) error { folder = &v; return nil })
 	fs.Func("every", "", func(v string) error { n, err := strconv.Atoi(v); every = &n; return err })
 	fs.Func("weight", "", func(v string) error { n, err := strconv.Atoi(v); weight = &n; return err })
+	var pages *string
+	fs.Func("pages", "", func(v string) error { pages = &v; return nil })
+	fromPage := fs.Bool("page", false, "")
+	fromFeed := fs.Bool("feed", false, "")
 	fs.Func("pick", "", func(v string) error { picks = append(picks, v); return nil })
 	sync := fs.Bool("sync", false, "")
 	withAI := fs.Bool("ai", false, "")
@@ -450,11 +457,15 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return nil
 	case "sources":
 		path, body := "/api/v1/sources", any(nil)
-		if folder != nil || every != nil || weight != nil || *unfollow {
+		if folder != nil || every != nil || weight != nil || pages != nil || *unfollow {
 			if len(words) == 0 {
-				return errors.New("otr sources ID… -folder NAME | -every MIN | -weight N | -unfollow")
+				return errors.New("otr sources ID… -folder NAME | -every MIN | -weight N | -pages opened|always|never | -unfollow")
 			}
-			path, body = "/api/v1/sources/bulk", map[string]any{"ids": words, "folder": folder, "every": every, "weight": weight, "unfollow": *unfollow}
+			change := map[string]any{"ids": words, "folder": folder, "every": every, "weight": weight, "unfollow": *unfollow}
+			if pages != nil {
+				change["pages"] = pages
+			}
+			path, body = "/api/v1/sources/bulk", change
 		}
 		method := "GET"
 		if body != nil {
@@ -594,13 +605,27 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
-		path := fmt.Sprintf("/api/v1/items/%d", list[0])
+		path, method := fmt.Sprintf("/api/v1/items/%d", list[0]), "GET"
+		switch {
+		case *fromPage && *fromFeed:
+			return errors.New("otr read ID -page or -feed, not both")
+		case *fromPage:
+			path, method = path+"/page", "POST"
+		case *fromFeed:
+			path, method = path+"/page", "DELETE"
+		}
 		if *asJSON {
-			return raw("GET", path, nil)
+			return raw(method, path, nil)
 		}
 		var r struct{ Item article }
-		if err := c.call(ctx, "GET", path, nil, &r); err != nil {
+		if err := c.call(ctx, method, path, nil, &r); err != nil {
 			return err
+		}
+		if r.Item.Page == "wanted" { // the feed cut it: the rest is on its page, when that can be read
+			var whole struct{ Item article }
+			if err := c.call(ctx, "POST", path+"/page", nil, &whole); err == nil {
+				r = whole
+			}
 		}
 		a := r.Item
 		meta := a.Source

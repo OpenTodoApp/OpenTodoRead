@@ -60,6 +60,7 @@ func (s *Server) keepItem(ctx context.Context, itemID int64, category string) (*
 	k, err := s.Store.Keep(ctx, it, text, category, "", s.Now())
 	if err == nil {
 		s.wakeVectors() // what is kept gets its vector, a place and its echoes soon
+		s.wakePages()   // the rest of its text, when its feed cut it
 		s.wakeLinker()  // and goes to OpenTodo, when the person chose so
 	}
 	return k, memoryErr(err)
