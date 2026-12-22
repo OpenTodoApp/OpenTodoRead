@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Copy a summary with its links.** Under a summary, two toggles add the link to the original article and the link that
+  opens it in OpenTodo Read, one, both or neither, to Copy and Copy Markdown. Your choice stays on the device.
 - **Quieter scrollbars.** The sidebar, the list and every other part that scrolls have a thin scrollbar in the colours of
   the theme, instead of the browser's thick one.
 

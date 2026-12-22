@@ -48,6 +48,9 @@ export function takeItem(): number {
   return id
 }
 
+/** The address that opens an article in Read, as takeItem reads it. */
+export const itemAddress = (id: number) => `${location.origin}/?item=${id}`
+
 /** An open article is a step in the history, so Back (a phone's gesture, the Android app's) closes it. */
 export function articleOpened(id: number) {
   if (history.state?.article) history.replaceState({ article: id }, '')

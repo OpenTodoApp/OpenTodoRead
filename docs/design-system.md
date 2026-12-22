@@ -52,7 +52,8 @@ wants the concept for now. `EditionView` and its stories stay in the workbench; 
 
 After the article come only things that are not it: similar articles (`Similar.tsx`) are a band across the page on
 `bg-sunken`, in the app's type and never in the article's serif. The AI's summary (`Summary.tsx`) is light Markdown shown
-by `Markdown`, which draws no links, images or HTML.
+by `Markdown`, which draws no links, images or HTML; under a hairline, its toolbar has the two copies on the left and, on
+the right, the links that go along as small pills (`plus` off, `check` on).
 
 The memory's "What do I know about…?" is the dossier (proposal A of `Proposals/ask-memory`, chosen on 2026-12-21,
 `web/src/memory/Dossier.tsx`): the subject large on top, the AI's answer with numbers that match the kept rows (or one
