@@ -1,7 +1,7 @@
 {
   "name": "opentodo-read",
   "displayName": "OpenTodo Read",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Connect Claude to your own OpenTodo Read server: your five of today, your articles, your sources and what you kept, with every change visible in the app.",
   "author": {
     "name": "OpenTodo",
