@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Routes.** String together what you keep: a route is a question ("Do simple things last longer?") or just a subject
+  ("French cooking"), with the articles that lead from one to the next and your thoughts between them. Each route is a
+  line, and an article that contradicts it turns the line. One field finds a route or opens it; at its end Read offers
+  one kept article at a time, and a slider says how far from there to look, without an AI. Drag the stops to move them,
+  say why each is there, and walk the route one stop at a time. When you keep an article, one touch continues a route
+  with it. Also over the API, MCP and `otr routes`, and in the memory's export.
 - **About has everything about the project.** Settings → About now links the documentation, the website, the source
   code, the reported problems, Discord and X, and has the Buy me a coffee and GitHub Sponsors buttons. "Something isn't
   working" writes your report with the version already in it, and opens it as a GitHub issue or an email: Read itself

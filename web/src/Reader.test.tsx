@@ -6,6 +6,7 @@ import { Reader } from './Reader'
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  history.replaceState(null, '', '/')
 })
 
 // jsdom does not scroll.
@@ -54,6 +55,37 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
       markCount: 1,
       noteCount: 1,
     }
+    // One route, with a thought and a kept article; what is added to it is told by the calls.
+    const carried = {
+      id: 5,
+      title: 'Does small last?',
+      answer: 'Yes, if you can fix it',
+      articles: 1,
+      createdAt: '2026-12-01T10:00:00Z',
+      changedAt: '2026-12-01T10:00:00Z',
+    }
+    if (url === '/api/v1/routes?ways=60' && init.method === 'POST')
+      return json({ route: { ...carried, id: 6, title: 'French cooking', answer: '' }, steps: [], next: [] })
+    if (url === '/api/v1/routes') return json({ routes: [carried] })
+    if (url.startsWith('/api/v1/routes/6'))
+      return json({ route: { ...carried, id: 6, title: 'French cooking', answer: '' }, steps: [], next: [] })
+    if (url.startsWith('/api/v1/routes/5'))
+      return json({
+        route: carried,
+        steps: [
+          { id: 1, text: 'Yes, always', at: '2026-12-01T10:00:00Z' },
+          {
+            id: 2,
+            kept: { id: 8, title: 'Kept Rust', source: 'Rust', category: '' },
+            bond: 'contradicts',
+            text: 'It grew.',
+            at: '2026-12-02T10:00:00Z',
+          },
+          { id: 3, text: 'Yes, if you can fix it', at: '2026-12-03T10:00:00Z' },
+        ],
+        next: [{ id: kept.id, title: kept.title, source: kept.source, category: '' }],
+      })
+    if (/\/memory\/\d+\/routes$/.test(url)) return json({ routes: [{ ...carried, in: url.includes('/8/') }] })
     if (url === '/api/v1/memory/categories')
       return json({
         categories: [
@@ -562,6 +594,102 @@ describe('Reader', () => {
     expect(await screen.findByText(en.ordered(2))).toBeTruthy()
     fireEvent.click(screen.getAllByRole('button', { name: /Tech/ })[0])
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/memory?category=Tech')).toBe(true))
+  })
+
+  it('goes on along a route, corrects its stops in place and takes one out with a way back', async () => {
+    const calls = server()
+    const sent = (method: string, url: string) => calls.filter((c) => c.method === method && c.url === url).at(-1)?.body
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await sidebar().findByRole('button', { name: en.routes }))
+    fireEvent.click(await screen.findByRole('button', { name: /Does small last/ }))
+    expect(((await screen.findByRole('textbox', { name: en.routeTitle })) as HTMLTextAreaElement).value).toBe(
+      'Does small last?',
+    )
+    expect(location.pathname).toBe('/routes/5')
+
+    // The kept article closest to where the route is, in one touch.
+    const onward = within(screen.getByRole('form', { name: en.goOn }))
+    expect(onward.getByText('Kept Go')).toBeTruthy()
+    fireEvent.click(onward.getByRole('button', { name: en.add }))
+    await waitFor(() => expect(sent('POST', '/api/v1/routes/5/steps?ways=60')).toBe('{"keptId":9,"text":""}'))
+
+    // How it bears on the route and why, where the stop is.
+    fireEvent.click(screen.getByRole('button', { name: /^Kept Rust/ }))
+    expect(screen.getByRole('button', { name: en.contradicts }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: en.deepens }))
+    await waitFor(() => expect(sent('PATCH', '/api/v1/steps/2')).toBe('{"bond":"deepens"}'))
+    const why = screen.getByRole('textbox', { name: en.whyHint })
+    fireEvent.change(why, { target: { value: 'It grew a lot.' } })
+    fireEvent.blur(why)
+    await waitFor(() => expect(sent('PATCH', '/api/v1/steps/2')).toBe('{"text":"It grew a lot."}'))
+
+    // Its handle moves it with the arrows.
+    fireEvent.keyDown(screen.getByRole('button', { name: en.moveStop('Kept Rust') }), { key: 'ArrowUp' })
+    await waitFor(() => expect(sent('PATCH', '/api/v1/steps/2')).toBe('{"place":0}'))
+
+    fireEvent.click(screen.getByRole('button', { name: en.takeOut }))
+    expect(screen.queryByRole('button', { name: /^Kept Rust/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.undo }))
+    await waitFor(() =>
+      expect(sent('POST', '/api/v1/routes/5/steps?ways=60')).toBe(
+        '{"keptId":8,"bond":"deepens","text":"It grew a lot.","place":0}',
+      ),
+    )
+  })
+
+  it('opens a route with any words, and removes one only once there is no going back', async () => {
+    const calls = server()
+    const removed = () => calls.some((c) => c.method === 'DELETE' && c.url === '/api/v1/routes/6')
+    const { unmount } = render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await sidebar().findByRole('button', { name: en.routes }))
+    fireEvent.change(await screen.findByRole('textbox', { name: en.findOrOpenRoute }), {
+      target: { value: 'French cooking' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: en.openRoute }))
+    await screen.findByRole('textbox', { name: en.routeTitle })
+    expect(calls.find((c) => c.method === 'POST' && c.url === '/api/v1/routes?ways=60')?.body).toBe(
+      '{"title":"French cooking","answer":""}',
+    )
+    expect(location.pathname).toBe('/routes/6')
+    fireEvent.click(screen.getByRole('button', { name: en.removeRoute }))
+    expect(await screen.findByText(en.routeRemoved)).toBeTruthy()
+    expect(removed()).toBe(false)
+    unmount()
+    await waitFor(() => expect(removed()).toBe(true))
+  })
+
+  it('walks a route one stop at a time, and ends with what one thinks now', async () => {
+    const calls = server()
+    history.replaceState(null, '', '/routes/5')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: en.walkRoute }))
+    const walk = within(await screen.findByRole('dialog', { name: 'Does small last?' }))
+    expect(walk.getByText('Yes, always')).toBeTruthy()
+    fireEvent.click(walk.getByRole('button', { name: en.stopAfter }))
+    expect(walk.getByText(en.routeLead.contradicts)).toBeTruthy()
+    fireEvent.change(walk.getByRole('slider', { name: en.stop }), { target: { value: '3' } })
+    fireEvent.change(walk.getByRole('textbox', { name: en.endOfRoute }), { target: { value: 'It depends' } })
+    fireEvent.click(walk.getByRole('button', { name: en.addToRoute }))
+    await waitFor(() =>
+      expect(calls.find((c) => c.url === '/api/v1/routes/5/steps?ways=60')?.body).toBe('{"text":"It depends"}'),
+    )
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('offers to continue a route after keeping an article: a touch puts it there, another takes it back', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click((await screen.findAllByText('Go 2'))[0])
+    const bar = await screen.findByRole('toolbar', { name: en.articleActions })
+    fireEvent.click(within(bar).getByRole('button', { name: en.keep }))
+    const card = await screen.findByRole('region', { name: en.continueRoute })
+    const route = within(card).getByRole('button', { name: 'Does small last?' })
+    expect(route.getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(route)
+    await waitFor(() => expect(route.getAttribute('aria-pressed')).toBe('true'))
+    expect(calls.find((c) => c.url === '/api/v1/routes/5/steps?ways=60')?.body).toBe('{"keptId":9,"text":""}')
+    fireEvent.click(route)
+    await waitFor(() => expect(route.getAttribute('aria-pressed')).toBe('false'))
   })
 
   it('takes off what the AI put on an article with one button, and keeps a collection it made', async () => {

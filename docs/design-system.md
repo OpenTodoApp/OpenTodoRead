@@ -20,6 +20,7 @@ text is the system serif.
 
 `web/src/ui`: `Button` (primary, secondary, ghost, link, danger; sm, md, lg), `Field`, `Chip`, `Kbd`, `Problem`,
 `Notice` (one line of status: info, success, warning, danger), `SaveBar` with `useDraft`,
+`ui-range` (a slider in the hue around it), `useModal`,
 `Markdown` (the light Markdown a model writes, with `plainText` and `markdownSource`), `copyText`,
 `Icon` (a Lucide subset, ISC, in `icons.ts`; copy more from OpenTodo's `web/src/ui/icons/lucide.ts`).
 
@@ -55,6 +56,17 @@ The memory's "What do I know about…?" is the dossier (proposal A of `Proposals
 line that counts what was kept and where), the person's highlights first, then the kept articles and what is new about
 the subject, all as one row pattern under sentence-case group headings. «Lo sai già» is a neutral well under the
 article's facts with the closest highlight and every close kept article.
+
+What a person carries through the memory is a route, "Rotta" in Italian (`Proposals/routes`, chosen on 2026-12-21 over
+an earlier map that was laborious; `web/src/routes/`, stories in `Memory/Rotte`). A route is a line in its own hue, and
+an article that contradicts it turns the line. The page at `/routes` is one field, which finds a route or opens it, and
+one line for each route, whose shape is the shape of the thinking; resting on one draws where it crosses the others. In
+a route everything is changed where it is: the title, the stops (the dot is the handle: up and down moves, across the
+line contradicts; the arrows do the same), why each is there. A long one folds between what counts: thoughts,
+contradictions, what was explained, the last three stops. At its end is one article at a time, and one slider for how
+far to look for it. "Percorri" walks it one stop at a time, full screen. What is removed can be had back for six
+seconds; nothing asks "are you sure". After keeping an article, "Continue a route" is a card at the bottom right on a
+computer and a sheet on a phone, only when there is a route to continue: a touch adds, another takes back.
 
 Newsletters from the mail are "Chi ti scrive" (proposal A of `Proposals/mail`, chosen on 2026-12-21,
 `web/src/sources/Mail.tsx`, stories in `Sources/Newsletter`): a "Newsletter" tab beside "Un sito" in "Aggiungi una

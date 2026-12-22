@@ -1,31 +1,38 @@
 import { useEffect, useState } from 'react'
 import type { Place } from './place'
 
-// The reader's addresses, in one place: the pages beside the list (/sources, /statistics), the place it opens on
+// The reader's addresses, in one place: the pages beside the list (/sources, /statistics, /routes), the place it opens on
 // (/?source=ID), an article to open (/?item=ID) and an open article as a step in the history, so Back closes it.
 // Settings have their own (settings/route.ts).
 
 /** A page in place of the list and the article. */
-export type Page = '/sources' | '/statistics'
+export type Page = '/sources' | '/statistics' | '/routes'
 
 export function pageAt(): Page | null {
-  return location.pathname === '/sources' || location.pathname === '/statistics' ? location.pathname : null
+  const at = location.pathname
+  if (/^\/routes(\/\d+)?$/.test(at)) return '/routes'
+  return at === '/sources' || at === '/statistics' ? at : null
 }
 
-/** The page shown, following the address: Back and Forward change it, and choosing one makes a step. */
-export function usePage(): [Page | null, (to: Page | null) => void] {
-  const [page, setPage] = useState(pageAt)
+/** The route shown, at /routes/ID. */
+const routeAt = () => Number(location.pathname.match(/^\/routes\/(\d+)$/)?.[1]) || undefined
+
+/** The page shown and, on the routes, which one; following the address: Back and Forward change it, and choosing one
+ * makes a step. */
+export function usePage(): [Page | null, (to: Page | null, route?: number) => void, number | undefined] {
+  const [{ page, route }, setAt] = useState(() => ({ page: pageAt(), route: routeAt() }))
   useEffect(() => {
-    const back = () => setPage(pageAt())
+    const back = () => setAt({ page: pageAt(), route: routeAt() })
     addEventListener('popstate', back)
     return () => removeEventListener('popstate', back)
   }, [])
-  function go(to: Page | null) {
-    setPage(to)
-    if (to && location.pathname !== to) history.pushState(null, '', to)
+  function go(to: Page | null, route?: number) {
+    setAt({ page: to, route })
+    const address = route ? `${to}/${route}` : to
+    if (address && location.pathname !== address) history.pushState(null, '', address)
     if (!to && pageAt()) history.replaceState(null, '', '/')
   }
-  return [page, go]
+  return [page, go, route]
 }
 
 /** /?source=ID opens the reader on one source, all of its articles: Settings › Sources links there. */

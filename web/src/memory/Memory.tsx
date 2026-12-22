@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, Refusal, type Category, type Dossier, type Echo, type Kept } from '../api'
+import { api, Refusal, type Category, type Dossier, type Echo, type Kept, type Route } from '../api'
 import type { Words } from '../i18n/words'
-import { Button, Icon, Problem } from '../ui'
+import { ContinueRoute } from '../routes/ContinueRoute'
+import { Button, Icon, Problem, SIDEBAR_HEADING } from '../ui'
 import { CategoryTree, KeptRow } from './MemoryList'
 import { DossierView } from './Dossier'
 import { KeptView } from './KeptView'
@@ -16,6 +17,7 @@ export function Memory({
   onMenu,
   onOut,
   onOpenItem,
+  onRoute,
   about,
 }: {
   words: Words
@@ -28,6 +30,8 @@ export function Memory({
   onOut: () => void
   /** Opens an article in the reader. */
   onOpenItem?: (id: number) => void
+  /** Opens a route. */
+  onRoute: (id: number) => void
 }) {
   const [category, setCategory] = useState('')
   const [typed, setTyped] = useState('')
@@ -48,13 +52,18 @@ export function Memory({
   const [dossier, setDossier] = useState<Dossier>()
   const [answering, setAnswering] = useState(false)
 
-  const failed = useCallback(
-    (e: unknown) => {
+  // The routes of the open kept thing, and whether it is being added to one.
+  const [its, setIts] = useState<Route[]>([])
+  const [continuing, setContinuing] = useState(false)
+
+  const reason = useCallback(
+    (e: unknown): string => {
       if (e instanceof Refusal && e.status === 401) onOut()
-      else setProblem(e instanceof Refusal && e.message ? e.message : words.offline)
+      return e instanceof Refusal && e.message ? e.message : words.offline
     },
     [onOut, words.offline],
   )
+  const failed = useCallback((e: unknown) => setProblem(reason(e)), [reason])
 
   const loadCategories = useCallback(async () => {
     try {
@@ -98,9 +107,11 @@ export function Memory({
 
   async function show(id: number) {
     try {
-      const [k, l] = await Promise.all([api.kept(id), api.related(id)])
+      const [k, l, q] = await Promise.all([api.kept(id), api.related(id), api.routesFor(id)])
       setOpen(k.kept)
       setLinks(l)
+      setIts(q.routes.filter((r) => r.in))
+      setContinuing(false)
     } catch (e) {
       failed(e)
     }
@@ -187,12 +198,13 @@ export function Memory({
         aria-label={words.memory}
         className="hidden w-56 shrink-0 overflow-y-auto border-r border-default px-3 pt-6 lg:block lg:min-h-0"
       >
+        <h2 className={`px-2 pt-4 pb-1 ${SIDEBAR_HEADING}`}>{words.category}</h2>
         <CategoryTree
           words={words}
           categories={categories}
           unplaced={unplaced}
           total={total}
-          category={category}
+          category={asking === null ? category : undefined}
           onCategory={(c) => {
             setAsking(null)
             setCategory(c)
@@ -340,6 +352,9 @@ export function Memory({
                 onUnmark={(id) => void change(() => api.removeMark(id), open.id)}
                 related={links.related}
                 echoes={links.echoes}
+                routes={its}
+                onRoute={onRoute}
+                onContinue={() => setContinuing(true)}
                 onOpenKept={(id) => void show(id)}
                 onOpenItem={onOpenItem}
               />
@@ -349,6 +364,15 @@ export function Memory({
               </p>
             )}
           </article>
+          {open && continuing && (
+            <ContinueRoute
+              key={open.id}
+              words={words}
+              keptId={open.id}
+              onChanged={() => void api.routesFor(open.id).then((q) => setIts(q.routes.filter((r) => r.in)), failed)}
+              onClose={() => setContinuing(false)}
+            />
+          )}
         </>
       )}
     </>

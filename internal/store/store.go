@@ -351,6 +351,25 @@ var migrations = []string{
 	   item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
 	   at INTEGER NOT NULL
 	 ) STRICT;`,
+	// 24: the routes a person carries, with the kept articles that bear on them and what they thought along the way.
+	`CREATE TABLE routes (
+	   id INTEGER PRIMARY KEY,
+	   title TEXT NOT NULL, -- a question or a subject, in the person's words
+	   created_at INTEGER NOT NULL,
+	   changed_at INTEGER NOT NULL
+	 ) STRICT;
+	 CREATE TABLE route_steps ( -- in order of place: a kept article, or a thought when memory_id is null
+	   id INTEGER PRIMARY KEY AUTOINCREMENT,
+	   route_id INTEGER NOT NULL REFERENCES routes(id) ON DELETE CASCADE,
+	   place INTEGER NOT NULL,
+	   memory_id INTEGER REFERENCES memory(id) ON DELETE CASCADE,
+	   bond TEXT NOT NULL DEFAULT '', -- how the article bears on it: supports, deepens, contradicts
+	   text TEXT NOT NULL DEFAULT '', -- why it does, or the thought
+	   added_by TEXT NOT NULL DEFAULT '', -- ai when an agent added it
+	   created_at INTEGER NOT NULL,
+	   UNIQUE (route_id, memory_id)
+	 ) STRICT;
+	 CREATE INDEX route_steps_memory ON route_steps(memory_id);`,
 }
 
 const databaseFile = "read.db"
