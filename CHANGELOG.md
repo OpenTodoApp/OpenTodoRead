@@ -12,6 +12,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   back to the feed's text. For each source you choose: when you open or keep an article, as soon as it arrives, or
   never. Pages behind a sign-in or a paywall stay as their feed gives them. Also `otr read -page` and `-feed`,
   `otr sources -pages`, the MCP tool `full_text`, and the API.
+- **Quieter scrollbars.** The sidebar, the list and every other part that scrolls have a thin scrollbar in the colours of
+  the theme, instead of the browser's thick one.
 
 ## 0.3.0 - 2026-12-22
 

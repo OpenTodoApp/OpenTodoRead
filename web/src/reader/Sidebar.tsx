@@ -140,7 +140,7 @@ export function Sidebar({
           <Logo size={22} />
           <span className="sr-only">{words.name}</span>
         </span>
-        <div className="mt-2 min-h-0 w-full flex-1 overflow-y-auto">
+        <div className="mt-2 min-h-0 w-full flex-1 overflow-y-auto [scrollbar-width:none]">
           <SidebarItem iconOnly icon="search" label={words.search} onClick={onSearch} />
           <div className="mt-2">{destinations}</div>
         </div>
@@ -165,7 +165,7 @@ export function Sidebar({
           </Button>
         )}
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-2">
+      <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-2 [scrollbar-gutter:stable]">
         {destinations}
         <SidebarGroup
           title={words.watchers}
