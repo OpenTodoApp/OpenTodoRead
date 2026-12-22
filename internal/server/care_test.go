@@ -69,7 +69,9 @@ func TestSourceCare(t *testing.T) {
 
 	// A source just followed is not said to be never read; after a week it is.
 	c := b.must(201, "POST", "/api/v1/sources", map[string]string{"url": feeds.URL + "/c"})["source"].(map[string]any)["id"].(string)
-	never := func() any { return b.must(200, "GET", "/api/v1/sources", nil)["care"].(map[string]any)["groups"].(map[string]any)[careNever] }
+	never := func() any {
+		return b.must(200, "GET", "/api/v1/sources", nil)["care"].(map[string]any)["groups"].(map[string]any)[careNever]
+	}
 	if n := never(); n != 0.0 {
 		t.Fatalf("never read on the first day: %v", n)
 	}
