@@ -10,9 +10,6 @@ until 1.0, a new 0.x may need a step, and it is written here.
   with an example, and how to use it. The guide has fourteen short pages, in English and Italian, comes with the app and
   works without a network once opened; it is also in `docs/guide` and on read.open-todo.app.
 - **Routes explain themselves.** With no route yet, the page says what one is and draws an example.
-- **Starting a route is plain.** Your kept articles are offered on the route's own line, one touch each, in place of the
-  card at the bottom and its slider, which made no sense with few articles. With many there is a search and "Show
-  others". After two articles the line asks what they tell you, and your last answer stands under the route in the list.
 - **One card for every article.** The five, every list and similar articles show the same compact card: the source, the
   minutes, why it is here in a word or two ("Most read", "3 sources", "From memory"), and the title. Rest on the reason
   for the whole of it. Later, collections, skip and the thumbs show under the pointer or on the selected card; on a phone
@@ -36,6 +33,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   that writes little is no longer said to write nothing above the chart of its articles, "most of them (80%)" shows only
   when it says something, sentences about one source or one article read right, and quiet weeks can be seen in the dark
   theme.
+- **Starting a route is plain.** Your kept articles are offered on the route's own line, one touch each, in place of the
+  card at the bottom and its slider, which made no sense with few articles. With many there is a search and "Show
+  others". After two articles the line asks what they tell you, and your last answer stands under the route in the list.
 
 ## 0.3.0 - 2026-12-22
 
