@@ -37,6 +37,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
   card at the bottom and its slider, which made no sense with few articles. With many there is a search and "Show
   others". A route no longer asks what you think, on its line or at the end of a walk; thoughts already there stay. The
   title is no longer cut at the bottom or shown with a scrollbar.
+- **"Mark all read" asks first.** It says how many articles it is about to mark, and that it is not only the ones you
+  see, before it does anything.
+- **"Five more" always answers.** Articles you put off no longer count as unread, so the button is there only when there
+  is something more to read; articles that arrived while the page was open come too; and when nothing is left, it
+  says so.
 
 ## 0.3.0 - 2026-12-22
 

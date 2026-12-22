@@ -48,7 +48,7 @@ func (s *Server) howOf(ctx context.Context) (howView, error) {
 	for _, k := range store.SignalKinds {
 		out.Signals = append(out.Signals, signalWeight{k, mult[k]})
 	}
-	subs, err := s.Store.Subscriptions(ctx)
+	subs, err := s.Store.Subscriptions(ctx, s.Now())
 	if err != nil {
 		return out, err
 	}

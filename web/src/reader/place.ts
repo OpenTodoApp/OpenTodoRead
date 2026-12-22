@@ -1,4 +1,4 @@
-import type { Entity, Show, Watcher } from '../api'
+import type { Entity, Item, Show, Watcher } from '../api'
 import type { Words } from '../i18n/words'
 
 /** What the list shows: every source, a folder, one source, a label, who an article is about or what a watcher found;
@@ -30,6 +30,12 @@ export function day(lang: string, now = Date.now()): string {
  * watcher. */
 export function plain(p: Place): boolean {
   return !p.source && !p.folder && !p.label && !p.entity && !p.watcher
+}
+
+/** Whether an article is put off right now: until the person has time, or until a moment still to come. One whose time
+ * has come is among the unread again. */
+export function putOff(i: Pick<Item, 'later'>, now = Date.now()): boolean {
+  return !!i.later && (i.later === 'someday' || Date.parse(i.later) > now)
 }
 
 /** When an article put off comes back: tonight (until five in the afternoon), tomorrow morning, at the weekend, or

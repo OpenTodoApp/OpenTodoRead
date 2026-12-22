@@ -8,9 +8,10 @@ import { Drawer } from './reader/Drawer'
 import { ItemRow, type Decide } from './reader/ItemRow'
 import { ListHeader } from './reader/ListHeader'
 import { EmptyList, placeTitle, ProposalNote, SourceErrorNote, SuggestionNote } from './reader/ListNotes'
+import { MarkAllDialog } from './reader/MarkAllDialog'
 import { pace, Pause, useEnough } from './reader/pace'
 import { Pills } from './reader/Pills'
-import { plain, type Place } from './reader/place'
+import { plain, putOff, type Place } from './reader/place'
 import { placeAt, takeItem, usePage, type Page } from './reader/route'
 import { Sidebar, SidebarEdge } from './reader/Sidebar'
 import { ShareSheet, sharedFrom, type Shared } from './reader/ShareSheet'
@@ -100,6 +101,8 @@ export function Reader({
   const [adding, setAdding] = useState<boolean | string>(false)
   // The watcher dialog: a new watcher, or the one to change.
   const [editing, setEditing] = useState<{ watcher?: Watcher } | null>(null)
+  // "Mark all read" waits for a yes, which says how many.
+  const [marking, setMarking] = useState(false)
   const [typed, setTyped] = useState('')
   const [aiReady, setAIReady] = useState(false)
   const listRef = useRef<HTMLUListElement>(null)
@@ -246,14 +249,17 @@ export function Reader({
 
   const folders = useMemo(() => [...new Set(sources.map((s) => s.folder))].filter(Boolean), [sources])
 
+  function countUnread(source: string, by: number) {
+    setSources((list) => list.map((s) => (s.id === source ? { ...s, unread: Math.max(0, s.unread + by) } : s)))
+  }
+
   function patch(id: number, state: Partial<Pick<Item, 'read' | 'saved'>>) {
     setItems((list) => list.map((i) => (i.id === id ? { ...i, ...state } : i)))
     setOpen((o) => (o && o.id === id ? { ...o, ...state } : o))
     const item = items.find((i) => i.id === id) ?? (open?.id === id ? open : undefined)
     if (state.read !== undefined && item && item.read !== state.read) {
-      setSources((list) =>
-        list.map((s) => (s.id === item.sourceId ? { ...s, unread: s.unread + (state.read ? -1 : 1) } : s)),
-      )
+      // What is put off is not in the count.
+      if (!putOff(item)) countUnread(item.sourceId, state.read ? -1 : 1)
     }
     api.setItem(id, state).catch(() => setProblem(words.offline))
   }
@@ -265,9 +271,12 @@ export function Reader({
         : words.laterUntil(
             new Date(until).toLocaleString(lang, { weekday: 'long', hour: '2-digit', minute: '2-digit' }),
           )
-    list.decided(item, text, { later: until }, () =>
-      api.setItem(item.id, { later: item.later ?? '' }).catch(() => setProblem(words.offline)),
-    )
+    const counted = !item.read && !putOff(item)
+    list.decided(item, text, { later: until }, () => {
+      if (counted) countUnread(item.sourceId, 1)
+      api.setItem(item.id, { later: item.later ?? '' }).catch(() => setProblem(words.offline))
+    })
+    if (counted) countUnread(item.sourceId, -1)
     api.setItem(item.id, { later: until }).catch(() => setProblem(words.offline))
   }
 
@@ -303,21 +312,32 @@ export function Reader({
   }
 
   async function nextFive() {
-    if (!(await list.nextFive())) return
+    try {
+      // None left after all: the counts are read again, and the page says that this was everything.
+      if (!(await list.nextFive())) return await followed.reload()
+    } catch {
+      setProblem(words.offline)
+      return
+    }
     listRef.current?.scrollTo?.({ top: 0 })
     window.scrollTo({ top: 0 })
   }
 
   async function markAll() {
+    setMarking(false)
     const upTo = Math.max(0, ...items.map((i) => i.id))
-    await api.markRead({ source: place.source, folder: place.folder, upTo })
-    await Promise.all([list.reload(), followed.reload()])
+    try {
+      await api.markRead({ source: place.source, folder: place.folder, upTo })
+      await Promise.all([list.reload(), followed.reload()])
+    } catch {
+      setProblem(words.offline)
+    }
   }
 
   // j and k move, m marks read, s saves, v opens the original: as in most readers.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      const busy = adding || menu
+      const busy = adding || menu || marking
       const typing =
         e.target instanceof Element && e.target.closest('input, textarea, select, dialog, [contenteditable]')
       if (e.key === '/' && !typing && !busy) {
@@ -380,19 +400,20 @@ export function Reader({
         ? sources.reduce((n, s) => n + s.unread, 0)
         : 0
   // Unread beyond those in view: what "the rest stays here" counts.
-  const unreadShown = shown.filter((i) => !i.read).length
+  const unreadShown = shown.filter((i) => !i.read && !putOff(i)).length
   const rest = paced ? Math.max(0, count - unreadShown) : 0
   // "Done, or keep going?" comes once the five are gone through: each read, put off or skipped.
-  const through = shown.every((i) => i.read || !!i.later)
+  const through = shown.every((i) => i.read || putOff(i))
   const resting = paced && enough && items.length > 0
   // The five of today, while the five in view are today's: shown as their own small edition.
   const fiveView =
     paced && !resting && !!today && today.picks.length > 0 && batch.join() === today.picks.map((x) => x.id).join()
-  const canMarkAll = place.show === 'unread' && !place.label && !place.entity && !place.q && items.length > 0
+  const canMarkAll =
+    place.show === 'unread' && !place.label && !place.entity && !place.q && items.length > 0 && count > 0
 
   // Next after the open article: the next of those in view (the five first) not yet read nor put off, then any.
   function nextAfter(it: Item): Item | undefined {
-    const left = (i: Item) => i.id !== it.id && !i.read && !i.later
+    const left = (i: Item) => i.id !== it.id && !i.read && !putOff(i)
     const at = shown.findIndex((i) => i.id === it.id)
     return shown.slice(at + 1).find(left) ?? shown.find(left) ?? items.find(left)
   }
@@ -610,7 +631,7 @@ export function Reader({
                 onAsk={() => aiReady && void asker.ask(typed.trim())}
                 onMenu={() => setMenu(true)}
                 columns={{ ...room, away: !!open }}
-                onMarkAll={canMarkAll ? () => void markAll() : undefined}
+                onMarkAll={canMarkAll ? () => setMarking(true) : undefined}
                 onWatch={place.watcher ? undefined : () => void watch()}
                 onEdit={
                   place.watcher
@@ -710,7 +731,7 @@ export function Reader({
                       decide={deciding(item)}
                     />
                   ))}
-                  {paced && !resting && rest > 0 && through && (
+                  {list.loaded && paced && !resting && through && (rest > 0 || items.length > 0) && (
                     <li>
                       <Pause words={words} rest={rest} onGo={() => void nextFive()} onStop={() => stop(true)} />
                     </li>
@@ -724,7 +745,7 @@ export function Reader({
                   )}
                 </ul>
               )}
-              {list.loaded && items.length === 0 && !asker.answer && !asker.asking && (
+              {list.loaded && items.length === 0 && rest === 0 && !asker.answer && !asker.asking && (
                 <EmptyList words={words} place={place} noSources={sources.length === 0} onAdd={() => setAdding(true)} />
               )}
             </section>
@@ -858,6 +879,15 @@ export function Reader({
             setTyped(shared.title || new URL(shared.url).hostname)
             setSearching(true)
           }}
+        />
+      )}
+      {marking && (
+        <MarkAllDialog
+          words={words}
+          title={title}
+          count={count}
+          onYes={() => void markAll()}
+          onClose={() => setMarking(false)}
         />
       )}
       {editing && (
