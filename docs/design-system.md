@@ -70,8 +70,9 @@ an article that contradicts it turns the line. The page at `/routes` is one fiel
 one line for each route, whose shape is the shape of the thinking; resting on one draws where it crosses the others. In
 a route everything is changed where it is: the title, the stops (the dot is the handle: up and down moves, across the
 line contradicts; the arrows do the same), why each is there. A long one folds between what counts: thoughts,
-contradictions, what was explained, the last three stops. At its end is one article at a time, and one slider for how
-far to look for it. "Percorri" walks it one stop at a time, full screen. What is removed can be had back for six
+contradictions, what was explained, the last three stops. It goes on along
+its own line (`Proposals/routes-start`): a few kept articles as dashed stops, a search, and after two articles the
+question of what they tell; the last answer stands under the route in the list. "Percorri" walks it one stop at a time, full screen. What is removed can be had back for six
 seconds; nothing asks "are you sure". After keeping an article, "Continue a route" is a card at the bottom right on a
 computer and a sheet on a phone, only when there is a route to continue: a touch adds, another takes back.
 
