@@ -27,7 +27,7 @@ search works meanwhile.
 
 ## What is searched
 
-- Everything a person kept, forever; articles of the last year; saved articles, however old.
+- Everything a person kept, forever; articles of the last year, and those you kept, however old.
 - Each article as a whole (its title and first 2,000 characters), and each passage of a long one (about 700
   characters, cut at paragraphs and sentences, each with the title): at most 24 passages of an article, 96 of a kept
   thing. A question finds the tenth paragraph of a newsletter by that paragraph.

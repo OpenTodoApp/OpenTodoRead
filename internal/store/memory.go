@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 )
 
 // Kept is something a person keeps for good: a copy of an article, its place among their categories, their note, and
@@ -74,34 +76,47 @@ func CleanCategory(path string) (string, error) {
 }
 
 // Keep copies an item into the person's memory, with its plain text; keeping it again gives the same one back.
-func (s *Store) Keep(ctx context.Context, it *Item, text, category, placedBy string, now time.Time) (*Kept, error) {
+func (s *Store) Keep(ctx context.Context, it *Item, category, placedBy string, now time.Time) (*Kept, error) {
 	category, err := CleanCategory(category)
 	if err != nil {
 		return nil, err
 	}
 	var id int64
 	err = s.inTx(ctx, func(tx *sql.Tx) error {
-		err := tx.QueryRowContext(ctx, "SELECT id FROM memory WHERE item_id = ? AND item_id > 0", it.ID).Scan(&id)
-		if err == nil {
-			return nil
-		} else if !errors.Is(err, sql.ErrNoRows) {
-			return err
-		}
-		res, err := tx.ExecContext(ctx, `INSERT INTO memory (item_id, url, title, author, source, published, content,
-			text, category, placed_by, kept_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, it.ID, it.URL, it.Title,
-			it.Author, it.SourceName, it.Published.Unix(), it.Content, text, category, placedBy, now.Unix())
-		if err != nil {
-			return err
-		}
-		if id, err = res.LastInsertId(); err != nil {
-			return err
-		}
-		return reindexKept(ctx, tx, id)
+		var err error
+		id, err = keep(ctx, tx, it, category, placedBy, now)
+		return err
 	})
 	if err != nil {
 		return nil, err
 	}
 	return s.KeptOne(ctx, id)
+}
+
+// keep copies an item into the memory inside tx, unless it is there, and gives its id there.
+func keep(ctx context.Context, tx *sql.Tx, it *Item, category, placedBy string, now time.Time) (id int64, err error) {
+	err = tx.QueryRowContext(ctx, "SELECT id FROM memory WHERE item_id = ? AND item_id > 0", it.ID).Scan(&id)
+	if !errors.Is(err, sql.ErrNoRows) {
+		return id, err
+	}
+	res, err := tx.ExecContext(ctx, `INSERT INTO memory (item_id, url, title, author, source, published, content,
+		text, category, placed_by, kept_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, it.ID, it.URL, it.Title,
+		it.Author, it.SourceName, it.Published.Unix(), it.Content, keptText(it.Content, it.Summary), category, placedBy, now.Unix())
+	if err != nil {
+		return 0, err
+	}
+	if id, err = res.LastInsertId(); err != nil {
+		return 0, err
+	}
+	return id, reindexKept(ctx, tx, id)
+}
+
+// keptText is the plain text of something kept, which its highlights point into.
+func keptText(html, summary string) string {
+	if text := strings.Join(strings.Fields(content.Text(html, content.MaxText)), " "); text != "" {
+		return text
+	}
+	return summary
 }
 
 // reindexKept writes what search finds of a kept thing: its title, its text, and its highlights and notes.
@@ -192,7 +207,7 @@ func (s *Store) Memory(ctx context.Context, q MemoryQuery) ([]Kept, error) {
 	if q.AnyWord {
 		m = strings.ReplaceAll(strings.TrimSuffix(m, "*"), `" "`, `" OR "`)
 	}
-	from, order := "memory m", "m.id DESC"
+	from, order := "memory m", "m.kept_at DESC, m.id DESC"
 	switch {
 	case q.IDs != nil:
 		if len(q.IDs) == 0 {
@@ -218,7 +233,7 @@ func (s *Store) Memory(ctx context.Context, q MemoryQuery) ([]Kept, error) {
 		args = append(args, q.Category, strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(q.Category)+"/%")
 	}
 	if q.Before > 0 {
-		where = append(where, "m.id < ?")
+		where = append(where, "(m.kept_at, m.id) < (SELECT b.kept_at, b.id FROM memory b WHERE b.id = ?)")
 		args = append(args, q.Before)
 	}
 	if q.Limit <= 0 || q.Limit > 200 {

@@ -159,9 +159,7 @@ export function Reader({
     const q = typed.trim()
     if (q === (place.q ?? '')) return
     const t = setTimeout(() => {
-      setPlaceOnly((p) =>
-        q ? { ...p, show: p.show === 'saved' ? 'saved' : 'all', q } : { ...p, show: 'unread', q: undefined },
-      )
+      setPlaceOnly((p) => (q ? { ...p, show: 'all', q } : { ...p, show: 'unread', q: undefined }))
     }, 250)
     return () => clearTimeout(t)
   }, [typed, place.q])
@@ -255,11 +253,11 @@ export function Reader({
     setSources((list) => list.map((s) => (s.id === source ? { ...s, unread: Math.max(0, s.unread + by) } : s)))
   }
 
-  function patch(id: number, state: Partial<Pick<Item, 'read' | 'saved'>>) {
+  function patch(id: number, state: Pick<Item, 'read'>) {
     setItems((list) => list.map((i) => (i.id === id ? { ...i, ...state } : i)))
     setOpen((o) => (o && o.id === id ? { ...o, ...state } : o))
     const item = items.find((i) => i.id === id) ?? (open?.id === id ? open : undefined)
-    if (state.read !== undefined && item && item.read !== state.read) {
+    if (item && item.read !== state.read) {
       // What is put off is not in the count.
       if (!putOff(item)) countUnread(item.sourceId, state.read ? -1 : 1)
     }
@@ -301,6 +299,14 @@ export function Reader({
     return kept.id
   }
 
+  /** Keeps the open article, which may then continue a route. */
+  function keepOpen(item: Item) {
+    void keep(item).then(
+      (kept) => setJustKept({ item: item.id, kept }),
+      () => article.setProblem(words.offline),
+    )
+  }
+
   async function show(item: Item) {
     setPeek(null)
     article.show(item)
@@ -336,7 +342,7 @@ export function Reader({
     }
   }
 
-  // j and k move, m marks read, s saves, v opens the original: as in most readers.
+  // j and k move, m marks read, s keeps, v opens the original: as in most readers.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const busy = adding || menu || marking
@@ -377,7 +383,7 @@ export function Reader({
       if (e.key === 'j' && at < shown.length - 1) void show(shown[at + 1])
       else if (e.key === 'k' && at > 0) void show(shown[at - 1])
       else if (e.key === 'm') patch(open.id, { read: !open.read })
-      else if (e.key === 's') patch(open.id, { saved: !open.saved })
+      else if (e.key === 's' && !open.kept) keepOpen(open)
       else if (e.key === 'v') window.open(open.url, '_blank', 'noopener,noreferrer')
       else if (e.key === 'Escape') article.close()
       else return
@@ -410,6 +416,10 @@ export function Reader({
   // The five of today, while the five in view are today's: shown as their own small edition.
   const fiveView =
     paced && !resting && !!today && today.picks.length > 0 && batch.join() === today.picks.map((x) => x.id).join()
+  // How many of the five are still to decide; away from the list to read, as many as when it was last seen.
+  const now = today && items.filter((i) => !i.read && !putOff(i) && today.picks.some((p) => p.id === i.id)).length
+  const [five, setFive] = useState(0)
+  if (now !== null && now !== five) setFive(now)
   // Nothing to list, and nothing that says why: the empty list does.
   const empty = list.loaded && items.length === 0 && rest === 0 && !asker.answer && !asker.asking
   // Who follows nothing is asked for a first site, in place of the list to read.
@@ -448,7 +458,7 @@ export function Reader({
         after={after}
       />
     )
-  // The tab bar's current place: Today is the plain list to read, Everything the plain list of all, later or saved.
+  // The tab bar's current place: Today is the plain list to read, Everything the plain list of all or later.
   const tab: Tab | null =
     statsPage || routesPage
       ? null
@@ -523,6 +533,7 @@ export function Reader({
       me={me}
       version={version}
       place={place}
+      five={five}
       sources={sources}
       labels={labels}
       talked={talked}
@@ -814,14 +825,7 @@ export function Reader({
                     onLabel={setLabel}
                     onRemoveAILabels={removeAILabels}
                     marks={article.marks}
-                    onKeep={() =>
-                      open.kept
-                        ? setMemory({ open: open.kept })
-                        : void keep(open).then(
-                            (kept) => setJustKept({ item: open.id, kept }),
-                            () => article.setProblem(words.offline),
-                          )
-                    }
+                    onKeep={() => (open.kept ? setMemory({ open: open.kept }) : keepOpen(open))}
                     onMark={(quote, at, note) => void article.mark(keep, quote, at, note)}
                     onMarkNote={(id, note) => void article.changeMarks(() => api.changeMark(id, note))}
                     onUnmark={(id) => void article.changeMarks(() => api.removeMark(id))}
@@ -904,7 +908,8 @@ export function Reader({
       {marking && (
         <MarkAllDialog
           words={words}
-          title={title}
+          // From Today it marks every unread article there is, not the five alone: it says so.
+          title={plain(place) ? words.everything : title}
           count={count}
           onYes={() => void markAll()}
           onClose={() => setMarking(false)}

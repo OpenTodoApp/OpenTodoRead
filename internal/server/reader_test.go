@@ -127,12 +127,13 @@ func TestReader(t *testing.T) {
 	}
 	owner.must(404, "GET", path+"x", nil)
 
-	owner.must(204, "PATCH", "/api/v1/items/"+id, map[string]bool{"read": true, "saved": true})
+	owner.must(204, "PATCH", "/api/v1/items/"+id, map[string]bool{"read": true})
+	owner.must(201, "POST", "/api/v1/memory", map[string]any{"itemId": first["id"]})
+	// Saving, up to 0.3 apart from the memory, says where it went.
+	owner.must(400, "PATCH", "/api/v1/items/"+id, map[string]bool{"saved": true})
+	owner.must(400, "GET", "/api/v1/items?show=saved", nil)
 	if n := len(owner.must(200, "GET", "/api/v1/items", nil)["items"].([]any)); n != 1 {
 		t.Fatalf("unread %d", n)
-	}
-	if n := len(owner.must(200, "GET", "/api/v1/items?show=saved", nil)["items"].([]any)); n != 1 {
-		t.Fatalf("saved %d", n)
 	}
 	owner.must(200, "POST", "/api/v1/items/read", map[string]any{"upTo": 1 << 40})
 	if n := len(owner.must(200, "GET", "/api/v1/items", nil)["items"].([]any)); n != 0 {
@@ -160,10 +161,10 @@ func TestReader(t *testing.T) {
 	owner.must(401, "POST", "/api/v1/signin", map[string]string{"email": "bo@example.com", "password": "a long password"})
 	owner.must(200, "POST", "/api/v1/signin", map[string]string{"email": "ADA@example.com", "password": "a long password"})
 
-	// Unfollowing keeps what was saved.
+	// Unfollowing leaves what was kept.
 	owner.must(204, "DELETE", "/api/v1/sources/"+src["id"].(string), nil)
-	if n := len(owner.must(200, "GET", "/api/v1/items?show=saved", nil)["items"].([]any)); n != 1 {
-		t.Fatalf("saved after unfollow %d", n)
+	if n := len(owner.must(200, "GET", "/api/v1/memory", nil)["kept"].([]any)); n != 1 {
+		t.Fatalf("kept after unfollow %d", n)
 	}
 }
 

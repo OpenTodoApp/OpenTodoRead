@@ -166,7 +166,7 @@ func retrievalQuality(t *testing.T, graph bool) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			k, err := s.Store.Keep(ctx, it, d.Text, "", "person", now)
+			k, err := s.Store.Keep(ctx, it, "", "person", now)
 			if err != nil {
 				t.Fatal(err)
 			}

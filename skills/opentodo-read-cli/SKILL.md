@@ -26,17 +26,16 @@ The address and token are kept in `otr/config.json` in the user's config folder,
 4. **Change only what was asked.** Reading is free. Marking, saving, putting off, labelling and keeping what the user named need no extra question. Anything wider (many articles, rules, sources, the prompt, signals, OpenTodo choices, newsletters) is proposed first as exact commands, and run after their yes.
 5. **Preview a rule** with `-preview` before adding it, and show what it would have caught.
 6. **On an error** `otr` prints one `otr:` line with the server's message and exits 1. Read the message: retry only when the server was unreachable; when it says something is not allowed or not set up (the AI, the mailbox, the link to OpenTodo), stop and tell the user what to set up in the app.
-7. **Report what you changed,** with the ids, so the user can check it: `otr mark ID -unread`, `otr save ID -undo`, `otr later ID -until ""` and `otr label NAME ID -undo` undo the triage.
+7. **Report what you changed,** with the ids, so the user can check it: `otr mark ID -unread`, `otr later ID -until ""` and `otr label NAME ID -undo` undo the triage.
 
 ## Reading and triage
 
 ```bash
 otr today -json                    # the five of today, with why each was chosen
-otr list -json                     # unread, newest first; -all, -saved, -source ID, -label NAME, -n 50, or words
+otr list -json                     # unread, newest first; -all, -source ID, -label NAME, -n 50, or words
 otr list sqlite -json              # articles with these words
 otr read 42                        # one article as plain text, whole when its feed cuts it (-page, -feed to choose)
 otr mark 42 43 -json               # read; -unread undoes it
-otr save 42 -json                  # saved; -undo unsaves
 otr later 42 -until tomorrow -json # tonight, tomorrow, weekend, someday or an RFC 3339 time; -until "" takes back
 otr later -json                    # what was put off, and when it comes back
 otr label Lavoro 42 43 -json       # a label (a collection); -undo takes it off

@@ -20,7 +20,7 @@ function Bar({ group, page }: { group?: boolean; page?: boolean }) {
   const dest: [IconName, string, number?][] = [
     ['newspaper', words.edition],
     ['inbox', words.unread, 30],
-    ['star', words.saved],
+    ['star', 'Salvati'],
     ['list', words.everything],
   ]
   return (

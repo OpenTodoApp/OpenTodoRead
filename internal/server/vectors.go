@@ -13,7 +13,7 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/vindex"
 )
 
-// Every article of a followed source of the last vecDays, and every article saved, gets vectors: one of the whole
+// Every article of a followed source of the last vecDays, and every article kept, gets vectors: one of the whole
 // article, and one of each of its passages when it is long, made by the built-in model, or by the model the owner set
 // up, or from its words. Those vectors are also in the vector index in memory (package vindex): an exact scan while
 // there are few, a graph once there are many, saved in the data folder (graphs.go).
@@ -29,7 +29,7 @@ const (
 	keptPassagesMost = 96
 )
 
-// vectors are the vectors of the articles of the last vecDays and of those saved, all of one embedder: in index, the
+// vectors are the vectors of the articles of the last vecDays and of those kept, all of one embedder: in index, the
 // first of the whole article, then those of its passages; in about, what is known of each article.
 type vectors struct {
 	mu    sync.RWMutex
@@ -43,7 +43,7 @@ type vectors struct {
 type articleAbout struct {
 	source    string
 	published time.Time
-	saved     bool
+	kept      bool
 }
 
 // vectorsOf is the vectors of the article id, if it has some.
@@ -134,7 +134,7 @@ func (s *Server) vectorPass(ctx context.Context) (int, error) {
 		}
 		s.vecs.mu.Lock()
 		for i, it := range batch {
-			s.vecs.about[it.ID] = articleAbout{source: it.SourceID, published: it.Published, saved: it.Published.Before(since)}
+			s.vecs.about[it.ID] = articleAbout{source: it.SourceID, published: it.Published, kept: it.Published.Before(since)}
 			s.vecs.index.Put(it.ID, embed.Pack([][]float32{docs[i]}).Join(passages[i]))
 		}
 		s.vecs.mu.Unlock()
@@ -260,9 +260,9 @@ func (s *Server) loadVectors(ctx context.Context, model string, since time.Time)
 	s.vecs.mu.Lock()
 	defer s.vecs.mu.Unlock()
 	if s.vecs.model == model {
-		// What is older is forgotten, except what is saved.
+		// What is older is forgotten, except what is kept.
 		for id, v := range s.vecs.about {
-			if v.published.Before(since) && !v.saved {
+			if v.published.Before(since) && !v.kept {
 				delete(s.vecs.about, id)
 				s.vecs.index.Remove(id)
 			}
@@ -272,7 +272,7 @@ func (s *Server) loadVectors(ctx context.Context, model string, since time.Time)
 	index := vindex.NewMemory(1, s.articleVectors(model))
 	about := map[int64]articleAbout{}
 	err := s.Store.Vectors(ctx, model, since, 0, func(v store.Vector) {
-		about[v.ItemID] = articleAbout{source: v.SourceID, published: v.Published, saved: v.Saved}
+		about[v.ItemID] = articleAbout{source: v.SourceID, published: v.Published, kept: v.Kept}
 		index.Put(v.ItemID, embed.Pack([][]float32{embed.Decode(v.Vec)}).Join(embed.Unpack(v.Passages)))
 	})
 	if err != nil {

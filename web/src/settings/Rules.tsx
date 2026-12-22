@@ -26,7 +26,7 @@ import type { PageProps } from './page'
 
 type Draft = Omit<Rule, 'id' | 'hits'>
 const empty: Draft = { sourceId: '', field: 'title', words: [], action: 'read', label: '' }
-const actionIcon: Record<RuleAction, IconName> = { read: 'check', save: 'star', label: 'tag' }
+const actionIcon: Record<RuleAction, IconName> = { read: 'check', keep: 'bookmark', label: 'tag' }
 
 /** The rules, as a builder that reads as a sentence: these words, there, from that source, then this. What a rule
  * would take is shown while it is made, from the articles already there. No AI on this page. */
@@ -58,7 +58,7 @@ export function Rules({ words, onNote, onFail }: PageProps) {
   }
   const actions: Record<RuleAction, string> = {
     read: words.actionRead,
-    save: words.actionSave,
+    keep: words.actionKeep,
     label: words.actionLabel,
   }
   const sourceName = (id: string) => (id ? (sources.find((s) => s.id === id)?.name ?? '') : words.anySource)

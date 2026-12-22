@@ -12,6 +12,7 @@ export function Sidebar({
   me,
   version,
   place,
+  five = 0,
   sources,
   labels,
   talked,
@@ -36,6 +37,8 @@ export function Sidebar({
   me: Person
   version?: string
   place: Place
+  /** How many of the five of today are still to decide. */
+  five?: number
   sources: Source[]
   labels: LabelCount[]
   talked: EntityCount[]
@@ -89,47 +92,48 @@ export function Sidebar({
     />
   )
 
+  // Three groups: what there is to read, what stays, and where it comes from.
   const destinations = (
-    <nav aria-label={words.show} className="space-y-0.5">
-      <SidebarItem
-        iconOnly={strip}
-        icon="inbox"
-        label={words.unread}
-        count={unread}
-        active={at('unread')}
-        onClick={() => onPlace({ show: 'unread' })}
-      />
-      <SidebarItem
-        iconOnly={strip}
-        icon="clock"
-        label={words.later}
-        active={at('later')}
-        onClick={() => onPlace({ show: 'later' })}
-      />
-      <SidebarItem
-        iconOnly={strip}
-        icon="star"
-        label={words.saved}
-        active={at('saved')}
-        onClick={() => onPlace({ show: 'saved' })}
-      />
-      <SidebarItem
-        iconOnly={strip}
-        icon="list"
-        label={words.everything}
-        active={at('all')}
-        onClick={() => onPlace({ show: 'all' })}
-      />
-      <SidebarItem iconOnly={strip} icon="library" label={words.memory} active={memory} onClick={onMemory} />
-      <SidebarItem iconOnly={strip} icon="route" label={words.routes} active={routesPage} onClick={onRoutesPage} />
-      <SidebarItem iconOnly={strip} icon="rss" label={words.sources} active={sourcesPage} onClick={onSourcesPage} />
-      <SidebarItem
-        iconOnly={strip}
-        icon="chart-column"
-        label={words.stats.title}
-        active={statsPage}
-        onClick={onStatsPage}
-      />
+    <nav aria-label={words.show} className="space-y-4">
+      <div className="space-y-0.5">
+        <SidebarItem
+          iconOnly={strip}
+          icon="sparkles"
+          label={words.tabToday}
+          count={five}
+          active={at('unread')}
+          onClick={() => onPlace({ show: 'unread' })}
+        />
+        <SidebarItem
+          iconOnly={strip}
+          icon="clock"
+          label={words.later}
+          active={at('later')}
+          onClick={() => onPlace({ show: 'later' })}
+        />
+        <SidebarItem
+          iconOnly={strip}
+          icon="newspaper"
+          label={words.everything}
+          count={unread}
+          active={at('all')}
+          onClick={() => onPlace({ show: 'all' })}
+        />
+      </div>
+      <div className="space-y-0.5">
+        <SidebarItem iconOnly={strip} icon="library" label={words.memory} active={memory} onClick={onMemory} />
+        <SidebarItem iconOnly={strip} icon="route" label={words.routes} active={routesPage} onClick={onRoutesPage} />
+      </div>
+      <div className="space-y-0.5">
+        <SidebarItem iconOnly={strip} icon="rss" label={words.sources} active={sourcesPage} onClick={onSourcesPage} />
+        <SidebarItem
+          iconOnly={strip}
+          icon="chart-column"
+          label={words.stats.title}
+          active={statsPage}
+          onClick={onStatsPage}
+        />
+      </div>
     </nav>
   )
 

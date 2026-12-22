@@ -14,7 +14,7 @@ import (
 
 // Search by meaning (OpenSpec change semantic-search): a question finds articles and kept things by its words (FTS5)
 // and by its vector, compared with the vector of each whole article and of each of its passages; the two lists are
-// merged by reciprocal rank fusion. What is kept is searched forever, articles for vecDays and when saved.
+// merged by reciprocal rank fusion. What is kept is searched forever, articles for vecDays and when kept.
 
 const (
 	// searchMost is how many articles or kept things the vectors propose to the fusion.

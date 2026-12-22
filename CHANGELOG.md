@@ -5,6 +5,17 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **One place for what stays.** Saved and Memory were two places for the same wish, so there is one: the memory. The star
+  is gone, **Keep** is the way, and the key `s` keeps. **When you update, everything you saved moves into your memory**,
+  whole, with the day you saved it; what you had also kept stays as it was, with its highlights and notes. The moved
+  articles wait under "To place" until you choose **Order**, so an AI you set up spends nothing by itself, and they are not
+  sent to OpenTodo. Rules that saved now keep. The memory lists by the day you kept something.
+  *For scripts and agents:* `saved` is gone from `/api/v1/items`, which answers 400 and says to use `/api/v1/memory`;
+  articles say `kept` instead. The MCP tool `save_articles` is now `keep_articles`, `otr save` is `otr keep`, `otr list
+  -saved` is `otr memory`, and a rule's action `save` is `keep` (`save` is still understood). As after any update that
+  changes the database, going back needs the backup from before it.
+- **Today, in the sidebar too.** Unread is called Today, as on a phone, and counts your five still to decide; Everything
+  counts all that is unread. The places are in three groups: to read, what stays, and where it comes from.
 - **It starts from one site.** Until you follow something, Read asks one thing: which site do you like to read? Write
   its address and you see what it would bring before following it. Under it, the OPML file of another reader and the
   newsletters of your mailbox.

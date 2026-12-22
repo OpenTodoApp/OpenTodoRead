@@ -11,14 +11,14 @@ Most articles can be decided from their title, without opening them. Each row in
 
 The buttons show when you point at a row. On a phone its three dots open them by name; or swipe the row right for later and left to skip. Each choice can be undone for a few seconds.
 
-## Save or keep?
+## Later or keep?
 
-**Save** puts an article in the **Saved** list, to find it again soon. **Keep** puts a copy in your [memory](memory.md) for good, with your highlights and notes, even if the site takes it down.
+**Later** is for what you have not read yet. **Keep** is for what you want to find again: it puts a copy in your [memory](memory.md) for good, with your highlights and notes, even if the site takes it down.
 
 ## With the keyboard
 
-`j` and `k` move, `Enter` opens, `d` puts off, `x` skips. In an article `m` marks it read or unread, `s` saves it and `v` opens the original.
+`j` and `k` move, `Enter` opens, `d` puts off, `x` skips. In an article `m` marks it read or unread, `s` keeps it and `v` opens the original.
 
 ## From elsewhere
 
-`otr list`, `otr later` and `otr save`, the API and an agent over MCP do the same.
+`otr list`, `otr later` and `otr keep`, the API and an agent over MCP do the same.

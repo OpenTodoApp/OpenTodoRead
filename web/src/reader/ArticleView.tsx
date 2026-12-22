@@ -60,7 +60,7 @@ export function ArticleView({
   onAbout: (e: Entity) => void
   onOpen: (it: Item) => void
   onBack: () => void
-  onPatch: (id: number, s: Partial<Pick<Item, 'read' | 'saved'>>) => void
+  onPatch: (id: number, s: Pick<Item, 'read'>) => void
   /** The person's thumb: more like this, or less; the same one again takes it back. */
   onCorrect?: (more: boolean) => void
   onLabel: (id: number, label: string, on: boolean) => void
@@ -180,13 +180,6 @@ export function ArticleView({
             onClick={onKeep}
           >
             <Icon name="bookmark" className={item.kept ? 'fill-current text-accent' : ''} />
-          </Tool>
-          <Tool
-            label={item.saved ? words.unsave : words.save}
-            pressed={item.saved}
-            onClick={() => onPatch(item.id, { saved: !item.saved })}
-          >
-            <Icon name="star" className={item.saved ? 'fill-current text-accent' : ''} />
           </Tool>
           {item.url && (
             <a

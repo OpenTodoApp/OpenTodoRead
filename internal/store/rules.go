@@ -39,12 +39,15 @@ func (r *Rule) Check() error {
 		}
 	}
 	r.Words, r.Label = words, strings.TrimSpace(r.Label)
+	if r.Action == "save" { // what "keep" was called up to 0.3
+		r.Action = "keep"
+	}
 	switch {
 	case len(words) == 0 || len(words) > 20:
 		return ErrRule
 	case r.Field != "title" && r.Field != "text" && r.Field != "author" && r.Field != "any":
 		return ErrRule
-	case r.Action != "read" && r.Action != "save" && r.Action != "label":
+	case r.Action != "read" && r.Action != "keep" && r.Action != "label":
 		return ErrRule
 	case r.Action == "label" && (r.Label == "" || len(r.Label) > 40):
 		return ErrRule
@@ -262,9 +265,11 @@ func applyRule(ctx context.Context, tx *sql.Tx, r *Rule, itemID int64, now time.
 	case "read":
 		_, err = tx.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at) VALUES (?, ?)
 			ON CONFLICT DO UPDATE SET read_at = CASE WHEN read_at = 0 THEN excluded.read_at ELSE read_at END`, itemID, now.Unix())
-	case "save":
-		_, err = tx.ExecContext(ctx, `INSERT INTO item_states (item_id, saved_at) VALUES (?, ?)
-			ON CONFLICT DO UPDATE SET saved_at = CASE WHEN saved_at = 0 THEN excluded.saved_at ELSE saved_at END`, itemID, now.Unix())
+	case "keep":
+		var it *Item
+		if it, err = scanItem(tx.QueryRowContext(ctx, "SELECT "+itemColumns+" FROM items i "+itemJoins+" WHERE i.id = ?", itemID)); err == nil {
+			_, err = keep(ctx, tx, it, "", "", now)
+		}
 	case "label":
 		_, err = tx.ExecContext(ctx, "INSERT INTO item_labels (item_id, label, rule_id) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
 			itemID, r.Label, r.ID)

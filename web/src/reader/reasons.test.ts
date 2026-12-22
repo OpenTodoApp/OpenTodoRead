@@ -13,7 +13,6 @@ const item: Item = {
   summary: '',
   published: '2026-12-22T08:00:00Z',
   read: false,
-  saved: false,
   labels: [],
 }
 

@@ -19,7 +19,7 @@ Selezionane molte insieme per spostarle in una cartella, cambiare ogni quanto ve
 
 ## Smettere di seguire
 
-Quello che hai conservato, salvato, messo in una raccolta o rimandato a più tardi resta. Il resto va via.
+Quello che hai conservato, messo in una raccolta o rimandato a più tardi resta. Il resto va via.
 
 ## Da altre parti
 

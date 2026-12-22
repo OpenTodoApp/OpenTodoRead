@@ -14,11 +14,11 @@ type ToEmbed struct {
 	Published                time.Time
 }
 
-// Unembedded lists the newest articles published since then, or saved, that the person follows and that
+// Unembedded lists the newest articles published since then, or kept, that the person follows and that
 // have no vectors of model, with their passages.
 func (s *Store) Unembedded(ctx context.Context, model string, since time.Time, limit int) ([]ToEmbed, error) {
 	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.source_id, i.title, `+itemContent+`, i.published FROM items i `+itemPage+`
-		WHERE (i.published >= ? OR i.id IN (SELECT item_id FROM item_states WHERE saved_at > 0))
+		WHERE (i.published >= ? OR i.id IN (SELECT item_id FROM memory WHERE item_id > 0))
 		AND NOT EXISTS (SELECT 1 FROM vectors v WHERE v.item_id = i.id AND v.model = ? AND v.passages IS NOT NULL)
 		AND EXISTS (SELECT 1 FROM subscriptions sub WHERE sub.source_id = i.source_id)
 		ORDER BY i.published DESC, i.id DESC LIMIT ?`, since.Unix(), model, limit)
@@ -49,11 +49,11 @@ func (s *Store) SetVector(ctx context.Context, itemID int64, model string, vec, 
 	return err
 }
 
-// VectorCounts says how many articles that the person follows of those published since then, or saved, have vectors of
+// VectorCounts says how many articles that the person follows of those published since then, or kept, have vectors of
 // model, of how many.
 func (s *Store) VectorCounts(ctx context.Context, model string, since time.Time) (done, all int, err error) {
 	err = s.rd.QueryRowContext(ctx, `SELECT count(*), coalesce(sum(EXISTS (SELECT 1 FROM vectors v WHERE v.item_id = i.id AND v.model = ? AND v.passages IS NOT NULL)), 0)
-		FROM items i WHERE (i.published >= ? OR i.id IN (SELECT item_id FROM item_states WHERE saved_at > 0))
+		FROM items i WHERE (i.published >= ? OR i.id IN (SELECT item_id FROM memory WHERE item_id > 0))
 		AND EXISTS (SELECT 1 FROM subscriptions sub WHERE sub.source_id = i.source_id)`, model, since.Unix()).Scan(&all, &done)
 	return done, all, err
 }
@@ -65,16 +65,16 @@ type Vector struct {
 	Published time.Time
 	Vec       []byte
 	Passages  []byte
-	// Saved says the person saved the article: it is searched however old it is.
-	Saved bool
+	// Kept says the person kept the article: it is searched however old it is.
+	Kept bool
 }
 
-// Vectors calls each with the vectors of model of the articles published since then or saved, or by itemID when it is
+// Vectors calls each with the vectors of model of the articles published since then or kept, or by itemID when it is
 // not 0.
 func (s *Store) Vectors(ctx context.Context, model string, since time.Time, itemID int64, each func(Vector)) error {
 	rows, err := s.rd.QueryContext(ctx, `SELECT v.item_id, i.source_id, i.published, v.vec, coalesce(v.passages, x''),
-		i.id IN (SELECT item_id FROM item_states WHERE saved_at > 0) FROM vectors v JOIN items i ON i.id = v.item_id
-		WHERE v.model = ? AND (i.published >= ? OR i.id = ? OR (? = 0 AND i.id IN (SELECT item_id FROM item_states WHERE saved_at > 0)))`,
+		i.id IN (SELECT item_id FROM memory WHERE item_id > 0) FROM vectors v JOIN items i ON i.id = v.item_id
+		WHERE v.model = ? AND (i.published >= ? OR i.id = ? OR (? = 0 AND i.id IN (SELECT item_id FROM memory WHERE item_id > 0)))`,
 		model, since.Unix(), itemID, itemID)
 	if err != nil {
 		return err
@@ -83,7 +83,7 @@ func (s *Store) Vectors(ctx context.Context, model string, since time.Time, item
 	for rows.Next() {
 		var v Vector
 		var published int64
-		if err := rows.Scan(&v.ItemID, &v.SourceID, &published, &v.Vec, &v.Passages, &v.Saved); err != nil {
+		if err := rows.Scan(&v.ItemID, &v.SourceID, &published, &v.Vec, &v.Passages, &v.Kept); err != nil {
 			return err
 		}
 		v.Published = time.Unix(published, 0)
@@ -92,7 +92,7 @@ func (s *Store) Vectors(ctx context.Context, model string, since time.Time, item
 	return rows.Err()
 }
 
-// ItemsByID reads the items of ids a person can read (from a source they follow, or saved), in the order of ids.
+// ItemsByID reads the items of ids a person can read (from a source they follow, or kept), in the order of ids.
 func (s *Store) ItemsByID(ctx context.Context, ids []int64) ([]Item, error) {
 	if len(ids) == 0 {
 		return nil, nil

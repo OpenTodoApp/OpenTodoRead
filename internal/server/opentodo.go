@@ -612,8 +612,7 @@ func (s *Server) otdBothWays(ctx context.Context, c *opentodo.Client, l *store.O
 
 // otdReadHere marks an article read because it was done in OpenTodo.
 func (s *Server) otdReadHere(ctx context.Context, a *store.OTDArticle, now time.Time) error {
-	yes := true
-	if err := s.Store.SetState(ctx, a.ItemID, &yes, nil, now); err != nil && !errors.Is(err, store.ErrNotFound) {
+	if err := s.Store.SetRead(ctx, a.ItemID, true, now); err != nil && !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
 	a.Read, a.Closed = true, "opentodo"

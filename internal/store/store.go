@@ -383,6 +383,21 @@ var migrations = []string{
 	// 26: a pick keeps what the signals said of it when it was chosen, so it still explains itself once read.
 	`ALTER TABLE picks ADD COLUMN reason TEXT NOT NULL DEFAULT '';
 	ALTER TABLE picks ADD COLUMN signals TEXT NOT NULL DEFAULT '';`,
+	// 27: saving is keeping. keepSaved then copies what was saved into the memory and drops saved_at.
+	`ALTER TABLE memory ADD COLUMN from_saved INTEGER NOT NULL DEFAULT 0; -- it was only saved, before 27: not sent to OpenTodo nor placed by the AI unasked
+	CREATE TABLE new_rules (
+	  id TEXT PRIMARY KEY,
+	  source_id TEXT NOT NULL DEFAULT '', -- empty: every source
+	  field TEXT NOT NULL CHECK (field IN ('title', 'text', 'author', 'any')),
+	  words TEXT NOT NULL, -- a JSON list; any of them matches
+	  action TEXT NOT NULL CHECK (action IN ('read', 'keep', 'label')),
+	  label TEXT NOT NULL DEFAULT '',
+	  hits INTEGER NOT NULL DEFAULT 0,
+	  created_at INTEGER NOT NULL
+	) STRICT;
+	INSERT INTO new_rules SELECT id, source_id, field, words, CASE action WHEN 'save' THEN 'keep' ELSE action END, label, hits, created_at FROM rules;
+	DROP TABLE rules;
+	ALTER TABLE new_rules RENAME TO rules;`,
 }
 
 const databaseFile = "read.db"
@@ -457,6 +472,11 @@ func (s *Store) prepare(ctx context.Context) error {
 		err := s.inTx(ctx, func(tx *sql.Tx) error {
 			if _, err := tx.ExecContext(ctx, migration); err != nil {
 				return err
+			}
+			if version+i+1 == savedVersion {
+				if err := keepSaved(ctx, tx); err != nil {
+					return err
+				}
 			}
 			_, err := tx.ExecContext(ctx, fmt.Sprintf("PRAGMA user_version = %d", version+i+1))
 			return err

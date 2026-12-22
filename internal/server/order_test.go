@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -105,9 +106,14 @@ func TestSearchRulesAndSuggestions(t *testing.T) {
 	}
 	// A changed rule acts on unread articles at once, and keeps its hits.
 	id := rules[1].(map[string]any)["id"].(string)
-	ch := b.must(200, "PATCH", "/api/v1/rules/"+id, map[string]any{"field": "title", "words": []string{"SQLite"}, "action": "save"})
+	ch := b.must(200, "PATCH", "/api/v1/rules/"+id, map[string]any{"field": "title", "words": []string{"SQLite"}, "action": "keep"})
 	if ch["applied"].(float64) != 1 || ch["rule"].(map[string]any)["hits"].(float64) < 1 {
 		t.Fatalf("changed %v", ch)
+	}
+	if kept := b.must(200, "GET", "/api/v1/memory", nil)["kept"].([]any); !slices.ContainsFunc(kept, func(k any) bool {
+		return strings.Contains(k.(map[string]any)["title"].(string), "SQLite")
+	}) {
+		t.Fatalf("a rule that keeps puts nothing in the memory: %v", kept)
 	}
 	b.must(404, "PATCH", "/api/v1/rules/nope", map[string]any{"field": "title", "words": []string{"x"}, "action": "read"})
 	b.must(204, "DELETE", "/api/v1/rules/"+rules[0].(map[string]any)["id"].(string), nil)

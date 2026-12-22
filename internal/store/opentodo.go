@@ -126,7 +126,7 @@ func (s *Store) OTDWaiting(ctx context.Context, moments []string, since time.Tim
 			where = append(where, "coalesce(st.later_at, 0) >= ?")
 			args = append(args, since.Unix())
 		case MomentKept:
-			where = append(where, "EXISTS (SELECT 1 FROM memory m WHERE m.item_id = i.id AND m.item_id > 0 AND m.kept_at >= ?)")
+			where = append(where, "EXISTS (SELECT 1 FROM memory m WHERE m.item_id = i.id AND m.item_id > 0 AND m.kept_at >= ? AND m.from_saved = 0)")
 			args = append(args, since.Unix())
 		case MomentFive:
 			where = append(where, "EXISTS (SELECT 1 FROM picks p WHERE p.item_id = i.id AND p.picked_at >= ?)")

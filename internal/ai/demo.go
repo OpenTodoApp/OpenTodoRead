@@ -157,8 +157,8 @@ func demoRule(sentence string) string {
 	low := strings.ToLower(sentence)
 	action, label := "read", ""
 	switch {
-	case strings.Contains(low, "salva") || strings.Contains(low, "save"):
-		action = "save"
+	case strings.Contains(low, "salva") || strings.Contains(low, "conserva") || strings.Contains(low, "keep") || strings.Contains(low, "save"):
+		action = "keep"
 	case strings.Contains(low, "etichett") || strings.Contains(low, "label"):
 		action = "label"
 	}

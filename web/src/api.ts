@@ -139,7 +139,6 @@ export type Item = {
   page?: 'read' | 'wanted'
   published: string
   read: boolean
-  saved: boolean
   enclosureUrl?: string
   enclosureType?: string
   minutes?: number
@@ -162,10 +161,10 @@ export type Item = {
 export type EntityKind = 'person' | 'org' | 'place' | 'topic'
 export type Entity = { id: number; kind: EntityKind; name: string }
 export type EntityCount = Entity & { count: number }
-export type Show = 'unread' | 'saved' | 'all' | 'later'
+export type Show = 'unread' | 'all' | 'later'
 
 export type RuleField = 'title' | 'text' | 'author' | 'any'
-export type RuleAction = 'read' | 'save' | 'label'
+export type RuleAction = 'read' | 'keep' | 'label'
 /** A rule: when one of the words is in the field, of any source or of one, do the action. */
 export type Rule = {
   id: string
@@ -220,7 +219,7 @@ export type SearchModel = {
   name: string
   articles: SearchProgress
   kept: SearchProgress
-  /** How far back articles are searched by meaning; what is kept and saved always is. */
+  /** How far back articles are searched by meaning; what is kept always is. */
   days: number
 }
 /** A key left out keeps the saved one for the same address; '' removes it. */
@@ -542,8 +541,7 @@ export const api = {
   /** An article fetched ahead, to read it offline: it does not count as opened. */
   itemAhead: (id: number) =>
     call<{ item: Item }>('GET', `/api/v1/items/${id}`, undefined, undefined, { Purpose: 'prefetch' }),
-  setItem: (id: number, state: { read?: boolean; saved?: boolean; later?: string }) =>
-    call<void>('PATCH', `/api/v1/items/${id}`, state),
+  setItem: (id: number, state: { read?: boolean; later?: string }) => call<void>('PATCH', `/api/v1/items/${id}`, state),
   markRead: (p: { source?: string; folder?: string; upTo: number }) =>
     call<{ marked: number }>('POST', '/api/v1/items/read', p),
   label: (id: number, label: string, on: boolean) =>

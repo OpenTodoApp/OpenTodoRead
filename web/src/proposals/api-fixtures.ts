@@ -21,7 +21,6 @@ export const items: Item[] = stories.map((s, i) => ({
   summary: s.excerpt,
   published: published(s.time, i),
   read: !s.unread,
-  saved: Boolean(s.saved),
   labels: i === 1 ? ['da rileggere'] : [],
   minutes: s.minutes,
 }))
@@ -113,7 +112,7 @@ export const watchers: Watcher[] = [
 /** An article as chosen for today, for the first of its signals. */
 function chosen(i: number, more: Partial<Item>, ...signals: Signal[]): Chosen {
   const [first] = signals
-  return { ...items[i], saved: false, read: false, labels: [], ...more, why: first.text, reason: first.kind, signals }
+  return { ...items[i], read: false, labels: [], ...more, why: first.text, reason: first.kind, signals }
 }
 const hoursAgo = (n: number, weight: number): Signal => ({ kind: 'recent', text: `Uscito ${n} ore fa`, weight })
 const taste = (source: string, n: number): Signal => ({

@@ -30,10 +30,10 @@ func TestAgentsRulesQuestionsAndSummaries(t *testing.T) {
 	if list, failed := tool(t, agent, "list_rules", nil); failed || len(list["rules"].([]any)) != 1 {
 		t.Fatalf("list_rules %v", list)
 	}
-	if changed, failed := tool(t, agent, "change_rule", map[string]any{"id": id, "words": []string{"sqlite"}, "field": "title", "action": "save"}); failed || changed["rule"].(map[string]any)["action"] != "save" {
+	if changed, failed := tool(t, agent, "change_rule", map[string]any{"id": id, "words": []string{"sqlite"}, "field": "title", "action": "save"}); failed || changed["rule"].(map[string]any)["action"] != "keep" {
 		t.Fatalf("change_rule %v", changed)
 	}
-	if out, failed := tool(t, agent, "change_rule", map[string]any{"id": id, "words": []string{}, "field": "title", "action": "save"}); !failed {
+	if out, failed := tool(t, agent, "change_rule", map[string]any{"id": id, "words": []string{}, "field": "title", "action": "keep"}); !failed {
 		t.Fatalf("a rule without words %v", out)
 	}
 	if out, failed := tool(t, agent, "remove_rule", map[string]any{"id": id}); failed || out["removed"] != id {
