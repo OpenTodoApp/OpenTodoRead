@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Copy a summary with its links.** Under a summary, two toggles add the link to the original article and the link that
+  opens it in OpenTodo Read, one, both or neither, to Copy and Copy Markdown. Your choice stays on the device.
 - **Whole articles.** When a feed gives only the first lines of an article, Read now reads the rest from the article's
   page and shows it in the same place, with its images, lists and code, without the page's menus and ads. Your five and
   what you keep are read ahead, so they are whole offline and in the memory; copies kept before are completed while

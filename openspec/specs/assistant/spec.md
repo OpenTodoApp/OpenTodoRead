@@ -36,7 +36,9 @@ and the articles it cites.
 A person SHALL ask for a summary of an article they can read, in their language. The first summary in a language SHALL
 be kept and given again to whoever asks for it. A summary SHALL be light Markdown: an opening sentence, then short
 points with the words that matter in bold. The app SHALL show it formatted, never its source, and SHALL NOT show links,
-images or HTML from it. Two buttons SHALL copy it: its text without marks, and its Markdown.
+images or HTML from it. Two buttons SHALL copy it: its text without marks, and its Markdown. Two toggles, each on its
+own, SHALL add to either copy the link to the original article and the link that opens it in Read. They SHALL be off
+until chosen, and the choice SHALL be remembered on the device. An article without an address SHALL NOT offer the first.
 
 When the text its feed gave looks cut, the summary SHALL be made from the whole article, read from its page and kept as
 when the article is opened, and given to the model as material; when the page cannot be read or says no more, the
@@ -56,6 +58,17 @@ feed's text SHALL be used.
 
 - **WHEN** a person chooses "Copy Markdown"
 - **THEN** the summary's Markdown is on the clipboard, and the button says it was copied
+
+#### Scenario: Copied with its links
+
+- **WHEN** a person turns on both links and chooses "Copy Markdown"
+- **THEN** the summary's Markdown is followed by a link to the original article and one to the article in Read, and both
+  toggles are still on in the next article
+
+#### Scenario: A newsletter's summary
+
+- **WHEN** the article has no address of its own
+- **THEN** only the link to Read is offered
 
 #### Scenario: An article that steers the summary
 
