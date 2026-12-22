@@ -1,6 +1,7 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import type { Words } from '../i18n/words'
 import { Button, Icon } from '../ui'
+import { useModal } from '../ui/useModal'
 
 /** A modal dialog in the middle of the screen; Escape closes it. */
 export function Dialog({
@@ -14,14 +15,7 @@ export function Dialog({
   onClose: () => void
   children: ReactNode
 }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const d = ref.current
-    // Where showModal is missing (an old browser, the test DOM), the dialog is opened without its modality.
-    if (!d || d.open) return
-    if (d.showModal) d.showModal()
-    else d.setAttribute('open', '')
-  }, [])
+  const ref = useModal()
   return (
     <dialog
       ref={ref}

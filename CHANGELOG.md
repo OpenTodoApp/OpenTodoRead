@@ -5,11 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
-- **Routes.** In the memory you can now open a route: a question you carry ("Do simple things last longer?") or just a
-  subject ("French cooking"). Put kept articles in it, whatever their category, saying whether each supports, deepens
-  or contradicts it and why. Write what you think now, if you want to; when you change your mind, what you thought
-  before stays in its place. Read suggests what could continue a route, without an AI, and offers one to continue when
-  you keep an article. Also over the API, MCP and `otr routes`, and in the memory's export.
+- **Routes.** String together what you keep: a route is a question ("Do simple things last longer?") or just a subject
+  ("French cooking"), with the articles that lead from one to the next and your thoughts between them. Each route is a
+  line, and an article that contradicts it turns the line. One field finds a route or opens it; at its end Read offers
+  one kept article at a time, and a slider says how far from there to look, without an AI. Drag the stops to move them,
+  say why each is there, and walk the route one stop at a time. When you keep an article, one touch continues a route
+  with it. Also over the API, MCP and `otr routes`, and in the memory's export.
 - **Summaries of articles whose feed gives no text.** When a feed gives only a title and “Read more…”, or a few
   lines, the AI summary now reads the article from its page, without the page's menus and ads around it.
 - **The AI fills your collections.** Turn on "Put new articles in your collections" in Settings → AI, and each new

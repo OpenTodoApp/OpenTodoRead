@@ -1,7 +1,8 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import type { Category, Echo, Kept, Route } from '../api'
 import type { Words } from '../i18n/words'
-import { Button, hueOf, Icon } from '../ui'
+import { hueOfRoute } from '../routes/line'
+import { Button, Icon } from '../ui'
 import { Prose } from './Prose'
 
 /** Something kept, on a quiet page like an article: its place in the memory, a note on the whole, the kept text with
@@ -151,8 +152,8 @@ export function KeptView({
               >
                 <span
                   aria-hidden="true"
-                  data-hue={hueOf(q.title)}
-                  className="mx-0.5 size-2 shrink-0 rounded-full bg-hue-solid"
+                  data-hue={hueOfRoute(q.id)}
+                  className="h-1.5 w-4 shrink-0 rounded-full bg-hue-solid"
                 />
                 {q.title}
               </button>

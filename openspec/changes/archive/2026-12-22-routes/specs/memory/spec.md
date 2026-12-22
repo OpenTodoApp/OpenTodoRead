@@ -56,6 +56,42 @@ in. Both SHALL work without an AI, and SHALL change nothing.
 - **WHEN** a person moves the last thought before an article, and another thought is now the last
 - **THEN** what they think now is that other thought
 
+### Requirement: Routes in the app
+
+The app SHALL have a page of routes at `/routes`, reachable from the sidebar, where one field finds a route or opens one
+under the words typed, and each route is a line that changes side at an article that contradicts it. In a route a person
+SHALL be able to change its title, move a stop, say how it bears on the route and why, and take it out, all in place,
+with a pointer, a finger or the keyboard. It SHALL offer one kept article at a time to go on with, and a control from
+near to far that chooses which. A route of more than eight stops SHALL fold what lies between the thoughts, the
+contradictions, the explained stops and the last three. A person SHALL be able to walk a route one stop at a time. What
+is taken out SHALL be possible to have back for a few seconds. Where the person asks for less motion, nothing SHALL
+glide.
+
+#### Scenario: Going on
+
+- **WHEN** a person moves the control and adds the article shown
+- **THEN** it is the last stop of the route, and another article is offered
+
+#### Scenario: Contradicting
+
+- **WHEN** a person drags a stop across the line, or presses the arrow towards the other side on its handle
+- **THEN** it contradicts the route, and the line turns there
+
+#### Scenario: Taken out by mistake
+
+- **WHEN** a person takes out a stop and undoes it
+- **THEN** it is in its place again, with how it bears on the route and why
+
+#### Scenario: A route removed by mistake
+
+- **WHEN** a person removes a route and undoes it before the message goes
+- **THEN** the route is as it was, and the server was never asked to remove it
+
+#### Scenario: Continuing from an article
+
+- **WHEN** a person keeps an article and has a route
+- **THEN** the closest routes are offered, one touch adds the article to one, and another takes it back
+
 ### Requirement: Routes for agents and in the export
 
 Agents with a token SHALL be able to list, read, open, reword and remove routes, and to add, change and remove their

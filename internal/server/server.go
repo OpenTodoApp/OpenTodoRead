@@ -355,9 +355,11 @@ func (s *Server) app(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 		return errNotFound
 	}
 	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-	// The app's own addresses (the reader, the sources page, the settings and their sections) are its page.
+	// The app's own addresses (the reader, the sources page, the routes, the settings and their sections) are its page.
 	// /share is where the phone's share menu sends a page (the manifest's share target).
-	if name == "" || name == "sources" || name == "statistics" || name == "share" || name == "settings" || strings.HasPrefix(name, "settings/") {
+	switch top, _, below := strings.Cut(name, "/"); {
+	case name == "", name == "sources", name == "statistics", name == "share", name == "settings", name == "routes",
+		below && (top == "settings" || top == "routes"):
 		name = "index.html"
 	}
 	info, err := fs.Stat(s.App, name)

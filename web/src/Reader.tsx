@@ -21,9 +21,10 @@ import { useFollowed } from './reader/useFollowed'
 import { useList } from './reader/useList'
 import { useOnline } from './reader/useOnline'
 import { WatcherDialog } from './reader/WatcherDialog'
-import { ContinueRoute } from './memory/ContinueRoute'
 import { Memory } from './memory/Memory'
 import { Five } from './reader/Five'
+import { ContinueRoute } from './routes/ContinueRoute'
+import { RoutesPage } from './routes/RoutesPage'
 import { AddSource } from './sources/AddSource'
 import { SourcesPage } from './sources/SourcesPage'
 import type { StatsGoal } from './stats/StatsView'
@@ -81,10 +82,12 @@ export function Reader({
   useEffect(() => {
     if (location.pathname === '/share') history.replaceState(null, '', '/')
   }, [])
-  // A page in place of the list and the article: the sources at /sources, the statistics at /statistics.
-  const [page, setPage] = usePage()
+  // A page in place of the list and the article: the sources at /sources, the statistics at /statistics, the
+  // routes at /routes and one of them at /routes/ID.
+  const [page, setPage, route] = usePage()
   const sourcesPage = page === '/sources'
   const statsPage = page === '/statistics'
+  const routesPage = page === '/routes'
   // Which sources to show first, when something led to them.
   const [careGroup, setCareGroup] = useState<'never' | 'quiet' | 'broken' | undefined>()
   const [menu, setMenu] = useState(false)
@@ -311,13 +314,15 @@ export function Reader({
   // j and k move, m marks read, s saves, v opens the original: as in most readers.
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
-      const busy = adding || menu
-      if (e.key === '/' && !(e.target instanceof HTMLInputElement) && !busy) {
+      // On a page of its own (the memory, the routes…) there is no list to move in.
+      const busy = adding || menu || !!memory || !!page
+      const typing = e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement
+      if (e.key === '/' && !typing && !busy) {
         e.preventDefault()
         searchRef.current?.focus()
         return
       }
-      if (e.target instanceof HTMLInputElement || e.metaKey || e.ctrlKey || e.altKey || busy) return
+      if (typing || e.metaKey || e.ctrlKey || e.altKey || busy) return
       if (!open) {
         // Deciding in the list: j and k move between rows, Enter reads one, d puts it off, x skips it.
         const at = shown.findIndex((i) => i.id === peek)
@@ -378,17 +383,18 @@ export function Reader({
     return shown.slice(at + 1).find(left) ?? shown.find(left) ?? items.find(left)
   }
   // The tab bar's current place: Today is the plain list to read, Everything the plain list of all, later or saved.
-  const tab: Tab | null = statsPage
-    ? null
-    : sourcesPage
-      ? 'sources'
-      : memory
-        ? 'memory'
-        : !plain(place) || place.q
-          ? null
-          : place.show === 'unread'
-            ? 'today'
-            : 'all'
+  const tab: Tab | null =
+    statsPage || routesPage
+      ? null
+      : sourcesPage
+        ? 'sources'
+        : memory
+          ? 'memory'
+          : !plain(place) || place.q
+            ? null
+            : place.show === 'unread'
+              ? 'today'
+              : 'all'
   function openMemory() {
     setMenu(false)
     setOpen(null)
@@ -401,6 +407,16 @@ export function Reader({
     setMemory(null)
     setCareGroup(group)
     setPage(to)
+  }
+  function openRoute(id?: number) {
+    setOpen(null)
+    setPage('/routes', id)
+  }
+  function openKept(id: number) {
+    // From a route, a step in the history: Back goes to the route.
+    if (page) history.pushState(null, '', '/')
+    setPage(null)
+    setMemory({ open: id })
   }
   function goFromStats(g: StatsGoal) {
     if (g.to === 'sources') openPage('/sources', g.care)
@@ -437,12 +453,14 @@ export function Reader({
       labels={labels}
       talked={talked}
       watchers={watchers}
-      memory={memory !== null}
+      memory={memory !== null && !page}
       sourcesPage={sourcesPage}
+      routesPage={routesPage}
       onPlace={setPlace}
       onMemory={openMemory}
       statsPage={statsPage}
       onSourcesPage={() => openPage('/sources')}
+      onRoutesPage={() => openPage('/routes')}
       onStatsPage={() => openPage('/statistics')}
       onNewWatcher={() => {
         setMenu(false)
@@ -462,7 +480,7 @@ export function Reader({
   )
 
   return (
-    <div className={`flex min-h-dvh flex-col bg-canvas lg:h-dvh ${open ? '' : tabBarRoom}`}>
+    <div className={`flex min-h-dvh flex-col bg-canvas lg:h-dvh ${open || route ? '' : tabBarRoom}`}>
       {!online && (
         <p role="status" className="bg-info-soft px-4 py-1.5 text-center text-meta text-on-info-soft">
           {words.offlineCopy}
@@ -487,6 +505,15 @@ export function Reader({
             onSettings={() => go({ view: 'settings', section: 'sources' })}
             onChanged={() => void followed.reload()}
           />
+        ) : routesPage ? (
+          <RoutesPage
+            words={words}
+            id={route}
+            onRoute={openRoute}
+            onOpenKept={openKept}
+            onMenu={() => setMenu(true)}
+            onOut={onOut}
+          />
         ) : memory ? (
           <Memory
             words={words}
@@ -495,6 +522,7 @@ export function Reader({
             about={memory.about}
             onMenu={() => setMenu(true)}
             onOut={onOut}
+            onRoute={openRoute}
             onOpenItem={(id) => {
               setMemory(null)
               void openById(id)
@@ -688,7 +716,7 @@ export function Reader({
           </>
         )}
       </div>
-      {!open && (
+      {!open && !route && (
         <TabBar
           words={words}
           current={tab}

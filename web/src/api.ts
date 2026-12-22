@@ -611,9 +611,10 @@ export const api = {
   changeRoute: (id: number, title: string) => call<void>('PATCH', `/api/v1/routes/${id}`, { title }),
   removeRoute: (id: number) => call<void>('DELETE', `/api/v1/routes/${id}`),
   /** Adds a kept article to a route, or, without keptId, a thought: what the person thinks now. */
-  addStep: (id: number, s: { keptId?: number; bond?: Bond; text: string }) =>
+  addStep: (id: number, s: { keptId?: number; bond?: Bond; text: string; place?: number }) =>
     call<RoutePage>('POST', `/api/v1/routes/${id}/steps?ways=60`, s),
-  changeStep: (id: number, s: { bond?: Bond; text?: string }) => call<void>('PATCH', `/api/v1/steps/${id}`, s),
+  changeStep: (id: number, s: { bond?: Bond | ''; text?: string; place?: number }) =>
+    call<void>('PATCH', `/api/v1/steps/${id}`, s),
   removeStep: (id: number) => call<void>('DELETE', `/api/v1/steps/${id}`),
   forget: (id: number) => call<void>('DELETE', `/api/v1/memory/${id}`),
   mark: (id: number, m: { quote: string; at: number; note?: string }) =>

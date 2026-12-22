@@ -12,7 +12,12 @@
 
 ## Screens
 
-- The route's page has one main action, writing what you think now. At 1280 px it takes the place of the list and the
-  article beside the categories; at 390 px it is a page of its own, reached from the pills above the list.
-- "Continue a route" is a card at the bottom right at 1280 px and a sheet from the bottom at 390 px. It never takes
-  the focus or covers the article's text on a computer.
+- **A page, not a part of the memory's.** `/routes` and `/routes/ID` are addresses like the sources' page, so Back works
+  and a route can be linked. On a phone the tab bar leaves a route's page to its card.
+- **What the person does shows at once** and is sent in the order it was done; what the server refuses is read again
+  from it. A step taken out is added again in its place when the person regrets it. A route has no such way back, so the
+  server is told to remove it only when the six seconds are over; closing the browser before that keeps it.
+- **One slider over a list.** The app asks for 60 ways on, which the server spreads over the whole memory, dense at the
+  start; moving the slider asks nothing.
+- **Folding** a long route and the short walk share one rule for what counts (`counts` in `web/src/routes/line.ts`).
+- **No confirmation, no form.** Every change is in place; the thought and the title are saved on leaving them.
