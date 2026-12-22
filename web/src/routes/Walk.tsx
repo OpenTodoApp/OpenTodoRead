@@ -78,7 +78,7 @@ export function Walk({
                 <button
                   type="button"
                   onClick={() => onRead(s.kept!.id)}
-                  aria-label={`${words.readKept}: ${s.kept.title}`}
+                  title={words.readKept}
                   className="mt-4 flex min-h-11 cursor-pointer items-center gap-2 self-start text-left text-prose text-default hover:underline"
                 >
                   {s.kept.quote ? s.kept.title : s.kept.source}
