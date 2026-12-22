@@ -38,7 +38,7 @@ var (
 	errNoMatter  = &failure{http.StatusUnprocessableEntity, "nothing_found", "Nothing you follow speaks of that. Try other words."}
 	errNoRule    = &failure{http.StatusUnprocessableEntity, "no_rule", "That does not read as a rule. Try “mark read what mentions …”."}
 	errQuestion  = &failure{http.StatusBadRequest, "question", "Write a question of up to 500 characters."}
-	languageName = map[string]string{"it": "Italian", "en": "English"}
+	languageName = map[string]string{"it": "Italian", "en": "English", "uk": "Ukrainian"}
 )
 
 // loadAI reads the owner's configuration; ok is false when there is none.

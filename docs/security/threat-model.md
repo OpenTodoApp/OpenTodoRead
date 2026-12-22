@@ -250,3 +250,10 @@ An operator, a backup, a stolen disk.
 | Rate limit per address only, untested | One account, argon2id | Per-account lockout and a test |
 | A copy of the reading data stays on the device for offline (`web/public/sw.js`) | Reading without a network is the point; it is the person's own device | Deleted on signing out and on any 401; a shared computer should sign out |
 | `X-Forwarded-For` believed from any private address | Coolify and Docker proxies are on a private network | A trusted-proxy list, as `OPENTODO_TRUSTED_PROXIES` |
+
+### Ukrainian output language
+
+- **Defended:** an interface language value cannot inject instructions into AI prompts.
+- **Mechanism:** `lang` looks up the language in a fixed server-side allowlist; Ukrainian adds a fixed name, not user text.
+- **Test:** the existing AI and summary route tests use the same prompt material boundary; Ukrainian locale tests verify selection.
+- **Not defended:** a model may fail to answer in its requested language.

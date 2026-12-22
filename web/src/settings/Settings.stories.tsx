@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { it as words } from '../i18n/words'
+import { it as words, uk } from '../i18n/words'
 import { Button, Select, SettingRow, SettingsSection, Switch } from '../ui'
 import { About as AboutPage } from './About'
 import { SettingsList } from './SettingsView'
@@ -76,5 +76,25 @@ export const About: StoryObj = {
         <AboutPage words={words} version="0.4.0" />
       </main>
     </div>
+  ),
+}
+
+export const UkrainianLanguage: StoryObj = {
+  render: () => (
+    <main className="min-h-dvh mx-auto max-w-[45rem] bg-canvas px-4 py-6">
+      <SettingsSection title={uk.profile}>
+        <SettingRow
+          label={uk.interfaceLanguage}
+          control={
+            <Select aria-label={uk.interfaceLanguage} defaultValue="uk">
+              <option value="device">{uk.deviceLanguage}</option>
+              <option value="en">English</option>
+              <option value="it">Italiano</option>
+              <option value="uk">Українська</option>
+            </Select>
+          }
+        />
+      </SettingsSection>
+    </main>
   ),
 }

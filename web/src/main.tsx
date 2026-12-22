@@ -1,11 +1,13 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
-import { wordsFor } from './i18n/words'
+import { languageFor, wordsFor } from './i18n/words'
+import { preferredLanguages } from './i18n/language'
 import './index.css'
 
-const words = wordsFor(navigator.languages)
-document.documentElement.lang = words === wordsFor(['it']) ? 'it' : 'en'
+const languages = preferredLanguages(navigator.languages)
+const words = wordsFor(languages)
+document.documentElement.lang = languageFor(languages)
 document.title = words.name
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

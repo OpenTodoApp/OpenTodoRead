@@ -17,6 +17,10 @@ What each part of Read is for and how to use it. The question mark beside a titl
 - [OpenTodo](opentodo.md)
 - [Statistics](statistics.md)
 
+## Interface language
+
+Read follows the first supported language of your device. In **Settings › Account**, choose **Interface language** to use English, Italian or Ukrainian on this device instead. Choose **Device language** to return to automatic selection. The guide itself remains available in English and Italian.
+
 ## Writing a page
 
 - English here, Italian in [`it/`](it/), with the same name and the same number of headings, lists and links. `npm test` checks it, and that this list, the files and the app name the same pages.

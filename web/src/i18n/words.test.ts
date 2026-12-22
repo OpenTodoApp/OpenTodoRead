@@ -1,15 +1,16 @@
 import { describe, expect, it as test } from 'vitest'
-import { en, it, wordsFor } from './words'
+import { en, it, uk, languageFor, wordsFor } from './words'
 
 describe('words', () => {
   test('every language has every word, and none is empty', () => {
     expect(Object.keys(it).sort()).toEqual(Object.keys(en).sort())
+    expect(Object.keys(uk).sort()).toEqual(Object.keys(en).sort())
     const check = (v: unknown): void => {
       if (typeof v === 'function') return check((v as (...a: unknown[]) => string)(2, 'x', 2))
       if (typeof v === 'string') return void expect(v.trim()).not.toBe('')
       for (const x of Object.values(v as object)) check(x)
     }
-    for (const w of [en, it]) check(w)
+    for (const w of [en, it, uk]) check(w)
   })
   test('the summary of the sources reads right for none, one and many', () => {
     expect(it.sourcesSummary(1, 0, 0, 0, 0)).toBe('Segui 1 fonte. Nell’ultima settimana non ha scritto niente.')
@@ -27,5 +28,22 @@ describe('words', () => {
     expect(wordsFor(['it-IT', 'en'])).toBe(it)
     expect(wordsFor(['de', 'en-GB'])).toBe(en)
     expect(wordsFor(['fr'])).toBe(en)
+    expect(wordsFor(['uk-UA', 'en'])).toBe(uk)
+    expect(wordsFor(['en', 'uk'])).toBe(en)
+    expect(languageFor(['de', 'UK-ua'])).toBe('uk')
+  })
+  test('Ukrainian intervals show whole hours only and use Ukrainian plural forms', () => {
+    expect(uk.every(1)).toBe('Щохвилини')
+    expect(uk.every(5)).toBe('Кожні 5 хвилин')
+    expect(uk.every(59)).toBe('Кожні 59 хвилин')
+    expect(uk.every(60)).toBe('Щогодини')
+    expect(uk.every(65)).toBe('Кожні 65 хвилин')
+    expect(uk.every(90)).toBe('Кожні 90 хвилин')
+    expect(uk.every(120)).toBe('Раз на 2 години')
+    expect(uk.every(300)).toBe('Раз на 5 годин')
+    expect(uk.every(1440)).toBe('Раз на день')
+    expect(uk.hits(21)).toBe('21 збіг')
+    expect(uk.hits(22)).toBe('22 збіги')
+    expect(uk.hits(25)).toBe('25 збігів')
   })
 })

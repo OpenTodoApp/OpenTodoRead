@@ -1,4 +1,6 @@
 import type { Bond } from '../api'
+import { uk } from './uk'
+export { uk } from './uk'
 
 /** A route drawn as an example; a stop without a bond is a thought. */
 type RouteExample = { title: string; stops: { bond: Bond; text: string }[] }
@@ -341,6 +343,8 @@ export const en = {
   groupReading: 'Reading',
   groupAI: 'AI and agents',
   account: 'Account',
+  interfaceLanguage: 'Interface language',
+  deviceLanguage: 'Device language',
   accountLine: 'Your name, email and password, and signing out.',
   sourcesLine: 'How sources are fetched, and OPML.',
   rulesLine: 'What happens on its own to the articles that arrive.',
@@ -1297,6 +1301,8 @@ export const it: Words = {
   groupReading: 'Lettura',
   groupAI: 'AI e agenti',
   account: 'Account',
+  interfaceLanguage: 'Lingua dell’interfaccia',
+  deviceLanguage: 'Lingua del dispositivo',
   accountLine: 'Nome, email e password, e uscire.',
   sourcesLine: 'Come vengono scaricate le fonti, e l’OPML.',
   rulesLine: 'Cosa succede da solo agli articoli che arrivano.',
@@ -1934,12 +1940,17 @@ export const it: Words = {
   },
 }
 
+export type Language = 'en' | 'it' | 'uk'
+
 /** The language of the device, when the app speaks it; else English. */
-export function wordsFor(languages: readonly string[]): Words {
+export function languageFor(languages: readonly string[]): Language {
   for (const l of languages) {
     const base = l.toLowerCase().split('-')[0]
-    if (base === 'it') return it
-    if (base === 'en') return en
+    if (base === 'it' || base === 'en' || base === 'uk') return base
   }
-  return en
+  return 'en'
+}
+
+export function wordsFor(languages: readonly string[]): Words {
+  return { en, it, uk }[languageFor(languages)]
 }

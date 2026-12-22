@@ -1,6 +1,7 @@
 import { useId, useState, type FormEvent } from 'react'
 import { api } from '../api'
-import { Button, SettingRow, SettingsSection } from '../ui'
+import { languagePreference, saveLanguagePreference, type LanguagePreference } from '../i18n/language'
+import { Button, Select, SettingRow, SettingsSection } from '../ui'
 import type { PageProps } from './page'
 
 export function Account({ words, me, demo, onNote, onFail, onOut }: PageProps & { onOut: () => void }) {
@@ -9,6 +10,7 @@ export function Account({ words, me, demo, onNote, onFail, onOut }: PageProps & 
   const [fresh, setFresh] = useState('')
   const oldId = useId()
   const freshId = useId()
+  const languageId = useId()
 
   async function change(e: FormEvent) {
     e.preventDefault()
@@ -34,6 +36,29 @@ export function Account({ words, me, demo, onNote, onFail, onOut }: PageProps & 
         {!me.demo && (
           <SettingRow label={words.email} control={<span className="text-body text-default">{me.email}</span>} inline />
         )}
+        <SettingRow
+          label={words.interfaceLanguage}
+          htmlFor={languageId}
+          control={
+            <Select
+              id={languageId}
+              value={languagePreference()}
+              onChange={(e) => {
+                try {
+                  saveLanguagePreference(e.target.value as LanguagePreference)
+                  location.reload()
+                } catch (err) {
+                  onFail(err)
+                }
+              }}
+            >
+              <option value="device">{words.deviceLanguage}</option>
+              <option value="en">English</option>
+              <option value="it">Italiano</option>
+              <option value="uk">Українська</option>
+            </Select>
+          }
+        />
       </SettingsSection>
       {!demo && (
         <SettingsSection title={words.password} description={words.passwordLine}>
