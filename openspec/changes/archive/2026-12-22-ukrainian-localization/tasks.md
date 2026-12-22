@@ -1,0 +1,3 @@
+- [x] Complete Ukrainian catalogue and device language preference; compare catalogue keys and execute plural examples.
+- [x] Add locale selection, persistence and interval tests.
+- [ ] Run make check and attach desktop/mobile light/dark screenshots before marking ready for review.
