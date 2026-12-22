@@ -123,6 +123,7 @@ func (s *Server) pickByHand(ctx context.Context, v *visitor, in []pickIn, l stri
 		return todayView{}, err
 	}
 	s.wakeLinker() // the five may go to OpenTodo
+	s.wakePages()  // and are read whole
 	saved, err := s.Store.Picks(ctx)
 	if err != nil {
 		return todayView{}, err
@@ -411,6 +412,7 @@ func (s *Server) choose(ctx context.Context, v *visitor, l string) ([]store.Pick
 		return nil, "", err
 	}
 	s.wakeLinker() // the five may go to OpenTodo
+	s.wakePages()  // and are read whole
 	saved, err := s.Store.Picks(ctx)
 	return saved, note, err
 }

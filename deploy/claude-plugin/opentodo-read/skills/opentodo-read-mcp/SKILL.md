@@ -17,6 +17,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | --- | --- |
 | "What should I read today?" | `get_today` (`again: true` only if they ask to choose anew) |
 | Articles: unread, saved, from a source, a folder, a label, a person, or with some words | `list_articles`, then `read_article` for one in full |
+| The whole text when `read_article` gives only the start, or the feed's text when the page's is wrong | `full_text` (`from`: `page` or `feed`) |
 | The same news elsewhere | `similar_articles` |
 | What is unread since they last caught up, as stories | `get_edition` |
 | Their sources, folders and labels | `list_sources`, `list_labels` |
@@ -45,7 +46,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 4. **Preview before a rule.** Show what `preview_rule` would have caught in the last 30 days, then `add_rule` or `change_rule`. `remove_rule` removes a rule but not what it already did. A suggestion they refuse goes to `dismiss_suggestion`.
 5. **Keep, don't hoard.** `keep_articles` puts a full copy in their memory for good; keep what they ask for. `place_kept` and `order_memory` place kept things in categories, marked as placed by an AI: prefer their existing categories from `list_categories`, and tell them where you put what.
 6. **Their five are theirs.** `get_today` returns today's choice with why. To choose for them, read their prompt (`get_pick_prompt`) and corrections (`list_corrections`), pick from `today_candidates`, and set about five with a few words each on why with `pick_today`: it replaces today's choice. Record "more like this" or "less like this" with `correct_pick` only when they say so. Change how the five are chosen (`set_pick_prompt`, `weigh_signals`, `answer_pick_proposal`) only when they ask; `draft_pick_prompt` is a draft to show, not to save.
-7. **Sources in bulk need a yes.** `change_sources` changes folder, how often, weight in the five, or unfollows, for up to 500 sources at once: one kind of change per call. `source_care` tells you which are broken, quiet or never opened. Unfollowing loses nothing kept, but propose it first.
+7. **Sources in bulk need a yes.** `change_sources` changes folder, how often, weight in the five, when articles are read whole (`pages`), or unfollows, for up to 500 sources at once: one kind of change per call. `source_care` tells you which are broken, quiet or never opened. Unfollowing loses nothing kept, but propose it first.
 8. **The AI may be off.** `ask_articles`, `summarize_article`, `collect_articles` and `draft_pick_prompt` need the AI set up in Settings and answer with an error without one: say so; the rest works without it.
 9. **Report what you changed,** with the ids, so the user can check it in the app: a read article can be marked unread (`mark_read` with `read: false`), an unsaved one saved again, a put-off one taken back (`read_later` with `until: ""`), a label taken off (`remove: true`).
 

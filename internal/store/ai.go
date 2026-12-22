@@ -44,9 +44,7 @@ func (s *Store) Related(ctx context.Context, question string, limit int) ([]Item
 	}
 	rows, err := s.rd.QueryContext(ctx, "SELECT "+itemColumns+`
 		FROM (SELECT rowid, rank FROM items_fts WHERE items_fts MATCH ? ORDER BY rank LIMIT 200) f
-		JOIN items i ON i.id = f.rowid JOIN sources s ON s.id = i.source_id
-		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id
-		LEFT JOIN item_states st ON st.item_id = i.id
+		JOIN items i ON i.id = f.rowid `+itemJoins+`
 		WHERE `+visible+`
 		ORDER BY f.rank LIMIT ?`, strings.Join(terms, " OR "), limit)
 	if err != nil {

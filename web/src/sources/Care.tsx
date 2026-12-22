@@ -1,5 +1,13 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { api, type Care as CareGroup, type CareSummary, type Fetching, type Source, type SourcesChange } from '../api'
+import {
+  api,
+  type Care as CareGroup,
+  type CareSummary,
+  type Fetching,
+  type Pages,
+  type Source,
+  type SourcesChange,
+} from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Icon, Notice, Select, type IconName } from '../ui'
 import { Meter, SourceAvatar, siteOf, Spark, WeeksChart } from './parts'
@@ -10,6 +18,7 @@ const groups: { id: CareGroup; icon: IconName; tone: string }[] = [
   { id: 'quiet', icon: 'moon', tone: 'bg-sunken text-muted' },
   { id: 'loved', icon: 'heart', tone: 'bg-success-soft text-on-success-soft' },
 ]
+const pagesWhen: Pages[] = ['opened', 'always', 'never']
 const weights = [-2, -1, 0, 1, 2]
 
 type Props = {
@@ -360,6 +369,22 @@ function Bulk({
           </option>
         ))}
       </Select>
+      {!demo && (
+        <Select
+          aria-label={words.wholeText}
+          className="min-w-0 flex-1 sm:w-auto sm:flex-none"
+          value=""
+          disabled={busy}
+          onChange={(e) => e.target.value !== '' && onChange({ pages: e.target.value as Pages }, words.changedN(n))}
+        >
+          <option value="">{words.wholeText}…</option>
+          {pagesWhen.map((w) => (
+            <option key={w} value={w}>
+              {words.wholeTextWhen[w]}
+            </option>
+          ))}
+        </Select>
+      )}
       {fetching && !demo && (
         <Select
           aria-label={words.checkEvery}
@@ -506,6 +531,23 @@ function Card({
           </Select>
           <span className="text-hint text-muted">{words.roomHint}</span>
         </label>
+        {!demo && !s.url.startsWith('mail:') && (
+          <label className={row}>
+            <span className={label}>{words.wholeText}</span>
+            <Select
+              aria-label={words.wholeText}
+              value={s.pages ?? 'opened'}
+              disabled={busy}
+              onChange={(e) => onChange({ pages: e.target.value as Pages }, words.changedN(1))}
+            >
+              {pagesWhen.map((w) => (
+                <option key={w} value={w}>
+                  {words.wholeTextWhen[w]}
+                </option>
+              ))}
+            </Select>
+          </label>
+        )}
         {fetching && !demo && (
           <label className={row}>
             <span className={label}>{words.checkEvery}</span>
