@@ -10842,6 +10842,9 @@
                         "read": {
                           "type": "boolean"
                         },
+                        "reason": {
+                          "type": "string"
+                        },
                         "saved": {
                           "type": "boolean"
                         },
@@ -10892,6 +10895,7 @@
                         "minutes",
                         "published",
                         "read",
+                        "reason",
                         "saved",
                         "signals",
                         "source",
@@ -10944,6 +10948,9 @@
                           },
                           "read": {
                             "type": "boolean"
+                          },
+                          "reason": {
+                            "type": "string"
                           },
                           "said": {
                             "type": "boolean"
@@ -11013,6 +11020,99 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "upcoming": {
+                      "items": {
+                        "properties": {
+                          "author": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "kept": {
+                            "type": "integer"
+                          },
+                          "labels": {
+                            "items": {},
+                            "type": "array"
+                          },
+                          "minutes": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "read": {
+                            "type": "boolean"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "saved": {
+                            "type": "boolean"
+                          },
+                          "signals": {
+                            "items": {
+                              "properties": {
+                                "kind": {
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "type": "string"
+                                },
+                                "weight": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "text",
+                                "weight"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "why": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "labels",
+                          "minutes",
+                          "published",
+                          "read",
+                          "reason",
+                          "saved",
+                          "signals",
+                          "source",
+                          "sourceId",
+                          "summary",
+                          "title",
+                          "url",
+                          "why"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
@@ -11020,7 +11120,8 @@
                     "fresh",
                     "next",
                     "pickedAt",
-                    "picks"
+                    "picks",
+                    "upcoming"
                   ],
                   "type": "object"
                 }
@@ -11039,7 +11140,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "The person's five of today, each with why it was chosen and its signals; chosen at the first call of the day.",
+        "summary": "The person's five of today, each with why it was chosen and its signals, and the next best beyond them; chosen at the first call of the day.",
         "tags": [
           "Your five"
         ]
@@ -11120,6 +11221,9 @@
                         "read": {
                           "type": "boolean"
                         },
+                        "reason": {
+                          "type": "string"
+                        },
                         "saved": {
                           "type": "boolean"
                         },
@@ -11170,6 +11274,7 @@
                         "minutes",
                         "published",
                         "read",
+                        "reason",
                         "saved",
                         "signals",
                         "source",
@@ -11273,6 +11378,96 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "upcoming": {
+                      "items": {
+                        "properties": {
+                          "author": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "labels": {
+                            "items": {},
+                            "type": "array"
+                          },
+                          "minutes": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "read": {
+                            "type": "boolean"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "saved": {
+                            "type": "boolean"
+                          },
+                          "signals": {
+                            "items": {
+                              "properties": {
+                                "kind": {
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "type": "string"
+                                },
+                                "weight": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "text",
+                                "weight"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "why": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "labels",
+                          "minutes",
+                          "published",
+                          "read",
+                          "reason",
+                          "saved",
+                          "signals",
+                          "source",
+                          "sourceId",
+                          "summary",
+                          "title",
+                          "url",
+                          "why"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
@@ -11280,7 +11475,8 @@
                     "fresh",
                     "next",
                     "pickedAt",
-                    "picks"
+                    "picks",
+                    "upcoming"
                   ],
                   "type": "object"
                 }
@@ -11371,6 +11567,9 @@
                         "read": {
                           "type": "boolean"
                         },
+                        "reason": {
+                          "type": "string"
+                        },
                         "saved": {
                           "type": "boolean"
                         },
@@ -11394,10 +11593,7 @@
                             ],
                             "type": "object"
                           },
-                          "type": [
-                            "array",
-                            "null"
-                          ]
+                          "type": "array"
                         },
                         "source": {
                           "type": "string"
@@ -11424,6 +11620,7 @@
                         "minutes",
                         "published",
                         "read",
+                        "reason",
                         "saved",
                         "signals",
                         "source",
@@ -11464,6 +11661,9 @@
                           },
                           "read": {
                             "type": "boolean"
+                          },
+                          "reason": {
+                            "type": "string"
                           },
                           "saved": {
                             "type": "boolean"
@@ -11527,13 +11727,104 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "upcoming": {
+                      "items": {
+                        "properties": {
+                          "author": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "labels": {
+                            "items": {},
+                            "type": "array"
+                          },
+                          "minutes": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "read": {
+                            "type": "boolean"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "saved": {
+                            "type": "boolean"
+                          },
+                          "signals": {
+                            "items": {
+                              "properties": {
+                                "kind": {
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "type": "string"
+                                },
+                                "weight": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "text",
+                                "weight"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "why": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "labels",
+                          "minutes",
+                          "published",
+                          "read",
+                          "reason",
+                          "saved",
+                          "signals",
+                          "source",
+                          "sourceId",
+                          "summary",
+                          "title",
+                          "url",
+                          "why"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
                     "by",
                     "fresh",
                     "pickedAt",
-                    "picks"
+                    "picks",
+                    "upcoming"
                   ],
                   "type": "object"
                 }
@@ -11743,6 +12034,9 @@
                         "read": {
                           "type": "boolean"
                         },
+                        "reason": {
+                          "type": "string"
+                        },
                         "saved": {
                           "type": "boolean"
                         },
@@ -11793,6 +12087,7 @@
                         "minutes",
                         "published",
                         "read",
+                        "reason",
                         "saved",
                         "signals",
                         "source",
@@ -11830,6 +12125,9 @@
                           },
                           "read": {
                             "type": "boolean"
+                          },
+                          "reason": {
+                            "type": "string"
                           },
                           "said": {
                             "type": "boolean"
@@ -11899,13 +12197,104 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "upcoming": {
+                      "items": {
+                        "properties": {
+                          "author": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "labels": {
+                            "items": {},
+                            "type": "array"
+                          },
+                          "minutes": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "read": {
+                            "type": "boolean"
+                          },
+                          "reason": {
+                            "type": "string"
+                          },
+                          "saved": {
+                            "type": "boolean"
+                          },
+                          "signals": {
+                            "items": {
+                              "properties": {
+                                "kind": {
+                                  "type": "string"
+                                },
+                                "text": {
+                                  "type": "string"
+                                },
+                                "weight": {
+                                  "type": "number"
+                                }
+                              },
+                              "required": [
+                                "kind",
+                                "text",
+                                "weight"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "why": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "labels",
+                          "minutes",
+                          "published",
+                          "read",
+                          "reason",
+                          "saved",
+                          "signals",
+                          "source",
+                          "sourceId",
+                          "summary",
+                          "title",
+                          "url",
+                          "why"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
                     "by",
                     "fresh",
                     "pickedAt",
-                    "picks"
+                    "picks",
+                    "upcoming"
                   ],
                   "type": "object"
                 }

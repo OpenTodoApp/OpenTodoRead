@@ -1,9 +1,20 @@
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
+import { ItemRow } from './ItemRow'
 
 /** Other articles close to this one, after its end: a band across the page on another ground, in the type of the app
  * and not of the article, so that nobody reads it as part of the text. */
-export function Similar({ words, items, onOpen }: { words: Words; items: Item[]; onOpen: (it: Item) => void }) {
+export function Similar({
+  words,
+  lang,
+  items,
+  onOpen,
+}: {
+  words: Words
+  lang: string
+  items: Item[]
+  onOpen: (it: Item) => void
+}) {
   return (
     <aside
       aria-labelledby="similar"
@@ -13,18 +24,9 @@ export function Similar({ words, items, onOpen }: { words: Words; items: Item[];
         <h2 id="similar" className="text-body font-semibold text-strong">
           {words.similar}
         </h2>
-        <ul className="mt-3 overflow-hidden rounded-card border border-default bg-surface">
+        <ul className="-mx-3 mt-1">
           {items.map((it) => (
-            <li key={it.id} className="border-t border-soft first:border-t-0">
-              <button
-                type="button"
-                onClick={() => onOpen(it)}
-                className="flex w-full cursor-pointer flex-col gap-0.5 px-4 py-3 text-left hover:bg-hover"
-              >
-                <span className={`text-body font-medium ${it.read ? 'text-muted' : 'text-strong'}`}>{it.title}</span>
-                <span className="text-meta text-muted">{it.source}</span>
-              </button>
-            </li>
+            <ItemRow key={it.id} item={it} words={words} lang={lang} onOpen={onOpen} />
           ))}
         </ul>
       </div>

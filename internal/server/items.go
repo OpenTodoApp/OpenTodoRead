@@ -87,11 +87,9 @@ func itemOf(it *store.Item) itemView {
 	if it.Echo != 0 {
 		v.Echo = &echoOf{ID: it.Echo, Title: it.EchoTitle}
 	}
-	if it.Content != "" {
-		// Reading time at 230 words a minute, counted roughly from the HTML.
-		v.Minutes = max(1, len(strings.Fields(it.Content))/230)
-	} else if it.Size > 0 {
-		// In a list, from the length alone: about seven characters of HTML a word.
+	if it.Size > 0 {
+		// Reading time at 230 words a minute, about seven characters of HTML a word: from the length alone, so a list
+		// without the text and the article itself say the same.
 		v.Minutes = max(1, it.Size/7/230)
 	}
 	switch {

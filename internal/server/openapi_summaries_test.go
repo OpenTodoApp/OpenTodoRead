@@ -94,7 +94,7 @@ var apiDocs = map[string]apiDoc{
 	"DELETE /api/v1/watchers/{id}":    {"Watchers", "Removes a watcher."},
 	"POST /api/v1/watchers/{id}/seen": {"Watchers", "Marks what a watcher found as seen."},
 
-	"GET /api/v1/today":                  {"Your five", "The person's five of today, each with why it was chosen and its signals; chosen at the first call of the day."},
+	"GET /api/v1/today":                  {"Your five", "The person's five of today, each with why it was chosen and its signals, and the next best beyond them; chosen at the first call of the day."},
 	"POST /api/v1/today/again":           {"Your five", "Chooses the five anew."},
 	"PUT /api/v1/today":                  {"Your five", "Sets the five by hand or as an agent: up to 10 articles, best first, each with why."},
 	"GET /api/v1/today/prompt":           {"Your five", "The person's prompt for the AI that chooses the five."},
