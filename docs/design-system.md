@@ -24,6 +24,9 @@ text is the system serif.
 `Markdown` (the light Markdown a model writes, with `plainText` and `markdownSource`), `copyText`,
 `Icon` (a Lucide subset, ISC, in `icons.ts`; copy more from OpenTodo's `web/src/ui/icons/lucide.ts`).
 
+Every scroller has the same thin scrollbar without a track (`index.css`, base layer), a little stronger while the pointer
+or the focus is inside; a screen never styles its own. The strip of icons shows none.
+
 ## The reader
 
 The frame is OpenTodo's (proposal A of `Proposals/shell`, chosen on 2026-12-20): a 15rem sidebar from 1024 px with the

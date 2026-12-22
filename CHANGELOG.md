@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Quieter scrollbars.** The sidebar, the list and every other part that scrolls have a thin scrollbar in the colours of
+  the theme, instead of the browser's thick one.
+
 ## 0.3.0 - 2026-12-22
 
 - **Routes.** String together what you keep: a route is a question ("Do simple things last longer?") or just a subject
