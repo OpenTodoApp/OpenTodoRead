@@ -79,6 +79,10 @@ type Server struct {
 	mailMu sync.Mutex
 	// backupMu keeps the daily backup and one asked for from running together.
 	backupMu sync.Mutex
+	// pageWake starts reading waiting article pages now; pageBusy are the articles whose page is being read.
+	pageWake chan struct{}
+	pageMu   sync.Mutex
+	pageBusy map[int64]chan struct{}
 	// boxes are the sandboxes of the demo's visitors (demo.go).
 	boxes sandboxes
 	// typing tells a search that goes on as the person types from a new one (stats.go).
@@ -138,7 +142,8 @@ func New(c Config) *Server {
 	}
 	s := &Server{Config: c, mux: http.NewServeMux(), limit: limiter{every: time.Minute, most: 10},
 		aiLimit: limiter{every: time.Minute, most: 20}, tagWake: make(chan struct{}, 1),
-		vecWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1)}
+		vecWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1),
+		pageWake: make(chan struct{}, 1), pageBusy: map[int64]chan struct{}{}}
 	if c.Store != nil {
 		s.images = newImageCache(c.Store.Dir(), imageCacheMax)
 	}
@@ -151,6 +156,7 @@ func New(c Config) *Server {
 	s.accountRoutes()
 	s.sourceRoutes()
 	s.itemRoutes()
+	s.pageRoutes()
 	s.collectRoutes()
 	s.aiRoutes()
 	s.searchModelRoutes()

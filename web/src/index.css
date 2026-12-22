@@ -620,7 +620,9 @@
     font-size: 1.25rem;
     line-height: 1.7;
   }
-  & > * + * {
+  /* Many sources wrap their text in a box or two: the paragraphs in it keep their space. */
+  & > * + *,
+  & * + :is(p, div, section, article, ul, ol, dl, figure, blockquote, pre, table, hr) {
     margin-top: 1em;
   }
   & h1,

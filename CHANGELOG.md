@@ -5,6 +5,14 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Whole articles.** When a feed gives only the first lines of an article, Read now reads the rest from the article's
+  page and shows it in the same place, with its images, lists and code, without the page's menus and ads. Your five and
+  what you keep are read ahead, so they are whole offline and in the memory; copies kept before are completed while
+  their article is still in Read. Search, similar articles, questions and summaries use the whole text. One touch goes
+  back to the feed's text. For each source you choose: when you open or keep an article, as soon as it arrives, or
+  never. Pages behind a sign-in or a paywall stay as their feed gives them. Also `otr read -page` and `-feed`,
+  `otr sources -pages`, the MCP tool `full_text`, and the API.
+
 ## 0.3.0 - 2026-12-22
 
 - **Routes.** String together what you keep: a route is a question ("Do simple things last longer?") or just a subject

@@ -47,6 +47,10 @@ The edition ("Rassegna", proposal B of `Proposals/edition`) is out of the app si
 wants the concept for now. `EditionView` and its stories stay in the workbench; the edition stays in the API, MCP and
 `otr edition`.
 
+Where an article's text ends, one quiet line (`WholeText.tsx`) says where the text is from: read whole from its page,
+being read, or why not, with the one other choice beside it. Where the text may not be all of it, the way to the
+original follows. The line is as high in every state, so nothing moves when the page arrives.
+
 After the article come only things that are not it: similar articles (`Similar.tsx`) are a band across the page on
 `bg-sunken`, in the app's type and never in the article's serif. The AI's summary (`Summary.tsx`) is light Markdown shown
 by `Markdown`, which draws no links, images or HTML.

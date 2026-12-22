@@ -91,10 +91,8 @@ func (s *Store) Stories(ctx context.Context, ids []int64) (map[int64]int64, erro
 // StoryItems lists the articles of a story the person can read, newest first.
 func (s *Store) StoryItems(ctx context.Context, story int64) ([]Item, error) {
 	// #nosec G202 -- fixed columns and conditions; values are parameters
-	rows, err := s.rd.QueryContext(ctx, "SELECT "+strings.Replace(itemColumns, "i.content", "''", 1)+`
-		FROM story_items si JOIN items i ON i.id = si.item_id JOIN sources s ON s.id = i.source_id
-		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id
-		LEFT JOIN item_states st ON st.item_id = i.id
+	rows, err := s.rd.QueryContext(ctx, "SELECT "+listColumns+`
+		FROM story_items si JOIN items i ON i.id = si.item_id `+itemJoins+`
 		WHERE si.story_id = ? AND `+visible+`
 		ORDER BY i.published DESC, i.id DESC`, story)
 	if err != nil {
