@@ -126,6 +126,8 @@ describe('SourcesPage', () => {
     expect(card.textContent).toContain(en.careAdvice.loved)
     fireEvent.change(screen.getByRole('combobox', { name: en.roomInFive }), { target: { value: '1' } })
     await waitFor(() => expect(calls).toContain('POST /api/v1/sources/bulk {"ids":["s1"],"weight":1}'))
+    fireEvent.change(screen.getByRole('combobox', { name: en.wholeText }), { target: { value: 'always' } })
+    await waitFor(() => expect(calls).toContain('POST /api/v1/sources/bulk {"ids":["s1"],"pages":"always"}'))
     fireEvent.change(screen.getByDisplayValue('Tech'), { target: { value: 'Languages' } })
     fireEvent.click(screen.getByRole('button', { name: en.save }))
     await waitFor(() => expect(calls).toContain('PATCH /api/v1/sources/s1 {"name":"Go","folder":"Languages"}'))

@@ -13,6 +13,7 @@ import { Sidebar as AppSidebar, SidebarEdge } from './Sidebar'
 import { ShareSheet } from './ShareSheet'
 import { TabBar } from './TabBar'
 import { WatcherDialog } from './WatcherDialog'
+import { WholeText } from './WholeText'
 
 // The reader as "Quiete", the design the maintainer chose (Proposals/Reader look, C), piece by piece.
 const meta: Meta = { title: 'Reader/Quiete', parameters: { layout: 'fullscreen' } }
@@ -296,6 +297,19 @@ export const CollectedList: StoryObj = {
         </ul>
       </section>
     </div>
+  ),
+}
+
+// The end of an article: its feed cut it and the rest is being read from its page; read whole; or its page is closed.
+export const ArticleWhole: StoryObj = {
+  render: () => (
+    <article className="flex max-w-[38rem] flex-col bg-surface px-5 pb-10">
+      <WholeText words={words} item={article} work="reading" onPage={nothing} />
+      <WholeText words={words} item={{ ...article, page: 'read' }} onPage={nothing} onFeed={nothing} />
+      <WholeText words={words} item={article} work="failed" onPage={nothing} />
+      <WholeText words={words} item={article} work="no-more" onPage={nothing} />
+      <WholeText words={words} item={article} onPage={nothing} />
+    </article>
   ),
 }
 

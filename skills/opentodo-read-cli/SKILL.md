@@ -34,7 +34,7 @@ The address and token are kept in `otr/config.json` in the user's config folder,
 otr today -json                    # the five of today, with why each was chosen
 otr list -json                     # unread, newest first; -all, -saved, -source ID, -label NAME, -n 50, or words
 otr list sqlite -json              # articles with these words
-otr read 42                        # one article as plain text
+otr read 42                        # one article as plain text, whole when its feed cuts it (-page, -feed to choose)
 otr mark 42 43 -json               # read; -unread undoes it
 otr save 42 -json                  # saved; -undo unsaves
 otr later 42 -until tomorrow -json # tonight, tomorrow, weekend, someday or an RFC 3339 time; -until "" takes back
@@ -105,7 +105,7 @@ otr sources -json                  # with articles last week, opened in 30 days,
 otr sources -care broken -json     # broken, quiet, never or loved
 otr preview https://example.com    # what following it would bring, without following
 otr add https://example.com/feed.xml -json
-otr sources 3 4 -folder Tech -json # one change to many: -folder, -every MIN, -weight -2..2 or -unfollow
+otr sources 3 4 -folder Tech -json # one change to many: -folder, -every MIN, -weight -2..2, -pages opened|always|never or -unfollow
 otr fetch -json                    # fetch now, or one source by id
 otr rules -json
 otr rules -field title -action read -preview sponsored -json   # what it would have caught

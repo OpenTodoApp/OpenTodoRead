@@ -28,6 +28,8 @@ type Subscription struct {
 	Unread       int
 	// Chosen is how often the person wants this source fetched; 0 follows their default.
 	Chosen time.Duration
+	// Pages is when its articles are read whole from their pages: PagesOpened, PagesAlways or PagesNever.
+	Pages string
 }
 
 // DefaultEvery is how often a source is fetched when the person did not choose otherwise.
@@ -216,7 +218,7 @@ func (s *Store) FetchAllNow(ctx context.Context, now time.Time) (int, error) {
 // unread at now (what is put off until later is not).
 func (s *Store) Subscriptions(ctx context.Context, now time.Time) ([]Subscription, error) {
 	var chosen int64
-	rows, err := s.rd.QueryContext(ctx, "SELECT "+sourceColumns+`, sub.title, sub.folder, sub.every,
+	rows, err := s.rd.QueryContext(ctx, "SELECT "+sourceColumns+`, sub.title, sub.folder, sub.every, sub.pages,
 		(SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id
 		 WHERE i.source_id = s.id AND `+unreadNow+`)
 		FROM subscriptions sub JOIN sources s ON s.id = sub.source_id
@@ -228,7 +230,7 @@ func (s *Store) Subscriptions(ctx context.Context, now time.Time) ([]Subscriptio
 	var all []Subscription
 	for rows.Next() {
 		var sub Subscription
-		src, err := scanSource(rows, &sub.Name, &sub.Folder, &chosen, &sub.Unread)
+		src, err := scanSource(rows, &sub.Name, &sub.Folder, &chosen, &sub.Pages, &sub.Unread)
 		if err != nil {
 			return nil, err
 		}

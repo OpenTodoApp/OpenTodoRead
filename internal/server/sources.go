@@ -41,7 +41,9 @@ type sourceView struct {
 	LastFetch string `json:"lastFetch,omitempty"`
 	NextFetch string `json:"nextFetch,omitempty"`
 	// Every is how often the person chose, in minutes; 0 follows their default.
-	Every int    `json:"every"`
+	Every int `json:"every"`
+	// Pages is when its articles are read whole from their pages: opened, always or never.
+	Pages string `json:"pages"`
 	Error string `json:"error,omitempty"`
 	// Weeks are its articles in each of the last 8 weeks, oldest first, and OpenedWeeks those the person opened;
 	// Articles30 and Opened30 count the last 30 days; Last is when its newest article came out.
@@ -56,7 +58,7 @@ type sourceView struct {
 }
 
 func viewOf(sub store.Subscription) sourceView {
-	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread}
+	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread, Pages: pagesName(sub.Pages)}
 	if !sub.LastFetch.IsZero() {
 		v.LastFetch = sub.LastFetch.UTC().Format("2006-01-02T15:04:05Z")
 		v.NextFetch = sub.NextFetch.UTC().Format("2006-01-02T15:04:05Z")

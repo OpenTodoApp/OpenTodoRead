@@ -39,6 +39,9 @@ type Item struct {
 	// Echo is something the person kept that this article relates to, and its title; 0 when none.
 	Echo      int64
 	EchoTitle string
+	// FromPage says that Content is the text of the article's page, not its feed's; Page is what is known of reading it.
+	FromPage bool
+	Page     PageState
 }
 
 // NewItem is an item as a fetch found it, already sanitised. Text is its plain text, for search and rules.
@@ -91,8 +94,9 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 				if err == nil { // the vector was of the old text
 					_, err = tx.ExecContext(ctx, "DELETE FROM vectors WHERE item_id = ?", id)
 				}
-				if err == nil {
-					_, err = tx.ExecContext(ctx, "INSERT INTO items_fts (rowid, title, body) VALUES (?, ?, ?)", id, it.Title, it.Author+" "+it.Text)
+				if err == nil { // an article read from its page is still found by the page's text
+					_, err = tx.ExecContext(ctx, `INSERT INTO items_fts (rowid, title, body) VALUES (?, ?, ? || ' ' ||
+						coalesce((SELECT nullif(text, '') FROM item_pages WHERE item_id = ?), ?))`, id, it.Title, it.Author, id, it.Text)
 				}
 			}
 			if err != nil {
@@ -161,12 +165,21 @@ type Query struct {
 	Limit      int
 }
 
-var itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), i.url, i.title, i.author, i.content, i.summary,
+// itemContent is the text of item i as it is read: its page's when there is one (p), or its feed's.
+const itemContent = "coalesce(nullif(p.content, ''), i.content)"
+
+// itemPage joins the page of item i.
+const itemPage = "LEFT JOIN item_pages p ON p.item_id = i.id"
+
+// listColumns are itemColumns without the text: a list shows the summary.
+var listColumns = strings.Replace(itemColumns, itemContent, "''", 1)
+
+var itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), i.url, i.title, i.author, ` + itemContent + `, i.summary,
 	i.enclosure_url, i.enclosure_type, i.published, coalesce(st.read_at, 0) > 0, coalesce(st.saved_at, 0) > 0,
 	coalesce((SELECT json_group_array(label) FROM (SELECT label FROM item_labels WHERE item_id = i.id ORDER BY label)), '[]'),
 	coalesce((SELECT json_group_array(json_object('label', label, 'temporary', json(iif(temporary, 'true', 'false')))) FROM
 	 (SELECT l.label, ` + temporary("l.label") + ` AS temporary FROM item_labels l WHERE l.item_id = i.id AND l.by_ai = 1 ORDER BY l.label)), '[]'),
-	coalesce(st.later_at, 0), coalesce(st.later_until, 0), length(i.content),
+	coalesce(st.later_at, 0), coalesce(st.later_until, 0), length(` + itemContent + `),
 	(SELECT count(DISTINCT o.source_id) FROM story_items a JOIN story_items b ON b.story_id = a.story_id
 	 JOIN items o ON o.id = b.item_id WHERE a.item_id = i.id AND o.source_id != i.source_id),
 	coalesce((SELECT l.label FROM item_labels l WHERE l.item_id = i.id
@@ -176,21 +189,23 @@ var itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, '
 	 ORDER BY e.score DESC LIMIT 1), 0),
 	coalesce((SELECT m.title FROM memory_echoes e JOIN memory m ON m.id = e.memory_id
 	 WHERE e.item_id = i.id ORDER BY e.score DESC LIMIT 1), ''), coalesce(st.opened_at, 0) > 0,
-	(SELECT f.more FROM pick_feedback f WHERE f.item_id = i.id)`
+	(SELECT f.more FROM pick_feedback f WHERE f.item_id = i.id),
+	coalesce(p.content, '') != '', coalesce(p.tries, 0), coalesce(p.tried_at, 0), coalesce(p.refused, 0), coalesce(sub.pages, '')`
 
 func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	var it Item
-	var published, laterAt, laterUntil int64
+	var published, laterAt, laterUntil, triedAt int64
 	var labels, byAI string
 	err := row.Scan(&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
-		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &it.Saved, &labels, &byAI, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.Echo, &it.EchoTitle, &it.Opened, &it.Said)
+		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &it.Saved, &labels, &byAI, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.Echo, &it.EchoTitle, &it.Opened, &it.Said,
+		&it.FromPage, &it.Page.Tries, &triedAt, &it.Page.Refused, &it.Page.When)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
 	if err != nil {
 		return nil, err
 	}
-	it.Published = time.Unix(published, 0)
+	it.Published, it.Page.TriedAt = time.Unix(published, 0), time.Unix(triedAt, 0)
 	if laterAt > 0 {
 		it.LaterAt = time.Unix(laterAt, 0)
 	}
@@ -254,7 +269,8 @@ func (q Query) where() (string, []any) {
 // itemJoins are the tables itemColumns and Query.where read beside items i.
 const itemJoins = `JOIN sources s ON s.id = i.source_id
 	LEFT JOIN subscriptions sub ON sub.source_id = i.source_id
-	LEFT JOIN item_states st ON st.item_id = i.id`
+	LEFT JOIN item_states st ON st.item_id = i.id
+	` + itemPage
 
 // Items lists items, newest first. Content is left out: a list shows the summary.
 func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
@@ -274,7 +290,7 @@ func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 	// took most of a second (finding S1 of docs/review/2026-12-21-architecture-review.md).
 	// #nosec G202 -- fixed columns and the filter of Query.where, whose values are parameters
 	rows, err := s.rd.QueryContext(ctx, "WITH page AS MATERIALIZED (SELECT i.id, i.published "+from+
-		" ORDER BY i.published DESC, i.id DESC LIMIT ?) SELECT "+strings.Replace(itemColumns, "i.content", "''", 1)+
+		" ORDER BY i.published DESC, i.id DESC LIMIT ?) SELECT "+listColumns+
 		" FROM page JOIN items i ON i.id = page.id "+itemJoins+" ORDER BY page.published DESC, page.id DESC", args...)
 	if err != nil {
 		return nil, err
@@ -316,9 +332,7 @@ func matchQuery(typed string) string {
 // Item reads one item with its content, if the person may see it.
 func (s *Store) Item(ctx context.Context, id int64) (*Item, error) {
 	return scanItem(s.rd.QueryRowContext(ctx, "SELECT "+itemColumns+`
-		FROM items i JOIN sources s ON s.id = i.source_id
-		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id
-		LEFT JOIN item_states st ON st.item_id = i.id
+		FROM items i `+itemJoins+`
 		WHERE i.id = ? AND `+visible, id))
 }
 
