@@ -105,8 +105,8 @@ the `uid:gid` of the account that owns the folder in `user`. Open port 8082. To 
 
 ## Runtipi
 
-*Not in the store yet.* The app is in [`deploy/runtipi`](../deploy/runtipi) for OpenTodo's own store,
-`https://github.com/OpenTodoApp/opentodo-runtipi` (**Settings → App Stores → Add App Store**). It asks you to choose the
+In **Settings → App Stores → Add App Store**, add OpenTodo's own store,
+`https://github.com/OpenTodoApp/opentodo-runtipi`, then install **OpenTodo Read** from it. It asks you to choose the
 setup code.
 
 ## Cosmos
@@ -117,11 +117,9 @@ keeps Read up to date.
 
 ## Home Assistant
 
-*Not in the store yet.* The add-on for Home Assistant OS and Supervised is in
-[`deploy/homeassistant`](../deploy/homeassistant), for OpenTodo's own add-on repository,
-`https://github.com/OpenTodoApp/opentodo-homeassistant-addons`. To use it now, copy the folder `opentodo-read` into
-`/addons` on the machine (Samba or SSH add-on) and install it from **Local add-ons**. Write a setup code in
-**Configuration**, start it, open port 8082.
+On Home Assistant OS and Supervised, add OpenTodo's own add-on repository,
+`https://github.com/OpenTodoApp/opentodo-homeassistant-addons`, in the add-on store (**⋮ → Repositories**), then install
+**OpenTodo Read** from it. Write a setup code in **Configuration**, start it, open port 8082.
 
 ## Coolify
 
@@ -204,7 +202,7 @@ sudo systemctl start opentodoread
 
 ## Homebrew
 
-*Not in the tap yet: it comes with 0.2.0.* On macOS and Linux:
+On macOS and Linux:
 
 ```sh
 brew install opentodoapp/tap/opentodo-read
@@ -234,7 +232,7 @@ journalctl --user -u read | grep code=
 
 ## Windows
 
-*Not in the bucket yet: it comes with 0.2.0.* With [Scoop](https://scoop.sh):
+With [Scoop](https://scoop.sh):
 
 ```powershell
 scoop bucket add opentodo https://github.com/OpenTodoApp/scoop-bucket
