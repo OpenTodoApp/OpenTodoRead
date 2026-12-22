@@ -65,6 +65,10 @@ The five of today are "La giornata accanto" (proposal C, chosen on 2026-12-22): 
 cards, and the article's column, until one opens, holds the day (`Day.tsx`): from how many articles, what counted, the next
 three, what is still to read by folder. With one column, or on a phone, the day follows the five.
 
+Who follows nothing sees "Un indirizzo" (proposal A of `Proposals/first-use`, chosen on 2026-12-22, `FirstSource.tsx`) in
+place of the list and the article: one question in the serif, one address to write, and two ways to bring what is read
+elsewhere, an OPML file and the newsletters. The other empty lists keep their message at the top (`EmptyList`).
+
 After the article come only things that are not it: similar articles (`Similar.tsx`) are a band across the page on
 `bg-sunken`, in the app's type and never in the article's serif. The AI's summary (`Summary.tsx`) is light Markdown shown
 by `Markdown`, which draws no links, images or HTML; under a hairline, its toolbar has the two copies on the left and, on

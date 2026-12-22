@@ -18,6 +18,7 @@ import { ArticleView } from './ArticleView'
 import { CardSheet } from './CardSheet'
 import { Day } from './Day'
 import { EditionView } from './EditionView'
+import { FirstSource } from './FirstSource'
 import { Five as FivePage } from './Five'
 import { ItemRow, type Decide } from './ItemRow'
 import { Keys } from './Keys'
@@ -200,7 +201,16 @@ export const NothingLeft: StoryObj = {
   ),
 }
 
-// The first look: nothing followed yet, and the keys that show beside a list once it has articles.
+// Who follows nothing: one address to write.
+export const FirstAddress: StoryObj = {
+  render: () => (
+    <div className="flex min-h-dvh bg-canvas">
+      <FirstSource words={words} onLook={nothing} onImport={nothing} onMail={nothing} onMenu={nothing} />
+    </div>
+  ),
+}
+
+// An empty list with nothing followed yet, and the keys that show beside a list once it has articles.
 export const FirstLook: StoryObj = {
   render: () => (
     <div className="grid bg-canvas lg:grid-cols-2">

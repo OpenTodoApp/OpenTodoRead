@@ -132,6 +132,7 @@ export function AddSource({
               placeholder="https://go.dev/blog"
               inputMode="url"
               autoFocus
+              data-focus
               required
             />
             {!p && (

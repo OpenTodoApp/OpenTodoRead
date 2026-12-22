@@ -4,7 +4,7 @@ Una fonte è qualunque cosa segui: un sito, un blog, un podcast, un feed o una [
 
 ## Seguirne una
 
-Scegli **Aggiungi una fonte** e scrivi l’indirizzo di un sito: Read trova il suo feed. Prima di seguirla vedi i suoi ultimi articoli, quanto scrive e la cartella in cui starebbe bene.
+La prima volta Read ti chiede un sito che ti piace. Poi scegli **Aggiungi una fonte** e scrivi l’indirizzo di un sito: Read trova il suo feed. Prima di seguirla vedi i suoi ultimi articoli, quanto scrive e la cartella in cui starebbe bene.
 
 Arrivi da un altro lettore? Importa il suo file OPML da **Scaricamento e OPML**.
 

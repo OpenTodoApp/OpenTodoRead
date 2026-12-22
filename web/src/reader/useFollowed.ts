@@ -5,6 +5,8 @@ import { api, Refusal, type EntityCount, type LabelCount, type Source, type Sugg
  * unread counts, the collections, the rules proposed from skipped articles, what is talked about and the watchers. */
 export function useFollowed(onOut: () => void) {
   const [sources, setSources] = useState<Source[]>([])
+  // Whether the sources were read at least once: before that, none is not an answer.
+  const [known, setKnown] = useState(false)
   const [labels, setLabels] = useState<LabelCount[]>([])
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [talked, setTalked] = useState<EntityCount[]>([])
@@ -20,6 +22,7 @@ export function useFollowed(onOut: () => void) {
         api.watchers(),
       ])
       setSources(s.sources)
+      setKnown(true)
       setWatchers(w.watchers)
       setLabels(l.labels)
       setSuggestions(g.suggestions)
@@ -38,5 +41,17 @@ export function useFollowed(onOut: () => void) {
     return () => clearInterval(t)
   }, [reload])
 
-  return { sources, setSources, labels, setLabels, suggestions, setSuggestions, talked, watchers, setWatchers, reload }
+  return {
+    sources,
+    setSources,
+    known,
+    labels,
+    setLabels,
+    suggestions,
+    setSuggestions,
+    talked,
+    watchers,
+    setWatchers,
+    reload,
+  }
 }
