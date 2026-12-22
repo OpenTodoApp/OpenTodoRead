@@ -7,7 +7,7 @@ Search, labels and rules that order what arrives without any AI, and rules propo
 
 ### Requirement: Search
 
-A person SHALL search the articles of the sources they follow and the articles they saved, by words in the title or
+A person SHALL search the articles of the sources they follow and the articles they kept, by words in the title or
 the text, ignoring case and accents, with the last word matching as a prefix. Text a person types SHALL NOT be read as
 search syntax.
 
@@ -34,7 +34,7 @@ its count of unread articles.
 ### Requirement: Rules
 
 A person SHALL make a rule of words, a field (title, text, author or anywhere), a source or any source, and an action
-(mark read, save, or label). A rule SHALL act on each new article as it arrives and, when it is made, on the person's
+(mark read, keep in the memory, or label). A rule SHALL act on each new article as it arrives and, when it is made, on the person's
 unread articles, and SHALL count how many articles it matched. Case and accents SHALL NOT matter.
 
 #### Scenario: A new article

@@ -7,8 +7,8 @@ Similar articles and vectors, without a model or with an embedding model the own
 
 ### Requirement: Vectors without a paid key
 
-The server SHALL give vectors to every article someone follows of the last year, to every saved article and to
-everything kept, of the whole text and of each passage of a long one. By default the multilingual model built into
+The server SHALL give vectors to every article someone follows of the last year, to every kept article and to
+everything in the memory, of the whole text and of each passage of a long one. By default the multilingual model built into
 the server SHALL make them, sending nothing anywhere and needing nothing installed. The owner SHALL be able to choose
 instead an external embedding model or the words alone; vectors of a model other than the current one SHALL be
 redone in the background, and how many are done SHALL be said.
@@ -35,7 +35,7 @@ first, leaving out the article itself and those below the embedder's threshold.
 
 #### Scenario: Not followed
 
-- **WHEN** a similar article comes from a source the person does not follow and did not save
+- **WHEN** a similar article comes from a source the person does not follow and did not keep
 - **THEN** it is not listed
 
 ### Requirement: Questions find their material by meaning

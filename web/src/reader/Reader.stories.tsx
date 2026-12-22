@@ -46,7 +46,7 @@ export const List: StoryObj = {
       <ListHeader
         help="deciding"
         words={words}
-        title={words.unread}
+        title={words.tabToday}
         count={30}
         typed=""
         canAsk
@@ -187,7 +187,7 @@ export const WatcherEdit: StoryObj = {
 export const MarkAll: StoryObj = {
   render: () => (
     <div className="h-dvh bg-canvas">
-      <MarkAllDialog words={words} title={words.unread} count={42} onYes={nothing} onClose={nothing} />
+      <MarkAllDialog words={words} title={words.everything} count={42} onYes={nothing} onClose={nothing} />
     </div>
   ),
 }

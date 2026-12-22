@@ -12,7 +12,7 @@ A watcher can have an **Address to tell**: an https address, such as a chat bot,
 
 ## Watcher or rule?
 
-A watcher only shows you articles. A [rule](rules.md) does something to them: marks them read, saves them or puts them in a collection.
+A watcher only shows you articles. A [rule](rules.md) does something to them: marks them read, keeps them or puts them in a collection.
 
 ## From elsewhere
 

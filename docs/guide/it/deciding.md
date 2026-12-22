@@ -11,14 +11,14 @@ Per quasi tutti gli articoli basta il titolo per decidere, senza aprirli. Ogni r
 
 I pulsanti compaiono quando passi sopra una riga. Sul telefono i suoi tre puntini li aprono per nome; oppure fai scorrere la riga a destra per più tardi e a sinistra per saltarla. Ogni scelta si può annullare per qualche secondo.
 
-## Salvare o conservare?
+## Più tardi o conserva?
 
-**Salva** mette un articolo nella lista **Salvati**, per ritrovarlo presto. **Conserva** ne mette una copia nella tua [memoria](memory.md) per sempre, con le tue sottolineature e note, anche se il sito lo toglie.
+**Più tardi** è per ciò che non hai ancora letto. **Conserva** è per ciò che vuoi ritrovare: ne mette una copia nella tua [memoria](memory.md) per sempre, con le tue sottolineature e note, anche se il sito lo toglie.
 
 ## Con la tastiera
 
-`j` e `k` si spostano, `Invio` apre, `d` rimanda, `x` salta. In un articolo `m` lo segna letto o da leggere, `s` lo salva e `v` apre l’originale.
+`j` e `k` si spostano, `Invio` apre, `d` rimanda, `x` salta. In un articolo `m` lo segna letto o da leggere, `s` lo conserva e `v` apre l’originale.
 
 ## Da altre parti
 
-`otr list`, `otr later` e `otr save`, l’API e un agente via MCP fanno lo stesso.
+`otr list`, `otr later` e `otr keep`, l’API e un agente via MCP fanno lo stesso.

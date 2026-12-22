@@ -23,7 +23,7 @@ list SHALL fill it, and an open article SHALL replace the list until the person 
 
 ### Requirement: Pills
 
-On a narrow screen a row of pills above the list SHALL switch between unread, later, all and saved, and list what is
+On a narrow screen a row of pills above the list SHALL switch between unread, all and later, and list what is
 talked about when the AI reads articles for it. On a wide screen the sidebar holds the same places.
 
 #### Scenario: What is talked about

@@ -45,7 +45,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
       -pages opened (default), always or never: when articles are read whole from their own pages
   otr preview URL          what a site or feed would bring, without following it
   otr list [flags] [words] articles, newest first: unread by default, or those with the words
-      -all -saved -source ID -label NAME -n 20
+      -all -source ID -label NAME -n 20
   otr read ID              an article as plain text, whole: from its own page when its feed cuts it
       -page reads the page anyway; -feed goes back to the feed's text
   otr mark ID…  [-unread]  mark read, or unread
@@ -58,7 +58,6 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            -undo takes off every label the AI put on them
   otr summary ID           a short summary of an article (needs the AI set up)
   otr fetch [SOURCE_ID]    fetch your sources now, or one
-  otr save ID…  [-undo]    save, or unsave
   otr add URL              follow a site or a feed
   otr edition [-done]      today's edition: the news most sources cover first; -done marks it read
   otr watch                your watchers, with how many articles are new
@@ -66,7 +65,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr watch -news ID       what a watcher found since you last looked, then marks it seen
   otr ask QUESTION         an answer from what you follow, with its sources (needs the AI set up)
   otr rules                your rules, with how many articles each caught
-  otr rules -field title|text|author|any -action read|save|label [-label NAME] [-source ID] WORD…
+  otr rules -field title|text|author|any -action read|keep|label [-label NAME] [-source ID] WORD…
                            add a rule; with -preview, only what it would have caught in 30 days; -change ID changes one
   otr rules -rm ID         remove a rule
   otr rules -suggestions   rules suggested by what you skip; -dismiss KEY to say no to one
@@ -260,7 +259,7 @@ type article struct {
 	Page      string   `json:"page"`
 	Published string   `json:"published"`
 	Read      bool     `json:"read"`
-	Saved     bool     `json:"saved"`
+	Kept      int64    `json:"kept"`
 	Labels    []string `json:"labels"`
 }
 
@@ -278,7 +277,6 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	fs.SetOutput(io.Discard)
 	asJSON := fs.Bool("json", false, "")
 	all := fs.Bool("all", false, "")
-	saved := fs.Bool("saved", false, "")
 	source := fs.String("source", "", "")
 	label := fs.String("label", "", "")
 	n := fs.Int("n", 20, "")
@@ -562,10 +560,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return nil
 	case "list":
 		q := url.Values{"show": {"unread"}}
-		switch {
-		case *saved:
-			q.Set("show", "saved")
-		case *all || len(words) > 0:
+		if *all || len(words) > 0 {
 			q.Set("show", "all")
 		}
 		if *source != "" {
@@ -592,7 +587,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 			mark := " "
 			switch {
-			case a.Saved:
+			case a.Kept > 0:
 				mark = "*"
 			case !a.Read:
 				mark = "•"
@@ -641,15 +636,14 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		fmt.Fprintf(out, "%s\n%s\n%s\n\n%s\n", a.Title, meta, a.URL, text)
 		return nil
-	case "mark", "save":
+	case "save": // up to 0.3, apart from the memory
+		return errors.New("saving is keeping in the memory now: otr keep ID… keeps, otr memory lists")
+	case "mark":
 		list, err := ids()
 		if err != nil {
 			return err
 		}
 		state := map[string]bool{"read": !*unread}
-		if cmd == "save" {
-			state = map[string]bool{"saved": !*undo}
-		}
 		for _, id := range list {
 			if err := c.call(ctx, "PATCH", fmt.Sprintf("/api/v1/items/%d", id), state, nil); err != nil {
 				return fmt.Errorf("%d: %w", id, err)

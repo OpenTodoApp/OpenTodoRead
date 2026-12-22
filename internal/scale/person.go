@@ -47,11 +47,24 @@ func list(ctx context.Context, p person, unread bool, now, before time.Time, lim
 func item(ctx context.Context, p person, id int64) (*store.Item, error) { return p.st.Item(ctx, id) }
 
 func setState(ctx context.Context, p person, id int64, read, saved *bool, now time.Time) error {
-	return p.st.SetState(ctx, id, read, saved, now)
+	if read != nil {
+		if err := p.st.SetRead(ctx, id, *read, now); err != nil {
+			return err
+		}
+	}
+	if saved == nil || !*saved {
+		return nil
+	}
+	it, err := p.st.Item(ctx, id) // what releases up to 0.3 called saved is kept now
+	if err != nil {
+		return err
+	}
+	_, err = p.st.Keep(ctx, it, "", "", now)
+	return err
 }
 
-func keep(ctx context.Context, p person, it *store.Item, text, category, placedBy string, now time.Time) (int64, error) {
-	k, err := p.st.Keep(ctx, it, text, category, placedBy, now)
+func keep(ctx context.Context, p person, it *store.Item, _, category, placedBy string, now time.Time) (int64, error) {
+	k, err := p.st.Keep(ctx, it, category, placedBy, now)
 	if err != nil {
 		return 0, err
 	}

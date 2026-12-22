@@ -120,7 +120,6 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
               summary: '',
               published: '2026-12-20T10:00:00Z',
               read: false,
-              saved: false,
               labels: [],
             },
             foundAt: '2026-12-21T07:00:00Z',
@@ -159,7 +158,6 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
             summary: '',
             published: '2026-12-20T09:00:00Z',
             read: false,
-            saved: false,
             labels: [],
             why: 'Among the newest',
             signals: [{ kind: 'recent', text: 'Out 4 hours ago', weight: 1.9 }],
@@ -181,7 +179,6 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
             summary: '',
             published: '2026-12-20T09:00:00Z',
             read: false,
-            saved: false,
             labels: [],
             why: 'Among the newest',
             signals: [],
@@ -197,7 +194,6 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
             summary: '',
             published: '2026-12-20T09:00:00Z',
             read: false,
-            saved: false,
             labels: [],
             why: 'Your rule: Go',
             signals: [
@@ -215,7 +211,6 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
             summary: '',
             published: '2026-12-20T09:00:00Z',
             read: false,
-            saved: false,
             labels: [],
             why: 'Among the newest',
             signals: [],
@@ -233,7 +228,6 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
           summary: '',
           published: '2026-12-20T10:00:00Z',
           read: true,
-          saved: false,
           labels: byAI ? ['later', 'Space'] : [],
           aiLabels: byAI ? [{ label: 'Space', temporary: true }] : undefined,
           entities: [{ id: 7, kind: 'org', name: 'Google' }],
@@ -251,7 +245,6 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
             summary: '',
             published: '2026-12-20T10:00:00Z',
             read: false,
-            saved: false,
             labels: ['later'],
             echo: { id: 9, title: 'Kept Go' },
           },
@@ -264,7 +257,6 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
             summary: '',
             published: '2026-12-20T09:00:00Z',
             read: false,
-            saved: false,
             labels: [],
           })),
         ],
@@ -336,7 +328,7 @@ describe('Reader', () => {
     fireEvent.click(await screen.findByRole('button', { name: en.menu }))
     const drawer = await screen.findByRole('dialog', { name: en.menu })
     expect(within(drawer).getByText('Ada')).toBeTruthy()
-    fireEvent.click(within(drawer).getByRole('button', { name: new RegExp(en.saved) }))
+    fireEvent.click(within(drawer).getByRole('button', { name: new RegExp(en.later) }))
     expect(screen.queryByRole('dialog', { name: en.menu })).toBeNull()
   })
 
@@ -360,7 +352,7 @@ describe('Reader', () => {
     const talked = await sidebar().findByRole('navigation', { name: en.talkedAbout })
     fireEvent.click(within(talked).getByRole('button', { name: /Google/ }))
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=all&entity=7')).toBe(true))
-    fireEvent.click(sidebar().getByRole('button', { name: new RegExp(`^${en.unread}`) }))
+    fireEvent.click(sidebar().getByRole('button', { name: new RegExp(`^${en.tabToday}`) }))
     fireEvent.click((await screen.findAllByText('Go 2'))[0])
     const about = await screen.findByRole('list', { name: en.about })
     fireEvent.click(about.querySelector('button')!)
@@ -440,7 +432,7 @@ describe('Reader', () => {
     expect(await screen.findByText(en.restStays(7))).toBeTruthy()
     // Read ones are not counted as in view: never "5 of 7", let alone more than there are.
     expect(screen.queryByText(en.fiveOf(5, 7))).toBeNull()
-    expect(screen.getByRole('heading', { level: 1, name: en.unread }).nextElementSibling?.textContent).toBe('7')
+    expect(screen.getByRole('heading', { level: 1, name: en.tabToday }).nextElementSibling?.textContent).toBe('7')
     fireEvent.click(screen.getByRole('button', { name: en.nextFive }))
     expect(await screen.findByText('Article 6')).toBeTruthy()
     expect(screen.queryByText('Article 5')).toBeNull()
@@ -460,7 +452,7 @@ describe('Reader', () => {
     await screen.findByText('Article 5')
     fireEvent.click(await screen.findByRole('button', { name: en.markAllRead }))
     const ask = await screen.findByRole('dialog', { name: en.markAllAsk(12) })
-    expect(within(ask).getByText(en.markAllBody(en.unread))).toBeTruthy()
+    expect(within(ask).getByText(en.markAllBody(en.everything))).toBeTruthy()
     fireEvent.click(within(ask).getByRole('button', { name: en.cancel }))
     expect(screen.queryByRole('dialog', { name: en.markAllAsk(12) })).toBeNull()
     expect(marked()).toEqual([])
@@ -638,6 +630,27 @@ describe('Reader', () => {
       ).toBe(true),
     )
     expect((await screen.findAllByRole('button', { name: en.kept })).length).toBe(2)
+  })
+
+  it('has one way to put an article aside for good: s keeps it, and there is no star', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    expect(sidebar().queryByRole('button', { name: /^Saved/ })).toBeNull()
+    fireEvent.click((await screen.findAllByText('Go 2'))[0])
+    await waitFor(() => expect(screen.getAllByRole('button', { name: en.keep }).length).toBeGreaterThan(0))
+    fireEvent.keyDown(document.body, { key: 's' })
+    await waitFor(() => expect(screen.getAllByRole('button', { name: en.kept }).length).toBeGreaterThan(0))
+    expect(calls.filter((c) => c.url === '/api/v1/memory' && c.method === 'POST').length).toBe(1)
+    // Kept already: the key does nothing more.
+    fireEvent.keyDown(document.body, { key: 's' })
+    expect(calls.filter((c) => c.url === '/api/v1/memory' && c.method === 'POST').length).toBe(1)
+  })
+
+  it('counts the five still to decide beside Today, and all that is unread beside Everything', async () => {
+    server(12, true, 2)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await waitFor(() => expect(sidebar().getByRole('button', { name: new RegExp(`^${en.tabToday}.*2`) })).toBeTruthy())
+    expect(sidebar().getByRole('button', { name: new RegExp(`^${en.everything}.*12`) })).toBeTruthy()
   })
 
   it('Back closes the article through the history, as a phone or the Android app goes back', async () => {

@@ -168,7 +168,7 @@ func retextKept(ctx context.Context, tx *sql.Tx, id int64, content, text string)
 	}
 	// Its vector is of the old text; with more to go by, it may find its place now.
 	if _, err := tx.ExecContext(ctx, `UPDATE memory SET content = ?, text = ?, vec = NULL, vec_model = '', passages = NULL,
-		ordered_at = CASE WHEN category = '' THEN 0 ELSE ordered_at END WHERE id = ?`, content, text, id); err != nil {
+		ordered_at = CASE WHEN category = '' AND from_saved = 0 THEN 0 ELSE ordered_at END WHERE id = ?`, content, text, id); err != nil {
 		return err
 	}
 	return reindexKept(ctx, tx, id)

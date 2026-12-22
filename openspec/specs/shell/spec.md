@@ -7,10 +7,11 @@ The app's frame: the sidebar with the logo always in sight, and the drawer on a 
 
 ### Requirement: Sidebar
 
-On a wide screen the app SHALL show a sidebar with the logo and the app's name at its top, the places to read
-(edition, unread, saved, everything, what is talked about, sources in their folders, labels) and the person's account,
+On a wide screen the app SHALL show a sidebar with the logo and the app's name at its top, its places in
+three groups (Today, Later and Everything; Memory and Routes; Sources and Statistics), then the watchers, what is talked
+about, the sources in their folders and the labels, and the person's account,
 the settings and the running version at its foot. On a narrow screen the logo SHALL open the same sidebar as a drawer,
-and choosing a place SHALL close it.
+and choosing a place SHALL close it. Today SHALL count the five still to decide, and Everything all that is unread.
 
 #### Scenario: The logo is in sight
 
@@ -24,8 +25,8 @@ and choosing a place SHALL close it.
 
 #### Scenario: On a phone
 
-- **WHEN** a person taps the logo and then Saved
-- **THEN** the drawer closes and the list shows the saved articles
+- **WHEN** a person taps the logo and then Later
+- **THEN** the drawer closes and the list shows the articles put off
 
 ### Requirement: Phone tab bar
 

@@ -117,8 +117,8 @@ export function ItemRow({
                     <span className="shrink-0 tabular-nums">{words.minutes(item.minutes)}</span>
                   </>
                 ) : null}
-                {item.saved && (
-                  <Icon name="star" size="xs" label={words.unsave} className="shrink-0 fill-current text-accent" />
+                {!!item.kept && (
+                  <Icon name="bookmark" size="xs" label={words.kept} className="shrink-0 fill-current text-accent" />
                 )}
                 {why && (
                   <Badge

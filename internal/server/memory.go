@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
@@ -53,11 +52,7 @@ func (s *Server) keepItem(ctx context.Context, itemID int64, category string) (*
 	if err != nil {
 		return nil, memoryErr(err)
 	}
-	text := strings.Join(strings.Fields(content.Text(it.Content, content.MaxText)), " ")
-	if text == "" {
-		text = it.Summary
-	}
-	k, err := s.Store.Keep(ctx, it, text, category, "", s.Now())
+	k, err := s.Store.Keep(ctx, it, category, "", s.Now())
 	if err == nil {
 		s.wakeVectors() // what is kept gets its vector, a place and its echoes soon
 		s.wakePages()   // the rest of its text, when its feed cut it

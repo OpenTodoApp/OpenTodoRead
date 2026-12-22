@@ -942,9 +942,6 @@
                                 "read": {
                                   "type": "boolean"
                                 },
-                                "saved": {
-                                  "type": "boolean"
-                                },
                                 "source": {
                                   "type": "string"
                                 },
@@ -968,7 +965,6 @@
                                 "minutes",
                                 "published",
                                 "read",
-                                "saved",
                                 "source",
                                 "sourceId",
                                 "summary",
@@ -1001,9 +997,6 @@
                               "read": {
                                 "type": "boolean"
                               },
-                              "saved": {
-                                "type": "boolean"
-                              },
                               "source": {
                                 "type": "string"
                               },
@@ -1026,7 +1019,6 @@
                               "minutes",
                               "published",
                               "read",
-                              "saved",
                               "source",
                               "sourceId",
                               "summary",
@@ -1829,9 +1821,6 @@
                           "said": {
                             "type": "boolean"
                           },
-                          "saved": {
-                            "type": "boolean"
-                          },
                           "source": {
                             "type": "string"
                           },
@@ -1853,7 +1842,6 @@
                           "labels",
                           "published",
                           "read",
-                          "saved",
                           "source",
                           "sourceId",
                           "summary",
@@ -1885,7 +1873,7 @@
                 }
               }
             },
-            "description": "Bad Request: `unclear`"
+            "description": "Bad Request: `saved`, `unclear`"
           },
           "401": {
             "content": {
@@ -1908,7 +1896,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Articles, newest first: unread by default, or all, saved, later, of a source, a label or with words; by pages.",
+        "summary": "Articles, newest first: unread by default, or all, later, of a source, a label or with words; by pages.",
         "tags": [
           "Articles"
         ]
@@ -2089,9 +2077,6 @@
                         "said": {
                           "type": "boolean"
                         },
-                        "saved": {
-                          "type": "boolean"
-                        },
                         "source": {
                           "type": "string"
                         },
@@ -2115,7 +2100,6 @@
                         "minutes",
                         "published",
                         "read",
-                        "saved",
                         "source",
                         "sourceId",
                         "summary",
@@ -2176,7 +2160,10 @@
                     "type": "boolean"
                   },
                   "saved": {
-                    "type": "boolean"
+                    "type": [
+                      "boolean",
+                      "null"
+                    ]
                   }
                 },
                 "type": "object"
@@ -2197,7 +2184,7 @@
                 }
               }
             },
-            "description": "Bad Request: `later`"
+            "description": "Bad Request: `later`, `saved`"
           },
           "401": {
             "content": {
@@ -2220,7 +2207,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Marks an article read or unread, saved or not, or puts it off until later.",
+        "summary": "Marks an article read or unread, or puts it off until later.",
         "tags": [
           "Articles"
         ]
@@ -2737,9 +2724,6 @@
                         "read": {
                           "type": "boolean"
                         },
-                        "saved": {
-                          "type": "boolean"
-                        },
                         "source": {
                           "type": "string"
                         },
@@ -2763,7 +2747,6 @@
                         "minutes",
                         "published",
                         "read",
-                        "saved",
                         "source",
                         "sourceId",
                         "summary",
@@ -2865,9 +2848,6 @@
                         "read": {
                           "type": "boolean"
                         },
-                        "saved": {
-                          "type": "boolean"
-                        },
                         "source": {
                           "type": "string"
                         },
@@ -2892,7 +2872,6 @@
                         "page",
                         "published",
                         "read",
-                        "saved",
                         "source",
                         "sourceId",
                         "summary",
@@ -3008,9 +2987,6 @@
                           "read": {
                             "type": "boolean"
                           },
-                          "saved": {
-                            "type": "boolean"
-                          },
                           "source": {
                             "type": "string"
                           },
@@ -3033,7 +3009,6 @@
                           "minutes",
                           "published",
                           "read",
-                          "saved",
                           "source",
                           "sourceId",
                           "summary",
@@ -4395,9 +4370,6 @@
                           "read": {
                             "type": "boolean"
                           },
-                          "saved": {
-                            "type": "boolean"
-                          },
                           "source": {
                             "type": "string"
                           },
@@ -4420,7 +4392,6 @@
                           "minutes",
                           "published",
                           "read",
-                          "saved",
                           "source",
                           "sourceId",
                           "summary",
@@ -4699,9 +4670,6 @@
                               "read": {
                                 "type": "boolean"
                               },
-                              "saved": {
-                                "type": "boolean"
-                              },
                               "source": {
                                 "type": "string"
                               },
@@ -4725,7 +4693,6 @@
                               "minutes",
                               "published",
                               "read",
-                              "saved",
                               "source",
                               "sourceId",
                               "summary",
@@ -5313,9 +5280,6 @@
                               "read": {
                                 "type": "boolean"
                               },
-                              "saved": {
-                                "type": "boolean"
-                              },
                               "source": {
                                 "type": "string"
                               },
@@ -5339,7 +5303,6 @@
                               "minutes",
                               "published",
                               "read",
-                              "saved",
                               "source",
                               "sourceId",
                               "summary",
@@ -7620,9 +7583,6 @@
                           "read": {
                             "type": "boolean"
                           },
-                          "saved": {
-                            "type": "boolean"
-                          },
                           "source": {
                             "type": "string"
                           },
@@ -7644,7 +7604,6 @@
                           "labels",
                           "published",
                           "read",
-                          "saved",
                           "source",
                           "sourceId",
                           "summary",
@@ -10597,9 +10556,6 @@
                           "read": {
                             "type": "boolean"
                           },
-                          "saved": {
-                            "type": "boolean"
-                          },
                           "source": {
                             "type": "string"
                           },
@@ -10623,7 +10579,6 @@
                           "minutes",
                           "published",
                           "read",
-                          "saved",
                           "source",
                           "sourceId",
                           "summary",
@@ -10844,9 +10799,6 @@
                         "reason": {
                           "type": "string"
                         },
-                        "saved": {
-                          "type": "boolean"
-                        },
                         "signals": {
                           "items": {
                             "properties": {
@@ -10895,7 +10847,6 @@
                         "published",
                         "read",
                         "reason",
-                        "saved",
                         "signals",
                         "source",
                         "sourceId",
@@ -10954,9 +10905,6 @@
                           "said": {
                             "type": "boolean"
                           },
-                          "saved": {
-                            "type": "boolean"
-                          },
                           "signals": {
                             "items": {
                               "properties": {
@@ -11007,7 +10955,6 @@
                           "minutes",
                           "published",
                           "read",
-                          "saved",
                           "signals",
                           "source",
                           "sourceId",
@@ -11048,9 +10995,6 @@
                           },
                           "reason": {
                             "type": "string"
-                          },
-                          "saved": {
-                            "type": "boolean"
                           },
                           "signals": {
                             "items": {
@@ -11100,7 +11044,6 @@
                           "published",
                           "read",
                           "reason",
-                          "saved",
                           "signals",
                           "source",
                           "sourceId",
@@ -11222,9 +11165,6 @@
                         "reason": {
                           "type": "string"
                         },
-                        "saved": {
-                          "type": "boolean"
-                        },
                         "signals": {
                           "items": {
                             "properties": {
@@ -11273,7 +11213,6 @@
                         "published",
                         "read",
                         "reason",
-                        "saved",
                         "signals",
                         "source",
                         "sourceId",
@@ -11309,9 +11248,6 @@
                             "type": "boolean"
                           },
                           "said": {
-                            "type": "boolean"
-                          },
-                          "saved": {
                             "type": "boolean"
                           },
                           "signals": {
@@ -11364,7 +11300,6 @@
                           "minutes",
                           "published",
                           "read",
-                          "saved",
                           "signals",
                           "source",
                           "sourceId",
@@ -11402,9 +11337,6 @@
                           },
                           "reason": {
                             "type": "string"
-                          },
-                          "saved": {
-                            "type": "boolean"
                           },
                           "signals": {
                             "items": {
@@ -11454,7 +11386,6 @@
                           "published",
                           "read",
                           "reason",
-                          "saved",
                           "signals",
                           "source",
                           "sourceId",
@@ -11568,9 +11499,6 @@
                         "reason": {
                           "type": "string"
                         },
-                        "saved": {
-                          "type": "boolean"
-                        },
                         "signals": {
                           "items": {
                             "properties": {
@@ -11619,7 +11547,6 @@
                         "published",
                         "read",
                         "reason",
-                        "saved",
                         "signals",
                         "source",
                         "sourceId",
@@ -11662,9 +11589,6 @@
                           },
                           "reason": {
                             "type": "string"
-                          },
-                          "saved": {
-                            "type": "boolean"
                           },
                           "signals": {
                             "items": {
@@ -11713,7 +11637,6 @@
                           "minutes",
                           "published",
                           "read",
-                          "saved",
                           "signals",
                           "source",
                           "sourceId",
@@ -11751,9 +11674,6 @@
                           },
                           "reason": {
                             "type": "string"
-                          },
-                          "saved": {
-                            "type": "boolean"
                           },
                           "signals": {
                             "items": {
@@ -11803,7 +11723,6 @@
                           "published",
                           "read",
                           "reason",
-                          "saved",
                           "signals",
                           "source",
                           "sourceId",
@@ -12035,9 +11954,6 @@
                         "reason": {
                           "type": "string"
                         },
-                        "saved": {
-                          "type": "boolean"
-                        },
                         "signals": {
                           "items": {
                             "properties": {
@@ -12086,7 +12002,6 @@
                         "published",
                         "read",
                         "reason",
-                        "saved",
                         "signals",
                         "source",
                         "sourceId",
@@ -12128,9 +12043,6 @@
                             "type": "string"
                           },
                           "said": {
-                            "type": "boolean"
-                          },
-                          "saved": {
                             "type": "boolean"
                           },
                           "signals": {
@@ -12183,7 +12095,6 @@
                           "minutes",
                           "published",
                           "read",
-                          "saved",
                           "signals",
                           "source",
                           "sourceId",
@@ -12221,9 +12132,6 @@
                           },
                           "reason": {
                             "type": "string"
-                          },
-                          "saved": {
-                            "type": "boolean"
                           },
                           "signals": {
                             "items": {
@@ -12273,7 +12181,6 @@
                           "published",
                           "read",
                           "reason",
-                          "saved",
                           "signals",
                           "source",
                           "sourceId",

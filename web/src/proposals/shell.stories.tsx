@@ -33,7 +33,7 @@ function Header({ rail }: { rail?: boolean }) {
 const destinations: [IconName, string, number | undefined][] = [
   ['newspaper', words.edition, undefined],
   ['inbox', words.unread, 30],
-  ['star', words.saved, 2],
+  ['star', 'Salvati', 2],
   ['list', words.everything, undefined],
 ]
 
@@ -191,7 +191,7 @@ function AsOpenTodo() {
 const railItems: [IconName, string][] = [
   ['newspaper', words.edition],
   ['inbox', words.unread],
-  ['star', words.saved],
+  ['star', 'Salvati'],
   ['hash', words.talkedAbout],
   ['rss', words.sources],
   ['tag', words.labels],

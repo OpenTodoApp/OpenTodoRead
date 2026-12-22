@@ -46,7 +46,6 @@ type itemView struct {
 	Page          string   `json:"page,omitempty"`
 	Published     string   `json:"published"`
 	Read          bool     `json:"read"`
-	Saved         bool     `json:"saved"`
 	EnclosureURL  string   `json:"enclosureUrl,omitempty"`
 	EnclosureType string   `json:"enclosureType,omitempty"`
 	Minutes       int      `json:"minutes,omitempty"`
@@ -76,7 +75,7 @@ type echoOf struct {
 
 func itemOf(it *store.Item) itemView {
 	v := itemView{ID: it.ID, SourceID: it.SourceID, SourceName: it.SourceName, URL: it.URL, Title: it.Title, Author: it.Author,
-		Summary: it.Summary, Content: it.Content, Published: it.Published.UTC().Format(time.RFC3339), Read: it.Read, Saved: it.Saved,
+		Summary: it.Summary, Content: it.Content, Published: it.Published.UTC().Format(time.RFC3339), Read: it.Read,
 		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, AILabels: it.AILabels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept, Said: it.Said}
 	if it.FromPage {
 		v.Page = "read"
@@ -102,6 +101,10 @@ func itemOf(it *store.Item) itemView {
 	return v
 }
 
+// errSaved answers those who still save an article or list the saved ones, which up to 0.3 was apart from the memory.
+var errSaved = &failure{http.StatusBadRequest, "saved",
+	"Saving is keeping in the memory now: POST /api/v1/memory keeps an article, GET /api/v1/memory lists them."}
+
 func query(r *http.Request, v *visitor, now time.Time) (store.Query, error) {
 	q := store.Query{Now: now, SourceID: r.URL.Query().Get("source"), Folder: r.URL.Query().Get("folder"),
 		Label: r.URL.Query().Get("label"), Search: r.URL.Query().Get("q")}
@@ -119,7 +122,7 @@ func query(r *http.Request, v *visitor, now time.Time) (store.Query, error) {
 	case "", "unread":
 		q.Unread = true
 	case "saved":
-		q.Saved = true
+		return q, errSaved
 	case "later":
 		q.Later = true
 	case "all":
@@ -284,8 +287,13 @@ func (s *Server) setItem(w http.ResponseWriter, r *http.Request, v *visitor) err
 	if err := read(r, &in); err != nil {
 		return err
 	}
+	if in.Saved != nil {
+		return errSaved
+	}
 	now := s.Now()
-	err = s.Store.SetState(r.Context(), id, in.Read, in.Saved, now)
+	if in.Read != nil {
+		err = s.Store.SetRead(r.Context(), id, *in.Read, now)
+	}
 	if err == nil && in.Later != nil {
 		at, until, lerr := laterOf(*in.Later, now)
 		if lerr != nil {

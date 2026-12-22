@@ -530,9 +530,9 @@ func (s *Server) draftRule(w http.ResponseWriter, r *http.Request, v *visitor) e
 	}
 	out, err := s.complete(r.Context(), m, ai.Prompt{
 		System: `You turn a person's sentence into one rule of their feed reader. Answer with a JSON object only, no other text:
-{"words": [...], "field": "title" | "text" | "author" | "any", "source": "" or one name from the list, "action": "read" | "save" | "label", "label": ""}
+{"words": [...], "field": "title" | "text" | "author" | "any", "source": "" or one name from the list, "action": "read" | "keep" | "label", "label": ""}
 "words" are the words or short phrases that make an article match (any of them); add the obvious forms and translations a person would mean.
-"read" marks matching articles read, "save" saves them, "label" gives them the label in "label".
+"read" marks matching articles read, "keep" keeps them in the memory for good, "label" gives them the label in "label".
 If the sentence is not a rule, answer {"words": []}.`,
 		Data:  "Sources: " + html.EscapeString(strings.Join(names, "; ")),
 		Ask:   "Sentence: " + in.Text,

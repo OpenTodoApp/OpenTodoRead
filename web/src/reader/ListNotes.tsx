@@ -109,11 +109,9 @@ export function EmptyList({
       ? [words.watcherNothing, words.watcherNothingBody]
       : place.q
         ? [words.noResults, place.show === 'all' ? words.noResultsBody : words.noResultsElsewhere]
-        : place.show === 'saved'
-          ? [words.nothingSaved, words.nothingSavedBody]
-          : place.show === 'later'
-            ? [words.nothingLater, words.nothingLaterBody]
-            : [words.nothingUnread, words.nothingUnreadBody]
+        : place.show === 'later'
+          ? [words.nothingLater, words.nothingLaterBody]
+          : [words.nothingUnread, words.nothingUnreadBody]
   return (
     <div className="flex flex-col items-start gap-2 px-6 py-10">
       <h2 className="text-h3 font-semibold text-strong">{title}</h2>
@@ -138,12 +136,6 @@ export function placeTitle(words: Words, place: Place, source?: Source): string 
     place.label ??
     place.entity?.name ??
     place.watcher?.name ??
-    (place.show === 'saved'
-      ? words.saved
-      : place.show === 'all'
-        ? words.everything
-        : place.show === 'later'
-          ? words.later
-          : words.unread)
+    (place.show === 'all' ? words.everything : place.show === 'later' ? words.later : words.tabToday)
   )
 }

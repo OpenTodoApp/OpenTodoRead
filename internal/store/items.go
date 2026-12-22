@@ -17,7 +17,7 @@ type Item struct {
 	URL, Title, Author, Content, Summary string
 	EnclosureURL, EnclosureType          string
 	Published                            time.Time
-	Read, Saved                          bool
+	Read                                 bool
 	// Opened is whether the person ever opened it: read without it is an article they skipped.
 	Opened bool
 	// Said is the person's thumb on it: true for more like this, false for less, nil when they gave none.
@@ -51,7 +51,7 @@ type NewItem struct {
 	Published                                        time.Time
 }
 
-// KeepItems is how many items of one source are kept, besides those saved.
+// KeepItems is how many items of one source are kept, besides those chosen (see chosen).
 const KeepItems = 500
 
 // AddItems stores the items of a fetch that are new, and updates those whose text changed. It returns how many were new.
@@ -121,20 +121,21 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 	return added, err
 }
 
-// chosen is the condition that the person chose the item whose id is the column named: saved it, put it in a collection
+// chosen is the condition that the person chose the item whose id is the column named: kept it, put it in a collection
 // themselves, put it off until later and not read it yet, has it among today's five, or sent it to OpenTodo and not
 // done it yet. A chosen item outlives the KeepItems of its source and the source itself, when it is not followed any
 // more; what a rule or the AI labelled does not count, or a broad rule would keep everything.
 func chosen(id string) string {
-	return `(EXISTS (SELECT 1 FROM item_states c WHERE c.item_id = ` + id + ` AND (c.saved_at > 0 OR (c.later_at > 0 AND c.read_at = 0)))
+	return `(EXISTS (SELECT 1 FROM item_states c WHERE c.item_id = ` + id + ` AND c.later_at > 0 AND c.read_at = 0)
+		OR EXISTS (SELECT 1 FROM memory c WHERE c.item_id = ` + id + ` AND c.item_id > 0)
 		OR EXISTS (SELECT 1 FROM item_labels c WHERE c.item_id = ` + id + ` AND c.rule_id = '' AND c.by_ai = 0)
 		OR EXISTS (SELECT 1 FROM picks c WHERE c.item_id = ` + id + `)
 		OR EXISTS (SELECT 1 FROM otd_tasks c WHERE c.item_id = ` + id + ` AND c.closed_at = 0))`
 }
 
 // visible is the condition that the person of the joins sub and st (itemsFrom) may see item i: they follow its
-// source, or saved it.
-const visible = "(sub.source_id IS NOT NULL OR coalesce(st.saved_at, 0) > 0)"
+// source, or kept it.
+const visible = "(sub.source_id IS NOT NULL OR EXISTS (SELECT 1 FROM memory k WHERE k.item_id = i.id AND k.item_id > 0))"
 
 type storedItem struct {
 	id int64
@@ -148,10 +149,9 @@ const unreadNow = `coalesce(st.read_at, 0) = 0
 
 // Query says which items to list.
 type Query struct {
-	SourceID string // empty for every source followed
-	Folder   string // only sources in this folder
-	Unread   bool   // unread, and not put off until later
-	Saved    bool
+	SourceID string    // empty for every source followed
+	Folder   string    // only sources in this folder
+	Unread   bool      // unread, and not put off until later
 	Later    bool      // put off to read later, and unread
 	Now      time.Time // for what was put off until a time
 	Label    string    // only items with this label
@@ -175,7 +175,7 @@ const itemPage = "LEFT JOIN item_pages p ON p.item_id = i.id"
 var listColumns = strings.Replace(itemColumns, itemContent, "''", 1)
 
 var itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), i.url, i.title, i.author, ` + itemContent + `, i.summary,
-	i.enclosure_url, i.enclosure_type, i.published, coalesce(st.read_at, 0) > 0, coalesce(st.saved_at, 0) > 0,
+	i.enclosure_url, i.enclosure_type, i.published, coalesce(st.read_at, 0) > 0,
 	coalesce((SELECT json_group_array(label) FROM (SELECT label FROM item_labels WHERE item_id = i.id ORDER BY label)), '[]'),
 	coalesce((SELECT json_group_array(json_object('label', label, 'temporary', json(iif(temporary, 'true', 'false')))) FROM
 	 (SELECT l.label, ` + temporary("l.label") + ` AS temporary FROM item_labels l WHERE l.item_id = i.id AND l.by_ai = 1 ORDER BY l.label)), '[]'),
@@ -197,7 +197,7 @@ func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	var published, laterAt, laterUntil, triedAt int64
 	var labels, byAI string
 	err := row.Scan(&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
-		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &it.Saved, &labels, &byAI, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.Echo, &it.EchoTitle, &it.Opened, &it.Said,
+		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &labels, &byAI, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.Echo, &it.EchoTitle, &it.Opened, &it.Said,
 		&it.FromPage, &it.Page.Tries, &triedAt, &it.Page.Refused, &it.Page.When)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
@@ -219,7 +219,7 @@ func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 func (q Query) where() (string, []any) {
 	var where []string
 	args := []any{}
-	// What a person follows, and what they saved from a source they no longer follow.
+	// What a person follows, and what they kept from a source they no longer follow.
 	where = append(where, visible)
 	if q.SourceID != "" {
 		where = append(where, "i.source_id = ?")
@@ -235,9 +235,6 @@ func (q Query) where() (string, []any) {
 	}
 	if q.Later {
 		where = append(where, "coalesce(st.read_at, 0) = 0 AND coalesce(st.later_at, 0) > 0")
-	}
-	if q.Saved {
-		where = append(where, "coalesce(st.saved_at, 0) > 0")
 	}
 	if q.Label != "" {
 		where = append(where, "EXISTS (SELECT 1 FROM item_labels l WHERE l.item_id = i.id AND l.label = ?)")
@@ -343,23 +340,17 @@ func (s *Store) Item(ctx context.Context, id int64) (*Item, error) {
 		WHERE i.id = ? AND `+visible, id))
 }
 
-// SetState marks an item read or unread, saved or not. nil leaves that one as it is.
-func (s *Store) SetState(ctx context.Context, id int64, read, saved *bool, now time.Time) error {
+// SetRead marks an item read or unread.
+func (s *Store) SetRead(ctx context.Context, id int64, read bool, now time.Time) error {
 	if _, err := s.Item(ctx, id); err != nil {
 		return err
 	}
-	at := func(on *bool) any {
-		if on == nil {
-			return nil
-		}
-		if *on {
-			return now.Unix()
-		}
-		return int64(0)
+	at := int64(0)
+	if read {
+		at = now.Unix()
 	}
-	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at, saved_at) VALUES (?, coalesce(?, 0), coalesce(?, 0))
-		ON CONFLICT DO UPDATE SET read_at = coalesce(?, read_at), saved_at = coalesce(?, saved_at)`,
-		id, at(read), at(saved), at(read), at(saved))
+	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at) VALUES (?, ?)
+		ON CONFLICT DO UPDATE SET read_at = excluded.read_at`, id, at)
 	return err
 }
 

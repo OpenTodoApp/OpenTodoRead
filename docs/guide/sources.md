@@ -19,7 +19,7 @@ Select many at once to move them to a folder, change how often they are fetched,
 
 ## Unfollowing
 
-What you kept, saved, put in a collection or put off for later stays. The rest goes.
+What you kept, put in a collection or put off for later stays. The rest goes.
 
 ## From elsewhere
 

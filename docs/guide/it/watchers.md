@@ -12,7 +12,7 @@ Un osservatore può avere un **Indirizzo da avvisare**: un indirizzo https, come
 
 ## Osservatore o regola?
 
-Un osservatore ti mostra gli articoli e basta. Una [regola](rules.md) ci fa qualcosa: li segna letti, li salva o li mette in una raccolta.
+Un osservatore ti mostra gli articoli e basta. Una [regola](rules.md) ci fa qualcosa: li segna letti, li conserva o li mette in una raccolta.
 
 ## Da altre parti
 

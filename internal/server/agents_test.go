@@ -140,10 +140,10 @@ func TestMCP(t *testing.T) {
 	if marked["changed"].(float64) != 1 || len(marked["notFound"].([]any)) != 1 {
 		t.Fatalf("mark %v", marked)
 	}
-	tool(t, agent, "save_articles", map[string]any{"ids": []any{id}})
+	tool(t, agent, "keep_articles", map[string]any{"ids": []any{id}})
 	tool(t, agent, "label_articles", map[string]any{"ids": []any{id}, "label": "Databases"})
 	item := b.must(200, "GET", fmt.Sprintf("/api/v1/items/%v", id), nil)["item"].(map[string]any)
-	if item["read"] != true || item["saved"] != true || item["labels"].([]any)[0] != "Databases" {
+	if item["read"] != true || item["kept"] == nil || item["labels"].([]any)[0] != "Databases" {
 		t.Fatalf("the agent's changes: %v", item)
 	}
 	rule, _ := tool(t, agent, "add_rule", map[string]any{"words": []string{"funding"}, "field": "title", "action": "read"})

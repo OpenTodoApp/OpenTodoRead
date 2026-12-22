@@ -18,7 +18,7 @@ escaped so that it cannot end the block.
 ### Requirement: Questions with sources
 
 A person SHALL ask a question of up to 500 characters about what they follow. The server SHALL find the articles
-without a model, among those the person follows or saved, send them to the model numbered, and answer with the text
+without a model, among those the person follows or kept, send them to the model numbered, and answer with the text
 and the articles it cites.
 
 #### Scenario: An answer with its source

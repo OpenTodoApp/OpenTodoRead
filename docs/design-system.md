@@ -42,6 +42,11 @@ key `[`) folds it to a 3.5rem strip of icons. Key `]`, or the button at the top 
 column at a time: the list, and an open article in its place. The list's rows take at most 56rem from the
 left, however wide its column.
 
+The sidebar's places are in three groups (`Proposals/first-use`, chosen on 2026-12-22): Today, Later, Everything; Memory,
+Routes; Sources, Statistics. Today counts the five still to decide and Everything all that is unread, with the names and
+icons of the phone's tab bar. There is one way to put an article aside for good, Keep, with the bookmark: no star, no
+second place.
+
 The reader is "Quiete" (proposal C, chosen on 2026-12-20): the list beside the sidebar, its search, pills above the list
 on phones, the article in large type. `web/src/Reader.tsx` holds the state; the pieces in `web/src/reader/` only draw
 what they are given, each with a story in `Reader/Quiete` on the fixed data of `web/src/proposals/api-fixtures.ts`.

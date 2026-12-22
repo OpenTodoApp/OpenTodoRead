@@ -32,24 +32,26 @@ func TestRetentionKeepsWhatAPersonChose(t *testing.T) {
 		t.Fatal(err)
 	}
 	ids := map[string]int64{}
-	for i, name := range []string{"saved", "later", "collection", "picked", "opentodo", "plain", "read-later", "rule-label", "done-opentodo", "ai-label"} {
+	for i, name := range []string{"kept", "later", "collection", "picked", "opentodo", "plain", "read-later", "rule-label", "done-opentodo", "ai-label"} {
 		var id int64
 		if err := s.db.QueryRowContext(ctx, "SELECT id FROM items WHERE guid = ?", fmt.Sprint(i)).Scan(&id); err != nil {
 			t.Fatal(err)
 		}
 		ids[name] = id
 	}
-	yes := true
 	must := func(err error) {
 		t.Helper()
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	must(s.SetState(ctx, ids["saved"], nil, &yes, now))
+	it, err := s.Item(ctx, ids["kept"])
+	must(err)
+	copied, err := s.Keep(ctx, it, "", "", now)
+	must(err)
 	must(s.SetLater(ctx, ids["later"], now, time.Time{}))
 	must(s.SetLater(ctx, ids["read-later"], now, time.Time{}))
-	must(s.SetState(ctx, ids["read-later"], &yes, nil, now)) // read since: nothing to wait for
+	must(s.SetRead(ctx, ids["read-later"], true, now)) // read since: nothing to wait for
 	must(s.SetLabel(ctx, ids["collection"], "Weekend", true, now))
 	_, err = s.db.ExecContext(ctx, "INSERT INTO item_labels (item_id, label, rule_id) VALUES (?, 'Go', 'r1')", ids["rule-label"])
 	must(err)
@@ -76,14 +78,14 @@ func TestRetentionKeepsWhatAPersonChose(t *testing.T) {
 		}
 		return out
 	}
-	want := map[string]bool{"saved": true, "later": true, "collection": true, "picked": true, "opentodo": true,
+	want := map[string]bool{"kept": true, "later": true, "collection": true, "picked": true, "opentodo": true,
 		"plain": false, "read-later": false, "rule-label": false, "ai-label": false, "done-opentodo": false}
 	if got := kept(); fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("after a busy fetch kept %v, want %v", got, want)
 	}
 
-	// Unfollowed: the sweep keeps the source while it holds a chosen article, never fetches it, and the saved one is
-	// still under Saved.
+	// Unfollowed: the sweep keeps the source while it holds a chosen article, never fetches it, and the kept one is
+	// still there to read.
 	must(s.Unsubscribe(ctx, src.ID))
 	must(s.RemoveExpired(ctx, later.Add(time.Hour)))
 	var left int
@@ -96,15 +98,14 @@ func TestRetentionKeepsWhatAPersonChose(t *testing.T) {
 	if len(due) != 0 {
 		t.Fatalf("a source not followed is still fetched: %v", due)
 	}
-	saved, err := s.Items(ctx, Query{Saved: true})
+	list, err := s.Items(ctx, Query{})
 	must(err)
-	if len(saved) != 1 || saved[0].ID != ids["saved"] {
-		t.Fatalf("saved after unfollowing: %v", saved)
+	if len(list) != 1 || list[0].ID != ids["kept"] {
+		t.Fatalf("listed after unfollowing: %v", list)
 	}
 
 	// Once nothing is chosen, the source goes with its articles.
-	no := false
-	must(s.SetState(ctx, ids["saved"], nil, &no, later))
+	must(s.Forget(ctx, copied.ID))
 	_, err = s.db.ExecContext(ctx, "DELETE FROM item_states; DELETE FROM item_labels; DELETE FROM picks; DELETE FROM otd_tasks")
 	must(err)
 	must(s.RemoveExpired(ctx, later.Add(2*time.Hour)))

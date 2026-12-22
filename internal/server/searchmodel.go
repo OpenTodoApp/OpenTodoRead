@@ -104,7 +104,7 @@ type searchView struct {
 	Name     string   `json:"name"`
 	Articles progress `json:"articles"`
 	Kept     progress `json:"kept"`
-	// Days is how far back articles are searched by meaning; what is kept and saved is, always.
+	// Days is how far back articles are searched by meaning; what is kept is, always.
 	Days int `json:"days"`
 }
 

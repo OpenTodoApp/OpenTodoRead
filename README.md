@@ -98,7 +98,7 @@ and the sidebar lists what is talked about this week.
 Read searches by meaning, out of the box. A multilingual model is built into the binary (50 languages, Italian and
 English among them; about 26 MB, pure Go, no GPU, no network): "electric cars" finds an article about "veicoli a
 batteria", and a question finds the tenth paragraph of a long newsletter, because long texts are searched passage by
-passage. Everything you keep is searched forever; articles for a year, and always when saved. Words and meaning are
+passage. Everything you keep is searched forever; articles for a year, and always when kept. Words and meaning are
 searched together, and a match must stand out from texts on nothing in particular, so a search with no answer stays
 empty. Under every article, Read lists similar ones, and the same news from other sources is grouped.
 
