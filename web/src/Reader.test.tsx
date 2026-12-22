@@ -69,6 +69,15 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
     if (url === '/api/v1/routes') return json({ routes: [carried] })
     if (url.startsWith('/api/v1/routes/6'))
       return json({ route: { ...carried, id: 6, title: 'French cooking', answer: '' }, steps: [], next: [] })
+    // One that ends with two articles, in a memory with more to offer.
+    if (url.startsWith('/api/v1/routes/7')) {
+      const way = (n: number) => ({ id: 20 + n, title: `Way ${n}`, source: 'Go', category: '' })
+      return json({
+        route: { ...carried, id: 7, answer: '' },
+        steps: [11, 12].map((n) => ({ id: n, kept: way(n), text: '', at: '2026-12-01T10:00:00Z' })),
+        next: [1, 2, 3, 4, 5].map(way),
+      })
+    }
     if (url.startsWith('/api/v1/routes/5'))
       return json({
         route: carried,
@@ -608,7 +617,7 @@ describe('Reader', () => {
     expect(location.pathname).toBe('/routes/5')
 
     // A kept article that could come next, in one touch on the line.
-    fireEvent.click(screen.getByRole('button', { name: `${en.add}: Kept Go` }))
+    fireEvent.click(screen.getByRole('button', { name: /^Add: Kept Go/ }))
     await waitFor(() => expect(sent('POST', '/api/v1/routes/5/steps?ways=60')).toBe('{"keptId":9,"text":""}'))
 
     // How it bears on the route and why, where the stop is.
@@ -631,6 +640,29 @@ describe('Reader', () => {
     await waitFor(() =>
       expect(sent('POST', '/api/v1/routes/5/steps?ways=60')).toBe(
         '{"keptId":8,"bond":"deepens","text":"It grew a lot.","place":0}',
+      ),
+    )
+  })
+
+  it('asks what two articles tell, and finds any kept article to go on with', async () => {
+    const calls = server()
+    history.replaceState(null, '', '/routes/7')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    const tell = await screen.findByRole('textbox', { name: en.whatTheyTell })
+    fireEvent.change(tell, { target: { value: 'Small is fast' } })
+    fireEvent.keyDown(tell, { key: 'Enter' })
+    await waitFor(() =>
+      expect(calls.find((c) => c.url === '/api/v1/routes/7/steps?ways=60')?.body).toBe('{"text":"Small is fast"}'),
+    )
+    // More kept articles than are offered: a search, and others farther on.
+    expect(screen.queryByRole('button', { name: /^Add: Way 4/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.showOthers }))
+    expect(screen.getByRole('button', { name: /^Add: Way 4/ })).toBeTruthy()
+    fireEvent.change(screen.getByRole('searchbox', { name: en.searchMemory }), { target: { value: 'go' } })
+    fireEvent.click(await screen.findByRole('button', { name: /^Add: Kept Go/ }))
+    await waitFor(() =>
+      expect(calls.filter((c) => c.url === '/api/v1/routes/7/steps?ways=60').at(-1)?.body).toBe(
+        '{"keptId":9,"text":""}',
       ),
     )
   })

@@ -255,7 +255,7 @@ export function RoutesPage({
       {undo && (
         <div
           role="status"
-          className={`route-rise fixed left-1/2 ${page ? 'max-lg:bottom-[calc(16rem+env(safe-area-inset-bottom))]' : 'max-lg:bottom-[calc(6.5rem+env(safe-area-inset-bottom))]'} lg:top-4 z-tooltip flex -translate-x-1/2 items-center gap-2 rounded-card border border-default bg-pop py-1.5 pr-1.5 pl-4 text-body text-strong shadow-3`}
+          className={`route-rise fixed left-1/2 ${page ? 'max-lg:bottom-[calc(1rem+env(safe-area-inset-bottom))]' : 'max-lg:bottom-[calc(6.5rem+env(safe-area-inset-bottom))]'} lg:top-4 z-tooltip flex -translate-x-1/2 items-center gap-2 rounded-card border border-default bg-pop py-1.5 pr-1.5 pl-4 text-body text-strong shadow-3`}
         >
           {undo.what}
           <Button

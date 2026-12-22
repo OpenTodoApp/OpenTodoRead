@@ -107,11 +107,13 @@ export function Next({
                       setQ('')
                       setFrom(0)
                     }}
-                    aria-label={`${words.add}: ${k.title}`}
                     className="group -mx-2 flex w-[calc(100%+1rem)] min-h-11 cursor-pointer items-center gap-3 rounded-control px-2 py-2 text-left hover:bg-hover"
                   >
                     <span className="min-w-0 flex-1">
-                      <span className="block text-title text-default group-hover:text-strong">{k.title}</span>
+                      <span className="block text-title text-default group-hover:text-strong">
+                        <span className="sr-only">{words.add}: </span>
+                        {k.title}
+                      </span>
                       <span className="mt-0.5 line-clamp-1 text-body text-muted">{k.quote || k.source}</span>
                     </span>
                     <Icon name="plus" className="shrink-0 text-accent" />
