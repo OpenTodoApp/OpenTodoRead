@@ -5,7 +5,7 @@ import type { Words } from './i18n/words'
 import { AnswerPanel } from './reader/AnswerPanel'
 import { ArticleView } from './reader/ArticleView'
 import { Drawer } from './reader/Drawer'
-import { ItemRow } from './reader/ItemRow'
+import { ItemRow, type Decide } from './reader/ItemRow'
 import { ListHeader } from './reader/ListHeader'
 import { EmptyList, placeTitle, ProposalNote, SourceErrorNote, SuggestionNote } from './reader/ListNotes'
 import { pace, Pause, useEnough } from './reader/pace'
@@ -23,6 +23,7 @@ import { useList } from './reader/useList'
 import { useOnline } from './reader/useOnline'
 import { WatcherDialog } from './reader/WatcherDialog'
 import { Memory } from './memory/Memory'
+import { Day } from './reader/Day'
 import { Five } from './reader/Five'
 import { ContinueRoute } from './routes/ContinueRoute'
 import { RoutesPage } from './routes/RoutesPage'
@@ -394,6 +395,31 @@ export function Reader({
     const at = shown.findIndex((i) => i.id === it.id)
     return shown.slice(at + 1).find(left) ?? shown.find(left) ?? items.find(left)
   }
+  /** What a card of the list can decide. */
+  const deciding = (item: Item): Decide => ({
+    selected: peek === item.id && !open,
+    leaving: list.leaving[item.id],
+    collections: labels.map((l) => l.label),
+    onLater: later,
+    onCollect: (it, c) => setLabel(it.id, c, true),
+    onSkip: skip,
+  })
+  const day = (after: boolean) =>
+    fiveView &&
+    today && (
+      <Day
+        words={words}
+        lang={lang}
+        today={today}
+        sources={sources}
+        onOpen={(it) => void show(it)}
+        onCorrect={(it, more) => void list.correct(it, more)}
+        onAgain={() => void list.chooseAgain()}
+        onHow={() => go({ view: 'settings', section: 'today' })}
+        onPlace={setPlace}
+        after={after}
+      />
+    )
   // The tab bar's current place: Today is the plain list to read, Everything the plain list of all, later or saved.
   const tab: Tab | null =
     statsPage || routesPage
@@ -572,8 +598,8 @@ export function Reader({
             >
               <ListHeader
                 words={words}
-                title={title}
-                count={count}
+                title={fiveView ? words.yourPicks(today.picks.length) : title}
+                count={fiveView ? 0 : count}
                 of={paced && !resting && unreadShown > 0 && unreadShown < count ? unreadShown : undefined}
                 searchRef={searchRef}
                 typed={typed}
@@ -648,20 +674,18 @@ export function Reader({
                     items={items}
                     rest={rest}
                     active={open?.id}
-                    leaving={list.leaving}
+                    decide={deciding}
                     onOpen={(it) => void show(it)}
-                    onLater={(it) => later(it, 'someday')}
-                    onSkip={skip}
                     onCorrect={(it, more) => void list.correct(it, more)}
-                    onAgain={() => void list.chooseAgain()}
-                    onHow={() => go({ view: 'settings', section: 'today' })}
                     onMore={() => void nextFive()}
                     onStop={() => stop(true)}
                     onMenu={() => setMenu(true)}
-                  />
+                  >
+                    <div className={`mt-4 border-t border-default ${columns.one ? '' : 'lg:hidden'}`}>{day(true)}</div>
+                  </Five>
                 </div>
               ) : (
-                <ul ref={listRef} className="flex-1 overflow-y-auto px-2 pb-4">
+                <ul ref={listRef} className="flex-1 overflow-y-auto px-1 pb-4">
                   {(resting ? [] : shown).map((item) => (
                     <ItemRow
                       key={item.id}
@@ -671,14 +695,7 @@ export function Reader({
                       active={open?.id === item.id}
                       onOpen={(it) => void show(it)}
                       onCorrect={(it, more) => void list.correct(it, more)}
-                      decide={{
-                        selected: peek === item.id && !open,
-                        leaving: list.leaving[item.id],
-                        collections: labels.map((l) => l.label),
-                        onLater: later,
-                        onCollect: (it, c) => setLabel(it.id, c, true),
-                        onSkip: skip,
-                      }}
+                      decide={deciding(item)}
                     />
                   ))}
                   {paced && !resting && rest > 0 && through && (
@@ -764,7 +781,9 @@ export function Reader({
                     onOpenTodo={article.sendToOpenTodo}
                   />
                 ) : (
-                  <p className="flex h-full items-center justify-center p-10 text-meta text-faint">{words.keys}</p>
+                  day(false) || (
+                    <p className="flex h-full items-center justify-center p-10 text-meta text-faint">{words.keys}</p>
+                  )
                 )}
               </article>
             </div>

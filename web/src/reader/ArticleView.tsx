@@ -311,7 +311,7 @@ export function ArticleView({
         </div>
         <WholeText words={words} item={item} work={page} onPage={onPage} onFeed={onFeed} />
       </div>
-      {similar.length > 0 && <Similar words={words} items={similar} onOpen={onOpen} />}
+      {similar.length > 0 && <Similar words={words} lang={lang} items={similar} onOpen={onOpen} />}
       <PhoneActions
         words={words}
         kept={!!item.kept}

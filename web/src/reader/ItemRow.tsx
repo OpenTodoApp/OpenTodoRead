@@ -1,15 +1,19 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useState } from 'react'
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Chip, hueOf, Icon, type IconName } from '../ui'
-import { laterChoices, when } from './place'
+import { CardSheet } from './CardSheet'
+import { CollectMenu, LaterMenu, Popover } from './DecideMenus'
+import { when } from './place'
+import { Reasons } from './Reasons'
+import { reasonsOf } from './reasons'
 import { Swipe } from './Swipe'
 
-/** What a row can decide without opening the article (the triage the maintainer chose: A, in the list). */
+/** What a card can decide without opening the article (the triage the maintainer chose: A, in the list). */
 export type Decide = {
-  /** The row the keys act on: its actions show, as under the pointer. */
+  /** The card the keys act on: its actions show, as under the pointer. */
   selected: boolean
-  /** The row is going away after a decision, to the side it went. */
+  /** The card is going away after a decision, to the side it went. */
   leaving?: 'left' | 'right'
   /** The person's collections, to put the article in one. */
   collections: string[]
@@ -19,16 +23,18 @@ export type Decide = {
   onSkip: (item: Item) => void
 }
 
-/** One article in the list: its source with its colour, the time and reading time, the title in larger type, two lines of
- * the text and why it is here (other sources on the same news, a rule, when it comes back). A tap opens the article.
- * The thumbs are always at the end of the row; with decide, under the pointer or on the row the keys are on, they grow
- * into a small bar that reads it, puts it off, collects or skips it, with small menus for when and where; a finger swipes it right for later and left to skip.
- * The row keeps its height; a decided row folds away toward its side. */
+/** The one card of an article, in the five, every list and the similar ones ("La scheda", chosen by the maintainer): its
+ * source, how long it takes and why it is here in a word or two, then the title, and nothing else. A tap opens it.
+ *
+ * With a pointer, or on the card the keys are on, the actions take the end of the first line: put it off, collect it,
+ * skip it, more or less like this. Resting on the reason tells the whole of it. Without a pointer the dots open a sheet
+ * with the reasons and the same actions by name, and a finger swipes it right for later and left to skip. The card
+ * keeps its height; a decided one folds away toward its side. */
 export function ItemRow({
   item,
   words,
   lang,
-  active,
+  active = false,
   now,
   onOpen,
   decide,
@@ -37,39 +43,36 @@ export function ItemRow({
   item: Item
   words: Words
   lang: string
-  active: boolean
+  active?: boolean
   now?: number
   onOpen: (item: Item) => void
   decide?: Decide
   /** The person's thumb on it: more or less like this. */
   onCorrect?: (item: Item, more: boolean) => void
 }) {
-  const excerpt = item.summary && item.summary !== item.title ? item.summary : ''
   const [menu, setMenu] = useState<'later' | 'collect' | null>(null)
-
-  const why: { icon: IconName; text: string }[] = []
-  if (item.why) why.push({ icon: 'sparkles', text: item.why })
-  if (item.later) {
-    why.push({
-      icon: 'clock',
-      text:
-        item.later === 'someday'
-          ? words.whenTime
-          : words.backAt(
-              new Date(item.later).toLocaleString(lang, { weekday: 'short', hour: '2-digit', minute: '2-digit' }),
-            ),
-    })
-  }
-  if (item.covered && !item.why?.includes(String(item.covered)))
-    why.push({ icon: 'newspaper', text: words.coveredBy(item.covered) })
-  if (item.byRule) why.push({ icon: 'layers', text: words.byRule(item.byRule) })
-  if (item.echo && !item.why?.includes(item.echo.title))
-    why.push({ icon: 'library', text: words.echoOf(item.echo.title) })
+  const [sheet, setSheet] = useState(false)
+  const reasons = reasonsOf(item, words, lang)
+  const why = reasons.length > 0 && !item.read
   const chips = item.labels.filter((l) => l !== item.byRule)
   const temporary = new Set(item.aiLabels?.filter((l) => l.temporary).map((l) => l.label))
-
   const leaving = decide?.leaving
-  const open = !!decide && (decide.selected || !!menu)
+  const acts = !!decide || !!onCorrect
+  const open = !!decide?.selected || !!menu
+  // The room the actions take at the end of the line, so they never lie over the source or the reason.
+  const room = decide
+    ? open
+      ? 'pointer-fine:pe-42'
+      : 'pointer-fine:group-hover/card:pe-42 pointer-fine:group-has-focus-visible/card:pe-42'
+    : onCorrect
+      ? 'pointer-fine:group-hover/card:pe-18 pointer-fine:group-has-focus-visible/card:pe-18'
+      : ''
+  const atRest = open
+    ? 'pointer-fine:hidden'
+    : acts
+      ? 'pointer-fine:group-hover/card:hidden pointer-fine:group-has-focus-visible/card:hidden'
+      : ''
+
   return (
     <li
       data-id={item.id}
@@ -80,296 +83,252 @@ export function ItemRow({
       }`}
     >
       <div className={menu ? '' : 'min-h-0'}>
-        <div className="group relative my-0.5 rounded-card">
+        <div
+          className={`group/card @container relative isolate rounded-card focus-within:z-raised hover:z-raised ${menu ? 'z-raised' : ''}`}
+        >
           <Swipe
             words={words}
-            className="rounded-card bg-canvas"
+            className={`rounded-card ${decide ? 'bg-canvas' : ''}`}
             onLater={decide && (() => decide.onLater(item, 'someday'))}
             onSkip={decide && (() => decide.onSkip(item))}
           >
-            <button
-              type="button"
-              onClick={() => onOpen(item)}
-              aria-current={active}
-              className={`relative flex w-full cursor-pointer touch-pan-y gap-3 rounded-card px-3 py-4 text-left ${
-                active ? 'bg-surface shadow-2' : decide?.selected ? 'bg-hover' : 'hover:bg-hover'
+            <div
+              className={`relative flex flex-col gap-1 rounded-card px-3 py-3 ${
+                active ? 'bg-surface shadow-2' : decide?.selected ? 'bg-selected-row' : 'hover:bg-selected-row'
               }`}
             >
-              <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <span
-                  className={`flex min-w-0 items-center gap-2 text-meta text-muted ${onCorrect ? 'pe-18 pointer-coarse:pe-20' : ''}`}
-                >
+              <div
+                className={`flex h-5 min-w-0 items-center gap-2 text-meta text-muted ${room} ${acts ? 'pointer-coarse:pe-9' : ''}`}
+              >
+                {item.read ? (
+                  <Icon name="check" size="xs" label={words.alreadyRead} className="shrink-0 text-accent" />
+                ) : (
                   <span
                     aria-hidden="true"
                     data-hue={hueOf(item.source)}
-                    className="size-2 shrink-0 rounded-full bg-hue-solid"
+                    className="mx-0.5 size-2 shrink-0 rounded-full bg-hue-solid"
                   />
-                  {!item.url && <Icon name="mail" size="xs" label={words.newsletter} className="text-muted" />}
-                  <span className="truncate text-default">{item.source}</span>
-                  <span aria-hidden="true">·</span>
-                  <time dateTime={item.published} className="shrink-0 tabular-nums">
-                    {when(item.published, lang, now)}
-                  </time>
-                  {item.minutes ? (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span className="shrink-0">{words.minutes(item.minutes)}</span>
-                    </>
-                  ) : null}
-                  {item.saved && (
-                    <Icon name="star" size="xs" label={words.unsave} className="shrink-0 fill-current text-accent" />
-                  )}
-                  {!item.read && <span className="sr-only">{words.unread}</span>}
-                </span>
-                <span
-                  className={`line-clamp-3 text-[1.0625rem] leading-[1.35] font-semibold ${item.read ? 'text-muted' : 'text-strong'}`}
-                >
-                  {item.title}
-                </span>
-                {excerpt && <span className="line-clamp-2 text-body text-muted">{excerpt}</span>}
-                {(why.length > 0 || chips.length > 0) && (
-                  <span className={`flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 text-hint text-muted`}>
-                    {why.map((w) => (
-                      <span key={w.text} className="inline-flex items-center gap-1">
-                        <Icon name={w.icon} size="xs" />
-                        {w.text}
-                      </span>
-                    ))}
-                    {chips.map((l) => (
-                      <Chip
-                        key={l}
-                        hue={hueOf(l)}
-                        temporary={temporary.has(l)}
-                        title={temporary.has(l) ? words.temporaryLabel : undefined}
-                      >
-                        {l}
-                      </Chip>
-                    ))}
+                )}
+                {!item.url && <Icon name="mail" size="xs" label={words.newsletter} className="shrink-0" />}
+                <span className="truncate">{item.source}</span>
+                {item.minutes ? (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="shrink-0 tabular-nums">{words.minutes(item.minutes)}</span>
+                  </>
+                ) : null}
+                {item.saved && (
+                  <Icon name="star" size="xs" label={words.unsave} className="shrink-0 fill-current text-accent" />
+                )}
+                {why && (
+                  <Badge
+                    reasons={reasons}
+                    onAsk={() => setSheet(true)}
+                    small={
+                      open
+                        ? '@max-lg:pointer-fine:sr-only'
+                        : '@max-lg:pointer-fine:group-hover/card:sr-only @max-lg:pointer-fine:group-has-focus-visible/card:sr-only'
+                    }
+                  />
+                )}
+                {chips.length > 0 && (
+                  <span className={`flex shrink-0 items-center gap-1 ${atRest}`}>
+                    <Chip
+                      hue={hueOf(chips[0])}
+                      temporary={temporary.has(chips[0])}
+                      title={temporary.has(chips[0]) ? words.temporaryLabel : undefined}
+                    >
+                      <span className="max-w-24 truncate">{chips[0]}</span>
+                    </Chip>
+                    {chips.length > 1 && <span title={chips.slice(1).join(', ')}>+{chips.length - 1}</span>}
                   </span>
                 )}
-              </span>
-            </button>
-            {(decide || onCorrect) && (
-              <div
-                role="toolbar"
-                aria-label={words.decisions(item.title)}
-                className={`absolute end-2 top-1.5 items-center gap-0.5 rounded-control pointer-coarse:gap-3 border p-0.5 group-has-focus-visible:flex group-has-focus-visible:border-default group-has-focus-visible:bg-pop group-has-focus-visible:shadow-2 pointer-fine:group-hover:flex pointer-fine:group-hover:border-default pointer-fine:group-hover:bg-pop pointer-fine:group-hover:shadow-2 ${
-                  open ? 'flex border-default bg-pop shadow-2' : `${onCorrect ? 'flex' : 'hidden'} border-transparent`
-                }`}
-              >
-                {decide && (
-                  <div
-                    className={`${open ? 'flex' : 'hidden'} items-center gap-0.5 group-has-focus-visible:flex pointer-fine:group-hover:flex`}
+                <span className={`ms-auto flex shrink-0 items-center gap-2 ${atRest}`}>
+                  {item.said !== undefined && (
+                    <Icon
+                      name={item.said ? 'thumbs-up' : 'thumbs-down'}
+                      size="xs"
+                      label={item.said ? words.moreLikeThis : words.lessLikeThis}
+                      className={`fill-current ${item.said ? 'text-accent' : ''}`}
+                    />
+                  )}
+                  <time
+                    dateTime={item.published}
+                    className={`tabular-nums ${why || chips.length > 0 ? 'max-lg:hidden' : ''}`}
                   >
-                    <Quick label={words.readNow} icon="book-open" onClick={() => onOpen(item)} />
-                    <Quick
-                      label={words.readLater}
-                      icon="clock"
-                      pressed={menu === 'later'}
-                      onClick={() => setMenu(menu === 'later' ? null : 'later')}
-                    />
-                    <Quick
-                      label={words.toCollection}
-                      icon="layers"
-                      pressed={menu === 'collect'}
-                      onClick={() => setMenu(menu === 'collect' ? null : 'collect')}
-                    />
-                    <Quick label={words.skip} icon="x" onClick={() => decide.onSkip(item)} />
-                  </div>
-                )}
-                {onCorrect && (
-                  <>
-                    <Correct
-                      label={words.moreLikeThis}
-                      icon="thumbs-up"
-                      pressed={item.said === true}
-                      onClick={() => onCorrect(item, true)}
-                    />
-                    <Correct
-                      label={words.lessLikeThis}
-                      icon="thumbs-down"
-                      pressed={item.said === false}
-                      onClick={() => onCorrect(item, false)}
-                    />
-                  </>
-                )}
-                {decide && menu && (
-                  <Popover onClose={() => setMenu(null)}>
-                    {menu === 'later' ? (
-                      <LaterMenu
-                        words={words}
-                        lang={lang}
-                        onPick={(until) => {
-                          setMenu(null)
-                          decide.onLater(item, until)
-                        }}
-                      />
-                    ) : (
-                      <CollectMenu
-                        words={words}
-                        collections={decide.collections.filter((c) => !item.labels.includes(c))}
-                        onPick={(c) => {
-                          setMenu(null)
-                          decide.onCollect(item, c)
-                        }}
-                      />
-                    )}
-                  </Popover>
-                )}
+                    {when(item.published, lang, now)}
+                  </time>
+                </span>
               </div>
-            )}
+              {/* The button covers the whole card; what else can be pressed lies over it (z-raised, or later here). */}
+              <button
+                type="button"
+                onClick={() => onOpen(item)}
+                aria-current={active}
+                className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
+              >
+                <span className={`line-clamp-2 text-body font-semibold ${item.read ? 'text-muted' : 'text-strong'}`}>
+                  {item.title}
+                </span>
+                {!item.read && <span className="sr-only">{words.unread}</span>}
+              </button>
+              {acts && (
+                <div
+                  role="toolbar"
+                  aria-label={words.decisions(item.title)}
+                  className={`absolute end-1 top-1.5 items-center pointer-coarse:hidden ${
+                    open ? 'flex' : 'hidden group-hover/card:flex group-has-focus-visible/card:flex'
+                  }`}
+                >
+                  {decide && (
+                    <>
+                      <Act
+                        label={words.readLater}
+                        icon="clock"
+                        expanded={menu === 'later'}
+                        onClick={() => setMenu(menu === 'later' ? null : 'later')}
+                      />
+                      <Act
+                        label={words.toCollection}
+                        icon="layers"
+                        expanded={menu === 'collect'}
+                        onClick={() => setMenu(menu === 'collect' ? null : 'collect')}
+                      />
+                      <Act label={words.skip} icon="x" onClick={() => decide.onSkip(item)} />
+                    </>
+                  )}
+                  {onCorrect && (
+                    <>
+                      <Act
+                        label={words.moreLikeThis}
+                        icon="thumbs-up"
+                        pressed={item.said === true}
+                        onClick={() => onCorrect(item, true)}
+                      />
+                      <Act
+                        label={words.lessLikeThis}
+                        icon="thumbs-down"
+                        pressed={item.said === false}
+                        onClick={() => onCorrect(item, false)}
+                      />
+                    </>
+                  )}
+                  {decide && menu && (
+                    <Popover onClose={() => setMenu(null)}>
+                      {menu === 'later' ? (
+                        <LaterMenu
+                          words={words}
+                          lang={lang}
+                          onPick={(until) => {
+                            setMenu(null)
+                            decide.onLater(item, until)
+                          }}
+                        />
+                      ) : (
+                        <CollectMenu
+                          words={words}
+                          collections={decide.collections.filter((c) => !item.labels.includes(c))}
+                          onPick={(c) => {
+                            setMenu(null)
+                            decide.onCollect(item, c)
+                          }}
+                        />
+                      )}
+                    </Popover>
+                  )}
+                </div>
+              )}
+              {acts && (
+                <Button
+                  variant="ghost"
+                  className="ui-btn--icon absolute end-0 top-0 size-11 pointer-coarse:inline-flex pointer-fine:hidden"
+                  aria-label={words.whyAndActions(item.title)}
+                  aria-haspopup="dialog"
+                  onClick={() => setSheet(true)}
+                >
+                  <Icon name="ellipsis" size="sm" />
+                </Button>
+              )}
+            </div>
           </Swipe>
         </div>
       </div>
+      {sheet && (
+        <CardSheet
+          item={item}
+          words={words}
+          lang={lang}
+          reasons={reasons}
+          decide={decide}
+          onCorrect={onCorrect}
+          onClose={() => setSheet(false)}
+        />
+      )}
     </li>
   )
 }
 
-/** The source as a coloured initial; a dot while the article is unread. */
-/** A correction of a choice: a small toggle that says whether it is on. */
-function Correct({
-  label,
-  icon,
-  pressed,
-  onClick,
-}: {
-  label: string
-  icon: IconName
-  pressed: boolean
-  onClick: () => void
-}) {
+/** The strongest reason in a word or two. Resting on it, or the focus, tells every reason whole, over the cards around;
+ * pressing it opens the same in the card's sheet. */
+function Badge({ reasons, small, onAsk }: { reasons: Reasoned; small: string; onAsk: () => void }) {
+  const id = useId()
+  // Near the foot of the window the whole reason opens upward, so it is never cut.
+  const [up, setUp] = useState(false)
+  const place = (e: { currentTarget: HTMLElement }) =>
+    setUp(e.currentTarget.getBoundingClientRect().bottom + 200 > innerHeight)
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className={`ui-btn--icon bg-transparent hover:bg-hover ${!pressed ? 'text-muted' : icon === 'thumbs-up' ? 'text-accent' : 'text-strong'}`}
-      aria-label={label}
-      title={label}
-      aria-pressed={pressed}
-      onClick={onClick}
-    >
-      <Icon name={icon} size="sm" className={pressed ? 'fill-current' : ''} />
-    </Button>
+    <span className="group/why flex shrink-0" onPointerEnter={place} onFocus={place}>
+      <button
+        type="button"
+        aria-describedby={id}
+        aria-haspopup="dialog"
+        onClick={onAsk}
+        className="relative z-raised inline-flex cursor-pointer items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-hint text-accent"
+      >
+        <Icon name={reasons[0].icon} size="xs" />
+        <span className={`max-w-32 truncate ${small}`}>{reasons[0].short}</span>
+      </button>
+      <span
+        id={id}
+        role="tooltip"
+        className={`pointer-events-none absolute start-3 z-tooltip hidden w-[min(22rem,calc(100%-1.5rem))] rounded-card border border-default bg-pop p-3 shadow-2 group-has-focus-visible/why:block pointer-fine:group-hover/why:block ${
+          up ? 'bottom-full mb-1' : 'top-full'
+        }`}
+      >
+        <Reasons reasons={reasons} />
+      </span>
+    </span>
   )
 }
 
-function Quick({
+type Reasoned = ReturnType<typeof reasonsOf>
+
+/** One action of the bar: a menu says whether it is open, a thumb whether it is given. */
+function Act({
   label,
   icon,
   pressed,
+  expanded,
   onClick,
 }: {
   label: string
   icon: IconName
   pressed?: boolean
+  expanded?: boolean
   onClick: () => void
 }) {
   return (
     <Button
       variant="ghost"
       size="sm"
-      className={`ui-btn--icon ${pressed ? 'bg-selected' : ''}`}
+      className={`ui-btn--icon ${expanded ? 'bg-selected' : ''} ${pressed ? (icon === 'thumbs-up' ? 'text-accent' : 'text-strong') : ''}`}
       aria-label={label}
       title={label}
-      aria-expanded={pressed === undefined ? undefined : pressed}
+      aria-pressed={pressed}
+      aria-expanded={expanded}
       onClick={onClick}
     >
-      <Icon name={icon} />
+      <Icon name={icon} size="sm" className={pressed ? 'fill-current' : ''} />
     </Button>
-  )
-}
-
-/** A small menu under the bar; a click outside or Escape closes it. */
-function Popover({ children, onClose }: { children: ReactNode; onClose: () => void }) {
-  const ref = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    function away(e: MouseEvent) {
-      if (!ref.current?.parentElement?.contains(e.target as Node)) onClose()
-    }
-    function esc(e: KeyboardEvent) {
-      if (e.key === 'Escape') {
-        e.stopPropagation()
-        onClose()
-      }
-    }
-    document.addEventListener('mousedown', away)
-    document.addEventListener('keydown', esc, true)
-    return () => {
-      document.removeEventListener('mousedown', away)
-      document.removeEventListener('keydown', esc, true)
-    }
-  }, [onClose])
-  return (
-    <div
-      ref={ref}
-      className="absolute end-0 top-full z-overlay mt-1 w-56 rounded-card border border-default bg-pop p-1 shadow-2"
-    >
-      {children}
-    </div>
-  )
-}
-
-function MenuItem({ children, hint, onClick }: { children: ReactNode; hint?: string; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      role="menuitem"
-      onClick={onClick}
-      className="flex w-full cursor-pointer items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-meta text-default hover:bg-hover focus-visible:bg-hover"
-    >
-      <span className="flex-1 truncate">{children}</span>
-      {hint && <span className="shrink-0 text-hint text-muted tabular-nums">{hint}</span>}
-    </button>
-  )
-}
-
-function LaterMenu({ words, lang, onPick }: { words: Words; lang: string; onPick: (until: string) => void }) {
-  return (
-    <div role="menu" aria-label={words.readLater}>
-      {laterChoices(words, lang).map((c) => (
-        <MenuItem key={c.label} hint={c.hint} onClick={() => onPick(c.until)}>
-          {c.label}
-        </MenuItem>
-      ))}
-    </div>
-  )
-}
-
-function CollectMenu({
-  words,
-  collections,
-  onPick,
-}: {
-  words: Words
-  collections: string[]
-  onPick: (c: string) => void
-}) {
-  const [name, setName] = useState('')
-  function add(e: FormEvent) {
-    e.preventDefault()
-    if (name.trim()) onPick(name.trim())
-  }
-  return (
-    <div role="menu" aria-label={words.toCollection}>
-      {collections.map((c) => (
-        <MenuItem key={c} onClick={() => onPick(c)}>
-          <span className="inline-flex items-center gap-2">
-            <span aria-hidden="true" data-hue={hueOf(c)} className="size-2 rounded-full bg-hue-solid" />
-            {c}
-          </span>
-        </MenuItem>
-      ))}
-      <form onSubmit={add} className={collections.length ? 'mt-1 border-t border-soft pt-1' : ''}>
-        <input
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder={`+ ${words.newLabel}`}
-          aria-label={words.newLabel}
-          maxLength={40}
-          autoFocus
-          className="w-full rounded-control bg-transparent px-2.5 py-1.5 text-meta outline-none placeholder:text-faint focus:bg-sunken"
-        />
-      </form>
-    </div>
   )
 }

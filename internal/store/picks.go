@@ -18,6 +18,9 @@ type Pick struct {
 	Why      string
 	By       string
 	PickedAt time.Time
+	// Reason is the kind of signal that Why states, when the signals chose it; Signals what each said of it then, as the
+	// server wrote it (JSON), so a pick still explains itself once read. Both are empty when an agent chose it.
+	Reason, Signals string
 }
 
 // MaxPickPrompt is the longest prompt a person can give to choose their five.
@@ -25,7 +28,7 @@ const MaxPickPrompt = 2000
 
 // Picks are the person's current picks, best first.
 func (s *Store) Picks(ctx context.Context) ([]Pick, error) {
-	rows, err := s.rd.QueryContext(ctx, `SELECT item_id, rank, why, picked_by, picked_at FROM picks
+	rows, err := s.rd.QueryContext(ctx, `SELECT item_id, rank, why, picked_by, picked_at, reason, signals FROM picks
 		ORDER BY rank, item_id`)
 	if err != nil {
 		return nil, err
@@ -35,7 +38,7 @@ func (s *Store) Picks(ctx context.Context) ([]Pick, error) {
 	for rows.Next() {
 		var p Pick
 		var at int64
-		if err := rows.Scan(&p.ItemID, &p.Rank, &p.Why, &p.By, &at); err != nil {
+		if err := rows.Scan(&p.ItemID, &p.Rank, &p.Why, &p.By, &at, &p.Reason, &p.Signals); err != nil {
 			return nil, err
 		}
 		p.PickedAt = time.Unix(at, 0)
@@ -64,9 +67,9 @@ func (s *Store) SetPicks(ctx context.Context, picks []Pick, by string, now time.
 		if r := []rune(why); len(r) > 200 {
 			why = string(r[:200])
 		}
-		res, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO picks (item_id, rank, why, picked_by, picked_at)
-			SELECT i.id, ?, ?, ?, ? FROM items i JOIN subscriptions sub ON sub.source_id = i.source_id
-			WHERE i.id = ?`, i, why, by, now.Unix(), p.ItemID)
+		res, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO picks (item_id, rank, why, picked_by, picked_at, reason, signals)
+			SELECT i.id, ?, ?, ?, ?, ?, ? FROM items i JOIN subscriptions sub ON sub.source_id = i.source_id
+			WHERE i.id = ?`, i, why, by, now.Unix(), p.Reason, p.Signals, p.ItemID)
 		if err != nil {
 			return err
 		}

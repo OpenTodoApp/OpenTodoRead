@@ -68,7 +68,7 @@ func TestCLI(t *testing.T) {
 				raw, _ := io.ReadAll(r.Body)
 				patched = append(patched, r.URL.Path+" "+string(raw))
 			}
-			_, _ = io.WriteString(w, `{"picks":[{"id":7,"source":"News","title":"Why SQLite","why":"Ne parlano 3 delle tue fonti"},{"id":8,"source":"News","title":"Old news","why":"","read":true,"skipped":true}],"by":"rules"}`)
+			_, _ = io.WriteString(w, `{"picks":[{"id":7,"source":"News","title":"Why SQLite","why":"Ne parlano 3 delle tue fonti"},{"id":8,"source":"News","title":"Old news","why":"","read":true,"skipped":true}],"by":"rules","upcoming":[{"id":9,"source":"News","title":"Go 1.26","why":"Tra i più recenti"}]}`)
 		case r.URL.Path == "/api/v1/today/prompt" || (r.URL.Path == "/api/v1/today" && r.Method == "PUT") || (r.URL.Path == "/api/v1/memory" && r.Method == "POST"):
 			raw, _ := io.ReadAll(r.Body)
 			patched = append(patched, r.Method+" "+r.URL.Path+" "+string(raw))
@@ -201,7 +201,7 @@ func TestCLI(t *testing.T) {
 	if out, err := do("watch", "-news", "w1"); err != nil || !strings.Contains(out, "Why SQLite") || strings.Join(patched, ";") != "/api/v1/watchers/w1/seen" {
 		t.Fatalf("watch -news: %q %v %v", out, err, patched)
 	}
-	if out, err := do("today"); err != nil || !strings.Contains(out, "Why SQLite  Ne parlano 3") || !strings.Contains(out, "your signals") {
+	if out, err := do("today"); err != nil || !strings.Contains(out, "Why SQLite  Ne parlano 3") || !strings.Contains(out, "your signals") || !strings.Contains(out, "9  News  Go 1.26") {
 		t.Fatalf("today: %q %v", out, err)
 	}
 	if out, err := do("today", "-again"); err != nil || !strings.Contains(out, "Why SQLite") {

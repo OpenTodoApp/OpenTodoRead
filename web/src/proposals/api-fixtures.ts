@@ -1,6 +1,6 @@
 // The proposals' articles as the API sends them, at a fixed time, for the reader's stories: the screenshots do not
 // change from one day to the next.
-import type { Edition, EntityCount, Item, LabelCount, Source, Watcher } from '../api'
+import type { Chosen, Edition, EntityCount, Item, LabelCount, Signal, Source, Today, Watcher } from '../api'
 import { body, sources as named, stories, talked as namedTalked } from './fixtures'
 
 /** The stories' now: 20 December 2026, noon UTC. */
@@ -109,3 +109,40 @@ export const watchers: Watcher[] = [
   { id: 'w2', name: 'Rilasci di Go', words: 'go release', new: 1, hook: 'https://ntfy.sh/ada-read' },
   { id: 'w3', name: 'Marte', words: '', entityId: 4, new: 0 },
 ]
+
+/** An article as chosen for today, for the first of its signals. */
+function chosen(i: number, more: Partial<Item>, ...signals: Signal[]): Chosen {
+  const [first] = signals
+  return { ...items[i], saved: false, read: false, labels: [], ...more, why: first.text, reason: first.kind, signals }
+}
+const hoursAgo = (n: number, weight: number): Signal => ({ kind: 'recent', text: `Uscito ${n} ore fa`, weight })
+const taste = (source: string, n: number): Signal => ({
+  kind: 'taste',
+  text: `Di ${source} apri ${n} articoli su 10`,
+  weight: 0.6 * n,
+})
+
+/** The five of today, the first of them read, with who comes next. */
+export const today: Today = {
+  by: 'rules',
+  pickedAt: new Date(NOW - 5 * 3_600_000).toISOString(),
+  fresh: { articles: 214, sources: 61 },
+  picks: [
+    chosen(
+      0,
+      { read: true, covered: 4 },
+      { kind: 'covered', text: 'Ne parlano 4 delle tue fonti', weight: 12 },
+      hoursAgo(3, 1.9),
+    ),
+    chosen(2, {}, taste('Quanta Magazine', 10), hoursAgo(4, 1.9)),
+    chosen(
+      1,
+      {},
+      { kind: 'echo', text: 'Riprende «SQLite in produzione», che hai conservato', weight: 5 },
+      hoursAgo(3, 1.9),
+    ),
+    chosen(5, { covered: 3 }, { kind: 'covered', text: 'Ne parlano 3 delle tue fonti', weight: 9 }, hoursAgo(25, 1.3)),
+    chosen(3, {}, taste('NASA', 6), hoursAgo(5, 1.8)),
+  ],
+  upcoming: [chosen(4, { byRule: 'Go' }, { kind: 'rule', text: 'Regola: Go', weight: 4 }, hoursAgo(24, 1.3))],
+}
