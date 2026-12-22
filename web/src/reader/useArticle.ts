@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, Refusal, type Item, type Kept, type Mark, type OTDItem } from '../api'
 import type { Words } from '../i18n/words'
+import type { PageWork } from './WholeText'
 import { articleOpened, closeArticle, useArticleBack } from './route'
 
 /** Something that belongs to one article, so that it is never shown beside another. */
@@ -18,6 +19,7 @@ export function useArticle(words: Words, lang: string) {
   const [summary, setSummary] = useState<Of<string> | null>(null)
   const [similar, setSimilar] = useState<Of<Item[]> | null>(null)
   const [summing, setSumming] = useState(false)
+  const [page, setPage] = useState<Of<PageWork> | null>(null)
   const [problem, setProblem] = useState('')
   const id = open?.id
 
@@ -54,8 +56,36 @@ export function useArticle(words: Words, lang: string) {
   /** Reads the article whole, read now, with its highlights when kept. */
   async function fill(itemId: number) {
     const full = (await api.item(itemId)).item
-    setOpen((o) => (o && o.id === itemId ? { ...full, read: true } : o))
+    await put(full)
+    if (full.page === 'wanted') void takePage(itemId)
+  }
+
+  async function put(full: Item) {
+    setOpen((o) => (o && o.id === full.id ? { ...full, read: true } : o))
     if (full.kept) await loadMarks(full.id, full.kept)
+  }
+
+  /** Reads the whole text of an article from its page. What the feed gave stays on screen meanwhile, and when it fails. */
+  async function takePage(itemId: number) {
+    setPage({ id: itemId, value: 'reading' })
+    try {
+      const { item } = await api.itemPage(itemId)
+      setPage((p) => (p?.id === itemId ? null : p))
+      await put(item)
+      api.itemAhead(itemId).catch(() => {}) // the copy kept to read offline is the whole one
+    } catch (err) {
+      const why = err instanceof Refusal && err.code === 'page_says_no_more' ? 'no-more' : 'failed'
+      setPage((p) => (p?.id === itemId ? { id: itemId, value: why } : p))
+    }
+  }
+
+  /** Goes back to the text the feed gave. */
+  async function leavePage(itemId: number) {
+    try {
+      await put((await api.itemFeed(itemId)).item)
+    } catch {
+      setProblem(words.offline)
+    }
   }
 
   async function summarise() {
@@ -117,6 +147,9 @@ export function useArticle(words: Words, lang: string) {
     summary: at(summary, id),
     similar: at(similar, id) ?? [],
     summing,
+    page: at(page, id),
+    takePage,
+    leavePage,
     problem,
     setProblem,
     summarise,

@@ -40,9 +40,9 @@ images or HTML from it. Two buttons SHALL copy it: its text without marks, and i
 own, SHALL add to either copy the link to the original article and the link that opens it in Read. They SHALL be off
 until chosen, and the choice SHALL be remembered on the device. An article without an address SHALL NOT offer the first.
 
-When the text its feed gave is missing or only a few lines, the summary
-SHALL be made from the article's page at its link, read with the same rules as a source and given to the model as
-material; when the page cannot be read or says less, the feed's text SHALL be used.
+When the text its feed gave looks cut, the summary SHALL be made from the whole article, read from its page and kept as
+when the article is opened, and given to the model as material; when the page cannot be read or says no more, the
+feed's text SHALL be used.
 
 #### Scenario: Kept
 

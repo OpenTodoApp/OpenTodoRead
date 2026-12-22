@@ -1,0 +1,187 @@
+package store
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"strings"
+	"time"
+)
+
+// Feeds often give only the first lines of an article. Its whole text, read from its own page, is kept beside the
+// feed's (item_pages), so that the person can go back to the feed's and an edit of the feed does not undo the page.
+
+// When the articles of a source are read whole from their pages.
+const (
+	PagesOpened = ""       // when the person opens or keeps one, or it is among their five
+	PagesAlways = "always" // as soon as it arrives
+	PagesNever  = "never"  // only when the person asks for one
+)
+
+// PageState is what is known of reading an article's page.
+type PageState struct {
+	// When is the choice of the person for the article's source; Refused says they went back to the feed's text.
+	When    string
+	Refused bool
+	Tries   int
+	TriedAt time.Time
+}
+
+// PageTries is how many times a page is tried on its own. A try that settles it (there is no page, or it says no more
+// than the feed) counts as all of them.
+const PageTries = 3
+
+// Due says whether the page may be tried on its own at now: never read, or an hour after the first failure and four
+// after the second.
+func (p PageState) Due(now time.Time) bool {
+	if p.Refused || p.Tries >= PageTries {
+		return false
+	}
+	return p.Tries == 0 || !now.Before(p.TriedAt.Add(time.Hour<<(2*(p.Tries-1))))
+}
+
+// WaitingPages lists articles whose page may be worth reading before the person opens them, most wanted first: the
+// five of today, those kept, and those published since then by the sources the person wants whole at once.
+func (s *Store) WaitingPages(ctx context.Context, since, now time.Time, limit int) ([]int64, error) {
+	rows, err := s.rd.QueryContext(ctx, `SELECT w.id FROM (
+		  SELECT item_id AS id, 0 AS rank FROM picks
+		  UNION ALL SELECT item_id, 1 FROM memory WHERE item_id > 0
+		  UNION ALL SELECT i.id, 2 FROM subscriptions sub JOIN items i ON i.source_id = sub.source_id
+		    WHERE sub.pages = 'always' AND i.published >= ?) w
+		JOIN items i ON i.id = w.id LEFT JOIN subscriptions sub ON sub.source_id = i.source_id `+itemPage+`
+		WHERE i.url LIKE 'http%' AND coalesce(sub.pages, '') != 'never' AND coalesce(p.content, '') = ''
+		AND coalesce(p.refused, 0) = 0 AND coalesce(p.tries, 0) < ?
+		AND (coalesce(p.tries, 0) = 0 OR p.tried_at + (3600 << (2 * (p.tries - 1))) <= ?)
+		GROUP BY w.id ORDER BY min(w.rank), i.published DESC, w.id DESC LIMIT ?`, since.Unix(), PageTries, now.Unix(), limit)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var all []int64
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		all = append(all, id)
+	}
+	return all, rows.Err()
+}
+
+// PageTried notes that an article's page gave nothing to use; settled says that trying again would not change it.
+func (s *Store) PageTried(ctx context.Context, id int64, settled bool, now time.Time) error {
+	tries := 1
+	if settled {
+		tries = PageTries
+	}
+	_, err := s.db.ExecContext(ctx, `INSERT INTO item_pages (item_id, tries, tried_at) VALUES (?, ?, ?)
+		ON CONFLICT DO UPDATE SET tries = tries + excluded.tries, tried_at = excluded.tried_at`, id, tries, now.Unix())
+	return err
+}
+
+// SetPage keeps the whole text of an article, read from its page: what is read, searched and compared from now on.
+func (s *Store) SetPage(ctx context.Context, id int64, content, text string, now time.Time) error {
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO item_pages (item_id, content, text, tries, tried_at) VALUES (?, ?, ?, 1, ?)
+			ON CONFLICT DO UPDATE SET content = excluded.content, text = excluded.text, tries = tries + 1,
+			tried_at = excluded.tried_at, refused = 0`, id, content, text, now.Unix()); err != nil {
+			return err
+		}
+		return textChanged(ctx, tx, id, content, text)
+	})
+}
+
+// FeedContent is the safe HTML the feed gave of an article, whether or not its page was read.
+func (s *Store) FeedContent(ctx context.Context, id int64) (content string, err error) {
+	err = s.rd.QueryRowContext(ctx, "SELECT content FROM items WHERE id = ?", id).Scan(&content)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = ErrNotFound
+	}
+	return content, err
+}
+
+// RefusePage goes back to the text the feed gave of an article, with its plain text, and leaves its page alone from
+// now on.
+func (s *Store) RefusePage(ctx context.Context, id int64, text string) error {
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO item_pages (item_id, refused) VALUES (?, 1)
+			ON CONFLICT DO UPDATE SET content = '', text = '', refused = 1`, id); err != nil {
+			return err
+		}
+		var content string
+		if err := tx.QueryRowContext(ctx, "SELECT content FROM items WHERE id = ?", id).Scan(&content); err != nil {
+			return err
+		}
+		return textChanged(ctx, tx, id, content, text)
+	})
+}
+
+// textChanged makes what is derived from an article's text follow it: search finds the new words, its vectors are made
+// again, and the kept copy has it too.
+func textChanged(ctx context.Context, tx *sql.Tx, id int64, content, text string) error {
+	for _, q := range []string{"DELETE FROM items_fts WHERE rowid = ?", "DELETE FROM vectors WHERE item_id = ?"} {
+		if _, err := tx.ExecContext(ctx, q, id); err != nil {
+			return err
+		}
+	}
+	if _, err := tx.ExecContext(ctx, `INSERT INTO items_fts (rowid, title, body)
+		SELECT id, title, author || ' ' || ? FROM items WHERE id = ?`, text, id); err != nil {
+		return err
+	}
+	var kept int64
+	err := tx.QueryRowContext(ctx, "SELECT id FROM memory WHERE item_id = ? AND item_id > 0", id).Scan(&kept)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	return retextKept(ctx, tx, kept, content, text)
+}
+
+// retextKept gives a kept thing another text, unless one of its highlights is not in it: then the copy stays as the
+// person marked it.
+func retextKept(ctx context.Context, tx *sql.Tx, id int64, content, text string) error {
+	text = strings.Join(strings.Fields(text), " ")
+	rows, err := tx.QueryContext(ctx, "SELECT id, quote, at FROM marks WHERE memory_id = ?", id)
+	if err != nil {
+		return err
+	}
+	at := map[int64]int{}
+	for rows.Next() {
+		var mark int64
+		var quote string
+		var was int
+		if err := rows.Scan(&mark, &quote, &was); err != nil {
+			return errors.Join(err, rows.Close())
+		}
+		if at[mark] = nearest(text, quote, was); at[mark] < 0 {
+			return rows.Close()
+		}
+	}
+	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+		return err
+	}
+	for mark, pos := range at {
+		if _, err := tx.ExecContext(ctx, "UPDATE marks SET at = ? WHERE id = ?", pos, mark); err != nil {
+			return err
+		}
+	}
+	// Its vector is of the old text; with more to go by, it may find its place now.
+	if _, err := tx.ExecContext(ctx, `UPDATE memory SET content = ?, text = ?, vec = NULL, vec_model = '', passages = NULL,
+		ordered_at = CASE WHEN category = '' THEN 0 ELSE ordered_at END WHERE id = ?`, content, text, id); err != nil {
+		return err
+	}
+	return reindexKept(ctx, tx, id)
+}
+
+// ChoosePages sets when the articles of a source are read whole: PagesOpened, PagesAlways or PagesNever.
+func (s *Store) ChoosePages(ctx context.Context, sourceID, when string) error {
+	res, err := s.db.ExecContext(ctx, "UPDATE subscriptions SET pages = ? WHERE source_id = ?", when, sourceID)
+	if err != nil {
+		return err
+	}
+	if n, _ := res.RowsAffected(); n == 0 {
+		return ErrNotFound
+	}
+	return nil
+}

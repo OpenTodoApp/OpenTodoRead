@@ -5,19 +5,15 @@ import (
 	"encoding/json"
 	"errors"
 	"html"
-	"mime"
 	"net/http"
-	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/ai"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/embed"
-	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
@@ -467,8 +463,7 @@ func (s *Server) summary(w http.ResponseWriter, r *http.Request, v *visitor) err
 // summaryOf is a short summary of an article, made by the AI once per language and kept.
 func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, language string) (string, error) {
 	l := lang(language)
-	it, err := s.Store.Item(ctx, id)
-	if errors.Is(err, store.ErrNotFound) {
+	if _, err := s.Store.Item(ctx, id); errors.Is(err, store.ErrNotFound) {
 		return "", errNotFound
 	} else if err != nil {
 		return "", err
@@ -482,7 +477,14 @@ func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, language s
 	if err != nil {
 		return "", err
 	}
-	text := s.articleText(ctx, it, 20000)
+	it, err := s.wholeItem(ctx, id) // a feed that cuts its articles leaves little to summarise
+	if err != nil {
+		return "", err
+	}
+	text := content.Text(it.Content, 20000)
+	if text == "" {
+		text = it.Summary
+	}
 	out, err := s.complete(ctx, m, ai.Prompt{
 		System: "You summarise one article for a busy reader: one opening sentence with the heart of it, an " +
 			"empty line, then three to five short points with what is new, what is claimed and by whom, and numbers " +
@@ -501,46 +503,6 @@ func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, language s
 		return "", err
 	}
 	return out, nil
-}
-
-// shortText is the length under which the text a feed gave is taken as missing: nothing, or only its first lines.
-const shortText = 500
-
-// articleText is the text of an article, up to max characters, for the AI: what its feed gave or, when that is missing
-// or only a few lines, the article read from its page, whichever says more.
-func (s *Server) articleText(ctx context.Context, it *store.Item, max int) string {
-	text := content.Text(it.Content, max)
-	if text == "" {
-		text = it.Summary
-	}
-	if utf8.RuneCountInString(text) >= shortText {
-		return text
-	}
-	if page := s.pageText(ctx, it.URL, max); utf8.RuneCountInString(page) > utf8.RuneCountInString(text) {
-		return page
-	}
-	return text
-}
-
-// pageText is the text of the article at address, read through outbound like a source: empty when it cannot be
-// read. The demo reaches no one.
-func (s *Server) pageText(ctx context.Context, address string, max int) string {
-	u, err := url.Parse(address)
-	if s.Demo || address == "" || err != nil || s.Client.Check(u) != nil {
-		return ""
-	}
-	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	defer cancel()
-	a, err := s.Client.Get(ctx, outbound.Request{URL: u.String(), Accept: "text/html,application/xhtml+xml;q=0.9", Limit: 4 << 20})
-	if err != nil {
-		s.Log.Info("article page", "err", err)
-		return ""
-	}
-	kind, _, _ := mime.ParseMediaType(a.ContentType)
-	if a.Status != http.StatusOK || (kind != "" && kind != "text/html" && kind != "application/xhtml+xml") {
-		return ""
-	}
-	return content.Page(a.Body, a.ContentType, max)
 }
 
 func (s *Server) draftRule(w http.ResponseWriter, r *http.Request, v *visitor) error {

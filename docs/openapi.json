@@ -1816,6 +1816,9 @@
                           "minutes": {
                             "type": "integer"
                           },
+                          "page": {
+                            "type": "string"
+                          },
                           "published": {
                             "format": "date-time",
                             "type": "string"
@@ -2072,6 +2075,9 @@
                         },
                         "minutes": {
                           "type": "integer"
+                        },
+                        "page": {
+                          "type": "string"
                         },
                         "published": {
                           "format": "date-time",
@@ -2686,6 +2692,279 @@
         "summary": "Sends an article to OpenTodo now.",
         "tags": [
           "OpenTodo"
+        ]
+      }
+    },
+    "/api/v1/items/{id}/page": {
+      "delete": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "deleteItemsIdPage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "item": {
+                      "properties": {
+                        "content": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "integer"
+                        },
+                        "labels": {
+                          "items": {},
+                          "type": "array"
+                        },
+                        "minutes": {
+                          "type": "integer"
+                        },
+                        "published": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "read": {
+                          "type": "boolean"
+                        },
+                        "saved": {
+                          "type": "boolean"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "sourceId": {
+                          "type": "string"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "content",
+                        "id",
+                        "labels",
+                        "minutes",
+                        "published",
+                        "read",
+                        "saved",
+                        "source",
+                        "sourceId",
+                        "summary",
+                        "title",
+                        "url"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "item"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "Goes back to the text the feed gave of an article, and leaves its page alone.",
+        "tags": [
+          "Articles"
+        ]
+      },
+      "post": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "postItemsIdPage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "item": {
+                      "properties": {
+                        "content": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "integer"
+                        },
+                        "labels": {
+                          "items": {},
+                          "type": "array"
+                        },
+                        "minutes": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "string"
+                        },
+                        "published": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "read": {
+                          "type": "boolean"
+                        },
+                        "saved": {
+                          "type": "boolean"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "sourceId": {
+                          "type": "string"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "content",
+                        "id",
+                        "labels",
+                        "minutes",
+                        "page",
+                        "published",
+                        "read",
+                        "saved",
+                        "source",
+                        "sourceId",
+                        "summary",
+                        "title",
+                        "url"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "item"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity: `page_says_no_more`"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway: `page_unreadable`"
+          }
+        },
+        "summary": "Reads the whole text of an article from its own page and keeps it, when its feed cut it (page is wanted) or on request.",
+        "tags": [
+          "Articles"
         ]
       }
     },
@@ -4700,7 +4979,38 @@
                           "type": "integer"
                         },
                         "marks": {
-                          "items": {},
+                          "items": {
+                            "properties": {
+                              "at": {
+                                "type": "integer"
+                              },
+                              "createdAt": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "integer"
+                              },
+                              "keptId": {
+                                "type": "integer"
+                              },
+                              "quote": {
+                                "type": "string"
+                              },
+                              "title": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "at",
+                              "createdAt",
+                              "id",
+                              "keptId",
+                              "quote",
+                              "title"
+                            ],
+                            "type": "object"
+                          },
                           "type": "array"
                         },
                         "noteCount": {
@@ -8192,6 +8502,9 @@
                             },
                             "type": "array"
                           },
+                          "pages": {
+                            "type": "string"
+                          },
                           "siteUrl": {
                             "type": "string"
                           },
@@ -8222,6 +8535,7 @@
                           "name",
                           "opened30",
                           "openedWeeks",
+                          "pages",
                           "siteUrl",
                           "title",
                           "unread",
@@ -8316,6 +8630,9 @@
                         "opened30": {
                           "type": "integer"
                         },
+                        "pages": {
+                          "type": "string"
+                        },
                         "siteUrl": {
                           "type": "string"
                         },
@@ -8341,6 +8658,7 @@
                         "name",
                         "nextFetch",
                         "opened30",
+                        "pages",
                         "siteUrl",
                         "title",
                         "unread",
@@ -8426,6 +8744,9 @@
                       "type": "string"
                     },
                     "type": "array"
+                  },
+                  "pages": {
+                    "type": "string"
                   },
                   "unfollow": {
                     "type": "boolean"
@@ -8547,6 +8868,9 @@
                             },
                             "type": "array"
                           },
+                          "pages": {
+                            "type": "string"
+                          },
                           "siteUrl": {
                             "type": "string"
                           },
@@ -8571,7 +8895,6 @@
                         },
                         "required": [
                           "articles30",
-                          "care",
                           "every",
                           "folder",
                           "id",
@@ -8581,6 +8904,7 @@
                           "nextFetch",
                           "opened30",
                           "openedWeeks",
+                          "pages",
                           "siteUrl",
                           "title",
                           "unread",
@@ -8611,7 +8935,7 @@
                 }
               }
             },
-            "description": "Bad Request: `bulk`, `every`"
+            "description": "Bad Request: `bulk`, `every`, `pages`"
           },
           "401": {
             "content": {
@@ -8634,7 +8958,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "One change to up to 500 sources at once: folder, interval, weight in the five, or unfollow.",
+        "summary": "One change to up to 500 sources at once: folder, interval, weight in the five, when their articles are read whole, or unfollow.",
         "tags": [
           "Sources"
         ]
@@ -9066,6 +9390,9 @@
                             },
                             "type": "array"
                           },
+                          "pages": {
+                            "type": "string"
+                          },
                           "siteUrl": {
                             "type": "string"
                           },
@@ -9100,6 +9427,7 @@
                           "nextFetch",
                           "opened30",
                           "openedWeeks",
+                          "pages",
                           "siteUrl",
                           "title",
                           "unread",
@@ -9290,6 +9618,9 @@
                             },
                             "type": "array"
                           },
+                          "pages": {
+                            "type": "string"
+                          },
                           "siteUrl": {
                             "type": "string"
                           },
@@ -9323,6 +9654,7 @@
                           "nextFetch",
                           "opened30",
                           "openedWeeks",
+                          "pages",
                           "siteUrl",
                           "title",
                           "unread",
