@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **It starts from one site.** Until you follow something, Read asks one thing: which site do you like to read? Write
+  its address and you see what it would bring before following it. Under it, the OPML file of another reader and the
+  newsletters of your mailbox.
 - **The first day makes sense.** Read was walked from an empty server, with one source and then a few. An empty list says
   what to do at its top, with a button for a source and one for an OPML file. When you follow a new source, the articles
   of your five you have not read yet are chosen again, so the new source has its chance the same day. Older articles say

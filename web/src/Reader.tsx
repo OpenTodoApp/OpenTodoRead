@@ -26,6 +26,7 @@ import { useOnline } from './reader/useOnline'
 import { WatcherDialog } from './reader/WatcherDialog'
 import { Memory } from './memory/Memory'
 import { Day } from './reader/Day'
+import { FirstSource } from './reader/FirstSource'
 import { Five } from './reader/Five'
 import { ContinueRoute } from './routes/ContinueRoute'
 import { RoutesPage } from './routes/RoutesPage'
@@ -98,8 +99,8 @@ export function Reader({
   const [menu, setMenu] = useState(false)
   // On a phone the search shows once the tab bar's round button asks for it.
   const [searching, setSearching] = useState(false)
-  // Adding a source; a string is an address to look at at once (a shared page).
-  const [adding, setAdding] = useState<boolean | string>(false)
+  // Adding a source: a site, the newsletters of the mailbox, or an address to look at at once (a shared page).
+  const [adding, setAdding] = useState<false | 'site' | 'mail' | { address: string }>(false)
   // The watcher dialog: a new watcher, or the one to change.
   const [editing, setEditing] = useState<{ watcher?: Watcher } | null>(null)
   // "Mark all read" waits for a yes, which says how many.
@@ -411,6 +412,8 @@ export function Reader({
     paced && !resting && !!today && today.picks.length > 0 && batch.join() === today.picks.map((x) => x.id).join()
   // Nothing to list, and nothing that says why: the empty list does.
   const empty = list.loaded && items.length === 0 && rest === 0 && !asker.answer && !asker.asking
+  // Who follows nothing is asked for a first site, in place of the list to read.
+  const first = empty && followed.known && sources.length === 0 && plain(place) && place.show === 'unread' && !open
   const canMarkAll =
     place.show === 'unread' && !place.label && !place.entity && !place.q && items.length > 0 && count > 0
 
@@ -543,7 +546,7 @@ export function Reader({
       }}
       onAdd={() => {
         setMenu(false)
-        setAdding(true)
+        setAdding('site')
       }}
       onSettings={(section) => go({ view: 'settings', section })}
       onClose={onClose}
@@ -614,6 +617,15 @@ export function Reader({
               setMemory(null)
               void openById(id)
             }}
+          />
+        ) : first ? (
+          <FirstSource
+            words={words}
+            inputRef={searchRef}
+            onLook={(address) => setAdding({ address })}
+            onImport={() => go({ view: 'settings', section: 'sources' })}
+            onMail={() => setAdding('mail')}
+            onMenu={() => setMenu(true)}
           />
         ) : (
           <div className="flex w-full min-w-0 flex-1 lg:min-h-0">
@@ -715,7 +727,7 @@ export function Reader({
                     onCorrect={(it, more) => void list.correct(it, more)}
                     onMore={() => void nextFive()}
                     onStop={() => stop(true)}
-                    onAdd={sources.length < 5 ? () => setAdding(true) : undefined}
+                    onAdd={sources.length < 5 ? () => setAdding('site') : undefined}
                     onMenu={() => setMenu(true)}
                   >
                     <div className={`mt-4 border-t border-default ${columns.one ? '' : 'lg:hidden'}`}>{day(true)}</div>
@@ -749,12 +761,12 @@ export function Reader({
                   )}
                 </ul>
               )}
-              {empty && (
+              {empty && followed.known && (
                 <EmptyList
                   words={words}
                   place={place}
                   noSources={sources.length === 0}
-                  onAdd={() => setAdding(true)}
+                  onAdd={() => setAdding('site')}
                   onImport={() => go({ view: 'settings', section: 'sources' })}
                 />
               )}
@@ -873,7 +885,7 @@ export function Reader({
           onClose={() => setShared(null)}
           onFollow={() => {
             setShared(null)
-            setAdding(shared.url)
+            setAdding({ address: shared.url })
           }}
           onKnow={() => {
             setShared(null)
@@ -912,12 +924,18 @@ export function Reader({
         <AddSource
           words={words}
           folders={folders}
-          address={typeof adding === 'string' ? adding : undefined}
+          demo={demo}
+          tab={adding === 'mail' ? 'mail' : 'site'}
+          address={typeof adding === 'object' ? adding.address : undefined}
           onClose={() => setAdding(false)}
           onAdded={(s) => {
             setAdding(false)
             void followed.reload()
             setPlace({ show: 'unread', source: s.id })
+          }}
+          onMailFollowed={() => {
+            setAdding(false)
+            void Promise.all([list.reload(), followed.reload()])
           }}
         />
       )}

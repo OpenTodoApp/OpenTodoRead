@@ -4,7 +4,7 @@ A source is anything you follow: a site, a blog, a podcast, a feed or a [newslet
 
 ## Following one
 
-Choose **Add a source** and write the address of a site: Read finds its feed. Before you follow it you see its latest articles, how much it writes and the folder it would fit in.
+The first time, Read asks for one site you like. After that, choose **Add a source** and write the address of a site: Read finds its feed. Before you follow it you see its latest articles, how much it writes and the folder it would fit in.
 
 Coming from another reader? Import its OPML file from **Fetching and OPML**.
 

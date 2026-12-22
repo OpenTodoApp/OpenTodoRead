@@ -279,6 +279,29 @@ const ada = { email: 'ada@example.com', name: 'Ada' }
 const sidebar = () => within(screen.getByRole('complementary'))
 
 describe('Reader', () => {
+  it('asks who follows nothing for one site, and shows it before following', async () => {
+    const calls = server(0)
+    const answer = fetch
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      const r = await answer(url, init)
+      const none = (v: unknown) => new Response(JSON.stringify(v), { status: 200 })
+      if (url === '/api/v1/sources') return none({ sources: [] })
+      if (url.startsWith('/api/v1/suggestions')) return none({ suggestions: [] })
+      if (url.startsWith('/api/v1/items?')) return none({ items: [], next: '' })
+      if (url.startsWith('/api/v1/today')) return none({ picks: [] })
+      return r
+    })
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await screen.findByRole('heading', { name: en.firstSource })
+    expect(screen.queryByRole('searchbox')).toBeNull()
+    fireEvent.change(screen.getByRole('textbox', { name: en.address }), { target: { value: ' go.dev/blog ' } })
+    fireEvent.click(screen.getByRole('button', { name: en.look }))
+    await screen.findByRole('dialog')
+    await waitFor(() =>
+      expect(calls.some((c) => c.url.includes('preview') && c.body?.includes('"go.dev/blog"'))).toBe(true),
+    )
+  })
+
   it('turns a suggestion into a rule', async () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
