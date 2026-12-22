@@ -111,8 +111,7 @@ export function Next({
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block text-title text-default group-hover:text-strong">
-                        <span className="sr-only">{words.add}: </span>
-                        {k.title}
+                        <span className="sr-only">{words.add}:</span> {k.title}
                       </span>
                       <span className="mt-0.5 line-clamp-1 text-body text-muted">{k.quote || k.source}</span>
                     </span>
