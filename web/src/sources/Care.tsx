@@ -456,10 +456,17 @@ function Card({
   const week = s.weeks?.at(-1) ?? 0
   const n30 = s.articles30 ?? 0
   const o30 = s.opened30 ?? 0
-  // The average of the eight weeks: one quiet week does not make a quiet source.
-  const avg = Math.round((s.weeks ?? []).reduce((a, b) => a + b, 0) / Math.max(1, s.weeks?.length ?? 0))
+  // The average of the eight weeks: one quiet week does not make a quiet source, and a few articles are not nothing.
+  const written = (s.weeks ?? []).reduce((a, b) => a + b, 0)
+  const avg = Math.round(written / Math.max(1, s.weeks?.length ?? 0))
   const story =
-    (avg >= 14 ? words.writesMuch(Math.round(avg / 7)) : avg > 0 ? words.writesWeek(avg) : words.writesNothing) +
+    (avg >= 14
+      ? words.writesMuch(Math.round(avg / 7))
+      : avg > 0
+        ? words.writesWeek(avg)
+        : written > 0
+          ? words.writesFew(written)
+          : words.writesNothing) +
     (n30 === 0 ? words.readNothing : o30 === 0 ? words.readNone(n30) : words.readSome(o30, n30))
   const advice = words.careAdvice[s.care ?? 'none']
 

@@ -22,7 +22,7 @@ export function Spark({ weeks, opened, label }: { weeks: number[]; opened: numbe
       {weeks.map((w, i) => (
         <span
           key={i}
-          className={`flex w-1.5 flex-col justify-end overflow-hidden rounded-sm ${w === 0 ? 'bg-sunken' : 'bg-accent-soft'}`}
+          className={`flex w-1.5 flex-col justify-end overflow-hidden rounded-sm ${w === 0 ? 'bg-stat-track' : 'bg-accent-soft'}`}
           style={{ height: `${Math.max(14, (w / top) * 100)}%` }}
         >
           <span className="block w-full bg-accent" style={{ height: `${w ? ((opened[i] ?? 0) / w) * 100 : 0}%` }} />
@@ -37,7 +37,7 @@ export function Meter({ opened, articles, label }: { opened: number; articles: n
   const share = articles ? opened / articles : 0
   return (
     <span role="img" aria-label={label} className="flex items-center gap-2">
-      <span className="h-1.5 w-12 overflow-hidden rounded-full bg-sunken">
+      <span className="h-1.5 w-12 overflow-hidden rounded-full bg-stat-track">
         <span
           className="block h-full rounded-full bg-accent"
           style={{ width: `${share ? Math.max(8, share * 100) : 0}%` }}
@@ -60,7 +60,7 @@ export function WeeksChart({ source: s, label }: { source: Source; label: string
       {weeks.map((w, i) => (
         <span key={i} className="flex h-full flex-1 flex-col justify-end">
           <span
-            className={`flex flex-col justify-end overflow-hidden rounded-t-sm ${w ? 'bg-accent-soft' : 'bg-sunken'}`}
+            className={`flex flex-col justify-end overflow-hidden rounded-t-sm ${w ? 'bg-accent-soft' : 'bg-stat-track'}`}
             style={{ height: `${Math.max(4, (w / top) * 100)}%` }}
           >
             <span className="block w-full bg-accent" style={{ height: `${w ? ((opened[i] ?? 0) / w) * 100 : 0}%` }} />

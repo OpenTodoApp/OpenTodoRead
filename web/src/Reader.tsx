@@ -378,7 +378,8 @@ export function Reader({
         ? sources.reduce((n, s) => n + s.unread, 0)
         : 0
   // Unread beyond those in view: what "the rest stays here" counts.
-  const rest = paced ? Math.max(0, count - shown.filter((i) => !i.read).length) : 0
+  const unreadShown = shown.filter((i) => !i.read).length
+  const rest = paced ? Math.max(0, count - unreadShown) : 0
   // "Done, or keep going?" comes once the five are gone through: each read, put off or skipped.
   const through = shown.every((i) => i.read || !!i.later)
   const resting = paced && enough && items.length > 0
@@ -573,7 +574,7 @@ export function Reader({
                 words={words}
                 title={title}
                 count={count}
-                of={paced && !resting && items.length > 0 ? shown.length : undefined}
+                of={paced && !resting && unreadShown > 0 && unreadShown < count ? unreadShown : undefined}
                 searchRef={searchRef}
                 typed={typed}
                 canAsk={aiReady}
