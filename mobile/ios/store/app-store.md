@@ -34,7 +34,8 @@ OpenTodo Read is the app for Read, an open-source reader that people run on thei
 for the server's address.
 
 For review, tap "Try the demo" on the first screen: it opens our public demo server (demo-read.open-todo.app) with
-sample sources and no account. Every feature is there.
+sample sources and no account. Everything the app adds can be tried there; on the demo, AI answers come from a
+built-in sample (no AI provider) and a source you add there is not fetched.
 
 What the app adds to the web page:
 - A share extension: share a link from Safari or any app to Read, and Read opens on a sheet to follow that site, ask
