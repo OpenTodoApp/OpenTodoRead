@@ -32,6 +32,8 @@ type Item struct {
 	Published time.Time
 	// Enclosure is a file with the item, such as a podcast's episode.
 	EnclosureURL, EnclosureType string
+	// Seconds is how long the episode lasts, when the feed says.
+	Seconds int
 	// Base is the address relative addresses in Content are read against, when the feed says (Atom's xml:base);
 	// empty means the item's URL.
 	Base string
@@ -90,7 +92,8 @@ type xmlEntry struct {
 		URL  string `xml:"url,attr"`
 		Type string `xml:"type,attr"`
 	} `xml:"enclosure"`
-	About string `xml:"http://www.w3.org/1999/02/22-rdf-syntax-ns# about,attr"`
+	Duration string `xml:"duration"` // itunes:duration, whose namespace is written in several ways
+	About    string `xml:"http://www.w3.org/1999/02/22-rdf-syntax-ns# about,attr"`
 	// Atom
 	Base      string  `xml:"http://www.w3.org/XML/1998/namespace base,attr"`
 	ID        string  `xml:"id"`
@@ -147,7 +150,7 @@ func parseXML(body []byte, base *url.URL) (*Feed, error) {
 		for _, e := range append(x.Channel.Items, x.Items...) {
 			it := Item{URL: resolve(base, rssLink(e.Link)), Title: clean(e.Title.Text), Author: clean(firstOf(e.DCCreator, e.author())),
 				Content: firstOf(e.Encoded, e.Description), Published: parseTime(firstOf(e.PubDate, e.DCDate)),
-				EnclosureURL: resolve(base, e.Enclosure.URL), EnclosureType: e.Enclosure.Type}
+				EnclosureURL: resolve(base, e.Enclosure.URL), EnclosureType: e.Enclosure.Type, Seconds: seconds(e.Duration)}
 			it.GUID = firstOf(strings.TrimSpace(e.GUID), e.About, it.URL)
 			f.Items = append(f.Items, it)
 		}
@@ -168,8 +171,11 @@ func parseXML(body []byte, base *url.URL) (*Feed, error) {
 				it.Base = c.String()
 			}
 			it.Author = clean(e.author())
-			if enc := atomLink(e.Link, "enclosure"); enc != "" {
-				it.EnclosureURL = resolve(entry, enc)
+			for _, l := range e.Link {
+				if l.Rel == "enclosure" && l.Href != "" {
+					it.EnclosureURL, it.EnclosureType, it.Seconds = resolve(entry, l.Href), l.Type, seconds(e.Duration)
+					break
+				}
 			}
 			it.GUID = firstOf(strings.TrimSpace(e.ID), it.URL)
 			f.Items = append(f.Items, it)
@@ -201,8 +207,9 @@ type jsonFeed struct {
 			Name string `json:"name"`
 		} `json:"author"`
 		Attachments []struct {
-			URL      string `json:"url"`
-			MimeType string `json:"mime_type"`
+			URL      string  `json:"url"`
+			MimeType string  `json:"mime_type"`
+			Seconds  float64 `json:"duration_in_seconds"`
 		} `json:"attachments"`
 	} `json:"items"`
 }
@@ -230,6 +237,7 @@ func parseJSON(body []byte, base *url.URL) (*Feed, error) {
 		}
 		if len(e.Attachments) > 0 {
 			it.EnclosureURL, it.EnclosureType = resolve(base, e.Attachments[0].URL), e.Attachments[0].MimeType
+			it.Seconds = int(min(max(e.Attachments[0].Seconds, 0), maxSeconds))
 		}
 		switch id := e.ID.(type) {
 		case string:
@@ -241,6 +249,26 @@ func parseJSON(body []byte, base *url.URL) (*Feed, error) {
 		f.Items = append(f.Items, it)
 	}
 	return finish(f), nil
+}
+
+// maxSeconds is the longest an episode may say it lasts: a week.
+const maxSeconds = 7 * 24 * 3600
+
+// seconds reads how long an episode lasts: seconds, MM:SS or HH:MM:SS. 0 when it is none of them.
+func seconds(d string) int {
+	n := 0
+	parts := strings.Split(strings.TrimSpace(d), ":")
+	if len(parts) > 3 {
+		return 0
+	}
+	for _, p := range parts {
+		v, err := strconv.ParseFloat(strings.TrimSpace(p), 64)
+		if err != nil || !(v >= 0 && v <= maxSeconds) {
+			return 0
+		}
+		n = n*60 + int(v)
+	}
+	return min(n, maxSeconds)
 }
 
 // finish gives every item a GUID, so that an item without id, link or title is still seen once.
