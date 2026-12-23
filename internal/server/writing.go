@@ -259,15 +259,20 @@ func (s *Server) transcriptOf(ctx context.Context, id int64) (*transcriptView, e
 	v.By, v.Host = c.Write.Model, c.Write.Host()
 	s.writing.mu.Lock()
 	defer s.writing.mu.Unlock()
-	j := s.writing.job
-	if j == nil || j.id != id {
-		return v, nil
+	if j := s.writing.job; j != nil && j.id == id {
+		j.tell(v)
 	}
+	return v, nil
+}
+
+// tell adds to v how the writing goes.
+func (j *writeJob) tell(v *transcriptView) {
 	v.Done = int(j.done)
 	v.Seconds = cmp.Or(v.Seconds, int(j.of))
 	switch {
 	case j.active():
 		v.State, v.By, v.Host = "writing", j.service.Model, j.service.Host()
+		v.Problem, v.Why = "", ""
 	case j.err != nil && !errors.Is(j.err, context.Canceled):
 		var t tried
 		t.failed(j.err)
@@ -276,7 +281,6 @@ func (s *Server) transcriptOf(ctx context.Context, id int64) (*transcriptView, e
 		}
 		v.State, v.Problem, v.Why = "failed", t.Problem, t.Why
 	}
-	return v, nil
 }
 
 func (s *Server) transcriptState(w http.ResponseWriter, r *http.Request, _ *visitor) error {
@@ -297,11 +301,11 @@ func (s *Server) writeTranscript(ctx context.Context, id int64) (*transcriptView
 	if s.Demo {
 		return nil, errDemo
 	}
-	it, err := s.episode(ctx, id)
+	v, err := s.transcriptOf(ctx, id)
 	if err != nil {
 		return nil, err
 	}
-	if it.Page.Said {
+	if v.State == "written" {
 		return nil, errWritten
 	}
 	c, err := s.loadSound(ctx)
@@ -311,18 +315,17 @@ func (s *Server) writeTranscript(ctx context.Context, id int64) (*transcriptView
 	if c.Write.URL == "" {
 		return nil, errNoWriter
 	}
-	if err := s.queueWriting(id, c.Write); err != nil {
-		return nil, err
-	}
-	return s.transcriptOf(ctx, id)
+	return v, s.queueWriting(v, id, c.Write)
 }
 
-func (s *Server) queueWriting(id int64, by sound.Service) error {
+// queueWriting asks for an episode and adds to v that it is asked for: said here, before the writer may be done.
+func (s *Server) queueWriting(v *transcriptView, id int64, by sound.Service) error {
 	s.writing.mu.Lock()
 	defer s.writing.mu.Unlock()
 	j := s.writing.job
 	switch {
 	case j.active() && j.id == id:
+		j.tell(v)
 		return nil
 	case j.active():
 		return errWriting
@@ -333,6 +336,7 @@ func (s *Server) queueWriting(id int64, by sound.Service) error {
 	}
 	j.service, j.waiting, j.err = by, true, nil
 	s.writing.job = j
+	j.tell(v)
 	select {
 	case s.writing.start <- struct{}{}:
 	default:
