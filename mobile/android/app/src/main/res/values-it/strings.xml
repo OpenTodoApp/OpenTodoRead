@@ -14,4 +14,15 @@
     <string name="unreachable">Read non ha risposto.</string>
     <string name="change_server">Cambia server</string>
     <string name="try_again">Riprova</string>
+    <string name="setup_demo">Prova la demo</string>
+    <string name="widget_title">I tuoi 5</string>
+    <string name="widget_description">I cinque articoli di oggi, e quanti restano da leggere.</string>
+    <plurals name="widget_left">
+        <item quantity="one">ne resta %d</item>
+        <item quantity="other">ne restano %d</item>
+    </plurals>
+    <string name="widget_done">Tutti letti</string>
+    <string name="widget_empty">Apri Read per vedere qui i cinque di oggi.</string>
+    <string name="widget_no_server">Apri Read e collegalo al tuo server.</string>
+    <string name="widget_source_minutes">%1$s · %2$d min</string>
 </resources>

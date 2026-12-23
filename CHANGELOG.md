@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Read on the Android home screen, and on the way to Google Play.** The Android app has a widget, "Your five", with
+  today's five and how many are left; a title opens its article. The first screen offers the public demo. Releases
+  now carry the signed Android app (APK and the bundle for Google Play), once the project's key is set up.
+
 ## 0.4.0 - 2026-12-22
 
 - **One place for what stays.** Saved and Memory were two places for the same wish, so there is one: the memory. The star

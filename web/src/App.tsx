@@ -1,3 +1,4 @@
+import { tellApp } from './appShell'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type Person, type Status } from './api'
 import { Gate } from './Gate'
@@ -26,6 +27,7 @@ export function App({ words, load = api.status }: { words: Words; load?: () => P
   const signedOut = useCallback(() => {
     // The reading data kept on the device for offline goes with the session.
     navigator.serviceWorker?.controller?.postMessage('forget')
+    tellApp({ v: 1, kind: 'signed-out' })
     setStatus((s) => (s ? { ...s, me: undefined } : s))
   }, [])
 

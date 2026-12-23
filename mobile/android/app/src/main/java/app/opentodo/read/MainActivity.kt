@@ -21,12 +21,15 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
+import androidx.webkit.WebViewCompat
+import androidx.webkit.WebViewFeature
 
 /**
  * The app: the person's own Read server in a full-screen web view, as OpenTodo's shell does with OpenTodo. The web app
  * is the whole engine (its phone frame, its offline copy, its share sheet); the app adds what only an app can: a place
  * in the phone's share menu, the Back gesture, and staying on the one server it was given (other addresses open in the
- * browser). When the server does not answer, a page says so with Try again and Change server.
+ * browser). When the server does not answer, a page says so with Try again and Change server. The page tells the app
+ * today's five for the home-screen widget (Bridge), and the widget's rows open their article here.
  */
 class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
@@ -51,6 +54,12 @@ class MainActivity : ComponentActivity() {
             webViewClient = Client()
             webChromeClient = Chrome()
         }
+        // The bridge: only the saved server's own page, in the main frame, reaches it.
+        if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
+            WebViewCompat.addWebMessageListener(web, "ReadApp", setOf(origin)) { _, message, _, isMainFrame, _ ->
+                if (isMainFrame) message.data?.let { Bridge.receive(applicationContext, it) }
+            }
+        }
         failed = unreachable()
         val root = FrameLayout(this).apply {
             addView(web)
@@ -67,13 +76,13 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() = back()
         })
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
-        else web.loadUrl(shared(intent) ?: "$origin/")
+        else web.loadUrl(opened(intent) ?: "$origin/")
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.action == CHANGE_SERVER) return changeServer()
-        shared(intent)?.let { web.loadUrl(it) }
+        opened(intent)?.let { web.loadUrl(it) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -94,11 +103,16 @@ class MainActivity : ComponentActivity() {
         choosing = null
     }
 
-    /** A page shared from another app, as the web app's share address. */
-    private fun shared(i: Intent?): String? =
-        if (i?.action == Intent.ACTION_SEND) ShareLink.of(origin, i.getStringExtra(Intent.EXTRA_SUBJECT), i.getStringExtra(Intent.EXTRA_TEXT)) else null
+    /** The address an intent opens: a page shared from another app (the web app's share address), or an article of
+     * this server from the widget. */
+    private fun opened(i: Intent?): String? = when (i?.action) {
+        Intent.ACTION_SEND -> ShareLink.of(origin, i.getStringExtra(Intent.EXTRA_SUBJECT), i.getStringExtra(Intent.EXTRA_TEXT))
+        Intent.ACTION_VIEW -> i.data?.takeIf { sameOrigin(it) }?.toString()
+        else -> null
+    }
 
     private fun changeServer() {
+        Bridge.forget(applicationContext)
         startActivity(Intent(this, SetupActivity::class.java))
         finish()
     }
