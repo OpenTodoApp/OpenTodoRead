@@ -34,6 +34,32 @@ android:
 	cd mobile/android && ./gradlew --no-daemon :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease :app:bundleRelease
 	@echo "  mobile/android/app/build/outputs/apk/debug/app-debug.apk"
 
+# The iOS app (mobile/README.md): needs a Mac with Xcode 16 or newer and XcodeGen (`brew install xcodegen`); CI runs
+# it. Unit tests on a simulator, then an unsigned device build, then no third-party library in the binary.
+IOS_VERSION ?= $(shell node -p "require('./web/package.json').version" 2>/dev/null || echo 0.0.0)
+IOS_BUILD ?= $(shell echo '$(IOS_VERSION)' | awk -F. '{printf "%d", $$1*10000+$$2*100+$$3}')
+ios:
+	@command -v xcodebuild >/dev/null 2>&1 || { echo "make ios needs Xcode (see mobile/README.md)"; exit 1; }
+	@command -v xcodegen >/dev/null 2>&1 || { echo "make ios needs XcodeGen: brew install xcodegen"; exit 1; }
+	cd mobile/ios && xcodegen generate --quiet
+	@sim=$${SIM:-$$(xcrun simctl list devices available 2>/dev/null | sed -n 's/^[[:space:]]*//; s/ (.*//; /^iPhone/p' | head -1)}; \
+	  test -n "$$sim" || { echo "make ios needs an iOS simulator runtime"; exit 1; }; \
+	  echo "  simulator: $$sim"; \
+	  cd mobile/ios && xcodebuild test -quiet -project Read.xcodeproj -scheme Read -configuration Debug -derivedDataPath build \
+	    -destination "platform=iOS Simulator,name=$$sim" OTR_VERSION=$(IOS_VERSION) CURRENT_PROJECT_VERSION=$(IOS_BUILD)
+	cd mobile/ios && xcodebuild build -quiet -project Read.xcodeproj -scheme Read -configuration Release -derivedDataPath build \
+	  -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO OTR_VERSION=$(IOS_VERSION) CURRENT_PROJECT_VERSION=$(IOS_BUILD)
+	@app=mobile/ios/build/Build/Products/Release-iphoneos/Read.app; \
+	  test -f "$$app/Read" || { echo "no app binary at $$app"; exit 1; }; \
+	  third=$$(otool -L $$app/Read | tail -n +2 | grep -vE '/System/Library/|/usr/lib/|@rpath/libswift' || true); \
+	  if [ -n "$$third" ]; then echo "third-party libraries:"; echo "$$third"; exit 1; fi; \
+	  echo "  $$app ($$(du -sk $$app | cut -f1) KB), version $(IOS_VERSION) build $(IOS_BUILD), no third-party library"
+
+# The TestFlight job's first half: a Release archive built unsigned, then signed ad hoc with each target's
+# entitlements (scripts/release/ios-testflight.sh). APPLE_TEAM_ID names the team; a placeholder otherwise.
+ios-archive:
+	scripts/release/ios-testflight.sh archive mobile/ios/build/Read.xcarchive $(IOS_VERSION) $(IOS_BUILD) $(APPLE_TEAM_ID)
+
 # The built app on http://localhost:8080, with its data in ./.data.
 run:
 	cd web && npm run build
