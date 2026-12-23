@@ -72,6 +72,9 @@
   --text-color-on-danger-soft: var(--ot-danger-soft-text);
   --text-color-on-info-soft: var(--ot-info-soft-text);
   --color-scrim: var(--ot-scrim);
+  /* The ground of a phone screen (phone-look): a step under the canvas, so the groups of rows on it read as cards, as
+     in OpenTodo's phone app and the system's grouped lists. */
+  --color-ground: var(--ot-ground);
   /* Charts: what only arrived, what was opened, what stays (the accent as text, which dark mode lifts), an empty track. */
   --color-stat-rest: color-mix(in oklab, var(--ot-muted) 38%, var(--ot-surface));
   --color-stat-mid: color-mix(in oklab, var(--ot-accent-text) 58%, var(--ot-surface));
@@ -122,6 +125,8 @@
   --radius-card: var(--ot-radius-card, 8px);
   --radius-surface: var(--ot-radius-surface, 10px);
   --radius-popover: var(--ot-radius-popover, 12px);
+  /* A group of rows on a phone: rounder than a desktop card, as OpenTodo's phone cards. */
+  --radius-phone-card: var(--ot-radius-phone-card, 16px);
   --shadow-1: 0 0 #0000;
   --shadow-2: 0 1px 2px var(--ot-shadow-near), 0 4px 12px -2px var(--ot-shadow-far);
   --shadow-3: 0 2px 6px var(--ot-shadow-near), 0 12px 32px -4px var(--ot-shadow-far);
@@ -139,6 +144,8 @@
 [data-theme='light'] {
   /* Calma "Luce" (calm-mobile D7): a near-white canvas and ink text. */
   --ot-canvas: oklch(0.9789 0.0029 264.54);
+  /* The phone's ground (phone-look): a step darker than the canvas, from it, so a theme's canvas carries over. */
+  --ot-ground: color-mix(in oklab, var(--ot-canvas) 93%, var(--ot-muted));
   --ot-surface: oklch(1 0 0);
   --ot-raised: oklch(0.9757 0 0);
   --ot-sunken: oklch(0.97 0.0029 264.54);
@@ -268,6 +275,7 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     --ot-canvas: oklch(0.1635 0.034 269.55);
+    --ot-ground: color-mix(in oklab, var(--ot-canvas) 72%, oklch(0 0 0));
     --ot-surface: oklch(0.1959 0.036 269.55);
     --ot-raised: oklch(0.2184 0.038 269.55);
     --ot-sunken: oklch(0.1824 0.035 269.55);
@@ -364,6 +372,7 @@
 [data-theme='dark'] {
   /* Calma "Notte" (calm-mobile D7): night blue surfaces, cool grey text, a brighter emerald. */
   --ot-canvas: oklch(0.1635 0.034 269.55);
+  --ot-ground: color-mix(in oklab, var(--ot-canvas) 72%, oklch(0 0 0));
   --ot-surface: oklch(0.1959 0.036 269.55);
   --ot-raised: oklch(0.2184 0.038 269.55);
   --ot-sunken: oklch(0.1824 0.035 269.55);
@@ -552,7 +561,7 @@
     text-size-adjust: 100%;
   }
   body {
-    @apply min-h-dvh bg-canvas text-default antialiased;
+    @apply min-h-dvh bg-canvas text-default antialiased max-lg:bg-ground;
   }
   /* One focus ring: whatever has no ring of its own draws the token ring. */
   :where(:focus-visible) {
@@ -624,6 +633,30 @@
 
 /* The primitives' classes (src/ui), as in OpenTodo. */
 @layer components {
+  /* A group of rows on a phone (phone-look): inset from the edges, round, on the ground, a hairline between rows. On a
+     computer it is the plain list it was. */
+  .phone-group {
+    @media (width < 64rem) {
+      margin-inline: 0.75rem;
+      padding: 0;
+      border-radius: var(--radius-phone-card);
+      background: var(--color-surface);
+      overflow: clip;
+      & > li + li {
+        border-top: 1px solid var(--border-color-soft);
+      }
+    }
+  }
+  /* The small label over a group on a phone, as OpenTodo's "Yours". */
+  .phone-label {
+    @media (width < 64rem) {
+      padding: 1.25rem 1.75rem 0.375rem;
+      font-size: var(--text-meta);
+      line-height: var(--text-meta--line-height);
+      font-weight: 500;
+      color: var(--color-muted);
+    }
+  }
   .ui-btn {
     @apply relative inline-flex max-w-full items-center justify-center gap-2 rounded-control text-center font-medium transition duration-(--duration-ui) ease-calm disabled:cursor-not-allowed disabled:opacity-50 aria-busy:cursor-progress;
   }

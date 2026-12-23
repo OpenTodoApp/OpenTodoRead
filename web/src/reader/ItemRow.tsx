@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Chip, hueOf, Icon, type IconName } from '../ui'
@@ -58,6 +58,11 @@ export function ItemRow({
   const why = reasons.length > 0 && !item.read
   const chips = item.labels.filter((l) => l !== item.byRule)
   const temporary = new Set(item.aiLabels?.filter((l) => l.temporary).map((l) => l.label))
+  // On a phone a card shows a few words of the article under its title, as a reader's list does.
+  const excerpt = useMemo(() => plain(item.summary), [item.summary])
+  const lead = excerpt && excerpt !== item.title ? excerpt : ''
+  // "New" says nothing on a phone, where an unread title is already bold.
+  const fresh = why && reasons[0].icon === 'clock' && !item.later
   const leaving = decide?.leaving
   const acts = !!decide || !!onCorrect
   const open = !!decide?.selected || !!menu
@@ -69,6 +74,46 @@ export function ItemRow({
     : onCorrect
       ? 'pointer-fine:group-hover/card:pe-18 pointer-fine:group-has-focus-visible/card:pe-18'
       : ''
+  // A finger held on a card opens its sheet, as the dots do with a pointer (phone-look).
+  const press = useRef<{ x: number; y: number; timer: number } | null>(null)
+  const held = useRef(false)
+  const letGo = () => {
+    if (press.current) window.clearTimeout(press.current.timer)
+    press.current = null
+  }
+  const hold = acts
+    ? {
+        onPointerDown: (e: PointerEvent) => {
+          if (e.pointerType !== 'touch') return
+          held.current = false
+          letGo()
+          press.current = {
+            x: e.clientX,
+            y: e.clientY,
+            timer: window.setTimeout(() => {
+              held.current = true
+              press.current = null
+              setSheet(true)
+            }, 450),
+          }
+        },
+        onPointerMove: (e: PointerEvent) => {
+          const p = press.current
+          if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) letGo()
+        },
+        onPointerUp: letGo,
+        onPointerCancel: letGo,
+        onContextMenu: (e: { preventDefault: () => void }) => {
+          if (press.current || held.current) e.preventDefault()
+        },
+        onClickCapture: (e: { preventDefault: () => void; stopPropagation: () => void }) => {
+          if (!held.current) return
+          held.current = false
+          e.preventDefault()
+          e.stopPropagation()
+        },
+      }
+    : {}
   const atRest = open
     ? 'pointer-fine:hidden'
     : acts
@@ -86,21 +131,22 @@ export function ItemRow({
     >
       <div className={menu ? '' : 'min-h-0'}>
         <div
-          className={`group/card @container relative isolate rounded-card focus-within:z-raised hover:z-raised ${menu ? 'z-raised' : ''}`}
+          {...hold}
+          className={`group/card @container relative isolate rounded-card focus-within:z-raised hover:z-raised max-lg:rounded-none ${menu ? 'z-raised' : ''}`}
         >
           <Swipe
             words={words}
-            className={`rounded-card ${decide ? 'bg-canvas' : ''}`}
+            className={`rounded-card max-lg:rounded-none ${decide ? 'bg-canvas max-lg:bg-surface' : ''}`}
             onLater={decide && (() => decide.onLater(item, 'someday'))}
             onSkip={decide && (() => decide.onSkip(item))}
           >
             <div
-              className={`relative flex flex-col gap-1 rounded-card px-3 py-3 ${
+              className={`relative flex flex-col gap-1 rounded-card px-3 py-3 max-lg:rounded-none max-lg:px-4 ${
                 active ? 'bg-surface shadow-2' : decide?.selected ? 'bg-selected-row' : 'hover:bg-selected-row'
               }`}
             >
               <div
-                className={`flex h-5 min-w-0 items-center gap-2 text-meta text-muted ${room} ${acts ? 'pointer-coarse:pe-9' : ''}`}
+                className={`flex h-5 min-w-0 items-center gap-2 text-meta text-muted ${room} ${acts ? 'pointer-coarse:lg:pe-9' : ''}`}
               >
                 {item.read ? (
                   <Icon name="check" size="xs" label={words.alreadyRead} className="shrink-0 text-accent" />
@@ -108,7 +154,7 @@ export function ItemRow({
                   <span
                     aria-hidden="true"
                     data-hue={hueOf(item.source)}
-                    className="mx-0.5 size-2 shrink-0 rounded-full bg-hue-solid"
+                    className="mx-0.5 size-2 shrink-0 rounded-full bg-hue-solid max-lg:hidden"
                   />
                 )}
                 {isEpisode(item) ? (
@@ -137,6 +183,7 @@ export function ItemRow({
                   <Badge
                     reasons={reasons}
                     onAsk={() => setSheet(true)}
+                    phone={fresh ? 'max-lg:hidden' : ''}
                     small={
                       open
                         ? '@max-lg:pointer-fine:sr-only'
@@ -145,7 +192,7 @@ export function ItemRow({
                   />
                 )}
                 {chips.length > 0 && (
-                  <span className={`flex shrink-0 items-center gap-1 ${atRest}`}>
+                  <span className={`flex shrink-0 items-center gap-1 max-lg:hidden ${atRest}`}>
                     <Chip
                       hue={hueOf(chips[0])}
                       temporary={temporary.has(chips[0])}
@@ -165,10 +212,7 @@ export function ItemRow({
                       className={`fill-current ${item.said ? 'text-accent' : ''}`}
                     />
                   )}
-                  <time
-                    dateTime={item.published}
-                    className={`tabular-nums ${why || chips.length > 0 ? 'max-lg:hidden' : ''}`}
-                  >
+                  <time dateTime={item.published} className="tabular-nums">
                     {when(item.published, lang, now)}
                   </time>
                 </span>
@@ -180,9 +224,16 @@ export function ItemRow({
                 aria-current={active}
                 className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
               >
-                <span className={`line-clamp-2 text-body font-semibold ${item.read ? 'text-muted' : 'text-strong'}`}>
+                <span
+                  className={`line-clamp-2 text-body font-semibold max-lg:text-title ${item.read ? 'text-muted' : 'text-strong'}`}
+                >
                   {item.title}
                 </span>
+                {lead && (
+                  <span className="mt-1 line-clamp-2 text-meta text-muted lg:hidden" data-excerpt>
+                    {lead}
+                  </span>
+                )}
                 {!item.read && <span className="sr-only">{words.unread}</span>}
               </button>
               {acts && (
@@ -254,7 +305,7 @@ export function ItemRow({
               {acts && (
                 <Button
                   variant="ghost"
-                  className="ui-btn--icon absolute end-0 top-0 size-11 pointer-coarse:inline-flex pointer-fine:hidden"
+                  className="ui-btn--icon absolute end-0 top-0 size-11 pointer-coarse:inline-flex pointer-fine:hidden max-lg:sr-only"
                   aria-label={words.whyAndActions(item.title)}
                   aria-haspopup="dialog"
                   onClick={() => setSheet(true)}
@@ -283,20 +334,31 @@ export function ItemRow({
 
 /** The strongest reason in a word or two. Resting on it, or the focus, tells every reason whole, over the cards around;
  * pressing it opens the same in the card's sheet. */
-function Badge({ reasons, small, onAsk }: { reasons: Reasoned; small: string; onAsk: () => void }) {
+function Badge({
+  reasons,
+  small,
+  phone,
+  onAsk,
+}: {
+  reasons: Reasoned
+  small: string
+  /** How it shows on a phone: a quiet word, or nothing. */
+  phone: string
+  onAsk: () => void
+}) {
   const id = useId()
   // Near the foot of the window the whole reason opens upward, so it is never cut.
   const [up, setUp] = useState(false)
   const place = (e: { currentTarget: HTMLElement }) =>
     setUp(e.currentTarget.getBoundingClientRect().bottom + 200 > innerHeight)
   return (
-    <span className="group/why flex shrink-0" onPointerEnter={place} onFocus={place}>
+    <span className={`group/why flex shrink-0 ${phone}`} onPointerEnter={place} onFocus={place}>
       <button
         type="button"
         aria-describedby={id}
         aria-haspopup="dialog"
         onClick={onAsk}
-        className="relative z-raised inline-flex cursor-pointer items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-hint text-accent"
+        className="relative z-raised inline-flex cursor-pointer items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-hint text-accent max-lg:bg-transparent max-lg:px-0"
       >
         <Icon name={reasons[0].icon} size="xs" />
         <span className={`max-w-32 truncate ${small}`}>{reasons[0].short}</span>
@@ -344,4 +406,12 @@ function Act({
       <Icon name={icon} size="sm" className={pressed ? 'fill-current' : ''} />
     </Button>
   )
+}
+
+/** The words of a feed's summary, without the markup and entities some feeds leave in it. The parsed document is inert:
+ * nothing in it runs or loads. */
+function plain(html: string | undefined): string {
+  if (!html) return ''
+  const text = /[<&]/.test(html) ? (new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '') : html
+  return text.replace(/\s+/g, ' ').trim()
 }

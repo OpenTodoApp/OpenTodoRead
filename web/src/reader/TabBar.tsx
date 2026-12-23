@@ -14,7 +14,8 @@ const tabs: { id: Tab; icon: IconName; label: (w: Words) => string }[] = [
 export const tabBarRoom = 'max-lg:pb-[calc(6.5rem+var(--player-room,0px)+env(safe-area-inset-bottom))]'
 
 /** The phone's places (proposal A, "Come OpenTodo", as OpenTodo's TabBar): a floating bar at the bottom with Today,
- * Everything, Memory and Sources, the current one marked in the accent on a raised pill, and beside it a round button
+ * Everything, Memory and Sources as icons (their names are read out, not shown: pixari found the words too many for the
+ * room), the current one marked in the accent on a raised pill, and beside it a round button
  * that asks or searches. A dot on Everything says there is something unread beyond the five. The content fades under
  * the bar so no text shows through it. Only below 1024 px; on a computer the sidebar holds the same places. */
 export function TabBar({
@@ -35,7 +36,7 @@ export function TabBar({
     <div data-phone-bar className="pointer-events-none fixed inset-x-0 bottom-0 z-bar lg:hidden">
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-[calc(7rem+env(safe-area-inset-bottom))] bg-linear-to-t from-canvas via-canvas/80 to-transparent"
+        className="absolute inset-x-0 bottom-0 h-[calc(7rem+env(safe-area-inset-bottom))] bg-linear-to-t from-ground via-ground/80 to-transparent"
       />
       <div className="relative mx-auto flex max-w-[30rem] items-center gap-3 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <nav
@@ -51,7 +52,8 @@ export function TabBar({
                 data-tab={t.id}
                 aria-current={on ? 'page' : undefined}
                 onClick={() => onTab(t.id)}
-                className={`relative flex h-12 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full text-hint select-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] ${
+                title={t.label(words)}
+                className={`relative flex h-12 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center rounded-full select-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] ${
                   on ? 'bg-raised text-accent shadow-2' : 'text-muted'
                 }`}
               >
@@ -61,7 +63,7 @@ export function TabBar({
                     <span aria-hidden="true" className="absolute -end-1 -top-0.5 size-1.5 rounded-full bg-accent" />
                   )}
                 </span>
-                <span className="max-w-full truncate">{t.label(words)}</span>
+                <span className="sr-only">{t.label(words)}</span>
               </button>
             )
           })}

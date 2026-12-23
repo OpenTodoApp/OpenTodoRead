@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import type { Item, Chosen, Today } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
-import { Button, Icon, Logo } from '../ui'
+import { Button, Icon } from '../ui'
 import { ItemRow, type Decide } from './ItemRow'
 import { minutesOf } from './episodes'
 import { putOff } from './place'
@@ -48,8 +48,8 @@ export function Five({
   /** What follows the five where nothing is beside them. */
   children?: ReactNode
 }) {
-  // The words under the five that say how a finger decides, until it has once.
-  const [swiped, setSwiped] = useState(() => localStorage.getItem(swipedKey) === '1')
+  // The day the page was opened on, for the line under the title on a phone.
+  const [opened] = useState(() => Date.now())
   const picks = today.picks.map((p) => {
     const now = items.find((i) => i.id === p.id)
     const merged: Chosen = now ? { ...p, ...now, why: p.why, reason: p.reason, signals: p.signals } : p
@@ -61,23 +61,30 @@ export function Five({
   const done = picks.filter((p) => p.done)
   const minutes = (list: { pick: Chosen }[]) => list.reduce((n, p) => n + (minutesOf(p.pick) ?? 1), 0)
 
-  // On a computer the list's own header says it.
+  // On a computer the list's own header says it. On a phone, as every screen of OpenTodo's phone app: the bar with the
+  // menu and the help, then the title large and the day under it (phone-look).
   const title = (
-    <div className="flex items-center gap-2 lg:hidden">
-      {onMenu && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="ui-btn--icon -ms-2"
-          aria-label={words.menu}
-          aria-haspopup="dialog"
-          onClick={onMenu}
-        >
-          <Logo size={22} />
-        </Button>
-      )}
-      <h1 className="min-w-0 truncate text-h1 text-strong">{words.yourPicks(picks.length)}</h1>
-      <HelpLink words={words} page="five" topic={words.yourFive} />
+    <div className="lg:hidden">
+      <div className="-mx-2 flex h-11 items-center justify-between">
+        {onMenu ? (
+          <Button
+            variant="ghost"
+            className="ui-btn--icon size-11"
+            aria-label={words.menu}
+            aria-haspopup="dialog"
+            onClick={onMenu}
+          >
+            <Icon name="menu" />
+          </Button>
+        ) : (
+          <span />
+        )}
+        <HelpLink words={words} page="five" topic={words.yourFive} />
+      </div>
+      <h1 className="mt-1 text-display text-strong">{words.yourPicks(picks.length)}</h1>
+      <p className="text-prose text-muted first-letter:uppercase">
+        {new Date(now ?? opened).toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' })}
+      </p>
     </div>
   )
 
@@ -97,40 +104,23 @@ export function Five({
       />
     )
 
-  /** A finger that decided knows how: the hint goes. */
-  function deciding(item: Item): Decide {
-    const d = decide(item)
-    const learned = () => {
-      localStorage.setItem(swipedKey, '1')
-      setSwiped(true)
-    }
-    return {
-      ...d,
-      onLater: (it, until) => {
-        learned()
-        d.onLater(it, until)
-      },
-      onSkip: (it) => {
-        learned()
-        d.onSkip(it)
-      },
-    }
-  }
-
   return (
-    <section aria-label={words.yourFive} className="px-1 pb-4 lg:pe-0">
-      <header className="flex flex-col gap-1.5 px-3 pb-2 max-lg:pt-[max(1rem,env(safe-area-inset-top))]">
+    <section aria-label={words.yourFive} className="pb-4 lg:px-1 lg:pe-0">
+      <header className="flex flex-col gap-1.5 px-4 pb-2 max-lg:px-5 max-lg:pb-3 max-lg:pt-[env(safe-area-inset-top)] lg:px-3">
         {title}
         <p className="flex items-center gap-2 text-meta text-muted">
           <span role="img" aria-label={words.fiveDone(done.length, picks.length)} className="flex gap-1">
             {picks.map((p) => (
-              <span key={p.pick.id} className={`h-1 w-4 rounded-full ${p.done ? 'bg-accent' : 'bg-stat-track'}`} />
+              <span
+                key={p.pick.id}
+                className={`h-1 w-4 rounded-full ${p.done ? 'bg-accent' : 'bg-stat-track max-lg:bg-(--ot-line-strong)'}`}
+              />
             ))}
           </span>
           {words.minutesLeft(minutes(picks.filter((p) => !p.done)))}
         </p>
       </header>
-      <ol>
+      <ol className="phone-group">
         {visible.map(({ pick }) => (
           <ItemRow
             key={pick.id}
@@ -141,24 +131,14 @@ export function Five({
             active={active === pick.id}
             onOpen={onOpen}
             onCorrect={onCorrect}
-            decide={deciding(pick)}
+            decide={decide(pick)}
           />
         ))}
       </ol>
-      {!swiped && (
-        <p className="hidden justify-center pt-3 pointer-coarse:flex">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-pop px-3 py-1.5 text-hint text-default shadow-2">
-            <Icon name="arrow-right" size="xs" />
-            {words.swipeHint}
-          </span>
-        </p>
-      )}
       {children}
     </section>
   )
 }
-
-const swipedKey = 'otr.swiped'
 
 /** The end of the day: what was read, in how long, what was kept, what the thumbs taught, what comes next. */
 function End({
@@ -189,7 +169,7 @@ function End({
   const said = picks.filter((p) => p.said !== undefined)
   return (
     <section aria-label={words.doneToday}>
-      <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))]">{title}</div>
+      <div className="px-5 pt-[env(safe-area-inset-top)]">{title}</div>
       <div className="mx-auto flex w-full max-w-[32rem] flex-col items-center gap-5 px-4 py-10 text-center">
         <span className="grid size-14 place-items-center rounded-full bg-success-soft text-on-success-soft">
           <Icon name="check" />

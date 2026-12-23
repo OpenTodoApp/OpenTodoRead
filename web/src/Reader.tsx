@@ -655,7 +655,7 @@ export function Reader({
 
   return (
     <div
-      className={`flex min-h-dvh flex-col bg-canvas lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 ${open || route ? '' : tabBarRoom}`}
+      className={`flex min-h-dvh flex-col bg-canvas ${open ? '' : 'max-lg:bg-ground'} lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 ${open || route ? '' : tabBarRoom}`}
     >
       {!online && (
         <p role="status" className="bg-info-soft px-4 py-1.5 text-center text-meta text-on-info-soft">
@@ -851,11 +851,16 @@ export function Reader({
                     onAdd={sources.length < 5 ? () => setAdding('site') : undefined}
                     onMenu={() => setMenu(true)}
                   >
-                    <div className={`mt-4 border-t border-default ${columns.one ? '' : 'lg:hidden'}`}>{day(true)}</div>
+                    <div className={`lg:mt-4 lg:border-t lg:border-default ${columns.one ? '' : 'lg:hidden'}`}>
+                      {day(true)}
+                    </div>
                   </Five>
                 </div>
               ) : (
-                <ul ref={listRef} className={`flex-1 overflow-y-auto px-1 pb-4 ${empty ? 'hidden' : ''}`}>
+                <ul
+                  ref={listRef}
+                  className={`phone-group flex-1 overflow-y-auto lg:px-1 lg:pb-4 max-lg:mb-4 max-lg:flex-none ${empty ? 'hidden' : ''}`}
+                >
                   {(resting ? [] : shown).map((item) => (
                     <ItemRow
                       key={item.id}
