@@ -84,6 +84,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   on, each version goes to TestFlight and to Apple's review; it is in the App Store once Apple approves it.
 - **OpenAI's newer models answer.** With OpenAI and a model such as `gpt-6-luna`, "Try it", summaries and everything else
   the AI does failed with "openai answered 400". Now they work.
+- **The phone apps feel less like a web page.** Exporting your sources or your memory, or saving a backup, now opens the
+  phone's save sheet in the iPhone and Android apps, where it did nothing. A long press no longer opens Safari's preview,
+  a tap no longer flashes grey, and the page no longer bounces past its end.
 
 ## 0.4.0 - 2026-12-22
 
