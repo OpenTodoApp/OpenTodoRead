@@ -411,6 +411,9 @@ var migrations = []string{
 	  doc TEXT NOT NULL UNIQUE, -- an OpenTodo theme document without its id, with sorted keys: the same theme is here once
 	  created_at INTEGER NOT NULL
 	) STRICT;`,
+	// 31: a web page is kept by its address, once, and an article is found by it.
+	`CREATE INDEX memory_url ON memory(url);
+	CREATE INDEX items_url ON items(url);`,
 }
 
 const databaseFile = "read.db"

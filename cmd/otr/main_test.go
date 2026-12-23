@@ -233,6 +233,13 @@ func TestCLI(t *testing.T) {
 	if out, err := do("keep", "7", "-category", "Tech"); err != nil || !strings.Contains(out, "7 kept as 4 (Tech)") || patched[0] != `POST /api/v1/memory {"category":"Tech","itemId":7}` {
 		t.Fatalf("keep: %q %v %v", out, err, patched)
 	}
+	patched = nil
+	if out, err := do("keep", "https://example.org/post"); err != nil || !strings.Contains(out, "https://example.org/post kept as 4") || patched[0] != `POST /api/v1/memory {"category":"","url":"https://example.org/post"}` {
+		t.Fatalf("keep a page: %q %v %v", out, err, patched)
+	}
+	if _, err := do("keep", "seven"); err == nil {
+		t.Fatal("kept what is neither an id nor an address")
+	}
 	if out, err := do("memory", "-category", "Tech"); err != nil || !strings.Contains(out, "Why SQLite  2 highlights") {
 		t.Fatalf("memory: %q %v", out, err)
 	}

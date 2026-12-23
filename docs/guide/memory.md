@@ -6,6 +6,8 @@ What you read is soon forgotten, and links stop working. The memory holds the ar
 
 Choose **Keep** on an article, or highlight words in it: that keeps it too. The copy stays when the site takes the article down, and when you unfollow the source.
 
+For a page from anywhere else, press **+** beside the title and paste its address, or share it to Read from your phone. Its whole text is kept, and its site does not become a source. When the text cannot be read, as behind a sign-in, Read keeps the title and the link and says so; you can try again later.
+
 ## Finding its place
 
 Each kept article has a category, with levels such as `Technology/Databases`. You choose it, or Read puts the article beside similar ones; with [the AI](ai.md) set up it can also find a place for something new. **Order** does it now for what is still **To place**. What you placed yourself is never moved.
@@ -22,4 +24,4 @@ A category says where something goes. To say why one thing led to another, open 
 
 ## From elsewhere
 
-`otr keep`, `otr memory` and `otr know`, the API and an agent over MCP do the same. `otr export` gives you the whole memory as JSON, or as Markdown files.
+`otr keep` (with an article’s id or any address), `otr memory` and `otr know`, the API and an agent over MCP do the same. `otr export` gives you the whole memory as JSON, or as Markdown files.

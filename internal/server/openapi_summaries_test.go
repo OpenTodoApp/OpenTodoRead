@@ -116,7 +116,7 @@ var apiDocs = map[string]apiDoc{
 
 	"GET /api/v1/memory/export":       {"Memory", "Everything the person kept, with text, highlights and notes: format json (one file) or markdown (a zip of .md files by category)."},
 	"GET /api/v1/memory":              {"Memory", "What the person kept, newest first, by words or by category; by pages."},
-	"POST /api/v1/memory":             {"Memory", "Keeps an article for good: a copy of its text that stays when the source is gone."},
+	"POST /api/v1/memory":             {"Memory", "Keeps for good an article (itemId), or any web page (url, with a title for when the page gives none): a copy of its text that stays when the source is gone. linkOnly says that the page's text could not be read; the same address again tries again."},
 	"GET /api/v1/memory/categories":   {"Memory", "The places of the memory, with what each holds, and how much is not placed yet."},
 	"GET /api/v1/memory/{id}":         {"Memory", "Something kept, with its content and every highlight."},
 	"PATCH /api/v1/memory/{id}":       {"Memory", "Moves something kept to a category, or changes its note."},

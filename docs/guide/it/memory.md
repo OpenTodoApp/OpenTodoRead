@@ -6,6 +6,8 @@ Quello che leggi si dimentica presto, e i link smettono di funzionare. La memori
 
 Scegli **Conserva** su un articolo, o sottolinea delle parole: anche questo lo conserva. La copia resta quando il sito toglie l’articolo, e quando smetti di seguire la fonte.
 
+Per una pagina trovata altrove, premi **+** accanto al titolo e incolla il suo indirizzo, oppure condividila con Read dal telefono. Read ne conserva tutto il testo, e il sito non diventa una fonte. Quando il testo non si può leggere, per esempio dietro un accesso, conserva il titolo e il link e te lo dice; puoi riprovare più tardi.
+
 ## Il suo posto
 
 Ogni articolo conservato ha una categoria, a livelli, come `Tecnologia/Database`. La scegli tu, oppure Read mette l’articolo accanto a quelli simili; con [la AI](ai.md) configurata può trovare un posto anche a qualcosa di nuovo. **Ordina** lo fa subito per ciò che è ancora **Da sistemare**. Quello che hai messo a posto tu non viene mai spostato.
@@ -22,4 +24,4 @@ Una categoria dice dove sta una cosa. Per dire perché una cosa ti ha portato a 
 
 ## Da altre parti
 
-`otr keep`, `otr memory` e `otr know`, l’API e un agente via MCP fanno lo stesso. `otr export` ti dà tutta la memoria in JSON, o come file Markdown.
+`otr keep` (con l’id di un articolo o un indirizzo qualsiasi), `otr memory` e `otr know`, l’API e un agente via MCP fanno lo stesso. `otr export` ti dà tutta la memoria in JSON, o come file Markdown.
