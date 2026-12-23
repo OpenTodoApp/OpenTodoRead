@@ -63,6 +63,18 @@ func (s *Server) PrepareDemo(ctx context.Context) error {
 			return err
 		}
 	}
+	// A source taken off the list leaves the demo's database too, which outlives an update.
+	subs, err := s.Store.Subscriptions(ctx, s.Now())
+	if err != nil {
+		return err
+	}
+	for _, sub := range subs {
+		if !demoAllows(sub.URL) {
+			if err := s.Store.Unsubscribe(ctx, sub.ID); err != nil {
+				return err
+			}
+		}
+	}
 	return nil
 }
 
@@ -292,7 +304,6 @@ var DemoSources = []DemoSource{
 	{"https://go.dev/blog/feed.atom", "The Go Blog", "https://go.dev/blog/", "Tech"},
 	{"https://blog.rust-lang.org/feed.xml", "Rust Blog", "https://blog.rust-lang.org/", "Tech"},
 	{"https://hnrss.org/frontpage", "Hacker News", "https://news.ycombinator.com/", "Tech"},
-	{"https://www.sqlite.org/src/timeline.rss?y=ci&n=20", "SQLite", "https://www.sqlite.org/", "Tech"},
 	{"https://www.nasa.gov/feed/", "NASA", "https://www.nasa.gov/", "Science"},
 	{"https://www.quantamagazine.org/feed/", "Quanta Magazine", "https://www.quantamagazine.org/", "Science"},
 	{"https://xkcd.com/atom.xml", "xkcd", "https://xkcd.com/", "Fun"},
