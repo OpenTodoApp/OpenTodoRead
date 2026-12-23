@@ -17,6 +17,7 @@ function server() {
     const body = init.body ? JSON.parse(String(init.body)) : undefined
     if (method !== 'GET') calls.push({ method, url, ...(body ? { body } : {}) })
     const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 })
+    if (url.includes('show=listening')) return json({ items: [] })
     if (url === '/api/v1/push') return json({ key: KEY, devices })
     if (url === '/api/v1/push/device') {
       const device: Device = { id: 'd1', name: 'Linux', allowedAt: '2026-12-23T09:00:00Z', here: true }
