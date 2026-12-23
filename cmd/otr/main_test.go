@@ -46,6 +46,12 @@ func TestCLI(t *testing.T) {
 			raw, _ := io.ReadAll(r.Body)
 			patched = append(patched, r.URL.Path+" "+string(raw))
 			w.WriteHeader(http.StatusNoContent)
+		case r.URL.Path == "/api/v1/mutes" && r.Method == "GET":
+			_, _ = io.WriteString(w, `{"mutes":[{"id":"m1","words":"election","until":"2026-12-30T10:00:00Z","hidden":14},{"id":"m2","words":"crypto","hidden":2}]}`)
+		case strings.HasPrefix(r.URL.Path, "/api/v1/mutes"):
+			raw, _ := io.ReadAll(r.Body)
+			patched = append(patched, r.Method+" "+r.URL.Path+" "+string(raw))
+			_, _ = io.WriteString(w, `{"mute":{"id":"m3","words":"world cup","hidden":3},"matches":3,"items":[{"id":7,"title":"The final"}],"back":14}`)
 		case r.URL.Path == "/api/v1/watchers" && r.Method == "GET":
 			_, _ = io.WriteString(w, `{"watchers":[{"id":"w1","name":"SQLite","words":"sqlite","new":3}]}`)
 		case r.URL.Path == "/api/v1/watchers" && r.Method == "POST":
@@ -54,6 +60,12 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"watcher":{"id":"w2","name":"go release"}}`)
 		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("watcher") == "w1" && r.URL.Query().Get("new") == "1":
 			_, _ = io.WriteString(w, `{"items":[{"id":7,"source":"News","title":"Why SQLite"}]}`)
+		case r.URL.Path == "/api/v1/watchers/w1" && r.Method == "PATCH":
+			raw, _ := io.ReadAll(r.Body)
+			patched = append(patched, r.URL.Path+" "+string(raw))
+			w.WriteHeader(http.StatusNoContent)
+		case r.URL.Path == "/api/v1/push":
+			_, _ = io.WriteString(w, `{"key":"k","devices":[{"id":"d1","name":"iPhone","allowedAt":"2026-12-23T09:00:00Z"}]}`)
 		case r.URL.Path == "/api/v1/watchers/w1/seen":
 			patched = append(patched, r.URL.Path)
 			w.WriteHeader(http.StatusNoContent)
@@ -213,6 +225,22 @@ func TestCLI(t *testing.T) {
 	if out, err := do("edition", "-done"); err != nil || !strings.Contains(out, "2 articles") || strings.Join(patched, ";") != `/api/v1/edition/done {"ids":[8,9]}` {
 		t.Fatalf("edition -done: %q %v %v", out, err, patched)
 	}
+	if out, err := do("mute"); err != nil || !strings.Contains(out, "30 Dec") || !strings.Contains(out, "m2  crypto    until you end it") || !strings.Contains(out, "14 hidden") {
+		t.Fatalf("mute: %q %v", out, err)
+	}
+	patched = nil
+	if out, err := do("mute", "-preview", "world", "cup"); err != nil || !strings.Contains(out, "lists: 3") || !strings.Contains(out, "The final") {
+		t.Fatalf("mute -preview: %q %v", out, err)
+	}
+	if out, err := do("mute", "world", "cup"); err != nil || !strings.Contains(out, "Muted world cup until you end it (m3)") {
+		t.Fatalf("mute words: %q %v", out, err)
+	}
+	if out, err := do("mute", "-end", "m1"); err != nil || !strings.Contains(out, "14") {
+		t.Fatalf("mute -end: %q %v", out, err)
+	}
+	if want := `POST /api/v1/mutes/preview {"words":"world cup"};POST /api/v1/mutes {"for":"week","words":"world cup"};DELETE /api/v1/mutes/m1 `; strings.Join(patched, ";") != want {
+		t.Fatalf("mute calls: %q", patched)
+	}
 	if out, err := do("watch"); err != nil || !strings.Contains(out, "w1  3 new  SQLite") {
 		t.Fatalf("watch: %q %v", out, err)
 	}
@@ -223,6 +251,16 @@ func TestCLI(t *testing.T) {
 	patched = nil
 	if out, err := do("watch", "-news", "w1"); err != nil || !strings.Contains(out, "Why SQLite") || strings.Join(patched, ";") != "/api/v1/watchers/w1/seen" {
 		t.Fatalf("watch -news: %q %v %v", out, err, patched)
+	}
+	patched = nil
+	if out, err := do("watch", "w1", "-notify", "on"); err != nil || !strings.Contains(out, "notifies") || strings.Join(patched, ";") != `/api/v1/watchers/w1 {"notify":true}` {
+		t.Fatalf("watch -notify: %q %v %v", out, err, patched)
+	}
+	if _, err := do("watch", "-notify", "on"); err == nil {
+		t.Fatal("watch -notify without a watcher")
+	}
+	if out, err := do("watch", "-devices"); err != nil || !strings.Contains(out, "iPhone  since 2026-12-23") {
+		t.Fatalf("watch -devices: %q %v", out, err)
 	}
 	if out, err := do("today"); err != nil || !strings.Contains(out, "Why SQLite  Ne parlano 3") || !strings.Contains(out, "your signals") || !strings.Contains(out, "9  News  Go 1.26") {
 		t.Fatalf("today: %q %v", out, err)

@@ -79,7 +79,7 @@ describe('the copy on this device', () => {
     await pass()
     expect(hook.result.current).toMatchObject({ articles: 2, working: false })
     expect([...caches.all.get('otr-images-1')!.keys()]).toEqual([image])
-    expect(calls).toContain('GET /api/v1/items?show=unread&source=s1')
+    expect(calls).toContain('GET /api/v1/items?show=unread&source=s1&order=chosen')
     expect(calls).toContain('GET /api/v1/memory?')
     calls.length = 0
     await pass()
@@ -92,7 +92,7 @@ describe('the copy on this device', () => {
       'GET /api/v1/watchers',
       'GET /api/v1/items?show=unread',
       'GET /api/v1/items?show=later',
-      'GET /api/v1/items?show=unread&source=s1',
+      'GET /api/v1/items?show=unread&source=s1&order=chosen',
     ])
   })
 

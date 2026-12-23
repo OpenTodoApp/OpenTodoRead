@@ -11,6 +11,14 @@ Most articles can be decided from their title, without opening them. Each row in
 
 The buttons show when you point at a row. On a phone its three dots open them by name; or swipe the row right for later and left to skip. Each choice can be undone for a few seconds.
 
+## Oldest first
+
+Lists start from the newest. The two arrows at the top of a list turn it around, to read a blog or a series in the order it was written. A source and a folder remember it, on every device; the other lists start from the newest again next time. **Today** has its own order.
+
+## The text of an article
+
+The two letters above an article make its text larger, up to one and a half times, and its column narrower or wider. Each device keeps its own choice. On a phone the text always fills the screen, so there is only the size.
+
 ## Later or keep?
 
 **Later** is for what you have not read yet. **Keep** is for what you want to find again: it puts a copy in your [memory](memory.md) for good, with your highlights and notes, even if the site takes it down.
@@ -21,4 +29,4 @@ The buttons show when you point at a row. On a phone its three dots open them by
 
 ## From elsewhere
 
-`otr list`, `otr later` and `otr keep`, the API and an agent over MCP do the same.
+`otr list` (with `-order oldest`), `otr later` and `otr keep`, the API and an agent over MCP do the same.

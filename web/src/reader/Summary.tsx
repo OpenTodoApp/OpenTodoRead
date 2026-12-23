@@ -31,7 +31,9 @@ export function Summary({ words, source, item }: { words: Words; source: string;
       aria-label={words.summarise}
       className="mt-6 rounded-card bg-accent-soft px-4 pt-3.5 pb-2 text-body text-default"
     >
-      <Markdown source={source} />
+      <div className="text-[calc(var(--text-body)*var(--read-scale,1))] leading-[calc(var(--text-body--line-height)*var(--read-scale,1))]">
+        <Markdown source={source} />
+      </div>
       <div
         role="group"
         aria-label={words.copySummary}

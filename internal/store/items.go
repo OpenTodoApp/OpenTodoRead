@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"math"
 	"strings"
 	"time"
 	"unicode"
@@ -64,6 +65,10 @@ const KeepItems = 500
 // AddItems stores the items of a fetch that are new, and updates those whose text changed. It returns how many were new.
 func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, now time.Time) (added int, err error) {
 	err = s.inTx(ctx, func(tx *sql.Tx) error {
+		var last int64
+		if err := tx.QueryRowContext(ctx, "SELECT coalesce(max(id), 0) FROM items").Scan(&last); err != nil {
+			return err
+		}
 		var fresh []storedItem
 		arrived := 0
 		for _, it := range items {
@@ -120,6 +125,11 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 		if err := applyRules(ctx, tx, sourceID, fresh, now); err != nil {
 			return err
 		}
+		if len(fresh) > 0 {
+			if err := applyMutes(ctx, tx, last+1, math.MaxInt64, now); err != nil {
+				return err
+			}
+		}
 		if arrived > 0 {
 			if err := note(ctx, tx, now, ActArrived, sourceID, arrived, 0); err != nil {
 				return err
@@ -160,29 +170,37 @@ type storedItem struct {
 }
 
 // unreadNow says that an item (its state is st) is among the unread: not read, nor put off until later than the
-// moment given. The lists, their counts and "mark all read" share it, so that they never disagree.
+// moment given.
 const unreadNow = `coalesce(st.read_at, 0) = 0
 	AND NOT (coalesce(st.later_at, 0) > 0 AND (coalesce(st.later_until, 0) = 0 OR st.later_until > ?))`
 
+// listedNow says that an item is unreadNow and no mute hides it. The lists, their counts and "mark all read" share it,
+// so that they never disagree.
+const listedNow = unreadNow + " AND NOT " + hidden
+
 // Query says which items to list.
 type Query struct {
-	SourceID string    // empty for every source followed
-	Folder   string    // only sources in this folder
-	Unread   bool      // unread, and not put off until later
-	Later    bool      // put off to read later, and unread
-	Heard    bool      // episodes half heard
-	Now      time.Time // for what was put off until a time
-	Label    string    // only items with this label
-	Entity   int64     // only items about this entity
-	Search   string    // what to find in the title, author or text, as words.Parse reads it
-	Fetched  time.Time // only items fetched since then
-	// The rest is for the other RSS apps (apps.go). Until lists only items fetched up to then; Followed leaves out
+	SourceID string // empty for every source followed
+	Folder   string // only sources in this folder
+	Unread   bool   // unread, and not put off until later
+	// Untouched leaves out what the person opened, kept, put off or collected, and what is muted already.
+	Untouched bool
+	Later     bool      // put off to read later, and unread
+	Heard     bool      // episodes half heard
+	Now       time.Time // for what was put off until a time
+	Label     string    // only items with this label
+	Entity    int64     // only items about this entity
+	Search    string    // what to find in the title, author or text, as words.Parse reads it
+	Fetched   time.Time // only items fetched since then
+	// The next five are for the other RSS apps (apps.go). Until lists only items fetched up to then; Followed leaves out
 	// what was kept from a source not followed any more; Read is what is not among the unread; Kept and NotKept what
 	// is in the memory and what is not.
 	Until                         time.Time
 	Followed, Read, Kept, NotKept bool
 	After                         int64 // only items stored after this one (by id)
-	// Before lists items older than this one (published, then id), for the next page.
+	// Oldest lists the oldest first, instead of the newest.
+	Oldest bool
+	// Before lists the items that come after this one in the list (by published, then id), for the next page.
 	BeforeTime time.Time
 	BeforeID   int64
 	Limit      int
@@ -298,7 +316,15 @@ func (q Query) where() (string, []any) {
 		where = append(where, "i.id IN (SELECT item_id FROM item_entities WHERE entity_id = ?)")
 		args = append(args, q.Entity)
 	}
-	found, foundArgs := itemSearch.where(words.Parse(q.Search))
+	asked := words.Parse(q.Search)
+	if q.Untouched {
+		where = append(where, "NOT "+chosenByHand)
+	}
+	// A search and a subject ask for something by name, and find what is muted too.
+	if q.Untouched || (!asked.Asks() && q.Entity == 0) {
+		where = append(where, "NOT "+hidden)
+	}
+	found, foundArgs := itemSearch.where(asked)
 	where, args = append(where, found...), append(args, foundArgs...)
 	if !q.Fetched.IsZero() {
 		where = append(where, "i.fetched_at >= ?")
@@ -309,7 +335,11 @@ func (q Query) where() (string, []any) {
 		args = append(args, q.After)
 	}
 	if !q.BeforeTime.IsZero() {
-		where = append(where, "(i.published < ? OR (i.published = ? AND i.id < ?))")
+		if q.Oldest {
+			where = append(where, "(i.published > ? OR (i.published = ? AND i.id > ?))")
+		} else {
+			where = append(where, "(i.published < ? OR (i.published = ? AND i.id < ?))")
+		}
 		args = append(args, q.BeforeTime.Unix(), q.BeforeTime.Unix(), q.BeforeID)
 	}
 	return "FROM items i " + itemJoins + " WHERE " + strings.Join(where, " AND "), args
@@ -321,11 +351,11 @@ const itemJoins = `JOIN sources s ON s.id = i.source_id
 	LEFT JOIN item_states st ON st.item_id = i.id
 	` + itemPage
 
-// Items lists items, newest first. Content is left out: a list shows the summary.
+// Items lists items, newest first unless q says otherwise. Content is left out: a list shows the summary.
 func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 	from, args := q.where()
 	if q.Search != "" && q.SourceID == "" {
-		// A search walks the articles newest first and keeps those that match, which stops at the page. Left to
+		// A search walks the articles in the list's order and keeps those that match, which stops at the page. Left to
 		// itself SQLite looks up every match and sorts them: 0.2 s for a common word in a year of 200 sources.
 		from = strings.Replace(from, "FROM items i ", "FROM items i INDEXED BY items_published ", 1)
 	}
@@ -334,13 +364,17 @@ func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 		limit = 50
 	}
 	args = append(args, limit)
+	way := "DESC"
+	if q.Oldest {
+		way = "ASC"
+	}
 	// The page is chosen on ids alone, and only its rows get their columns: SQLite computes every column of every
 	// match before it sorts, and a column here runs five subqueries, so a search that matches thousands of articles
 	// took most of a second (finding S1 of docs/review/2026-12-21-architecture-review.md).
 	// #nosec G202 -- fixed columns and the filter of Query.where, whose values are parameters
 	rows, err := s.rd.QueryContext(ctx, "WITH page AS MATERIALIZED (SELECT i.id, i.published "+from+
-		" ORDER BY i.published DESC, i.id DESC LIMIT ?) SELECT "+listColumns+
-		" FROM page JOIN items i ON i.id = page.id "+itemJoins+" ORDER BY page.published DESC, page.id DESC", args...)
+		" ORDER BY i.published "+way+", i.id "+way+" LIMIT ?) SELECT "+listColumns+
+		" FROM page JOIN items i ON i.id = page.id "+itemJoins+" ORDER BY page.published "+way+", page.id "+way, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -488,7 +522,7 @@ func (s *Store) MarkAllRead(ctx context.Context, q Query, upTo int64, now time.T
 	res, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at)
 		SELECT i.id, ? FROM items i JOIN subscriptions sub ON sub.source_id = i.source_id
 		LEFT JOIN item_states st ON st.item_id = i.id
-		WHERE i.id <= ? AND `+unreadNow+extra+`
+		WHERE i.id <= ? AND `+listedNow+extra+`
 		ON CONFLICT DO UPDATE SET read_at = excluded.read_at`, args...)
 	if err != nil {
 		return 0, err

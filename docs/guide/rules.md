@@ -25,6 +25,16 @@ It works the same in both fields. A dash before a word, as in a [search](search.
 
 When you skip many articles of one source with the same word in the title and never open one, Read suggests a rule. It counts, without AI. If you say no, it does not ask again.
 
+## Muting a subject for a while
+
+Sometimes one subject is everywhere: an election, a tournament, a launch. Search for it and choose the crossed speaker beside the field, or choose **Mute a subject** in **Settings › Rules**. Say for how long: **1 day**, **1 week**, **1 month** or **Always**. Before you mute, you see which unread articles would leave.
+
+- It is written as a [search](search.md): every word must be there, anywhere in the article. `title:election` counts only titles, and `"AI"` in quotes does not take “aim”.
+- Muted articles leave your lists and your [five](five.md), and so do new ones. Nothing is deleted or marked read: a search finds them, and a [watcher](watchers.md) still counts them.
+- What you opened, kept, put off or put in a collection yourself stays where it is.
+- When the time is over, new articles on it come back by themselves. The old ones do not, so that you do not find them all at once.
+- **End now**, in **Settings › Rules**, brings back what it hid too. There you also see until when each subject is muted and how many articles it hides.
+
 ## From elsewhere
 
-`otr rules`, the API and an agent over MCP do the same.
+`otr rules` and `otr mute`, the API and an agent over MCP do the same.

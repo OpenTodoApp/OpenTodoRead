@@ -56,7 +56,7 @@ func (s *Store) Offline(ctx context.Context, now time.Time) (*Offline, error) {
 		  SELECT item_id AS id, 0 AS rank FROM picks
 		  UNION ALL SELECT item_id, 1 FROM item_states WHERE later_at > 0 AND read_at = 0
 		  UNION ALL SELECT * FROM (SELECT i.id, 2 FROM items i `+itemJoins+`
-		    WHERE sub.pages = 'always' AND i.published >= ? AND `+unreadNow+` ORDER BY i.published DESC, i.id DESC LIMIT ?)
+		    WHERE sub.pages = 'always' AND i.published >= ? AND `+listedNow+` ORDER BY i.published DESC, i.id DESC LIMIT ?)
 		) GROUP BY id) w JOIN items i ON i.id = w.id `+itemJoins+`
 		WHERE `+visible+` ORDER BY w.rank, i.published DESC, i.id DESC LIMIT ?`, wholeSince(now), now.Unix(), OfflineArticles, OfflineArticles)
 	if err != nil {

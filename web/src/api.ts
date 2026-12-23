@@ -203,6 +203,9 @@ export type Heard = { position: number; duration?: number; finished?: boolean }
 export type Copy = { id: number; version: string }
 export type Show = 'unread' | 'all' | 'later' | 'listening'
 
+/** Which end of a list comes first, by when the articles were published. */
+export type Order = 'newest' | 'oldest'
+
 export type RuleField = 'title' | 'text' | 'author' | 'any'
 export type RuleAction = 'read' | 'keep' | 'label'
 /** A rule: when one of the words, and none of except, is in the field, of any source or of one, do the action. */
@@ -362,7 +365,23 @@ export type Dossier = {
   cited?: { n: number; id: number; title: string; source: string }[]
 }
 /** A standing question over what arrives: words as search finds them, or an entity. */
-export type Watcher = { id: string; name: string; words: string; entityId?: number; hook?: string; new: number }
+export type Watcher = {
+  id: string
+  name: string
+  words: string
+  entityId?: number
+  hook?: string
+  notify: boolean
+  new: number
+}
+/** What a watcher is made of; changing one keeps what is not named. */
+export type WatcherFields = Partial<Pick<Watcher, 'name' | 'words' | 'entityId' | 'hook' | 'notify'>>
+/** A browser allowed to be notified; here is this one. problem is why the last notification did not go through. */
+export type Device = { id: string; name: string; allowedAt: string; sentAt?: string; problem?: string; here?: boolean }
+/** A subject kept out of the lists for a while: words as search finds them, when it ends (never, without until) and how
+ * many articles it hides now. */
+export type Mute = { id: string; words: string; until?: string; hidden: number }
+export type MuteFor = 'day' | 'week' | 'month' | 'always'
 /** What arrived unread since the last finished edition, the news most sources cover first; more counts the rest. */
 export type Edition = { since: string; stories: EditionStory[]; more: number }
 
@@ -596,6 +615,7 @@ export const api = {
     entity?: Entity
     watcher?: Watcher
     q?: string
+    order?: Order
     before?: string
   }) => {
     const q = new URLSearchParams({ show: p.show })
@@ -605,9 +625,14 @@ export const api = {
     if (p.entity) q.set('entity', String(p.entity.id))
     if (p.watcher) q.set('watcher', p.watcher.id)
     if (p.q) q.set('q', p.q)
+    // Without an order, the one remembered for the source or the folder.
+    const order = p.order ?? (p.source || p.folder ? 'chosen' : undefined)
+    if (order) q.set('order', order)
     if (p.before) q.set('before', p.before)
-    return call<{ items: Item[]; next?: string }>('GET', `/api/v1/items?${q}`)
+    return call<{ items: Item[]; next?: string; order: Order; upTo: number }>('GET', `/api/v1/items?${q}`)
   },
+  /** Remembers the order of the list of a source or a folder. */
+  setListOrder: (p: { source?: string; folder?: string; order: Order }) => call<void>('PUT', '/api/v1/items/order', p),
   /** What this device keeps to read without a network, most wanted first. */
   offline: () => call<{ articles: Copy[]; kept: Copy[]; sources: string[] }>('GET', '/api/v1/offline'),
   item: (id: number) => call<{ item: Item }>('GET', `/api/v1/items/${id}`),
@@ -644,13 +669,23 @@ export const api = {
     call<{ matches: number; days: number; items: Item[] }>('POST', '/api/v1/rules/preview', r),
   deleteRule: (id: string) => call<void>('DELETE', `/api/v1/rules/${encodeURIComponent(id)}`),
   watchers: () => call<{ watchers: Watcher[] }>('GET', '/api/v1/watchers'),
-  addWatcher: (w: Pick<Watcher, 'name' | 'words' | 'entityId' | 'hook'>) =>
-    call<{ watcher: Watcher }>('POST', '/api/v1/watchers', w),
-  changeWatcher: (id: string, w: Pick<Watcher, 'name' | 'words' | 'entityId' | 'hook'>) =>
-    call<void>('PATCH', `/api/v1/watchers/${encodeURIComponent(id)}`, w),
+  addWatcher: (w: WatcherFields) => call<{ watcher: Watcher }>('POST', '/api/v1/watchers', w),
+  changeWatcher: (id: string, w: WatcherFields) => call<void>('PATCH', `/api/v1/watchers/${encodeURIComponent(id)}`, w),
   removeWatcher: (id: string) => call<void>('DELETE', `/api/v1/watchers/${encodeURIComponent(id)}`),
+  mutes: () => call<{ mutes: Mute[] }>('GET', '/api/v1/mutes'),
+  mute: (m: { words: string; for: MuteFor }, lang: string) =>
+    call<{ mute: Mute }>('POST', `/api/v1/mutes?lang=${lang}`, m),
+  /** The unread articles that would leave the lists; nothing is muted. */
+  previewMute: (words: string) => call<{ matches: number; items: Item[] }>('POST', '/api/v1/mutes/preview', { words }),
+  /** Ends a mute; back is how many articles are in the lists again. */
+  endMute: (id: string) => call<{ back: number }>('DELETE', `/api/v1/mutes/${encodeURIComponent(id)}`),
   hookKey: () => call<{ key: string }>('GET', '/api/v1/watchers/key'),
   renewHookKey: () => call<{ key: string }>('POST', '/api/v1/watchers/key'),
+  push: () => call<{ key: string; devices: Device[] }>('GET', '/api/v1/push'),
+  allowDevice: (d: { endpoint: string; p256dh: string; auth: string }) =>
+    call<{ device: Device }>('PUT', '/api/v1/push/device', d),
+  removeDevice: (id: string) => call<void>('DELETE', `/api/v1/push/devices/${encodeURIComponent(id)}`),
+  testDevice: () => call<void>('POST', '/api/v1/push/test'),
   seeWatcher: (id: string) => call<void>('POST', `/api/v1/watchers/${encodeURIComponent(id)}/seen`),
   memory: (p: { q?: string; category?: string; before?: string } = {}) => {
     const q = new URLSearchParams()

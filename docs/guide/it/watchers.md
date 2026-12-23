@@ -4,7 +4,19 @@ Un osservatore è una ricerca che continua a cercare. Dagli delle parole, come u
 
 ## Crearne uno
 
-Cerca qualcosa e scegli **Osserva** accanto al campo, o scegli **Nuovo osservatore** nella barra laterale. Si scrive come una [ricerca](search.md): nell’articolo devono esserci tutte le parole, le `"parole esatte"` vanno tra virgolette, `-parola` esclude e `fonte:` cerca in una fonte sola. Per esempio, `apple -ricetta fonte:verge`. Aprire l’osservatore mostra che cosa ha trovato e fa ripartire il conto.
+Cerca qualcosa e scegli **Osserva**, l’occhio accanto al campo, o scegli **Nuovo osservatore** nella barra laterale. Si scrive come una [ricerca](search.md): nell’articolo devono esserci tutte le parole, le `"parole esatte"` vanno tra virgolette, `-parola` esclude e `fonte:` cerca in una fonte sola. Per esempio, `apple -ricetta fonte:verge`. Aprire l’osservatore mostra che cosa ha trovato e fa ripartire il conto.
+
+## Notifiche
+
+Spunta **Avvisa i miei dispositivi** su un osservatore e, quando trova qualcosa, il telefono o il computer te lo dice, anche con Read chiuso. È spento finché non lo accendi, e nient’altro in Read ti avvisa.
+
+- Ogni dispositivo si autorizza per conto suo: spuntare la casella lo chiede al browser che stai usando. In **Impostazioni › Notifiche** ci sono tutti, con un interruttore per ogni osservatore e una prova.
+- Più articoli trovati vicini fanno una notifica sola, al massimo ogni 5 minuti, e una nuova prende il posto dell’ultima. Toccarla apre quello che l’osservatore ha trovato.
+- Su iPhone o iPad aggiungi prima Read alla schermata Home (**Condividi**, poi **Aggiungi alla schermata Home**) e aprilo da lì. Read deve essere a un indirizzo https.
+- Le app degli store non possono ricevere notifiche: servirebbe un nostro server nel mezzo, e non c’è. Consentile invece nel browser del telefono.
+- Uscire su un dispositivo, o cambiare la password da un altro, ferma le sue notifiche. Lo stesso se lì non apri Read per 90 giorni.
+
+Una notifica va dal tuo server al dispositivo passando per il servizio di chi fa il browser: Google per Chrome, Apple per Safari, Mozilla per Firefox. È cifrata per il tuo browser. Quel servizio sa quale dispositivo ne riceve una, quando, da quale server e quanto è lunga, mai che cosa dice.
 
 ## Farti avvisare altrove
 
@@ -16,4 +28,4 @@ Un osservatore ti mostra gli articoli e basta. Una [regola](rules.md) ci fa qual
 
 ## Da altre parti
 
-`otr watch`, l’API e un agente via MCP aggiungono osservatori e leggono che cosa hanno trovato. Un agente non può impostare l’indirizzo.
+`otr watch`, l’API e un agente via MCP aggiungono osservatori, ne accendono o spengono le notifiche (`otr watch ID -notify on`) e leggono che cosa hanno trovato. Un agente non può impostare l’indirizzo, né autorizzare un dispositivo.

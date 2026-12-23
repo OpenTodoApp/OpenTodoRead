@@ -51,6 +51,55 @@ self.addEventListener('fetch', (e) => {
   else if (!url.pathname.startsWith('/api/') && url.pathname !== '/mcp') e.respondWith(networkFirst(req, SHELL))
 })
 
+// A watcher found something, on a server that this browser was allowed by (OpenSpec: watchers). What comes is encrypted by
+// that server for this browser. Browsers ask that every message is shown, so this one always is. One of the same
+// watcher takes the place of the last, without a sound while that one is still there.
+self.addEventListener('push', (e) => {
+  let m = {}
+  try {
+    m = e.data.json()
+  } catch {
+    // Shown as a test: better than the browser's own "updated in the background".
+  }
+  const italian = (navigator.languages ?? [navigator.language]).find((l) => /^(it|en)/.test(l))?.startsWith('it')
+  e.waitUntil(
+    self.registration.showNotification(m.title || 'OpenTodo Read', {
+      body: m.body || (italian ? 'Le notifiche arrivano su questo dispositivo.' : 'Notifications arrive on this device.'),
+      tag: m.watcher || 'test',
+      icon: '/icon-192.png',
+      badge: '/badge-96.png',
+      data: { watcher: m.watcher },
+    }),
+  )
+})
+
+// Touched, it opens what the watcher found: in the window already open, or in a new one.
+self.addEventListener('notificationclick', (e) => {
+  e.notification.close()
+  const watcher = e.notification.data?.watcher
+  e.waitUntil(
+    self.clients.matchAll({ type: 'window' }).then((open) => {
+      if (!open.length) return self.clients.openWindow(watcher ? `/?watcher=${encodeURIComponent(watcher)}` : '/')
+      if (watcher) open[0].postMessage({ watcher })
+      return open[0].focus()
+    }),
+  )
+})
+
+// The browser changed where it is notified: the server is told at once, or notifications would stop until Read is opened.
+self.addEventListener('pushsubscriptionchange', (e) => {
+  const again = async () => {
+    const sub = e.newSubscription ?? (await self.registration.pushManager.subscribe(e.oldSubscription.options))
+    const { endpoint, keys } = sub.toJSON()
+    await fetch('/api/v1/push/device', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ endpoint, p256dh: keys.p256dh, auth: keys.auth }),
+    })
+  }
+  e.waitUntil(again())
+})
+
 const forget = () => Promise.all([caches.delete(DATA), caches.delete(IMAGES)])
 
 async function networkFirst(req, name, fallback) {

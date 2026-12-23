@@ -96,7 +96,15 @@ func (s *Store) SetPage(ctx context.Context, id int64, content, text string, now
 			tried_at = excluded.tried_at, refused = 0`, id, content, text, now.Unix()); err != nil {
 			return err
 		}
-		return textChanged(ctx, tx, id, content, text)
+		if err := textChanged(ctx, tx, id, content, text); err != nil {
+			return err
+		}
+		// The page may name a muted subject that the feed did not. One among today's five was shown already, and stays.
+		var picked bool
+		if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM picks WHERE item_id = ?)", id).Scan(&picked); err != nil || picked {
+			return err
+		}
+		return applyMutes(ctx, tx, id, id, now)
 	})
 }
 

@@ -66,6 +66,11 @@ export const en = {
   nextArticle: 'Next',
   highlightHow: 'Select a sentence to highlight it.',
   readSoFar: (n: number) => `${n}% read`,
+  textLook: 'Text size and width',
+  textSmaller: 'Smaller text',
+  textLarger: 'Larger text',
+  textWidth: 'Width of the text',
+  textWidths: { narrow: 'Narrow', default: 'Normal', wide: 'Wide' },
   articleActions: 'What to do with this article',
   shareTitle: 'Shared with Read',
   shareKeep: 'Keep this page',
@@ -122,6 +127,7 @@ export const en = {
   enoughToday: 'That’s it for today.',
   keepGoing: 'Keep going',
   markAllRead: 'Mark all read',
+  oldestFirst: 'Oldest first',
   markAllAsk: (n: number) => (n === 1 ? 'Mark 1 article read?' : `Mark ${n} articles read?`),
   markAllBody: (place: string) =>
     `Every unread article in “${place}”, not only those you see now. This cannot be undone.`,
@@ -245,6 +251,7 @@ export const en = {
   applied: (n: number) =>
     n === 1 ? 'Rule added. It matched 1 unread article.' : `Rule added. It matched ${n} unread articles.`,
   hits: (n: number) => (n === 1 ? '1 match' : `${n} matches`),
+  yourRules: 'Your rules',
   noRules: 'No rules yet. Make one below.',
   noRulesSuggested: 'No rules yet. Make one below, or take a suggestion.',
   saveRule: 'Save the rule',
@@ -691,6 +698,26 @@ export const en = {
   guide: 'Guide',
   helpOn: (topic: string) => `Help: ${topic}`,
   guideOnWebsite: 'Open on the website',
+  // Muting a subject for a while
+  mute: 'Mute',
+  muteSubject: 'Mute a subject',
+  muteWords: 'Words',
+  muteFor: 'For how long',
+  muteTimes: { day: '1 day', week: '1 week', month: '1 month', always: 'Always' },
+  mutePreview: (n: number) =>
+    n === 0
+      ? 'No unread article has these words now.'
+      : n === 1
+        ? '1 unread article leaves your lists.'
+        : `${n} unread articles leave your lists.`,
+  muted: 'Muted',
+  mutedLine: 'Out of your lists and your five. A search still finds them.',
+  mutedUntil: (at: string) => `Until ${at}`,
+  mutedHidden: (n: number) => `${n} hidden`,
+  mutedNow: (n: number) => (n === 1 ? 'Muted. 1 article is hidden.' : `Muted. ${n} articles are hidden.`),
+  endMute: 'End now',
+  endMuteOf: (w: string) => `End now: ${w}`,
+  muteEnded: (n: number) => (n === 1 ? 'Ended. 1 article is back.' : `Ended. ${n} articles are back.`),
   // Watchers
   watchers: 'Watchers',
   newWatcher: 'New watcher',
@@ -711,6 +738,33 @@ export const en = {
   watcherNew: (n: number) => (n === 1 ? '1 new' : `${n} new`),
   watcherNothing: 'Nothing found yet',
   watcherNothingBody: 'New articles with these words will show here, and be counted in the sidebar.',
+  // Notifications of watchers
+  notifications: 'Notifications',
+  notificationsLine: 'Which watchers notify you, and on which devices',
+  watcherNotify: 'Notify my devices',
+  notifyCarried:
+    'Sent encrypted through your browser’s maker (Google, Apple, Mozilla…), which sees the device and the time, never the text.',
+  notifyHere: 'Allow notifications',
+  thisDevice: 'This device',
+  otherDevices: 'Other devices',
+  notifyTry: 'Test notification',
+  notifySend: 'Send',
+  notifyTried: 'Sent: it should arrive in a moment.',
+  notifyWatchersLine: 'Each one switched on notifies every device you allowed.',
+  notifyNoWatchers: 'You have no watchers yet. Search for something and choose Watch.',
+  notifyBlocked:
+    'This browser does not let Read notify you. Allow notifications for this site in its settings, then try again.',
+  notifyFailed: 'The notification service of this browser cannot be reached. Try again, or from another browser.',
+  notifyLast: (day: string) => `Last notified on ${day}.`,
+  notifySince: (day: string) => `Allowed on ${day}.`,
+  notifyProblem: 'The last one did not arrive.',
+  notifyHurdle: (why: string) =>
+    ({
+      app: 'The app from the store cannot be notified. Open Read in this phone’s browser and allow it there.',
+      install:
+        'On an iPhone or iPad, add Read to the Home Screen first (Share, then Add to Home Screen) and open it from there.',
+      https: 'This needs an https address.',
+    })[why] ?? 'This browser cannot be notified.',
   // Routes
   routes: 'Routes',
   findOrOpenRoute: 'Find or open a route',
@@ -1150,6 +1204,11 @@ export const it: Words = {
   nextArticle: 'Prossimo',
   highlightHow: 'Seleziona una frase per evidenziarla.',
   readSoFar: (n: number) => `Letto al ${n}%`,
+  textLook: 'Dimensione e larghezza del testo',
+  textSmaller: 'Testo più piccolo',
+  textLarger: 'Testo più grande',
+  textWidth: 'Larghezza del testo',
+  textWidths: { narrow: 'Stretto', default: 'Normale', wide: 'Largo' },
   articleActions: 'Cosa fare con questo articolo',
   shareTitle: 'Condiviso con Read',
   shareKeep: 'Conserva questa pagina',
@@ -1207,6 +1266,7 @@ export const it: Words = {
   enoughToday: 'Per oggi basta.',
   keepGoing: 'Riprendi',
   markAllRead: 'Segna tutto letto',
+  oldestFirst: 'Prima i più vecchi',
   markAllAsk: (n: number) => (n === 1 ? 'Segnare 1 articolo come letto?' : `Segnare ${n} articoli come letti?`),
   markAllBody: (place: string) =>
     `Tutti i non letti in «${place}», non solo quelli che vedi ora. Non si può annullare.`,
@@ -1328,6 +1388,7 @@ export const it: Words = {
       ? 'Regola aggiunta. Ha trovato 1 articolo da leggere.'
       : `Regola aggiunta. Ha trovato ${n} articoli da leggere.`,
   hits: (n: number) => (n === 1 ? '1 volta' : `${n} volte`),
+  yourRules: 'Le tue regole',
   noRules: 'Ancora nessuna regola. Creane una qui sotto.',
   noRulesSuggested: 'Ancora nessuna regola. Creane una qui sotto, o prendi un suggerimento.',
   saveRule: 'Salva la regola',
@@ -1766,6 +1827,27 @@ export const it: Words = {
   guide: 'Guida',
   helpOn: (topic: string) => `Aiuto: ${topic}`,
   guideOnWebsite: 'Apri sul sito, in inglese',
+  // Silenziare un argomento per un po’
+  mute: 'Silenzia',
+  muteSubject: 'Silenzia un argomento',
+  muteWords: 'Parole',
+  muteFor: 'Per quanto',
+  muteTimes: { day: '1 giorno', week: '7 giorni', month: '1 mese', always: 'Sempre' },
+  mutePreview: (n: number) =>
+    n === 0
+      ? 'Nessun articolo da leggere ha queste parole ora.'
+      : n === 1
+        ? '1 articolo da leggere esce dalle tue liste.'
+        : `${n} articoli da leggere escono dalle tue liste.`,
+  muted: 'Silenziati',
+  mutedLine: 'Fuori dalle tue liste e dai tuoi cinque. Una ricerca li trova ancora.',
+  mutedUntil: (at: string) => `Fino al ${at}`,
+  mutedHidden: (n: number) => (n === 1 ? '1 nascosto' : `${n} nascosti`),
+  mutedNow: (n: number) =>
+    n === 1 ? 'Silenziato. 1 articolo è nascosto.' : `Silenziato. ${n} articoli sono nascosti.`,
+  endMute: 'Termina',
+  endMuteOf: (w: string) => `Termina: ${w}`,
+  muteEnded: (n: number) => (n === 1 ? 'Terminato. 1 articolo è tornato.' : `Terminato. ${n} articoli sono tornati.`),
   // Watchers
   watchers: 'Osservatori',
   newWatcher: 'Nuovo osservatore',
@@ -1786,6 +1868,33 @@ export const it: Words = {
   watcherNew: (n: number) => (n === 1 ? '1 nuovo' : `${n} nuovi`),
   watcherNothing: 'Ancora niente',
   watcherNothingBody: 'I nuovi articoli con queste parole compaiono qui, e sono contati nella barra.',
+  // Notifications of watchers
+  notifications: 'Notifiche',
+  notificationsLine: 'Quali osservatori ti avvisano, e su quali dispositivi',
+  watcherNotify: 'Avvisa i miei dispositivi',
+  notifyCarried:
+    'Passano cifrate da chi fa il browser (Google, Apple, Mozilla…), che vede il dispositivo e l’ora, mai il testo.',
+  notifyHere: 'Permetti le notifiche',
+  thisDevice: 'Questo dispositivo',
+  otherDevices: 'Altri dispositivi',
+  notifyTry: 'Notifica di prova',
+  notifySend: 'Invia',
+  notifyTried: 'Inviata: dovrebbe arrivare tra un attimo.',
+  notifyWatchersLine: 'Quelli accesi avvisano tutti i dispositivi che hai autorizzato.',
+  notifyNoWatchers: 'Non hai ancora osservatori. Cerca qualcosa e scegli Osserva.',
+  notifyBlocked:
+    'Questo browser non permette a Read di avvisarti. Consenti le notifiche per questo sito nelle sue impostazioni, poi riprova.',
+  notifyFailed: 'Il servizio di notifiche di questo browser non risponde. Riprova, o usa un altro browser.',
+  notifyLast: (day: string) => `Ultimo avviso il ${day}.`,
+  notifySince: (day: string) => `Autorizzato il ${day}.`,
+  notifyProblem: 'L’ultima non è arrivata.',
+  notifyHurdle: (why: string) =>
+    ({
+      app: 'L’app dello store non può ricevere notifiche. Apri Read nel browser di questo telefono e consentile lì.',
+      install:
+        'Su iPhone o iPad aggiungi prima Read alla schermata Home (Condividi, poi Aggiungi alla schermata Home) e aprilo da lì.',
+      https: 'Serve un indirizzo https.',
+    })[why] ?? 'Questo browser non può ricevere notifiche.',
   // Routes
   routes: 'Rotte',
   findOrOpenRoute: 'Cerca o apri una rotta',

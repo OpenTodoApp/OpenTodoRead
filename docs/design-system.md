@@ -50,6 +50,11 @@ key `[`) folds it to a 3.5rem strip of icons. Key `]`, or the button at the top 
 column at a time: the list, and an open article in its place. The list's rows take at most 56rem from the
 left, however wide its column.
 
+The size and the width of an article's text are the device's too (`web/src/reader/textLook.ts`): four sizes, OpenTodo's
+steps, and three widths, in one small menu above the article (`TextLookMenu`). They are `--read-scale` and `--read-width`
+on the root. What is read (the text, its title, the summary, the quotes) multiplies its size by the first; the frame of the
+app does not. A wider text widens the article's column, unless its edge is dragged after.
+
 The sidebar's places are in three groups (`Proposals/first-use`, chosen on 2026-12-22): Today, Later, Everything; Memory,
 Routes; Sources, Statistics. Today counts the five still to decide and Everything all that is unread, with the names and
 icons of the phone's tab bar. There is one way to put an article aside for good, Keep, with the bookmark: no star, no

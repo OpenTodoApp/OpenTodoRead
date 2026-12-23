@@ -71,6 +71,7 @@ var ways = map[string]way{
 
 	// Articles.
 	"GET /api/v1/items":                        {mcp: "list_articles", cli: "list"},
+	"PUT /api/v1/items/order":                  {mcp: "set_list_order", cli: "list -remember"},
 	"GET /api/v1/items/{id}":                   {mcp: "read_article", cli: "read"},
 	"POST /api/v1/items/{id}/page":             {mcp: "read_article full_text", cli: "read -page"},
 	"DELETE /api/v1/items/{id}/page":           {mcp: "full_text", cli: "read -feed"},
@@ -104,15 +105,24 @@ var ways = map[string]way{
 	"DELETE /api/v1/rules/{id}":        {mcp: "remove_rule", cli: "rules"},
 	"POST /api/v1/rules/preview":       {mcp: "preview_rule", cli: "rules"},
 	"POST /api/v1/rules/draft":         {mcp: "add_rule", gap: "a rule from a sentence on the CLI"},
+	"GET /api/v1/mutes":                {mcp: "list_muted", cli: "mute"},
+	"POST /api/v1/mutes":               {mcp: "mute_subject", cli: "mute"},
+	"POST /api/v1/mutes/preview":       {mcp: "preview_mute", cli: "mute -preview"},
+	"DELETE /api/v1/mutes/{id}":        {mcp: "end_mute", cli: "mute -end"},
 	"GET /api/v1/suggestions":          {mcp: "rule_suggestions", cli: "rules"},
 	"POST /api/v1/suggestions/dismiss": {mcp: "dismiss_suggestion", cli: "rules"},
 
 	// Watchers.
 	"GET /api/v1/watchers":            {mcp: "list_watchers", cli: "watch"},
 	"POST /api/v1/watchers":           {mcp: "watch", cli: "watch"},
-	"PATCH /api/v1/watchers/{id}":     {cli: "watch", gap: "changing a watcher on MCP"},
+	"PATCH /api/v1/watchers/{id}":     {mcp: "change_watcher", cli: "watch -notify"},
 	"DELETE /api/v1/watchers/{id}":    {cli: "watch", gap: "removing a watcher on MCP"},
 	"POST /api/v1/watchers/{id}/seen": {mcp: "watcher_news", cli: "watch"},
+
+	"GET /api/v1/push":                 {mcp: "list_watchers", cli: "watch -devices"},
+	"PUT /api/v1/push/device":          {only: "a browser allows itself to be notified"},
+	"DELETE /api/v1/push/devices/{id}": {only: "a browser is allowed and removed by the person"},
+	"POST /api/v1/push/test":           {only: "tries the notifications of the browser in use"},
 
 	// The memory.
 	"GET /api/v1/memory":              {mcp: "search_memory", cli: "memory"},

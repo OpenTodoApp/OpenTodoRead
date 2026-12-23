@@ -39,10 +39,13 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
     if (url.startsWith('/api/v1/entities'))
       return json({ entities: [{ id: 7, kind: 'org', name: 'Google', count: 3 }] })
     if (url.startsWith('/api/v1/rules')) return json({ rule: {}, applied: 0 })
+    if (url.startsWith('/api/v1/mutes'))
+      return json({ mute: { id: 'm1', words: 'go', hidden: 1 }, matches: 0, items: [] })
     if (url === '/api/v1/watchers' && init.method === 'POST') {
       const { words } = JSON.parse(init.body as string)
       return json({ watcher: { id: 'w2', name: words, words, new: 0 } })
     }
+    if (url === '/api/v1/push') return json({ key: '', devices: [] })
     if (url === '/api/v1/watchers') return json({ watchers: [{ id: 'w1', name: 'SQLite', words: 'sqlite', new: 2 }] })
     const kept = {
       id: 9,
@@ -262,6 +265,13 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
             labels: [],
           })),
         ],
+        order:
+          url.includes('order=oldest') ||
+          (url.includes('order=chosen') &&
+            calls.findLast((c) => c.url === '/api/v1/items/order')?.body?.includes('"oldest"'))
+            ? 'oldest'
+            : 'newest',
+        upTo: 99,
       })
     return new Response(null, { status: 204 })
   })
@@ -409,6 +419,18 @@ describe('Reader', () => {
     expect(await screen.findByRole('dialog', { name: en.editWatcher })).toBeTruthy()
   })
 
+  it('opens on what a watcher found, from a touched notification, also when it is open already', async () => {
+    history.replaceState(null, '', '/?watcher=w1')
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    const asked = () => calls.filter((c) => c.url === '/api/v1/items?show=all&watcher=w1').length
+    await waitFor(() => expect(asked()).toBe(1))
+    expect(location.search).toBe('')
+    history.pushState(null, '', '/?watcher=w1')
+    dispatchEvent(new PopStateEvent('popstate'))
+    await waitFor(() => expect(asked()).toBe(2))
+  })
+
   it('keeps a search as a watcher', async () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
@@ -419,6 +441,27 @@ describe('Reader', () => {
       name: '',
       words: 'gopher',
     })
+  })
+
+  it('mutes what is searched, and goes back to a list without it', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.change(await screen.findByRole('searchbox', { name: en.search }), { target: { value: 'gopher' } })
+    fireEvent.click(await screen.findByRole('button', { name: en.mute }))
+    const dialog = within(await screen.findByRole('dialog', { name: en.muteSubject }))
+    expect((dialog.getByLabelText(en.muteWords) as HTMLInputElement).value).toBe('gopher')
+    const before = calls.length
+    fireEvent.click(dialog.getByRole('button', { name: en.mute }))
+    await waitFor(() => expect(calls.slice(before).some((c) => c.url === '/api/v1/items?show=unread')).toBe(true))
+    expect(JSON.parse(calls.find((c) => c.url === '/api/v1/mutes?lang=en')!.body!)).toEqual({
+      words: 'gopher',
+      for: 'week',
+    })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect((screen.getByRole('searchbox', { name: en.search }) as HTMLInputElement).value).toBe('')
+    expect(screen.getByText(en.mutedNow(1))).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.undo }))
+    await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.url === '/api/v1/mutes/m1')).toBe(true))
   })
 
   it('shows five at a time, then asks: done, or keep going?', async () => {
@@ -460,7 +503,7 @@ describe('Reader', () => {
     expect(marked()).toEqual([])
     fireEvent.click(screen.getByRole('button', { name: en.markAllRead }))
     fireEvent.click(await screen.findByRole('button', { name: en.markAllSure(12) }))
-    await waitFor(() => expect(marked().map((c) => c.body)).toEqual(['{"upTo":12}']))
+    await waitFor(() => expect(marked().map((c) => c.body)).toEqual(['{"upTo":99}']))
     expect(screen.queryByRole('button', { name: en.markAllSure(12) })).toBeNull()
   })
 
@@ -956,6 +999,40 @@ describe('the columns', () => {
     reader()
     await screen.findByText('Go 2')
     expect(screen.getByRole('button', { name: en.hideSidebar })).toBeTruthy()
+  })
+})
+
+describe('the order of a list', () => {
+  const turned = () => screen.getByRole('button', { name: en.oldestFirst }).getAttribute('aria-pressed')
+  const lists = (calls: { url: string }[]) => calls.filter((c) => c.url.startsWith('/api/v1/items?'))
+
+  it('turns a list around, and Today keeps its own order', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await screen.findByText('Go 2')
+    expect(screen.queryByRole('button', { name: en.oldestFirst })).toBeNull()
+    fireEvent.click(sidebar().getByRole('button', { name: new RegExp(en.everything) }))
+    fireEvent.click(await screen.findByRole('button', { name: en.oldestFirst }))
+    await waitFor(() => expect(turned()).toBe('true'))
+    expect(lists(calls).at(-1)!.url).toBe('/api/v1/items?show=all&order=oldest')
+    expect(calls.some((c) => c.method === 'PUT')).toBe(false)
+    fireEvent.click(sidebar().getByRole('button', { name: new RegExp(en.tabToday) }))
+    await waitFor(() => expect(lists(calls).at(-1)!.url).toBe('/api/v1/items?show=unread'))
+  })
+
+  it('is remembered for a source', async () => {
+    history.replaceState(null, '', '/?source=s1')
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: en.oldestFirst }))
+    await waitFor(() => expect(turned()).toBe('true'))
+    expect(calls.find((c) => c.method === 'PUT')).toMatchObject({
+      url: '/api/v1/items/order',
+      body: '{"source":"s1","order":"oldest"}',
+    })
+    expect(lists(calls).at(-1)!.url).toBe('/api/v1/items?show=all&source=s1&order=chosen')
+    fireEvent.click(screen.getByRole('button', { name: en.oldestFirst }))
+    await waitFor(() => expect(turned()).toBe('false'))
   })
 })
 

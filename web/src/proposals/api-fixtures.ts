@@ -104,9 +104,9 @@ export const edition: Edition = {
 
 /** Watchers: standing questions over what arrives. */
 export const watchers: Watcher[] = [
-  { id: 'w1', name: 'SQLite', words: 'sqlite', new: 3 },
-  { id: 'w2', name: 'Rilasci di Go', words: 'go release', new: 1, hook: 'https://ntfy.sh/ada-read' },
-  { id: 'w3', name: 'Marte', words: '', entityId: 4, new: 0 },
+  { id: 'w1', name: 'SQLite', words: 'sqlite', notify: false, new: 3 },
+  { id: 'w2', name: 'Rilasci di Go', words: 'go release', notify: true, new: 1, hook: 'https://ntfy.sh/ada-read' },
+  { id: 'w3', name: 'Marte', words: '', entityId: 4, notify: false, new: 0 },
 ]
 
 /** An article as chosen for today, for the first of its signals. */

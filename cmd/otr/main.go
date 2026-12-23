@@ -51,7 +51,9 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr add URL [-folder NAME] [-list PATH]   follow a site or a feed; -list follows a page without a feed by that part
       -login NAME, here and in preview, when the site asks for a name and a password
   otr list [flags] [words] articles, newest first: unread by default, or those with the words
-      -all -source ID -label NAME -n 20
+      -all -source ID -folder NAME -label NAME -n 20
+      -order oldest from the first one, to read a blog or a series as it was written; chosen as the app lists it
+      -order oldest|newest -remember with -source or -folder: the app lists it so from now on
       a search, here and in otr watch and otr memory, goes in single quotes when it says more than words:
       otr list 'apple -recipe "vision pro" title:review author:gruber source:verge'
       ("exact words", -word to leave out, title: author: source: to look only there)
@@ -80,6 +82,13 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr watch                your watchers, with how many articles are new
   otr watch WORDS          watch for articles with these words from now on
   otr watch -news ID       what a watcher found since you last looked, then marks it seen
+  otr watch ID -notify on|off   whether a watcher notifies the devices you allowed in the app, Settings › Notifications
+  otr watch -devices       those devices
+  otr mute                 the subjects you muted, until when, and how many articles each hides
+  otr mute -for day|week|month|always WORDS   keep a subject out of your lists and your five for a while (a week by
+                           default), written as a search; -preview only says what would leave. What you opened, kept or
+                           put off stays, and otr list finds the rest by WORDS
+  otr mute -end ID         end a mute now: what it hid comes back
   otr ask QUESTION         an answer from what you follow, with its sources (needs the AI set up)
   otr rules                your rules, with how many articles each caught
   otr rules -field title|text|author|any -action read|keep|label [-label NAME] [-source ID] WORD… [-not WORD]…
@@ -302,6 +311,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	all := fs.Bool("all", false, "")
 	source := fs.String("source", "", "")
 	label := fs.String("label", "", "")
+	order := fs.String("order", "", "")
+	remember := fs.Bool("remember", false, "")
 	n := fs.Int("n", 20, "")
 	undo := fs.Bool("undo", false, "")
 	keepName := fs.String("keep", "", "")
@@ -339,6 +350,16 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		proxy = &on
 		return nil
 	})
+	var notify *bool
+	fs.Func("notify", "", func(v string) error {
+		if v != "on" && v != "off" {
+			return errors.New("on or off")
+		}
+		on := v == "on"
+		notify = &on
+		return nil
+	})
+	devices := fs.Bool("devices", false, "")
 	part := fs.String("list", "", "")
 	var login *string
 	fs.Func("login", "", func(v string) error { login = &v; return nil })
@@ -358,6 +379,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	preview := fs.Bool("preview", false, "")
 	change := fs.String("change", "", "")
 	rm := fs.String("rm", "", "")
+	muteFor := fs.String("for", "week", "")
+	endMute := fs.String("end", "", "")
 	suggestions := fs.Bool("suggestions", false, "")
 	dismiss := fs.String("dismiss", "", "")
 	follow := fs.String("follow", "", "")
@@ -665,6 +688,21 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		q := url.Values{"show": {"unread"}}
 		if *all || len(words) > 0 {
 			q.Set("show", "all")
+		}
+		if folder != nil {
+			q.Set("folder", *folder)
+		}
+		if *order != "" {
+			q.Set("order", *order)
+		}
+		if *remember {
+			if *order == "" || (*source == "") == (folder == nil) {
+				return errors.New("otr list -source ID | -folder NAME -order oldest|newest -remember")
+			}
+			in := map[string]string{"source": *source, "folder": q.Get("folder"), "order": *order}
+			if err := c.call(ctx, "PUT", "/api/v1/items/order", in, nil); err != nil {
+				return err
+			}
 		}
 		if *source != "" {
 			q.Set("source", *source)
@@ -1286,6 +1324,36 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 				fmt.Fprintln(t, "Nothing new.")
 			}
 			return t.Flush()
+		case *devices:
+			if *asJSON {
+				return raw("GET", "/api/v1/push", nil)
+			}
+			var r struct {
+				Devices []struct{ Name, AllowedAt, Problem string }
+			}
+			if err := c.call(ctx, "GET", "/api/v1/push", nil, &r); err != nil {
+				return err
+			}
+			if len(r.Devices) == 0 {
+				fmt.Fprintln(out, "None. Allow one in the app, on that device: Settings › Notifications.")
+			}
+			t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+			for _, d := range r.Devices {
+				day, _, _ := strings.Cut(d.AllowedAt, "T")
+				fmt.Fprintf(t, "%s\tsince %s\t%s\n", d.Name, day, d.Problem)
+			}
+			return t.Flush()
+		case notify != nil:
+			if len(words) != 1 {
+				return errors.New("otr watch ID -notify on|off")
+			}
+			if err := c.call(ctx, "PATCH", "/api/v1/watchers/"+url.PathEscape(words[0]), map[string]bool{"notify": *notify}, nil); err != nil {
+				return err
+			}
+			if !*asJSON {
+				fmt.Fprintln(out, map[bool]string{true: "It notifies your devices.", false: "It does not notify."}[*notify])
+			}
+			return nil
 		case len(words) > 0:
 			var r struct{ Watcher struct{ ID, Name string } }
 			if err := c.call(ctx, "POST", "/api/v1/watchers", map[string]string{"words": strings.Join(words, " ")}, &r); err != nil {
@@ -1304,6 +1372,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			Watchers []struct {
 				ID, Name string
 				New      int
+				Notify   bool
 			}
 		}
 		if err := c.call(ctx, "GET", "/api/v1/watchers", nil, &r); err != nil {
@@ -1311,7 +1380,77 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
 		for _, w := range r.Watchers {
-			fmt.Fprintf(t, "%s\t%d new\t%s\n", w.ID, w.New, w.Name)
+			fmt.Fprintf(t, "%s\t%d new\t%s%s\n", w.ID, w.New, w.Name, map[bool]string{true: "  (notifies)"}[w.Notify])
+		}
+		return t.Flush()
+	case "mute":
+		type mute struct {
+			ID, Words, Until string
+			Hidden           int
+		}
+		until := func(m mute) string {
+			t, err := time.Parse(time.RFC3339, m.Until)
+			if err != nil {
+				return "until you end it"
+			}
+			return "until " + t.Local().Format("2 Jan 15:04")
+		}
+		body := map[string]string{"words": strings.Join(words, " ")}
+		switch {
+		case *endMute != "":
+			path := "/api/v1/mutes/" + url.PathEscape(*endMute)
+			if *asJSON {
+				return raw("DELETE", path, nil)
+			}
+			var r struct{ Back int }
+			if err := c.call(ctx, "DELETE", path, nil, &r); err != nil {
+				return err
+			}
+			fmt.Fprintf(out, "Ended. Articles back in your lists: %d.\n", r.Back)
+			return nil
+		case len(words) > 0 && *preview:
+			if *asJSON {
+				return raw("POST", "/api/v1/mutes/preview", body)
+			}
+			var r struct {
+				Matches int
+				Items   []article
+			}
+			if err := c.call(ctx, "POST", "/api/v1/mutes/preview", body, &r); err != nil {
+				return err
+			}
+			fmt.Fprintf(out, "Unread articles that would leave your lists: %d\n", r.Matches)
+			for _, a := range r.Items {
+				fmt.Fprintf(out, "  %d  %s · %s\n", a.ID, a.Title, a.Source)
+			}
+			return nil
+		case len(words) > 0:
+			body["for"] = *muteFor
+			path := "/api/v1/mutes?lang=" + language()
+			if *asJSON {
+				return raw("POST", path, body)
+			}
+			var r struct{ Mute mute }
+			if err := c.call(ctx, "POST", path, body, &r); err != nil {
+				return err
+			}
+			fmt.Fprintf(out, "Muted %s %s (%s). Articles hidden now: %d.\n", r.Mute.Words, until(r.Mute), r.Mute.ID, r.Mute.Hidden)
+			return nil
+		}
+		if *asJSON {
+			return raw("GET", "/api/v1/mutes", nil)
+		}
+		var r struct{ Mutes []mute }
+		if err := c.call(ctx, "GET", "/api/v1/mutes", nil, &r); err != nil {
+			return err
+		}
+		if len(r.Mutes) == 0 {
+			fmt.Fprintln(out, "Nothing is muted.")
+			return nil
+		}
+		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		for _, m := range r.Mutes {
+			fmt.Fprintf(t, "%s\t%s\t%s\t%d hidden\n", m.ID, m.Words, until(m), m.Hidden)
 		}
 		return t.Flush()
 	case "ask":

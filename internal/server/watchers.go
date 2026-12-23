@@ -16,7 +16,7 @@ import (
 )
 
 // Watchers are a person's standing questions over what arrives (OpenSpec change watchers). A watcher with a hook
-// tells that address of new matches, at most every tellEvery.
+// tells that address of new matches, and one that notifies tells the person's devices (push.go), at most every tellEvery.
 const (
 	tellEvery = 5 * time.Minute
 	tellPass  = time.Minute
@@ -68,9 +68,10 @@ func (s *Server) renewHookKey(w http.ResponseWriter, r *http.Request, _ *visitor
 }
 
 var (
-	errWatcher = &failure{http.StatusBadRequest, "watcher", "A watcher needs words to look for or someone or something to follow."}
-	errHook    = &failure{http.StatusBadRequest, "hook", "The address to tell must be http or https, on a network this server may reach."}
-	errNoHooks = &failure{http.StatusForbidden, "demo", "The demo tells no address."}
+	errWatcher   = &failure{http.StatusBadRequest, "watcher", "A watcher needs words to look for or someone or something to follow."}
+	errHook      = &failure{http.StatusBadRequest, "hook", "The address to tell must be http or https, on a network this server may reach."}
+	errNoWatcher = &failure{http.StatusNotFound, "not_found", "This person has no such watcher; list_watchers names them."}
+	errNoHooks   = &failure{http.StatusForbidden, "demo", "The demo tells no address and no device."}
 )
 
 func (s *Server) watchers(w http.ResponseWriter, r *http.Request, v *visitor) error {
@@ -85,15 +86,15 @@ func (s *Server) watchers(w http.ResponseWriter, r *http.Request, v *visitor) er
 	return nil
 }
 
-// checkHook refuses an address the server would not reach, and any address on the demo.
-func (s *Server) checkHook(hook string) error {
-	if hook == "" {
-		return nil
-	}
-	if s.Demo {
+// checkTells refuses an address the server would not reach, and on the demo telling anyone.
+func (s *Server) checkTells(w *store.Watcher) error {
+	if s.Demo && (w.Hook != "" || w.Notify) {
 		return errNoHooks
 	}
-	u, err := url.Parse(hook)
+	if w.Hook == "" {
+		return nil
+	}
+	u, err := url.Parse(w.Hook)
 	if err != nil || s.Client.Check(u) != nil {
 		return errHook
 	}
@@ -105,7 +106,7 @@ func (s *Server) addWatcher(w http.ResponseWriter, r *http.Request, v *visitor) 
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	if err := s.checkHook(in.Hook); err != nil {
+	if err := s.checkTells(&in); err != nil {
 		return err
 	}
 	if err := s.Store.AddWatcher(r.Context(), &in, s.Now()); errors.Is(err, store.ErrWatcher) {
@@ -117,16 +118,22 @@ func (s *Server) addWatcher(w http.ResponseWriter, r *http.Request, v *visitor) 
 	return nil
 }
 
+// changeWatcher changes what the request names; the rest stays as it is.
 func (s *Server) changeWatcher(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	var in store.Watcher
-	if err := read(r, &in); err != nil {
+	in, err := s.Store.Watcher(r.Context(), r.PathValue("id"))
+	if errors.Is(err, store.ErrNotFound) {
+		return errNotFound
+	} else if err != nil {
 		return err
 	}
-	if err := s.checkHook(in.Hook); err != nil {
+	if err := read(r, in); err != nil {
+		return err
+	}
+	if err := s.checkTells(in); err != nil {
 		return err
 	}
 	in.ID = r.PathValue("id")
-	switch err := s.Store.ChangeWatcher(r.Context(), &in); {
+	switch err := s.Store.ChangeWatcher(r.Context(), in); {
 	case errors.Is(err, store.ErrWatcher):
 		return errWatcher
 	case errors.Is(err, store.ErrNotFound):
@@ -158,7 +165,7 @@ func (s *Server) seeWatcher(w http.ResponseWriter, r *http.Request, v *visitor) 
 	return nil
 }
 
-// notifier tells the hooks of watchers what they found, until ctx ends.
+// notifier tells the hooks and the devices of watchers what they found, until ctx ends.
 func (s *Server) notifier(ctx context.Context) {
 	tick := time.NewTicker(tellPass)
 	defer tick.Stop()
@@ -187,8 +194,9 @@ type toldArticle struct {
 	Source string `json:"source"`
 }
 
-// tellPass tells each watcher's hook of its matches fetched since it was last told, at most every tellEvery. A hook
-// that fails is not retried for what it missed: the next message names what is new then.
+// tellPass tells each watcher's hook, and the person's devices when it notifies, of its matches fetched since it last
+// told, at most every tellEvery. One that fails is not retried for what it missed: the next message names what is new
+// then.
 func (s *Server) tellPass(ctx context.Context) error {
 	now := s.Now()
 	list, err := s.Store.WatchersToTell(ctx, now.Add(-tellEvery))
@@ -206,34 +214,51 @@ func (s *Server) tellPass(ctx context.Context) error {
 		if len(found) == 0 {
 			continue
 		}
-		msg := told{Watcher: w.Name, Message: w.Name + ": " + found[0].Title}
 		var upTo int64
-		for _, it := range found {
-			upTo = max(upTo, it.ID)
-			msg.Articles = append(msg.Articles, toldArticle{Title: it.Title, URL: it.URL, Source: it.SourceName})
+		for i := range found {
+			upTo = max(upTo, found[i].ID)
 		}
-		if len(found) > 1 {
-			msg.Message += " (+" + strconv.Itoa(len(found)-1) + ")"
-		}
-		body, _ := json.Marshal(msg)
-		key, err := s.Store.Key(ctx, hookKeyName)
-		if err != nil {
-			return err
-		}
-		id := "msg_" + w.ID + "_" + strconv.FormatInt(upTo, 10)
-		header := http.Header{"Content-Type": {"application/json"}, "Webhook-Id": {id},
-			"Webhook-Timestamp": {strconv.FormatInt(now.Unix(), 10)}, "Webhook-Signature": {signHook(key, id, now, body)}}
-		a, err := s.Client.Send(ctx, http.MethodPost, w.Hook, header, body, 64<<10)
-		if err != nil || a.Status >= 300 {
-			status := 0
-			if a != nil {
-				status = a.Status
+		if w.Hook != "" {
+			if err := s.tellHook(ctx, w, found, upTo, now); err != nil {
+				return err
 			}
-			s.Log.Warn("telling a watcher's address", "watcher", w.ID, "status", status, "error", err)
+		}
+		if w.Notify {
+			if err := s.notify(ctx, w, found, now); err != nil {
+				return err
+			}
 		}
 		if err := s.Store.Told(ctx, w.ID, upTo, now); err != nil {
 			return err
 		}
+	}
+	return nil
+}
+
+// tellHook sends a watcher's address what it found.
+func (s *Server) tellHook(ctx context.Context, w *store.Watcher, found []store.Item, upTo int64, now time.Time) error {
+	msg := told{Watcher: w.Name, Message: w.Name + ": " + found[0].Title}
+	for _, it := range found {
+		msg.Articles = append(msg.Articles, toldArticle{Title: it.Title, URL: it.URL, Source: it.SourceName})
+	}
+	if len(found) > 1 {
+		msg.Message += " (+" + strconv.Itoa(len(found)-1) + ")"
+	}
+	body, _ := json.Marshal(msg)
+	key, err := s.Store.Key(ctx, hookKeyName)
+	if err != nil {
+		return err
+	}
+	id := "msg_" + w.ID + "_" + strconv.FormatInt(upTo, 10)
+	header := http.Header{"Content-Type": {"application/json"}, "Webhook-Id": {id},
+		"Webhook-Timestamp": {strconv.FormatInt(now.Unix(), 10)}, "Webhook-Signature": {signHook(key, id, now, body)}}
+	a, err := s.Client.Send(ctx, http.MethodPost, w.Hook, header, body, 64<<10)
+	if err != nil || a.Status >= 300 {
+		status := 0
+		if a != nil {
+			status = a.Status
+		}
+		s.Log.Warn("telling a watcher's address", "watcher", w.ID, "status", status, "error", err)
 	}
 	return nil
 }

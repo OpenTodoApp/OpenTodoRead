@@ -12,6 +12,26 @@ until 1.0, a new 0.x may need a step, and it is written here.
   backup holds them. Sites with a sign-in page of their own are not part of this. *For scripts and agents:* `login` in
   `POST /api/v1/sources` and `/sources/preview`, `PUT` and `DELETE /api/v1/sources/{id}/login`, `-login` in `otr add`,
   `otr preview` and `otr sources`, and the MCP tool `set_source_login`.
+- **Notifications from your watchers.** Tick "Notify my devices" on a watcher and your phone or computer tells you when it
+  finds something, also with Read closed; touching the notification opens what was found. It is off until you turn it on,
+  for that watcher and on each device, and nothing else in Read notifies you. Several finds make one notification.
+  Settings › Notifications has the devices, the watchers and a test. It works in the browser or with Read installed from
+  it (on an iPhone, from the Home Screen), over https, not in the apps from the stores. Notifications pass, encrypted,
+  through the browser maker's service, which sees when a device gets one, not what it says. *For scripts and agents:*
+  `notify` on a watcher in the API, `otr watch ID -notify on`, the MCP tool `change_watcher`.
+- **A watcher begins from now.** An address added to an old watcher no longer receives what it found before. *For scripts:*
+  changing a watcher over the API keeps what you do not name; send `"hook": ""` to remove its address.
+- **Mute a subject for a while.** An election, a tournament, a launch: search for it, choose the crossed speaker, and for a
+  day, a week, a month or always its articles leave your lists and your five. It ends by itself. Nothing is deleted or
+  marked read, a search still finds them, and what you opened, kept or put off is never hidden. Settings › Rules says
+  what is muted, until when and how many articles it hides, and ends it. *For scripts and agents:* `otr mute`,
+  `/api/v1/mutes` and the MCP tools `list_muted`, `preview_mute`, `mute_subject` and `end_mute`.
+- **Larger text, and a wider or narrower column.** The two letters above an article change them, and you see it at once:
+  up to one and a half times the size. Each device remembers its own. Nothing changes until you choose.
+- **Oldest first.** The two arrows at the top of a list turn it around, to read a blog or a series in the order it was
+  written. A source and a folder remember it, on every device. "Mark all read" now also reaches the articles further down
+  than the list has loaded. *For scripts and agents:* `otr list -order oldest` (and `-folder`), `order` in
+  `GET /api/v1/items`, `PUT /api/v1/items/order` and the MCP tool `set_list_order`; without them lists stay newest first.
 
 ## 0.5.0 - 2026-12-23
 

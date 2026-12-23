@@ -445,6 +445,35 @@ var migrations = []string{
 	   url       TEXT NOT NULL,
 	   PRIMARY KEY (source_id, url)
 	 ) STRICT, WITHOUT ROWID;`,
+	// 37: subjects muted for a while (mutes.go), and the articles each hides.
+	`CREATE TABLE mutes (
+	  id TEXT PRIMARY KEY,
+	  words TEXT NOT NULL, -- a search (words.Parse)
+	  until INTEGER NOT NULL, -- 0: until the person ends it
+	  created_at INTEGER NOT NULL
+	) STRICT;
+	CREATE TABLE muted (
+	  item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+	  mute_id TEXT NOT NULL REFERENCES mutes(id) ON DELETE CASCADE,
+	  PRIMARY KEY (item_id, mute_id)
+	) STRICT, WITHOUT ROWID;
+	CREATE INDEX muted_mute ON muted(mute_id);`,
+	// 38: the sources and folders whose lists the person wants oldest first.
+	`ALTER TABLE subscriptions ADD COLUMN oldest_first INTEGER NOT NULL DEFAULT 0;
+	CREATE TABLE oldest_first_folders (folder TEXT PRIMARY KEY) STRICT;`,
+	// 39: watchers that notify the person's devices, and the devices (push.go).
+	`ALTER TABLE watchers ADD COLUMN notify INTEGER NOT NULL DEFAULT 0;
+	CREATE TABLE push_devices ( -- the browsers the person allowed to be notified
+	  id TEXT PRIMARY KEY,
+	  session BLOB NOT NULL UNIQUE REFERENCES sessions(hash) ON DELETE CASCADE, -- the sign-in that allowed it, and ends it
+	  name TEXT NOT NULL,
+	  endpoint TEXT NOT NULL UNIQUE, -- its address at its maker's push service
+	  p256dh TEXT NOT NULL,
+	  auth TEXT NOT NULL,
+	  allowed_at INTEGER NOT NULL,
+	  sent_at INTEGER NOT NULL DEFAULT 0, -- when a notification last went through
+	  problem TEXT NOT NULL DEFAULT '' -- why the last one did not
+	) STRICT;`,
 }
 
 const databaseFile = "read.db"

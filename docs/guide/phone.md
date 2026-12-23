@@ -17,6 +17,10 @@ The Read app for Android and iPhone opens your own server, with what only an app
 - Add **Your five** from the phone's widgets. It shows [your five](five.md) as the app last saw them, the ones read in a quieter colour, and how many are left.
 - A title opens its article in the app. Signing out empties the widget.
 
+## Notifications
+
+- The app is not notified. To be told when a [watcher](watchers.md) finds something, open Read in the phone's browser and allow it there.
+
 ## What the app keeps
 
 Only the server's address and the widget's five, on the phone. Nothing goes to anyone but your server.

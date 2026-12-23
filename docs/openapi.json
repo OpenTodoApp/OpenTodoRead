@@ -2264,6 +2264,13 @@
           },
           {
             "in": "query",
+            "name": "folder",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "label",
             "schema": {
               "type": "string"
@@ -2274,6 +2281,13 @@
             "name": "limit",
             "schema": {
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -2421,10 +2435,18 @@
                     },
                     "next": {
                       "type": "string"
+                    },
+                    "order": {
+                      "type": "string"
+                    },
+                    "upTo": {
+                      "type": "integer"
                     }
                   },
                   "required": [
-                    "items"
+                    "items",
+                    "order",
+                    "upTo"
                   ],
                   "type": "object"
                 }
@@ -2440,7 +2462,7 @@
                 }
               }
             },
-            "description": "Bad Request: `saved`, `unclear`"
+            "description": "Bad Request: `order`, `saved`, `unclear`"
           },
           "401": {
             "content": {
@@ -2463,7 +2485,74 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Articles, newest first: unread by default, or all, later, listening (episodes half heard), of a source, a label or with words; by pages.",
+        "summary": "Articles, newest first: unread by default, or all, later, listening (episodes half heard), of a source, a folder, a label or with words; by pages. `order` is newest, oldest, or chosen: the one remembered for the source or folder. The answer says the order, and `upTo` for marking all of them read.",
+        "tags": [
+          "Articles"
+        ]
+      }
+    },
+    "/api/v1/items/order": {
+      "put": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "putItemsOrder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "folder": {
+                    "type": "string"
+                  },
+                  "order": {
+                    "type": "string"
+                  },
+                  "source": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `order`, `unclear`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "Remembers the order, newest or oldest first, of the list of a source or of a folder; the app lists it so on every device.",
         "tags": [
           "Articles"
         ]
@@ -6537,6 +6626,330 @@
         ]
       }
     },
+    "/api/v1/mutes": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getMutes",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "mutes": {
+                      "items": {
+                        "properties": {
+                          "hidden": {
+                            "type": "integer"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "words": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "hidden",
+                          "id",
+                          "words"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "mutes"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "The subjects muted, until when, and how many articles each hides.",
+        "tags": [
+          "Rules"
+        ]
+      },
+      "post": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "postMutes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "for": {
+                    "type": "string"
+                  },
+                  "words": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "mute": {
+                      "properties": {
+                        "hidden": {
+                          "type": "integer"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "until": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "words": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "hidden",
+                        "id",
+                        "words"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "mute"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `mute`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "Mutes a subject for a day, a week, a month or always: its unread articles leave the lists and today's five.",
+        "tags": [
+          "Rules"
+        ]
+      }
+    },
+    "/api/v1/mutes/preview": {
+      "post": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "postMutesPreview",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "words": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "labels": {
+                            "items": {},
+                            "type": "array"
+                          },
+                          "minutes": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "read": {
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "labels",
+                          "minutes",
+                          "published",
+                          "read",
+                          "source",
+                          "sourceId",
+                          "summary",
+                          "title",
+                          "url"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "matches": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "matches"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `mute`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "How many unread articles would leave the lists if a subject were muted, without muting it.",
+        "tags": [
+          "Rules"
+        ]
+      }
+    },
+    "/api/v1/mutes/{id}": {
+      "delete": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "deleteMutesId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "back": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "back"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "Ends a mute now: the articles it hid are unread in the lists again.",
+        "tags": [
+          "Rules"
+        ]
+      }
+    },
     "/api/v1/offline": {
       "get": {
         "description": "Signed in, with a session or a token.",
@@ -7580,6 +7993,318 @@
         "summary": "Changes the password ; other sessions end.",
         "tags": [
           "Account"
+        ]
+      }
+    },
+    "/api/v1/push": {
+      "get": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "getPush",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "devices": {
+                      "items": {
+                        "properties": {
+                          "allowedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "here": {
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "problem": {
+                            "type": "string"
+                          },
+                          "sentAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "allowedAt",
+                          "id",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "devices",
+                    "key"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          }
+        },
+        "summary": "The devices allowed to be notified by watchers, and the key a browser subscribes with (Web Push).",
+        "tags": [
+          "Watchers"
+        ]
+      }
+    },
+    "/api/v1/push/device": {
+      "put": {
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
+        "operationId": "putPushDevice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "auth": {
+                    "type": "string"
+                  },
+                  "endpoint": {
+                    "type": "string"
+                  },
+                  "p256dh": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "device": {
+                      "properties": {
+                        "allowedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "here": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "allowedAt",
+                        "here",
+                        "id",
+                        "name"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "device"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `device`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Allows the browser that asks to be notified, at the address its push service gave it.",
+        "tags": [
+          "Watchers"
+        ]
+      }
+    },
+    "/api/v1/push/devices/{id}": {
+      "delete": {
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
+        "operationId": "deletePushDevicesId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Stops notifying a device.",
+        "tags": [
+          "Watchers"
+        ]
+      }
+    },
+    "/api/v1/push/test": {
+      "post": {
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
+        "operationId": "postPushTest",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `no_device`"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway: `not_sent`"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Sends a notification to the browser that asks, to try it.",
+        "tags": [
+          "Watchers"
         ]
       }
     },
@@ -12735,6 +13460,9 @@
                     "picks": {
                       "items": {
                         "properties": {
+                          "author": {
+                            "type": "string"
+                          },
                           "echo": {
                             "properties": {
                               "id": {
@@ -12757,8 +13485,14 @@
                             "type": "integer"
                           },
                           "labels": {
-                            "items": {},
+                            "items": {
+                              "type": "string"
+                            },
                             "type": "array"
+                          },
+                          "later": {
+                            "format": "date-time",
+                            "type": "string"
                           },
                           "minutes": {
                             "type": "integer"
@@ -14880,15 +15614,18 @@
                           "new": {
                             "type": "integer"
                           },
+                          "notify": {
+                            "type": "boolean"
+                          },
                           "words": {
                             "type": "string"
                           }
                         },
                         "required": [
-                          "hook",
                           "id",
                           "name",
                           "new",
+                          "notify",
                           "words"
                         ],
                         "type": "object"
@@ -14932,6 +15669,9 @@
                   "hook": {
                     "type": "string"
                   },
+                  "name": {
+                    "type": "string"
+                  },
                   "words": {
                     "type": "string"
                   }
@@ -14962,6 +15702,9 @@
                         "new": {
                           "type": "integer"
                         },
+                        "notify": {
+                          "type": "boolean"
+                        },
                         "words": {
                           "type": "string"
                         }
@@ -14970,6 +15713,7 @@
                         "id",
                         "name",
                         "new",
+                        "notify",
                         "words"
                       ],
                       "type": "object"
@@ -15194,6 +15938,9 @@
                   "name": {
                     "type": "string"
                   },
+                  "notify": {
+                    "type": "boolean"
+                  },
                   "words": {
                     "type": "string"
                   }
@@ -15218,6 +15965,16 @@
             },
             "description": "Unauthorized: `signed_out`"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -15229,7 +15986,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Changes a watcher's words or name.",
+        "summary": "Changes a watcher: its words, its name, its address, whether it notifies. What is not named stays as it is.",
         "tags": [
           "Watchers"
         ]
