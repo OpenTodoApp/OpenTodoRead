@@ -577,6 +577,7 @@ export const Share: StoryObj = {
     <ShareSheet
       words={words}
       shared={{ title: 'Come funziona il nuovo sistema elettorale, spiegato bene', url: 'https://www.ilpost.it/legge' }}
+      onKept={nothing}
       onFollow={nothing}
       onKnow={nothing}
       onSearch={nothing}

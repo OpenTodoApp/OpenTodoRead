@@ -14,9 +14,11 @@ import { pace, Pause, useEnough } from './reader/pace'
 import { Pills } from './reader/Pills'
 import { plain, putOff, type Place } from './reader/place'
 import { placeAt, takeItem, usePage, type Page } from './reader/route'
+import { usePlayer } from './player/usePlayer'
 import { Sidebar, SidebarEdge } from './reader/Sidebar'
 import { ShareSheet, sharedFrom, type Shared } from './reader/ShareSheet'
 import { TabBar, tabBarRoom, type Tab } from './reader/TabBar'
+import { isEpisode } from './reader/episodes'
 import { useArticle } from './reader/useArticle'
 import { useColumns, width } from './reader/useColumns'
 import { useAsk } from './reader/useAsk'
@@ -52,16 +54,23 @@ export function Reader({
   me,
   version,
   demo,
+  wanted,
+  onWanted,
   onOut,
 }: {
   words: Words
   me: Person
   version?: string
   demo: boolean
+  /** An article to open, asked for from outside the reader: the episode in the player. */
+  wanted?: number
+  /** It is being opened. */
+  onWanted?: () => void
   onOut: () => void
 }) {
   const lang = document.documentElement.lang || 'en'
   const online = useOnline()
+  const player = usePlayer()
   const [columns, setColumns] = useColumns()
   const followed = useFollowed(onOut)
   const { sources, setSources, labels, setLabels, suggestions, setSuggestions, talked, watchers, setWatchers } =
@@ -274,14 +283,30 @@ export function Reader({
     api.setItem(id, state).catch((err) => readOffline(id, state.read, err) || setProblem(words.offline))
   }
 
-  /** Keeps where the person is in an episode. Without a network the next word of the player says it again. */
+  /** Shows where the person is in an episode, as the player told the server. */
   function heard(id: number, at: Heard) {
     const set = (i: Item) => (i.id === id ? { ...i, position: at.finished ? undefined : at.position } : i)
     setItems((list) => list.map(set))
     setOpen((o) => (o ? set(o) : o))
-    api.hear(id, at).catch(() => {})
     if (at.finished) patch(id, { read: true })
   }
+
+  const hearing = useRef(heard)
+  useEffect(() => {
+    hearing.current = heard
+  })
+  useEffect(() => player?.onHeard((id, at) => hearing.current(id, at)), [player])
+
+  // The player's name asks for its episode, from any page of the reader or from the settings.
+  useEffect(() => {
+    if (!wanted) return
+    onWanted?.()
+    // oxlint-disable-next-line react/set-state-in-effect
+    setMemory(null)
+    setPage(null)
+    void openById(wanted)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted])
 
   function later(item: Item, until: string) {
     const text =
@@ -334,7 +359,8 @@ export function Reader({
     setPeek(null)
     article.show(item)
     window.scrollTo({ top: 0 }) // on a phone the article replaces the list
-    if (!item.read) patch(item.id, { read: true })
+    // An episode is read once it is heard; where nothing plays (the demo), opening it is all there is.
+    if (!item.read && !(player && isEpisode(item))) patch(item.id, { read: true })
     try {
       await article.fill(item.id)
     } catch {
@@ -588,7 +614,9 @@ export function Reader({
   )
 
   return (
-    <div className={`flex min-h-dvh flex-col bg-canvas lg:h-dvh ${open || route ? '' : tabBarRoom}`}>
+    <div
+      className={`flex min-h-dvh flex-col bg-canvas lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 ${open || route ? '' : tabBarRoom}`}
+    >
       {!online && (
         <p role="status" className="bg-info-soft px-4 py-1.5 text-center text-meta text-on-info-soft">
           {words.offlineCopy}
@@ -875,7 +903,6 @@ export function Reader({
                     }}
                     onNext={nextAfter(open) ? () => void show(nextAfter(open)!) : undefined}
                     onOpenTodo={article.sendToOpenTodo}
-                    onHeard={demo ? undefined : heard}
                   />
                 ) : (
                   day(false) || (items.length > 0 && <Keys words={words} />)
@@ -905,7 +932,7 @@ export function Reader({
       )}
       {list.undo && (
         <div
-          className={`fixed inset-x-4 bottom-4 z-overlay ${open ? '' : 'max-lg:bottom-[calc(6.5rem+env(safe-area-inset-bottom))]'} mx-auto flex max-w-sm items-center gap-3 rounded-control border border-default bg-surface px-3 py-2 text-body shadow-2`}
+          className={`fixed inset-x-4 bottom-[calc(1rem+var(--player-room,0px))] z-overlay ${open ? '' : 'max-lg:bottom-[calc(6.5rem+var(--player-room,0px)+env(safe-area-inset-bottom))]'} mx-auto flex max-w-sm items-center gap-3 rounded-control border border-default bg-surface px-3 py-2 text-body shadow-2`}
         >
           <p role="status" className="min-w-0 flex-1">
             {list.undo.text}
@@ -925,6 +952,12 @@ export function Reader({
           words={words}
           shared={shared}
           onClose={() => setShared(null)}
+          onKept={(k) => {
+            setShared(null)
+            setOpen(null)
+            setPage(null)
+            setMemory({ open: k.id })
+          }}
           onFollow={() => {
             setShared(null)
             setAdding({ address: shared.url })

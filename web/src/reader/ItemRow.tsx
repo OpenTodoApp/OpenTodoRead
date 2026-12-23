@@ -4,6 +4,7 @@ import type { Words } from '../i18n/words'
 import { Button, Chip, hueOf, Icon, type IconName } from '../ui'
 import { CardSheet } from './CardSheet'
 import { CollectMenu, LaterMenu, Popover } from './DecideMenus'
+import { isEpisode, minutesOf } from './episodes'
 import { when } from './place'
 import { Reasons } from './Reasons'
 import { reasonsOf } from './reasons'
@@ -52,6 +53,7 @@ export function ItemRow({
 }) {
   const [menu, setMenu] = useState<'later' | 'collect' | null>(null)
   const [sheet, setSheet] = useState(false)
+  const minutes = minutesOf(item)
   const reasons = reasonsOf(item, words, lang)
   const why = reasons.length > 0 && !item.read
   const chips = item.labels.filter((l) => l !== item.byRule)
@@ -109,12 +111,23 @@ export function ItemRow({
                     className="mx-0.5 size-2 shrink-0 rounded-full bg-hue-solid"
                   />
                 )}
-                {!item.url && <Icon name="mail" size="xs" label={words.newsletter} className="shrink-0" />}
+                {isEpisode(item) ? (
+                  <Icon
+                    name="headphones"
+                    size="xs"
+                    label={words.episode}
+                    className={`shrink-0 ${item.position ? 'text-accent' : ''}`}
+                  />
+                ) : (
+                  !item.url && <Icon name="mail" size="xs" label={words.newsletter} className="shrink-0" />
+                )}
                 <span className="truncate">{item.source}</span>
-                {item.minutes ? (
+                {minutes ? (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="shrink-0 tabular-nums">{words.minutes(item.minutes)}</span>
+                    <span className="shrink-0 tabular-nums">
+                      {(item.position ? words.minutesLeft : words.minutes)(minutes)}
+                    </span>
                   </>
                 ) : null}
                 {!!item.kept && (

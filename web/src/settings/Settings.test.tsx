@@ -34,6 +34,7 @@ function server(sources: unknown[] = []) {
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     calls.push(`${init.method ?? 'GET'} ${url}${init.body ? ` ${String(init.body)}` : ''}`)
     const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 })
+    if (url.includes('show=listening')) return json({ items: [] })
     if (url === '/api/v1/rules' && init.method === 'POST')
       return json({ rule: { id: 'r2', hits: 0, ...JSON.parse(String(init.body)) }, applied: 1 })
     if (url === '/api/v1/rules')

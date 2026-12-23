@@ -53,10 +53,6 @@ func (s *Store) Mutes(ctx context.Context, now time.Time) ([]Mute, error) {
 	return mutes(ctx, s.rd, now)
 }
 
-type querier interface {
-	QueryContext(context.Context, string, ...any) (*sql.Rows, error)
-}
-
 func mutes(ctx context.Context, db querier, now time.Time) ([]Mute, error) {
 	// #nosec G202 -- fixed SQL; the value is a parameter
 	rows, err := db.QueryContext(ctx, `SELECT m.id, m.words, m.until, (SELECT count(*) FROM muted x JOIN items i ON i.id = x.item_id

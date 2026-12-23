@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Edition, EditionStory, Item } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, hueOf, Icon } from '../ui'
+import { minutesOf } from './episodes'
 import { day, when } from './place'
 
 /** The edition as "Rassegna" (the design the maintainer chose): one quiet column, the news numbered, the one most
@@ -31,7 +32,7 @@ export function EditionView({
 }) {
   const { stories } = edition
   const articles = stories.reduce((n, s) => n + 1 + s.also.length, 0)
-  const minutes = stories.reduce((n, s) => n + (s.lead.minutes ?? 0), 0)
+  const minutes = stories.reduce((n, s) => n + (minutesOf(s.lead) ?? 0), 0)
   const today = day(lang, now)
   const since = new Date(edition.since).toLocaleString(lang, { weekday: 'long', hour: '2-digit', minute: '2-digit' })
   return (
@@ -135,10 +136,10 @@ function Entry({
           )}
           <span aria-hidden>·</span>
           <time dateTime={lead.published}>{when(lead.published, lang, now)}</time>
-          {lead.minutes ? (
+          {minutesOf(lead) ? (
             <>
               <span aria-hidden>·</span>
-              {words.minutes(lead.minutes)}
+              {words.minutes(minutesOf(lead)!)}
             </>
           ) : null}
         </p>

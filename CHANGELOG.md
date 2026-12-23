@@ -10,6 +10,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
   marked read, a search still finds them, and what you opened, kept or put off is never hidden. Settings › Rules says
   what is muted, until when and how many articles it hides, and ends it. *For scripts and agents:* `otr mute`,
   `/api/v1/mutes` and the MCP tools `list_muted`, `preview_mute`, `mute_subject` and `end_mute`.
+- **Keep any web page.** Press **+** in the memory and paste an address, or share a link to Read from your phone and
+  choose **Keep this page**: its whole text is kept as an article's is, to highlight, find, put in a route and export.
+  Its site does not have to be followed. A page that cannot be read is kept as a title and a link, and says so, with a
+  button to try again. A page kept already is opened, not kept twice. Pages kept this way are not sent to OpenTodo.
+  *For scripts:* `POST /api/v1/memory` takes `url`, MCP has `keep_page`, and `otr keep` takes addresses. A kept thing's
+  `published` is now absent when its page gives no date.
 - **Say what you do not want, and exactly what you do.** In a search, a watcher and the memory, `-recipe` leaves out what
   has that word, `"vision pro"` in quotes finds exactly those words, and `title:`, `author:` or `source:` before a word
   look only there: `apple -recipe source:verge`. A rule has a new field, "But none of these", and a word in quotes is
@@ -27,6 +33,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
   the end is marked read. The sound comes through your server, as images do, so the podcast's host does not learn who
   listens: an hour of listening is some 60 MB in and out of it. *For scripts and agents:* `otr listen`, `show=listening`,
   `position` and `duration` in the API, and the MCP tool `set_episode_position`.
+- **A podcast goes on while you read.** An episode no longer stops when you open another article or the settings: a
+  player at the bottom pauses it, skips 15 seconds back or 30 ahead and takes you back to it, at the speed you choose. A
+  phone's browser shows the controls on its lock screen. Open Read on another device and the episode is there, where you
+  left it. Opening an episode no longer marks it read: hearing it does. Lists say how much of an episode is left.
+  Read's Android app has no controls on the lock screen yet.
 - **Whole articles without a network.** Read now copies to each device, whole and with their images, your five, what you
   put off or keep, and the new articles of the sources you read whole **as soon as they arrive** (choose it on a source,
   in Sources). They open on a train or a plane; what you read there is marked read when the network is back, and an

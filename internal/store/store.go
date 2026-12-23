@@ -432,7 +432,10 @@ var migrations = []string{
 	UPDATE watchers SET words = trim(replace(replace(replace(replace(replace(replace(replace(replace(words,
 	    '"', ' '), '“', ' '), '”', ' '), '„', ' '), '«', ' '), '»', ' '), ':', ' '), '-', ' '))
 	  WHERE words GLOB '*[":“”„«»]*' OR ' ' || words GLOB '*[^a-zA-Z0-9]-*';`,
-	// 34: subjects muted for a while (mutes.go), and the articles each hides.
+	// 34: a web page is kept by its address, once, and an article is found by it.
+	`CREATE INDEX memory_url ON memory(url);
+	CREATE INDEX items_url ON items(url);`,
+	// 35: subjects muted for a while (mutes.go), and the articles each hides.
 	`CREATE TABLE mutes (
 	  id TEXT PRIMARY KEY,
 	  words TEXT NOT NULL, -- a search (words.Parse)

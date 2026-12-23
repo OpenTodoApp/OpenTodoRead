@@ -4,6 +4,7 @@ import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Button, Icon, Logo } from '../ui'
 import { ItemRow, type Decide } from './ItemRow'
+import { minutesOf } from './episodes'
 import { putOff } from './place'
 
 /** The five of today: how far you are and how long is left, then their cards, the same as in every list. The day they
@@ -58,7 +59,7 @@ export function Five({
   })
   const visible = picks.filter((p) => !p.gone)
   const done = picks.filter((p) => p.done)
-  const minutes = (list: { pick: Chosen }[]) => list.reduce((n, p) => n + (p.pick.minutes ?? 1), 0)
+  const minutes = (list: { pick: Chosen }[]) => list.reduce((n, p) => n + (minutesOf(p.pick) ?? 1), 0)
 
   // On a computer the list's own header says it.
   const title = (
