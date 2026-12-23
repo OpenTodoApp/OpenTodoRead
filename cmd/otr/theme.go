@@ -34,7 +34,7 @@ func theme(ctx context.Context, c *client, words []string, file, rm string, asJS
 	switch {
 	case file != "":
 		var doc []byte
-		if doc, err = os.ReadFile(file); err != nil { // #nosec G304 -- the file the person names
+		if doc, err = os.ReadFile(file); err != nil { // #nosec G304 G703 -- the person names the file on their own command line
 			return err
 		}
 		if !json.Valid(doc) {
