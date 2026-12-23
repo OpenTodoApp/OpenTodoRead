@@ -52,6 +52,11 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      - name: Migrations are only added after main's
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: ${{ github.base_ref }}
+        run: ./scripts/check-migrations.sh "$BASE"
       - run: ./scripts/check-go.sh
   image:
     name: Image (builds, starts read-only)
