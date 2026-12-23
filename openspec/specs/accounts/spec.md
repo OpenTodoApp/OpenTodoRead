@@ -31,6 +31,22 @@ allowed on each route that takes a secret; more get 429 `slow_down`.
 - **WHEN** the password is wrong
 - **THEN** the answer is 401 `wrong_sign_in`, the same as for an unknown address
 
+### Requirement: A forgotten password
+
+`opentodoread reset-password`, run where the server's data is, SHALL give the owner a new password made at random, print
+it once, and end every sign-in, while the server runs or not. It SHALL change nothing else: tokens and app passwords stay.
+It SHALL take no password, and SHALL refuse on the demo and while no account exists. No route SHALL do the same.
+
+#### Scenario: The owner forgot it
+
+- **WHEN** they run `opentodoread reset-password` on their server
+- **THEN** the password it prints signs them in, the old one does not, and what they read and kept is as before
+
+#### Scenario: Nobody has an account yet
+
+- **WHEN** the command runs on a server that was never set up
+- **THEN** it fails, and says to open the server's address to make the account
+
 ### Requirement: The demo gives each visitor a sandbox
 
 On a server with `OTR_DEMO=true`, a visitor SHALL get, with one button and without a password, a whole Read of their

@@ -51,6 +51,12 @@ The server writes a backup of the database and its secrets to `/data/backups` on
 (`OTR_BACKUPS` changes how many). Copy that folder off the server too, for example with Coolify's volume backups, which
 should stop the container while they copy. Restoring and a drill: [backups.md](backups.md).
 
+## If you forgot the password
+
+The image has no shell, so Coolify's terminal cannot open the container. Open **Servers**, your server, **Terminal**
+instead: find Read's container with `docker ps`, then run `docker exec <container> /opentodoread reset-password`. It
+prints a new password and changes nothing else ([install.md](install.md#if-you-forgot-the-password)).
+
 ## If something is wrong
 
 - **502, or No Available Server.** In **Manage Domains**, set the port to `8080` and deploy again.

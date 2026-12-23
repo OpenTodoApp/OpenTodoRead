@@ -275,6 +275,23 @@ To keep it running on a Linux with systemd, copy the program to `/usr/bin/opento
 [`opentodoread.service`](../deploy/systemd/opentodoread.service) to `/etc/systemd/system/`. Check a download with
 `sha256sum -c SHA256SUMS --ignore-missing`.
 
+## If you forgot the password
+
+Run `reset-password` on the server, while Read runs. It prints a new password and signs every device out; your articles,
+settings, tokens and app passwords stay.
+
+```sh
+docker exec <container> /opentodoread reset-password
+```
+
+Sign in with it, then choose your own under **Settings**. From the binary: `OTR_DATA_DIR=/path/to/data opentodoread
+reset-password`. From a Linux package:
+
+```sh
+sudo systemd-run --pipe --wait -p DynamicUser=yes -p User=opentodoread -p StateDirectory=opentodoread \
+  -E OTR_DATA_DIR=/var/lib/opentodoread /usr/bin/opentodoread reset-password
+```
+
 ## If something is wrong
 
 - **`wrong_address`**: `OTR_PUBLIC_URL` names another address than the one you opened, or a proxy does not pass `Host`.

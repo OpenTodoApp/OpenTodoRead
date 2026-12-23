@@ -1,9 +1,14 @@
 package main
 
 import (
+	"errors"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
 func env(m map[string]string) func(string) string { return func(k string) string { return m[k] } }
@@ -99,6 +104,56 @@ func TestBackupAndRestoreCommands(t *testing.T) {
 	}
 	if err := run(t.Context(), []string{"restore", filepath.Join(data, "nothing.tar.gz")}, e); err == nil {
 		t.Fatal("restored nothing")
+	}
+}
+
+func TestResetPassword(t *testing.T) {
+	ctx := t.Context()
+	data := t.TempDir()
+	e := env(map[string]string{"OTR_DATA_DIR": data})
+	var out strings.Builder
+	if err := resetPassword(ctx, e, &out); err == nil || !strings.Contains(err.Error(), "no account yet") || out.Len() != 0 {
+		t.Fatalf("without an owner: %v, %q", err, out.String())
+	}
+
+	// The store stays open, as a running server's does.
+	st, err := store.Open(ctx, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = st.Close() }()
+	if _, err := st.SetOwner(ctx, "a@example.com", "A", "a forgotten password", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	session, err := st.StartSession(ctx, "a phone", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := resetPassword(ctx, env(map[string]string{"OTR_DATA_DIR": data, "OTR_DEMO": "true"}), &out); err == nil || out.Len() != 0 {
+		t.Fatalf("on the demo: %v, %q", err, out.String())
+	}
+	if _, err := st.Session(ctx, session, time.Now()); err != nil {
+		t.Fatalf("a refused reset signed out: %v", err)
+	}
+
+	if err := resetPassword(ctx, e, &out); err != nil {
+		t.Fatal(err)
+	}
+	found := regexp.MustCompile(`(?m)^New password: ((?:[A-Z2-9]{4}-){4}[A-Z2-9]{4})$`).FindStringSubmatch(out.String())
+	if found == nil {
+		t.Fatalf("printed %q", out.String())
+	}
+	if _, err := st.SignIn(ctx, "a@example.com", found[1]); err != nil {
+		t.Errorf("the new password: %v", err)
+	}
+	if _, err := st.SignIn(ctx, "a@example.com", "a forgotten password"); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("the old password: %v", err)
+	}
+	if _, err := st.Session(ctx, session, time.Now()); !errors.Is(err, store.ErrNotFound) {
+		t.Errorf("a device is still signed in: %v", err)
+	}
+	if err := run(ctx, []string{"reset-password", "my own"}, e); err == nil || strings.Contains(err.Error(), "my own") {
+		t.Errorf("a password as an argument: %v", err)
 	}
 }
 

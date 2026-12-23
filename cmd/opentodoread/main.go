@@ -51,10 +51,12 @@ func run(ctx context.Context, args []string, getenv func(string) string) error {
 		return nil
 	case len(args) == 1 && args[0] == "backup":
 		return makeBackup(ctx, getenv)
+	case len(args) == 1 && args[0] == "reset-password":
+		return resetPassword(ctx, getenv, os.Stdout)
 	case len(args) == 2 && args[0] == "restore":
 		return restore(args[1], getenv)
 	default:
-		return errors.New("usage: opentodoread [healthcheck | version | backup | restore ARCHIVE]")
+		return errors.New("usage: opentodoread [healthcheck | version | backup | restore ARCHIVE | reset-password]")
 	}
 }
 
@@ -190,14 +192,46 @@ func restore(archive string, getenv func(string) string) error {
 	return nil
 }
 
-// setupCode is 12 letters and digits that are hard to mix up, in three groups.
-func setupCode() string {
+// resetPassword gives the owner a new password, for whoever forgot it, and prints it once; the server may be running.
+// Reaching the data folder is the proof that the server is theirs. It never takes a password, so that none ends up in a
+// shell's history or a log of commands.
+func resetPassword(ctx context.Context, getenv func(string) string, out io.Writer) error {
+	set, err := readSettings(getenv)
+	if err != nil {
+		return err
+	}
+	if set.demo {
+		return errors.New("nobody signs in to the demo with a password")
+	}
+	st, err := store.Open(ctx, set.dataDir)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = st.Close() }()
+	if has, err := st.HasOwner(ctx); err != nil {
+		return err
+	} else if !has {
+		return fmt.Errorf("%s has no account yet: open the server's address to make it", set.dataDir)
+	}
+	password := code(5)
+	if err := st.SetPassword(ctx, password, nil); err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(out, "New password: %s\nEvery device is signed out. Sign in with it, then choose your own in the settings.\n", password)
+	return err
+}
+
+// setupCode is what makes the owner's account on a new server.
+func setupCode() string { return code(3) }
+
+// code is groups of four letters and digits that are hard to mix up, almost 20 random bits each.
+func code(groups int) string {
 	const alphabet = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 	// A byte from 248 up is drawn again, so every letter is as likely (248 is 8 × 31).
 	const fair = 256 - 256%len(alphabet)
 	var out []byte
 	b := make([]byte, 1)
-	for n := 0; n < 12; {
+	for n := 0; n < 4*groups; {
 		_, _ = rand.Read(b)
 		if int(b[0]) >= fair {
 			continue
