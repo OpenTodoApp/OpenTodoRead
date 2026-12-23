@@ -25,6 +25,8 @@ type PageState struct {
 	Refused bool
 	Tries   int
 	TriedAt time.Time
+	// Proxy says that its source is read through the owner's proxy.
+	Proxy bool
 }
 
 // PageTries is how many times a page is tried on its own. A try that settles it (there is no page, or it says no more

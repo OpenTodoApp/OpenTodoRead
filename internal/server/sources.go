@@ -44,6 +44,8 @@ type sourceView struct {
 	Every int `json:"every"`
 	// Pages is when its articles are read whole from their pages: opened, always or never.
 	Pages string `json:"pages"`
+	// Proxy says that it is read through the proxy the owner named in OTR_PROXY.
+	Proxy bool   `json:"proxy"`
 	Error string `json:"error,omitempty"`
 	// Weeks are its articles in each of the last 8 weeks, oldest first, and OpenedWeeks those the person opened;
 	// Articles30 and Opened30 count the last 30 days; Last is when its newest article came out.
@@ -58,7 +60,7 @@ type sourceView struct {
 }
 
 func viewOf(sub store.Subscription) sourceView {
-	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread, Pages: pagesName(sub.Pages)}
+	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread, Pages: pagesName(sub.Pages), Proxy: sub.Proxy}
 	if !sub.LastFetch.IsZero() {
 		v.LastFetch = sub.LastFetch.UTC().Format("2006-01-02T15:04:05Z")
 		v.NextFetch = sub.NextFetch.UTC().Format("2006-01-02T15:04:05Z")
@@ -83,6 +85,8 @@ var (
 	errNoFeed  = &failure{http.StatusUnprocessableEntity, "no_feed", "This page has no feed. Try the address of its blog or its news."}
 	errReach   = &failure{http.StatusBadGateway, "unreachable", "That address could not be reached."}
 	errAddress = &failure{http.StatusBadRequest, "address", "Write the address of a site or a feed, such as https://go.dev/blog."}
+	errProxy   = &failure{http.StatusBadGateway, "unreachable", "The proxy in OTR_PROXY does not answer, or refuses this server."}
+	errNoProxy = &failure{http.StatusConflict, "no_proxy", "This server has no proxy. Its owner can name one in OTR_PROXY."}
 	errPrivate = &failure{http.StatusForbidden, "private_address", "This server does not fetch addresses on a private network. Its owner can allow it with OTR_ALLOW_PRIVATE."}
 	errDemoURL = &failure{http.StatusForbidden, "demo", "On the public demo only the sources it offers can be added."}
 )
@@ -130,6 +134,8 @@ func findError(err error) error {
 		return errNoFeed
 	case errors.Is(err, outbound.ErrRefused):
 		return errPrivate
+	case errors.Is(err, outbound.ErrProxy):
+		return errProxy
 	case errors.Is(err, fetch.ErrNoAddress):
 		return errAddress
 	default:
@@ -155,6 +161,11 @@ func (s *Server) subscribed(w http.ResponseWriter, r *http.Request, v *visitor, 
 		return errTooManySources
 	} else if err != nil {
 		return err
+	}
+	if found != nil && found.Proxy {
+		if err := s.Store.ChooseProxy(r.Context(), src.ID, true, s.Now()); err != nil {
+			return err
+		}
 	}
 	if found != nil && src.LastFetch.IsZero() {
 		u, _ := url.Parse(found.URL)
@@ -323,7 +334,7 @@ func (s *Server) fetching(w http.ResponseWriter, r *http.Request, v *visitor) er
 	for _, d := range store.Everies {
 		choices = append(choices, int(d/time.Minute))
 	}
-	s.answer(w, http.StatusOK, map[string]any{"every": int(every / time.Minute), "choices": choices})
+	s.answer(w, http.StatusOK, map[string]any{"every": int(every / time.Minute), "choices": choices, "proxy": s.Client.HasProxy()})
 	return nil
 }
 

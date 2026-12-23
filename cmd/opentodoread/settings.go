@@ -9,6 +9,8 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 )
 
 type settings struct {
@@ -16,6 +18,8 @@ type settings struct {
 	publicURL                *url.URL
 	dataDir, addr, setupCode string
 	demo, allowPrivate       bool
+	// proxy is what sources are read through; nil reads them directly.
+	proxy *url.URL
 	// backups is how many daily backups to keep; 0 keeps none.
 	backups int
 	// logLevel and logJSON are how the log is written.
@@ -61,6 +65,13 @@ func readSettings(getenv func(string) string) (settings, error) {
 	}
 	s.demo = flag("OTR_DEMO")
 	s.allowPrivate = flag("OTR_ALLOW_PRIVATE")
+	if v := strings.TrimSpace(getenv("OTR_PROXY")); v != "" {
+		u, err := outbound.ParseProxy(v)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("OTR_PROXY %w", err))
+		}
+		s.proxy = u
+	}
 	s.backups = 7
 	if v := strings.TrimSpace(getenv("OTR_BACKUPS")); v != "" {
 		n, err := strconv.Atoi(v)

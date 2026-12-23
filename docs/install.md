@@ -32,6 +32,25 @@ else too.
 **Https.** Put a reverse proxy with a certificate in front (Caddy, Traefik, Nginx Proxy Manager) and set
 `OTR_PUBLIC_URL`. It must pass the `Host` header. Installing Read as an app on a phone and reading offline need https.
 
+### Sites that refuse your server
+
+Some sites refuse the addresses of rented servers, or of a country: the source says `the server answered 403`, while the
+same feed opens in your browser. If you have a proxy, name it in `OTR_PROXY`:
+
+- `http://proxy:3128` or `https://proxy.example.com:8443`
+- `socks5://proxy:1080`
+- `http://name:password@proxy:3128` when it asks who you are; write special characters as in an address (`@` is `%40`)
+
+Nothing changes for the sources you have. Open **Sources**, choose the ones that fail (**Not working** lists them) and set
+**Connection** to **Through the proxy**. A source you add is tried directly, and through the proxy when it does not answer
+or refuses.
+
+A source's feed and its articles' pages come through the proxy, and so does any image that does not load directly. The AI,
+the mailbox, OpenTodo and watchers' addresses never use it, nor do feeds on your own network (`OTR_ALLOW_PRIVATE`). An
+episode plays from its own address, straight to your browser. Read looks up each name itself first and never asks the
+proxy for a private address, so `.onion` names do not work. Whoever runs the proxy sees which of these sites you read: use
+one you trust.
+
 ## Docker
 
 ```sh

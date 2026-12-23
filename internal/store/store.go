@@ -400,6 +400,8 @@ var migrations = []string{
 	ALTER TABLE new_rules RENAME TO rules;`,
 	// 28: a summary remembers the instructions it was made with, so that changing them makes it anew when asked.
 	`ALTER TABLE summaries ADD COLUMN made_with TEXT NOT NULL DEFAULT ''; -- a mark of the person's instructions; empty: Read's own`,
+	// 29: the sources read through the owner's proxy (OTR_PROXY).
+	`ALTER TABLE subscriptions ADD COLUMN proxy INTEGER NOT NULL DEFAULT 0;`,
 }
 
 const databaseFile = "read.db"
