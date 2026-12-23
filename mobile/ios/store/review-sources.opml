@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="2.0"><head><title>OpenTodo Read review sources</title></head><body>
+<outline text="Tech">
+  <outline type="rss" text="The Go Blog" title="The Go Blog" xmlUrl="https://go.dev/blog/feed.atom" htmlUrl="https://go.dev/blog/"/>
+  <outline type="rss" text="Rust Blog" title="Rust Blog" xmlUrl="https://blog.rust-lang.org/feed.xml" htmlUrl="https://blog.rust-lang.org/"/>
+  <outline type="rss" text="Hacker News" title="Hacker News" xmlUrl="https://hnrss.org/frontpage" htmlUrl="https://news.ycombinator.com/"/>
+</outline>
+<outline text="Science">
+  <outline type="rss" text="NASA" title="NASA" xmlUrl="https://www.nasa.gov/feed/" htmlUrl="https://www.nasa.gov/"/>
+  <outline type="rss" text="Quanta Magazine" title="Quanta Magazine" xmlUrl="https://www.quantamagazine.org/feed/" htmlUrl="https://www.quantamagazine.org/"/>
+</outline>
+<outline text="Fun">
+  <outline type="rss" text="xkcd" title="xkcd" xmlUrl="https://xkcd.com/atom.xml" htmlUrl="https://xkcd.com/"/>
+</outline>
+<outline text="Society">
+  <outline type="rss" text="EFF Deeplinks" title="EFF Deeplinks" xmlUrl="https://www.eff.org/rss/updates.xml" htmlUrl="https://www.eff.org/deeplinks"/>
+  <outline type="rss" text="The Conversation" title="The Conversation" xmlUrl="https://theconversation.com/global/articles.atom" htmlUrl="https://theconversation.com/global"/>
+</outline>
+<outline text="OpenTodo">
+  <outline type="rss" text="OpenTodo releases" title="OpenTodo releases" xmlUrl="https://github.com/OpenTodoApp/OpenTodo/releases.atom" htmlUrl="https://github.com/OpenTodoApp/OpenTodo"/>
+</outline>
+</body></opml>

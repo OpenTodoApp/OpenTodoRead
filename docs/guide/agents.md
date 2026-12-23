@@ -14,3 +14,5 @@ In **Settings › Tokens** write what it is for and choose **Make a token**. Cop
 Read, order, keep and search your articles, as you do in the app. It cannot change your account or password, the AI, or other tokens, and cannot connect your mailbox or your OpenTodo.
 
 If a token is lost, remove it: it stops working at once.
+
+To read in an RSS app you already have, make a password for it on the same page: see [Other RSS apps](apps.md).

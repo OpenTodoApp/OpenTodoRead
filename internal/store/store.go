@@ -435,7 +435,9 @@ var migrations = []string{
 	// 34: a web page is kept by its address, once, and an article is found by it.
 	`CREATE INDEX memory_url ON memory(url);
 	CREATE INDEX items_url ON items(url);`,
-	// 35: the sources and folders whose lists the person wants oldest first.
+	// 35: passwords for other RSS apps, beside the tokens: they open the Google Reader API and nothing else.
+	`ALTER TABLE tokens ADD COLUMN app INTEGER NOT NULL DEFAULT 0;`,
+	// 36: the sources and folders whose lists the person wants oldest first.
 	`ALTER TABLE subscriptions ADD COLUMN oldest_first INTEGER NOT NULL DEFAULT 0;
 	CREATE TABLE oldest_first_folders (folder TEXT PRIMARY KEY) STRICT;`,
 }

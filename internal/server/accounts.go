@@ -297,6 +297,8 @@ func (s *Server) tokens(w http.ResponseWriter, r *http.Request, v *visitor) erro
 func (s *Server) addToken(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	var in struct {
 		Name string `json:"name"`
+		// App asks for the password of another RSS app instead of a token.
+		App bool `json:"app"`
 	}
 	if err := read(r, &in); err != nil {
 		return err
@@ -305,7 +307,11 @@ func (s *Server) addToken(w http.ResponseWriter, r *http.Request, v *visitor) er
 	if in.Name == "" || len([]rune(in.Name)) > 60 {
 		return errTokenName
 	}
-	t, secret, err := s.Store.AddToken(r.Context(), in.Name, s.Now())
+	add := s.Store.AddToken
+	if in.App {
+		add = s.Store.AddAppPassword
+	}
+	t, secret, err := add(r.Context(), in.Name, s.Now())
 	if err != nil {
 		return err
 	}
