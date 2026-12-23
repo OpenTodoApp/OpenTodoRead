@@ -45,6 +45,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Read on the Android home screen, and on the way to Google Play.** The Android app has a widget, "Your five", with
   today's five and how many are left; a title opens its article. The first screen offers the public demo. Releases
   now carry the signed Android app (APK and the bundle for Google Play), once the project's key is set up.
+- **Read on the iPhone, on the way to the App Store.** An iPhone app that opens your own server, with the demo on its
+  first screen, "Share to Read" from Safari or any app, and a widget "Your five" in three sizes. Releases upload it to
+  TestFlight once the project's App Store Connect key is set; nothing goes to App Store review without the owner.
 
 ## 0.4.0 - 2026-12-22
 
