@@ -82,6 +82,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
   it follows a redirect only on the same site. If one of them stops answering after the update, write its final address in
   Settings.
 - Search engines leave the public demo out.
+- **On the iPhone, only the web and mail open outside Read.** A link in a new window cannot start another app by its own address.
 - **Small buttons are easier to tap on a phone.** The menu, "Choose again", the settings of the five and the other
   icon buttons answer on 44 px under a finger, without changing how they look.
 - **Get back in after forgetting your password.** `docker exec <container> /opentodoread reset-password`, on your server,

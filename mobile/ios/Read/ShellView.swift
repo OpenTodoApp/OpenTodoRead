@@ -143,15 +143,20 @@ struct WebShell: UIViewRepresentable {
             // An article's embedded frames (a video, a post) load as they are; only the page itself is held to the server.
             if action.targetFrame?.isMainFrame == false { return decisionHandler(.allow) }
             if Origin.same(url, originURL) || url.scheme == "about" { return decisionHandler(.allow) }
-            if ["https", "http", "mailto"].contains(url.scheme?.lowercased() ?? "") { UIApplication.shared.open(url) }
+            openOutside(url)
             decisionHandler(.cancel)
+        }
+
+        /// The web and mail only: a page, or a frame inside an article, never starts another app by its own scheme.
+        private func openOutside(_ url: URL) {
+            if ["https", "http", "mailto"].contains(url.scheme?.lowercased() ?? "") { UIApplication.shared.open(url) }
         }
 
         /// `target="_blank"`: never a second web view; the server's pages open here, the rest in Safari.
         func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
                      for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
             if let url = action.request.url {
-                if Origin.same(url, originURL) { webView.load(action.request) } else { UIApplication.shared.open(url) }
+                if Origin.same(url, originURL) { webView.load(action.request) } else { openOutside(url) }
             }
             return nil
         }
