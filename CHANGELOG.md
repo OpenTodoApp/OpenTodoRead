@@ -87,6 +87,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Get back in after forgetting your password.** `docker exec <container> /opentodoread reset-password`, on your server,
   prints a new one and signs every device out. Nothing else changes
   ([how](docs/install.md#if-you-forgot-the-password)).
+- **On the iPhone, only the web and mail open outside Read.** A link in a new window cannot start another app by its own address.
 
 ## 0.5.0 - 2026-12-23
 
