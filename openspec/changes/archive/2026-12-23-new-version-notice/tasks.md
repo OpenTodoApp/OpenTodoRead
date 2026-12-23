@@ -1,0 +1,3 @@
+- [x] 1.1 The check and the notice, which waits for an undo, what was just kept and unsaved changes; `UpdateNotice.test.tsx`
+- [x] 1.2 Tried in a real browser with the server updated under an open page, at 390 and 1280 px, light and dark
+- [x] 1.3 The changelog and the design system

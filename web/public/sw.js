@@ -38,6 +38,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request
   const url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== self.location.origin) return
+  // Asked past every copy: what the server has now (web/src/update/useNewer.ts).
+  if (req.cache === 'no-store') return
   // A shared collection's feed opened in a tab, or a download, is not the app's page.
   if (req.mode === 'navigate' && /^\/(feed|api)\//.test(url.pathname)) return
   // An episode's sound is read in parts, for hours: the browser's own to load, and never kept.

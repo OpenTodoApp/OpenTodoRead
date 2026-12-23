@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Know when Read was updated.** A page left open says when your server has a newer version, with a button to reload. It waits
+  while you have changes not saved yet and, on a phone, while you read an article. Closed, it stays away until the next version.
 - **Read a podcast.** When a podcast publishes the transcript of an episode, Read shows it under the notes, with who speaks
   and when. What is said is then found by the search, highlighted, kept and summarised like any article. Press a
   paragraph to hear it from there; while the episode plays, the text follows. "Show only the notes" goes back.

@@ -15,6 +15,7 @@ import { Reader } from './Reader'
 import { go, useRoute } from './settings/route'
 import { SettingsView } from './settings/SettingsView'
 import { forgetAppearance, refreshAppearance } from './theme/appearance'
+import { UpdateNotice } from './update/UpdateNotice'
 
 export function App({ words, load = api.status }: { words: Words; load?: () => Promise<Status> }) {
   const [status, setStatus] = useState<Status | null>(null)
@@ -155,6 +156,7 @@ function Playing({
   return (
     <PlayerContext value={player}>
       <div className={`group/app ${now ? playerRoom : ''}`}>
+        <UpdateNotice words={words} />
         {children}
         {now && <PlayerBar words={words} player={player} now={now} speed={speed} onOpen={onOpen} />}
       </div>

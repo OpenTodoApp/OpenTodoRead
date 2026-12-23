@@ -400,7 +400,7 @@ function PhoneActions({
     { label: words.nextArticle, icon: 'arrow-right', run: onNext },
   ]
   return (
-    <div data-phone-bar className="pointer-events-none fixed inset-x-0 bottom-0 z-bar lg:hidden">
+    <div data-phone-bar data-reading className="pointer-events-none fixed inset-x-0 bottom-0 z-bar lg:hidden">
       <div
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-[calc(7rem+env(safe-area-inset-bottom))] bg-linear-to-t from-surface via-surface/80 to-transparent"

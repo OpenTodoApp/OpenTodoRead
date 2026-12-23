@@ -124,6 +124,9 @@ what was opened and kept is the lit strip at the foot; the three large numbers a
 with one hue for what the person did (`stat-top`, `stat-mid`), grey for what only arrived (`stat-rest`), a tooltip, and
 every number again in a table at the end. An insight has a button only when there is something to do.
 
+That the server has a newer version is said by one notice at the foot of the window (`web/src/update/`), as OpenTodo's.
+What must not be covered, or would be lost by a reload, carries `data-holds-notice`, and the notice waits; on a phone it waits for the open article too. It is neutral, not a warning.
+
 An episode's player lives outside the pages (`web/src/player/`), as proposal A of `Proposals/podcast` ("Sotto la pagina"):
 on a computer one 4rem line under everything, on a phone a pill above the bar at the foot. It sets `--player-room`; what
 is fixed at the foot of the window adds it. The episode's page has the whole player on `bg-sunken`; a list says what is
