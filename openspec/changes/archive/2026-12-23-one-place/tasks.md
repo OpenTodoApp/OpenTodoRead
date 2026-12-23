@@ -1,0 +1,3 @@
+- [x] 1.1 Places and seconds on the server; `place_test.go`, `transcript_test.go`
+- [x] 1.2 Reading on, opening and hearing from here in the app; `usePlace.test.tsx`, `player.test.ts`
+- [x] 1.3 Tried in a real browser at 390 and 1280 px; the guide in both languages, the changelog

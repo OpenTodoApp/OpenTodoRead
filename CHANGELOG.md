@@ -17,6 +17,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   and gone on with. Then it is read, searched and heard like a published transcript. Without a model nothing changes. *For
   scripts and agents:* `/api/v1/items/{id}/transcript`, `otr transcript` and the MCP tools `transcript_state` and
   `write_transcript`.
+- **Go from listening to reading and back.** An episode whose transcript has times has one place: it opens at what was said when you
+  stopped, and plays on from where you read to, on every device. The headphones above it start from the paragraph you are
+  at. Looking for something elsewhere in the text does not lose your place. *For scripts and agents:* `place` and `position` of such
+  an episode move together.
 - **Listen to an article.** The headphones above it start your device's own voice, from the paragraph you are at, in the same
   player as podcasts: pause, back, ahead and speed. The paragraph being said stands out and stays in view; press another
   to hear from there. Your place is the same whether you read or listen, on every device. Read finds the article's

@@ -2729,6 +2729,10 @@
                         "later": {
                           "type": "string"
                         },
+                        "listenedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
                         "minutes": {
                           "type": "integer"
                         },
@@ -2736,6 +2740,9 @@
                           "type": "string"
                         },
                         "place": {
+                          "type": "integer"
+                        },
+                        "position": {
                           "type": "integer"
                         },
                         "published": {
@@ -3475,6 +3482,10 @@
                         "labels": {
                           "items": {},
                           "type": "array"
+                        },
+                        "listenedAt": {
+                          "format": "date-time",
+                          "type": "string"
                         },
                         "minutes": {
                           "type": "integer"

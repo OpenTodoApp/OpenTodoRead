@@ -56,6 +56,26 @@ func TestTranscript(t *testing.T) {
 	if b.found("octopus") != 1 || b.found("walrus") != 1 {
 		t.Error("what is said, from its start to its end, is not found")
 	}
+	// Reading on moves where one listens, and listening where one reads.
+	where := func(patch map[string]any) string {
+		b.must(204, "PATCH", at["said"], patch)
+		it := b.must(200, "GET", at["said"], nil)["item"].(map[string]any)
+		return fmt.Sprint(it["place"], it["position"], it["read"])
+	}
+	for _, c := range []struct {
+		patch map[string]any
+		want  string
+	}{
+		{map[string]any{"position": 3603}, "78 3603 false"},
+		{map[string]any{"place": 20}, "15 1 false"},
+		{map[string]any{"place": 80}, "78 3602 false"},
+		{map[string]any{"place": 0}, "<nil> <nil> false"},
+		{map[string]any{"place": 65_000}, "<nil> <nil> true"},
+	} {
+		if got := where(c.patch); got != c.want {
+			t.Errorf("after %v: %s, not %s", c.patch, got, c.want)
+		}
+	}
 	// The end of an hour can be kept and highlighted too.
 	kept := b.must(201, "POST", "/api/v1/memory", map[string]any{"itemId": first["item"].(map[string]any)["id"]})["kept"].(map[string]any)["id"]
 	b.must(201, "POST", fmt.Sprintf("/api/v1/memory/%v/marks", kept), map[string]any{"quote": "The walrus is last.", "at": 60000})

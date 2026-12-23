@@ -11,6 +11,7 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/transcript"
 )
 
 func (s *Server) itemRoutes() {
@@ -89,11 +90,23 @@ type echoOf struct {
 	Title string `json:"title"`
 }
 
+// placeOf is where the person goes on reading: of an episode whose text has times, where they stopped listening. A list,
+// which has no text, says the place only of what is read.
+func placeOf(it *store.Item) int {
+	if it.Page.Said && transcript.Timed(it.Content) {
+		if it.Heard == 0 {
+			return 0
+		}
+		return transcript.PlaceAt(it.Content, it.Heard)
+	}
+	return it.Place
+}
+
 func itemOf(it *store.Item) itemView {
 	v := itemView{ID: it.ID, SourceID: it.SourceID, SourceName: it.SourceName, URL: it.URL, Title: it.Title, Author: it.Author,
 		Summary: it.Summary, Content: it.Content, Published: it.Published.UTC().Format(time.RFC3339), Read: it.Read,
 		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, AILabels: it.AILabels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept, Said: it.Said,
-		Transcript: it.TranscriptURL != "", SaidBy: it.Page.SaidBy, Place: it.Place}
+		Transcript: it.TranscriptURL != "", SaidBy: it.Page.SaidBy, Place: placeOf(it)}
 	if it.HasAudio() {
 		v.Duration, v.Position = it.Seconds, it.Heard
 		if !it.HeardAt.IsZero() {
@@ -389,7 +402,16 @@ func (s *Server) setPlace(ctx context.Context, id int64, place int) error {
 	if place < 0 || place > content.MaxText {
 		return errPlace
 	}
-	err := s.Store.SetPlace(ctx, id, place)
+	it, err := s.Store.Item(ctx, id)
+	if err == nil && it.Page.Said && it.HasAudio() && transcript.Timed(it.Content) {
+		// What is said has its times: where one reads is where one listens.
+		second, over := transcript.SecondAt(it.Content, place)
+		_, err = s.setHeard(ctx, id, float64(second), 0, over)
+		return err
+	}
+	if err == nil {
+		err = s.Store.SetPlace(ctx, id, place)
+	}
 	if errors.Is(err, store.ErrNotFound) {
 		return errNotFound
 	}

@@ -3,7 +3,7 @@ import type { Item } from '../api'
 import { Prose } from '../memory/Prose'
 import { usePlayer, useShown } from '../player/usePlayer'
 import { isEpisode } from './episodes'
-import { paragraphOf, placeOfElement } from './usePlace'
+import { paragraphAt, paragraphOf, placeOfElement } from './usePlace'
 
 type Props = ComponentProps<typeof Prose> & { item: Item }
 
@@ -65,16 +65,6 @@ export function EpisodeText({ item, ...prose }: Props) {
       <Prose {...prose} />
     </div>
   )
-}
-
-/** The paragraph being said at a second: the last that started. */
-function paragraphAt(root: HTMLElement | null, at: number): HTMLElement | null {
-  let found: HTMLElement | null = null
-  for (const p of root?.querySelectorAll<HTMLElement>('[data-at]') ?? []) {
-    if (Number(p.dataset.at) > at) break
-    found = p
-  }
-  return found
 }
 
 /** Whether an element starts in the upper part of the window: where one reads, above what is fixed at its foot, or

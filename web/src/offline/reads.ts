@@ -84,6 +84,9 @@ function setPlaces(all: Record<string, number>) {
 /** The place in an article as this device knows it: one the server was not told yet comes first. */
 export const placeOf = (item: Item): number => places()[item.id] ?? item.place ?? 0
 
+/** Whether this device knows a place that the server was not told yet. */
+export const waits = (id: number): boolean => id in places()
+
 /** Tells the server a place, or keeps it here until it answers. */
 export async function tellPlace(id: number, place: number) {
   setPlaces({ ...places(), [id]: place })

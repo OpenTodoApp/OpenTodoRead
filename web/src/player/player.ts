@@ -27,6 +27,8 @@ export type Player = {
   say: (item: Item, place: number) => void
   /** The article being said has another text now, as when the whole of it came. */
   text: (item: Item) => void
+  /** The person read on in the text of an episode: it goes on from there when they hear it. */
+  readTo: (item: Item, at: number, over: boolean) => void
   setVoice: (uri: string) => void
   pause: () => void
   /** Goes to a second of the episode in the player. */
@@ -208,6 +210,15 @@ export function createPlayer(audio: HTMLAudioElement | null, server: Server, spe
       if (!speech || !saying() || now?.item.id !== item.id || now.item.content === item.content) return
       speech.open(item)
       set({ item, at: Math.floor(speech.currentTime), length: speech.duration, place: speech.place(), voice: voice() })
+    },
+    readTo(item, at, over) {
+      const now = shown.now
+      if (now?.item.id === item.id) {
+        if (now.state === 'playing' || now.state === 'loading') return
+        if (told !== null) told = at // the text tells the server
+        move(at)
+      }
+      listeners.forEach((fn) => fn(item.id, { position: at, ...(over && { finished: true }) }))
     },
     setVoice(uri) {
       speech?.setVoice(uri)
