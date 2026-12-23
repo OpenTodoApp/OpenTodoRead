@@ -33,6 +33,7 @@ import { ShareSheet } from './ShareSheet'
 import { TabBar } from './TabBar'
 import { api, type LabelFeed } from '../api'
 import { ShareFeed } from './ShareFeed'
+import { MuteDialog } from './MuteDialog'
 import { WatcherDialog } from './WatcherDialog'
 import { WholeText } from './WholeText'
 
@@ -163,6 +164,7 @@ export const Watch: StoryObj = {
         onAsk={nothing}
         onMenu={nothing}
         onWatch={nothing}
+        onMute={nothing}
       >
         {null}
       </ListHeader>
@@ -181,6 +183,22 @@ export const WatcherEdit: StoryObj = {
         onSaved={nothing}
         onRemoved={nothing}
       />
+    </div>
+  ),
+}
+
+// Muting what is searched: for how long, and what would leave the lists.
+export const Mute: StoryObj = {
+  beforeEach: () => {
+    const was = api.previewMute
+    api.previewMute = () => Promise.resolve({ matches: 14, items: items.slice(0, 5) })
+    return () => {
+      api.previewMute = was
+    }
+  },
+  render: () => (
+    <div className="h-dvh bg-canvas">
+      <MuteDialog words={words} typed="elezioni" onClose={nothing} onMuted={nothing} />
     </div>
   ),
 }

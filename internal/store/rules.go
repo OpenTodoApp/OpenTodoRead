@@ -534,10 +534,11 @@ func (s *Store) Dismiss(ctx context.Context, key string) error {
 // Labels lists a person's labels with how many unread items each has. One that is shared is listed when it is empty
 // too, so that it can always be found and ended.
 func (s *Store) Labels(ctx context.Context) ([]LabelCount, error) {
-	// #nosec G202 -- temporary is fixed SQL with a fixed column name
-	rows, err := s.rd.QueryContext(ctx, `SELECT l.label, count(l.item_id) FILTER (WHERE coalesce(st.read_at, 0) = 0), `+temporary("l.label")+`,
+	// #nosec G202 -- temporary and hidden are fixed SQL
+	rows, err := s.rd.QueryContext(ctx, `SELECT l.label, count(l.item_id) FILTER (WHERE coalesce(st.read_at, 0) = 0 AND NOT `+hidden+`), `+temporary("l.label")+`,
 		EXISTS (SELECT 1 FROM shared_labels sh WHERE sh.label = l.label)
 		FROM (SELECT label, item_id FROM item_labels UNION ALL SELECT label, NULL FROM shared_labels) l
+		LEFT JOIN items i ON i.id = l.item_id
 		LEFT JOIN item_states st ON st.item_id = l.item_id GROUP BY l.label ORDER BY l.label COLLATE NOCASE`)
 	if err != nil {
 		return nil, err

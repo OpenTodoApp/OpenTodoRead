@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { en } from '../i18n/words'
 import { App } from '../App'
@@ -42,6 +42,13 @@ function server(sources: unknown[] = []) {
           { id: 'r1', sourceId: '', field: 'title', words: ['sponsor'], except: ['wallet'], action: 'read', hits: 3 },
         ],
       })
+    if (url.startsWith('/api/v1/mutes?'))
+      return json({ mute: { id: 'm2', hidden: 3, ...JSON.parse(String(init.body)) } })
+    if (url === '/api/v1/mutes/preview')
+      return json({ matches: 3, items: [{ id: 8, source: 'Wire', title: 'The final', labels: [] }] })
+    if (url === '/api/v1/mutes/m1') return json({ back: 14 })
+    if (url === '/api/v1/mutes')
+      return json({ mutes: [{ id: 'm1', words: 'election', until: '2026-12-30T10:00:00Z', hidden: 14 }] })
     if (url === '/api/v1/sources') return json({ sources })
     if (url === '/api/v1/fetching')
       return json({ every: init.method === 'PUT' ? 60 : 30, choices: [15, 30, 60, 180, 360, 720, 1440] })
@@ -221,6 +228,24 @@ describe('Settings', () => {
     email.addEventListener('click', (e) => e.preventDefault())
     fireEvent.click(email)
     expect(await screen.findByRole('status')).toBeTruthy()
+  })
+  it('says what is muted, ends it, and mutes a subject after showing what would leave', async () => {
+    const calls = server([go])
+    history.replaceState(null, '', '/settings/rules')
+    render(<App words={en} load={status} />)
+    expect(await screen.findByText(/Dec 30.* · 14 hidden/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.endMuteOf('election') }))
+    expect(await screen.findByText(en.muteEnded(14))).toBeTruthy()
+    expect(screen.queryByText('election')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.muteSubject }))
+    const dialog = within(await screen.findByRole('dialog', { name: en.muteSubject }))
+    fireEvent.change(dialog.getByLabelText(en.muteWords), { target: { value: 'world cup' } })
+    expect(await dialog.findByText(en.mutePreview(3))).toBeTruthy()
+    expect(dialog.getByText('The final')).toBeTruthy()
+    fireEvent.click(dialog.getByRole('radio', { name: en.muteTimes.month }))
+    fireEvent.click(dialog.getByRole('button', { name: en.mute }))
+    expect(await screen.findByText(en.mutedNow(3))).toBeTruthy()
+    expect(calls).toContain('POST /api/v1/mutes?lang=en {"words":"world cup","for":"month"}')
   })
   it('builds a rule from words, shows what it would take, and takes a suggestion', async () => {
     const calls = server([go])

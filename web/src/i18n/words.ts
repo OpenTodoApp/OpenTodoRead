@@ -232,6 +232,7 @@ export const en = {
   applied: (n: number) =>
     n === 1 ? 'Rule added. It matched 1 unread article.' : `Rule added. It matched ${n} unread articles.`,
   hits: (n: number) => (n === 1 ? '1 match' : `${n} matches`),
+  yourRules: 'Your rules',
   noRules: 'No rules yet. Make one below.',
   noRulesSuggested: 'No rules yet. Make one below, or take a suggestion.',
   saveRule: 'Save the rule',
@@ -646,6 +647,26 @@ export const en = {
   guide: 'Guide',
   helpOn: (topic: string) => `Help: ${topic}`,
   guideOnWebsite: 'Open on the website',
+  // Muting a subject for a while
+  mute: 'Mute',
+  muteSubject: 'Mute a subject',
+  muteWords: 'Words',
+  muteFor: 'For how long',
+  muteTimes: { day: '1 day', week: '1 week', month: '1 month', always: 'Always' },
+  mutePreview: (n: number) =>
+    n === 0
+      ? 'No unread article has these words now.'
+      : n === 1
+        ? '1 unread article leaves your lists.'
+        : `${n} unread articles leave your lists.`,
+  muted: 'Muted',
+  mutedLine: 'Out of your lists and your five. A search still finds them.',
+  mutedUntil: (at: string) => `Until ${at}`,
+  mutedHidden: (n: number) => `${n} hidden`,
+  mutedNow: (n: number) => (n === 1 ? 'Muted. 1 article is hidden.' : `Muted. ${n} articles are hidden.`),
+  endMute: 'End now',
+  endMuteOf: (w: string) => `End now: ${w}`,
+  muteEnded: (n: number) => (n === 1 ? 'Ended. 1 article is back.' : `Ended. ${n} articles are back.`),
   // Watchers
   watchers: 'Watchers',
   newWatcher: 'New watcher',
@@ -1265,6 +1286,7 @@ export const it: Words = {
       ? 'Regola aggiunta. Ha trovato 1 articolo da leggere.'
       : `Regola aggiunta. Ha trovato ${n} articoli da leggere.`,
   hits: (n: number) => (n === 1 ? '1 volta' : `${n} volte`),
+  yourRules: 'Le tue regole',
   noRules: 'Ancora nessuna regola. Creane una qui sotto.',
   noRulesSuggested: 'Ancora nessuna regola. Creane una qui sotto, o prendi un suggerimento.',
   saveRule: 'Salva la regola',
@@ -1672,6 +1694,27 @@ export const it: Words = {
   guide: 'Guida',
   helpOn: (topic: string) => `Aiuto: ${topic}`,
   guideOnWebsite: 'Apri sul sito, in inglese',
+  // Silenziare un argomento per un po’
+  mute: 'Silenzia',
+  muteSubject: 'Silenzia un argomento',
+  muteWords: 'Parole',
+  muteFor: 'Per quanto',
+  muteTimes: { day: '1 giorno', week: '7 giorni', month: '1 mese', always: 'Sempre' },
+  mutePreview: (n: number) =>
+    n === 0
+      ? 'Nessun articolo da leggere ha queste parole ora.'
+      : n === 1
+        ? '1 articolo da leggere esce dalle tue liste.'
+        : `${n} articoli da leggere escono dalle tue liste.`,
+  muted: 'Silenziati',
+  mutedLine: 'Fuori dalle tue liste e dai tuoi cinque. Una ricerca li trova ancora.',
+  mutedUntil: (at: string) => `Fino al ${at}`,
+  mutedHidden: (n: number) => (n === 1 ? '1 nascosto' : `${n} nascosti`),
+  mutedNow: (n: number) =>
+    n === 1 ? 'Silenziato. 1 articolo è nascosto.' : `Silenziato. ${n} articoli sono nascosti.`,
+  endMute: 'Termina',
+  endMuteOf: (w: string) => `Termina: ${w}`,
+  muteEnded: (n: number) => (n === 1 ? 'Terminato. 1 articolo è tornato.' : `Terminato. ${n} articoli sono tornati.`),
   // Watchers
   watchers: 'Osservatori',
   newWatcher: 'Nuovo osservatore',

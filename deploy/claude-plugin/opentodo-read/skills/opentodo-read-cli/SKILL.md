@@ -116,13 +116,16 @@ otr rules -field title -action read -preview sponsored -json   # what it would h
 otr rules -field title -action read sponsored -json            # add it; -change ID changes one, -rm ID removes
 otr rules -field any -action keep apple -not recipe -not '"Apple Store"' -json   # but none of these; quotes: only as written
 otr rules -suggestions -json       # suggested from what is skipped; -dismiss KEY
+otr mute -json                     # muted subjects, until when, how many articles each hides
+otr mute -preview election -json   # what would leave the lists
+otr mute -for week election -json  # day, week, month or always; -end ID ends it and brings them back
 otr watch -json                    # watchers with how many are new
 otr watch "local-first" -json      # watch for words from now on
 otr watch 'apple -recipe "vision pro" source:verge' -json   # written as a search: see below
 otr watch -news 3 -json            # what a watcher found (marks it seen)
 ```
 
-A search in `otr list`, `otr memory` and `otr watch` asks for every word. `"exact words"` in quotes, `-word` leaves out what has it, `title:`, `author:` or `source:` before a word or a quote looks only there. Put all of it in single quotes, or the shell takes the double ones away; when it begins with a dash, write `--` before it.
+A search in `otr list`, `otr memory`, `otr watch` and `otr mute` asks for every word. `"exact words"` in quotes, `-word` leaves out what has it, `title:`, `author:` or `source:` before a word or a quote looks only there. Put all of it in single quotes, or the shell takes the double ones away; when it begins with a dash, write `--` before it.
 
 ## Newsletters and OpenTodo
 
