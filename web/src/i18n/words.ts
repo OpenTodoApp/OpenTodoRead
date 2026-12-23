@@ -350,6 +350,43 @@ export const en = {
   groupAI: 'AI and agents',
   account: 'Account',
   accountLine: 'Your name, email and password, and signing out.',
+  appearance: 'Appearance',
+  appearanceLine: 'Light or dark, and the theme of each.',
+  mode: 'Mode',
+  modeSystem: 'System',
+  modeLight: 'Light',
+  modeDark: 'Dark',
+  byDay: 'By day',
+  byNight: 'At night',
+  theme: 'Theme',
+  themeFor: 'The theme for',
+  themeBy: (author: string) => `by ${author}`,
+  themeAlso: (name: string, night: boolean) => `Also use ${name} ${night ? 'at night' : 'by day'}`,
+  themeCredits: 'Credits',
+  themeExport: 'Export',
+  themeRemoved: (name: string) => `${name} removed.`,
+  moreThemes: 'More themes',
+  browseThemes: 'Browse the library',
+  pasteTheme: 'Paste a theme',
+  pasteThemeField: 'A theme link, or the text of a theme file',
+  importTheme: 'Import a file',
+  addThemes: (n: number): string => (n === 1 ? 'Add this theme?' : 'Add these themes?'),
+  addAndUse: 'Add and use',
+  themeAdded: (name: string) => `${name} added.`,
+  themeLow: (n: number) => `Low contrast in ${n} ${n === 1 ? 'place' : 'places'}`,
+  themesFull: 'You can keep 20 themes of your own. Remove one to add another.',
+  /** Why a theme is refused: the code of OpenTodo's theme kit, and the part it is about. */
+  themeProblem: (code: string, key: string) => {
+    if (code === 'json') return 'This is not a theme.'
+    if (code === 'incomplete') return 'The theme link is incomplete. Copy it again.'
+    if (code === 'newer') return 'This theme was made with a newer OpenTodo. Update Read to use it.'
+    if (code === 'version') return 'This is not a theme that Read knows.'
+    if (code === 'size' || code === 'too-large') return 'The theme is too large.'
+    if (code === 'kinds') return 'A theme link holds one theme, or one light and one dark.'
+    if (code === 'browser') return 'This browser cannot read theme links. Download the theme and import its file.'
+    if (code === 'colour' || code === 'bar') return `The theme is not valid: ${key} is not a colour.`
+    return `The theme is not valid: look at ${key || 'its text'}.`
+  },
   sourcesLine: 'How sources are fetched, and OPML.',
   rulesLine: 'What happens on its own to the articles that arrive.',
   today: 'Your five',
@@ -1325,6 +1362,42 @@ export const it: Words = {
   groupAI: 'AI e agenti',
   account: 'Account',
   accountLine: 'Nome, email e password, e uscire.',
+  appearance: 'Aspetto',
+  appearanceLine: 'Chiaro o scuro, e il tema di ciascuno.',
+  mode: 'Modalità',
+  modeSystem: 'Sistema',
+  modeLight: 'Chiaro',
+  modeDark: 'Scuro',
+  byDay: 'Di giorno',
+  byNight: 'Di notte',
+  theme: 'Tema',
+  themeFor: 'Il tema per',
+  themeBy: (author) => `di ${author}`,
+  themeAlso: (name, night) => `Usa anche ${name} ${night ? 'di notte' : 'di giorno'}`,
+  themeCredits: 'Crediti',
+  themeExport: 'Esporta',
+  themeRemoved: (name) => `${name} rimosso.`,
+  moreThemes: 'Altri temi',
+  browseThemes: 'Sfoglia il catalogo',
+  pasteTheme: 'Incolla un tema',
+  pasteThemeField: 'Il link di un tema, o il testo del suo file',
+  importTheme: 'Importa un file',
+  addThemes: (n) => (n === 1 ? 'Aggiungere questo tema?' : 'Aggiungere questi temi?'),
+  addAndUse: 'Aggiungi e usa',
+  themeAdded: (name) => `Aggiunto: ${name}.`,
+  themeLow: (n) => `Poco contrasto in ${n} ${n === 1 ? 'punto' : 'punti'}`,
+  themesFull: 'Puoi tenere 20 temi tuoi. Rimuovine uno per aggiungerne un altro.',
+  themeProblem: (code, key) => {
+    if (code === 'json') return 'Questo non è un tema.'
+    if (code === 'incomplete') return 'Il link del tema è incompleto. Copialo di nuovo.'
+    if (code === 'newer') return 'Questo tema è fatto con un OpenTodo più recente. Aggiorna Read per usarlo.'
+    if (code === 'version') return 'Questo non è un tema che Read conosce.'
+    if (code === 'size' || code === 'too-large') return 'Il tema è troppo grande.'
+    if (code === 'kinds') return 'Il link di un tema ne contiene uno, oppure uno chiaro e uno scuro.'
+    if (code === 'browser') return 'Questo browser non legge i link dei temi. Scarica il tema e importa il file.'
+    if (code === 'colour' || code === 'bar') return `Il tema non è valido: ${key} non è un colore.`
+    return `Il tema non è valido: controlla ${key || 'il testo'}.`
+  },
   sourcesLine: 'Come vengono scaricate le fonti, e l’OPML.',
   rulesLine: 'Cosa succede da solo agli articoli che arrivano.',
   today: 'I tuoi 5',

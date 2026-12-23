@@ -6,6 +6,7 @@ import { Button, Icon, Problem } from '../ui'
 import { About } from './About'
 import { Account } from './Account'
 import { AI } from './AI'
+import { Appearance } from './Appearance'
 import { Search } from './Search'
 import { OpenTodo } from './OpenTodo'
 import { go, useWide } from './route'
@@ -161,6 +162,8 @@ function Page({
   switch (id) {
     case 'account':
       return <Account {...props} onOut={onOut} />
+    case 'appearance':
+      return <Appearance {...props} />
     case 'sources':
       return <Sources {...props} />
     case 'rules':

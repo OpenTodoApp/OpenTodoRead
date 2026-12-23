@@ -70,6 +70,10 @@ A route is a question or a subject the person carries ("Do simple things last lo
 
 `reading_stats` tells how the person reads: what arrived, was opened and was kept over a period (with the period before), their hours, sources, memory, searches and AI use. Give their `timezone`. Start from `insights`, and suggest one thing to do (`change_sources`, `weigh_signals`) rather than reciting numbers; nothing before `since` was counted. `set_ai_prices` keeps what a million tokens cost, only with prices the person gives.
 
+## How it looks
+
+`appearance` lists the themes, OpenTodo's own, and what is used by day and by night; `set_appearance` changes it. `add_theme` takes an OpenTodo theme: to make one from a wish ("warm, like old paper"), four `seeds` are enough and the rest is derived with enough contrast; `remove_theme` takes one of theirs away. Say what you changed, and only when they ask.
+
 ## Backups
 
 `server_health` says how the server is (ready or not, speed, failing sources, background jobs): call it when something seems slow, late or missing. `list_backups` shows the server's backups; `make_backup` makes one now, only when the person asks. A backup holds the server's secrets, so it is downloaded in the app, never by an agent.

@@ -171,6 +171,7 @@ func New(c Config) *Server {
 	s.correctRoutes()
 	s.orderRoutes()
 	s.howRoutes()
+	s.appearanceRoutes()
 	s.opentodoRoutes()
 	s.mailRoutes()
 	s.careRoutes()
@@ -363,9 +364,9 @@ func (s *Server) app(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	}
 	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
 	// The app's own addresses (the reader, the sources page, the routes, the settings and their sections) are its page.
-	// /share is where the phone's share menu sends a page (the manifest's share target).
+	// /share is where the phone's share menu sends a page (the manifest's share target); /theme is where a theme link opens.
 	switch top, _, below := strings.Cut(name, "/"); {
-	case name == "", name == "sources", name == "statistics", name == "share", name == "settings", name == "routes",
+	case name == "", name == "sources", name == "statistics", name == "share", name == "settings", name == "routes", name == "theme",
 		below && (top == "settings" || top == "routes"):
 		name = "index.html"
 	}

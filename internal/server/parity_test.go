@@ -150,6 +150,12 @@ var ways = map[string]way{
 	"GET /api/v1/today/how":              {mcp: "how_five_are_chosen", cli: "today -how"},
 	"PUT /api/v1/today/signals":          {mcp: "weigh_signals", cli: "today -weigh"},
 
+	// How it looks.
+	"GET /api/v1/appearance":                {mcp: "appearance", cli: "theme"},
+	"PATCH /api/v1/appearance":              {mcp: "set_appearance", cli: "theme"},
+	"POST /api/v1/appearance/themes":        {mcp: "add_theme", cli: "theme -file"},
+	"DELETE /api/v1/appearance/themes/{id}": {mcp: "remove_theme", cli: "theme -rm"},
+
 	// OpenTodo, mail, search, the server.
 	"GET /api/v1/opentodo":             {mcp: "opentodo_link", cli: "opentodo"},
 	"PUT /api/v1/opentodo/choices":     {mcp: "set_opentodo_choices", cli: "opentodo"},
