@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 import { api, Refusal, type Heard, type Item, type Person, type Suggestion, type Watcher } from './api'
 import type { Words } from './i18n/words'
@@ -400,8 +400,9 @@ export function Reader({
     }
   }
 
-  // j and k move, m marks read, s keeps, v opens the original: as in most readers.
-  useEffect(() => {
+  // j and k move, m marks read, s keeps, v opens the original: as in most readers. The keys follow what is on the screen
+  // at once: a second s right after the first finds the article kept.
+  useLayoutEffect(() => {
     function onKey(e: KeyboardEvent) {
       const busy = adding || menu || marking
       const typing =
