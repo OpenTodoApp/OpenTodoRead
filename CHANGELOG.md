@@ -88,8 +88,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   prints a new one and signs every device out. `OTR_NEW_PASSWORD` chooses it instead, where a platform hides what the
   command prints. Nothing else changes ([how](docs/install.md#if-you-forgot-the-password)).
 - **Read on a phone looks like an app of the family.** Lists sit in rounded groups on a grey ground, as in OpenTodo's
-  phone app; a card shows the source, the title and two lines of the article, and holding it opens its actions. Today
-  has a large title with the day under it. The computer's layout is unchanged.
+  phone app; a card shows the source, the title and two lines of the article, and holding it opens its actions. Every
+  screen has a large title, and an article keeps three buttons at the top, with the rest under More. The
+  computer's layout is unchanged.
 
 ## 0.5.0 - 2026-12-23
 
@@ -173,9 +174,6 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **The phone apps feel less like a web page.** Exporting your sources or your memory, or saving a backup, now opens the
   phone's save sheet in the iPhone and Android apps, where it did nothing. A long press no longer opens Safari's preview,
   a tap no longer flashes grey, and the page no longer bounces past its end.
-- **The status bar follows your theme in the phone apps.** Its strip takes the colour of the page, and the time and the
-  battery turn dark or light to stay readable, also with a theme such as Gruvbox or with Read set to Light on a dark
-  phone.
 
 ## 0.4.0 - 2026-12-22
 

@@ -48,6 +48,18 @@ and a screen reader SHALL still reach that sheet by a button. At 1024 px and wid
 - **WHEN** a person holds a finger on a card without moving it
 - **THEN** the card's sheet opens, and lifting the finger does not open the article
 
+#### Scenario: An article on a phone
+
+- **WHEN** a person opens an article on a phone
+- **THEN** the bar above it holds back, listening when there is something to hear, the text's look and More, and More
+  opens the other actions by name (summarise, send to OpenTodo, more or less like this, read or unread, the original)
+  in a sheet from the bottom
+
+#### Scenario: Sources on a phone
+
+- **WHEN** a person on a phone opens Sources and every source fetches
+- **THEN** no group of zero is shown, and the boxes to choose several sources show only after they tap Select
+
 #### Scenario: On a computer
 
 - **WHEN** the window is 1024 px wide or wider

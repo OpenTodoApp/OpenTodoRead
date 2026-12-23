@@ -77,10 +77,14 @@ export function KeptRow({
         type="button"
         onClick={onOpen}
         aria-current={active ? 'true' : undefined}
-        className={`flex w-full cursor-pointer flex-col gap-2 rounded-card px-4 py-3 text-left ${active ? 'bg-surface shadow-2' : 'hover:bg-hover'}`}
+        className={`flex w-full cursor-pointer flex-col gap-2 rounded-card px-4 py-3 text-left max-lg:rounded-none ${active ? 'bg-surface shadow-2' : 'hover:bg-hover'}`}
       >
         <span className="flex min-w-0 items-center gap-2 text-meta text-muted">
-          <span aria-hidden="true" data-hue={hueOf(k.source)} className="size-2 shrink-0 rounded-full bg-hue-solid" />
+          <span
+            aria-hidden="true"
+            data-hue={hueOf(k.source)}
+            className="size-2 shrink-0 rounded-full bg-hue-solid max-lg:hidden"
+          />
           <span className="truncate text-default">{k.source}</span>
           <span aria-hidden="true">·</span>
           <span className="shrink-0">{words.keptOn(when(k.keptAt, lang, now))}</span>

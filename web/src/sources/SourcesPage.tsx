@@ -55,21 +55,31 @@ export function SourcesPage({
 
   return (
     <main aria-label={words.sources} className="min-w-0 flex-1 overflow-y-auto lg:min-h-0">
-      <div className="mx-auto flex max-w-[84rem] flex-col gap-5 px-4 pt-4 pb-16 lg:px-8 lg:pt-6">
-        <header className="flex items-center gap-2">
+      <div className="mx-auto flex max-w-[84rem] flex-col gap-5 px-4 pt-4 pb-16 max-lg:px-5 max-lg:pt-[env(safe-area-inset-top)] lg:px-8 lg:pt-6">
+        {/* On a phone: the bar with the menu, the settings and the help, then the title large (phone-look). */}
+        <header className="flex items-center gap-2 max-lg:-mb-2 max-lg:flex-wrap max-lg:gap-x-1 max-lg:gap-y-0">
           <Button
             variant="ghost"
-            size="sm"
-            className="ui-btn--icon -ml-2 lg:hidden"
+            className="ui-btn--icon -ml-2 size-11 lg:hidden"
             aria-label={words.menu}
             onClick={onMenu}
           >
             <Icon name="menu" />
           </Button>
-          <h1 className="text-h1 text-strong">{words.sources}</h1>
-          {care && care.all > 0 && <span className="mt-1 text-meta text-muted tabular-nums">{care.all}</span>}
-          <HelpLink words={words} page="sources" topic={words.sources} />
-          <Button variant="ghost" size="sm" className="ml-auto" aria-label={words.fetchingAndOpml} onClick={onSettings}>
+          <h1 className="text-h1 text-strong max-lg:order-10 max-lg:mt-1 max-lg:basis-full max-lg:text-display">
+            {words.sources}
+          </h1>
+          {care && care.all > 0 && (
+            <span className="mt-1 text-meta text-muted tabular-nums max-lg:hidden">{care.all}</span>
+          )}
+          <HelpLink words={words} page="sources" topic={words.sources} className="max-lg:order-2 max-lg:-me-2" />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="ml-auto max-lg:order-1 max-lg:size-11 max-lg:px-0"
+            aria-label={words.fetchingAndOpml}
+            onClick={onSettings}
+          >
             <Icon name="settings" size="sm" />
             <span className="hidden sm:inline">{words.fetchingAndOpml}</span>
           </Button>
