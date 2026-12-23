@@ -3116,7 +3116,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "A short summary of an article in light Markdown, kept once made.",
+        "summary": "A short summary of an article in light Markdown, kept until the instructions for summaries change.",
         "tags": [
           "AI"
         ]
@@ -10731,6 +10731,126 @@
         "summary": "Dismisses a suggested rule.",
         "tags": [
           "Rules"
+        ]
+      }
+    },
+    "/api/v1/summary/prompt": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getSummaryPrompt",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "custom": {
+                      "type": "boolean"
+                    },
+                    "default": {
+                      "type": "string"
+                    },
+                    "prompt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "custom",
+                    "default",
+                    "prompt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "The instructions the AI gets for a summary, and Read's own.",
+        "tags": [
+          "AI"
+        ]
+      },
+      "put": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "putSummaryPrompt",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "prompt": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "custom": {
+                      "type": "boolean"
+                    },
+                    "default": {
+                      "type": "string"
+                    },
+                    "prompt": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "custom",
+                    "default",
+                    "prompt"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `summary_prompt`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "Changes the instructions for summaries; empty goes back to Read's own.",
+        "tags": [
+          "AI"
         ]
       }
     },

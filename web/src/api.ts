@@ -195,6 +195,8 @@ export type AIConfig = {
   embed: string
 }
 /** The configuration the app sends: a key left out keeps the saved one, an empty key removes it. */
+/** What the AI is told for a summary: the instructions in use, and Read's own. */
+export type SummaryPrompt = { prompt: string; default: string; custom: boolean }
 export type AIInput = {
   provider: Provider
   baseUrl: string
@@ -651,6 +653,9 @@ export const api = {
   ask: (question: string, lang: string) =>
     call<{ answer: string; sources: Cited[] }>('POST', '/api/v1/ask', { question, lang }),
   summary: (id: number, lang: string) => call<{ summary: string }>('POST', `/api/v1/items/${id}/summary`, { lang }),
+  summaryPrompt: () => call<SummaryPrompt>('GET', '/api/v1/summary/prompt'),
+  /** Empty goes back to Read's own instructions. */
+  setSummaryPrompt: (prompt: string) => call<SummaryPrompt>('PUT', '/api/v1/summary/prompt', { prompt }),
   tokens: () => call<{ tokens: Token[] }>('GET', '/api/v1/tokens'),
   addToken: (name: string) => call<{ token: Token; secret: string }>('POST', '/api/v1/tokens', { name }),
   deleteToken: (id: string) => call<void>('DELETE', `/api/v1/tokens/${encodeURIComponent(id)}`),
