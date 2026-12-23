@@ -201,7 +201,9 @@ export type Rule = {
 export type Suggestion = { key: string; sourceId: string; source: string; word: string; skipped: number }
 /** A collection the AI put an article in; temporary when the AI made it too and the person has not made it theirs. */
 export type AILabel = { label: string; temporary?: boolean }
-export type LabelCount = AILabel & { unread: number }
+export type LabelCount = AILabel & { unread: number; shared?: boolean }
+/** Where a collection is shared: whoever has the address reads it as a feed. */
+export type LabelFeed = { url: string; whole: boolean; since: string }
 
 export type Provider = 'anthropic' | 'openai' | 'gemini' | 'ollama' | 'compatible' | 'demo'
 /** The AI the person set up. The key is never sent back: hasKey says whether one is saved. */
@@ -503,6 +505,8 @@ export type OTDItem = {
 }
 export type OTDDone = { sent: number; doneHere: number; doneThere: number; problem?: string }
 
+const feedPath = (label: string) => `/api/v1/labels/${encodeURIComponent(label)}/feed`
+
 export const api = {
   status: () => call<Status>('GET', '/api/v1/status'),
   setup: (code: string, name: string, email: string, password: string) =>
@@ -589,6 +593,11 @@ export const api = {
     call<void>(on ? 'PUT' : 'DELETE', `/api/v1/items/${id}/labels/${encodeURIComponent(label)}`),
   removeAILabels: (id: number) => call<{ removed: number }>('DELETE', `/api/v1/items/${id}/ai-labels`),
   keepLabel: (label: string) => call<void>('POST', `/api/v1/labels/${encodeURIComponent(label)}/keep`),
+  labelFeed: (label: string) => call<{ feed: LabelFeed | null }>('GET', feedPath(label)),
+  /** Shares a collection, or changes what its feed has. */
+  shareLabel: (label: string, whole?: boolean) => call<{ feed: LabelFeed }>('PUT', feedPath(label), { whole }),
+  renewLabelFeed: (label: string) => call<{ feed: LabelFeed }>('POST', `${feedPath(label)}/renew`),
+  unshareLabel: (label: string) => call<void>('DELETE', feedPath(label)),
   labels: () => call<{ labels: LabelCount[] }>('GET', '/api/v1/labels'),
   entities: () => call<{ entities: EntityCount[] }>('GET', '/api/v1/entities'),
   rules: () => call<{ rules: Rule[] }>('GET', '/api/v1/rules'),

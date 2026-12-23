@@ -29,9 +29,42 @@ func (s Signer) Sign(u string) string {
 // Valid says whether sig is the signature of u.
 func (s Signer) Valid(u, sig string) bool { return hmac.Equal([]byte(s.Sign(u)), []byte(sig)) }
 
+const imageRoute = "/api/v1/image"
+
 // ImagePath is where the app asks for an image of a source.
 func (s Signer) ImagePath(u string) string {
-	return "/api/v1/image?u=" + url.QueryEscape(u) + "&s=" + s.Sign(u)
+	return imageRoute + "?u=" + url.QueryEscape(u) + "&s=" + s.Sign(u)
+}
+
+// Direct returns HTML that Clean made safe with its images at their own addresses again, for a reader that cannot ask
+// this server for them.
+func Direct(safe string) string {
+	doc, err := html.Parse(strings.NewReader("<body>" + safe))
+	if err != nil {
+		return ""
+	}
+	var walk func(*html.Node)
+	walk = func(n *html.Node) {
+		for i, a := range n.Attr {
+			if a.Key != "src" {
+				continue
+			}
+			if u, err := url.Parse(a.Val); err == nil && u.Path == imageRoute {
+				n.Attr[i].Val = u.Query().Get("u")
+			}
+		}
+		for c := n.FirstChild; c != nil; c = c.NextSibling {
+			walk(c)
+		}
+	}
+	walk(doc)
+	var buf bytes.Buffer
+	if body := find(doc, "body"); body != nil {
+		for c := body.FirstChild; c != nil; c = c.NextSibling {
+			_ = html.Render(&buf, c)
+		}
+	}
+	return buf.String()
 }
 
 var policy = func() *bluemonday.Policy {
