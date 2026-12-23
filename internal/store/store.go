@@ -432,6 +432,9 @@ var migrations = []string{
 	UPDATE watchers SET words = trim(replace(replace(replace(replace(replace(replace(replace(replace(words,
 	    '"', ' '), '“', ' '), '”', ' '), '„', ' '), '«', ' '), '»', ' '), ':', ' '), '-', ' '))
 	  WHERE words GLOB '*[":“”„«»]*' OR ' ' || words GLOB '*[^a-zA-Z0-9]-*';`,
+	// 34: a web page is kept by its address, once, and an article is found by it.
+	`CREATE INDEX memory_url ON memory(url);
+	CREATE INDEX items_url ON items(url);`,
 }
 
 const databaseFile = "read.db"

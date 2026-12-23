@@ -948,6 +948,12 @@ export function Reader({
           words={words}
           shared={shared}
           onClose={() => setShared(null)}
+          onKept={(k) => {
+            setShared(null)
+            setOpen(null)
+            setPage(null)
+            setMemory({ open: k.id })
+          }}
           onFollow={() => {
             setShared(null)
             setAdding({ address: shared.url })

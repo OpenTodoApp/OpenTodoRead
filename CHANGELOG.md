@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Keep any web page.** Press **+** in the memory and paste an address, or share a link to Read from your phone and
+  choose **Keep this page**: its whole text is kept as an article's is, to highlight, find, put in a route and export.
+  Its site does not have to be followed. A page that cannot be read is kept as a title and a link, and says so, with a
+  button to try again. A page kept already is opened, not kept twice. Pages kept this way are not sent to OpenTodo.
+  *For scripts:* `POST /api/v1/memory` takes `url`, MCP has `keep_page`, and `otr keep` takes addresses. A kept thing's
+  `published` is now absent when its page gives no date.
 - **Say what you do not want, and exactly what you do.** In a search, a watcher and the memory, `-recipe` leaves out what
   has that word, `"vision pro"` in quotes finds exactly those words, and `title:`, `author:` or `source:` before a word
   look only there: `apple -recipe source:verge`. A rule has a new field, "But none of these", and a word in quotes is
