@@ -718,7 +718,7 @@ func (s *Server) appAddSource(w http.ResponseWriter, r *http.Request, _ *visitor
 		return err
 	}
 	address := strings.TrimPrefix(strings.TrimSpace(r.Form.Get("quickadd")), appFeed)
-	sub, err := s.follow(r.Context(), address, "")
+	sub, err := s.follow(r.Context(), following{URL: address})
 	var f *failure
 	if errors.As(err, &f) { // apps read the answer, not the status
 		s.answer(w, http.StatusOK, map[string]any{"query": address, "numResults": 0, "error": f.Message})
@@ -762,7 +762,7 @@ func (s *Server) appEditSource(w http.ResponseWriter, r *http.Request, _ *visito
 		var id string
 		switch ac {
 		case "subscribe":
-			sub, err := s.follow(r.Context(), feed, folder)
+			sub, err := s.follow(r.Context(), following{URL: feed, Folder: folder})
 			if err != nil {
 				return err
 			}

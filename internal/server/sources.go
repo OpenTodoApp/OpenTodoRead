@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/OpenTodoApp/OpenTodoRead/internal/feed"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/fetch"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/opml"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
@@ -46,7 +47,9 @@ type sourceView struct {
 	// Pages is when its articles are read whole from their pages: opened, always or never.
 	Pages string `json:"pages"`
 	// Proxy says that it is read through the proxy the owner named in OTR_PROXY.
-	Proxy bool   `json:"proxy"`
+	Proxy bool `json:"proxy"`
+	// List is the path of the links followed on a page without a feed; left out for a feed.
+	List  string `json:"list,omitempty"`
 	Error string `json:"error,omitempty"`
 	// Weeks are its articles in each of the last 8 weeks, oldest first, and OpenedWeeks those the person opened;
 	// Articles30 and Opened30 count the last 30 days; Last is when its newest article came out.
@@ -61,7 +64,7 @@ type sourceView struct {
 }
 
 func viewOf(sub store.Subscription) sourceView {
-	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread, Pages: pagesName(sub.Pages), Proxy: sub.Proxy}
+	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread, Pages: pagesName(sub.Pages), Proxy: sub.Proxy, List: sub.List}
 	if !sub.LastFetch.IsZero() {
 		v.LastFetch = sub.LastFetch.UTC().Format("2006-01-02T15:04:05Z")
 		v.NextFetch = sub.NextFetch.UTC().Format("2006-01-02T15:04:05Z")
@@ -83,24 +86,23 @@ func (s *Server) sources(w http.ResponseWriter, r *http.Request, v *visitor) err
 }
 
 var (
-	errNoFeed  = &failure{http.StatusUnprocessableEntity, "no_feed", "This page has no feed. Try the address of its blog or its news."}
-	errReach   = &failure{http.StatusBadGateway, "unreachable", "That address could not be reached."}
-	errAddress = &failure{http.StatusBadRequest, "address", "Write the address of a site or a feed, such as https://go.dev/blog."}
-	errProxy   = &failure{http.StatusBadGateway, "unreachable", "The proxy in OTR_PROXY does not answer, or refuses this server."}
-	errNoProxy = &failure{http.StatusConflict, "no_proxy", "This server has no proxy. Its owner can name one in OTR_PROXY."}
-	errPrivate = &failure{http.StatusForbidden, "private_address", "This server does not fetch addresses on a private network. Its owner can allow it with OTR_ALLOW_PRIVATE."}
-	errDemoURL = &failure{http.StatusForbidden, "demo", "On the public demo only the sources it offers can be added."}
+	errNoFeed   = &failure{http.StatusUnprocessableEntity, "no_feed", "This page has no feed. Try the address of its blog or its news."}
+	errOnlyPage = &failure{http.StatusUnprocessableEntity, "only_page", "This page has no feed. Preview it to see the articles it lists, then follow it with the list you choose."}
+	errNoList   = &failure{http.StatusUnprocessableEntity, "no_list", "That part of the page has no articles. Preview the page to see the parts that have some."}
+	errReach    = &failure{http.StatusBadGateway, "unreachable", "That address could not be reached."}
+	errAddress  = &failure{http.StatusBadRequest, "address", "Write the address of a site or a feed, such as https://go.dev/blog."}
+	errProxy    = &failure{http.StatusBadGateway, "unreachable", "The proxy in OTR_PROXY does not answer, or refuses this server."}
+	errNoProxy  = &failure{http.StatusConflict, "no_proxy", "This server has no proxy. Its owner can name one in OTR_PROXY."}
+	errPrivate  = &failure{http.StatusForbidden, "private_address", "This server does not fetch addresses on a private network. Its owner can allow it with OTR_ALLOW_PRIVATE."}
+	errDemoURL  = &failure{http.StatusForbidden, "demo", "On the public demo only the sources it offers can be added."}
 )
 
 func (s *Server) addSource(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	var in struct {
-		URL    string `json:"url"`
-		Folder string `json:"folder"`
-	}
+	var in following
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	sub, err := s.follow(r.Context(), in.URL, in.Folder)
+	sub, err := s.follow(r.Context(), in)
 	if err != nil {
 		return err
 	}
@@ -108,39 +110,55 @@ func (s *Server) addSource(w http.ResponseWriter, r *http.Request, v *visitor) e
 	return nil
 }
 
-// follow follows the feed at an address, or the one a page there names, in a folder or in none.
-func (s *Server) follow(ctx context.Context, address, folder string) (*store.Subscription, error) {
-	address, folder = strings.TrimSpace(address), strings.TrimSpace(folder)
-	if address == "" || len(address) > 2048 || utf8.RuneCountInString(folder) > 60 {
+// following is what a person wants to follow: the address of a site or a feed, in a folder; for a page without a feed,
+// also the path of the list of links that are its articles, as the preview gives it.
+type following struct {
+	URL    string `json:"url"`
+	Folder string `json:"folder"`
+	List   string `json:"list"`
+}
+
+func (s *Server) follow(ctx context.Context, in following) (*store.Subscription, error) {
+	in.URL, in.Folder, in.List = strings.TrimSpace(in.URL), strings.TrimSpace(in.Folder), strings.TrimSpace(in.List)
+	if in.URL == "" || len(in.URL) > 2048 || utf8.RuneCountInString(in.Folder) > 60 {
 		return nil, errAddress
 	}
-	if s.Demo && !demoAllows(address) {
+	if in.List != "" && feed.CheckPath(in.List) != nil {
+		return nil, errNoList
+	}
+	if s.Demo && !demoAllows(in.URL) {
 		return nil, errDemoURL
 	}
 	// A source already known needs no fetch.
-	if known, err := s.Store.SourceByURL(ctx, address); err == nil {
-		return s.subscribed(ctx, known.URL, known.Title, known.SiteURL, folder, nil)
+	known, err := s.Store.SourceByURL(ctx, in.URL)
+	if err == nil && in.List == "" {
+		return s.subscribed(ctx, in.Folder, &fetch.Found{URL: known.URL, Title: known.Title, SiteURL: known.SiteURL})
 	}
 	// Full already: say so before asking the site.
 	if n, err := s.Store.Following(ctx); err != nil {
 		return nil, err
-	} else if n >= store.MaxSources {
+	} else if n >= store.MaxSources && known == nil {
 		return nil, errTooManySources
 	}
-	found, err := s.Fetcher.Find(ctx, address)
+	found, err := s.Fetcher.Find(ctx, in.URL, in.List)
 	if err != nil {
 		return nil, findError(err)
 	}
 	if s.Demo && !demoAllows(found.URL) {
 		return nil, errDemoURL
 	}
-	return s.subscribed(ctx, found.URL, found.Title, found.SiteURL, folder, found)
+	if found.List != "" && in.List == "" { // the person has not seen what the page would bring
+		return nil, errOnlyPage
+	}
+	return s.subscribed(ctx, in.Folder, found)
 }
 
 func findError(err error) error {
 	switch {
 	case errors.Is(err, fetch.ErrNoFeed):
 		return errNoFeed
+	case errors.Is(err, feed.ErrNoList), errors.Is(err, feed.ErrPath):
+		return errNoList
 	case errors.Is(err, outbound.ErrRefused):
 		return errPrivate
 	case errors.Is(err, outbound.ErrProxy):
@@ -164,26 +182,33 @@ func shortError(err error) string {
 	return "(" + msg + ")"
 }
 
-func (s *Server) subscribed(ctx context.Context, feedURL, title, site, folder string, found *fetch.Found) (*store.Subscription, error) {
-	src, err := s.Store.Subscribe(ctx, feedURL, title, site, folder, s.Now())
+// subscribed follows what was found and keeps its articles; without a Feed, it is a source known already.
+func (s *Server) subscribed(ctx context.Context, folder string, found *fetch.Found) (*store.Subscription, error) {
+	src, err := s.Store.SubscribePage(ctx, found.URL, found.Title, found.SiteURL, folder, found.List, s.Now())
 	if errors.Is(err, store.ErrTooManySources) {
 		return nil, errTooManySources
 	} else if err != nil {
 		return nil, err
 	}
-	if found != nil && found.Proxy {
+	if found.Proxy {
 		if err := s.Store.ChooseProxy(ctx, src.ID, true, s.Now()); err != nil {
 			return nil, err
 		}
 	}
-	if found != nil && src.LastFetch.IsZero() {
+	if found.Feed != nil && (src.LastFetch.IsZero() || found.List != "") {
 		u, _ := url.Parse(found.URL)
-		if _, err := s.Fetcher.Keep(ctx, src.ID, found.Feed, u); err != nil {
+		keep := s.Fetcher.Keep
+		if found.List != "" {
+			keep = s.Fetcher.KeepPage
+		}
+		if _, err := keep(ctx, src.ID, found.Feed, u); err != nil {
 			return nil, err
 		}
-		src.LastFetch = s.Now()
-		src.Every = store.DefaultEvery
-		src.NextFetch = s.Now().Add(store.DefaultEvery)
+		if src.Every, err = s.Store.WantedEvery(ctx, src.ID); err != nil {
+			return nil, err
+		}
+		src.LastFetch, src.Failures, src.LastError = s.Now(), 0, ""
+		src.NextFetch = s.Now().Add(src.Every)
 		if err := s.Store.Fetched(ctx, src); err != nil {
 			return nil, err
 		}
@@ -257,7 +282,7 @@ func (s *Server) exportOPML(w http.ResponseWriter, r *http.Request, v *visitor) 
 	}
 	entries := make([]opml.Entry, 0, len(subs))
 	for _, sub := range subs {
-		entries = append(entries, opml.Entry{URL: sub.URL, Title: sub.Name, SiteURL: sub.SiteURL, Folder: sub.Folder})
+		entries = append(entries, opml.Entry{URL: sub.URL, Title: sub.Name, SiteURL: sub.SiteURL, Folder: sub.Folder, List: sub.List})
 	}
 	out, err := opml.Write("OpenTodo Read", entries, s.Now())
 	if err != nil {
@@ -288,7 +313,7 @@ func (s *Server) importOPML(w http.ResponseWriter, r *http.Request, v *visitor) 
 		u, err := url.Parse(e.URL)
 		// An address the fetcher would refuse (another scheme, or a private one when the local network is not
 		// allowed) is skipped now, not kept as a source that fails for ever.
-		if err != nil || s.Client.Check(u) != nil {
+		if err != nil || s.Client.Check(u) != nil || e.List != "" && feed.CheckPath(e.List) != nil {
 			skipped++
 			continue
 		}
@@ -296,7 +321,7 @@ func (s *Server) importOPML(w http.ResponseWriter, r *http.Request, v *visitor) 
 		if title == "" {
 			title = u.Hostname()
 		}
-		_, err = s.Store.Subscribe(r.Context(), u.String(), title, e.SiteURL, e.Folder, s.Now())
+		_, err = s.Store.SubscribePage(r.Context(), u.String(), title, e.SiteURL, e.Folder, e.List, s.Now())
 		if errors.Is(err, store.ErrTooManySources) {
 			skipped += len(entries) - i
 			full = true

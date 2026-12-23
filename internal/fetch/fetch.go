@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"math/rand/v2"
 	"net/url"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -65,28 +66,33 @@ const MaxWait = 24 * time.Hour
 type Found struct {
 	URL, Title, SiteURL string
 	Feed                *feed.Feed
+	// List is the path of the links followed on a page without a feed, whose articles are Feed; empty for a feed. Lists
+	// are all those the page has, the most likely first.
+	List  string
+	Lists []feed.List
 	// Proxy says that the site answered only through the owner's proxy.
 	Proxy bool
 }
 
-// ErrNoFeed says that the address is neither a feed nor a page that names one.
+// ErrNoFeed says that the address is neither a feed nor a page that names one, nor has it a list of articles.
 var ErrNoFeed = errors.New("no feed at this address")
 
 // ErrNoAddress says that what was written is not an address.
 var ErrNoAddress = errors.New("not an address")
 
-// Find reads the address a person gave: a feed, or a page that names one in its head. A site that does not answer this
-// server, or refuses it, is asked again through the owner's proxy, when there is one.
-func (f *Fetcher) Find(ctx context.Context, address string) (*Found, error) {
-	found, err := f.find(ctx, address, false)
+// Find reads the address a person gave: a feed, a page that names or links one, or a page without a feed, with the lists
+// of links that may be its articles. With list, the path of one of them, it reads the page and that list only. A site
+// that does not answer this server, or refuses it, is asked again through the owner's proxy, when there is one.
+func (f *Fetcher) Find(ctx context.Context, address, list string) (*Found, error) {
+	found, err := f.find(ctx, address, list, false)
 	if err == nil || !f.Client.HasProxy() || ctx.Err() != nil || errors.Is(err, outbound.ErrRefused) ||
-		errors.Is(err, ErrNoFeed) || errors.Is(err, ErrNoAddress) {
+		errors.Is(err, ErrNoFeed) || errors.Is(err, ErrNoAddress) || errors.Is(err, feed.ErrNoList) || errors.Is(err, feed.ErrPath) {
 		return found, err
 	}
-	return f.find(ctx, address, true)
+	return f.find(ctx, address, list, true)
 }
 
-func (f *Fetcher) find(ctx context.Context, address string, proxy bool) (*Found, error) {
+func (f *Fetcher) find(ctx context.Context, address, list string, proxy bool) (*Found, error) {
 	address = strings.TrimSpace(address)
 	if !strings.Contains(address, "://") {
 		address = "https://" + address
@@ -94,27 +100,58 @@ func (f *Fetcher) find(ctx context.Context, address string, proxy bool) (*Found,
 	if u, err := url.Parse(address); err != nil || u.Hostname() == "" {
 		return nil, ErrNoAddress
 	}
-	for attempt := 0; attempt < 2; attempt++ {
-		a, err := f.Client.Get(ctx, outbound.Request{URL: address, Accept: accept, Proxy: proxy})
+	a, found, err := f.look(ctx, address, proxy)
+	if err != nil || found != nil && list == "" {
+		return found, err
+	}
+	if list != "" {
+		parsed, err := feed.ParsePage(a.Body, a.ContentType, a.URL, list)
 		if err != nil {
 			return nil, err
 		}
-		if a.Status == 404 || a.Status == 410 {
-			return nil, ErrNoFeed
-		}
-		if a.Status != 200 {
-			return nil, fmt.Errorf("the server answered %d", a.Status)
-		}
-		if parsed, err := feed.Parse(a.Body, a.URL); err == nil {
-			return &Found{URL: a.URL.String(), Title: titleOr(parsed.Title, a.URL), SiteURL: parsed.SiteURL, Feed: parsed, Proxy: proxy}, nil
-		}
-		feeds, _ := feed.Discover(a.Body, a.URL)
-		if len(feeds) == 0 || attempt == 1 {
-			break
-		}
-		address = feeds[0]
+		return pageFound(a.URL, proxy, []feed.List{{Path: list, Feed: parsed}}), nil
 	}
-	return nil, ErrNoFeed
+	named, _ := feed.Discover(a.Body, a.URL)
+	if len(named) > 0 {
+		// One that is gone, or is no feed, leaves the page to be read as one that has none.
+		if _, found, err := f.look(ctx, named[0], proxy); found != nil || err != nil && !errors.Is(err, ErrNoFeed) {
+			return found, err
+		}
+	}
+	// A link in the text may be anything: when it is no feed, the page is read as one that has none.
+	for _, linked := range feed.Linked(a.Body, a.URL) {
+		if _, found, err := f.look(ctx, linked, proxy); err == nil && found != nil {
+			return found, nil
+		}
+	}
+	lists, err := feed.Lists(a.Body, a.ContentType, a.URL)
+	if err != nil || len(lists) == 0 {
+		return nil, ErrNoFeed
+	}
+	return pageFound(a.URL, proxy, lists), nil
+}
+
+// look asks for an address and reads the answer as a feed; found is nil when it is something else.
+func (f *Fetcher) look(ctx context.Context, address string, proxy bool) (a *outbound.Answer, found *Found, err error) {
+	a, err = f.Client.Get(ctx, outbound.Request{URL: address, Accept: accept, Proxy: proxy})
+	switch {
+	case err != nil:
+		return nil, nil, err
+	case a.Status == 404 || a.Status == 410:
+		return nil, nil, ErrNoFeed
+	case a.Status != 200:
+		return nil, nil, fmt.Errorf("the server answered %d", a.Status)
+	}
+	parsed, err := feed.Parse(a.Body, a.URL)
+	if err != nil {
+		return a, nil, nil //nolint:nilerr // not a feed: a page, for the caller to read
+	}
+	return a, &Found{URL: a.URL.String(), Title: titleOr(parsed.Title, a.URL), SiteURL: parsed.SiteURL, Feed: parsed, Proxy: proxy}, nil
+}
+
+func pageFound(at *url.URL, proxy bool, lists []feed.List) *Found {
+	first := lists[0]
+	return &Found{URL: at.String(), Title: titleOr(first.Feed.Title, at), SiteURL: at.String(), Feed: first.Feed, Proxy: proxy, List: first.Path, Lists: lists}
 }
 
 func titleOr(title string, u *url.URL) string {
@@ -149,6 +186,87 @@ func (f *Fetcher) Keep(ctx context.Context, sourceID string, parsed *feed.Feed, 
 		f.Added()
 	}
 	return added, err
+}
+
+// undatedAtFirst is how many articles without a date a page brings when it is followed: it may list all it ever
+// published, and none of that is new.
+const undatedAtFirst = 10
+
+// KeepPage keeps the articles of a page without a feed: those whose address was not on it before. The page's order
+// tells the newest of those without a date.
+func (f *Fetcher) KeepPage(ctx context.Context, sourceID string, parsed *feed.Feed, base *url.URL) (int, error) {
+	seen, err := f.Store.PageLinks(ctx, sourceID)
+	if err != nil {
+		return 0, err
+	}
+	fresh := *parsed
+	fresh.Items = nil
+	addresses := make([]string, 0, len(parsed.Items))
+	undated := 0
+	for _, it := range parsed.Items {
+		addresses = append(addresses, it.URL)
+		if seen[it.URL] {
+			continue
+		}
+		if it.Published.IsZero() {
+			if undated++; len(seen) == 0 && undated > undatedAtFirst {
+				continue
+			}
+		}
+		fresh.Items = append(fresh.Items, it)
+	}
+	slices.Reverse(fresh.Items) // the last stored is the newest of a day
+	added, err := f.Keep(ctx, sourceID, &fresh, base)
+	if err != nil {
+		return added, err
+	}
+	return added, f.Store.SeePageLinks(ctx, sourceID, addresses)
+}
+
+// readList reads the list the source follows on a page. When the page changed shape and the path selects nothing, or
+// only links never seen, the list is looked for again: it is the one with most of the articles already seen. Without
+// two of them it is not known to be the same, and the person is asked, unless the path still leads to a list of
+// articles: then all of it is new, as after a long time without a fetch.
+func (f *Fetcher) readList(ctx context.Context, src *store.Source, a *outbound.Answer) (*feed.Feed, error) {
+	parsed, err := feed.ParsePage(a.Body, a.ContentType, a.URL, src.List)
+	if err != nil && !errors.Is(err, feed.ErrNoList) {
+		return nil, err
+	}
+	seen, err := f.Store.PageLinks(ctx, src.ID)
+	if err != nil {
+		return nil, err
+	}
+	known := func(f *feed.Feed) (n int) {
+		for _, it := range f.Items {
+			if seen[it.URL] {
+				n++
+			}
+		}
+		return n
+	}
+	if parsed != nil && (len(seen) == 0 || known(parsed) > 0) {
+		return parsed, nil
+	}
+	lists, err := feed.Lists(a.Body, a.ContentType, a.URL)
+	if err != nil {
+		return nil, err
+	}
+	var best *feed.List
+	most := 1
+	for i, l := range lists {
+		if n := known(l.Feed); n > most {
+			best, most = &lists[i], n
+		}
+	}
+	if best == nil {
+		if slices.ContainsFunc(lists, func(l feed.List) bool { return l.Path == src.List }) {
+			return parsed, nil
+		}
+		return nil, feed.ErrNoList
+	}
+	f.Log.Info("page changed shape", "source", src.URL, "was", src.List, "now", best.Path)
+	src.List = best.Path
+	return best.Feed, f.Store.MoveList(ctx, src.ID, best.Path)
 }
 
 // One fetches one source now and records what happened. When the source is being fetched already, it waits for
@@ -250,7 +368,12 @@ func (f *Fetcher) fetch(ctx context.Context, src *store.Source) (wait time.Durat
 	case a.Status != 200:
 		return 0, false, fmt.Errorf("the server answered %d", a.Status)
 	}
-	parsed, err := feed.Parse(a.Body, a.URL)
+	var parsed *feed.Feed
+	if src.List == "" {
+		parsed, err = feed.Parse(a.Body, a.URL)
+	} else {
+		parsed, err = f.readList(ctx, src, a)
+	}
 	if err != nil {
 		return 0, false, err
 	}
@@ -261,7 +384,11 @@ func (f *Fetcher) fetch(ctx context.Context, src *store.Source) (wait time.Durat
 	if parsed.SiteURL != "" {
 		src.SiteURL = parsed.SiteURL
 	}
-	added, err := f.Keep(ctx, src.ID, parsed, a.URL)
+	keep := f.Keep
+	if src.List != "" {
+		keep = f.KeepPage
+	}
+	added, err := keep(ctx, src.ID, parsed, a.URL)
 	if err == nil && added > 0 {
 		f.Log.Debug("fetched", "source", src.URL, "new", added)
 	}
