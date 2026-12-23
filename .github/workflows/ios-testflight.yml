@@ -1,8 +1,8 @@
 name: iOS TestFlight
 
 # Read's iPhone app to TestFlight, ported from OpenTodo's workflow of the same name. release.yml calls it after the
-# GitHub release of every tag, uploading only (app_store: skip): nothing goes to App Store review unless the owner runs
-# this by hand with app_store submit. Actions → iOS TestFlight → Run workflow uploads a release tag by hand. Only a
+# GitHub release of every tag with app_store: submit, so a final tag also goes to App Store review (the maintainer's
+# choice); by hand, skip uploads only. Actions → iOS TestFlight → Run workflow uploads a release tag by hand. Only a
 # tag is ever checked out: the job holds the App Store Connect key, so it never runs a branch's or a commit's code.
 #
 # Signing needs no Mac and nothing stored: the archive is built unsigned and signed ad hoc, then

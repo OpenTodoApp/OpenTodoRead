@@ -64,6 +64,8 @@ The full picture, attacker by attacker, with the code and the tests behind each 
   address.
 - Tokens (Settings → Tokens) are random secrets stored hashed and shown once. A token acts as the owner for reading
   and ordering, and is refused on every route that changes the account, the AI or tokens (`humansOnly`).
+- A password for another RSS app (same page) is stored and shown the same way, and opens only the Google Reader API:
+  not `/api/v1`, not `/mcp`. The account's password and tokens do not open that API.
 - Every route is registered with a policy: signed in, or public with a written reason; a test fails for a
   route without one.
 - A request that changes something with a cookie is refused unless its `Origin` is the public address
