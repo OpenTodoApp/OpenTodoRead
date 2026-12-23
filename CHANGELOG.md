@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Read finds the feed far more often.** Write the plain address of a site, a YouTube channel, a podcast on Apple Podcasts,
+  a GitHub project: when the page does not name its feed, Read looks where sites usually keep it, on the page that lists
+  them, and in the site's blog. On 443 real sites it finds the feed of more than three in four, up from one in two,
+  and follows the page of another 9%. It asks a site for a few addresses, not all of it. Some sites refuse any server; Instagram, X and TikTok have
+  no feed.
 - **Follow feeds that need a name and a password**, such as a company's blog, a paid podcast or a server of your own. Read
   asks for them when the site does, tries them, and sends them to that site only, never to another one it leads to. They
   are kept with the other secrets, outside the database, and are never shown again. When the site stops accepting them, the

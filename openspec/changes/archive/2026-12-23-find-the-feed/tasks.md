@@ -1,0 +1,4 @@
+- [x] 1 The hints of a page, platforms, newspapers and podcasts (`internal/feed/discover_test.go`)
+- [x] 2 The search, its order and its limits (`internal/fetch/find_test.go`)
+- [x] 3 A measure on real sites, by hand (`internal/fetch/sites_test.go`)
+- [x] 4 Guide in English and Italian, changelog, threat model

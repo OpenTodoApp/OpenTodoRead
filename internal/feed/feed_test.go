@@ -108,16 +108,6 @@ func TestNotAFeed(t *testing.T) {
 	}
 }
 
-func TestDiscover(t *testing.T) {
-	feeds, title := Discover([]byte(`<html><head><title> Blog </title>
-<link rel="alternate" type="application/rss+xml" href="/rss.xml"><link rel="alternate" type="application/atom+xml" href="https://example.com/atom">
-<link rel="alternate" type="application/rss+xml" href="/rss.xml"><link rel="stylesheet" href="/s.css"><link rel="alternate" href="javascript:x" type="application/rss+xml"></head>
-<body><link rel="alternate" type="application/rss+xml" href="/late.xml"></body></html>`), base)
-	if title != "Blog" || strings.Join(feeds, " ") != "https://example.com/rss.xml https://example.com/atom" {
-		t.Fatalf("%q %v", title, feeds)
-	}
-}
-
 // Numeric ids stay apart: 1, 10 and 100 were all read as "1", and each new item replaced the first.
 func TestJSONFeedNumericIDs(t *testing.T) {
 	f, err := Parse([]byte(`{"version":"https://jsonfeed.org/version/1.1","items":[{"id":1,"title":"a"},{"id":10,"title":"b"},

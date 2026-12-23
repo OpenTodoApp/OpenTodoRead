@@ -101,14 +101,6 @@ func TestReadDate(t *testing.T) {
 	}
 }
 
-func TestLinkedFeeds(t *testing.T) {
-	page := `<body><a href="/tag/feedback">Feedback</a><a href="https://other.test/rss.xml">RSS</a><a href="/novita/rss.xml">x</a><a href="/f">RSS feed</a><a href="/atom.xml">Atom</a></body>`
-	got := Linked([]byte(page), at(t, "https://harbour.test/"))
-	if strings.Join(got, " ") != "https://harbour.test/novita/rss.xml https://harbour.test/f" {
-		t.Errorf("%v", got)
-	}
-}
-
 func TestATitleIsNotItsLines(t *testing.T) {
 	row := func(n, title, lines string) string {
 		return `<li><div><a class="aQ_x9ZkT" href="/n/` + n + `">` + title + `</a></div><div><a href="/n/` + n + `"><p>` + lines + `</p></a></div></li>`

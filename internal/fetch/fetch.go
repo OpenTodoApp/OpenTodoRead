@@ -10,7 +10,6 @@ import (
 	"math/rand/v2"
 	"net/url"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -90,111 +89,6 @@ const accept = "application/rss+xml, application/atom+xml, application/feed+json
 
 // MaxWait is the longest wait between two fetches of a failing source.
 const MaxWait = 24 * time.Hour
-
-// Found is a feed found from an address a person gave.
-type Found struct {
-	URL, Title, SiteURL string
-	Feed                *feed.Feed
-	// List is the path of the links followed on a page without a feed, whose articles are Feed; empty for a feed. Lists
-	// are all those the page has, the most likely first.
-	List  string
-	Lists []feed.List
-	// Proxy says that the site answered only through the owner's proxy.
-	Proxy bool
-}
-
-// ErrNoFeed says that the address is neither a feed nor a page that names one, nor has it a list of articles.
-var ErrNoFeed = errors.New("no feed at this address")
-
-// ErrNoAddress says that what was written is not an address.
-var ErrNoAddress = errors.New("not an address")
-
-// Find reads the address a person gave: a feed, a page that names or links one, or a page without a feed, with the lists
-// of links that may be its articles. With list, the path of one of them, it reads the page and that list only. A site
-// that does not answer this server, or refuses it, is asked again through the owner's proxy, when there is one. login, if
-// any, is sent to its own site only; a site that wants one gives a LoginError.
-func (f *Fetcher) Find(ctx context.Context, address, list string, login *outbound.Login) (*Found, error) {
-	found, err := f.find(ctx, address, list, login, false)
-	var asks *LoginError
-	if err == nil || !f.Client.HasProxy() || ctx.Err() != nil || errors.Is(err, outbound.ErrRefused) ||
-		errors.Is(err, ErrNoFeed) || errors.Is(err, ErrNoAddress) || errors.Is(err, feed.ErrNoList) || errors.Is(err, feed.ErrPath) || errors.As(err, &asks) {
-		return found, err
-	}
-	return f.find(ctx, address, list, login, true)
-}
-
-func (f *Fetcher) find(ctx context.Context, address, list string, login *outbound.Login, proxy bool) (*Found, error) {
-	address = strings.TrimSpace(address)
-	if !strings.Contains(address, "://") {
-		address = "https://" + address
-	}
-	if u, err := url.Parse(address); err != nil || u.Hostname() == "" {
-		return nil, ErrNoAddress
-	}
-	a, found, err := f.look(ctx, address, login, proxy)
-	if err != nil || found != nil && list == "" {
-		return found, err
-	}
-	if list != "" {
-		parsed, err := feed.ParsePage(a.Body, a.ContentType, a.URL, list)
-		if err != nil {
-			return nil, err
-		}
-		return pageFound(a.URL, proxy, []feed.List{{Path: list, Feed: parsed}}), nil
-	}
-	named, _ := feed.Discover(a.Body, a.URL)
-	if len(named) > 0 {
-		// One that is gone, or is no feed, leaves the page to be read as one that has none.
-		if _, found, err := f.look(ctx, named[0], login, proxy); found != nil || err != nil && !errors.Is(err, ErrNoFeed) {
-			return found, err
-		}
-	}
-	// A link in the text may be anything: when it is no feed, the page is read as one that has none.
-	for _, linked := range feed.Linked(a.Body, a.URL) {
-		if _, found, err := f.look(ctx, linked, login, proxy); err == nil && found != nil {
-			return found, nil
-		}
-	}
-	lists, err := feed.Lists(a.Body, a.ContentType, a.URL)
-	if err != nil || len(lists) == 0 {
-		return nil, ErrNoFeed
-	}
-	return pageFound(a.URL, proxy, lists), nil
-}
-
-// look asks for an address and reads the answer as a feed; found is nil when it is something else.
-func (f *Fetcher) look(ctx context.Context, address string, login *outbound.Login, proxy bool) (a *outbound.Answer, found *Found, err error) {
-	a, err = f.Client.Get(ctx, outbound.Request{URL: address, Accept: accept, Proxy: proxy, Login: login})
-	if err != nil {
-		return nil, nil, err
-	}
-	if err := asksLogin(a, login); err != nil {
-		return nil, nil, err
-	}
-	switch {
-	case a.Status == 404 || a.Status == 410:
-		return nil, nil, ErrNoFeed
-	case a.Status != 200:
-		return nil, nil, fmt.Errorf("the server answered %d", a.Status)
-	}
-	parsed, err := feed.Parse(a.Body, a.URL)
-	if err != nil {
-		return a, nil, nil //nolint:nilerr // not a feed: a page, for the caller to read
-	}
-	return a, &Found{URL: a.URL.String(), Title: titleOr(parsed.Title, a.URL), SiteURL: parsed.SiteURL, Feed: parsed, Proxy: proxy}, nil
-}
-
-func pageFound(at *url.URL, proxy bool, lists []feed.List) *Found {
-	first := lists[0]
-	return &Found{URL: at.String(), Title: titleOr(first.Feed.Title, at), SiteURL: at.String(), Feed: first.Feed, Proxy: proxy, List: first.Path, Lists: lists}
-}
-
-func titleOr(title string, u *url.URL) string {
-	if title != "" {
-		return title
-	}
-	return strings.TrimPrefix(u.Hostname(), "www.")
-}
 
 func firstNonEmpty(a, b string) string {
 	if a != "" {
@@ -312,7 +206,7 @@ func (f *Fetcher) readList(ctx context.Context, src *store.Source, a *outbound.A
 
 // Try asks for a source with a login, and says what is wrong with it: nothing is kept.
 func (f *Fetcher) Try(ctx context.Context, src store.Source, login *outbound.Login) error {
-	a, err := f.Client.Get(ctx, outbound.Request{URL: src.URL, Accept: accept, Proxy: src.Proxy, Login: login})
+	a, err := f.Client.Get(ctx, outbound.Request{URL: src.URL, Accept: accept, Proxy: src.Proxy, Login: login, Limit: feedLimit})
 	if err != nil {
 		return err
 	}
@@ -411,7 +305,7 @@ func (f *Fetcher) fetch(ctx context.Context, src *store.Source) (wait time.Durat
 	if err != nil {
 		return 0, false, err
 	}
-	a, err := f.Client.Get(ctx, outbound.Request{URL: src.URL, ETag: src.ETag, LastModified: src.LastModified, Accept: accept, Proxy: src.Proxy, Login: login})
+	a, err := f.Client.Get(ctx, outbound.Request{URL: src.URL, ETag: src.ETag, LastModified: src.LastModified, Accept: accept, Proxy: src.Proxy, Login: login, Limit: feedLimit})
 	if err != nil {
 		return 0, false, err
 	}
