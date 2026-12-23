@@ -303,8 +303,8 @@ SHALL show the feed's text at once and read the rest from the article's page, in
 reached with the rules of a source: public addresses only, unless the owner allows the local network. Its text SHALL be
 made safe like a feed's, without the page's menus, ads and forms, with its images through the server. It SHALL be used
 only when it is longer than the feed's; when it does not contain the feed's text, that SHALL stay above it. It SHALL be
-kept with the article, and search, similar articles, questions and summaries SHALL use it. The five of today SHALL be
-read ahead. A person SHALL be able to read any article from its page, and to go back to the feed's text, after which
+kept with the article, and search, similar articles, questions and summaries SHALL use it. The five of today and
+what is put off SHALL be read ahead. The public demo SHALL read no page, and SHALL say so at the end of a cut article. A person SHALL be able to read any article from its page, and to go back to the feed's text, after which
 Read SHALL NOT take the page again by itself. All of it SHALL be on the API, the MCP server and the CLI.
 
 #### Scenario: A cut article
@@ -341,6 +341,11 @@ Read SHALL NOT take the page again by itself. All of it SHALL be on the API, the
 
 - **WHEN** someone signed out asks to read an article's page
 - **THEN** the answer is 401; on the public demo it is 403 and no page is fetched
+
+#### Scenario: On the demo
+
+- **WHEN** a visitor of the demo opens an article its feed cut
+- **THEN** no page is fetched, and a line says that one's own Read shows the whole article there
 
 ### Requirement: One card for an article
 

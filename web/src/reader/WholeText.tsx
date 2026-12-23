@@ -31,7 +31,9 @@ export function WholeText({
           ? words.pageNoMore
           : item.page === 'read'
             ? words.pageRead
-            : ''
+            : item.page === 'demo'
+              ? words.pageDemo
+              : ''
   const act =
     work === 'reading' || work === 'no-more' || !onPage
       ? null

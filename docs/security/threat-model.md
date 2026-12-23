@@ -132,10 +132,16 @@ A feed, a site, or whoever controls its DNS.
   points at still go through the signed image route; the Markdown of a summary is drawn without links, images or HTML
   (`web/src/ui/Markdown.tsx`), so an article that steers it cannot send the reader anywhere or load anything.
   An article's own page is read when its feed cuts it: when the person opens it, asks for it or for its summary, and in
-  the background for the five, what is kept and the sources they chose (`internal/server/pages.go`). Its link goes
+  the background for the five, what is put off or kept and the sources they chose (`internal/server/pages.go`). Its link goes
   through the same client (`Client.Check` first, then the dialer's check), 20 seconds, 4 MB, HTML only, at most 60,000
   elements, three tries, never on the demo. The article found in it (`content.Article`) passes through `content.Clean`
   like a feed's HTML: same allow-list, images through the signed route; it reaches the AI as material like any article.
+  An episode's sound is passed on by `GET /api/v1/items/{id}/audio` (`internal/server/audio.go`), so that its host and the
+  counters in front of it see the server and never the listener. The route takes an article's id, not an address; the
+  same client checks the address and every redirect; only what says it is sound comes back, with `nosniff` and a policy of
+  its own that sandboxes it, without the host's cookies; nothing is kept. It has no limit of size or time, as an episode is
+  long, and ends when the listener goes. Closed on the demo. Verified by `TestAudio`,
+  `TestNoAudioFromPrivateAddressesNorOnTheDemo` (`internal/server/audio_test.go`).
 - **Defended, too:** a list of feeds that would turn the server into a fetcher of thousands of addresses, or keep
   private addresses as sources: an OPML import checks each address as the fetcher will (`Client.Check`) and skips the
   refused ones, and the server follows at most `store.MaxSources` (2,000) sources, by hand or by import.
@@ -157,7 +163,8 @@ A feed, a site, or whoever controls its DNS.
   `markdown.test.tsx` (`web/src/ui`).
 - **Not defended:** behind `OTR_PROXY`, a name that answers with a public address to Read and a private one to the proxy
   reaches the proxy's network over plain http: the proxy should have none worth reaching. A feed can lie (titles, dates, authors) and flood a person's list. Reading a page tells its site that
-  this server reads the article, and roughly when; "never" for the source stops it. Prompt injection is reduced, not
+  this server reads the article, and roughly when; "never" for the source stops it. Playing an episode tells its
+  host which parts the server asks for, and when. Prompt injection is reduced, not
   removed: a convincing article can still bias a summary, a tag, the collection it is put in (or the name of a new one: at most
   two a day, 40 bytes, temporary, taken off with one button; `placeIn` in `internal/server/collect.go`, `TestPlaceIn`),
   the five of today or where a kept article goes. Those
@@ -273,5 +280,5 @@ An operator, a backup, a stolen disk.
 | No second factor, passkeys or audit log | One person's server | Follow OpenTodo |
 | Tokens have no scopes and no expiry | One person's own scripts and agents | Read-only tokens |
 | Rate limit per address only, untested | One account, argon2id | Per-account lockout and a test |
-| A copy of the reading data stays on the device for offline (`web/public/sw.js`) | Reading without a network is the point; it is the person's own device | Deleted on signing out and on any 401; a shared computer should sign out |
+| A copy of the reading data stays on the device for offline, with the articles kept, put off or of sources read whole, and their images (`web/public/sw.js`, `web/src/offline/copy.ts`) | Reading without a network is the point; it is the person's own device | Deleted on signing out, on any 401 and with the switch in the settings; a shared computer should sign out |
 | `X-Forwarded-For` believed from any private address | Coolify and Docker proxies are on a private network | A trusted-proxy list, as `OPENTODO_TRUSTED_PROXIES` |

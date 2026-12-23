@@ -8,6 +8,22 @@ The first time, Read asks for one site you like. After that, choose **Add a sour
 
 Coming from another reader? Import its OPML file from **Fetching and OPML**.
 
+## Whole articles, also without a network
+
+Many feeds give only the first lines. Open a source here and choose **Read the whole text**: Read takes the rest from the article's page.
+
+- **When I open or keep an article**: the usual choice. Your five and what you put off are read ahead too.
+- **As soon as it arrives, also offline**: every new article is read whole and copied to your devices with its images, to read on a train or a plane.
+- **Never**: only what the feed gives.
+
+Your five, what you put off and what you keep are always copied. Open Read once with a network before you leave. The settings, under **Sources**, say how much is on this device and can switch it off. Pages behind a sign-in or a paywall stay as their feed gives them.
+
+## Podcasts
+
+Follow a podcast by its address or its feed, as any other source. Open an episode to listen to it: Read remembers where you stopped and goes on from there, on your other devices too. One heard to the end is marked read.
+
+The sound comes through your server, so the podcast's host does not learn who listens. The demo plays none.
+
 ## Which ones need care
 
 - **Not working**: the last fetch failed. The source says why. When it is `403` and the site opens in your browser, the site may refuse your server's address: a proxy can help (see below).

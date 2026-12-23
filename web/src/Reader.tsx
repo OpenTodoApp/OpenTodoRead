@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
-import { api, Refusal, type Item, type Person, type Suggestion, type Watcher } from './api'
+import { api, Refusal, type Heard, type Item, type Person, type Suggestion, type Watcher } from './api'
 import type { Words } from './i18n/words'
 import { AnswerPanel } from './reader/AnswerPanel'
 import { ArticleView } from './reader/ArticleView'
@@ -27,6 +27,8 @@ import { WatcherDialog } from './reader/WatcherDialog'
 import { Memory } from './memory/Memory'
 import { useTodayForApp } from './appShell'
 import { Day } from './reader/Day'
+import { readOffline } from './offline/reads'
+import { refreshCopy } from './offline/copy'
 import { FirstSource } from './reader/FirstSource'
 import { Five } from './reader/Five'
 import { ContinueRoute } from './routes/ContinueRoute'
@@ -263,7 +265,16 @@ export function Reader({
       // What is put off is not in the count.
       if (!putOff(item)) countUnread(item.sourceId, state.read ? -1 : 1)
     }
-    api.setItem(id, state).catch(() => setProblem(words.offline))
+    api.setItem(id, state).catch((err) => readOffline(id, state.read, err) || setProblem(words.offline))
+  }
+
+  /** Keeps where the person is in an episode. Without a network the next word of the player says it again. */
+  function heard(id: number, at: Heard) {
+    const set = (i: Item) => (i.id === id ? { ...i, position: at.finished ? undefined : at.position } : i)
+    setItems((list) => list.map(set))
+    setOpen((o) => (o ? set(o) : o))
+    api.hear(id, at).catch(() => {})
+    if (at.finished) patch(id, { read: true })
   }
 
   function later(item: Item, until: string) {
@@ -279,7 +290,10 @@ export function Reader({
       api.setItem(item.id, { later: item.later ?? '' }).catch(() => setProblem(words.offline))
     })
     if (counted) countUnread(item.sourceId, -1)
-    api.setItem(item.id, { later: until }).catch(() => setProblem(words.offline))
+    api.setItem(item.id, { later: until }).then(
+      () => refreshCopy(20_000),
+      () => setProblem(words.offline),
+    )
   }
 
   function skip(item: Item) {
@@ -298,6 +312,7 @@ export function Reader({
     const set = (i: Item) => (i.id === item.id ? { ...i, kept: kept.id } : i)
     setItems((list) => list.map(set))
     setOpen((o) => (o ? set(o) : o))
+    refreshCopy(20_000) // once the server has read the rest of it
     return kept.id
   }
 
@@ -317,7 +332,7 @@ export function Reader({
     try {
       await article.fill(item.id)
     } catch {
-      setProblem(words.offline)
+      article.setProblem(navigator.onLine ? words.offline : words.notOnDevice)
     }
   }
 
@@ -606,7 +621,10 @@ export function Reader({
             onMenu={() => setMenu(true)}
             onOpenSource={(id) => setPlace({ show: 'all', source: id })}
             onSettings={() => go({ view: 'settings', section: 'sources' })}
-            onChanged={() => void followed.reload()}
+            onChanged={() => {
+              refreshCopy()
+              void followed.reload()
+            }}
           />
         ) : routesPage ? (
           <RoutesPage
@@ -840,6 +858,7 @@ export function Reader({
                     }}
                     onNext={nextAfter(open) ? () => void show(nextAfter(open)!) : undefined}
                     onOpenTodo={article.sendToOpenTodo}
+                    onHeard={demo ? undefined : heard}
                   />
                 ) : (
                   day(false) || (items.length > 0 && <Keys words={words} />)

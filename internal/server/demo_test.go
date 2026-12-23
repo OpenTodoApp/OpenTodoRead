@@ -125,8 +125,14 @@ func TestDemoStartsClean(t *testing.T) {
 	if err := os.MkdirAll(left, 0o700); err != nil {
 		t.Fatal(err)
 	}
+	if _, err := s.Store.Subscribe(t.Context(), "https://gone.example/feed", "Gone", "", "", s.Now()); err != nil {
+		t.Fatal(err)
+	}
 	if err := s.PrepareDemo(t.Context()); err != nil {
 		t.Fatal(err)
+	}
+	if subs, err := s.Store.Subscriptions(t.Context(), s.Now()); err != nil || len(subs) != len(DemoSources) {
+		t.Fatalf("%d sources, %d in the list: %v", len(subs), len(DemoSources), err)
 	}
 	if n := sandboxFolders(t, s); n != 0 {
 		t.Fatalf("%d left", n)

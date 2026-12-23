@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, type Fetching } from '../api'
+import { CopySection } from '../offline/CopySection'
 import { Button, Icon, Select, SettingRow, SettingsSection } from '../ui'
 import type { PageProps } from './page'
 
-/** A link to the sources page, then how often sources are fetched, then OPML. */
+/** A link to the sources page, then how often sources are fetched, what is on this device, then OPML. */
 export function Sources({ words, demo, onNote, onFail }: PageProps) {
   const [fetching, setFetching] = useState<Fetching | null>(null)
   const [busy, setBusy] = useState(false)
@@ -105,6 +106,7 @@ export function Sources({ words, demo, onNote, onFail }: PageProps) {
           inline
         />
       </SettingsSection>
+      <CopySection words={words} />
       <SettingsSection title={words.opml} description={words.importBody}>
         {!demo && (
           <SettingRow

@@ -15,6 +15,7 @@ func (s *Server) itemRoutes() {
 	s.handle("GET /api/v1/items", signedIn, s.items)
 	s.handle("GET /api/v1/items/{id}", signedIn, s.item)
 	s.handle("PATCH /api/v1/items/{id}", signedIn, s.setItem)
+	s.handle(audioRoute, signedIn.demoDenied(), s.audio)
 	s.handle("GET /api/v1/items/{id}/similar", signedIn, s.similarItems)
 	s.handle("POST /api/v1/items/read", signedIn, s.markRead)
 	s.handle("GET /api/v1/image", signedIn, s.image)
@@ -42,14 +43,19 @@ type itemView struct {
 	Summary    string `json:"summary"`
 	Content    string `json:"content,omitempty"`
 	// Page is "read" when the content is from the article's page, "wanted" when its feed cut it and the page is to be
-	// read (POST …/page); empty when the content is the feed's and nothing is to be done.
-	Page          string   `json:"page,omitempty"`
-	Published     string   `json:"published"`
-	Read          bool     `json:"read"`
-	EnclosureURL  string   `json:"enclosureUrl,omitempty"`
-	EnclosureType string   `json:"enclosureType,omitempty"`
-	Minutes       int      `json:"minutes,omitempty"`
-	Labels        []string `json:"labels"`
+	// read (POST …/page), "demo" when the public demo leaves it cut, as it reads no page; empty when the content is the feed's and nothing is to be done.
+	Page          string `json:"page,omitempty"`
+	Published     string `json:"published"`
+	Read          bool   `json:"read"`
+	EnclosureURL  string `json:"enclosureUrl,omitempty"`
+	EnclosureType string `json:"enclosureType,omitempty"`
+	// Duration is how many seconds an episode lasts, when known; Position where the person stopped in it, to go on from;
+	// ListenedAt when they last listened.
+	Duration   int      `json:"duration,omitempty"`
+	Position   int      `json:"position,omitempty"`
+	ListenedAt string   `json:"listenedAt,omitempty"`
+	Minutes    int      `json:"minutes,omitempty"`
+	Labels     []string `json:"labels"`
 	// AILabels are the labels the AI put on it; a temporary one the AI made too.
 	AILabels []store.AILabel `json:"aiLabels,omitempty"`
 	// Covered is how many other sources write about the same news; ByRule the collection a rule put it in.
@@ -77,6 +83,12 @@ func itemOf(it *store.Item) itemView {
 	v := itemView{ID: it.ID, SourceID: it.SourceID, SourceName: it.SourceName, URL: it.URL, Title: it.Title, Author: it.Author,
 		Summary: it.Summary, Content: it.Content, Published: it.Published.UTC().Format(time.RFC3339), Read: it.Read,
 		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, AILabels: it.AILabels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept, Said: it.Said}
+	if it.HasAudio() {
+		v.Duration, v.Position = it.Seconds, it.Heard
+		if !it.HeardAt.IsZero() {
+			v.ListenedAt = it.HeardAt.UTC().Format(time.RFC3339)
+		}
+	}
 	if it.FromPage {
 		v.Page = "read"
 	}
@@ -125,6 +137,8 @@ func query(r *http.Request, v *visitor, now time.Time) (store.Query, error) {
 		return q, errSaved
 	case "later":
 		q.Later = true
+	case "listening":
+		q.Heard = true
 	case "all":
 	default:
 		return q, errUnclear
@@ -223,6 +237,8 @@ func (s *Server) answerItem(w http.ResponseWriter, r *http.Request, it *store.It
 	view := itemOf(it)
 	if s.wantsPage(it) {
 		view.Page = "wanted"
+	} else if s.Demo && s.lacksPage(it) {
+		view.Page = "demo"
 	}
 	if view.Entities, err = s.Store.ItemEntities(r.Context(), it.ID); err != nil {
 		return err
@@ -283,6 +299,11 @@ func (s *Server) setItem(w http.ResponseWriter, r *http.Request, v *visitor) err
 		Saved *bool `json:"saved"`
 		// Later is a time to bring it back, "someday" for when there is time, or "" to take it back now.
 		Later *string `json:"later"`
+		// Position is where the person stopped in an episode, in seconds; Duration how long the player found it to be;
+		// Finished says it was heard to the end.
+		Position *float64 `json:"position"`
+		Duration float64  `json:"duration"`
+		Finished bool     `json:"finished"`
 	}
 	if err := read(r, &in); err != nil {
 		return err
@@ -291,6 +312,23 @@ func (s *Server) setItem(w http.ResponseWriter, r *http.Request, v *visitor) err
 		return errSaved
 	}
 	now := s.Now()
+	if in.Position != nil || in.Finished {
+		at := 0.0
+		if in.Position != nil {
+			at = *in.Position
+		}
+		done, err := s.setHeard(r.Context(), id, at, in.Duration, in.Finished)
+		if err != nil {
+			return err
+		}
+		if in.Read == nil && in.Later == nil { // what a player says every few seconds
+			if done {
+				s.wakeLinker()
+			}
+			w.WriteHeader(http.StatusNoContent)
+			return nil
+		}
+	}
 	if in.Read != nil {
 		err = s.Store.SetRead(r.Context(), id, *in.Read, now)
 	}
@@ -300,6 +338,7 @@ func (s *Server) setItem(w http.ResponseWriter, r *http.Request, v *visitor) err
 			return lerr
 		}
 		err = s.Store.SetLater(r.Context(), id, at, until)
+		s.wakePages() // whole when they come back to it, with or without a network
 	}
 	if errors.Is(err, store.ErrNotFound) {
 		return errNotFound
