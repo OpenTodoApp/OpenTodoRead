@@ -10,7 +10,6 @@ Free, open source, on your own server. Part of the <a href="https://github.com/O
 
 <p align="center">
   <a href="https://demo-read.open-todo.app"><strong>Demo</strong></a> ·
-  <a href="PLAN.md"><strong>Plan</strong></a> ·
   <a href="docs/install.md"><strong>Install</strong></a> ·
   <a href="https://read.open-todo.app"><strong>Website</strong></a> ·
   <a href="https://github.com/OpenTodoApp/OpenTodoRead/releases"><strong>Releases</strong></a> ·
@@ -21,6 +20,7 @@ Free, open source, on your own server. Part of the <a href="https://github.com/O
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-blue.svg"></a>
   <a href="https://github.com/OpenTodoApp/OpenTodoRead/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/OpenTodoApp/OpenTodoRead/actions/workflows/ci.yml/badge.svg?branch=main"></a>
   <a href="https://github.com/OpenTodoApp/OpenTodoRead/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/OpenTodoApp/OpenTodoRead"></a>
+  <a href="https://discord.gg/mmSsuCRduD"><img alt="Discord" src="https://img.shields.io/badge/Discord-join-5865F2?logo=discord&logoColor=white"></a>
 </p>
 
 <p align="center">
@@ -34,19 +34,22 @@ Free, open source, on your own server. Part of the <a href="https://github.com/O
 > their sources, summaries, rules written in a sentence. Five articles a day chosen for you (by your signals, your
 > prompt or an agent), then "done, or keep going?". A memory that keeps what matters for good, with highlights, notes
 > and categories, orders itself and tells you when something new follows up what you kept. Decide in the list before reading, stories (the same news from every source) and watchers. See
-> [PLAN.md](PLAN.md).
+> [PLAN.md](PLAN.md) (in Italian).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/reader-1280-dark.png"><img src="docs/images/reader-1280-light.png" alt="Sources on the left, the list of articles in the middle and an article on the right, in a serif."></picture>
 
-## What it will do
+## What it does
 
 - **Sources:** RSS, Atom and JSON Feed, sites without a feed, newsletters by email, podcasts, YouTube, OPML in and out.
-- **Order:** sections, saved views, rules you can read, and rules the AI proposes from what you do.
-- **Reading:** a list to decide what to read, now or later, and a story with every source on it.
-- **AI, bring your own:** Anthropic, OpenAI, Gemini or a model on your network (Ollama). Useful without any.
-  Stories, links between articles, predictions tracked against what happened, and the blind spots of your sources.
+- **Order:** collections and rules you can read, with search over everything. Articles about the same news become one story,
+  with every source on it.
+- **Reading:** a list to decide what to read, now or later, and five a day when you want an end.
+- **Memory:** what you keep stays for good, with highlights, notes and categories. Watchers tell you when something new
+  comes up.
+- **AI, bring your own:** Anthropic, OpenAI, Gemini or a model on your network (Ollama), for summaries, questions
+  answered with their sources, and rules written in a sentence. Useful without any.
 - **For agents too:** a CLI, an MCP server and a REST API.
-- **With OpenTodo, if you want:** "To read" becomes a task, and ticking it marks the article read.
+- **With OpenTodo, if you want:** what you put off becomes a task, and ticking it marks the article read.
 
 ## Run it
 
@@ -135,6 +138,16 @@ app does is also in the API, the MCP server and the CLI.
   plugin brings the MCP connection, both skills and `/opentodo-read:today`, `/opentodo-read:know` and
   `/opentodo-read:sources`: see [docs/claude.md](docs/claude.md).
 
+## The OpenTodo ecosystem
+
+Three apps you host yourself. Family needs an OpenTodo server; Read runs on its own.
+
+- **[OpenTodo](https://github.com/OpenTodoApp/OpenTodo)**: tasks, notes and a calendar for your day, your home and your team.
+- **[OpenTodo Family](https://github.com/OpenTodoApp/OpenTodoFamily)**: chores, shopping and meals for the people you live with, on your OpenTodo.
+- **OpenTodo Read**: what you follow, and what you keep of it.
+
+Talk to us on [Discord](https://discord.gg/mmSsuCRduD).
+
 ## Work on it
 
 `make check` runs what CI runs. `make run` builds the app and serves it on http://localhost:8080. Changes start as an
@@ -148,6 +161,6 @@ the OpenTodo family going: **[GitHub Sponsors](https://github.com/sponsors/pixar
 **[Buy Me a Coffee](https://buymeacoffee.com/pixari)**, whichever you prefer (Buy Me a Coffee needs no GitHub account).
 The [support page](https://open-todo.app/support/) says what it costs to run and where the money goes.
 
-## Licence
+## License
 
 [AGPL-3.0](LICENSE). The Inter font is under the [OFL](web/src/assets/fonts/OFL.txt).
