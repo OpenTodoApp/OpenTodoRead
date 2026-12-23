@@ -217,7 +217,7 @@ var mcpTools = []schema{
 		"description": "Sets where the person goes on from in a podcast episode, on every device: position in seconds, 0 to start over, or finished true for one heard to the end, which is then read.",
 		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer"}, "position": schema{"type": "integer", "minimum": 0, "description": "Seconds from the start."}, "finished": schema{"type": "boolean"}})},
 	{"name": "set_reading_place", "title": "Where an article continues", "annotations": changes,
-		"description": "Sets where the person goes on reading an article from, on every device: a character of its text, as from in read_article counts them; 0 to start over.",
+		"description": "Sets where the person goes on reading an article from, on every device: a character of its text, as from in read_article counts them; 0 to start over. In an episode whose transcript has times it is also where they go on listening.",
 		"inputSchema": object([]string{"id", "place"}, schema{"id": schema{"type": "integer"}, "place": schema{"type": "integer", "minimum": 0}})},
 	{"name": "transcript_state", "title": "What is said in an episode", "annotations": readOnly,
 		"description": "Whether what is said in a podcast episode can be read: state is written (read_article gives it), writing (done of seconds so far), failed (problem says why) or none; then by names the speech-to-text model the person set up and host where the sound would go, and both are missing when there is none.",
@@ -1830,8 +1830,8 @@ func (s *Server) toolArticle(ctx context.Context, it *store.Item, start int) (an
 	if next > 0 {
 		a["next"] = next
 	}
-	if it.Place > 0 {
-		a["place"] = it.Place
+	if place := placeOf(it); place > 0 {
+		a["place"] = place
 	}
 	sayHeard(a, it)
 	return a, nil

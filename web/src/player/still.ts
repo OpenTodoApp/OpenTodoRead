@@ -11,6 +11,7 @@ export function still(now: Now | null, over: Partial<Player> = {}): Player {
     play: nothing,
     say: nothing,
     text: nothing,
+    readTo: nothing,
     setVoice: nothing,
     pause: nothing,
     seek: nothing,

@@ -9,7 +9,7 @@ import { isEpisode, minutesOf } from './episodes'
 import { Similar } from './Similar'
 import { Summary } from './Summary'
 import { TextLookMenu } from './TextLookMenu'
-import { placeIn, usePlace } from './usePlace'
+import { isTimed, placeIn, secondIn, usePlace } from './usePlace'
 import { WholeText, type PageWork } from './WholeText'
 import { WriteSaid } from './WriteSaid'
 
@@ -106,7 +106,16 @@ export function ArticleView({
   const { now, plays } = useShown(player)
   const mine = now?.item.id === item.id
   const playing = mine && (now.state === 'playing' || now.state === 'loading')
-  const text = usePlace(item, playing && !isEpisode(item))
+  const timed = plays.episodes && isTimed(item)
+  const at = mine ? now.at : (item.position ?? 0)
+  const text = usePlace(
+    item,
+    playing && (timed || !isEpisode(item)),
+    player && timed ? { at, onRead: (second, over) => player.readTo(item, second, over) } : undefined,
+  )
+  /** From the paragraph at the top of the page. */
+  const hear = () =>
+    timed ? player?.play(item, secondIn(text.current!, at)) : player?.say(item, placeIn(text.current!))
   // The whole text may come while the feed's is being said.
   useEffect(() => player?.text(item), [player, item])
   const [how, setHow] = useState(false)
@@ -159,13 +168,11 @@ export function ArticleView({
               <Icon name="sparkles" />
             </Tool>
           )}
-          {player && plays.articles && item.content && !isEpisode(item) && (
+          {player && item.content && (isEpisode(item) ? timed : plays.articles) && (
             <Tool
               label={playing ? words.pause : words.listen}
               pressed={mine}
-              onClick={() =>
-                playing ? player.pause() : mine ? player.play(item) : player.say(item, placeIn(text.current!))
-              }
+              onClick={() => (playing ? player.pause() : mine ? player.play(item) : hear())}
             >
               <Icon name="headphones" />
             </Tool>

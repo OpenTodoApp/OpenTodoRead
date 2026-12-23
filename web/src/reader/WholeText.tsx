@@ -1,4 +1,5 @@
 import type { Item } from '../api'
+import { isTimed } from './usePlace'
 import type { Words } from '../i18n/words'
 import { useState } from 'react'
 import { Button } from '../ui'
@@ -70,6 +71,7 @@ export function WholeText({
       <span className="flex min-h-11 items-center md:min-h-8">
         <span role="status" className="not-empty:mr-4">
           {said}
+          {item.page === 'said' && !work && !asking && !!item.content && !isTimed(item) && `. ${words.saidNoTimes}`}
         </span>
         {act && (
           <Button variant="link" size="sm" className="mr-4 min-h-11 shrink-0 md:min-h-8" onClick={act.run}>

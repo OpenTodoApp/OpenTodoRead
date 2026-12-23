@@ -113,6 +113,11 @@ describe('the end of an episode’s text', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Show only the notes' }))
     expect(onFeed).toHaveBeenCalled()
   })
+
+  it('says when the text has no times', () => {
+    render(<WholeText words={en} item={{ ...episode, content: '<p>One.</p>' }} onPage={() => {}} onFeed={() => {}} />)
+    expect(screen.getByRole('status').textContent).toBe(`From the podcast’s transcript. ${en.saidNoTimes}`)
+  })
 })
 
 describe('an article being said', () => {

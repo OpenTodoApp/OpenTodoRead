@@ -151,6 +151,23 @@ describe('the player', () => {
     expect(el.playbackRate).toBe(1.5)
   })
 
+  it('goes to where the person read on in its text, still, and says it to the screens alone', () => {
+    const { player, now, el, server, started } = setup()
+    const heard = vi.fn()
+    player.onHeard(heard)
+    player.play({ ...episode, position: 60 })
+    started()
+    player.readTo(episode, 300, false)
+    expect(now()?.at).toBe(60) // the sound decides while it plays
+    player.pause()
+    server.hear.mockClear()
+    player.readTo(episode, 300, false)
+    expect([now()?.at, el.currentTime]).toEqual([300, 300])
+    expect(heard).toHaveBeenLastCalledWith(7, { position: 300 })
+    player.tell()
+    expect(server.hear).not.toHaveBeenCalled()
+  })
+
   it('says when an episode cannot be played, and tries again', () => {
     const { player, fire, now } = setup()
     player.play(episode)
