@@ -67,7 +67,9 @@ export function Search({ words, demo, onNote, onFail }: PageProps) {
     setBusy(true)
     setError('')
     try {
-      setModel(await api.setSearch(input(d)))
+      const now = await api.setSearch(input(d))
+      setModel(now)
+      set({ ...draftOf(now), key: undefined }) // a key just written is not shown again
       onNote(words.searchSaved)
     } catch (err) {
       setError(err instanceof Refusal && err.message ? err.message : words.offline)

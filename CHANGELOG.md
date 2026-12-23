@@ -11,6 +11,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
   Podcasts without a transcript show their notes, as before. Search now reaches the end of very long articles too. *For scripts and agents:*
   `transcript` and `page: "said"` in the API, `otr read`, and `from` in the MCP tools `read_article` and `read_kept`,
   which give a long text in parts.
+- **Write what is said in a podcast that does not publish it.** Choose a speech-to-text model in Settings › Listening: a provider with
+  your key, or a server at home such as whisper.cpp, speaches or LocalAI. "Write what is said", under an episode's notes, says how
+  long the episode is and where its sound goes, and starts only when you confirm. It is written once and kept, and can be stopped
+  and gone on with. Then it is read, searched and heard like a published transcript. Without a model nothing changes. *For
+  scripts and agents:* `/api/v1/items/{id}/transcript`, `otr transcript` and the MCP tools `transcript_state` and
+  `write_transcript`.
 - **Listen to an article.** The headphones above it start your device's own voice, from the paragraph you are at, in the same
   player as podcasts: pause, back, ahead and speed. The paragraph being said stands out and stays in view; press another
   to hear from there. Your place is the same whether you read or listen, on every device. Read finds the article's

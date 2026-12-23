@@ -42,6 +42,8 @@ type Config struct {
 	MailTLS *tls.Config
 	// ModelHTTP reaches the AI provider the owner configured (outbound.ForModel).
 	ModelHTTP *http.Client
+	// SoundHTTP reaches the services that write what is said and speak (outbound.ForSound).
+	SoundHTTP *http.Client
 	Signer    content.Signer
 	App       fs.FS
 	Log       *slog.Logger
@@ -85,6 +87,8 @@ type Server struct {
 	pageWake chan struct{}
 	pageMu   sync.Mutex
 	pageBusy map[int64]chan struct{}
+	// writing is the episode whose words are being written, or the last one (writing.go).
+	writing writing
 	// waitingWake starts reading the pages of saved links now; importMu lets one file in at a time.
 	waitingWake chan struct{}
 	importMu    sync.Mutex
@@ -151,7 +155,7 @@ func New(c Config) *Server {
 	s := &Server{Config: c, mux: http.NewServeMux(), limit: limiter{every: time.Minute, most: 10},
 		aiLimit: limiter{every: time.Minute, most: 20}, feedLimit: limiter{every: time.Minute, most: 60}, tagWake: make(chan struct{}, 1),
 		vecWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1),
-		pageWake: make(chan struct{}, 1), waitingWake: make(chan struct{}, 1), pageBusy: map[int64]chan struct{}{}}
+		pageWake: make(chan struct{}, 1), waitingWake: make(chan struct{}, 1), pageBusy: map[int64]chan struct{}{}, writing: writing{start: make(chan struct{}, 1)}}
 	if c.Store != nil {
 		s.images = newImageCache(c.Store.Dir(), imageCacheMax)
 	}
@@ -165,6 +169,7 @@ func New(c Config) *Server {
 	s.sourceRoutes()
 	s.itemRoutes()
 	s.pageRoutes()
+	s.writingRoutes()
 	s.offlineRoutes()
 	s.collectRoutes()
 	s.shareRoutes()

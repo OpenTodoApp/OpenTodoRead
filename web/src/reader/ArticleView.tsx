@@ -11,6 +11,7 @@ import { Summary } from './Summary'
 import { TextLookMenu } from './TextLookMenu'
 import { placeIn, usePlace } from './usePlace'
 import { WholeText, type PageWork } from './WholeText'
+import { WriteSaid } from './WriteSaid'
 
 /** One article on a quiet page: a few icon actions, the title large, then the text in a serif. Similar articles and
  * the summary come from the container, which fetches them. */
@@ -26,6 +27,7 @@ export function ArticleView({
   page,
   onPage,
   onFeed,
+  onWritten,
   similar,
   onSummarise,
   onAbout,
@@ -61,6 +63,8 @@ export function ArticleView({
   page?: PageWork
   onPage?: () => void
   onFeed?: () => void
+  /** What is said in the episode was written: it is to be read again. Absent on the demo. */
+  onWritten?: () => void
   similar: Item[]
   onSummarise: () => void
   onAbout: (e: Entity) => void
@@ -329,6 +333,9 @@ export function ArticleView({
           />
         </div>
         <WholeText words={words} item={item} work={page} onPage={onPage} onFeed={onFeed} />
+        {onWritten && isEpisode(item) && !item.transcript && item.page !== 'said' && (
+          <WriteSaid key={item.id} words={words} item={item} onWritten={onWritten} />
+        )}
       </div>
       {similar.length > 0 && <Similar words={words} lang={lang} items={similar} onOpen={onOpen} />}
       <PhoneActions

@@ -29,7 +29,9 @@ type PageState struct {
 	When    string
 	Refused bool
 	// Said says that the text kept is what is said in the episode.
-	Said    bool
+	Said bool
+	// SaidBy is the model that wrote it down from the sound; empty when the podcast published it.
+	SaidBy  string
 	Tries   int
 	TriedAt time.Time
 	// Proxy says that its source is read through the owner's proxy.
@@ -91,12 +93,12 @@ func (s *Store) PageTried(ctx context.Context, id int64, settled bool, now time.
 }
 
 // SetPage keeps the whole text of an article, read from its page: what is read, searched and compared from now on. said
-// says that it is the transcript of an episode.
-func (s *Store) SetPage(ctx context.Context, id int64, content, text string, said bool, now time.Time) error {
+// says that it is the transcript of an episode, and by the model that wrote it when the podcast did not.
+func (s *Store) SetPage(ctx context.Context, id int64, content, text string, said bool, by string, now time.Time) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO item_pages (item_id, content, text, said, tries, tried_at) VALUES (?, ?, ?, ?, 1, ?)
-			ON CONFLICT DO UPDATE SET content = excluded.content, text = excluded.text, said = excluded.said, tries = tries + 1,
-			tried_at = excluded.tried_at, refused = 0`, id, content, text, said, now.Unix()); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO item_pages (item_id, content, text, said, said_by, tries, tried_at) VALUES (?, ?, ?, ?, ?, 1, ?)
+			ON CONFLICT DO UPDATE SET content = excluded.content, text = excluded.text, said = excluded.said, said_by = excluded.said_by, tries = tries + 1,
+			tried_at = excluded.tried_at, refused = 0`, id, content, text, said, by, now.Unix()); err != nil {
 			return err
 		}
 		if err := textChanged(ctx, tx, id, content, text); err != nil {
@@ -125,7 +127,7 @@ func (s *Store) FeedContent(ctx context.Context, id int64) (content string, err 
 func (s *Store) RefusePage(ctx context.Context, id int64, text string) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO item_pages (item_id, refused) VALUES (?, 1)
-			ON CONFLICT DO UPDATE SET content = '', text = '', said = 0, refused = 1`, id); err != nil {
+			ON CONFLICT DO UPDATE SET content = '', text = '', said = 0, said_by = '', refused = 1`, id); err != nil {
 			return err
 		}
 		var content string

@@ -11,8 +11,9 @@ import (
 
 // The names of the AI's keys in their file.
 const (
-	AIKey      = "key"
-	AIEmbedKey = "embedKey"
+	AIKey         = "key"
+	AIEmbedKey    = "embedKey"
+	SoundWriteKey = "writeKey" // of the model that writes what is said in an episode
 )
 
 // AIKeys reads the keys of the AI the owner set up: AIKey and AIEmbedKey.
@@ -35,6 +36,12 @@ func (s *Store) SetAIKey(key string) error {
 func (s *Store) SetEmbedKey(key string) error {
 	return s.aiKeys.Update(map[string]*string{AIEmbedKey: &key})
 }
+
+// SoundKey reads the key of a sound service, by its name in the file.
+func (s *Store) SoundKey(name string) (string, error) { return s.aiKeys.Get(name) }
+
+// SetSoundKey replaces the key of a sound service; "" removes it.
+func (s *Store) SetSoundKey(name, key string) error { return s.aiKeys.Set(name, key) }
 
 // moveSecrets moves what earlier versions kept in the database into the secrets files: the AI's keys (in the "ai"
 // setting), the OpenTodo tokens (otd_links.token) and the image key (the "image_key" setting). Each is written to

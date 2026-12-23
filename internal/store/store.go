@@ -487,6 +487,7 @@ var migrations = []string{
 	ALTER TABLE item_pages ADD COLUMN said INTEGER NOT NULL DEFAULT 0; -- the text is an episode's transcript`,
 	// 42: where the person stopped reading an article: a character of its plain text, where a paragraph starts.
 	`ALTER TABLE item_states ADD COLUMN place INTEGER NOT NULL DEFAULT 0; -- 0 from the start`,
+	`ALTER TABLE item_pages ADD COLUMN said_by TEXT NOT NULL DEFAULT ''; -- the model that wrote what is said; '' the podcast`,
 }
 
 const databaseFile = "read.db"

@@ -50,7 +50,9 @@ type itemView struct {
 	// Of an episode with a transcript, "said" when the content has what is said in it; "wanted" as above.
 	Page string `json:"page,omitempty"`
 	// Transcript is whether the podcast publishes what is said in the episode.
-	Transcript    bool   `json:"transcript,omitempty"`
+	Transcript bool `json:"transcript,omitempty"`
+	// SaidBy is the model that wrote what is said, when the podcast did not publish it.
+	SaidBy        string `json:"saidBy,omitempty"`
 	Published     string `json:"published"`
 	Read          bool   `json:"read"`
 	EnclosureURL  string `json:"enclosureUrl,omitempty"`
@@ -91,7 +93,7 @@ func itemOf(it *store.Item) itemView {
 	v := itemView{ID: it.ID, SourceID: it.SourceID, SourceName: it.SourceName, URL: it.URL, Title: it.Title, Author: it.Author,
 		Summary: it.Summary, Content: it.Content, Published: it.Published.UTC().Format(time.RFC3339), Read: it.Read,
 		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, AILabels: it.AILabels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept, Said: it.Said,
-		Transcript: it.TranscriptURL != "", Place: it.Place}
+		Transcript: it.TranscriptURL != "", SaidBy: it.Page.SaidBy, Place: it.Place}
 	if it.HasAudio() {
 		v.Duration, v.Position = it.Seconds, it.Heard
 		if !it.HeardAt.IsZero() {

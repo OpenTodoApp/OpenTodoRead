@@ -1,0 +1,4 @@
+- [x] 1.1 Cutting and sending the sound; `internal/sound/sound_test.go`
+- [x] 1.2 Routes, job, MCP and `otr`; `writing_test.go`, `parity_test.go`, `cmd/otr/main_test.go`
+- [x] 1.3 Settings and the episode's page; `Settings.test.tsx`, `WriteSaid.test.tsx`, a story with its baselines
+- [x] 1.4 The guide in both languages, the changelog, the skills, the threat model
