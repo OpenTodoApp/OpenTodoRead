@@ -59,6 +59,10 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr labels [-keep NAME]  your labels, with how many unread; a temporary one was made by the AI, -keep makes it yours
   otr collect ID… [-undo]  have the AI put articles in the labels they belong in (needs the AI set up);
                            -undo takes off every label the AI put on them
+  otr share                the labels you share as a feed, with their addresses
+  otr share NAME [-whole=true|false] [-renew] [-stop]   share a label (a collection) as an Atom feed, and print its
+                           address: whoever has it reads the feed. It has excerpts and links; -whole has whole articles,
+                           for your own use. -renew makes a new address and ends the old one; -stop ends the feed
   otr summary ID           a short summary of an article (needs the AI set up)
   otr summary [-prompt TEXT]   the instructions the AI gets for a summary; -prompt changes them, -prompt "" goes back
                            to Read's own
@@ -348,6 +352,10 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	mcp := fs.Bool("mcp", false, "")
 	period := fs.String("period", "30", "")
 	prices := fs.Bool("prices", false, "")
+	var whole *bool
+	fs.BoolFunc("whole", "", func(v string) error { b, err := strconv.ParseBool(v); whole = &b; return err })
+	renew := fs.Bool("renew", false, "")
+	stop := fs.Bool("stop", false, "")
 	var q routeFlags
 	q.define(fs)
 	otd := map[string]any{}
@@ -807,6 +815,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 				Label     string
 				Unread    int
 				Temporary bool
+				Shared    bool
 			}
 		}
 		if err := c.call(ctx, "GET", "/api/v1/labels", nil, &r); err != nil {
@@ -818,9 +827,14 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			if l.Temporary {
 				note = "temporary, by the AI"
 			}
+			if l.Shared {
+				note = "shared (otr share)"
+			}
 			fmt.Fprintf(t, "%s\t%d unread\t%s\n", l.Label, l.Unread, note)
 		}
 		return t.Flush()
+	case "share":
+		return share(ctx, c, words, whole, *renew, *stop, *asJSON, out)
 	case "collect":
 		list, err := ids()
 		if err != nil {

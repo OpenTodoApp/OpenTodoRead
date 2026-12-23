@@ -14,10 +14,22 @@ Ogni tanto la AI trova più articoli su un argomento per cui non hai una raccolt
 
 Se la AI ha sbagliato con un articolo, **Togli quelle dell’AI** lo toglie da tutte le raccolte che ha scelto lei e lascia le tue.
 
+## Condividerne una come feed
+
+Apri una raccolta e scegli **Condividi come feed**, il pulsante accanto al nome, poi accendi **Condividi questa raccolta**. Ottieni un indirizzo per un altro lettore di feed, un sito, la domotica di casa o un amico. Finché non lo fai non è condiviso niente, e poi lo è solo quella raccolta.
+
+- Chi ha l’indirizzo legge il feed senza accedere. Non si può indovinare, ma si può passare ad altri: dallo a chi ti fidi.
+- Ci sono gli ultimi 50 articoli messi nella raccolta, da te, da una regola o dalla AI, il più recente per primo.
+- Ognuno ha titolo, fonte, link e una riga o due di testo, così si legge dove è stato pubblicato. **Intero** dà tutto il testo: usalo per un tuo lettore, perché il testo è di chi lo ha scritto.
+- Le newsletter della tua casella, l’audio dei podcast, le tue note e sottolineature, i riassunti dell’AI e ciò che hai letto non ci sono mai.
+- **Nuovo indirizzo** chiude subito il vecchio, e così spegnere l’interruttore. Ciò che un altro lettore ha già copiato resta lì.
+
+Una raccolta condivisa ha lo stesso segno nella barra laterale. Perché il feed arrivi a chi è fuori casa, il server deve essere raggiungibile da lì. La demo pubblica non condivide niente.
+
 ## Raccolta, categoria o rotta?
 
 Una raccolta riunisce articoli da leggere o da ritrovare presto. Una categoria ordina ciò che conservi per sempre nella [memoria](memory.md). Una [rotta](routes.md) dice come un articolo conservato ti ha portato a un altro.
 
 ## Da altre parti
 
-`otr labels`, `otr label` e `otr collect`, l’API e un agente via MCP fanno lo stesso.
+`otr labels`, `otr label`, `otr collect` e `otr share`, l’API e un agente via MCP fanno lo stesso.

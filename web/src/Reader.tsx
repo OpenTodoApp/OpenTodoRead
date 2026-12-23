@@ -23,6 +23,7 @@ import { useAsk } from './reader/useAsk'
 import { useFollowed } from './reader/useFollowed'
 import { useList } from './reader/useList'
 import { useOnline } from './reader/useOnline'
+import { ShareFeed } from './reader/ShareFeed'
 import { WatcherDialog } from './reader/WatcherDialog'
 import { Memory } from './memory/Memory'
 import { useTodayForApp } from './appShell'
@@ -106,6 +107,8 @@ export function Reader({
   // Adding a source: a site, the newsletters of the mailbox, or an address to look at at once (a shared page).
   const [adding, setAdding] = useState<false | 'site' | 'mail' | { address: string }>(false)
   // The watcher dialog: a new watcher, or the one to change.
+  // The collection whose feed is open.
+  const [sharing, setSharing] = useState('')
   const [editing, setEditing] = useState<{ watcher?: Watcher } | null>(null)
   // "Mark all read" waits for a yes, which says how many.
   const [marking, setMarking] = useState(false)
@@ -373,7 +376,7 @@ export function Reader({
       // [ folds the sidebar and ] gives one column the room. Many keyboards write them with AltGr or Option, so those
       // are let through.
       if ((e.key === '[' || e.key === ']') && !typing && !e.metaKey && !(e.ctrlKey && !e.altKey)) {
-        if (busy || editing || shared) return
+        if (busy || editing || sharing || shared) return
         e.preventDefault()
         setColumns(e.key === '[' ? { strip: !columns.strip } : { one: !columns.one })
         return
@@ -687,6 +690,14 @@ export function Reader({
                 onKeep={
                   labels.some((l) => l.temporary && l.label === place.label) ? () => keepLabel(place.label!) : undefined
                 }
+                onShare={
+                  place.label && !demo && labels.some((l) => l.label === place.label)
+                    ? {
+                        on: labels.some((l) => l.shared && l.label === place.label),
+                        run: () => setSharing(place.label!),
+                      }
+                    : undefined
+                }
                 help={
                   place.watcher
                     ? 'watchers'
@@ -934,6 +945,19 @@ export function Reader({
           count={count}
           onYes={() => void markAll()}
           onClose={() => setMarking(false)}
+        />
+      )}
+      {sharing && (
+        <ShareFeed
+          words={words}
+          label={sharing}
+          onClose={() => setSharing('')}
+          onChanged={() =>
+            api.labels().then(
+              (r) => setLabels(r.labels),
+              () => {},
+            )
+          }
         />
       )}
       {editing && (

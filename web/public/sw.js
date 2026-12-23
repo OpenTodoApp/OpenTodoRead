@@ -34,6 +34,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request
   const url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== self.location.origin) return
+  // A shared collection's feed opened in a tab, or a download, is not the app's page.
+  if (req.mode === 'navigate' && /^\/(feed|api)\//.test(url.pathname)) return
   // An episode's sound is read in parts, for hours: the browser's own to load, and never kept.
   if (url.pathname.startsWith('/api/v1/items/') && url.pathname.endsWith('/audio')) return
   if (req.mode === 'navigate') e.respondWith(networkFirst(req, SHELL, '/'))

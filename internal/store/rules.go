@@ -271,8 +271,8 @@ func applyRule(ctx context.Context, tx *sql.Tx, r *Rule, itemID int64, now time.
 			_, err = keep(ctx, tx, it, "", "", now)
 		}
 	case "label":
-		_, err = tx.ExecContext(ctx, "INSERT INTO item_labels (item_id, label, rule_id) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
-			itemID, r.Label, r.ID)
+		_, err = tx.ExecContext(ctx, "INSERT INTO item_labels (item_id, label, rule_id, added_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
+			itemID, r.Label, r.ID, now.Unix())
 	}
 	return err
 }
@@ -451,10 +451,13 @@ func (s *Store) Dismiss(ctx context.Context, key string) error {
 	return err
 }
 
-// Labels lists a person's labels with how many unread items each has.
+// Labels lists a person's labels with how many unread items each has. One that is shared is listed when it is empty
+// too, so that it can always be found and ended.
 func (s *Store) Labels(ctx context.Context) ([]LabelCount, error) {
 	// #nosec G202 -- temporary is fixed SQL with a fixed column name
-	rows, err := s.rd.QueryContext(ctx, `SELECT l.label, count(*) FILTER (WHERE coalesce(st.read_at, 0) = 0), `+temporary("l.label")+` FROM item_labels l
+	rows, err := s.rd.QueryContext(ctx, `SELECT l.label, count(l.item_id) FILTER (WHERE coalesce(st.read_at, 0) = 0), `+temporary("l.label")+`,
+		EXISTS (SELECT 1 FROM shared_labels sh WHERE sh.label = l.label)
+		FROM (SELECT label, item_id FROM item_labels UNION ALL SELECT label, NULL FROM shared_labels) l
 		LEFT JOIN item_states st ON st.item_id = l.item_id GROUP BY l.label ORDER BY l.label COLLATE NOCASE`)
 	if err != nil {
 		return nil, err
@@ -463,7 +466,7 @@ func (s *Store) Labels(ctx context.Context) ([]LabelCount, error) {
 	var all []LabelCount
 	for rows.Next() {
 		var l LabelCount
-		if err := rows.Scan(&l.Label, &l.Unread, &l.Temporary); err != nil {
+		if err := rows.Scan(&l.Label, &l.Unread, &l.Temporary, &l.Shared); err != nil {
 			return nil, err
 		}
 		all = append(all, l)
@@ -477,6 +480,8 @@ type LabelCount struct {
 	Unread int    `json:"unread"`
 	// Temporary says that the AI made it, and the person has not made it theirs yet.
 	Temporary bool `json:"temporary,omitempty"`
+	// Shared says that whoever has its address reads it as a feed.
+	Shared bool `json:"shared,omitempty"`
 }
 
 // SetLabel puts an item in a collection for the person, or takes it out. A collection they use themselves is theirs,
@@ -492,8 +497,8 @@ func (s *Store) SetLabel(ctx context.Context, itemID int64, label string, on boo
 			}
 			return refuseEmptied(ctx, tx, now)
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO item_labels (item_id, label) VALUES (?, ?)
-			ON CONFLICT DO UPDATE SET by_ai = 0`, itemID, label); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO item_labels (item_id, label, added_at) VALUES (?, ?, ?)
+			ON CONFLICT DO UPDATE SET by_ai = 0`, itemID, label, now.Unix()); err != nil {
 			return err
 		}
 		return ownLabel(ctx, tx, label, now)
