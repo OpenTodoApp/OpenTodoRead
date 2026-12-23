@@ -15,7 +15,7 @@ func TestRSS2(t *testing.T) {
 <channel><title>Ex &amp; Co</title><atom:link href="https://example.com/blog/feed.xml" rel="self"/><link>https://example.com/blog/</link>
 <item><title>First</title><link>/blog/first</link><guid isPermaLink="false">a1</guid><pubDate>Sat, 19 Dec 2026 10:00:00 +0000</pubDate>
 <description>short</description><content:encoded><![CDATA[<p>Long <b>text</b></p>]]></content:encoded><dc:creator>Ada</dc:creator>
-<enclosure url="https://cdn.example.com/1.mp3" type="audio/mpeg" length="1"/></item>
+<enclosure url="https://cdn.example.com/1.mp3" type="audio/mpeg" length="1"/><itunes:duration xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd">1:02:03</itunes:duration></item>
 <item><description>&lt;p&gt;No title nor link here, only words.&lt;/p&gt;</description></item>
 </channel></rss>`), base)
 	if err != nil {
@@ -26,12 +26,37 @@ func TestRSS2(t *testing.T) {
 	}
 	a := f.Items[0]
 	if a.GUID != "a1" || a.URL != "https://example.com/blog/first" || a.Author != "Ada" || a.Content != "<p>Long <b>text</b></p>" ||
-		!a.Published.Equal(time.Date(2026, 12, 19, 10, 0, 0, 0, time.UTC)) || a.EnclosureType != "audio/mpeg" {
+		!a.Published.Equal(time.Date(2026, 12, 19, 10, 0, 0, 0, time.UTC)) || a.EnclosureType != "audio/mpeg" || a.Seconds != 3723 {
 		t.Fatalf("%+v", a)
 	}
 	b := f.Items[1]
 	if b.Title != "No title nor link here, only words." || !strings.HasPrefix(b.GUID, "sha256:") {
 		t.Fatalf("%+v", b)
+	}
+}
+
+func TestSeconds(t *testing.T) {
+	for d, want := range map[string]int{"3723": 3723, "62:03": 3723, "1:02:03": 3723, " 90.5 ": 90, "": 0, "about an hour": 0,
+		"-5": 0, "NaN": 0, "1:2:3:4": 0, "1e99": 0, "600000:00:00": maxSeconds, "604800:00": maxSeconds} {
+		if got := seconds(d); got != want {
+			t.Errorf("%q: %d, want %d", d, got, want)
+		}
+	}
+}
+
+// An episode in Atom and in JSON Feed has its kind and its length too.
+func TestEpisodesOfOtherFeeds(t *testing.T) {
+	for _, body := range []string{
+		`<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>1</id><title>E</title><link rel="alternate" href="/e"/><link rel="enclosure" type="audio/ogg" href="/e.ogg"/></entry></feed>`,
+		`{"version":"https://jsonfeed.org/version/1.1","title":"P","items":[{"id":"1","title":"E","attachments":[{"url":"/e.ogg","mime_type":"audio/ogg","duration_in_seconds":90}]}]}`,
+	} {
+		f, err := Parse([]byte(body), base)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if e := f.Items[0]; e.EnclosureURL != "https://example.com/e.ogg" || e.EnclosureType != "audio/ogg" || (body[0] == '{' && e.Seconds != 90) {
+			t.Errorf("%+v", e)
+		}
 	}
 }
 

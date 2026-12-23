@@ -11,6 +11,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
   whole text if you choose so for a reader of your own. Newsletters, podcast audio, notes and highlights are never in it.
   *For scripts and agents:* `otr share`, `/api/v1/labels/{label}/feed` and the MCP tools `collection_feed` and
   `share_collection`.
+- **Podcasts play, and go on from where you stopped.** The player in an episode was silent: the app's own safety rules
+  blocked its sound. Now it plays, and Read remembers where you stopped in each episode, on every device. One heard to
+  the end is marked read. The sound comes through your server, as images do, so the podcast's host does not learn who
+  listens: an hour of listening is some 60 MB in and out of it. *For scripts and agents:* `otr listen`, `show=listening`,
+  `position` and `duration` in the API, and the MCP tool `set_episode_position`.
 - **Whole articles without a network.** Read now copies to each device, whole and with their images, your five, what you
   put off or keep, and the new articles of the sources you read whole **as soon as they arrive** (choose it on a source,
   in Sources). They open on a train or a plane; what you read there is marked read when the network is back, and an

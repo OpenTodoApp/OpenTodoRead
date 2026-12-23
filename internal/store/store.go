@@ -411,7 +411,11 @@ var migrations = []string{
 	  doc TEXT NOT NULL UNIQUE, -- an OpenTodo theme document without its id, with sorted keys: the same theme is here once
 	  created_at INTEGER NOT NULL
 	) STRICT;`,
-	// 31: the collections shared as a feed (share.go), and when an article was put in a collection.
+	// 31: podcasts: how long an episode lasts, and where the person stopped in it.
+	`ALTER TABLE items ADD COLUMN enclosure_seconds INTEGER NOT NULL DEFAULT 0; -- as the feed says, or a player measured; 0 unknown
+	ALTER TABLE item_states ADD COLUMN heard INTEGER NOT NULL DEFAULT 0; -- seconds, where to go on from; 0 from the start
+	ALTER TABLE item_states ADD COLUMN heard_at INTEGER NOT NULL DEFAULT 0;`,
+	// 32: the collections shared as a feed (share.go), and when an article was put in a collection.
 	`ALTER TABLE item_labels ADD COLUMN added_at INTEGER NOT NULL DEFAULT 0; -- 0: before this was noted
 	CREATE TABLE shared_labels (
 	  label TEXT PRIMARY KEY,

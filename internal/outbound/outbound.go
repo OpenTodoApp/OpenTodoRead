@@ -214,6 +214,8 @@ type Request struct {
 	// ETag and LastModified make the request conditional.
 	ETag, LastModified string
 	Accept             string
+	// Range and IfRange ask for a part of a file (Open only).
+	Range, IfRange string
 	// Proxy asks through the owner's proxy, when there is one.
 	Proxy bool
 	// Limit is the most bytes read; 0 means 8 MB.
@@ -261,18 +263,18 @@ func RetryAfter(h string, now time.Time) time.Duration {
 	return 0
 }
 
-// Get fetches r.URL. A 304 has no body.
-func (c *Client) Get(ctx context.Context, r Request) (*Answer, error) {
+// ask makes the request for r and says which client sends it.
+func (c *Client) ask(ctx context.Context, r Request) (*http.Request, *http.Client, error) {
 	u, err := url.Parse(r.URL)
 	if err != nil {
-		return nil, fmt.Errorf("not an address: %w", err)
+		return nil, nil, fmt.Errorf("not an address: %w", err)
 	}
 	if err := CheckURL(u); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	req.Header.Set("User-Agent", c.userAgent)
 	if r.Accept != "" {
@@ -284,9 +286,36 @@ func (c *Client) Get(ctx context.Context, r Request) (*Answer, error) {
 	if r.LastModified != "" {
 		req.Header.Set("If-Modified-Since", r.LastModified)
 	}
-	client := c.http
 	if r.Proxy && c.proxied != nil {
-		client = c.proxied
+		return req, c.proxied, nil
+	}
+	return req, c.http, nil
+}
+
+// Open starts reading r.URL with the rules of Get, and gives the answer to read as it comes: a podcast's episode,
+// listened to for hours, has no limit of size or time but ctx. The caller closes the body.
+func (c *Client) Open(ctx context.Context, r Request) (*http.Response, error) {
+	req, client, err := c.ask(ctx, r)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept-Encoding", "identity") // a range is of the file, not of its compression
+	if r.Range != "" {
+		req.Header.Set("Range", r.Range)
+	}
+	if r.IfRange != "" {
+		req.Header.Set("If-Range", r.IfRange)
+	}
+	slow := *client
+	slow.Timeout = 0
+	return slow.Do(req)
+}
+
+// Get fetches r.URL. A 304 has no body.
+func (c *Client) Get(ctx context.Context, r Request) (*Answer, error) {
+	req, client, err := c.ask(ctx, r)
+	if err != nil {
+		return nil, err
 	}
 	resp, err := client.Do(req)
 	if err != nil {

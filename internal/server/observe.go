@@ -77,18 +77,20 @@ type watched struct {
 	http.ResponseWriter
 	status int
 	bytes  int64
+	now    func() time.Time
+	began  time.Time // when the answer started
 }
 
 func (w *watched) WriteHeader(status int) {
 	if w.status == 0 {
-		w.status = status
+		w.status, w.began = status, w.now()
 	}
 	w.ResponseWriter.WriteHeader(status)
 }
 
 func (w *watched) Write(b []byte) (int, error) {
 	if w.status == 0 {
-		w.status = http.StatusOK
+		w.status, w.began = http.StatusOK, w.now()
 	}
 	n, err := w.ResponseWriter.Write(b)
 	w.bytes += int64(n)
@@ -103,7 +105,7 @@ func (w *watched) Unwrap() http.ResponseWriter { return w.ResponseWriter }
 // its query, which may say what a person reads or searches.
 func (s *Server) watch(w http.ResponseWriter, r *http.Request) (_ http.ResponseWriter, _ *http.Request, done func()) {
 	start := s.Now()
-	out := &watched{ResponseWriter: w}
+	out := &watched{ResponseWriter: w, now: s.Now}
 	var span *observe.Span
 	switch r.URL.Path {
 	case "/healthz", "/readyz", "/metrics": // asked every few seconds by a machine: not worth a trace
@@ -122,6 +124,9 @@ func (s *Server) watch(w http.ResponseWriter, r *http.Request) (_ http.ResponseW
 		}
 		if out.status == 0 { // the reader left before an answer
 			out.status = 499
+		}
+		if route == audioRoute && !out.began.IsZero() { // sound is answered for as long as it is listened to
+			took = out.began.Sub(start)
 		}
 		s.Observe.Request(route, strconv.Itoa(out.status), took)
 		span.Name(route)
