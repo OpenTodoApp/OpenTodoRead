@@ -25,17 +25,19 @@ and the widget's last five (titles and sources).
 
 ## Notes for App Review and Beta App Review
 
-Paste into the version's App Review Information → Notes, and into TestFlight → Test Information. Sign-in is not
-required for review: the demo needs no account.
+Paste into the version's App Review Information → Notes, and into TestFlight → Test Information. Tick "Sign-in
+required" and enter the review account, `appreview@open-todo.app`, on the review server https://review-read.open-todo.app
+(a real Read on Coolify, not the demo, with the public sources of `review-sources.opml`, the same as the demo). The owner keeps the password
+and enters it there, never in this repository.
 
 ---
 
 OpenTodo Read is the app for Read, an open-source reader that people run on their own server. The first screen asks
 for the server's address.
 
-For review, tap "Try the demo" on the first screen: it opens our public demo server (demo-read.open-todo.app) with
-sample sources and no account. Everything the app adds can be tried there; on the demo, AI answers come from a
-built-in sample (no AI provider) and a source you add there is not fetched.
+For review, enter https://review-read.open-todo.app as the server on the first screen, then sign in with the account
+above. It is a real Read server with public sources. "Try the demo" on the same screen also works without an account;
+there, AI answers come from a built-in sample and a source you add is not fetched.
 
 What the app adds to the web page:
 - A share extension: share a link from Safari or any app to Read, and Read opens on a sheet to follow that site, ask

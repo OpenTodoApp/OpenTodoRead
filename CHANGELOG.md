@@ -10,6 +10,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   marked read, a search still finds them, and what you opened, kept or put off is never hidden. Settings › Rules says
   what is muted, until when and how many articles it hides, and ends it. *For scripts and agents:* `otr mute`,
   `/api/v1/mutes` and the MCP tools `list_muted`, `preview_mute`, `mute_subject` and `end_mute`.
+- **Read in the RSS app you already have.** Apps that connect to FreshRSS through the Google Reader API can connect to
+  your Read: they show your sources, folders and collections, and what you read, star, label or follow there changes in
+  Read too. A star is **Keep**. Make a password for each app in Settings › Tokens; it opens nothing else, and removing it
+  signs that app out. Tried with RSS Guard, NewsFlash and FeedFlow on Linux; phone apps have not been tried yet.
 - **Keep any web page.** Press **+** in the memory and paste an address, or share a link to Read from your phone and
   choose **Keep this page**: its whole text is kept as an article's is, to highlight, find, put in a route and export.
   Its site does not have to be followed. A page that cannot be read is kept as a title and a link, and says so, with a

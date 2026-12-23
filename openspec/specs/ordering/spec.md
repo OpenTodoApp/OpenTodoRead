@@ -114,10 +114,11 @@ one.
 
 A person SHALL mute a subject, written as a search, for a day, a week, a month or until they end it. The unread articles
 it finds, and those that arrive while it lasts, SHALL leave the lists, the unread counts and today's five, and SHALL NOT
-be deleted nor marked read. A search, a watcher and the page of a person or subject SHALL still show them. An article the
-person opened, listened to, kept, put off or put in a collection themselves SHALL NOT be hidden. When its time passes a
-mute SHALL end by itself, and the articles it hid SHALL NOT come back among the unread. When the person ends it, they
-SHALL come back, unless another mute hides them. Muting the same words again SHALL set the new end.
+be deleted nor marked read. Another RSS app SHALL NOT list them either. A search, a watcher and the page of a person or
+subject SHALL still show them. An article the person opened, listened to, kept, put off or put in a collection
+themselves SHALL NOT be hidden. When its time passes a mute SHALL end by itself, and the articles it hid SHALL NOT come
+back among the unread. When the person ends it, they SHALL come back, unless another mute hides them. Muting the same
+words again SHALL set the new end.
 
 A person SHALL see what is muted, until when and how many articles each mute hides, and before muting how many
 unread articles would leave the lists. The API, MCP and `otr` SHALL do the same. Only the person signed in or a token
