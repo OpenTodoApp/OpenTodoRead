@@ -1,0 +1,2 @@
+- [x] 1.1 The variable; `TestResetPassword` (`cmd/opentodoread/main_test.go`)
+- [x] 1.2 The guides, the threat model, the changelog

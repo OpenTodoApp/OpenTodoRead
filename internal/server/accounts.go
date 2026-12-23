@@ -117,7 +117,7 @@ func (a *account) check() error {
 	if n := utf8.RuneCountInString(a.Name); n < 1 || n > 60 {
 		return errName
 	}
-	if n := utf8.RuneCountInString(a.Password); n < 10 || len(a.Password) > 1024 {
+	if !PasswordFits(a.Password) {
 		return errPassword
 	}
 	return nil
@@ -215,6 +215,11 @@ func (s *Server) signOut(w http.ResponseWriter, r *http.Request, v *visitor) err
 	return nil
 }
 
+// PasswordFits says whether a password is long enough to choose, and not too long to check.
+func PasswordFits(password string) bool {
+	return utf8.RuneCountInString(password) >= 10 && len(password) <= 1024
+}
+
 func (s *Server) password(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	if err := s.slow(r); err != nil {
 		return err
@@ -233,7 +238,7 @@ func (s *Server) password(w http.ResponseWriter, r *http.Request, v *visitor) er
 	if !ok {
 		return errSignIn
 	}
-	if n := utf8.RuneCountInString(in.New); n < 10 || len(in.New) > 1024 {
+	if !PasswordFits(in.New) {
 		return errPassword
 	}
 	if err := s.Store.SetPassword(r.Context(), in.New, v.session); err != nil {
