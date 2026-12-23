@@ -8,6 +8,17 @@ Choose **Keep** on an article, or highlight words in it: that keeps it too. The 
 
 For a page from anywhere else, press **+** beside the title and paste its address, or share it to Read from your phone. Its whole text is kept, and its site does not become a source. When the text cannot be read, as behind a sign-in, Read keeps the title and the link and says so; you can try again later.
 
+## From Pocket or Omnivore
+
+Both have closed. If you have the file they gave you, press **+** and choose it under **Links from Pocket or Omnivore**: the `.zip` as it was, up to 500 MB, or a `.csv` from Pocket’s. Read first says how many links it holds and how many are new.
+
+- Titles and the day you saved each link stay. Links go in a category called Pocket or Omnivore, and below it by their first tag; when there are more, all the tags are in the note.
+- Omnivore’s file has the articles in it, so they are back even if their site is gone. Pocket’s has only links: Read opens their pages a few at a time, which can take hours for thousands. The memory says how many are left.
+- Highlights are put back in the text. One that is no longer there goes in the note.
+- A page that is gone leaves its title and link.
+
+Whether you had read or archived a link is not kept: the memory makes no such difference. The same file twice adds nothing twice.
+
 ## Finding its place
 
 Each kept article has a category, with levels such as `Technology/Databases`. You choose it, or Read puts the article beside similar ones; with [the AI](ai.md) set up it can also find a place for something new. **Order** does it now for what is still **To place**. What you placed yourself is never moved.
@@ -24,4 +35,4 @@ A category says where something goes. To say why one thing led to another, open 
 
 ## From elsewhere
 
-`otr keep` (with an article’s id or any address), `otr memory` and `otr know`, the API and an agent over MCP do the same. `otr export` gives you the whole memory as JSON, or as Markdown files.
+`otr keep` (with an article’s id or any address), `otr import`, `otr memory` and `otr know`, the API and an agent over MCP do the same. `otr export` gives you the whole memory as JSON, or as Markdown files.

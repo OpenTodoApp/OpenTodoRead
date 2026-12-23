@@ -171,7 +171,7 @@ func (s *Store) Count(ctx context.Context, from time.Time) (Counted, error) {
 	var first int64
 	since := from.Unix()
 	if err := s.rd.QueryRowContext(ctx, `SELECT
-		coalesce(min((SELECT coalesce(min(hour) * 3600, 9000000000000000) FROM activity), (SELECT coalesce(min(kept_at), 9000000000000000) FROM memory)), 0),
+		coalesce(min((SELECT coalesce(min(hour) * 3600, 9000000000000000) FROM activity), (SELECT coalesce(min(kept_at), 9000000000000000) FROM memory WHERE imported_at = 0)), 0),
 		(SELECT count(*) FROM marks), (SELECT count(*) FROM marks WHERE note <> '') + (SELECT count(*) FROM memory WHERE note <> ''),
 		(SELECT count(*) FROM marks WHERE created_at >= ?1),
 		(SELECT count(DISTINCT item_id) FROM memory_echoes WHERE found_at >= ?1),

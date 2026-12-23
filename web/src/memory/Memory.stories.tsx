@@ -3,6 +3,7 @@ import type { Category, Dossier, Kept } from '../api'
 import { it as words } from '../i18n/words'
 import { items, NOW } from '../proposals/api-fixtures'
 import { DossierView } from './Dossier'
+import { ImportSaved } from './ImportSaved'
 import { KeepPage } from './KeepPage'
 import { KeptView } from './KeptView'
 import { CategoryTree, KeptRow } from './MemoryList'
@@ -167,9 +168,52 @@ export const LinkOnly: StoryObj = {
   ),
 }
 
+/** A link brought in from another app, whose page has not been read yet. */
+export const Waiting: StoryObj = {
+  render: () => (
+    <article className="min-h-dvh bg-surface">
+      <KeptView
+        words={words}
+        kept={{
+          ...kept[2],
+          title: 'Il porto si sveglia prima della città',
+          source: 'costa.example',
+          published: undefined,
+          category: 'Pocket/mare',
+          linkOnly: true,
+          waiting: true,
+        }}
+        lang="it"
+        categories={categories}
+        onBack={nothing}
+        onPlace={nothing}
+        onNote={nothing}
+        onForget={nothing}
+        onRead={async () => {}}
+        onMark={nothing}
+        onMarkNote={nothing}
+        onUnmark={nothing}
+      />
+    </article>
+  ),
+}
+
 /** Keeping any web page by its address. */
 export const KeepAPage: StoryObj = {
-  render: () => <KeepPage words={words} onKept={nothing} onClose={nothing} />,
+  render: () => <KeepPage words={words} onKept={nothing} onImported={nothing} onClose={nothing} />,
+}
+
+/** What a file of Pocket holds, before anything is brought in. */
+export const ImportAFile: StoryObj = {
+  render: () => (
+    <ImportSaved
+      words={words}
+      file={new File([], 'pocket.zip')}
+      found={{ from: 'Pocket', found: 3012, added: 2990, withText: 0, skipped: 0, waiting: 0 }}
+      onImported={nothing}
+      onClose={nothing}
+    />
+  ),
 }
 
 // Asking the memory what you know of a subject (Proposals/ask-memory, A · Il dossier).

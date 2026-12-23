@@ -33,6 +33,7 @@ const (
 	jobOpenTodo = "opentodo"
 	jobMail     = "mail"
 	jobPages    = "pages"
+	jobImported = "imported"
 	jobBackup   = "backup"
 	jobSweep    = "sweep"
 
@@ -59,6 +60,7 @@ func (s *Server) observeSelf() {
 	}
 	if !s.Demo {
 		s.Observe.Expect(jobPages, pagesEvery)
+		s.Observe.Expect(jobImported, waitingEvery)
 	}
 	if s.Backups != nil && !s.Demo {
 		s.Observe.Expect(jobBackup, backupLook)

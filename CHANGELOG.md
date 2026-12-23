@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Bring in what you saved in Pocket or Omnivore.** Press **+** in the memory and choose the file they gave you before
+  closing. Read says how many links it holds, then keeps them with their titles, days, tags and highlights. Omnivore's
+  file has the articles too; for Pocket's, Read opens each page, a few at a time, and says how many are left. The same
+  file twice adds nothing twice. Highlighting words that run over a link now works in the web pages you keep from now on.
+  *For scripts and agents:* `otr import`, `/api/v1/memory/import` and the MCP tool `import_links`, which takes links from
+  any app.
 - **Read finds the feed far more often.** Write the plain address of a site, a YouTube channel, a podcast on Apple Podcasts,
   a GitHub project: when the page does not name its feed, Read looks where sites usually keep it, on the page that lists
   them, and in the site's blog. On 443 real sites it finds the feed of more than three in four, up from one in two,

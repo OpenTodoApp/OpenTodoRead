@@ -5055,6 +5055,9 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "linkOnly": {
+                            "type": "boolean"
+                          },
                           "markCount": {
                             "type": "integer"
                           },
@@ -5114,6 +5117,9 @@
                           },
                           "url": {
                             "type": "string"
+                          },
+                          "waiting": {
+                            "type": "boolean"
                           }
                         },
                         "required": [
@@ -5123,7 +5129,6 @@
                           "markCount",
                           "marks",
                           "noteCount",
-                          "published",
                           "source",
                           "title",
                           "url"
@@ -5885,6 +5890,194 @@
         ]
       }
     },
+    "/api/v1/memory/import": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getMemoryImport",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "waiting": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "waiting"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "How many kept things still wait for their text, after links were brought in.",
+        "tags": [
+          "Memory"
+        ]
+      },
+      "post": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "postMemoryImport",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "added": {
+                      "type": "integer"
+                    },
+                    "found": {
+                      "type": "integer"
+                    },
+                    "from": {
+                      "type": "string"
+                    },
+                    "skipped": {
+                      "type": "integer"
+                    },
+                    "waiting": {
+                      "type": "integer"
+                    },
+                    "withText": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "added",
+                    "found",
+                    "from",
+                    "skipped",
+                    "waiting",
+                    "withText"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `not_saved_links`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          }
+        },
+        "summary": "Brings in the links saved in Pocket or Omnivore: the body is the file either gave (.zip, up to 500 MB, or a .csv from Pocket's), as application/octet-stream. Titles, tags, days, highlights and the texts in the file are kept; the other texts are read from their pages in the background. What is in the memory already is not kept twice.",
+        "tags": [
+          "Memory"
+        ]
+      }
+    },
+    "/api/v1/memory/import/preview": {
+      "post": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "postMemoryImportPreview",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "added": {
+                      "type": "integer"
+                    },
+                    "found": {
+                      "type": "integer"
+                    },
+                    "from": {
+                      "type": "string"
+                    },
+                    "skipped": {
+                      "type": "integer"
+                    },
+                    "waiting": {
+                      "type": "integer"
+                    },
+                    "withText": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "added",
+                    "found",
+                    "from",
+                    "skipped",
+                    "waiting",
+                    "withText"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          }
+        },
+        "summary": "Says what bringing in the same file would do, and changes nothing: how many links it has, how many are new (added) and how many have their text in it.",
+        "tags": [
+          "Memory"
+        ]
+      }
+    },
     "/api/v1/memory/order": {
       "post": {
         "description": "Signed in, with a session or a token.",
@@ -6022,6 +6215,9 @@
                           "format": "date-time",
                           "type": "string"
                         },
+                        "linkOnly": {
+                          "type": "boolean"
+                        },
                         "markCount": {
                           "type": "integer"
                         },
@@ -6040,6 +6236,9 @@
                               },
                               "keptId": {
                                 "type": "integer"
+                              },
+                              "note": {
+                                "type": "string"
                               },
                               "quote": {
                                 "type": "string"
@@ -6060,6 +6259,9 @@
                           },
                           "type": "array"
                         },
+                        "note": {
+                          "type": "string"
+                        },
                         "noteCount": {
                           "type": "integer"
                         },
@@ -6078,18 +6280,18 @@
                         },
                         "url": {
                           "type": "string"
+                        },
+                        "waiting": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
                         "category",
-                        "content",
                         "id",
-                        "itemId",
                         "keptAt",
                         "markCount",
                         "marks",
                         "noteCount",
-                        "published",
                         "source",
                         "title",
                         "url"

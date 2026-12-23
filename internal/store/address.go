@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"net/url"
 	"strings"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 )
 
 // CleanAddress is the address of a web page as it is kept: with https when no scheme was written, and without a name
@@ -107,4 +109,22 @@ func (s *Store) KeptAt(ctx context.Context, address string) (*Kept, error) {
 		return nil, ErrNotFound
 	}
 	return s.KeptOne(ctx, ids[0])
+}
+
+// AddressTitle is what a page is called when nothing else is known of it: its site and its path.
+func AddressTitle(address string) string {
+	u, err := url.Parse(address)
+	if err != nil {
+		return address
+	}
+	return content.Line(Site(address)+strings.TrimRight(u.Path, "/"), 300)
+}
+
+// Site is the name of a page's site when the page does not say it.
+func Site(address string) string {
+	u, err := url.Parse(address)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimPrefix(u.Hostname(), "www.")
 }

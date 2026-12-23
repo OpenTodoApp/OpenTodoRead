@@ -85,6 +85,9 @@ type Server struct {
 	pageWake chan struct{}
 	pageMu   sync.Mutex
 	pageBusy map[int64]chan struct{}
+	// waitingWake starts reading the pages of saved links now; importMu lets one file in at a time.
+	waitingWake chan struct{}
+	importMu    sync.Mutex
 	// boxes are the sandboxes of the demo's visitors (demo.go).
 	boxes sandboxes
 	// typing tells a search that goes on as the person types from a new one (stats.go).
@@ -148,7 +151,7 @@ func New(c Config) *Server {
 	s := &Server{Config: c, mux: http.NewServeMux(), limit: limiter{every: time.Minute, most: 10},
 		aiLimit: limiter{every: time.Minute, most: 20}, feedLimit: limiter{every: time.Minute, most: 60}, tagWake: make(chan struct{}, 1),
 		vecWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1),
-		pageWake: make(chan struct{}, 1), pageBusy: map[int64]chan struct{}{}}
+		pageWake: make(chan struct{}, 1), waitingWake: make(chan struct{}, 1), pageBusy: map[int64]chan struct{}{}}
 	if c.Store != nil {
 		s.images = newImageCache(c.Store.Dir(), imageCacheMax)
 	}
@@ -173,6 +176,7 @@ func New(c Config) *Server {
 	s.muteRoutes()
 	s.memoryRoutes()
 	s.exportRoutes()
+	s.importRoutes()
 	s.carriedRoutes()
 	s.askRoutes()
 	s.todayRoutes()
@@ -268,6 +272,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.URL.Path == "/api/v1/opml":
 			limit = maxOPML
+		case strings.HasPrefix(r.URL.Path, "/api/v1/memory/import"):
+			limit = maxImport
 		case strings.HasPrefix(r.URL.Path, appAPI):
 			limit = maxAppBody
 		}

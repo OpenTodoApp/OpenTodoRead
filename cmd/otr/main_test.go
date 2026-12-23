@@ -40,6 +40,12 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"item":{"id":11,"title":"Cut","content":"<p>From the feed.</p>"}}`)
 		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("show") == "listening":
 			_, _ = io.WriteString(w, `{"items":[{"id":12,"source":"Pod","title":"The long one","position":3723,"duration":5000}]}`)
+		case r.URL.Path == "/api/v1/memory/import" && r.Method == "GET":
+			_, _ = io.WriteString(w, `{"waiting":1}`)
+		case strings.HasPrefix(r.URL.Path, "/api/v1/memory/import"):
+			raw, _ := io.ReadAll(r.Body)
+			patched = append(patched, r.URL.Path+" "+r.Header.Get("Content-Type")+" "+string(raw))
+			_, _ = io.WriteString(w, `{"from":"Pocket","found":3,"added":2,"withText":1,"skipped":1,"waiting":1}`)
 		case r.URL.Path == "/api/v1/edition":
 			_, _ = io.WriteString(w, `{"since":"2026-12-19T12:00:00Z","stories":[{"story":3,"lead":{"id":8,"source":"Wire","title":"Rates cut"},"also":[{"id":9,"source":"Daily","title":"Bank cuts rates"}],"sources":2}],"more":4}`)
 		case r.URL.Path == "/api/v1/edition/done":
@@ -297,6 +303,20 @@ func TestCLI(t *testing.T) {
 	patched = nil
 	if out, err := do("keep", "https://example.org/post"); err != nil || !strings.Contains(out, "https://example.org/post kept as 4") || patched[0] != `POST /api/v1/memory {"category":"","url":"https://example.org/post"}` {
 		t.Fatalf("keep a page: %q %v %v", out, err, patched)
+	}
+	saved := filepath.Join(t.TempDir(), "pocket.zip")
+	if err := os.WriteFile(saved, []byte("PK the file"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	patched = nil
+	if out, err := do("import", saved, "-preview"); err != nil || !strings.Contains(out, "Pocket: 3 links, 1 with their text.\n2 are new. Nothing changed") || patched[0] != "/api/v1/memory/import/preview application/octet-stream PK the file" {
+		t.Errorf("import -preview: %q %v %v", out, err, patched)
+	}
+	if out, err := do("import", saved); err != nil || !strings.Contains(out, "2 brought in; 1 wait") || !strings.Contains(out, "1 are not addresses") || !strings.HasPrefix(patched[1], "/api/v1/memory/import application") {
+		t.Errorf("import: %q %v %v", out, err, patched)
+	}
+	if out, err := do("import"); err != nil || out != "1 wait for their text.\n" {
+		t.Errorf("import, waiting: %q %v", out, err)
 	}
 	if _, err := do("keep", "seven"); err == nil {
 		t.Fatal("kept what is neither an id nor an address")

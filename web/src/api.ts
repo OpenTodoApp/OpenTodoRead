@@ -305,6 +305,8 @@ export type Kept = {
   published?: string
   /** A web page whose text could not be read: its title and address alone. */
   linkOnly?: boolean
+  /** Its text has not been read from its page yet, and will be. */
+  waiting?: boolean
   /** Only on something read on its own. */
   content?: string
   category: string
@@ -315,6 +317,16 @@ export type Kept = {
   marks: Mark[]
   markCount: number
   noteCount: number
+}
+/** What a file of Pocket or Omnivore holds, and how much of it is new. */
+export type Imported = {
+  from: string
+  found: number
+  added: number
+  withText: number
+  skipped: number
+  /** All the kept things whose text is still to be read. */
+  waiting: number
 }
 export type Category = { path: string; n: number }
 /** A question or a subject the person carries, with what they think now (the last thought among its steps). */
@@ -477,13 +489,13 @@ async function call<T>(
   method: string,
   path: string,
   body?: unknown,
-  raw?: string,
+  raw?: string | Blob,
   more?: Record<string, string>,
   keepalive?: boolean,
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', ...more }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
-  if (raw !== undefined) headers['Content-Type'] = 'text/xml'
+  if (raw !== undefined) headers['Content-Type'] = typeof raw === 'string' ? 'text/xml' : 'application/octet-stream'
   let r: Response
   try {
     r = await fetch(path, {
@@ -697,6 +709,10 @@ export const api = {
   keep: (itemId: number, category = '') => call<{ kept: Kept }>('POST', '/api/v1/memory', { itemId, category }),
   /** Any web page, by its address; again for one without its text, tries to read it again. */
   keepPage: (url: string, title = '') => call<{ kept: Kept }>('POST', '/api/v1/memory', { url, title }),
+  /** Brings in the links of a file Pocket or Omnivore gave; with preview, only says what is in it. */
+  importSaved: (file: Blob, preview: boolean) =>
+    call<Imported>('POST', `/api/v1/memory/import${preview ? '/preview' : ''}`, undefined, file),
+  importing: () => call<{ waiting: number }>('GET', '/api/v1/memory/import'),
   kept: (id: number) => call<{ kept: Kept }>('GET', `/api/v1/memory/${id}`),
   categories: () => call<{ categories: Category[]; unplaced: number }>('GET', '/api/v1/memory/categories'),
   today: (again = false) =>

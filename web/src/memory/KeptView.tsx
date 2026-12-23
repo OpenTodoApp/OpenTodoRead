@@ -193,7 +193,7 @@ export function KeptView({
           {k.linkOnly ? (
             <div className="flex flex-wrap items-center gap-x-4 text-meta text-muted">
               <span role="status" className="flex min-h-11 items-center md:min-h-8">
-                {reading ? words.keeping : words.linkOnly}
+                {reading ? words.keeping : k.waiting ? words.textWaiting : words.linkOnly}
               </span>
               {onRead && !reading && (
                 <Button
@@ -205,7 +205,7 @@ export function KeptView({
                     void onRead().finally(() => setReading(false))
                   }}
                 >
-                  {words.pageRetry}
+                  {k.waiting ? words.readNow : words.pageRetry}
                 </Button>
               )}
               <a

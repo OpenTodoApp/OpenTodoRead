@@ -160,6 +160,10 @@ A feed, a site, or whoever controls its DNS.
   A web page kept by its address (`internal/server/keep_page.go`) is read the same way, once each time the person or an
   agent of theirs asks: only http(s), without the name and password an address may carry; one on a private network is
   kept as a link and never asked for.
+  The links a person saved in Pocket or Omnivore (`internal/server/imports.go`, `internal/readlater`) come from a file that
+  is anyone's: at most 500 MB, on the disk without a name while it is read, 50,000 links, 4 MB unpacked for a page and 2 GB in
+  all; nothing in it is written under a name it gives; its pages are sanitised as fetched ones are, and its addresses are
+  asked for as a kept page's, one at a time and at most five of a site in a pass. Closed on the demo.
   Finding a feed asks a site for more than the address typed (`internal/fetch/find.go`): what its page names or links, the
   usual addresses, its blog. Each request goes through the same client, so none reaches a private address whatever a page
   says; at most 24 in 20 seconds, three at a time, 16 MB each, none after a 429. Only a person who is signed in starts it.
@@ -198,7 +202,9 @@ A feed, a site, or whoever controls its DNS.
   `TestClean`, `TestArticle` (`internal/content`), `TestACutArticleIsReadFromItsPage`,
   `TestTheDemoReadsNoPage` (`internal/server/pages_test.go`), `TestSummaryReadsThePageWhenTheFeedHasNoText`,
   `TestSummaryPageKeepsToPublicAddresses` (`internal/server/summary_page_test.go`), `TestKeepAnyPage`,
-  `TestKeepPageKeepsToPublicAddresses`, `TestTheDemoKeepsNoPage` (`internal/server/keep_page_test.go`), `TestReader` (images through the server, only with their
+  `TestKeepPageKeepsToPublicAddresses`, `TestTheDemoKeepsNoPage` (`internal/server/keep_page_test.go`),
+  `TestImportOmnivore`, `TestImportOnTheDemoAndPrivateAddresses` (`internal/server/imports_test.go`), `TestLimits`
+  (`internal/readlater/readlater_test.go`), `TestReader` (images through the server, only with their
   signature), `TestChat` (`internal/ai/ai_test.go`: the guard and a stray `</material>`), `TestArticleEscapesEverything`,
   `markdown.test.tsx` (`web/src/ui`).
 - **Not defended:** a source's name and password for an address without https can be read by anyone on the way, and by the
@@ -206,7 +212,8 @@ A feed, a site, or whoever controls its DNS.
   through its AI provider. Behind `OTR_PROXY`, a name that answers with a public address to Read and a private one to the proxy
   reaches the proxy's network over plain http: the proxy should have none worth reaching. A feed, or a page followed as one, can lie (titles, dates, authors) and flood a person's list. Reading a page tells its site that
   this server reads the article, and roughly when; "never" for the source stops it. Playing an episode tells its
-  host which parts the server asks for, and when. An agent with a token that follows
+  host which parts the server asks for, and when. Bringing in saved links tells each of their sites the same, and a zip made to
+  have millions of entries, sent by the person or a token of theirs, can use up memory while its list is read. An agent with a token that follows
   instructions hidden in what it reads could ask Read to keep or preview an address that carries what it knows: the page
   shows in the memory, but the request has gone. Prompt injection is reduced, not
   removed: a convincing article can still bias a summary, a tag, the collection it is put in (or the name of a new one: at most

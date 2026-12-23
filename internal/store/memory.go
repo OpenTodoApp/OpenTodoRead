@@ -25,6 +25,8 @@ type Kept struct {
 	Published time.Time `json:"published,omitzero"`
 	// LinkOnly says that this is a web page whose text could not be read: only its title and address are kept.
 	LinkOnly bool `json:"linkOnly,omitempty"`
+	// Waiting says that Read has yet to read its text from its page, and will.
+	Waiting bool `json:"waiting,omitempty"`
 	// Content is the safe HTML; only a thing read on its own has it.
 	Content  string    `json:"content,omitempty"`
 	Category string    `json:"category"`
@@ -146,6 +148,11 @@ type Page struct {
 	Content, Text              string
 }
 
+// plain is the page's text as highlights point into it: the app finds them in the words its HTML shows.
+func (p Page) plain() string {
+	return keptText(p.Content, strings.Join(strings.Fields(p.Text), " "))
+}
+
 // KeepPage keeps a web page that is no article of a source. One that is kept already stays as it is, and only gets its
 // text if it had none.
 func (s *Store) KeepPage(ctx context.Context, p Page, category string, now time.Time) (*Kept, error) {
@@ -153,7 +160,7 @@ func (s *Store) KeepPage(ctx context.Context, p Page, category string, now time.
 	if err != nil {
 		return nil, err
 	}
-	text := strings.Join(strings.Fields(p.Text), " ")
+	text := p.plain()
 	var published int64
 	if !p.Published.IsZero() {
 		published = p.Published.Unix()
@@ -217,13 +224,13 @@ func reindexKept(ctx context.Context, tx *sql.Tx, id int64) error {
 const keptColumns = `m.id, m.item_id, m.url, m.title, m.author, m.source, m.published, m.category, m.placed_by, m.note, m.kept_at,
 	(SELECT count(*) FROM marks k WHERE k.memory_id = m.id),
 	(SELECT count(*) FROM marks k WHERE k.memory_id = m.id AND k.note != '') + (m.note != ''),
-	m.item_id = 0 AND m.text = ''`
+	m.item_id = 0 AND m.text = '', m.text = '' AND EXISTS (SELECT 1 FROM kept_waiting w WHERE w.memory_id = m.id)`
 
 func scanKept(row interface{ Scan(...any) error }, content *string) (*Kept, error) {
 	var k Kept
 	var published, keptAt int64
 	dest := []any{&k.ID, &k.ItemID, &k.URL, &k.Title, &k.Author, &k.Source, &published, &k.Category, &k.PlacedBy,
-		&k.Note, &keptAt, &k.MarkCount, &k.NoteCount, &k.LinkOnly}
+		&k.Note, &keptAt, &k.MarkCount, &k.NoteCount, &k.LinkOnly, &k.Waiting}
 	if content != nil {
 		dest = append(dest, content)
 	}

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
-	"strings"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
@@ -25,8 +24,9 @@ func (s *Server) keepPage(ctx context.Context, address, title, category string) 
 	if _, err := store.CleanCategory(category); err != nil {
 		return nil, memoryErr(err)
 	}
-	if k, err := s.Store.KeptAt(ctx, address); err == nil && !k.LinkOnly {
-		return k, nil
+	known, err := s.Store.KeptAt(ctx, address)
+	if err == nil && !known.LinkOnly {
+		return known, nil
 	} else if err != nil && !errors.Is(err, store.ErrNotFound) {
 		return nil, err
 	}
@@ -45,7 +45,15 @@ func (s *Server) keepPage(ctx context.Context, address, title, category string) 
 			return k, err
 		}
 	}
-	k, err := s.Store.KeepPage(ctx, p, category, s.Now())
+	var k *store.Kept
+	if known != nil { // a link kept before, which may lead to another address: it gets the text, and stays one
+		if err := s.Store.FillKept(ctx, known.ID, p, s.Now()); err != nil {
+			return nil, err
+		}
+		k, err = s.Store.KeptOne(ctx, known.ID)
+	} else {
+		k, err = s.Store.KeepPage(ctx, p, category, s.Now())
+	}
 	if err != nil {
 		return nil, memoryErr(err)
 	}
@@ -73,16 +81,22 @@ func (s *Server) keepItemAt(ctx context.Context, address, category string) (*sto
 // for a source being added. When it cannot be read, or has no text to speak of, it has only an address and a title:
 // its own, the one given, or what its address says.
 func (s *Server) webPage(ctx context.Context, address, title string) store.Page {
+	p, _, _ := s.readWebPage(ctx, address, title)
+	return p
+}
+
+// readWebPage is webPage, saying why a page was not read as getPage does.
+func (s *Server) readWebPage(ctx context.Context, address, title string) (p store.Page, settled bool, err error) {
 	u, _ := url.Parse(address) // CleanAddress made it
-	p := store.Page{URL: address, Title: content.Line(title, 300), Source: strings.TrimPrefix(u.Hostname(), "www.")}
-	a, _, err := s.getPage(ctx, address, nil, false)
+	p = store.Page{URL: address, Title: content.Line(title, 300), Source: store.Site(address)}
+	a, settled, err := s.getPage(ctx, address, nil, false)
 	if err != nil && s.Client.HasProxy() && !errors.Is(err, outbound.ErrRefused) && s.Client.Check(u) == nil && ctx.Err() == nil {
-		a, _, err = s.getPage(ctx, address, nil, true)
+		a, settled, err = s.getPage(ctx, address, nil, true)
 	}
 	if err == nil {
-		read, err := content.ReadPage(a.Body, a.ContentType, a.URL, s.Signer)
-		if err != nil {
-			s.Log.Info("web page", "err", err)
+		read, rerr := content.ReadPage(a.Body, a.ContentType, a.URL, s.Signer)
+		if rerr != nil {
+			s.Log.Info("web page", "err", rerr)
 		}
 		if read.Text != "" {
 			p = store.Page{URL: address, Title: read.Title, Author: read.Author, Source: read.Site, Published: read.Published,
@@ -92,17 +106,20 @@ func (s *Server) webPage(ctx context.Context, address, title string) store.Page 
 				p.URL = final
 			}
 			if p.Source == "" {
-				p.Source = strings.TrimPrefix(a.URL.Hostname(), "www.")
+				p.Source = store.Site(a.URL.String())
 			}
 			if p.Title == "" {
 				p.Title = content.Line(title, 300)
 			}
-		} else if p.Title == "" {
-			p.Title = read.Title
+		} else {
+			settled, err = true, errPage // it answered, with no article: another time it would say the same
+			if p.Title == "" {
+				p.Title = read.Title
+			}
 		}
 	}
 	if p.Title == "" {
-		p.Title = content.Line(strings.TrimPrefix(u.Hostname(), "www.")+strings.TrimRight(u.Path, "/"), 300)
+		p.Title = store.AddressTitle(address)
 	}
-	return p
+	return p, settled, err
 }

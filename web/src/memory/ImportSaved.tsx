@@ -1,0 +1,89 @@
+import { useCallback, useEffect, useState } from 'react'
+import { api, Refusal, type Imported } from '../api'
+import { HelpLink } from '../help/HelpLink'
+import type { Words } from '../i18n/words'
+import { Dialog } from '../reader/Dialog'
+import { Button, Problem } from '../ui'
+
+/** The links saved in Pocket or Omnivore, from the file it gave: first what is in it, then, if the person says so, into
+ * the memory. */
+export function ImportSaved({
+  words,
+  file,
+  found: known,
+  onImported,
+  onClose,
+}: {
+  words: Words
+  file: File
+  /** What is in the file, when it is known already. */
+  found?: Imported
+  onImported: (r: Imported) => void
+  onClose: () => void
+}) {
+  const [found, setFound] = useState(known)
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
+  const reason = useCallback(
+    (e: unknown) => {
+      if (!(e instanceof Refusal)) return words.offline
+      return e.code === 'not_saved_links' ? words.importNotTheirs : e.message || words.offline
+    },
+    [words],
+  )
+
+  useEffect(() => {
+    if (known) return
+    let gone = false
+    api.importSaved(file, true).then(
+      (r) => !gone && setFound(r),
+      (e: unknown) => !gone && setProblem(reason(e)),
+    )
+    return () => {
+      gone = true
+    }
+  }, [file, known, reason])
+
+  async function bring() {
+    setBusy(true)
+    setProblem('')
+    try {
+      onImported(await api.importSaved(file, false))
+    } catch (e) {
+      setProblem(reason(e))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Dialog
+      title={words.importSaved}
+      words={words}
+      onClose={onClose}
+      help={<HelpLink words={words} page="memory" topic={words.memory} />}
+    >
+      <div className="flex flex-col gap-5">
+        {found ? (
+          <div className="flex flex-col gap-1 text-body text-default">
+            <p className="font-semibold text-strong">{words.importFound(found.from, found.found)}</p>
+            <p>{words.importNew(found.added, found.found)}</p>
+            {found.added > found.withText && <p className="text-muted">{words.importTexts}</p>}
+          </div>
+        ) : (
+          !problem && (
+            <p role="status" className="text-body text-muted">
+              {words.importReading}
+            </p>
+          )
+        )}
+        <Problem>{problem}</Problem>
+        <div className="flex justify-end gap-2">
+          <Button onClick={onClose}>{words.cancel}</Button>
+          <Button variant="primary" disabled={!found || found.found === 0 || busy} onClick={() => void bring()}>
+            {busy ? words.importing : words.importDo}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  )
+}

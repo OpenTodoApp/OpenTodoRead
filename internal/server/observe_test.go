@@ -71,7 +71,7 @@ func TestReadyAndHealth(t *testing.T) {
 	s.observeSelf()
 	s.Observe.Expect("fetch", 30*time.Second)
 	h := b.must(200, "GET", "/api/v1/health", nil)
-	if h["ready"] != true || len(h["jobs"].([]any)) != 10 || h["database"].(map[string]any)["bytes"].(float64) <= 0 || h["requests"].(map[string]any)["count"].(float64) < 2 {
+	if h["ready"] != true || len(h["jobs"].([]any)) != 11 || h["database"].(map[string]any)["bytes"].(float64) <= 0 || h["requests"].(map[string]any)["count"].(float64) < 2 {
 		t.Fatalf("health: %v", h)
 	}
 	secret := b.must(201, "POST", "/api/v1/tokens", map[string]string{"name": "cli"})["secret"].(string)
