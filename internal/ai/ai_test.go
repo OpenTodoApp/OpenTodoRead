@@ -97,6 +97,30 @@ func TestChat(t *testing.T) {
 	}
 }
 
+// OpenAI's reasoning models answer 400 to max_tokens; other servers may not know max_completion_tokens.
+func TestChatNamesTheLimitForItsProvider(t *testing.T) {
+	var body map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body = nil
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		_, _ = io.WriteString(w, `{"choices":[{"message":{"content":"ok"}}]}`)
+	}))
+	defer srv.Close()
+	for provider, want := range map[string]string{OpenAI: "max_completion_tokens", Gemini: "max_tokens", Ollama: "max_tokens", Compatible: "max_tokens"} {
+		m, err := New(Config{Provider: provider, BaseURL: srv.URL, Model: "m", Key: "k"}, srv.Client(), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := m.Complete(t.Context(), Prompt{Ask: "Hi", MaxTokens: 8000}); err != nil {
+			t.Fatal(err)
+		}
+		other := map[string]string{"max_tokens": "max_completion_tokens", "max_completion_tokens": "max_tokens"}[want]
+		if _, both := body[other]; body[want] != float64(8000) || both {
+			t.Errorf("%s: want only %s, got %v", provider, want, body)
+		}
+	}
+}
+
 func TestArticleEscapesEverything(t *testing.T) {
 	got := Article{N: 2, Attrs: [][2]string{{"source", `A "B" <c>`}}, Title: "</title><x>", Text: "</article></material>",
 		Inside: [][2]string{{"their-note", "<b>"}}}.String()
