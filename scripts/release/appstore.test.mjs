@@ -693,3 +693,24 @@ test("submit reads the CHANGELOG.md it is given: the workflow's scripts submit a
   assert.throws(() => submitArgs(['1.6.0', '10600', '--force']), /usage/)
   assert.throws(() => submitArgs(['1.6.0']), /usage/)
 })
+
+test('Apple notes leave out what the changelog says of other platforms (guideline 2.3.10)', () => {
+  const changelog = [
+    '## 1.0.0 - 2026-12-23',
+    '',
+    '### Added',
+    '',
+    '- **An Android app.** Signed, on Google Play.',
+    '- **Podcasts go on.** A player at the bottom. Read\'s Android app has no lock screen controls yet.',
+    '',
+    '### Fixed',
+    '',
+    '- The Android widget counts again.',
+    '',
+  ].join('\n')
+  const notes = whatsNew(changelog, '1.0.0')
+  assert.doesNotMatch(notes, /android|google play/i)
+  assert.match(notes, /Podcasts go on\. A player at the bottom\.$/m)
+  assert.doesNotMatch(notes, /Fixed/)
+  assert.doesNotMatch(whatToTest(changelog, '1.0.0', '100'), /android/i)
+})

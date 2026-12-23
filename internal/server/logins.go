@@ -76,6 +76,21 @@ func (s *Server) loginFor(ctx context.Context, address string, given *login) (st
 	return address, l, err
 }
 
+// withoutLogin is an address as it may be given back: without the name and password written in it.
+func withoutLogin(address string) string {
+	before, rest, ok := strings.Cut(address, "://")
+	if !ok {
+		before, rest = "", address
+	} else {
+		before += "://"
+	}
+	host, path := rest, ""
+	if i := strings.IndexAny(rest, "/?#"); i >= 0 {
+		host, path = rest[:i], rest[i:]
+	}
+	return before + host[strings.LastIndex(host, "@")+1:] + path
+}
+
 // loginFailure tells which address asks for a name and a password: after a redirect it may not be the one written, and
 // they would go to another site.
 func loginFailure(e *fetch.LoginError) error {

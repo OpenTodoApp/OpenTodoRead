@@ -123,6 +123,8 @@ app does is also in the API, the MCP server and the CLI.
   [docs/api.md](docs/api.md).
 - **MCP:** `https://your-server/mcp` (Streamable HTTP), with the same header. With Claude Code:
   `claude mcp add --transport http opentodoread https://your-server/mcp --header "Authorization: Bearer otr_…"`.
+- **Other RSS apps:** the Google Reader API, as FreshRSS serves it, at `https://your-server/api/greader.php`, with a
+  password made for each app: see [the guide](docs/guide/apps.md).
 - **CLI:** `otr-<os>-<arch>` from the [releases](https://github.com/OpenTodoApp/OpenTodoRead/releases), or
   `go install github.com/OpenTodoApp/OpenTodoRead/cmd/otr@latest`, then `otr login https://your-server otr_…`,
   `otr today`, `otr list`, `otr read 42`, `otr keep 42 -category Tecnologia/Database`, `otr memory sqlite`,

@@ -435,7 +435,9 @@ var migrations = []string{
 	// 34: a web page is kept by its address, once, and an article is found by it.
 	`CREATE INDEX memory_url ON memory(url);
 	CREATE INDEX items_url ON items(url);`,
-	// 35: pages without a feed: the path of the list of links followed on the page, and the links seen in it, so that
+	// 35: passwords for other RSS apps, beside the tokens: they open the Google Reader API and nothing else.
+	`ALTER TABLE tokens ADD COLUMN app INTEGER NOT NULL DEFAULT 0;`,
+	// 36: pages without a feed: the path of the list of links followed on the page, and the links seen in it, so that
 	// one that is still there is not new again when its article is gone.
 	`ALTER TABLE sources ADD COLUMN list TEXT NOT NULL DEFAULT '';
 	 CREATE TABLE page_links (

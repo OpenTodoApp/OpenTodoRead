@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -286,5 +287,41 @@ func TestSourceLoginsSignedOutAndOnTheDemo(t *testing.T) {
 	}
 	if _, err := demo.follow(t.Context(), following{URL: DemoSources[0].URL, Login: &login{Name: "a"}}); err != errDemo {
 		t.Errorf("following on the demo: %v", err)
+	}
+}
+
+// An app has one field for the address: the name and password go in it, and never come back.
+func TestAnAppFollowsWithANameAndPassword(t *testing.T) {
+	_, _, app, password := withApp(t)
+	app.signIn(password)
+	site := newClosedSite(t)
+	add := func(login string) string {
+		return app.must(200, "POST", "/reader/api/0/subscription/quickadd",
+			url.Values{"quickadd": {strings.Replace(site.URL, "://", "://"+login, 1) + "/feed"}})
+	}
+	if out := add(""); !strings.Contains(out, `"numResults":0`) || !strings.Contains(out, "asks for a name") {
+		t.Errorf("without a login: %s", out)
+	}
+	if out := add("ann:wrong-one@"); !strings.Contains(out, `"numResults":0`) || strings.Contains(out, "wrong-one") {
+		t.Errorf("a wrong one: %s", out)
+	}
+	if out := add("ann:" + url.PathEscape(secretPassword) + "@"); !strings.Contains(out, `"numResults":1`) || strings.Contains(out, "low") {
+		t.Errorf("the right one: %s", out)
+	}
+	if out := app.must(200, "GET", "/reader/api/0/subscription/list?output=json", nil); !strings.Contains(out, "/feed") || strings.Contains(out, "low") {
+		t.Errorf("the list: %s", out)
+	}
+}
+
+func TestWithoutLogin(t *testing.T) {
+	for in, want := range map[string]string{
+		"https://ann:pw@quay.example/feed?a=b@c": "https://quay.example/feed?a=b@c",
+		"ann:p@w@quay.example":                   "quay.example",
+		"https://quay.example/@ann":              "https://quay.example/@ann",
+		"not an address":                         "not an address",
+	} {
+		if got := withoutLogin(in); got != want {
+			t.Errorf("%s: %s, not %s", in, got, want)
+		}
 	}
 }
