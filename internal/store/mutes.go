@@ -137,6 +137,7 @@ func (s *Store) AddMute(ctx context.Context, typed string, until, now time.Time)
 // hide notes the unread items stored after an id that are on the subject of a mute.
 func hide(ctx context.Context, tx *sql.Tx, muteID, typed string, after int64) error {
 	cond, args := toMute(typed)
+	// #nosec G202 -- cond is fixed fragments of itemSearch; the words typed are parameters
 	_, err := tx.ExecContext(ctx, `INSERT INTO muted (item_id, mute_id) SELECT i.id, ? FROM items i `+itemJoins+`
 		WHERE i.id > ? AND `+cond+" ON CONFLICT DO NOTHING", append([]any{muteID, after}, args...)...)
 	return err
