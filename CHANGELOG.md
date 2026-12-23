@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Read a podcast.** When a podcast publishes the transcript of an episode, Read shows it under the notes, with who speaks
+  and when. What is said is then found by the search, highlighted, kept and summarised like any article. Press a
+  paragraph to hear it from there; while the episode plays, the text follows. "Show only the notes" goes back.
+  Podcasts without a transcript show their notes, as before. Search now reaches the end of very long articles too. *For scripts and agents:*
+  `transcript` and `page: "said"` in the API, `otr read`, and `from` in the MCP tools `read_article` and `read_kept`,
+  which give a long text in parts.
 - **Bring in what you saved in Pocket or Omnivore.** Press **+** in the memory and choose the file they gave you before
   closing. Read says how many links it holds, then keeps them with their titles, days, tags and highlights. Omnivore's
   file has the articles too; for Pocket's, Read opens each page, a few at a time, and says how many are left. The same

@@ -174,6 +174,9 @@ A feed, a site, or whoever controls its DNS.
   its own that sandboxes it, without the host's cookies; nothing is kept. It has no limit of size or time, as an episode is
   long, and ends when the listener goes. Closed on the demo. Verified by `TestAudio`,
   `TestNoAudioFromPrivateAddressesNorOnTheDemo` (`internal/server/audio_test.go`).
+  An episode's transcript (`internal/transcript`, `fetchTranscript` in `internal/server/pages.go`) is a file of anyone's that the
+  feed names: asked for as a page is, at most 16 MB, and none of its markup is kept, only its words, escaped, up to 600,000
+  bytes. Verified by `TestTranscript`, `TestTranscriptFromPrivateAddresses` (`internal/server/transcript_test.go`).
 - **Defended, too:** a list of feeds that would turn the server into a fetcher of thousands of addresses, or keep
   private addresses as sources: an OPML import checks each address as the fetcher will (`Client.Check`) and skips the
   refused ones, and the server follows at most `store.MaxSources` (2,000) sources, by hand or by import.

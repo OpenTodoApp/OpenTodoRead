@@ -2414,6 +2414,9 @@
                           "title": {
                             "type": "string"
                           },
+                          "transcript": {
+                            "type": "boolean"
+                          },
                           "url": {
                             "type": "string"
                           }
@@ -2750,6 +2753,9 @@
                         },
                         "title": {
                           "type": "string"
+                        },
+                        "transcript": {
+                          "type": "boolean"
                         },
                         "url": {
                           "type": "string"
@@ -3442,7 +3448,16 @@
                         "content": {
                           "type": "string"
                         },
+                        "enclosureType": {
+                          "type": "string"
+                        },
+                        "enclosureUrl": {
+                          "type": "string"
+                        },
                         "id": {
+                          "type": "integer"
+                        },
+                        "kept": {
                           "type": "integer"
                         },
                         "labels": {
@@ -3470,6 +3485,9 @@
                         },
                         "title": {
                           "type": "string"
+                        },
+                        "transcript": {
+                          "type": "boolean"
                         },
                         "url": {
                           "type": "string"
@@ -3601,6 +3619,9 @@
                         "title": {
                           "type": "string"
                         },
+                        "transcript": {
+                          "type": "boolean"
+                        },
                         "url": {
                           "type": "string"
                         }
@@ -3679,10 +3700,10 @@
                 }
               }
             },
-            "description": "Bad Gateway: `page_unreadable`"
+            "description": "Bad Gateway: `page_unreadable`, `transcript_unreadable`"
           }
         },
-        "summary": "Reads the whole text of an article from its own page and keeps it, when its feed cut it (page is wanted) or on request.",
+        "summary": "Reads the whole text of an article from its own page and keeps it, when its feed cut it (page is wanted) or on request. Of an episode with a transcript, reads what is said in it (page is then said).",
         "tags": [
           "Articles"
         ]

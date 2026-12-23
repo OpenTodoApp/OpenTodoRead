@@ -167,8 +167,11 @@ export type Item = {
   author?: string
   summary: string
   content?: string
-  /** The content is from the article's own page, or its feed cut it and the page is to be read; the demo reads none. */
-  page?: 'read' | 'wanted' | 'demo'
+  /** The content is from the article's own page, or has what is said in the episode; or its feed cut it and the page, or
+   * the transcript, is to be read; the demo reads none. */
+  page?: 'read' | 'said' | 'wanted' | 'demo'
+  /** The podcast publishes what is said in the episode. */
+  transcript?: boolean
   published: string
   read: boolean
   enclosureUrl?: string

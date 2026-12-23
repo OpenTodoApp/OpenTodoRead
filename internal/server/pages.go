@@ -1,6 +1,7 @@
 package server
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"mime"
@@ -13,6 +14,7 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/transcript"
 )
 
 // The whole article: when a feed cuts it, its text is read from its own page and kept with it (OpenSpec: reading, "The
@@ -23,6 +25,8 @@ const (
 	pagesMost  = 40 // articles in one pass
 	pageWait   = 20 * time.Second
 	pageLimit  = 4 << 20
+	// transcriptLimit holds a transcript that times every word of a long episode.
+	transcriptLimit = 16 << 20
 	// pagePause is the time between two pages of the same site in the background.
 	pagePause = 2 * time.Second
 )
@@ -34,6 +38,7 @@ func (s *Server) pageRoutes() {
 
 var (
 	errPage     = &failure{http.StatusBadGateway, "page_unreadable", "The article's page could not be read."}
+	errSaid     = &failure{http.StatusBadGateway, "transcript_unreadable", "The episode's transcript could not be read."}
 	errPageLess = &failure{http.StatusUnprocessableEntity, "page_says_no_more", "The article's page has no more text than the feed."}
 	errPages    = &failure{http.StatusBadRequest, "pages", "Articles are read whole when opened, always or never."}
 )
@@ -65,7 +70,13 @@ func (s *Server) wantsPage(it *store.Item) bool {
 
 // lacksPage is wantsPage wherever this is; on the demo, which reads no page, the app says so.
 func (s *Server) lacksPage(it *store.Item) bool {
-	if it.FromPage || it.Page.When == store.PagesNever || !it.Page.Due(s.Now()) || !strings.HasPrefix(it.URL, "http") {
+	if it.FromPage || it.Page.When == store.PagesNever || !it.Page.Due(s.Now()) {
+		return false
+	}
+	if it.TranscriptURL != "" {
+		return true
+	}
+	if !strings.HasPrefix(it.URL, "http") {
 		return false
 	}
 	if strings.HasPrefix(it.EnclosureType, "audio/") || strings.HasPrefix(it.EnclosureType, "video/") {
@@ -89,7 +100,7 @@ func (s *Server) wholeItem(ctx context.Context, id int64) (*store.Item, error) {
 	return whole, err
 }
 
-// readPage reads the article's page and keeps its text, unless it was read already. Two who ask for the same one at
+// readPage reads the article's page, or the episode's transcript, and keeps its text, unless it was read already. Two who ask for the same one at
 // once make one request.
 func (s *Server) readPage(ctx context.Context, id int64) (*store.Item, error) {
 	if s.Demo {
@@ -120,17 +131,21 @@ func (s *Server) readPage(ctx context.Context, id int64) (*store.Item, error) {
 	it, err := s.Store.Item(ctx, id)
 	if errors.Is(err, store.ErrNotFound) {
 		return nil, errNotFound
-	} else if err != nil || it.FromPage {
+	} else if err != nil || it.FromPage && (it.Page.Said || it.TranscriptURL == "") {
 		return it, err
 	}
-	whole, settled, err := s.fetchPage(ctx, it)
+	fetch := s.fetchPage
+	if it.TranscriptURL != "" {
+		fetch = s.fetchTranscript
+	}
+	whole, settled, err := fetch(ctx, it)
 	if ctx.Err() != nil {
 		return nil, ctx.Err() // stopped: not a try
 	}
 	if err != nil {
 		return nil, errors.Join(err, s.Store.PageTried(ctx, id, settled, s.Now()))
 	}
-	if err := s.Store.SetPage(ctx, id, whole, content.Text(whole, content.MaxText), s.Now()); err != nil {
+	if err := s.Store.SetPage(ctx, id, whole, content.Text(whole, content.MaxText), it.TranscriptURL != "", s.Now()); err != nil {
 		return nil, err
 	}
 	s.wakeVectors()
@@ -140,13 +155,26 @@ func (s *Server) readPage(ctx context.Context, id int64) (*store.Item, error) {
 // getPage asks for the web page at address, through outbound like a source. settled says that a failure would be the
 // same another time.
 func (s *Server) getPage(ctx context.Context, address string, login *outbound.Login, proxy bool) (a *outbound.Answer, settled bool, err error) {
-	u, err := url.Parse(address)
-	if err != nil || address == "" || s.Client.Check(u) != nil {
+	a, settled, err = s.getFile(ctx, outbound.Request{URL: address, Login: login, Accept: "text/html,application/xhtml+xml;q=0.9", Limit: pageLimit, Proxy: proxy})
+	if err != nil {
+		return nil, settled, err
+	}
+	if kind, _, _ := mime.ParseMediaType(a.ContentType); kind != "" && kind != "text/html" && kind != "application/xhtml+xml" {
 		return nil, true, errPage
 	}
+	return a, false, nil
+}
+
+// getFile is getPage for a file of any kind.
+func (s *Server) getFile(ctx context.Context, ask outbound.Request) (a *outbound.Answer, settled bool, err error) {
+	u, err := url.Parse(ask.URL)
+	if err != nil || ask.URL == "" || s.Client.Check(u) != nil {
+		return nil, true, errPage
+	}
+	ask.URL = u.String()
 	ctx, cancel := context.WithTimeout(ctx, pageWait)
 	defer cancel()
-	a, err = s.Client.Get(ctx, outbound.Request{URL: u.String(), Login: login, Accept: "text/html,application/xhtml+xml;q=0.9", Limit: pageLimit, Proxy: proxy})
+	a, err = s.Client.Get(ctx, ask)
 	if err != nil {
 		s.Log.Info("web page", "err", err)
 		return nil, errors.Is(err, outbound.ErrRefused), errors.Join(errPage, err)
@@ -155,10 +183,34 @@ func (s *Server) getPage(ctx context.Context, address string, login *outbound.Lo
 		later := a.Status >= 500 || a.Status == http.StatusTooManyRequests || a.Status == http.StatusRequestTimeout
 		return nil, !later, errPage
 	}
-	if kind, _, _ := mime.ParseMediaType(a.ContentType); kind != "" && kind != "text/html" && kind != "application/xhtml+xml" {
-		return nil, true, errPage
-	}
 	return a, false, nil
+}
+
+// fetchTranscript gives the notes of an episode and, under them, what is said in it, from the file its feed names. It
+// is text of anyone's: read into plain paragraphs, never shown as it comes. settled is as getPage's.
+func (s *Server) fetchTranscript(ctx context.Context, it *store.Item) (whole string, settled bool, err error) {
+	login, err := s.Store.SourceLogin(it.SourceID)
+	if err != nil {
+		return "", false, err
+	}
+	a, settled, err := s.getFile(ctx, outbound.Request{URL: it.TranscriptURL, Login: login, Accept: "text/vtt,application/json,application/x-subrip,text/html,text/plain;q=0.9,*/*;q=0.1",
+		Limit: transcriptLimit, Proxy: it.Page.Proxy})
+	if err != nil {
+		return "", settled, errors.Join(errSaid, err)
+	}
+	lines, err := transcript.Read(a.Body, a.ContentType)
+	if err != nil {
+		s.Log.Info("a transcript is not read", "item", it.ID, "error", err)
+		return "", true, errSaid
+	}
+	notes, err := s.Store.FeedContent(ctx, it.ID)
+	if err != nil {
+		return "", false, err
+	}
+	if whole = transcript.HTML(transcript.Paragraphs(lines)); notes != "" {
+		whole = notes + "\n<hr>\n" + whole
+	}
+	return whole, false, nil
 }
 
 // fetchPage gives the whole safe text of an article from its page. settled is as getPage's.
@@ -280,7 +332,7 @@ func (s *Server) pagesPass(ctx context.Context, pause time.Duration) (int, error
 			}
 			continue
 		}
-		site := hostOf(it.URL)
+		site := hostOf(cmp.Or(it.TranscriptURL, it.URL))
 		if site == last {
 			select {
 			case <-ctx.Done():

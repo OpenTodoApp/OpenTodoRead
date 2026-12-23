@@ -47,6 +47,8 @@ Un podcast si segue dal suo indirizzo o dal suo feed, come ogni altra fonte. Apr
 
 Continua mentre leggi altro o cambi un’impostazione: il lettore in basso lo mette in pausa e salta avanti, e il suo nome ti riporta all’episodio. Scegli la velocità una volta e questo dispositivo la ricorda. Nel browser del telefono i comandi sono anche sulla schermata di blocco.
 
+Alcuni podcast pubblicano quello che si dice nei loro episodi. Read allora lo mostra sotto le note quando ne apri uno: puoi cercarlo, sottolinearlo e conservarlo come un articolo. Premi un paragrafo per ascoltare da lì, e mentre l’episodio va avanti il testo lo segue. **Mostra solo le note** lo toglie. Se un podcast non pubblica la trascrizione, ci sono solo le sue note.
+
 L’audio passa dal tuo server, così chi ospita il podcast non sa chi ascolta. La demo non ne fa sentire.
 
 ## Quali hanno bisogno di cura

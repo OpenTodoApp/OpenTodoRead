@@ -50,7 +50,7 @@ func TestAMuteReadsThePageToo(t *testing.T) {
 	}
 	page := func(title, text string, at time.Time) {
 		t.Helper()
-		if err := s.SetPage(ctx, ids[title], "<p>"+text+"</p>", text, at); err != nil {
+		if err := s.SetPage(ctx, ids[title], "<p>"+text+"</p>", text, false, at); err != nil {
 			t.Fatal(err)
 		}
 	}

@@ -45,7 +45,10 @@ type itemView struct {
 	Content    string `json:"content,omitempty"`
 	// Page is "read" when the content is from the article's page, "wanted" when its feed cut it and the page is to be
 	// read (POST …/page), "demo" when the public demo leaves it cut, as it reads no page; empty when the content is the feed's and nothing is to be done.
-	Page          string `json:"page,omitempty"`
+	// Of an episode with a transcript, "said" when the content has what is said in it; "wanted" as above.
+	Page string `json:"page,omitempty"`
+	// Transcript is whether the podcast publishes what is said in the episode.
+	Transcript    bool   `json:"transcript,omitempty"`
 	Published     string `json:"published"`
 	Read          bool   `json:"read"`
 	EnclosureURL  string `json:"enclosureUrl,omitempty"`
@@ -83,7 +86,8 @@ type echoOf struct {
 func itemOf(it *store.Item) itemView {
 	v := itemView{ID: it.ID, SourceID: it.SourceID, SourceName: it.SourceName, URL: it.URL, Title: it.Title, Author: it.Author,
 		Summary: it.Summary, Content: it.Content, Published: it.Published.UTC().Format(time.RFC3339), Read: it.Read,
-		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, AILabels: it.AILabels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept, Said: it.Said}
+		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, AILabels: it.AILabels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept, Said: it.Said,
+		Transcript: it.TranscriptURL != ""}
 	if it.HasAudio() {
 		v.Duration, v.Position = it.Seconds, it.Heard
 		if !it.HeardAt.IsZero() {
@@ -92,6 +96,9 @@ func itemOf(it *store.Item) itemView {
 	}
 	if it.FromPage {
 		v.Page = "read"
+		if it.Page.Said {
+			v.Page = "said"
+		}
 	}
 	if v.Labels == nil {
 		v.Labels = []string{}

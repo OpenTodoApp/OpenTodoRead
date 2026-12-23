@@ -47,8 +47,10 @@ type Item struct {
 	Echo      int64
 	EchoTitle string
 	// FromPage says that Content is the text of the article's page, not its feed's; Page is what is known of reading it.
-	FromPage bool
-	Page     PageState
+	// Of an episode whose TranscriptURL is not empty, the page is that file: what is said in it.
+	FromPage      bool
+	Page          PageState
+	TranscriptURL string
 }
 
 // NewItem is an item as a fetch found it, already sanitised. Text is its plain text, for search and rules.
@@ -57,6 +59,7 @@ type NewItem struct {
 	EnclosureURL, EnclosureType                      string
 	Seconds                                          int // how long the episode lasts; 0 unknown
 	Published                                        time.Time
+	TranscriptURL                                    string // what is said in the episode, when its feed has it
 }
 
 // KeepItems is how many items of one source are kept, besides those chosen (see chosen).
@@ -81,9 +84,9 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 			switch {
 			case errors.Is(err, sql.ErrNoRows):
 				var res sql.Result
-				res, err = tx.ExecContext(ctx, `INSERT INTO items (source_id, guid, url, title, author, content, summary, published, fetched_at, enclosure_url, enclosure_type, enclosure_seconds)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-					sourceID, it.GUID, it.URL, it.Title, it.Author, it.Content, it.Summary, published.Unix(), now.Unix(), it.EnclosureURL, it.EnclosureType, it.Seconds)
+				res, err = tx.ExecContext(ctx, `INSERT INTO items (source_id, guid, url, title, author, content, summary, published, fetched_at, enclosure_url, enclosure_type, enclosure_seconds, transcript_url)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+					sourceID, it.GUID, it.URL, it.Title, it.Author, it.Content, it.Summary, published.Unix(), now.Unix(), it.EnclosureURL, it.EnclosureType, it.Seconds, it.TranscriptURL)
 				if err == nil {
 					id, _ = res.LastInsertId()
 					_, err = tx.ExecContext(ctx, "INSERT INTO items_fts (rowid, title, body) VALUES (?, ?, ?)", id, it.Title, it.Author+" "+it.Text)
@@ -99,6 +102,9 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 					enclosure_seconds = coalesce(nullif(?3, 0), enclosure_seconds) WHERE id = ?4
 					AND (enclosure_url != ?1 OR enclosure_type != ?2 OR (enclosure_seconds = 0 AND ?3 > 0))`,
 					it.EnclosureURL, it.EnclosureType, it.Seconds, id); err != nil {
+					return err
+				}
+				if err = setTranscript(ctx, tx, id, it.TranscriptURL); err != nil {
 					return err
 				}
 				var old string
@@ -143,6 +149,17 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 		return err
 	})
 	return added, err
+}
+
+// setTranscript keeps the address of an episode's transcript up to date. The first one may come days after the episode:
+// then the episode is as one whose text was never looked for.
+func setTranscript(ctx context.Context, tx *sql.Tx, id int64, address string) error {
+	if _, err := tx.ExecContext(ctx, `DELETE FROM item_pages WHERE item_id = ?1 AND content = '' AND refused = 0
+		AND ?2 != '' AND (SELECT transcript_url FROM items WHERE id = ?1) = ''`, id, address); err != nil {
+		return err
+	}
+	_, err := tx.ExecContext(ctx, "UPDATE items SET transcript_url = ?1 WHERE id = ?2 AND transcript_url != ?1", address, id)
+	return err
 }
 
 // chosen is the condition that the person chose the item whose id is the column named: kept it, put it in a collection
@@ -231,7 +248,7 @@ var itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, '
 	coalesce((SELECT m.title FROM memory_echoes e JOIN memory m ON m.id = e.memory_id
 	 WHERE e.item_id = i.id ORDER BY e.score DESC LIMIT 1), ''), coalesce(st.opened_at, 0) > 0,
 	(SELECT f.more FROM pick_feedback f WHERE f.item_id = i.id),
-	coalesce(p.content, '') != '', coalesce(p.tries, 0), coalesce(p.tried_at, 0), coalesce(p.refused, 0), coalesce(sub.pages, ''), coalesce(sub.proxy, 0),
+	coalesce(p.content, '') != '', coalesce(p.said, 0), i.transcript_url, coalesce(p.tries, 0), coalesce(p.tried_at, 0), coalesce(p.refused, 0), coalesce(sub.pages, ''), coalesce(sub.proxy, 0),
 	i.enclosure_seconds, coalesce(st.heard, 0), coalesce(st.heard_at, 0), i.fetched_at`
 
 // UnreadAt says whether the article is among the unread at now, as unreadNow does: not read, nor put off until later.
@@ -246,7 +263,7 @@ func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	var labels, byAI string
 	err := row.Scan(&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
 		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &labels, &byAI, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.Echo, &it.EchoTitle, &it.Opened, &it.Said,
-		&it.FromPage, &it.Page.Tries, &triedAt, &it.Page.Refused, &it.Page.When, &it.Page.Proxy,
+		&it.FromPage, &it.Page.Said, &it.TranscriptURL, &it.Page.Tries, &triedAt, &it.Page.Refused, &it.Page.When, &it.Page.Proxy,
 		&it.Seconds, &it.Heard, &heardAt, &fetched)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
