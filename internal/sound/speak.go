@@ -163,11 +163,11 @@ func Join(pieces [][]byte) ([]byte, error) {
 	}
 	toc := info[h.sideInfo():]
 	copy(toc, "Xing")
-	binary.BigEndian.PutUint32(toc[4:], 7) // frames, bytes and the table follow
-	binary.BigEndian.PutUint32(toc[8:], uint32(frames))
-	binary.BigEndian.PutUint32(toc[12:], uint32(total))
+	binary.BigEndian.PutUint32(toc[4:], 7)              // frames, bytes and the table follow
+	binary.BigEndian.PutUint32(toc[8:], uint32(frames)) // #nosec G115 -- fewer than the bytes
+	binary.BigEndian.PutUint32(toc[12:], uint32(total)) // #nosec G115 -- held in memory, far under 4 GiB
 	for i, s := range starts {
-		toc[16+i] = byte(min(255, s*256/total))
+		toc[16+i] = byte(min(255, s*256/total)) // #nosec G115 -- from 0 to 255
 	}
 	return append(info, whole.Data...), nil
 }
