@@ -6,10 +6,10 @@ import (
 	"time"
 )
 
-// Rules and watchers made before searches had a way of writing (migration 32) match what they matched.
+// Rules and watchers made before searches had a way of writing (migration 33) match what they matched.
 func TestOldRulesAndWatchersKeepTheirMeaning(t *testing.T) {
 	dir := t.TempDir()
-	oldDatabase(t, dir, 31,
+	oldDatabase(t, dir, 32,
 		`INSERT INTO sources (id, url, title, site_url, every, next_fetch, created_at) VALUES ('s', 'https://s.example/feed', 'S', '', 1800, 0, 1)`,
 		`INSERT INTO subscriptions (source_id, created_at) VALUES ('s', 1)`,
 		`INSERT INTO rules (id, field, words, action, created_at) VALUES
