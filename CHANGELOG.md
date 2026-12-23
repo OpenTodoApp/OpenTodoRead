@@ -91,6 +91,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   phone app; a card shows the source, the title and two lines of the article, and holding it opens its actions. Every
   screen has a large title, and an article keeps three buttons at the top, with the rest under More. The
   computer's layout is unchanged.
+  Pull a list down to look for what is new; the phone answers with a short vibration when you keep an article,
+  hold a card or change tab.
 
 ## 0.5.0 - 2026-12-23
 

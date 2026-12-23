@@ -31,7 +31,8 @@ import { clearShown } from './notify/device'
 import { MuteDialog } from './reader/MuteDialog'
 import { WatcherDialog } from './reader/WatcherDialog'
 import { Memory } from './memory/Memory'
-import { useTodayForApp } from './appShell'
+import { feel, useTodayForApp } from './appShell'
+import { PullToRefresh } from './reader/PullToRefresh'
 import { Day } from './reader/Day'
 import { readOffline } from './offline/reads'
 import { refreshCopy } from './offline/copy'
@@ -363,6 +364,13 @@ export function Reader({
     if (!item.read) patch(item.id, { read: true })
   }
 
+  /** A pull on a phone: the sources are asked for what is new, then the list and the counts are read again. */
+  async function pulled() {
+    await api.refreshAll().catch(() => undefined)
+    await new Promise((r) => setTimeout(r, 1500))
+    await Promise.all([list.reload(), followed.reload()]).catch(() => setProblem(words.offline))
+  }
+
   /** Keeps an article, and says so in the list and the page; gives the kept id. */
   async function keep(item: Item): Promise<number> {
     if (item.kept) return item.kept
@@ -377,7 +385,10 @@ export function Reader({
   /** Keeps the open article, which may then continue a route. */
   function keepOpen(item: Item) {
     void keep(item).then(
-      (kept) => setJustKept({ item: item.id, kept }),
+      (kept) => {
+        feel('success')
+        setJustKept({ item: item.id, kept })
+      },
       () => article.setProblem(words.offline),
     )
   }
@@ -733,235 +744,240 @@ export function Reader({
             onMenu={() => setMenu(true)}
           />
         ) : (
-          <div className="flex w-full min-w-0 flex-1 lg:min-h-0">
-            <section
-              aria-label={title}
-              className={`w-full min-w-0 flex-col lg:min-h-0 lg:flex-1 lg:*:pr-[max(1rem,100%-56rem)] ${open ? 'hidden' : 'flex'} ${columns.one ? '' : 'lg:flex lg:border-r lg:border-default'}`}
-            >
-              <ListHeader
-                words={words}
-                title={fiveView ? words.yourPicks(today.picks.length) : title}
-                count={fiveView ? 0 : count}
-                of={paced && !resting && unreadShown > 0 && unreadShown < count ? unreadShown : undefined}
-                searchRef={searchRef}
-                typed={typed}
-                canAsk={aiReady}
-                asking={asker.asking}
-                onTyped={setTyped}
-                onAsk={() => aiReady && void asker.ask(typed.trim())}
-                onMenu={() => setMenu(true)}
-                columns={{ ...room, away: !!open }}
-                order={
-                  items.length > 0 && !isToday(place)
-                    ? { oldest: list.order === 'oldest', onTurn: () => void turn() }
-                    : undefined
-                }
-                onMarkAll={canMarkAll ? () => setMarking(true) : undefined}
-                onWatch={place.watcher ? undefined : () => void watch()}
-                onMute={place.watcher ? undefined : () => setMuting(typed.trim())}
-                onEdit={
-                  place.watcher
-                    ? { label: words.editWatcher, run: () => setEditing({ watcher: place.watcher }) }
-                    : undefined
-                }
-                onKeep={
-                  labels.some((l) => l.temporary && l.label === place.label) ? () => keepLabel(place.label!) : undefined
-                }
-                onShare={
-                  place.label && !demo && labels.some((l) => l.label === place.label)
-                    ? {
-                        on: labels.some((l) => l.shared && l.label === place.label),
-                        run: () => setSharing(place.label!),
-                      }
-                    : undefined
-                }
-                help={
-                  place.q
-                    ? 'search'
-                    : place.watcher
-                      ? 'watchers'
-                      : place.label
-                        ? 'collections'
-                        : place.entity
-                          ? 'ai'
-                          : fiveView
-                            ? 'five'
-                            : 'deciding'
-                }
-                phone={{ title: !fiveView, search: searching || !!typed, pills: tab !== 'today' }}
+          <>
+            {!open && <PullToRefresh words={words} onRefresh={pulled} />}
+            <div className="flex w-full min-w-0 flex-1 lg:min-h-0">
+              <section
+                aria-label={title}
+                className={`w-full min-w-0 flex-col lg:min-h-0 lg:flex-1 lg:*:pr-[max(1rem,100%-56rem)] ${open ? 'hidden' : 'flex'} ${columns.one ? '' : 'lg:flex lg:border-r lg:border-default'}`}
               >
-                <Pills place={place} talked={talked} words={words} onPlace={setPlace} />
-              </ListHeader>
-              {(asker.asking || asker.answer) && (
-                <AnswerPanel
+                <ListHeader
                   words={words}
+                  title={fiveView ? words.yourPicks(today.picks.length) : title}
+                  count={fiveView ? 0 : count}
+                  of={paced && !resting && unreadShown > 0 && unreadShown < count ? unreadShown : undefined}
+                  searchRef={searchRef}
+                  typed={typed}
+                  canAsk={aiReady}
                   asking={asker.asking}
-                  answer={asker.answer}
-                  onOpen={(c) => void openById(c.id)}
-                  onClose={asker.close}
-                />
-              )}
-              {paced && !resting && list.proposal && (
-                <ProposalNote
-                  words={words}
-                  proposal={list.proposal}
-                  onAnswer={(p, yes) => void list.answerProposal(p, yes)}
-                />
-              )}
-              {suggestions[0] && !place.q && !(paced && !resting && list.proposal) && (
-                <SuggestionNote
-                  words={words}
-                  suggestion={suggestions[0]}
-                  onAdopt={(g) => void adopt(g)}
-                  onDecline={decline}
-                />
-              )}
-              {currentSource?.error && (
-                <SourceErrorNote
-                  words={words}
-                  source={currentSource}
-                  onRefresh={() =>
-                    api.refreshSource(currentSource.id).then(
-                      (r) => setSources(r.sources),
-                      () => {},
-                    )
+                  onTyped={setTyped}
+                  onAsk={() => aiReady && void asker.ask(typed.trim())}
+                  onMenu={() => setMenu(true)}
+                  columns={{ ...room, away: !!open }}
+                  order={
+                    items.length > 0 && !isToday(place)
+                      ? { oldest: list.order === 'oldest', onTurn: () => void turn() }
+                      : undefined
                   }
-                />
-              )}
-              <div className="px-4">
-                <Problem>{list.problem}</Problem>
-              </div>
-              {resting && (
-                <Pause words={words} rest={count} enough onGo={() => stop(false)} onStop={() => stop(true)} />
-              )}
-              {fiveView && today ? (
-                <div className="flex-1 overflow-y-auto">
-                  <Five
-                    words={words}
-                    lang={lang}
-                    today={today}
-                    items={items}
-                    rest={rest}
-                    active={open?.id}
-                    decide={deciding}
-                    onOpen={(it) => void show(it)}
-                    onCorrect={(it, more) => void list.correct(it, more)}
-                    onMore={() => void nextFive()}
-                    onStop={() => stop(true)}
-                    onAdd={sources.length < 5 ? () => setAdding('site') : undefined}
-                    onMenu={() => setMenu(true)}
-                  >
-                    <div className={`lg:mt-4 lg:border-t lg:border-default ${columns.one ? '' : 'lg:hidden'}`}>
-                      {day(true)}
-                    </div>
-                  </Five>
-                </div>
-              ) : (
-                <ul
-                  ref={listRef}
-                  className={`phone-group flex-1 overflow-y-auto lg:px-1 lg:pb-4 max-lg:mb-4 max-lg:flex-none ${empty ? 'hidden' : ''}`}
+                  onMarkAll={canMarkAll ? () => setMarking(true) : undefined}
+                  onWatch={place.watcher ? undefined : () => void watch()}
+                  onMute={place.watcher ? undefined : () => setMuting(typed.trim())}
+                  onEdit={
+                    place.watcher
+                      ? { label: words.editWatcher, run: () => setEditing({ watcher: place.watcher }) }
+                      : undefined
+                  }
+                  onKeep={
+                    labels.some((l) => l.temporary && l.label === place.label)
+                      ? () => keepLabel(place.label!)
+                      : undefined
+                  }
+                  onShare={
+                    place.label && !demo && labels.some((l) => l.label === place.label)
+                      ? {
+                          on: labels.some((l) => l.shared && l.label === place.label),
+                          run: () => setSharing(place.label!),
+                        }
+                      : undefined
+                  }
+                  help={
+                    place.q
+                      ? 'search'
+                      : place.watcher
+                        ? 'watchers'
+                        : place.label
+                          ? 'collections'
+                          : place.entity
+                            ? 'ai'
+                            : fiveView
+                              ? 'five'
+                              : 'deciding'
+                  }
+                  phone={{ title: !fiveView, search: searching || !!typed, pills: tab !== 'today' }}
                 >
-                  {(resting ? [] : shown).map((item) => (
-                    <ItemRow
-                      key={item.id}
-                      item={item}
+                  <Pills place={place} talked={talked} words={words} onPlace={setPlace} />
+                </ListHeader>
+                {(asker.asking || asker.answer) && (
+                  <AnswerPanel
+                    words={words}
+                    asking={asker.asking}
+                    answer={asker.answer}
+                    onOpen={(c) => void openById(c.id)}
+                    onClose={asker.close}
+                  />
+                )}
+                {paced && !resting && list.proposal && (
+                  <ProposalNote
+                    words={words}
+                    proposal={list.proposal}
+                    onAnswer={(p, yes) => void list.answerProposal(p, yes)}
+                  />
+                )}
+                {suggestions[0] && !place.q && !(paced && !resting && list.proposal) && (
+                  <SuggestionNote
+                    words={words}
+                    suggestion={suggestions[0]}
+                    onAdopt={(g) => void adopt(g)}
+                    onDecline={decline}
+                  />
+                )}
+                {currentSource?.error && (
+                  <SourceErrorNote
+                    words={words}
+                    source={currentSource}
+                    onRefresh={() =>
+                      api.refreshSource(currentSource.id).then(
+                        (r) => setSources(r.sources),
+                        () => {},
+                      )
+                    }
+                  />
+                )}
+                <div className="px-4">
+                  <Problem>{list.problem}</Problem>
+                </div>
+                {resting && (
+                  <Pause words={words} rest={count} enough onGo={() => stop(false)} onStop={() => stop(true)} />
+                )}
+                {fiveView && today ? (
+                  <div className="flex-1 overflow-y-auto">
+                    <Five
                       words={words}
                       lang={lang}
-                      active={open?.id === item.id}
+                      today={today}
+                      items={items}
+                      rest={rest}
+                      active={open?.id}
+                      decide={deciding}
                       onOpen={(it) => void show(it)}
                       onCorrect={(it, more) => void list.correct(it, more)}
-                      decide={deciding(item)}
-                    />
-                  ))}
-                  {list.loaded && paced && !resting && through && (rest > 0 || items.length > 0) && (
-                    <li>
-                      <Pause words={words} rest={rest} onGo={() => void nextFive()} onStop={() => stop(true)} />
-                    </li>
-                  )}
-                  {list.hasMore && !paced && (
-                    <li className="px-2 pt-2">
-                      <Button variant="ghost" size="sm" onClick={() => void list.more()}>
-                        {words.more}
-                      </Button>
-                    </li>
-                  )}
-                </ul>
-              )}
-              {empty && followed.known && (
-                <EmptyList
-                  words={words}
-                  place={place}
-                  noSources={sources.length === 0}
-                  onAdd={() => setAdding('site')}
-                  onImport={() => go({ view: 'settings', section: 'sources' })}
-                />
-              )}
-            </section>
-
-            <div
-              className={`relative min-w-0 flex-1 lg:min-h-0 ${open ? 'flex' : 'hidden'} ${columns.one ? '' : 'lg:flex lg:w-[clamp(22rem,var(--col-w,var(--read-pane,min(40rem,56%))),100%-22rem)] lg:flex-none'}`}
-              style={wide(columns.article)}
-            >
-              {!columns.one && (
-                <Resizer
-                  label={words.resizeArticle}
-                  edge="left"
-                  {...width.article}
-                  max={(all) => all - width.list}
-                  onWidth={(article) => setColumns({ article })}
-                />
-              )}
-              <article
-                ref={pageRef}
-                aria-label={open?.title}
-                className="w-full min-w-0 flex-1 bg-surface lg:overflow-y-auto"
-              >
-                {open ? (
-                  <ArticleView
-                    words={words}
-                    columns={room}
-                    onTextWidth={() => setColumns({ article: undefined })}
-                    item={open}
-                    lang={lang}
-                    labels={labels.map((l) => l.label)}
-                    ai={aiReady}
-                    summary={article.summary}
-                    summing={article.summing}
-                    failed={article.problem}
-                    page={article.page}
-                    onPage={demo ? undefined : () => void article.takePage(open.id)}
-                    onFeed={() => void article.leavePage(open.id)}
-                    onWritten={demo ? undefined : () => void article.fill(open.id).catch(() => {})}
-                    similar={article.similar}
-                    onSummarise={() => void article.summarise()}
-                    onAbout={(e) => setPlace({ show: 'all', entity: e })}
-                    onOpen={(it) => void show(it)}
-                    onBack={article.close}
-                    onPatch={patch}
-                    onCorrect={(more) => void list.correct(open, more)}
-                    onLabel={setLabel}
-                    onRemoveAILabels={removeAILabels}
-                    marks={article.marks}
-                    onKeep={() => (open.kept ? setMemory({ open: open.kept }) : keepOpen(open))}
-                    onMark={(quote, at, note) => void article.mark(keep, quote, at, note)}
-                    onMarkNote={(id, note) => void article.changeMarks(() => api.changeMark(id, note))}
-                    onUnmark={(id) => void article.changeMarks(() => api.removeMark(id))}
-                    otd={article.otd}
-                    known={article.known}
-                    onOpenKept={(id) => setMemory({ open: id })}
-                    onLater={() => {
-                      later(open, 'someday')
-                      article.close()
-                    }}
-                    onNext={nextAfter(open) ? () => void show(nextAfter(open)!) : undefined}
-                    onOpenTodo={article.sendToOpenTodo}
-                  />
+                      onMore={() => void nextFive()}
+                      onStop={() => stop(true)}
+                      onAdd={sources.length < 5 ? () => setAdding('site') : undefined}
+                      onMenu={() => setMenu(true)}
+                    >
+                      <div className={`lg:mt-4 lg:border-t lg:border-default ${columns.one ? '' : 'lg:hidden'}`}>
+                        {day(true)}
+                      </div>
+                    </Five>
+                  </div>
                 ) : (
-                  day(false) || (items.length > 0 && <Keys words={words} />)
+                  <ul
+                    ref={listRef}
+                    className={`phone-group flex-1 overflow-y-auto lg:px-1 lg:pb-4 max-lg:mb-4 max-lg:flex-none ${empty ? 'hidden' : ''}`}
+                  >
+                    {(resting ? [] : shown).map((item) => (
+                      <ItemRow
+                        key={item.id}
+                        item={item}
+                        words={words}
+                        lang={lang}
+                        active={open?.id === item.id}
+                        onOpen={(it) => void show(it)}
+                        onCorrect={(it, more) => void list.correct(it, more)}
+                        decide={deciding(item)}
+                      />
+                    ))}
+                    {list.loaded && paced && !resting && through && (rest > 0 || items.length > 0) && (
+                      <li>
+                        <Pause words={words} rest={rest} onGo={() => void nextFive()} onStop={() => stop(true)} />
+                      </li>
+                    )}
+                    {list.hasMore && !paced && (
+                      <li className="px-2 pt-2">
+                        <Button variant="ghost" size="sm" onClick={() => void list.more()}>
+                          {words.more}
+                        </Button>
+                      </li>
+                    )}
+                  </ul>
                 )}
-              </article>
+                {empty && followed.known && (
+                  <EmptyList
+                    words={words}
+                    place={place}
+                    noSources={sources.length === 0}
+                    onAdd={() => setAdding('site')}
+                    onImport={() => go({ view: 'settings', section: 'sources' })}
+                  />
+                )}
+              </section>
+
+              <div
+                className={`relative min-w-0 flex-1 lg:min-h-0 ${open ? 'flex' : 'hidden'} ${columns.one ? '' : 'lg:flex lg:w-[clamp(22rem,var(--col-w,var(--read-pane,min(40rem,56%))),100%-22rem)] lg:flex-none'}`}
+                style={wide(columns.article)}
+              >
+                {!columns.one && (
+                  <Resizer
+                    label={words.resizeArticle}
+                    edge="left"
+                    {...width.article}
+                    max={(all) => all - width.list}
+                    onWidth={(article) => setColumns({ article })}
+                  />
+                )}
+                <article
+                  ref={pageRef}
+                  aria-label={open?.title}
+                  className="w-full min-w-0 flex-1 bg-surface lg:overflow-y-auto"
+                >
+                  {open ? (
+                    <ArticleView
+                      words={words}
+                      columns={room}
+                      onTextWidth={() => setColumns({ article: undefined })}
+                      item={open}
+                      lang={lang}
+                      labels={labels.map((l) => l.label)}
+                      ai={aiReady}
+                      summary={article.summary}
+                      summing={article.summing}
+                      failed={article.problem}
+                      page={article.page}
+                      onPage={demo ? undefined : () => void article.takePage(open.id)}
+                      onFeed={() => void article.leavePage(open.id)}
+                      onWritten={demo ? undefined : () => void article.fill(open.id).catch(() => {})}
+                      similar={article.similar}
+                      onSummarise={() => void article.summarise()}
+                      onAbout={(e) => setPlace({ show: 'all', entity: e })}
+                      onOpen={(it) => void show(it)}
+                      onBack={article.close}
+                      onPatch={patch}
+                      onCorrect={(more) => void list.correct(open, more)}
+                      onLabel={setLabel}
+                      onRemoveAILabels={removeAILabels}
+                      marks={article.marks}
+                      onKeep={() => (open.kept ? setMemory({ open: open.kept }) : keepOpen(open))}
+                      onMark={(quote, at, note) => void article.mark(keep, quote, at, note)}
+                      onMarkNote={(id, note) => void article.changeMarks(() => api.changeMark(id, note))}
+                      onUnmark={(id) => void article.changeMarks(() => api.removeMark(id))}
+                      otd={article.otd}
+                      known={article.known}
+                      onOpenKept={(id) => setMemory({ open: id })}
+                      onLater={() => {
+                        later(open, 'someday')
+                        article.close()
+                      }}
+                      onNext={nextAfter(open) ? () => void show(nextAfter(open)!) : undefined}
+                      onOpenTodo={article.sendToOpenTodo}
+                    />
+                  ) : (
+                    day(false) || (items.length > 0 && <Keys words={words} />)
+                  )}
+                </article>
+              </div>
             </div>
-          </div>
+          </>
         )}
       </div>
       {!open && !route && (

@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
@@ -70,10 +71,11 @@ class MainActivity : ComponentActivity() {
             WebViewCompat.addWebMessageListener(web, "ReadApp", setOf(origin)) { _, message, _, isMainFrame, _ ->
                 if (!isMainFrame) return@addWebMessageListener
                 val data = message.data ?: return@addWebMessageListener
-                Bars.parse(data)?.let { color ->
-                    Prefs.setBars(this, color)
-                    Bars.apply(window, root, color)
-                } ?: Bridge.receive(applicationContext, data)
+                Haptic.parse(data, Build.VERSION.SDK_INT)?.let { web.performHapticFeedback(it) }
+                    ?: Bars.parse(data)?.let { color ->
+                        Prefs.setBars(this, color)
+                        Bars.apply(window, root, color)
+                    } ?: Bridge.receive(applicationContext, data)
             }
         }
         failed = unreachable()

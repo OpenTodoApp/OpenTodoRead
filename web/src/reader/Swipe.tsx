@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import type { Words } from '../i18n/words'
 import { Icon } from '../ui'
+import { feel } from '../appShell'
 
 /** How far a finger moves a row before letting go decides. */
 export const swipeAt = 88
@@ -46,7 +47,7 @@ export function Swipe({
     }
     // Past the line it pulls harder, and a phone that can says so once.
     const past = Math.abs(dx) > swipeAt
-    if (past && Math.abs(offset) <= swipeAt) navigator.vibrate?.(8)
+    if (past && Math.abs(offset) <= swipeAt) feel('tick')
     setOffset(past ? Math.sign(dx) * (swipeAt + (Math.abs(dx) - swipeAt) * 0.35) : dx)
   }
   function up() {

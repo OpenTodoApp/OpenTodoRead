@@ -85,4 +85,12 @@ final class ReadTests: XCTestCase {
         XCTAssertFalse(Bars.lightBackground(Bars.rgb("#0b0f19")!))
         XCTAssertFalse(Bars.lightBackground(Bars.rgb("#282828")!)) // Gruvbox dark
     }
+
+    func testTheFeelOfAHapticMessage() {
+        XCTAssertEqual(Haptics.parse(["v": 1, "kind": "haptic", "feel": "success"]), .success)
+        XCTAssertEqual(Haptics.parse(["v": 1, "kind": "haptic", "feel": "selection"]), .selection)
+        XCTAssertEqual(Haptics.parse(["v": 1, "kind": "haptic", "feel": "boom"]), .tick)
+        XCTAssertNil(Haptics.parse(["v": 1, "kind": "bars", "color": "#ffffff"]))
+        XCTAssertNil(Haptics.parse(["v": 2, "kind": "haptic", "feel": "tick"]))
+    }
 }
