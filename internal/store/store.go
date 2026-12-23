@@ -398,6 +398,15 @@ var migrations = []string{
 	INSERT INTO new_rules SELECT id, source_id, field, words, CASE action WHEN 'save' THEN 'keep' ELSE action END, label, hits, created_at FROM rules;
 	DROP TABLE rules;
 	ALTER TABLE new_rules RENAME TO rules;`,
+	// 28: how the app looks: light, dark or as the device, and a theme for each side (empty is OpenTodo's own look).
+	`ALTER TABLE owner ADD COLUMN theme_mode TEXT NOT NULL DEFAULT 'system';
+	ALTER TABLE owner ADD COLUMN theme_light TEXT NOT NULL DEFAULT ''; -- builtin:ID or user:ID
+	ALTER TABLE owner ADD COLUMN theme_dark TEXT NOT NULL DEFAULT '';
+	CREATE TABLE themes ( -- the person's own, made in OpenTodo or found elsewhere
+	  id TEXT PRIMARY KEY,
+	  doc TEXT NOT NULL UNIQUE, -- an OpenTodo theme document without its id, with sorted keys: the same theme is here once
+	  created_at INTEGER NOT NULL
+	) STRICT;`,
 }
 
 const databaseFile = "read.db"

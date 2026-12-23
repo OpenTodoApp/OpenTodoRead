@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Themes, the same as OpenTodo's.** Settings › Appearance has the mode (your device's, light or dark) and a theme for
+  each: OpenTodo's own look, Nord, Solarized, Gruvbox and the others of its catalogue. Add a theme from OpenTodo's
+  library, from a link or from a file exported there; any theme is exported as a file that OpenTodo reads. The choice
+  follows you to every device and shows from the first moment, also without a network. *For scripts and agents:*
+  `otr theme`, `/api/v1/appearance` and the MCP tools `appearance`, `set_appearance`, `add_theme` and `remove_theme`.
+
 ## 0.4.0 - 2026-12-22
 
 - **One place for what stays.** Saved and Memory were two places for the same wish, so there is one: the memory. The star

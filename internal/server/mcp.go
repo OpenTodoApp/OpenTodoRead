@@ -342,6 +342,18 @@ var mcpTools = []schema{
 	{"name": "set_ai_prices", "title": "Set what the AI costs", "annotations": changes,
 		"description": "Keeps the price of a million tokens in and out of each AI model, by the model's name, replacing all the prices there were: reading_stats counts the cost with them. Only with prices the person gives or confirms.",
 		"inputSchema": object([]string{"prices"}, schema{"prices": schema{"type": "object", "additionalProperties": object([]string{"in", "out"}, schema{"in": schema{"type": "number", "minimum": 0}, "out": schema{"type": "number", "minimum": 0}})}})},
+	{"name": "appearance", "title": "How Read looks", "annotations": readOnly,
+		"description": "The mode (system: light or dark as the device; light; dark), the theme used for light and the one for dark, and every theme there is: OpenTodo's own two, the palettes that come with it, and those the person added (user:…, with their document).",
+		"inputSchema": object(nil, schema{})},
+	{"name": "set_appearance", "title": "Change how Read looks", "annotations": changes,
+		"description": "Changes the mode, the theme for light or the theme for dark; what is left out stays. The app shows it when the person next looks at it. Only when the person asks.",
+		"inputSchema": object(nil, schema{"mode": schema{"type": "string", "enum": store.Modes}, "light": str("The id of a light theme from appearance."), "dark": str("The id of a dark theme from appearance.")})},
+	{"name": "add_theme", "title": "Add a theme", "annotations": changes,
+		"description": "Adds a theme to the person's own (at most 20), and with use true chooses it for its side. The document is OpenTodo's theme format 1: opentodoTheme 1, id, name, author, licence, kind (light or dark), and seeds with canvas, surface, text and accent as #rrggbb or oklch(L C H); every other colour is derived from them with enough contrast, or set in tokens. Only when the person asks.",
+		"inputSchema": object([]string{"theme"}, schema{"theme": schema{"type": "object"}, "use": schema{"type": "boolean"}})},
+	{"name": "remove_theme", "title": "Remove a theme", "annotations": changes,
+		"description": "Removes a theme the person added (user:…). A side that used it goes back to OpenTodo's own look. Only when the person asks.",
+		"inputSchema": object([]string{"id"}, schema{"id": str("The theme's id from appearance.")})},
 	{"name": "make_backup", "title": "Make a backup now", "annotations": changes,
 		"description": "Makes a backup now (the oldest beyond the number kept goes) and says its name and size. Only when the person asks, such as before a big change.",
 		"inputSchema": object(nil, schema{})},
@@ -1043,6 +1055,29 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return map[string]any{"prices": prices}, nil
+	case "appearance":
+		return s.appearanceOf(ctx)
+	case "set_appearance":
+		var in look
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		return s.change(ctx, in)
+	case "add_theme":
+		var in struct {
+			Theme json.RawMessage
+			Use   bool
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		return s.add(ctx, in.Theme, in.Use)
+	case "remove_theme":
+		var in struct{ ID string }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		return s.dropTheme(ctx, in.ID)
 	case "list_backups", "make_backup":
 		if s.Demo {
 			return nil, errDemo

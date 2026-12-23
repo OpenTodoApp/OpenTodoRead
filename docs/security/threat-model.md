@@ -153,6 +153,18 @@ A feed, a site, or whoever controls its DNS.
   the five of today or where a kept article goes. Those
   are all things the person sees and can change; no AI action reaches accounts, tokens, settings or the network.
 
+### Whoever makes a theme or a theme link
+
+- **Defended:** a theme that loads something, runs something or writes any style but its colours; a link that adds a theme
+  without the person; an address in a theme or a link that makes a request.
+- **Mechanism:** a theme is data. The server (`internal/themes`) and the app (OpenTodo's kit) accept a closed list of keys,
+  with colours, whole numbers and typeface names as values, at most 16 KB, and twenty themes. The app writes values it
+  formatted itself as single properties through the CSSOM, so a value cannot open a rule, and the policy keeps
+  `style-src 'self'`. A link's theme is in the address's fragment, which no browser sends; it is read on the device and
+  shown before anything is kept.
+- **Verified by:** `TestSharedExamples` (`internal/themes`), `web/src/theme/theme.test.ts`, `internal/server/appearance_test.go`.
+- **Not defended:** a theme can be ugly or hard to read; the app says how many of its colours have low contrast.
+
 ### Watcher hooks
 
 - **Defended:** using a watcher to call the local network, or any address on the demo; someone who learns a hook's

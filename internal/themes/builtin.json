@@ -1,0 +1,98 @@
+[
+  {
+    "id": "opentodo-light",
+    "name": "OpenTodo Light",
+    "author": "OpenTodo",
+    "kind": "light"
+  },
+  {
+    "id": "catppuccin-latte",
+    "name": "Catppuccin Latte",
+    "author": "Catppuccin",
+    "kind": "light"
+  },
+  {
+    "id": "gruvbox-light",
+    "name": "Gruvbox Light",
+    "author": "Pavel Pertsev",
+    "kind": "light"
+  },
+  {
+    "id": "one-light",
+    "name": "One Light",
+    "author": "GitHub Inc.",
+    "kind": "light"
+  },
+  {
+    "id": "rose-pine-dawn",
+    "name": "Rosé Pine Dawn",
+    "author": "Rosé Pine",
+    "kind": "light"
+  },
+  {
+    "id": "solarized-light",
+    "name": "Solarized Light",
+    "author": "Ethan Schoonover",
+    "kind": "light"
+  },
+  {
+    "id": "tokyo-night-light",
+    "name": "Tokyo Night Light",
+    "author": "Enkia",
+    "kind": "light"
+  },
+  {
+    "id": "opentodo-dark",
+    "name": "OpenTodo Dark",
+    "author": "OpenTodo",
+    "kind": "dark"
+  },
+  {
+    "id": "catppuccin-mocha",
+    "name": "Catppuccin Mocha",
+    "author": "Catppuccin",
+    "kind": "dark"
+  },
+  {
+    "id": "dracula",
+    "name": "Dracula",
+    "author": "Dracula Theme",
+    "kind": "dark"
+  },
+  {
+    "id": "gruvbox-dark",
+    "name": "Gruvbox Dark",
+    "author": "Pavel Pertsev",
+    "kind": "dark"
+  },
+  {
+    "id": "nord",
+    "name": "Nord",
+    "author": "Sven Greb",
+    "kind": "dark"
+  },
+  {
+    "id": "one-dark",
+    "name": "One Dark",
+    "author": "GitHub Inc.",
+    "kind": "dark"
+  },
+  {
+    "id": "rose-pine",
+    "name": "Rosé Pine",
+    "author": "Rosé Pine",
+    "kind": "dark"
+  },
+  {
+    "id": "solarized-dark",
+    "name": "Solarized Dark",
+    "author": "Ethan Schoonover",
+    "kind": "dark"
+  },
+  {
+    "id": "tokyo-night",
+    "name": "Tokyo Night",
+    "author": "Enkia",
+    "kind": "dark"
+  }
+]

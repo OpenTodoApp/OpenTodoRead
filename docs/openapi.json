@@ -491,6 +491,542 @@
         ]
       }
     },
+    "/api/v1/appearance": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getAppearance",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "dark": {
+                      "type": "string"
+                    },
+                    "light": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "themes": {
+                      "items": {
+                        "properties": {
+                          "author": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "author",
+                          "id",
+                          "kind",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "dark",
+                    "light",
+                    "mode",
+                    "themes"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "The mode, the theme used for light and the one for dark, and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document).",
+        "tags": [
+          "Appearance"
+        ]
+      },
+      "patch": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "patchAppearance",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "dark": {
+                    "type": "string"
+                  },
+                  "mode": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "dark": {
+                      "type": "string"
+                    },
+                    "light": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "themes": {
+                      "items": {
+                        "properties": {
+                          "author": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "author",
+                          "id",
+                          "kind",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "dark",
+                    "light",
+                    "mode",
+                    "themes"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `theme`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "Changes the mode (system, light, dark) or the theme of a side; what is left out stays.",
+        "tags": [
+          "Appearance"
+        ]
+      }
+    },
+    "/api/v1/appearance/themes": {
+      "post": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "postAppearanceThemes",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "theme": {
+                    "properties": {
+                      "author": {
+                        "type": "string"
+                      },
+                      "id": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string"
+                      },
+                      "licence": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "opentodoTheme": {
+                        "type": "integer"
+                      },
+                      "seeds": {
+                        "properties": {
+                          "accent": {
+                            "type": "string"
+                          },
+                          "canvas": {
+                            "type": "string"
+                          },
+                          "surface": {
+                            "type": "string"
+                          },
+                          "text": {
+                            "type": "string"
+                          }
+                        },
+                        "type": "object"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "use": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "dark": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    },
+                    "light": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "themes": {
+                      "items": {
+                        "properties": {
+                          "author": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "theme": {
+                            "properties": {
+                              "author": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "licence": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "opentodoTheme": {
+                                "type": "integer"
+                              },
+                              "seeds": {
+                                "properties": {
+                                  "accent": {
+                                    "type": "string"
+                                  },
+                                  "canvas": {
+                                    "type": "string"
+                                  },
+                                  "surface": {
+                                    "type": "string"
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "accent",
+                                  "canvas",
+                                  "surface",
+                                  "text"
+                                ],
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "author",
+                              "id",
+                              "kind",
+                              "licence",
+                              "name",
+                              "opentodoTheme",
+                              "seeds"
+                            ],
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "author",
+                          "id",
+                          "kind",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "dark",
+                    "id",
+                    "light",
+                    "mode",
+                    "themes"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Created"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `not_a_theme`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `themes`"
+          }
+        },
+        "summary": "Adds a theme, as OpenTodo exports it, to the person's own (at most 20). `use` chooses it for its side. A theme already there is not added twice.",
+        "tags": [
+          "Appearance"
+        ]
+      }
+    },
+    "/api/v1/appearance/themes/{id}": {
+      "delete": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "deleteAppearanceThemesId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "dark": {
+                      "type": "string"
+                    },
+                    "light": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "themes": {
+                      "items": {
+                        "properties": {
+                          "author": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "theme": {
+                            "properties": {
+                              "author": {
+                                "type": "string"
+                              },
+                              "id": {
+                                "type": "string"
+                              },
+                              "kind": {
+                                "type": "string"
+                              },
+                              "licence": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "opentodoTheme": {
+                                "type": "integer"
+                              },
+                              "seeds": {
+                                "properties": {
+                                  "accent": {
+                                    "type": "string"
+                                  },
+                                  "canvas": {
+                                    "type": "string"
+                                  },
+                                  "surface": {
+                                    "type": "string"
+                                  },
+                                  "text": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "accent",
+                                  "canvas",
+                                  "surface",
+                                  "text"
+                                ],
+                                "type": "object"
+                              }
+                            },
+                            "required": [
+                              "author",
+                              "id",
+                              "kind",
+                              "licence",
+                              "name",
+                              "opentodoTheme",
+                              "seeds"
+                            ],
+                            "type": "object"
+                          }
+                        },
+                        "required": [
+                          "author",
+                          "id",
+                          "kind",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "dark",
+                    "light",
+                    "mode",
+                    "themes"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "Removes one of the person's own themes, by its id without `user:`; a side that used it goes back to OpenTodo's own look.",
+        "tags": [
+          "Appearance"
+        ]
+      }
+    },
     "/api/v1/ask": {
       "post": {
         "description": "Signed in, with a session or a token.",
@@ -13409,6 +13945,10 @@
     {
       "description": "Setting up, signing in and API tokens.",
       "name": "Account"
+    },
+    {
+      "description": "How the app looks: the mode, OpenTodo's themes and the person's own.",
+      "name": "Appearance"
     },
     {
       "description": "What a person follows: feeds and sites, how often they are fetched, OPML, care of many sources.",

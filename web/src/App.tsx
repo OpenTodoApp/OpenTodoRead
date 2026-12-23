@@ -5,6 +5,7 @@ import type { Words } from './i18n/words'
 import { Reader } from './Reader'
 import { useRoute } from './settings/route'
 import { SettingsView } from './settings/SettingsView'
+import { forgetAppearance, refreshAppearance } from './theme/appearance'
 
 export function App({ words, load = api.status }: { words: Words; load?: () => Promise<Status> }) {
   const [status, setStatus] = useState<Status | null>(null)
@@ -28,6 +29,19 @@ export function App({ words, load = api.status }: { words: Words; load?: () => P
     navigator.serviceWorker?.controller?.postMessage('forget')
     setStatus((s) => (s ? { ...s, me: undefined } : s))
   }, [])
+
+  // The person's theme: read at sign-in and when they come back to the app, gone with the session.
+  const signed = status && Boolean(status.me)
+  useEffect(() => {
+    if (signed === null) return
+    if (!signed) return forgetAppearance()
+    const again = () => {
+      if (document.visibilityState === 'visible') refreshAppearance().catch(() => {}) // the look of last time stays
+    }
+    again()
+    document.addEventListener('visibilitychange', again)
+    return () => document.removeEventListener('visibilitychange', again)
+  }, [signed])
 
   if (failed)
     return (

@@ -1,0 +1,4 @@
+# Copied from OpenTodo by scripts/sync-themes.mjs.
+src/theme/kit/theme-kit.js
+src/theme/builtin
+src/theme/catalogue.json
