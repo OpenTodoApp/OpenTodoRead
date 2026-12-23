@@ -59,7 +59,7 @@ export function SettingsView({
 
   if (!shown)
     return (
-      <div className="min-h-dvh bg-canvas">
+      <div className="min-h-dvh bg-canvas pb-[var(--player-room,0px)]">
         <div className="mx-auto max-w-[45rem] px-4 pb-16">
           <Bar>
             <Button variant="ghost" size="sm" className="-ml-2" onClick={toReader}>
@@ -73,7 +73,7 @@ export function SettingsView({
     )
 
   return (
-    <div className="min-h-dvh bg-canvas">
+    <div className="min-h-dvh bg-canvas pb-[var(--player-room,0px)]">
       <div className="px-4 lg:px-6">
         <Bar>
           {wide ? (
@@ -116,7 +116,7 @@ export function SettingsView({
         {wide && (
           <aside
             aria-label={words.settings}
-            className="sticky top-0 max-h-dvh min-h-[calc(100dvh-3.5rem)] self-start overflow-y-auto border-e border-soft py-5 ps-6 pe-4"
+            className="sticky top-0 max-h-[calc(100dvh-var(--player-room,0px))] min-h-[calc(100dvh-3.5rem-var(--player-room,0px))] self-start overflow-y-auto border-e border-soft py-5 ps-6 pe-4"
           >
             <SettingsList words={words} demo={demo} version={version} current={shown.id} compact />
           </aside>

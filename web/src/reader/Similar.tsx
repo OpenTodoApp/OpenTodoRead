@@ -18,7 +18,7 @@ export function Similar({
   return (
     <aside
       aria-labelledby="similar"
-      className="mt-auto border-t border-default bg-sunken pt-6 pb-10 max-lg:pb-[calc(8rem+env(safe-area-inset-bottom))]"
+      className="mt-auto border-t border-default bg-sunken pt-6 pb-10 max-lg:pb-[calc(8rem+var(--player-room,0px)+env(safe-area-inset-bottom))]"
     >
       <div className="mx-auto max-w-[38rem] px-5 lg:px-8">
         <h2 id="similar" className="text-body font-semibold text-strong">
