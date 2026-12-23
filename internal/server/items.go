@@ -373,13 +373,18 @@ var errImage = &failure{http.StatusNotFound, "no_image", "This image could not b
 // this server signed while cleaning an article are fetched.
 func (s *Server) image(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	u, sig := r.URL.Query().Get("u"), r.URL.Query().Get("s")
-	if u == "" || !s.Signer.Valid(u, sig) {
+	source := r.URL.Query().Get("f") // whose image it is, when that source is read with a name and a password
+	if u == "" || !s.Signer.Of(source).Valid(u, sig) {
 		return errNotFound
 	}
 	if ct, body, ok := s.images.get(u); ok {
 		return serveImage(w, ct, body)
 	}
-	ask := outbound.Request{URL: u, Accept: "image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8", Limit: 10 << 20}
+	login, err := s.Store.SourceLogin(source)
+	if err != nil {
+		return err
+	}
+	ask := outbound.Request{URL: u, Login: login, Accept: "image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8", Limit: 10 << 20}
 	a, err := s.Client.Get(r.Context(), ask)
 	if s.Client.HasProxy() && (err != nil && !errors.Is(err, outbound.ErrRefused) || err == nil && a.Status != 200) {
 		// Its address does not say whose image it is: one that does not load directly is asked through the proxy.

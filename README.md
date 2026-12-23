@@ -65,7 +65,7 @@ Homebrew, Uberspace and more: **[the install guide](docs/install.md)** has a sec
 | Variable | Default | |
 | --- | --- | --- |
 | `OTR_PUBLIC_URL` | the one in use | The address people open, such as `https://read.example.com`. Set it on a server the internet reaches: changes from any other address are then refused. |
-| `OTR_DATA_DIR` | `/data` | Where the database is, and in `secrets/` the AI's keys and the OpenTodo token. |
+| `OTR_DATA_DIR` | `/data` | Where the database is, and in `secrets/` the AI's keys, the OpenTodo token and the passwords of the mailbox and of sources. |
 | `OTR_ADDR` | `:8080` | Where the server listens. |
 | `OTR_DEMO` | `false` | `true` on the public demo: a temporary Read per visitor, a fixed list of feeds, a pretend AI. |
 | `OTR_SETUP_CODE` | in the log | The code that makes your account. Without it, a new one is in the log at each start. |

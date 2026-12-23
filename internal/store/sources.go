@@ -36,6 +36,8 @@ type Subscription struct {
 	Since time.Time
 	// Pages is when its articles are read whole from their pages: PagesOpened, PagesAlways or PagesNever.
 	Pages string
+	// Login says that a name and a password are kept for it.
+	Login bool
 }
 
 // DefaultEvery is how often a source is fetched when the person did not choose otherwise.
@@ -186,7 +188,7 @@ func (s *Store) MoveList(ctx context.Context, sourceID, list string) error {
 }
 
 // Unsubscribe stops following a source. Items saved from it stay readable until the source is removed,
-// at the next clean-up.
+// at the next clean-up. Its name and password are forgotten at once.
 func (s *Store) Unsubscribe(ctx context.Context, sourceID string) error {
 	res, err := s.db.ExecContext(ctx, "DELETE FROM subscriptions WHERE source_id = ?", sourceID)
 	if err != nil {
@@ -195,7 +197,7 @@ func (s *Store) Unsubscribe(ctx context.Context, sourceID string) error {
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrNotFound
 	}
-	return nil
+	return s.sourceLogins.Delete(sourceID)
 }
 
 // RenameSubscription sets the person's own name and folder for a source.
@@ -282,6 +284,10 @@ func (s *Store) FetchAllNow(ctx context.Context, now time.Time) (int, error) {
 // Subscriptions lists the sources followed, by folder and name, with how many items are among the
 // unread at now (what is put off until later is not).
 func (s *Store) Subscriptions(ctx context.Context, now time.Time) ([]Subscription, error) {
+	logins, err := s.sourceLogins.Load()
+	if err != nil {
+		return nil, err
+	}
 	var chosen, since int64
 	rows, err := s.rd.QueryContext(ctx, "SELECT "+sourceColumns+`, sub.title, sub.folder, sub.every, sub.pages, sub.created_at,
 		(SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id
@@ -300,6 +306,7 @@ func (s *Store) Subscriptions(ctx context.Context, now time.Time) ([]Subscriptio
 			return nil, err
 		}
 		sub.Source, sub.Chosen, sub.Since = *src, time.Duration(chosen)*time.Second, time.Unix(since, 0)
+		sub.Login = logins.Get(sub.ID) != ""
 		if sub.Name == "" {
 			sub.Name = src.Title
 		}

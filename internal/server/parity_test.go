@@ -60,6 +60,8 @@ var ways = map[string]way{
 	"PATCH /api/v1/sources/{id}":        {mcp: "change_sources", cli: "sources -folder"},
 	"DELETE /api/v1/sources/{id}":       {mcp: "change_sources", cli: "sources -unfollow"},
 	"PUT /api/v1/sources/{id}/every":    {mcp: "change_sources", cli: "sources -every"},
+	"PUT /api/v1/sources/{id}/login":    {mcp: "set_source_login", cli: "sources -login"},
+	"DELETE /api/v1/sources/{id}/login": {mcp: "set_source_login", cli: "sources -no-login"},
 	"POST /api/v1/sources/refresh":      {cli: "fetch", gap: "an MCP tool to fetch now"},
 	"POST /api/v1/sources/{id}/refresh": {cli: "fetch", gap: "an MCP tool to fetch now"},
 	"GET /api/v1/fetching":              {gap: "the server's default interval on MCP and the CLI"},

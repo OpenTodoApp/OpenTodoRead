@@ -57,6 +57,35 @@ func RandomSpread(every time.Duration) time.Duration {
 // errGone says that the source told us it is gone for good (410).
 var errGone = errors.New("the server says this feed is gone for good (410)")
 
+// LoginError says that a site wants a name and a password: it was given none, or (Refused) does not accept those it was
+// given. Its text is also what a source that fails for it keeps as its error.
+type LoginError struct {
+	// URL is the address that asked, after redirects.
+	URL     string
+	Refused bool
+}
+
+func (e *LoginError) Error() string {
+	if e.Refused {
+		return LoginRefused
+	}
+	return LoginWanted
+}
+
+// The errors of a source that wants a name and a password.
+const (
+	LoginWanted  = "the site asks for a name and a password"
+	LoginRefused = "the site does not accept the name and password"
+)
+
+// asksLogin is the LoginError of an answer, or nil.
+func asksLogin(a *outbound.Answer, login *outbound.Login) error {
+	if !a.WantsLogin() {
+		return nil
+	}
+	return &LoginError{URL: a.URL.String(), Refused: login.For(a.URL)}
+}
+
 const accept = "application/rss+xml, application/atom+xml, application/feed+json, application/xml;q=0.9, text/xml;q=0.9, text/html;q=0.5, */*;q=0.1"
 
 // MaxWait is the longest wait between two fetches of a failing source.
@@ -82,17 +111,19 @@ var ErrNoAddress = errors.New("not an address")
 
 // Find reads the address a person gave: a feed, a page that names or links one, or a page without a feed, with the lists
 // of links that may be its articles. With list, the path of one of them, it reads the page and that list only. A site
-// that does not answer this server, or refuses it, is asked again through the owner's proxy, when there is one.
-func (f *Fetcher) Find(ctx context.Context, address, list string) (*Found, error) {
-	found, err := f.find(ctx, address, list, false)
+// that does not answer this server, or refuses it, is asked again through the owner's proxy, when there is one. login, if
+// any, is sent to its own site only; a site that wants one gives a LoginError.
+func (f *Fetcher) Find(ctx context.Context, address, list string, login *outbound.Login) (*Found, error) {
+	found, err := f.find(ctx, address, list, login, false)
+	var asks *LoginError
 	if err == nil || !f.Client.HasProxy() || ctx.Err() != nil || errors.Is(err, outbound.ErrRefused) ||
-		errors.Is(err, ErrNoFeed) || errors.Is(err, ErrNoAddress) || errors.Is(err, feed.ErrNoList) || errors.Is(err, feed.ErrPath) {
+		errors.Is(err, ErrNoFeed) || errors.Is(err, ErrNoAddress) || errors.Is(err, feed.ErrNoList) || errors.Is(err, feed.ErrPath) || errors.As(err, &asks) {
 		return found, err
 	}
-	return f.find(ctx, address, list, true)
+	return f.find(ctx, address, list, login, true)
 }
 
-func (f *Fetcher) find(ctx context.Context, address, list string, proxy bool) (*Found, error) {
+func (f *Fetcher) find(ctx context.Context, address, list string, login *outbound.Login, proxy bool) (*Found, error) {
 	address = strings.TrimSpace(address)
 	if !strings.Contains(address, "://") {
 		address = "https://" + address
@@ -100,7 +131,7 @@ func (f *Fetcher) find(ctx context.Context, address, list string, proxy bool) (*
 	if u, err := url.Parse(address); err != nil || u.Hostname() == "" {
 		return nil, ErrNoAddress
 	}
-	a, found, err := f.look(ctx, address, proxy)
+	a, found, err := f.look(ctx, address, login, proxy)
 	if err != nil || found != nil && list == "" {
 		return found, err
 	}
@@ -114,13 +145,13 @@ func (f *Fetcher) find(ctx context.Context, address, list string, proxy bool) (*
 	named, _ := feed.Discover(a.Body, a.URL)
 	if len(named) > 0 {
 		// One that is gone, or is no feed, leaves the page to be read as one that has none.
-		if _, found, err := f.look(ctx, named[0], proxy); found != nil || err != nil && !errors.Is(err, ErrNoFeed) {
+		if _, found, err := f.look(ctx, named[0], login, proxy); found != nil || err != nil && !errors.Is(err, ErrNoFeed) {
 			return found, err
 		}
 	}
 	// A link in the text may be anything: when it is no feed, the page is read as one that has none.
 	for _, linked := range feed.Linked(a.Body, a.URL) {
-		if _, found, err := f.look(ctx, linked, proxy); err == nil && found != nil {
+		if _, found, err := f.look(ctx, linked, login, proxy); err == nil && found != nil {
 			return found, nil
 		}
 	}
@@ -132,11 +163,15 @@ func (f *Fetcher) find(ctx context.Context, address, list string, proxy bool) (*
 }
 
 // look asks for an address and reads the answer as a feed; found is nil when it is something else.
-func (f *Fetcher) look(ctx context.Context, address string, proxy bool) (a *outbound.Answer, found *Found, err error) {
-	a, err = f.Client.Get(ctx, outbound.Request{URL: address, Accept: accept, Proxy: proxy})
-	switch {
-	case err != nil:
+func (f *Fetcher) look(ctx context.Context, address string, login *outbound.Login, proxy bool) (a *outbound.Answer, found *Found, err error) {
+	a, err = f.Client.Get(ctx, outbound.Request{URL: address, Accept: accept, Proxy: proxy, Login: login})
+	if err != nil {
 		return nil, nil, err
+	}
+	if err := asksLogin(a, login); err != nil {
+		return nil, nil, err
+	}
+	switch {
 	case a.Status == 404 || a.Status == 410:
 		return nil, nil, ErrNoFeed
 	case a.Status != 200:
@@ -170,13 +205,19 @@ func firstNonEmpty(a, b string) string {
 
 // Keep keeps the items of a feed that was just read.
 func (f *Fetcher) Keep(ctx context.Context, sourceID string, parsed *feed.Feed, base *url.URL) (int, error) {
+	signer := f.Signer
+	if login, err := f.Store.SourceLogin(sourceID); err != nil {
+		return 0, err
+	} else if login != nil {
+		signer = signer.Of(sourceID)
+	}
 	items := make([]store.NewItem, 0, len(parsed.Items))
 	for _, it := range parsed.Items {
 		u, _ := url.Parse(firstNonEmpty(it.Base, it.URL))
 		if u == nil || !u.IsAbs() {
 			u = base
 		}
-		safe, text := content.Clean(it.Content, u, f.Signer)
+		safe, text := content.Clean(it.Content, u, signer)
 		items = append(items, store.NewItem{GUID: it.GUID, URL: it.URL, Title: it.Title, Author: it.Author, Content: safe,
 			Summary: content.Shorten(text, 280), Text: text, Published: it.Published, EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Seconds: it.Seconds})
 	}
@@ -269,6 +310,21 @@ func (f *Fetcher) readList(ctx context.Context, src *store.Source, a *outbound.A
 	return best.Feed, f.Store.MoveList(ctx, src.ID, best.Path)
 }
 
+// Try asks for a source with a login, and says what is wrong with it: nothing is kept.
+func (f *Fetcher) Try(ctx context.Context, src store.Source, login *outbound.Login) error {
+	a, err := f.Client.Get(ctx, outbound.Request{URL: src.URL, Accept: accept, Proxy: src.Proxy, Login: login})
+	if err != nil {
+		return err
+	}
+	if err := asksLogin(a, login); err != nil {
+		return err
+	}
+	if a.Status != 200 {
+		return fmt.Errorf("the server answered %d", a.Status)
+	}
+	return nil
+}
+
 // One fetches one source now and records what happened. When the source is being fetched already, it waits for
 // nothing and records nothing. A fetch stopped by ctx records nothing either: it did not fail.
 func (f *Fetcher) One(ctx context.Context, src store.Source) error {
@@ -351,12 +407,20 @@ func (f *Fetcher) release(id string) {
 func (f *Fetcher) fetch(ctx context.Context, src *store.Source) (wait time.Duration, same bool, err error) {
 	ctx, span := f.Observe.Trace(ctx, "fetch", observe.Client)
 	defer func() { span.End(err) }()
-	a, err := f.Client.Get(ctx, outbound.Request{URL: src.URL, ETag: src.ETag, LastModified: src.LastModified, Accept: accept, Proxy: src.Proxy})
+	login, err := f.Store.SourceLogin(src.ID)
 	if err != nil {
 		return 0, false, err
 	}
-	if a.Moved && a.Status < 400 { // the feed moved for good: ask the new address from now on
+	a, err := f.Client.Get(ctx, outbound.Request{URL: src.URL, ETag: src.ETag, LastModified: src.LastModified, Accept: accept, Proxy: src.Proxy, Login: login})
+	if err != nil {
+		return 0, false, err
+	}
+	asks := asksLogin(a, login)
+	if a.Moved && (a.Status < 400 || asks != nil) { // the feed moved for good: ask the new address from now on
 		src.URL = a.URL.String()
+	}
+	if asks != nil {
+		return 0, false, asks
 	}
 	switch {
 	case a.Status == 304:

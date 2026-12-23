@@ -22,6 +22,7 @@ for people who run Read and the disclosure policy.
 | The statistics: how many articles arrived, were opened or searched for, by the hour and the source; no titles, no searches, no questions | `<data>/read.db` (`activity`) | When a person reads, and which sources |
 | Account credentials | `owner` (argon2id), `sessions`, `tokens` (SHA-256 of random secrets) | Account takeover |
 | The AI provider's keys | `<data>/secrets/ai.json` (0600); the address and model in the `ai` setting | Spending the owner's AI account; a pivot to their provider |
+| Names and passwords of sources that ask for them | `<data>/secrets/sources.json` (0600), by the source's id, each with the one site it is for | Reads what the person pays for or what their company keeps to itself |
 | The owner's OpenTodo token | `<data>/secrets/opentodo.json` (0600); the address in `otd_link` | Reads and writes that person's tasks in their OpenTodo |
 | The image key and the hook key | `<data>/secrets/server.json` (0600) | Without the first the image route is an open proxy; with the second anyone can pass for Read to a watcher's address |
 | Images of articles opened | `<data>/cache/images` (0700, at most 256 MB, least recently used out first; not in backups) | Shows what was read, as the database does |
@@ -149,6 +150,16 @@ A feed, a site, or whoever controls its DNS.
 - **Defended, too:** a list of feeds that would turn the server into a fetcher of thousands of addresses, or keep
   private addresses as sources: an OPML import checks each address as the fetcher will (`Client.Check`) and skips the
   refused ones, and the server follows at most `store.MaxSources` (2,000) sources, by hand or by import.
+- **A source's name and password** (HTTP Basic) go to the site they were given for and nowhere else: same host and port,
+  never from https to http; not to a subdomain, a redirect elsewhere, or a feed that moved to another site, which has to be
+  given them anew. `outbound.Login` decides it for the first request and every redirect (`signIn`), whatever the caller asks.
+  The feed, its articles' pages and sound use them, and an image only when its signed address names that source, so another
+  source's article cannot make Read ask for something with them. They are tried before they are kept, live in
+  `<data>/secrets/sources.json`, print as their site alone, and go when the source is unfollowed. No answer, log, error or OPML
+  export holds them: a source says only `kept`, `wanted` or `refused`. A token can set, replace or forget them, not read them.
+  Closed on the demo. Verified by `TestALoginIsForItsOwnSite`, `TestALoginNeverFollowsARedirectElsewhere`,
+  `TestALoginIsNeverPrinted` (`internal/outbound/login_test.go`), `TestASourceWithANameAndPassword`,
+  `TestTheNameAndPasswordStayInTheSecrets`, `TestSourceLoginsSignedOutAndOnTheDemo` (`internal/server/logins_test.go`).
 - **With a proxy** (`OTR_PROXY`, off unless the owner sets it): the dialer sees only the proxy, so `internal/outbound/proxy.go`
   resolves the name of every request and redirect first, and refuses it when any address is private, or when it has none.
   Only the sources the owner chose, a new one that does not answer directly, and images that do not load directly go
@@ -166,7 +177,9 @@ A feed, a site, or whoever controls its DNS.
   `TestSummaryPageKeepsToPublicAddresses` (`internal/server/summary_page_test.go`), `TestReader` (images through the server, only with their
   signature), `TestChat` (`internal/ai/ai_test.go`: the guard and a stray `</material>`), `TestArticleEscapesEverything`,
   `markdown.test.tsx` (`web/src/ui`).
-- **Not defended:** behind `OTR_PROXY`, a name that answers with a public address to Read and a private one to the proxy
+- **Not defended:** a source's name and password for an address without https can be read by anyone on the way, and by the
+  owner's proxy when the source goes through it; the app says so where they are written. Given to an agent, they pass
+  through its AI provider. Behind `OTR_PROXY`, a name that answers with a public address to Read and a private one to the proxy
   reaches the proxy's network over plain http: the proxy should have none worth reaching. A feed, or a page followed as one, can lie (titles, dates, authors) and flood a person's list. Reading a page tells its site that
   this server reads the article, and roughly when; "never" for the source stops it. Playing an episode tells its
   host which parts the server asks for, and when. Prompt injection is reduced, not
@@ -249,7 +262,7 @@ A feed, a site, or whoever controls its DNS.
 An operator, a backup, a stolen disk.
 
 - **Defended:** a copy of the database alone (`read.db`, a dump, a table sent along with a bug report) holds no key:
-  the AI's keys, OpenTodo tokens and the image key are in `<data>/secrets/` (0600 files in a 0700 folder), and
+  the AI's keys, OpenTodo tokens, the names and passwords of sources and the image key are in `<data>/secrets/` (0600 files in a 0700 folder), and
   sessions and tokens are stored only as hashes, so they cannot be replayed from a copy.
 - **Mechanism:** `internal/secrets`, used by `internal/store`; at start the store moves what 0.1.0 kept in the
   database into the files, and removes the keys of people who no longer have an account.

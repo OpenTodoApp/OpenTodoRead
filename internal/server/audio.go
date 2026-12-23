@@ -36,7 +36,11 @@ func (s *Server) audio(w http.ResponseWriter, r *http.Request, _ *visitor) error
 	if !it.HasAudio() {
 		return errAudio
 	}
-	a, err := s.Client.Open(r.Context(), outbound.Request{URL: it.EnclosureURL, Accept: "audio/*,*/*;q=0.5", Proxy: it.Page.Proxy,
+	login, err := s.Store.SourceLogin(it.SourceID)
+	if err != nil {
+		return err
+	}
+	a, err := s.Client.Open(r.Context(), outbound.Request{URL: it.EnclosureURL, Login: login, Accept: "audio/*,*/*;q=0.5", Proxy: it.Page.Proxy,
 		Range: r.Header.Get("Range"), IfRange: r.Header.Get("If-Range")})
 	if r.Context().Err() != nil {
 		return r.Context().Err() // the player went elsewhere in the episode, or away

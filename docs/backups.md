@@ -11,7 +11,8 @@ A backup is one file, `read-YYYYMMDD-HHMMSS.tar.gz`, readable only by the server
 
 - `manifest.json`: the app's version, the database's version, when it was made, and each file's size and SHA-256;
 - `read.db`: a consistent copy of the database (SQLite `VACUUM INTO`, made while the server keeps working);
-- `secrets/*.json`: the AI's keys, the OpenTodo token, the mailbox's password and the server's own keys.
+- `secrets/*.json`: the AI's keys, the OpenTodo token, the mailbox's password, the names
+  and passwords of sources and the server's own keys.
 
 Because it holds the secrets, treat a backup like a password file.
 

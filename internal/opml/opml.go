@@ -35,6 +35,7 @@ type document struct {
 	XMLName xml.Name `xml:"opml"`
 	Version string   `xml:"version,attr"`
 	Read    string   `xml:"xmlns:read,attr,omitempty"`
+	Note    string   `xml:",comment"`
 	Head    struct {
 		Title       string `xml:"title"`
 		DateCreated string `xml:"dateCreated,omitempty"`
@@ -96,10 +97,13 @@ func firstOf(a, b string) string {
 	return b
 }
 
-// Write makes an OPML file of entries, grouped by folder in their order.
-func Write(title string, entries []Entry, now time.Time) ([]byte, error) {
+// Write makes an OPML file of entries, grouped by folder in their order. note, if any, is a comment at its top.
+func Write(title, note string, entries []Entry, now time.Time) ([]byte, error) {
 	var doc document
 	doc.Version = "2.0"
+	if note != "" {
+		doc.Note = " " + note + " "
+	}
 	doc.Head.Title = title
 	doc.Head.DateCreated = now.UTC().Format(time.RFC1123Z)
 	folders := map[string]int{}

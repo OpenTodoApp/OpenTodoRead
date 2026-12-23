@@ -48,6 +48,8 @@ type sourceView struct {
 	Pages string `json:"pages"`
 	// Proxy says that it is read through the proxy the owner named in OTR_PROXY.
 	Proxy bool `json:"proxy"`
+	// Login says how it stands with a name and a password: left out when it needs none, kept, wanted or refused.
+	Login string `json:"login,omitempty"`
 	// List is the path of the links followed on a page without a feed; left out for a feed.
 	List  string `json:"list,omitempty"`
 	Error string `json:"error,omitempty"`
@@ -64,7 +66,7 @@ type sourceView struct {
 }
 
 func viewOf(sub store.Subscription) sourceView {
-	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread, Pages: pagesName(sub.Pages), Proxy: sub.Proxy, List: sub.List}
+	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread, Pages: pagesName(sub.Pages), Proxy: sub.Proxy, List: sub.List, Login: loginState(sub)}
 	if !sub.LastFetch.IsZero() {
 		v.LastFetch = sub.LastFetch.UTC().Format("2006-01-02T15:04:05Z")
 		v.NextFetch = sub.NextFetch.UTC().Format("2006-01-02T15:04:05Z")
@@ -116,6 +118,8 @@ type following struct {
 	URL    string `json:"url"`
 	Folder string `json:"folder"`
 	List   string `json:"list"`
+	// Login is the name and password the site asks for, if it does.
+	Login *login `json:"login"`
 }
 
 func (s *Server) follow(ctx context.Context, in following) (*sourceView, error) {
@@ -131,10 +135,17 @@ func (s *Server) follow(ctx context.Context, in following) (*sourceView, error) 
 			return nil, errDemoURL
 		}
 	}
-	// A source already known needs no fetch.
+	var login *outbound.Login
+	var err error
+	written := in.URL
+	if in.URL, login, err = s.loginFor(ctx, in.URL, in.Login); err != nil {
+		return nil, err
+	}
+	given := in.Login != nil || in.URL != written
+	// A source already known needs no fetch, unless to try a name and a password.
 	known, err := s.Store.SourceByURL(ctx, in.URL)
-	if err == nil && in.List == "" {
-		return s.subscribed(ctx, in.Folder, &fetch.Found{URL: known.URL, Title: known.Title, SiteURL: known.SiteURL})
+	if err == nil && in.List == "" && !given {
+		return s.subscribed(ctx, in.Folder, &fetch.Found{URL: known.URL, Title: known.Title, SiteURL: known.SiteURL}, nil)
 	}
 	// Full already: say so before asking the site.
 	if n, err := s.Store.Following(ctx); err != nil {
@@ -142,7 +153,7 @@ func (s *Server) follow(ctx context.Context, in following) (*sourceView, error) 
 	} else if n >= store.MaxSources && known == nil {
 		return nil, errTooManySources
 	}
-	found, err := s.Fetcher.Find(ctx, in.URL, in.List)
+	found, err := s.Fetcher.Find(ctx, in.URL, in.List, login)
 	if err != nil {
 		return nil, findError(err)
 	}
@@ -152,11 +163,14 @@ func (s *Server) follow(ctx context.Context, in following) (*sourceView, error) 
 	if found.List != "" && in.List == "" { // the person has not seen what the page would bring
 		return nil, errOnlyPage
 	}
-	return s.subscribed(ctx, in.Folder, found)
+	return s.subscribed(ctx, in.Folder, found, login)
 }
 
 func findError(err error) error {
+	var asks *fetch.LoginError
 	switch {
+	case errors.As(err, &asks):
+		return loginFailure(asks)
 	case errors.Is(err, fetch.ErrNoFeed):
 		return errNoFeed
 	case errors.Is(err, feed.ErrNoList), errors.Is(err, feed.ErrPath):
@@ -184,8 +198,9 @@ func shortError(err error) string {
 	return "(" + msg + ")"
 }
 
-// subscribed follows what was found and keeps its articles; without a Feed, it is a source known already.
-func (s *Server) subscribed(ctx context.Context, folder string, found *fetch.Found) (*sourceView, error) {
+// subscribed follows what was found and keeps its articles; without a Feed, it is a source known already. login is what it
+// was found with, if anything: it is kept when it is for the site of what is followed.
+func (s *Server) subscribed(ctx context.Context, folder string, found *fetch.Found, login *outbound.Login) (*sourceView, error) {
 	src, err := s.Store.SubscribePage(ctx, found.URL, found.Title, found.SiteURL, folder, found.List, s.Now())
 	if errors.Is(err, store.ErrTooManySources) {
 		return nil, errTooManySources
@@ -196,6 +211,13 @@ func (s *Server) subscribed(ctx context.Context, folder string, found *fetch.Fou
 		if err := s.Store.ChooseProxy(ctx, src.ID, true, s.Now()); err != nil {
 			return nil, err
 		}
+	}
+	if at, err := url.Parse(found.URL); err == nil && login.For(at) {
+		login.Site = outbound.SiteOf(at) // https from now on, when http led there
+		if err := s.Store.SetSourceLogin(ctx, src.ID, login, s.Now()); err != nil {
+			return nil, err
+		}
+		s.Fetcher.Wake() // a source known already may have been failing for it
 	}
 	if found.Feed != nil && (src.LastFetch.IsZero() || found.List != "") {
 		u, _ := url.Parse(found.URL)
@@ -284,10 +306,18 @@ func (s *Server) exportOPML(w http.ResponseWriter, r *http.Request, v *visitor) 
 		return err
 	}
 	entries := make([]opml.Entry, 0, len(subs))
+	logins := 0
 	for _, sub := range subs {
 		entries = append(entries, opml.Entry{URL: sub.URL, Title: sub.Name, SiteURL: sub.SiteURL, Folder: sub.Folder, List: sub.List})
+		if sub.Login {
+			logins++
+		}
 	}
-	out, err := opml.Write("OpenTodo Read", entries, s.Now())
+	note := ""
+	if logins > 0 {
+		note = fmt.Sprintf("Sources read with a name and a password: %d. They are not in this file: the reader that imports it will ask for them.", logins)
+	}
+	out, err := opml.Write("OpenTodo Read", note, entries, s.Now())
 	if err != nil {
 		return err
 	}

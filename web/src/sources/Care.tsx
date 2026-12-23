@@ -10,6 +10,7 @@ import {
 } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Icon, Notice, Select, type IconName } from '../ui'
+import { LoginForm } from './Login'
 import { Meter, SourceAvatar, siteOf, Spark, WeeksChart } from './parts'
 
 const groups: { id: CareGroup; icon: IconName; tone: string }[] = [
@@ -453,6 +454,7 @@ const pageEvery = 180
 
 /** Why a source could not be fetched, in the person's language where the app knows the reason. */
 function whyOf(s: Source, words: Words): string {
+  if (s.login === 'wanted' || s.login === 'refused') return words.loginWhy[s.login]
   return s.list && s.error?.includes('no longer on this page') ? words.listLost : (s.error ?? '')
 }
 
@@ -488,6 +490,8 @@ function Card({
   const [folder, setFolder] = useState(s.folder)
   const [sure, setSure] = useState(false)
   const [working, setWorking] = useState(false)
+  const [changingLogin, setChangingLogin] = useState(false)
+  const locked = s.login === 'wanted' || s.login === 'refused'
   const week = s.weeks?.at(-1) ?? 0
   const n30 = s.articles30 ?? 0
   const o30 = s.opened30 ?? 0
@@ -503,7 +507,7 @@ function Card({
           ? words.writesFew(written)
           : words.writesNothing) +
     (n30 === 0 ? words.readNothing : o30 === 0 ? words.readNone(n30) : words.readSome(o30, n30))
-  const advice = words.careAdvice[s.care ?? 'none']
+  const advice = locked ? '' : words.careAdvice[s.care ?? 'none']
 
   async function work(job: () => Promise<{ sources: Source[] } | void>) {
     setWorking(true)
@@ -542,6 +546,11 @@ function Card({
         </Button>
       </div>
       {s.error && <Notice tone="danger">{`${words.sourceError}: ${whyOf(s, words)}`}</Notice>}
+      {locked && !demo && (
+        <div className="rounded-card border border-default p-3">
+          <LoginForm words={words} source={s} onSaved={onChanged} />
+        </div>
+      )}
       <p className="rounded-card bg-sunken p-3 text-meta text-default">
         <b className="text-strong">{words.inShort}: </b>
         {story} {advice}
@@ -625,6 +634,39 @@ function Card({
               <option value="proxy">{words.connectionProxy}</option>
             </Select>
           </label>
+        )}
+        {s.login === 'kept' && !demo && (
+          <div className={row}>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className={`${label} me-auto`}>{words.loginKept}</span>
+              {!changingLogin && (
+                <>
+                  <Button size="sm" onClick={() => setChangingLogin(true)}>
+                    {words.change}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    disabled={working}
+                    onClick={() => void work(() => api.forgetLogin(s.id))}
+                  >
+                    {words.loginForget}
+                  </Button>
+                </>
+              )}
+            </div>
+            {changingLogin && (
+              <LoginForm
+                words={words}
+                source={s}
+                onCancel={() => setChangingLogin(false)}
+                onSaved={(r) => {
+                  setChangingLogin(false)
+                  onChanged(r)
+                }}
+              />
+            )}
+          </div>
         )}
         {s.list && !demo && onChoosePart && (
           <div className="flex items-center justify-between gap-3 px-3 py-3">

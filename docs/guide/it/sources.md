@@ -17,7 +17,19 @@ Vedi gli articoli trovati prima di seguirla. Se non sono quelli giusti, per esem
 - Una pagina viene letta ogni tre ore, se non scegli altro.
 - Molte pagine non danno date: un articolo ha il giorno in cui Read l’ha trovato. All’inizio arrivano i dieci in cima, non tutto quello che la pagina ha pubblicato.
 - Quando la pagina cambia forma, Read ritrova gli articoli da quelli che conosce. Se non ci riesce, la fonte è tra quelle che **non funzionano**.
-- Read non esegue script e non fa mai l’accesso: una pagina che senza è vuota non si può seguire.
+- Read non esegue script e non compila pagine di accesso: una pagina che senza è vuota non si può seguire.
+
+## Un feed con nome e password
+
+Il blog di un’azienda, un podcast a pagamento o un tuo server possono chiedere un nome e una password. Quando aggiungi un indirizzo così, Read dice quale sito li chiede e mostra dove scriverli.
+
+- Vengono mandati solo a quel sito, mai a un altro a cui porta.
+- Restano con gli altri segreti di Read, fuori dal database. Nessuno può rileggerli, neanche tu.
+- Li usano anche le pagine, le immagini e l’audio degli articoli che stanno sullo stesso sito.
+- Quando il sito non li accetta più, la fonte è tra quelle che **non funzionano** e lo dice. Aprila qui e scrivi quelli nuovi.
+- L’esportazione OPML li lascia fuori. Un backup li contiene, come ogni altro segreto.
+
+Vale per i siti in cui è il browser a chiedere nome e password in una finestrella. Un sito con una sua pagina di accesso, o un abbonamento, non si può seguire così.
 
 ## Articoli interi, anche senza rete
 

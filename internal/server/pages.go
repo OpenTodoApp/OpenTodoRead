@@ -146,7 +146,15 @@ func (s *Server) fetchPage(ctx context.Context, it *store.Item) (whole string, s
 	}
 	ctx, cancel := context.WithTimeout(ctx, pageWait)
 	defer cancel()
-	a, err := s.Client.Get(ctx, outbound.Request{URL: u.String(), Accept: "text/html,application/xhtml+xml;q=0.9", Limit: pageLimit, Proxy: it.Page.Proxy})
+	login, err := s.Store.SourceLogin(it.SourceID)
+	if err != nil {
+		return "", false, err
+	}
+	signer := s.Signer
+	if login != nil {
+		signer = signer.Of(it.SourceID)
+	}
+	a, err := s.Client.Get(ctx, outbound.Request{URL: u.String(), Login: login, Accept: "text/html,application/xhtml+xml;q=0.9", Limit: pageLimit, Proxy: it.Page.Proxy})
 	if err != nil {
 		s.Log.Info("article page", "err", err)
 		return "", errors.Is(err, outbound.ErrRefused), errPage
@@ -158,7 +166,7 @@ func (s *Server) fetchPage(ctx context.Context, it *store.Item) (whole string, s
 	if kind, _, _ := mime.ParseMediaType(a.ContentType); kind != "" && kind != "text/html" && kind != "application/xhtml+xml" {
 		return "", true, errPage
 	}
-	safe, text, err := content.Article(a.Body, a.ContentType, a.URL, s.Signer)
+	safe, text, err := content.Article(a.Body, a.ContentType, a.URL, signer)
 	if err != nil {
 		s.Log.Info("article page", "err", err)
 		return "", true, errPage

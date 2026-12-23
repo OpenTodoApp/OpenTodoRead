@@ -17,12 +17,22 @@ import (
 )
 
 // Signer signs image addresses, so that the image route is not an open proxy.
-type Signer struct{ Key []byte }
+type Signer struct {
+	Key []byte
+	// Source, when set, is the source the images belong to, whose name and password they may need.
+	Source string
+}
 
-// Sign is the signature of an address.
+// Of signs for the images of a source that is read with a name and a password.
+func (s Signer) Of(source string) Signer { return Signer{Key: s.Key, Source: source} }
+
+// Sign is the signature of an address, and of its source.
 func (s Signer) Sign(u string) string {
 	m := hmac.New(sha256.New, s.Key)
 	m.Write([]byte(u))
+	if s.Source != "" {
+		m.Write([]byte("\n" + s.Source)) // no address holds a new line
+	}
 	return base64.RawURLEncoding.EncodeToString(m.Sum(nil)[:18])
 }
 
@@ -31,7 +41,11 @@ func (s Signer) Valid(u, sig string) bool { return hmac.Equal([]byte(s.Sign(u)),
 
 // ImagePath is where the app asks for an image of a source.
 func (s Signer) ImagePath(u string) string {
-	return "/api/v1/image?u=" + url.QueryEscape(u) + "&s=" + s.Sign(u)
+	path := "/api/v1/image?u=" + url.QueryEscape(u) + "&s=" + s.Sign(u)
+	if s.Source != "" {
+		path += "&f=" + url.QueryEscape(s.Source)
+	}
+	return path
 }
 
 var policy = func() *bluemonday.Policy {

@@ -27,8 +27,8 @@ type Store struct {
 	// file is the database's address for the driver, up to its options; dir is the data folder.
 	file, dir string
 	// Keys and tokens live outside the database (package secrets): the AI's keys, the OpenTodo token, the
-	// mailbox's password and the server's own keys.
-	aiKeys, otdTokens, serverKeys, mailPasswords *secrets.File
+	// mailbox's password, the names and passwords of sources and the server's own keys.
+	aiKeys, otdTokens, serverKeys, mailPasswords, sourceLogins *secrets.File
 }
 
 // ErrNotFound says that there is no such row.
@@ -446,7 +446,8 @@ func Open(ctx context.Context, dir string) (*Store, error) {
 		return nil, err
 	}
 	db.SetMaxOpenConns(1)
-	s := &Store{db: db, file: file, dir: dir, aiKeys: secrets.Open(dir, "ai"), otdTokens: secrets.Open(dir, "opentodo"), serverKeys: secrets.Open(dir, "server"), mailPasswords: secrets.Open(dir, "mail")}
+	s := &Store{db: db, file: file, dir: dir, aiKeys: secrets.Open(dir, "ai"), otdTokens: secrets.Open(dir, "opentodo"), serverKeys: secrets.Open(dir, "server"), mailPasswords: secrets.Open(dir, "mail"),
+		sourceLogins: secrets.Open(dir, "sources")}
 	if err := s.prepare(ctx); err != nil {
 		return nil, errors.Join(err, db.Close())
 	}

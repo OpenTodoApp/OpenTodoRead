@@ -314,6 +314,18 @@ func TestCLI(t *testing.T) {
 	if _, err := do("add", "page.test", "-list", "main h2 > a", "-folder", "Sea", "-json"); err != nil || len(patched) != 1 || !strings.Contains(patched[0], `"folder":"Sea","list":"main h2 \u003e a"`) {
 		t.Fatalf("add a page: %v %v", err, patched)
 	}
+	// A password comes from standard input, never from the arguments.
+	stdin = strings.NewReader("low tide\n")
+	defer func() { stdin = os.Stdin }()
+	patched = nil
+	if _, err := do("add", "page.test", "-login", "ann", "-json"); err != nil || len(patched) != 1 || !strings.Contains(patched[0], `"login":{"name":"ann","password":"low tide"}`) {
+		t.Fatalf("add with a login: %v %v", err, patched)
+	}
+	for _, wrong := range [][]string{{"sources", "-login", "ann"}, {"sources", "s1", "-login", "ann", "-no-login"}, {"sources", "s1", "-login", "ann", "-unfollow"}} {
+		if _, err := do(wrong...); err == nil {
+			t.Fatalf("%v was accepted", wrong)
+		}
+	}
 	if out, err := do("preview", "c.test"); err != nil || !strings.Contains(out, "About 2.4 articles a day, 3 min each.") || !strings.Contains(out, "Fits in Natura, with Whale Notes.") || !strings.Contains(out, "otr add https://c.test/feed") {
 		t.Fatalf("preview: %q %v", out, err)
 	}

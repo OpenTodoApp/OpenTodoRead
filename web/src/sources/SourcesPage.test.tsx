@@ -273,6 +273,77 @@ describe('SourcesPage', () => {
     expect(await screen.findByText(en.nowFollowing('Ocean Daily'))).toBeTruthy()
   })
 
+  it('asks for a name and a password only when the site wants them', async () => {
+    const calls = server([go])
+    const answer = globalThis.fetch
+    const feed = 'https://www.sea.test/feed'
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      const body = String(init.body ?? '')
+      if (url !== '/api/v1/sources/preview' || body.includes('tide')) return answer(url, init)
+      const code = body.includes('login') ? 'login_refused' : 'login_wanted'
+      return new Response(JSON.stringify({ error: { code, message: '', url: feed } }), { status: 422 })
+    })
+    render(
+      <SourcesPage
+        words={en}
+        demo={false}
+        onMenu={nothing}
+        onOpenSource={nothing}
+        onSettings={nothing}
+        onChanged={nothing}
+      />,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: en.addSource }))
+    fireEvent.change(screen.getByLabelText(en.address), { target: { value: 'sea.test' } })
+    expect(screen.queryByLabelText(en.loginPassword)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.look }))
+    // The site that asks is named: it is not the address written.
+    await screen.findByText(en.loginAsked('www.sea.test'))
+    expect(document.activeElement).toBe(screen.getByLabelText(en.loginName))
+    fireEvent.change(screen.getByLabelText(en.loginName), { target: { value: 'ann' } })
+    fireEvent.change(screen.getByLabelText(en.loginPassword), { target: { value: 'wrong' } })
+    fireEvent.click(screen.getByRole('button', { name: en.look }))
+    await screen.findByText(en.sourceRefused.login_refused!)
+    fireEvent.change(screen.getByLabelText(en.loginPassword), { target: { value: 'low tide' } })
+    fireEvent.click(screen.getByRole('button', { name: en.look }))
+    fireEvent.click(await screen.findByRole('button', { name: en.followName('Ocean Daily') }))
+    await waitFor(() =>
+      expect(calls.find((c) => c.startsWith('POST /api/v1/sources {'))).toContain(
+        '"login":{"name":"ann","password":"low tide"}',
+      ),
+    )
+  })
+
+  it('gives a source its name and password, and forgets them', async () => {
+    const locked = { ...go, care: 'broken', error: 'the site asks for a name and a password', login: 'wanted' }
+    const calls = server([locked])
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      if (!url.endsWith('/login')) return answer(url, init)
+      await answer(url, init)
+      const login = init.method === 'PUT' ? 'kept' : undefined
+      return new Response(JSON.stringify({ sources: [{ ...go, login }], care }))
+    })
+    render(
+      <SourcesPage
+        words={en}
+        demo={false}
+        onMenu={nothing}
+        onOpenSource={nothing}
+        onSettings={nothing}
+        onChanged={nothing}
+      />,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: /asks for a user name and a password/ }))
+    fireEvent.change(screen.getByLabelText(en.loginPassword), { target: { value: 'low tide' } })
+    fireEvent.change(screen.getByLabelText(en.loginName), { target: { value: 'ann' } })
+    fireEvent.click(screen.getByRole('button', { name: en.save }))
+    fireEvent.click(await screen.findByRole('button', { name: en.loginForget }))
+    await waitFor(() => expect(screen.queryByRole('button', { name: en.loginForget })).toBeNull())
+    expect(calls).toContain('PUT /api/v1/sources/s1/login {"name":"ann","password":"low tide"}')
+    expect(calls).toContain('DELETE /api/v1/sources/s1/login')
+  })
+
   it('follows a page without a feed by the part the person chooses', async () => {
     const part = (list: string, title: string) => ({
       list,

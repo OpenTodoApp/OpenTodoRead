@@ -91,3 +91,28 @@ export const Card: StoryObj = {
     </div>
   ),
 }
+
+const closed = (login: Source['login'], more: Partial<Source> = {}) => [
+  source('cantiere', 'Diario del cantiere', 'Lavoro', [1, 2, 1, 1, 2, 1, 1, 2], 0.6, { login, ...more }),
+  ...sources,
+]
+/** A source whose site no longer accepts its name and password: they are given where it says so. */
+export const PasswordRefused: StoryObj = {
+  render: () => (
+    <div className="bg-canvas p-4 lg:p-8">
+      <Care
+        {...props}
+        sources={closed('refused', { care: 'broken', error: 'the site does not accept the name and password' })}
+        opened="cantiere"
+      />
+    </div>
+  ),
+}
+/** A source read with a name and a password: they can be changed or forgotten, never seen. */
+export const PasswordKept: StoryObj = {
+  render: () => (
+    <div className="bg-canvas p-4 lg:p-8">
+      <Care {...props} sources={closed('kept')} opened="cantiere" />
+    </div>
+  ),
+}

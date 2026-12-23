@@ -5,6 +5,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Follow feeds that need a name and a password**, such as a company's blog, a paid podcast or a server of your own. Read
+  asks for them when the site does, tries them, and sends them to that site only, never to another one it leads to. They
+  are kept with the other secrets, outside the database, and are never shown again. When the site stops accepting them, the
+  source says so and you write the new ones there. An OPML export leaves them out and says how many sources have them; a
+  backup holds them. Sites with a sign-in page of their own are not part of this. *For scripts and agents:* `login` in
+  `POST /api/v1/sources` and `/sources/preview`, `PUT` and `DELETE /api/v1/sources/{id}/login`, `-login` in `otr add`,
+  `otr preview` and `otr sources`, and the MCP tool `set_source_login`.
 - **Follow a site that has no feed.** Read finds the list of articles on the page and shows them before you follow
   anything. If it picked the wrong part of the page, choose another, then or later. New links become articles, read whole
   from their own page. When the page changes shape Read finds the list again by the articles it knows; if it cannot, the

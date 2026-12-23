@@ -56,6 +56,7 @@ func New(userAgent string, allowPrivate bool) *Client {
 			if len(via) >= 5 {
 				return errors.New("too many redirects")
 			}
+			signIn(r)
 			return CheckURL(r.URL)
 		},
 	}
@@ -218,6 +219,8 @@ type Request struct {
 	Range, IfRange string
 	// Proxy asks through the owner's proxy, when there is one.
 	Proxy bool
+	// Login is sent to its own site only, also after redirects; nil for none.
+	Login *Login
 	// Limit is the most bytes read; 0 means 8 MB.
 	Limit int64
 }
@@ -233,7 +236,22 @@ type Answer struct {
 	ETag, LastModified string
 	// RetryAfter is the Retry-After header as sent: read it with the function of the same name.
 	RetryAfter string
-	Body       []byte
+	// Challenge says how a site that answered 401 wants to be told who asks (WWW-Authenticate).
+	Challenge []string
+	Body      []byte
+}
+
+// WantsLogin says whether the site asks for a name and a password, in the one way Read can give them (Basic).
+func (a *Answer) WantsLogin() bool {
+	if a.Status != http.StatusUnauthorized {
+		return false
+	}
+	for _, c := range a.Challenge {
+		if strings.Contains(strings.ToLower(c), "basic") {
+			return true
+		}
+	}
+	return len(a.Challenge) == 0
 }
 
 // moved says whether the request that got resp was redirected, permanently at every step.
@@ -272,10 +290,11 @@ func (c *Client) ask(ctx context.Context, r Request) (*http.Request, *http.Clien
 	if err := CheckURL(u); err != nil {
 		return nil, nil, err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
+	req, err := http.NewRequestWithContext(withLogin(ctx, r.Login), http.MethodGet, u.String(), nil)
 	if err != nil {
 		return nil, nil, err
 	}
+	signIn(req)
 	req.Header.Set("User-Agent", c.userAgent)
 	if r.Accept != "" {
 		req.Header.Set("Accept", r.Accept)
@@ -328,7 +347,7 @@ func (c *Client) Get(ctx context.Context, r Request) (*Answer, error) {
 	}
 	a := &Answer{Status: resp.StatusCode, URL: resp.Request.URL, Moved: moved(resp), ContentType: resp.Header.Get("Content-Type"),
 		ETag: resp.Header.Get("ETag"), LastModified: resp.Header.Get("Last-Modified"),
-		RetryAfter: resp.Header.Get("Retry-After")}
+		RetryAfter: resp.Header.Get("Retry-After"), Challenge: resp.Header.Values("WWW-Authenticate")}
 	if resp.StatusCode == http.StatusNotModified {
 		return a, nil
 	}
