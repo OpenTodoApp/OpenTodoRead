@@ -37,6 +37,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   written. A source and a folder remember it, on every device. "Mark all read" now also reaches the articles further down
   than the list has loaded. *For scripts and agents:* `otr list -order oldest` (and `-folder`), `order` in
   `GET /api/v1/items`, `PUT /api/v1/items/order` and the MCP tool `set_list_order`; without them lists stay newest first.
+- **The image has a `stable` tag** from this release on, as OpenTodo's has. Here it is the same as `latest`: the newest
+  release. Nothing to change.
+- Search engines leave the public demo out.
 
 ## 0.5.0 - 2026-12-23
 

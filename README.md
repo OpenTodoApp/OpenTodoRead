@@ -57,7 +57,7 @@ docker run -d -p 8080:8080 -v read:/data ghcr.io/opentodoapp/opentodoread
 Then open http://localhost:8080. With Docker Compose: [`compose.yaml`](compose.yaml), `docker compose up -d` and
 http://localhost:8082. Each [release](https://github.com/OpenTodoApp/OpenTodoRead/releases) is also a single binary for
 Linux, macOS, Windows and FreeBSD (`opentodoread-<os>-<arch>`, data in `OTR_DATA_DIR`). Images are tagged with the
-version (`0.1.0`), the minor line (`0.1`) and `latest`. From the source: `docker build -t opentodoread .`.
+version (`0.1.0`), the minor line (`0.1`) and `latest`, the newest release. From the source: `docker build -t opentodoread .`.
 
 Umbrel, CasaOS, Unraid, TrueNAS, Synology, Home Assistant, Coolify, Kubernetes, Render, Fly.io, Debian and Fedora packages,
 Homebrew, Uberspace and more: **[the install guide](docs/install.md)** has a section for each.

@@ -195,7 +195,7 @@ jobs:
       - name: The names people follow
         env:
           DIGEST: ${{ steps.image.outputs.digest }}
-        run: docker buildx imagetools create -t "$IMAGE:${VERSION%.*}" -t "$IMAGE:latest" "$IMAGE@$DIGEST"
+        run: docker buildx imagetools create -t "$IMAGE:${VERSION%.*}" -t "$IMAGE:stable" -t "$IMAGE:latest" "$IMAGE@$DIGEST"
       - name: The Helm chart
         run: |
           helm registry login ghcr.io -u "$GITHUB_ACTOR" --password-stdin <<<"$GH_TOKEN"
