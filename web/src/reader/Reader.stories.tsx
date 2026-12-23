@@ -31,6 +31,8 @@ import { Pills } from './Pills'
 import { Sidebar as AppSidebar, SidebarEdge } from './Sidebar'
 import { ShareSheet } from './ShareSheet'
 import { TabBar } from './TabBar'
+import { api, type LabelFeed } from '../api'
+import { ShareFeed } from './ShareFeed'
 import { WatcherDialog } from './WatcherDialog'
 import { WholeText } from './WholeText'
 
@@ -181,6 +183,26 @@ export const WatcherEdit: StoryObj = {
       />
     </div>
   ),
+}
+
+// A collection shared as a feed: the switch, the address, what each article has, a new address.
+const withFeed = (feed: LabelFeed | null) => () => {
+  const was = api.labelFeed
+  api.labelFeed = () => Promise.resolve({ feed })
+  return () => {
+    api.labelFeed = was
+  }
+}
+const sharing = () => (
+  <div className="h-dvh bg-canvas">
+    <ShareFeed words={words} label="Per Anna" onClose={nothing} onChanged={nothing} />
+  </div>
+)
+const address = 'https://read.example.com/feed/Wq3vZk8nT1xYb6LmRc0dHgQpE2sJfUaNoV9iKt7MBwXe'
+export const ShareOff: StoryObj = { beforeEach: withFeed(null), render: sharing }
+export const ShareOn: StoryObj = {
+  beforeEach: withFeed({ url: address, whole: false, since: '2026-12-23T08:00:00Z' }),
+  render: sharing,
 }
 
 // "Mark all read" asks first: how many, and where.

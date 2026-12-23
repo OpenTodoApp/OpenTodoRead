@@ -43,6 +43,39 @@ func TestSearchRulesAndSuggestions(t *testing.T) {
 		}
 	}
 
+	// Exact words, words left out, and where to look.
+	for q, want := range map[string]int{
+		`"single file"`: 1, `"file single"`: 0, `"funding rou"`: 0, `"funding rou`: 6, `“funding round”`: 6,
+		`funding -startup`: 0, `money -"startup 3"`: 5, `-funding`: 1, `-"funding round"`: 1, `money - startup`: 6,
+		`title:funding`: 6, `title:money`: 0, `titolo:"funding round" -numero`: 0, `money -title:sqlite`: 6,
+		`author:ada`: 1, `autore:Ad`: 1, `author:"ad"`: 0, `-author:ada`: 6, `source:news sqlite`: 1, `fonte:other`: 0, `-source:news`: 0,
+		`title:`: 7, `colon:sqlite`: 0, `why:sqlite`: 1,
+	} {
+		got := len(b.must(200, "GET", "/api/v1/items?show=all&q="+url.QueryEscape(q), nil)["items"].([]any))
+		if got != want {
+			t.Errorf("search %q: %d, want %d", q, got, want)
+		}
+	}
+	// A rule leaves out words too; changed by who does not name them, they stay.
+	seen := b.must(200, "POST", "/api/v1/rules/preview", map[string]any{"field": "any", "words": []string{"funding"}, "except": []string{"startup 3", `"startup"`}, "action": "read"})
+	if seen["matches"].(float64) != 0 {
+		t.Fatalf("preview %v", seen)
+	}
+	made := b.must(201, "POST", "/api/v1/rules", map[string]any{"field": "title", "words": []string{"“sqlit”"}, "except": []string{"trust", " "}, "action": "keep"})["rule"].(map[string]any)
+	if fmt.Sprint(made["words"], made["except"]) != `["sqlit"] [trust]` || made["hits"].(float64) != 0 {
+		t.Fatalf("rule %v", made)
+	}
+	at := "/api/v1/rules/" + made["id"].(string)
+	if r := b.must(200, "PATCH", at, map[string]any{"field": "title", "words": []string{`"sqlite"`}, "action": "read"})["rule"].(map[string]any); fmt.Sprint(r["except"]) != "[trust]" {
+		t.Fatalf("a change that does not name them forgets the words left out: %v", r)
+	}
+	b.must(204, "PATCH", "/api/v1/items/"+fmt.Sprint(b.must(200, "GET", "/api/v1/items?show=all&q=sqlite", nil)["items"].([]any)[0].(map[string]any)["id"]), map[string]bool{"read": false})
+	if r := b.must(200, "PATCH", at, map[string]any{"field": "any", "words": []string{"sqlite"}, "except": []string{}, "action": "read"}); fmt.Sprint(r["rule"].(map[string]any)["except"]) != "[]" || r["applied"].(float64) != 1 {
+		t.Fatalf("changed %v", r)
+	}
+	b.must(204, "PATCH", "/api/v1/items/"+fmt.Sprint(b.must(200, "GET", "/api/v1/items?show=all&q=sqlite", nil)["items"].([]any)[0].(map[string]any)["id"]), map[string]bool{"read": false})
+	b.must(204, "DELETE", at, nil)
+
 	// Skipping six funding items without opening them suggests a rule.
 	all := b.must(200, "GET", "/api/v1/items?show=all", nil)["items"].([]any)
 	var sqlite string

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -117,5 +118,16 @@ func TestMemorySearchByMeaning(t *testing.T) {
 	}
 	if found := b.must(200, "GET", "/api/v1/memory?q=zebrafish", nil)["kept"].([]any); len(found) != 0 {
 		t.Fatalf("nothing about zebrafish: %v", found)
+	}
+	// Exact words, fields and words left out must hold; meaning stands in only for the plain words.
+	for q, want := range map[string]int{
+		"un database in un solo file -title:sqlite": 0, `"funding round"`: 6, `"funding round" -"startup 3"`: 5, "author:ada": 1, "source:news -funding": 1, `"round funding"`: 0,
+	} {
+		if got := b.must(200, "GET", "/api/v1/memory?q="+url.QueryEscape(q), nil)["kept"].([]any); len(got) != want {
+			t.Errorf("memory %q: %d, want %d", q, len(got), want)
+		}
+	}
+	if found := b.must(200, "GET", "/api/v1/memory?q="+url.QueryEscape("un database in un solo file author:ada"), nil)["kept"].([]any); len(found) != 1 {
+		t.Fatalf("by meaning, of an author: %v", found)
 	}
 }

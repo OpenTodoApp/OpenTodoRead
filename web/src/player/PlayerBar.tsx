@@ -1,0 +1,91 @@
+import type { Item } from '../api'
+import type { Words } from '../i18n/words'
+import { clock } from '../reader/episodes'
+import { Icon } from '../ui'
+import { Key, left, Line, PlayKey, Speed } from './Controls'
+import { ahead, back, type Now, type Player } from './player'
+
+/** The room the bar takes at the foot of the window, for everything that lies there: put it on what holds the app. */
+export const playerRoom = '[--player-room:calc(4rem+env(safe-area-inset-bottom))] max-lg:[--player-room:4rem]'
+
+/** The player while there is an episode in it (proposal A, "Sotto la pagina", of Proposals/podcast): on a computer one
+ * quiet line under everything, on a phone a pill above the bar at the bottom, which only names it, skips and pauses.
+ * There it steps aside while the episode's own player is in view. Its name opens the episode. */
+export function PlayerBar({
+  words,
+  player,
+  now,
+  speed,
+  onOpen,
+}: {
+  words: Words
+  player: Player
+  now: Now
+  speed: number
+  onOpen: (item: Item) => void
+}) {
+  const { item, state, at, length } = now
+  const play = { words, state, onPlay: () => player.play(item), onPause: () => player.pause() }
+  const by = (label: string, text: string, seconds: number) => (
+    <Key label={label} onClick={() => player.seek(at + seconds)}>
+      {text}
+    </Key>
+  )
+  const on = by(words.skipAhead(ahead), `+${ahead}`, ahead)
+  const close = (
+    <Key label={words.closePlayer} onClick={() => player.close()}>
+      <Icon name="x" />
+    </Key>
+  )
+  const name = (className: string) => (
+    <button
+      type="button"
+      onClick={() => onOpen(item)}
+      className={`min-w-0 cursor-pointer rounded-control text-left ${className}`}
+    >
+      <span className="block truncate text-body font-medium text-strong">{item.title}</span>
+      <span className={`block truncate text-meta ${state === 'failed' ? 'text-danger' : 'text-muted'}`}>
+        {state === 'failed' ? words.noSound : item.source}
+      </span>
+    </button>
+  )
+  return (
+    <section aria-label={words.player}>
+      <div className="fixed inset-x-0 bottom-0 z-bar hidden border-t border-default bg-surface pb-[env(safe-area-inset-bottom)] lg:block">
+        <div className="flex h-[calc(4rem-1px)] items-center gap-4 px-4">
+          <div className="flex items-center gap-1">
+            {by(words.skipBack(back), `−${back}`, -back)}
+            <PlayKey {...play} />
+            {on}
+          </div>
+          {name('w-72')}
+          <span className="text-meta text-muted tabular-nums">{clock(at)}</span>
+          <Line words={words} at={at} length={length} className="flex-1" onSeek={(to) => player.seek(to)} />
+          <span className="text-meta text-muted tabular-nums">{left(at, length)}</span>
+          <div className="flex items-center gap-1">
+            <Speed words={words} speed={speed} onSpeed={(s) => player.setSpeed(s)} />
+            {close}
+          </div>
+        </div>
+      </div>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-bar h-[calc(7rem+env(safe-area-inset-bottom))] bg-linear-to-t from-canvas via-canvas/80 to-transparent group-has-data-phone-bar/app:hidden lg:hidden"
+      />
+      <div className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-bar mx-auto flex max-w-[28rem] items-center overflow-hidden rounded-full border border-soft bg-pop py-1.5 ps-5 pe-1.5 shadow-3 group-has-data-episode-here/app:hidden group-has-data-phone-bar/app:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:hidden">
+        {name('flex-1')}
+        {state !== 'playing' && state !== 'loading' && close}
+        {on}
+        <PlayKey {...play} />
+        {length > 0 && (
+          <span aria-hidden="true" className="absolute inset-x-5 bottom-1 h-0.5 rounded-full bg-sunken">
+            <span
+              className="block h-full rounded-full bg-accent"
+              style={{ width: `${Math.min(100, (at / length) * 100)}%` }}
+            />
+          </span>
+        )}
+      </div>
+    </section>
+  )
+}

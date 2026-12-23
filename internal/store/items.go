@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 	"unicode"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/words"
 )
 
 // Item is one article as a person sees it.
@@ -172,7 +174,7 @@ type Query struct {
 	Now      time.Time // for what was put off until a time
 	Label    string    // only items with this label
 	Entity   int64     // only items about this entity
-	Search   string    // words to find in the title, author or text
+	Search   string    // what to find in the title, author or text, as words.Parse reads it
 	Fetched  time.Time // only items fetched since then
 	// The rest is for the other RSS apps (apps.go). Until lists only items fetched up to then; Followed leaves out
 	// what was kept from a source not followed any more; Read is what is not among the unread; Kept and NotKept what
@@ -296,10 +298,8 @@ func (q Query) where() (string, []any) {
 		where = append(where, "i.id IN (SELECT item_id FROM item_entities WHERE entity_id = ?)")
 		args = append(args, q.Entity)
 	}
-	if m := matchQuery(q.Search); m != "" {
-		where = append(where, "i.id IN (SELECT rowid FROM items_fts WHERE items_fts MATCH ?)")
-		args = append(args, m)
-	}
+	found, foundArgs := itemSearch.where(words.Parse(q.Search))
+	where, args = append(where, found...), append(args, foundArgs...)
 	if !q.Fetched.IsZero() {
 		where = append(where, "i.fetched_at >= ?")
 		args = append(args, q.Fetched.Unix())

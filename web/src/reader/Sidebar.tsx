@@ -244,9 +244,9 @@ export function Sidebar({
             {labels.map((l) => (
               <SidebarItem
                 key={l.label}
-                icon={l.temporary ? undefined : 'tag'}
+                icon={l.temporary ? undefined : l.shared ? 'share-2' : 'tag'}
                 leading={<span className="size-3 rounded-chip border border-dashed border-current" />}
-                title={l.temporary ? words.temporaryLabel : undefined}
+                title={l.temporary ? words.temporaryLabel : l.shared ? words.sharedFeed : undefined}
                 label={l.label}
                 count={l.unread}
                 active={place.label === l.label}

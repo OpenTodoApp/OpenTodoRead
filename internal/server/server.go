@@ -61,6 +61,8 @@ type Server struct {
 	limit  limiter
 	// aiLimit counts uses of the AI, which are paid for.
 	aiLimit limiter
+	// feedLimit counts who asks for the shared feeds (share.go).
+	feedLimit limiter
 	// tagWake starts a pass of the tagger now, rather than at its next turn.
 	tagWake chan struct{}
 	// vecWake starts a pass of the vectorizer now; vecs are the vectors of the last days.
@@ -144,7 +146,7 @@ func New(c Config) *Server {
 		c.Observe = observe.New(c.Now, nil)
 	}
 	s := &Server{Config: c, mux: http.NewServeMux(), limit: limiter{every: time.Minute, most: 10},
-		aiLimit: limiter{every: time.Minute, most: 20}, tagWake: make(chan struct{}, 1),
+		aiLimit: limiter{every: time.Minute, most: 20}, feedLimit: limiter{every: time.Minute, most: 60}, tagWake: make(chan struct{}, 1),
 		vecWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1),
 		pageWake: make(chan struct{}, 1), pageBusy: map[int64]chan struct{}{}}
 	if c.Store != nil {
@@ -162,6 +164,7 @@ func New(c Config) *Server {
 	s.pageRoutes()
 	s.offlineRoutes()
 	s.collectRoutes()
+	s.shareRoutes()
 	s.aiRoutes()
 	s.searchModelRoutes()
 	s.editionRoutes()

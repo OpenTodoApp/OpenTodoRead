@@ -23,6 +23,7 @@ export function ListHeader({
   onEdit,
   columns,
   onKeep,
+  onShare,
   help,
   phone = {},
   children,
@@ -50,6 +51,8 @@ export function ListHeader({
   columns?: { one: boolean; away: boolean; onToggle: () => void }
   /** Makes the temporary collection shown the person's own; absent for any other place. */
   onKeep?: () => void
+  /** Opens the feed of the collection shown, and whether it is shared; absent for any other place. */
+  onShare?: { on: boolean; run: () => void }
   /** The page of the guide about what is shown. */
   help: GuidePage
   /** On a phone (below 1024 px) at most two rows come before the first article: the five bring their own title, the
@@ -86,6 +89,18 @@ export function ListHeader({
           {onKeep && (
             <Button variant="ghost" size="sm" className="shrink-0" title={words.temporaryLabel} onClick={onKeep}>
               {words.keepLabel}
+            </Button>
+          )}
+          {onShare && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className={`ui-btn--icon ${onShare.on ? 'text-accent' : ''}`}
+              aria-label={onShare.on ? words.sharedFeed : words.shareFeed}
+              title={onShare.on ? words.sharedFeed : words.shareFeed}
+              onClick={onShare.run}
+            >
+              <Icon name="share-2" />
             </Button>
           )}
           {onEdit && (
