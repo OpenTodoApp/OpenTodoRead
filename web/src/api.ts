@@ -24,6 +24,8 @@ export type Source = {
   every: number
   /** When its articles are read whole from their pages. */
   pages?: Pages
+  /** It is read through the server's proxy. */
+  proxy?: boolean
   error?: string
   /** Articles in each of the last 8 weeks, oldest first, and those the person opened. */
   weeks?: number[]
@@ -64,8 +66,14 @@ export type Preview = {
 }
 /** One change to many sources. */
 export type SourcesChange =
-  { folder: string } | { every: number } | { weight: number } | { pages: Pages } | { unfollow: true }
-export type Fetching = { every: number; choices: number[] }
+  | { folder: string }
+  | { every: number }
+  | { weight: number }
+  | { pages: Pages }
+  | { proxy: boolean }
+  | { unfollow: true }
+/** proxy says that the server has one, which each source may use. */
+export type Fetching = { every: number; choices: number[]; proxy?: boolean }
 /** The five of today: what chose them, and why the AI did not when it was asked to. */
 /** One reason an article is a candidate for the five, said in words, with its weight in the choice. */
 export type Signal = { kind: 'covered' | 'echo' | 'taste' | 'rule' | 'recent' | 'source'; text: string; weight: number }

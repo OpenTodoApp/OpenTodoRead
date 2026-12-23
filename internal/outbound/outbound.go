@@ -26,8 +26,12 @@ var ErrTooLarge = errors.New("the answer is too large")
 
 // Client fetches with the rules above. The zero value is not usable: use New.
 type Client struct {
-	http      *http.Client
+	http *http.Client
+	// proxied is http through the owner's proxy (Through); nil without one.
+	proxied   *http.Client
 	userAgent string
+	// Lookup resolves the names asked for through the proxy; nil is the system's resolver.
+	Lookup func(ctx context.Context, network, host string) ([]netip.Addr, error)
 	// AllowPrivate lets requests reach the local network and this machine, for sources at home.
 	allowPrivate bool
 }
@@ -37,7 +41,7 @@ func New(userAgent string, allowPrivate bool) *Client {
 	c := &Client{userAgent: userAgent, allowPrivate: allowPrivate}
 	dialer := &net.Dialer{Timeout: 10 * time.Second, Control: c.control}
 	transport := &http.Transport{
-		Proxy:                 nil, // a proxy would hide the address actually reached
+		Proxy:                 nil, // never the environment's: a proxy hides the address actually reached (see Through)
 		DialContext:           dialer.DialContext,
 		ForceAttemptHTTP2:     true,
 		MaxIdleConns:          32,
@@ -210,6 +214,8 @@ type Request struct {
 	// ETag and LastModified make the request conditional.
 	ETag, LastModified string
 	Accept             string
+	// Proxy asks through the owner's proxy, when there is one.
+	Proxy bool
 	// Limit is the most bytes read; 0 means 8 MB.
 	Limit int64
 }
@@ -278,7 +284,11 @@ func (c *Client) Get(ctx context.Context, r Request) (*Answer, error) {
 	if r.LastModified != "" {
 		req.Header.Set("If-Modified-Since", r.LastModified)
 	}
-	resp, err := c.http.Do(req)
+	client := c.http
+	if r.Proxy && c.proxied != nil {
+		client = c.proxied
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
 	}

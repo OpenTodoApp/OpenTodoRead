@@ -400,7 +400,9 @@ var migrations = []string{
 	ALTER TABLE new_rules RENAME TO rules;`,
 	// 28: a summary remembers the instructions it was made with, so that changing them makes it anew when asked.
 	`ALTER TABLE summaries ADD COLUMN made_with TEXT NOT NULL DEFAULT ''; -- a mark of the person's instructions; empty: Read's own`,
-	// 29: how the app looks: light, dark or as the device, and a theme for each side (empty is OpenTodo's own look).
+	// 29: the sources read through the owner's proxy (OTR_PROXY).
+	`ALTER TABLE subscriptions ADD COLUMN proxy INTEGER NOT NULL DEFAULT 0;`,
+	// 30: how the app looks: light, dark or as the device, and a theme for each side (empty is OpenTodo's own look).
 	`ALTER TABLE owner ADD COLUMN theme_mode TEXT NOT NULL DEFAULT 'system';
 	ALTER TABLE owner ADD COLUMN theme_light TEXT NOT NULL DEFAULT ''; -- builtin:ID or user:ID
 	ALTER TABLE owner ADD COLUMN theme_dark TEXT NOT NULL DEFAULT '';

@@ -270,6 +270,12 @@ func TestCLI(t *testing.T) {
 	if _, err := do("sources", "s1", "-pages", "always"); err != nil || patched[0] != `/api/v1/sources/bulk {"every":null,"folder":null,"ids":["s1"],"pages":"always","unfollow":false,"weight":null}` {
 		t.Fatalf("sources -pages: %v %v", err, patched)
 	}
+	if _, err := do("sources", "s1", "-proxy", "maybe"); err == nil {
+		t.Fatal("sources -proxy maybe was accepted")
+	}
+	if _, err := do("sources", "s1", "-proxy", "off"); err != nil || patched[len(patched)-1] != `/api/v1/sources/bulk {"every":null,"folder":null,"ids":["s1"],"proxy":false,"unfollow":false,"weight":null}` {
+		t.Fatalf("sources -proxy: %v %v", err, patched)
+	}
 	patched = nil
 	if _, err := do("sources", "s1", "s2", "-weight", "-2"); err != nil || patched[0] != `/api/v1/sources/bulk {"every":null,"folder":null,"ids":["s1","s2"],"unfollow":false,"weight":-2}` {
 		t.Fatalf("sources -weight: %v %v", err, patched)

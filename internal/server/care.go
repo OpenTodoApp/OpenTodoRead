@@ -110,12 +110,12 @@ func (s *Server) sourceList(ctx context.Context) ([]sourceView, careSummary, err
 }
 
 var (
-	errBulk       = &failure{http.StatusBadRequest, "bulk", "Name from 1 to 500 sources, and one change: a folder, how often, a weight from -2 to 2, when its articles are read whole, or unfollow."}
+	errBulk       = &failure{http.StatusBadRequest, "bulk", "Name from 1 to 500 sources, and one change: a folder, how often, a weight from -2 to 2, when its articles are read whole, through the proxy or not, or unfollow."}
 	errDemoChange = &failure{http.StatusForbidden, "demo", "The public demo does not change how sources are fetched."}
 )
 
 // bulkSources makes one change to many sources: their folder, how often they are fetched, their weight in the five,
-// when their articles are read whole, or unfollows them. It answers with the list, as GET /api/v1/sources does.
+// when their articles are read whole, whether they are read through the proxy, or unfollows them. It answers with the list, as GET /api/v1/sources does.
 func (s *Server) bulkSources(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	var in bulkChange
 	if err := read(r, &in); err != nil {
@@ -134,12 +134,13 @@ type bulkChange struct {
 	Every    *int     `json:"every"`
 	Weight   *int     `json:"weight"`
 	Pages    *string  `json:"pages"`
+	Proxy    *bool    `json:"proxy"`
 	Unfollow bool     `json:"unfollow"`
 }
 
 func (s *Server) changeSources(ctx context.Context, in bulkChange) error {
 	changes := 0
-	for _, set := range []bool{in.Folder != nil, in.Every != nil, in.Weight != nil, in.Pages != nil, in.Unfollow} {
+	for _, set := range []bool{in.Folder != nil, in.Every != nil, in.Weight != nil, in.Pages != nil, in.Proxy != nil, in.Unfollow} {
 		if set {
 			changes++
 		}
@@ -168,6 +169,14 @@ func (s *Server) changeSources(ctx context.Context, in bulkChange) error {
 			return err
 		}
 	}
+	if in.Proxy != nil {
+		if s.Demo {
+			return errDemoChange
+		}
+		if *in.Proxy && !s.Client.HasProxy() {
+			return errNoProxy
+		}
+	}
 	for _, id := range in.IDs {
 		if ok, err := s.Store.Follows(ctx, id); err != nil {
 			return err
@@ -186,12 +195,17 @@ func (s *Server) changeSources(ctx context.Context, in bulkChange) error {
 			err = s.Store.SetPickWeight(ctx, id, *in.Weight, s.Now())
 		case in.Pages != nil:
 			err = s.Store.ChoosePages(ctx, id, pages)
+		case in.Proxy != nil:
+			err = s.Store.ChooseProxy(ctx, id, *in.Proxy, s.Now())
 		default:
 			err = s.Store.Unsubscribe(ctx, id)
 		}
 		if err != nil {
 			return err
 		}
+	}
+	if in.Proxy != nil {
+		s.Fetcher.Wake()
 	}
 	if pages == store.PagesAlways {
 		s.wakePages()

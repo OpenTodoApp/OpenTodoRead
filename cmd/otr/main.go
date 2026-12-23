@@ -40,9 +40,10 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr whoami               who the token signs in as
   otr sources [-care GROUP]   the sources you follow: articles last week, opened in 30 days, care group
       GROUP: broken (fetch fails), quiet (nothing in 30 days), never (never opened), loved
-  otr sources ID… -folder NAME | -every MIN | -weight N | -pages WHEN | -unfollow   one change to many sources
+  otr sources ID… -folder NAME | -every MIN | -weight N | -pages WHEN | -proxy on|off | -unfollow   one change to many sources
       -every 15, 30, 60, 180, 360, 720, 1440 or 0 (your default); -weight -2..2 (room in your five);
-      -pages opened (default), always or never: when articles are read whole from their own pages
+      -pages opened (default), always or never: when articles are read whole from their own pages;
+      -proxy on reads them through the server's proxy (OTR_PROXY), off directly
   otr preview URL          what a site or feed would bring, without following it
   otr list [flags] [words] articles, newest first: unread by default, or those with the words
       -all -source ID -label NAME -n 20
@@ -312,6 +313,15 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	fs.Func("weight", "", func(v string) error { n, err := strconv.Atoi(v); weight = &n; return err })
 	var pages *string
 	fs.Func("pages", "", func(v string) error { pages = &v; return nil })
+	var proxy *bool
+	fs.Func("proxy", "", func(v string) error {
+		if v != "on" && v != "off" {
+			return errors.New("on or off")
+		}
+		on := v == "on"
+		proxy = &on
+		return nil
+	})
 	fromPage := fs.Bool("page", false, "")
 	fromFeed := fs.Bool("feed", false, "")
 	fs.Func("pick", "", func(v string) error { picks = append(picks, v); return nil })
@@ -463,13 +473,16 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return theme(ctx, c, words, *themeFile, *rm, *asJSON, out)
 	case "sources":
 		path, body := "/api/v1/sources", any(nil)
-		if folder != nil || every != nil || weight != nil || pages != nil || *unfollow {
+		if folder != nil || every != nil || weight != nil || pages != nil || proxy != nil || *unfollow {
 			if len(words) == 0 {
-				return errors.New("otr sources ID… -folder NAME | -every MIN | -weight N | -pages opened|always|never | -unfollow")
+				return errors.New("otr sources ID… -folder NAME | -every MIN | -weight N | -pages opened|always|never | -proxy on|off | -unfollow")
 			}
 			change := map[string]any{"ids": words, "folder": folder, "every": every, "weight": weight, "unfollow": *unfollow}
 			if pages != nil {
 				change["pages"] = pages
+			}
+			if proxy != nil {
+				change["proxy"] = proxy
 			}
 			path, body = "/api/v1/sources/bulk", change
 		}
