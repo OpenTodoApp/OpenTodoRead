@@ -27,5 +27,5 @@ cert=$(sed -n 's/^.*certificate SHA-256 digest: //p' <<<"$certs" | head -1)
 [ -n "$cert" ] || { echo "::error::the APK is not signed"; echo "$certs"; exit 1; }
 echo "signed with the certificate $cert"
 if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
-  printf '### Android release certificate\n\nSHA-256 `%s`\n' "$cert" >>"$GITHUB_STEP_SUMMARY"
+  printf '### Android release certificate\n\nSHA-256 %s\n' "$cert" >>"$GITHUB_STEP_SUMMARY"
 fi
