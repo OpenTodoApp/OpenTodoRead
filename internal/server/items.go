@@ -1,12 +1,14 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strconv"
 	"strings"
 	"time"
 
+	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
@@ -55,11 +57,13 @@ type itemView struct {
 	EnclosureType string `json:"enclosureType,omitempty"`
 	// Duration is how many seconds an episode lasts, when known; Position where the person stopped in it, to go on from;
 	// ListenedAt when they last listened.
-	Duration   int      `json:"duration,omitempty"`
-	Position   int      `json:"position,omitempty"`
-	ListenedAt string   `json:"listenedAt,omitempty"`
-	Minutes    int      `json:"minutes,omitempty"`
-	Labels     []string `json:"labels"`
+	Duration   int    `json:"duration,omitempty"`
+	Position   int    `json:"position,omitempty"`
+	ListenedAt string `json:"listenedAt,omitempty"`
+	// Place is where the person stopped reading: a character of the plain text, where a paragraph starts.
+	Place   int      `json:"place,omitempty"`
+	Minutes int      `json:"minutes,omitempty"`
+	Labels  []string `json:"labels"`
 	// AILabels are the labels the AI put on it; a temporary one the AI made too.
 	AILabels []store.AILabel `json:"aiLabels,omitempty"`
 	// Covered is how many other sources write about the same news; ByRule the collection a rule put it in.
@@ -87,7 +91,7 @@ func itemOf(it *store.Item) itemView {
 	v := itemView{ID: it.ID, SourceID: it.SourceID, SourceName: it.SourceName, URL: it.URL, Title: it.Title, Author: it.Author,
 		Summary: it.Summary, Content: it.Content, Published: it.Published.UTC().Format(time.RFC3339), Read: it.Read,
 		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, AILabels: it.AILabels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept, Said: it.Said,
-		Transcript: it.TranscriptURL != ""}
+		Transcript: it.TranscriptURL != "", Place: it.Place}
 	if it.HasAudio() {
 		v.Duration, v.Position = it.Seconds, it.Heard
 		if !it.HeardAt.IsZero() {
@@ -320,6 +324,8 @@ func (s *Server) setItem(w http.ResponseWriter, r *http.Request, v *visitor) err
 		Position *float64 `json:"position"`
 		Duration float64  `json:"duration"`
 		Finished bool     `json:"finished"`
+		// Place is where the person stopped reading, in characters of the plain text; 0 from the start.
+		Place *int `json:"place"`
 	}
 	if err := read(r, &in); err != nil {
 		return err
@@ -328,6 +334,15 @@ func (s *Server) setItem(w http.ResponseWriter, r *http.Request, v *visitor) err
 		return errSaved
 	}
 	now := s.Now()
+	if in.Place != nil {
+		if err := s.setPlace(r.Context(), id, *in.Place); err != nil {
+			return err
+		}
+		if in.Read == nil && in.Later == nil && in.Position == nil && !in.Finished {
+			w.WriteHeader(http.StatusNoContent)
+			return nil
+		}
+	}
 	if in.Position != nil || in.Finished {
 		at := 0.0
 		if in.Position != nil {
@@ -364,6 +379,19 @@ func (s *Server) setItem(w http.ResponseWriter, r *http.Request, v *visitor) err
 	s.wakeLinker()
 	w.WriteHeader(http.StatusNoContent)
 	return nil
+}
+
+var errPlace = &failure{http.StatusBadRequest, "place", "A place is a number of characters from the start of the article's text."}
+
+func (s *Server) setPlace(ctx context.Context, id int64, place int) error {
+	if place < 0 || place > content.MaxText {
+		return errPlace
+	}
+	err := s.Store.SetPlace(ctx, id, place)
+	if errors.Is(err, store.ErrNotFound) {
+		return errNotFound
+	}
+	return err
 }
 
 func (s *Server) markRead(w http.ResponseWriter, r *http.Request, v *visitor) error {

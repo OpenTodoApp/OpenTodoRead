@@ -19,6 +19,8 @@ Le liste partono dal più nuovo. Le due frecce in cima a una lista la girano, pe
 
 Le due lettere sopra un articolo ne ingrandiscono il testo, fino a una volta e mezza, e ne stringono o allargano la colonna. Ogni dispositivo tiene la sua scelta. Sul telefono il testo riempie sempre lo schermo, quindi c’è solo la dimensione.
 
+Se lasci un articolo a metà, la volta dopo si apre allo stesso paragrafo, anche sugli altri tuoi dispositivi. Quando sei arrivato in fondo riparte dall’inizio.
+
 ## Più tardi o conserva?
 
 **Più tardi** è per ciò che non hai ancora letto. **Conserva** è per ciò che vuoi ritrovare: ne mette una copia nella tua [memoria](memory.md) per sempre, con le tue sottolineature e note, anche se il sito lo toglie.

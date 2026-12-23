@@ -19,6 +19,8 @@ Lists start from the newest. The two arrows at the top of a list turn it around,
 
 The two letters above an article make its text larger, up to one and a half times, and its column narrower or wider. Each device keeps its own choice. On a phone the text always fills the screen, so there is only the size.
 
+Leave an article half read and it opens at the same paragraph the next time, on your other devices too. Once you have reached its end it opens from the top.
+
 ## Later or keep?
 
 **Later** is for what you have not read yet. **Keep** is for what you want to find again: it puts a copy in your [memory](memory.md) for good, with your highlights and notes, even if the site takes it down.

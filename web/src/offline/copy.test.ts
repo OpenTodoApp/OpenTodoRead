@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Refusal, type Item } from '../api'
-import { readOffline, sendReads, withReads } from './reads'
+import { placeOf, readOffline, sendReads, tellPlace, withReads } from './reads'
 
 /** The browser's caches, as far as the copy uses them. */
 function fakeCaches() {
@@ -163,5 +163,23 @@ describe('reading without a network', () => {
     await sendReads()
     await sendReads()
     expect(calls).toEqual(['PATCH /api/v1/items/1 {"read":true}'])
+  })
+
+  it('keeps the place in an article until the server knows it', async () => {
+    const calls: string[] = []
+    let answer = () => Promise.reject(new TypeError('no network')) as Promise<Response>
+    vi.stubGlobal('fetch', (url: string, init: RequestInit) => {
+      calls.push(`${url} ${String(init.body)}`)
+      return answer()
+    })
+    await expect(tellPlace(4, 120)).rejects.toThrow()
+    await expect(tellPlace(5, 90)).rejects.toThrow()
+    expect(placeOf({ id: 4, place: 7 } as Item)).toBe(120)
+    calls.length = 0
+    answer = async () => new Response(null, { status: calls[0].includes('/4 ') && calls.length === 1 ? 204 : 404 })
+    await sendReads() // the second article is gone since: it is let go
+    await sendReads()
+    expect(calls).toEqual(['/api/v1/items/4 {"place":120}', '/api/v1/items/5 {"place":90}'])
+    expect(placeOf({ id: 4, place: 7 } as Item)).toBe(7)
   })
 })

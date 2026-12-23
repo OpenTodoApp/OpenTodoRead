@@ -8,6 +8,7 @@ import { isEpisode, minutesOf } from './episodes'
 import { Similar } from './Similar'
 import { Summary } from './Summary'
 import { TextLookMenu } from './TextLookMenu'
+import { usePlace } from './usePlace'
 import { WholeText, type PageWork } from './WholeText'
 
 /** One article on a quiet page: a few icon actions, the title large, then the text in a serif. Similar articles and
@@ -96,6 +97,7 @@ export function ArticleView({
 }) {
   const [label, setLabel] = useState('')
   const read = useReadSoFar(item.id)
+  const text = usePlace(item)
   const [how, setHow] = useState(false)
   useEffect(() => {
     if (!how) return
@@ -296,7 +298,7 @@ export function ArticleView({
         {known.length > 0 && <Known words={words} lang={lang} known={known} onOpen={onOpenKept} />}
         {summary !== undefined && <Summary key={item.id} words={words} source={summary} item={item} />}
         <Episode words={words} item={item} />
-        <div className="mt-10">
+        <div ref={text} className="mt-10">
           <EpisodeText
             item={item}
             words={words}

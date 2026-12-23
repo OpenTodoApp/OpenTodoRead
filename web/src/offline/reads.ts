@@ -39,16 +39,61 @@ export function withReads<T extends Item>(items: T[]): T[] {
   return ids.length === 0 ? items : items.map((i) => (ids.includes(i.id) ? { ...i, read: true } : i))
 }
 
-/** Tells the server what was read offline. What it refuses (an article gone since) is let go. */
+/** Tells the server what was read offline, and up to where. What it refuses (an article gone since) is let go. */
 export async function sendReads() {
   for (const id of waiting()) {
     try {
       await api.setItem(id, { read: true })
     } catch (err) {
-      if (!(err instanceof Refusal) || err.code === 'offline' || err.status === 401 || err.status >= 500) throw err
+      if (lost(err)) throw err
     }
     setWaiting(waiting().filter((x) => x !== id))
   }
+  for (const [id, place] of Object.entries(places())) await tellPlace(Number(id), place)
 }
 
-export const forgetReads = () => setWaiting([])
+/** Whether the server was not told: to say again later. What it refuses is an article gone since. */
+const lost = (err: unknown) =>
+  !(err instanceof Refusal) || err.code === 'offline' || err.status === 401 || err.status >= 500
+
+export function forgetReads() {
+  setWaiting([])
+  setPlaces({})
+}
+
+/** Where the person stopped in what they read without a network, by article: told to the server like the reads. */
+const PLACES = 'otr.places'
+
+function places(): Record<string, number> {
+  try {
+    return (JSON.parse(localStorage.getItem(PLACES) ?? '{}') ?? {}) as Record<string, number>
+  } catch {
+    return {}
+  }
+}
+
+function setPlaces(all: Record<string, number>) {
+  try {
+    if (Object.keys(all).length) localStorage.setItem(PLACES, JSON.stringify(all))
+    else localStorage.removeItem(PLACES)
+  } catch {
+    /* no storage here: the place stays the old one */
+  }
+}
+
+/** The place in an article as this device knows it: one the server was not told yet comes first. */
+export const placeOf = (item: Item): number => places()[item.id] ?? item.place ?? 0
+
+/** Tells the server a place, or keeps it here until it answers. */
+export async function tellPlace(id: number, place: number) {
+  setPlaces({ ...places(), [id]: place })
+  try {
+    await api.setPlace(id, place)
+  } catch (err) {
+    if (lost(err)) throw err
+  }
+  const now = places()
+  if (now[id] !== place) return // moved on meanwhile
+  delete now[id]
+  setPlaces(now)
+}

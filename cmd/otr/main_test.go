@@ -31,7 +31,7 @@ func TestCLI(t *testing.T) {
 		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("q") == "sqlite db" && r.URL.Query().Get("show") == "all":
 			_, _ = io.WriteString(w, `{"items":[{"id":7,"source":"News","title":"Why SQLite","read":false}]}`)
 		case r.URL.Path == "/api/v1/items/7" && r.Method == "GET":
-			_, _ = io.WriteString(w, `{"item":{"id":7,"source":"News","title":"Why SQLite","url":"https://x/7","published":"2026-12-20T10:00:00Z","content":"<p>One file.</p><p>Two.</p>"}}`)
+			_, _ = io.WriteString(w, `{"item":{"id":7,"source":"News","title":"Why SQLite","url":"https://x/7","published":"2026-12-20T10:00:00Z","place":11,"content":"<p>One file.</p><p>Two.</p>"}}`)
 		case r.URL.Path == "/api/v1/items/11":
 			_, _ = io.WriteString(w, `{"item":{"id":11,"title":"Cut","page":"wanted","content":"<p>Two lines […]</p>"}}`)
 		case r.URL.Path == "/api/v1/items/11/page" && r.Method == "POST":
@@ -189,6 +189,13 @@ func TestCLI(t *testing.T) {
 	if out, err := do("read", "7"); err != nil || !strings.Contains(out, "One file.\nTwo.") || !strings.Contains(out, "20 December 2026") {
 		t.Fatalf("read: %q %v", out, err)
 	}
+	if out, err := do("read", "7", "-continue"); err != nil || strings.Contains(out, "One file.") || !strings.Contains(out, "\n\nTwo.") {
+		t.Fatalf("read -continue: %q %v", out, err)
+	}
+	if _, err := do("read", "7", "-stopped", "10"); err != nil || strings.Join(patched, ";") != `/api/v1/items/7 {"place":10}` {
+		t.Fatalf("read -stopped: %v %v", patched, err)
+	}
+	patched = nil
 	if out, err := do("read", "11"); err != nil || !strings.Contains(out, "All of it.") {
 		t.Fatalf("read a cut article: %q %v", out, err)
 	}

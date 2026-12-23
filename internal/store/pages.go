@@ -137,9 +137,10 @@ func (s *Store) RefusePage(ctx context.Context, id int64, text string) error {
 }
 
 // textChanged makes what is derived from an article's text follow it: search finds the new words, its vectors are made
-// again, and the kept copy has it too.
+// again, the kept copy has it too, and a place in the old text is none in the new.
 func textChanged(ctx context.Context, tx *sql.Tx, id int64, content, text string) error {
-	for _, q := range []string{"DELETE FROM items_fts WHERE rowid = ?", "DELETE FROM vectors WHERE item_id = ?"} {
+	for _, q := range []string{"DELETE FROM items_fts WHERE rowid = ?", "DELETE FROM vectors WHERE item_id = ?",
+		"UPDATE item_states SET place = 0 WHERE item_id = ? AND place > 0"} {
 		if _, err := tx.ExecContext(ctx, q, id); err != nil {
 			return err
 		}
