@@ -43,6 +43,7 @@ for people who run Read and the disclosure policy.
 | Fetched text → browser | Article HTML, letters, titles, summaries | Whoever wrote the feed or the newsletter |
 | Fetched text → AI | Questions, summaries, tags, collections, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
 | Host → data | `/data` volume | The operator, a backup, a stolen disk |
+| Page → phone app | The bridge (`web/src/appShell.ts`): today's five, sign-out | The saved server's own page only: Android's web message listener and iOS's message handler accept the saved origin's main frame; an article's embedded page of another origin is not heard |
 
 ## Attacker profiles
 
