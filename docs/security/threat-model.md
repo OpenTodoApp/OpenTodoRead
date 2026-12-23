@@ -75,9 +75,10 @@ for people who run Read and the disclosure policy.
   the visitor's own cookie is `Secure`.
 - **A forgotten password** is replaced only by `opentodoread reset-password`, run where the data folder is
   (`cmd/opentodoread/main.go`): no route, no link and no mail does it. It makes a password of 99 random bits, prints it
-  once and ends every sign-in; it takes none, so none is left in a shell's history. Verified by `TestResetPassword`.
+  once and ends every sign-in. It takes none as an argument, so none is left in a shell's history; one chosen in
+  `OTR_NEW_PASSWORD` is never printed. Verified by `TestResetPassword`.
 - **Not defended:** whoever reads the output of that command, such as a log that keeps it, has the password until the owner
-  changes it; many networks can still try many passwords; there is no per-account lockout, no second factor and no passkeys yet. Behind a
+  changes it, and so does whoever reads the server's variables while `OTR_NEW_PASSWORD` is there; many networks can still try many passwords; there is no per-account lockout, no second factor and no passkeys yet. Behind a
   proxy on a private network, the last `X-Forwarded-For` hop is believed from any private address, so a client that can
   reach the server directly from a private network can choose its address for the limit.
 
