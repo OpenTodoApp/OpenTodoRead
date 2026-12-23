@@ -93,7 +93,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr today -draft         your prompt rewritten by the AI with your corrections (a draft: save it with -prompt)
   otr today -how           how your five are chosen: each signal's weight, what your corrections taught it
   otr today -weigh covered=1.5,recent=0   weigh signals from 0 (off) to 2 (twice): covered, echo, taste, rule, recent
-  otr keep ID… [-category PATH]   keep articles for good in your memory, in a category like Tecnologia/Database
+  otr keep ID|ADDRESS… [-category PATH]   keep articles, or any web page by its address, for good in your memory, in a
+                           category like Tecnologia/Database
   otr memory [words] [-category PATH]   what you kept: newest first, or with words what speaks of them best first,
                            by words and meaning, in any language; -category - for what is not placed
   otr kept ID              something kept, as text, with your highlights and notes
@@ -1493,19 +1494,28 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		var t today
 		return printToday(out, c.call(ctx, method, path, nil, &t), &t)
 	case "keep":
-		list, err := ids()
-		if err != nil {
-			return err
+		if len(words) == 0 {
+			return errors.New("give article ids, or addresses of web pages")
 		}
-		for _, id := range list {
+		for _, w := range words {
+			in := map[string]any{"category": *category}
+			if id, err := strconv.ParseInt(w, 10, 64); err == nil {
+				in["itemId"] = id
+			} else if strings.Contains(w, ".") {
+				in["url"] = w
+			} else {
+				return fmt.Errorf("%q is neither an article id nor an address", w)
+			}
 			var r struct {
 				Kept struct {
-					ID       int64
-					Category string
-				}
+					ID       int64  `json:"id"`
+					Title    string `json:"title"`
+					Category string `json:"category"`
+					LinkOnly bool   `json:"linkOnly"`
+				} `json:"kept"`
 			}
-			if err := c.call(ctx, "POST", "/api/v1/memory", map[string]any{"itemId": id, "category": *category}, &r); err != nil {
-				return fmt.Errorf("%d: %w", id, err)
+			if err := c.call(ctx, "POST", "/api/v1/memory", in, &r); err != nil {
+				return fmt.Errorf("%s: %w", w, err)
 			}
 			if *asJSON {
 				if err := json.NewEncoder(out).Encode(r); err != nil {
@@ -1517,7 +1527,10 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			if where == "" {
 				where = "not placed yet"
 			}
-			fmt.Fprintf(out, "%d kept as %d (%s).\n", id, r.Kept.ID, where)
+			fmt.Fprintf(out, "%s kept as %d (%s).\n", w, r.Kept.ID, where)
+			if r.Kept.LinkOnly {
+				fmt.Fprintf(out, "The text of %q could not be read: its title and link are kept. The same command tries again.\n", r.Kept.Title)
+			}
 		}
 		return nil
 	case "memory":

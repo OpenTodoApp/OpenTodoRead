@@ -647,6 +647,17 @@ describe('Reader', () => {
     expect((await screen.findAllByRole('button', { name: en.kept })).length).toBe(2)
   })
 
+  it('keeps a page shared from the phone, and opens it in the memory', async () => {
+    const calls = server()
+    history.replaceState(null, '', '/share?title=A+post&url=https%3A%2F%2Fexample.org%2Fpost')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(en.shareKeep) }))
+    expect(await screen.findByRole('article', { name: 'Kept Go' })).toBeTruthy()
+    expect(
+      calls.some((c) => c.method === 'POST' && c.body === '{"url":"https://example.org/post","title":"A post"}'),
+    ).toBe(true)
+  })
+
   it('has one way to put an article aside for good: s keeps it, and there is no star', async () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
