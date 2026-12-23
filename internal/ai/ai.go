@@ -269,10 +269,15 @@ func (m *chat) ask(ctx context.Context, p Prompt) (string, Tokens, error) {
 		Role    string `json:"role"`
 		Content string `json:"content"`
 	}
+	// OpenAI renamed the limit, and its reasoning models refuse the old name; the other servers may know only that one.
+	limit := "max_tokens"
+	if m.config.Provider == OpenAI {
+		limit = "max_completion_tokens"
+	}
 	body, err := json.Marshal(map[string]any{
-		"model":      m.config.Model,
-		"max_tokens": p.maxTokens(),
-		"messages":   []message{{"system", p.system()}, {"user", p.user()}},
+		"model":    m.config.Model,
+		limit:      p.maxTokens(),
+		"messages": []message{{"system", p.system()}, {"user", p.user()}},
 	})
 	if err != nil {
 		return "", Tokens{}, err

@@ -3,13 +3,13 @@ import { api, type Token } from '../api'
 import { Button, SettingRow, SettingsSection } from '../ui'
 import type { PageProps } from './page'
 
-export function Tokens({ words, onFail }: PageProps) {
+/** What to copy after making a token or an app's password: each value under what it is for. */
+type Made = { app: boolean; values: { label: string; value: string; shown?: boolean }[] }
+
+export function Tokens({ words, me, onFail }: PageProps) {
   const [tokens, setTokens] = useState<Token[]>([])
-  const [name, setName] = useState('')
-  const [made, setMade] = useState<{ name: string; secret: string } | null>(null)
-  const nameId = useId()
+  const [made, setMade] = useState<Made | null>(null)
   const lang = document.documentElement.lang || 'en'
-  const here = location.origin
 
   useEffect(() => {
     api.tokens().then(
@@ -18,20 +18,38 @@ export function Tokens({ words, onFail }: PageProps) {
     )
   }, [])
 
-  async function make(e: FormEvent) {
-    e.preventDefault()
+  async function make(name: string, app: boolean) {
     try {
-      const r = await api.addToken(name)
-      setTokens((list) => [r.token, ...list])
-      setMade({ name: r.token.name, secret: r.secret })
-      setName('')
+      const { token, secret } = await api.addToken(name, app)
+      const here = location.origin
+      setTokens((list) => [token, ...list])
+      setMade({
+        app,
+        values: app
+          ? [
+              { label: words.rssAppAddress, value: `${here}/api/greader.php`, shown: true },
+              { label: words.rssAppUser, value: me.email, shown: true },
+              { label: words.rssAppPassword, value: secret, shown: true },
+            ]
+          : [
+              { label: token.name, value: secret },
+              { label: words.cliHint, value: `otr login ${here} ${secret}`, shown: true },
+              {
+                label: words.mcpHint,
+                value: `claude mcp add --transport http opentodoread ${here}/mcp --header "Authorization: Bearer ${secret}"`,
+                shown: true,
+              },
+            ],
+      })
+      return true
     } catch (err) {
       onFail(err)
+      return false
     }
   }
 
   const day = (iso: string) => new Date(iso).toLocaleDateString(lang, { day: 'numeric', month: 'short' })
-  const copyable = 'ui-input font-mono text-meta'
+  const used = (t: Token) => (t.used ? words.lastUsed(day(t.used)) : words.neverUsed)
   return (
     <>
       <SettingsSection title={words.tokens} bare>
@@ -40,7 +58,7 @@ export function Tokens({ words, onFail }: PageProps) {
           <SettingRow
             key={t.id}
             label={t.name}
-            description={t.used ? words.lastUsed(day(t.used)) : words.neverUsed}
+            description={t.app ? `${words.rssApp} · ${used(t)}` : used(t)}
             control={
               <Button
                 size="sm"
@@ -61,53 +79,81 @@ export function Tokens({ words, onFail }: PageProps) {
           className="flex flex-col gap-2 rounded-card bg-success-soft p-4 text-meta text-on-success-soft"
         >
           <p className="font-medium">{words.tokenOnce}</p>
-          <input
-            readOnly
-            value={made.secret}
-            aria-label={made.name}
-            className={copyable}
-            onFocus={(e) => e.target.select()}
-          />
-          <p className="mt-1">{words.cliHint}</p>
-          <input
-            readOnly
-            value={`otr login ${here} ${made.secret}`}
-            aria-label={words.cliHint}
-            className={copyable}
-            onFocus={(e) => e.target.select()}
-          />
-          <p className="mt-1">{words.mcpHint}</p>
-          <input
-            readOnly
-            value={`claude mcp add --transport http opentodoread ${here}/mcp --header "Authorization: Bearer ${made.secret}"`}
-            aria-label={words.mcpHint}
-            className={copyable}
-            onFocus={(e) => e.target.select()}
-          />
+          {made.app && <p>{words.rssAppHint}</p>}
+          {made.values.map((v) => (
+            <div key={v.label} className="flex flex-col gap-2">
+              {v.shown && <p className="mt-1">{v.label}</p>}
+              <input
+                readOnly
+                value={v.value}
+                aria-label={v.label}
+                className="ui-input font-mono text-meta"
+                onFocus={(e) => e.target.select()}
+              />
+            </div>
+          ))}
         </div>
       )}
-      <SettingsSection title={words.newToken}>
-        <form onSubmit={make}>
-          <SettingRow
-            label={words.tokenName}
-            description={words.tokenNameHint}
-            htmlFor={nameId}
-            control={
-              <>
-                <input
-                  id={nameId}
-                  className="ui-input w-48"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  maxLength={60}
-                  required
-                />
-                <Button type="submit">{words.makeToken}</Button>
-              </>
-            }
-          />
-        </form>
-      </SettingsSection>
+      <NewToken
+        title={words.newToken}
+        label={words.tokenName}
+        hint={words.tokenNameHint}
+        button={words.makeToken}
+        onMake={(name) => make(name, false)}
+      />
+      <NewToken
+        title={words.newRssApp}
+        label={words.rssAppName}
+        hint={words.rssAppNameHint}
+        button={words.makePassword}
+        onMake={(name) => make(name, true)}
+      />
     </>
+  )
+}
+
+function NewToken({
+  title,
+  label,
+  hint,
+  button,
+  onMake,
+}: {
+  title: string
+  label: string
+  hint: string
+  button: string
+  /** Answers whether it was made: the name then goes. */
+  onMake: (name: string) => Promise<boolean>
+}) {
+  const [name, setName] = useState('')
+  const id = useId()
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    if (await onMake(name)) setName('')
+  }
+  return (
+    <SettingsSection title={title}>
+      <form onSubmit={submit}>
+        <SettingRow
+          label={label}
+          description={hint}
+          htmlFor={id}
+          control={
+            <>
+              <input
+                id={id}
+                className="ui-input w-44"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                maxLength={60}
+                required
+              />
+              <Button type="submit">{button}</Button>
+            </>
+          }
+        />
+      </form>
+    </SettingsSection>
   )
 }
