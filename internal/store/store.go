@@ -34,7 +34,7 @@ type Store struct {
 // ErrNotFound says that there is no such row.
 var ErrNotFound = errors.New("not found")
 
-// migrations run in order, once each. Add to the end; never change one that was released.
+// migrations run in order, once each. Add after main's last one; never change one that is on main.
 var migrations = []string{
 	`CREATE TABLE settings (name TEXT PRIMARY KEY, value BLOB NOT NULL) STRICT;`,
 	`CREATE TABLE users (

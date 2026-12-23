@@ -56,7 +56,7 @@ build to production is a click in the Play Console.
 
 **Android.** On a release tag, `release.yml` job `android` signs the APK and the AAB with the release key and the
 release attaches both (`opentodo-read-android-X.Y.Z.apk`, `.aab`). The key lives in the `signing` environment, which
-waits for the owner's approval: `ANDROID_KEYSTORE_BASE64` (the keystore file, base64), `ANDROID_KEYSTORE_PASSWORD`,
+can wait for the owner's approval: `ANDROID_KEYSTORE_BASE64` (the keystore, PKCS12 or JKS, base64), `ANDROID_KEYSTORE_PASSWORD`,
 `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Then job `play` puts the AAB on the internal track with the changelog's
 notes (`scripts/release/play-upload.mjs`), with `PLAY_SERVICE_ACCOUNT_JSON` in the `release` environment (a service
 account with "Release apps to testing tracks" only). Without the secrets each job warns and the release goes on.
