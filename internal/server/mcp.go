@@ -219,6 +219,12 @@ var mcpTools = []schema{
 	{"name": "set_reading_place", "title": "Where an article continues", "annotations": changes,
 		"description": "Sets where the person goes on reading an article from, on every device: a character of its text, as from in read_article counts them; 0 to start over. In an episode whose transcript has times it is also where they go on listening.",
 		"inputSchema": object([]string{"id", "place"}, schema{"id": schema{"type": "integer"}, "place": schema{"type": "integer", "minimum": 0}})},
+	{"name": "sound_state", "title": "The sound of an article", "annotations": readOnly,
+		"description": "Whether an article (not a podcast episode) has a sound made with the voice the person set up: state is made (they hear it in the app), making (done of seconds so far), failed (problem says why) or none; then characters is how much text would be sent, by and voice who would say it and host where the text would go, and these are missing when no voice is set up.",
+		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer"}})},
+	{"name": "make_sound", "title": "Make the sound of an article", "annotations": changes,
+		"description": "Has the voice the person set up say an article, to hear it later, also without a network. It sends the article's text to that service, which may cost the person money, and takes minutes: only when they ask for this article, after telling them how long it is and where the text goes (sound_state). One article at a time. With remove true it stops the making or, when nothing is being made, removes the sound.",
+		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer"}, "remove": schema{"type": "boolean"}})},
 	{"name": "transcript_state", "title": "What is said in an episode", "annotations": readOnly,
 		"description": "Whether what is said in a podcast episode can be read: state is written (read_article gives it), writing (done of seconds so far), failed (problem says why) or none; then by names the speech-to-text model the person set up and host where the sound would go, and both are missing when there is none.",
 		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer"}})},
@@ -769,6 +775,25 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, noArticle(err, in.ID)
 		}
 		return map[string]any{"id": in.ID, "place": *in.Place}, nil
+	case "sound_state", "make_sound":
+		var in struct {
+			ID     int64
+			Remove bool
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if name == "make_sound" && !in.Remove {
+			v, err := s.makeSpeech(ctx, in.ID)
+			return v, noArticle(err, in.ID)
+		}
+		if name == "make_sound" {
+			if err := s.stopSpeech(ctx, in.ID); err != nil {
+				return nil, noArticle(err, in.ID)
+			}
+		}
+		v, err := s.speechOf(ctx, in.ID)
+		return v, noArticle(err, in.ID)
 	case "transcript_state", "write_transcript":
 		var in struct {
 			ID   int64
@@ -782,7 +807,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return v, noArticle(err, in.ID)
 		}
 		if name == "write_transcript" {
-			s.stopWriting(in.ID)
+			s.writing.halt(in.ID)
 		}
 		v, err := s.transcriptOf(ctx, in.ID)
 		return v, noArticle(err, in.ID)

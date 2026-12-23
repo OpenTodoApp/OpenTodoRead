@@ -168,6 +168,28 @@ describe('the player', () => {
     expect(server.hear).not.toHaveBeenCalled()
   })
 
+  it('plays the sound made of an article from a place of it, and keeps the place', () => {
+    const { player, el, fire, now, server, started } = setup()
+    const marks = [
+      { place: 0, at: 0 },
+      { place: 100, at: 8.5 },
+      { place: 300, at: 30 },
+    ]
+    const article = { id: 3, title: 'Bridge', spoken: { by: 'tts', voice: 'alba', seconds: 60, marks } } as Item
+    player.say(article, 99)
+    started()
+    expect(el.src).toContain('/api/v1/items/3/audio')
+    expect(now()).toMatchObject({ at: 8.5, length: 3600, place: 100, state: 'playing' })
+    el.currentTime = 31
+    fire('timeupdate')
+    player.pause()
+    expect(now()).toMatchObject({ place: 300, state: 'paused' })
+    expect(server.place).toHaveBeenLastCalledWith(3, 300, false)
+    expect(server.hear).not.toHaveBeenCalled()
+    player.say(article, 0)
+    expect(el.currentTime).toBe(0)
+  })
+
   it('says when an episode cannot be played, and tries again', () => {
     const { player, fire, now } = setup()
     player.play(episode)

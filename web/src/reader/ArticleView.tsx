@@ -4,6 +4,8 @@ import type { Words } from '../i18n/words'
 import { usePlayer, useShown } from '../player/usePlayer'
 import { Button, Chip, hueOf, Icon, Problem, type IconName } from '../ui'
 import { Episode } from './Episode'
+import { imagesWait } from '../offline/copy'
+import { holdSound } from '../offline/sounds'
 import { EpisodeText } from './EpisodeText'
 import { isEpisode, minutesOf } from './episodes'
 import { Similar } from './Similar'
@@ -11,7 +13,7 @@ import { Summary } from './Summary'
 import { TextLookMenu } from './TextLookMenu'
 import { isTimed, placeIn, secondIn, usePlace } from './usePlace'
 import { WholeText, type PageWork } from './WholeText'
-import { WriteSaid } from './WriteSaid'
+import { MakeSpeech, WriteSaid } from './SoundWork'
 
 /** One article on a quiet page: a few icon actions, the title large, then the text in a serif. Similar articles and
  * the summary come from the container, which fetches them. */
@@ -63,7 +65,8 @@ export function ArticleView({
   page?: PageWork
   onPage?: () => void
   onFeed?: () => void
-  /** What is said in the episode was written: it is to be read again. Absent on the demo. */
+  /** What is said in the episode was written, or the sound of the article made: it is to be read again. Absent on the
+   * demo. */
   onWritten?: () => void
   similar: Item[]
   onSummarise: () => void
@@ -118,6 +121,8 @@ export function ArticleView({
     timed ? player?.play(item, secondIn(text.current!, at)) : player?.say(item, placeIn(text.current!))
   // The whole text may come while the feed's is being said.
   useEffect(() => player?.text(item), [player, item])
+  // Its sound is at hand before the press that plays it, and stays on the device to be heard without a network.
+  useEffect(() => void holdSound(item, !imagesWait()).catch(() => {}), [item])
   const [how, setHow] = useState(false)
   useEffect(() => {
     if (!how) return
@@ -168,7 +173,7 @@ export function ArticleView({
               <Icon name="sparkles" />
             </Tool>
           )}
-          {player && item.content && (isEpisode(item) ? timed : plays.articles) && (
+          {player && item.content && (isEpisode(item) ? timed : plays.articles || (item.spoken && plays.episodes)) && (
             <Tool
               label={playing ? words.pause : words.listen}
               pressed={mine}
@@ -342,6 +347,17 @@ export function ArticleView({
         <WholeText words={words} item={item} work={page} onPage={onPage} onFeed={onFeed} />
         {onWritten && isEpisode(item) && !item.transcript && item.page !== 'said' && (
           <WriteSaid key={item.id} words={words} item={item} onWritten={onWritten} />
+        )}
+        {onWritten && !isEpisode(item) && item.content && (
+          <MakeSpeech
+            key={`${item.id} ${!!item.spoken}`}
+            words={words}
+            item={item}
+            playing={playing}
+            onListen={() => (playing ? player?.pause() : mine ? player?.play(item) : player?.say(item, 0))}
+            onChange={onWritten}
+            onRemove={() => mine && player?.close()}
+          />
         )}
       </div>
       {similar.length > 0 && <Similar words={words} lang={lang} items={similar} onOpen={onOpen} />}

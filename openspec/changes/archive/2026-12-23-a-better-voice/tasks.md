@@ -1,0 +1,4 @@
+- [x] 1.1 Saying, joining and keeping; `speak_test.go`, `speaking_test.go`
+- [x] 1.2 Routes, MCP and `otr`; `parity_test.go`, `cmd/otr/main_test.go`
+- [x] 1.3 Settings, the article's page, the player and the device's copy; `SoundWork.test.tsx`, `player.test.ts`, a story with its baselines
+- [x] 1.4 Tried in a real browser with a real voice, also without a network; guide in both languages, changelog, skills, threat model

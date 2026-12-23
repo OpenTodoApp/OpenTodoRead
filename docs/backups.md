@@ -14,6 +14,8 @@ A backup is one file, `read-YYYYMMDD-HHMMSS.tar.gz`, readable only by the server
 - `secrets/*.json`: the AI's keys, the OpenTodo token, the mailbox's password, the names
   and passwords of sources and the server's own keys.
 
+The sounds made of articles (`sounds/`) are left out, as they are large and can be made again.
+
 Because it holds the secrets, treat a backup like a password file.
 
 ## Copies elsewhere

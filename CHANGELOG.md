@@ -21,6 +21,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
   stopped, and plays on from where you read to, on every device. The headphones above it start from the paragraph you are
   at. Looking for something elsewhere in the text does not lose your place. *For scripts and agents:* `place` and `position` of such
   an episode move together.
+- **Hear an article in a better voice.** Set up a text-to-speech service in Settings › Listening: a provider with your key, or a
+  server at home such as Kokoro-FastAPI, speaches or LocalAI. "Hear it in a better voice", under an article, says how much
+  text goes where, and starts only when you confirm. The sound is made once: the headphones play it from then on, on every device,
+  without a network where it has been played, and with the screen locked. Backups leave the sounds out. Without a service nothing
+  changes. *For scripts and agents:* `/api/v1/items/{id}/sound`, `otr sound` and the MCP tools `sound_state` and `make_sound`.
 - **Listen to an article.** The headphones above it start your device's own voice, from the paragraph you are at, in the same
   player as podcasts: pause, back, ahead and speed. The paragraph being said stands out and stays in view; press another
   to hear from there. Your place is the same whether you read or listen, on every device. Read finds the article's

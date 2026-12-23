@@ -488,6 +488,17 @@ var migrations = []string{
 	// 42: where the person stopped reading an article: a character of its plain text, where a paragraph starts.
 	`ALTER TABLE item_states ADD COLUMN place INTEGER NOT NULL DEFAULT 0; -- 0 from the start`,
 	`ALTER TABLE item_pages ADD COLUMN said_by TEXT NOT NULL DEFAULT ''; -- the model that wrote what is said; '' the podcast`,
+	// 44: the sound of an article, made by a service the owner set up. The sound itself is a file in the data folder.
+	`CREATE TABLE item_sounds (
+	   item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+	   file TEXT NOT NULL,
+	   text_hash TEXT NOT NULL, -- of the text it says: another text has no sound
+	   model TEXT NOT NULL,
+	   voice TEXT NOT NULL,
+	   seconds REAL NOT NULL,
+	   marks TEXT NOT NULL, -- JSON: the place and the second each paragraph starts at
+	   made_at INTEGER NOT NULL
+	 )`,
 }
 
 const databaseFile = "read.db"

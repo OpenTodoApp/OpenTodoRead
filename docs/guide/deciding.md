@@ -29,6 +29,8 @@ The voice is your device's own, in the article's language: choose another under 
 
 A phone may stop the voice when its screen locks. The Android app cannot use the device's voices yet: open Read in the phone's browser.
 
+For a better voice, one that goes on with the screen locked and also in the Android app, set one up in **Settings › Listening**: a provider, or a server at home such as Kokoro-FastAPI, speaches or LocalAI. Then **Hear it in a better voice**, under an article, tells you how much text goes where and starts only when you say so. The sound is made once: the headphones play it from then on, and a device that has played it does so without a network too.
+
 ## Later or keep?
 
 **Later** is for what you have not read yet. **Keep** is for what you want to find again: it puts a copy in your [memory](memory.md) for good, with your highlights and notes, even if the site takes it down.

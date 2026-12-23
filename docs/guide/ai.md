@@ -13,6 +13,7 @@ In **Settings › AI** choose a provider, a model and your key. **Try it** check
 - Your [five](five.md), chosen by what you say you want to read.
 - Your [memory](memory.md): an answer from what you kept, and a place for what has none.
 - What is said in a [podcast](sources.md) without a transcript, written by a speech-to-text model you choose in **Settings › Listening**.
+- An article [said in a better voice](deciding.md) than your device's, by a service you choose there too.
 
 ## Your own summaries
 

@@ -1,5 +1,6 @@
 import type { Heard, Item } from '../api'
 import { isEpisode } from '../reader/episodes'
+import { holdSound, placeAt, secondOf, soundOf } from '../offline/sounds'
 import type { Sound, Speech } from './speech'
 
 // The one player of the app: a sound element outside every page, so an episode goes on while the person reads something
@@ -110,12 +111,14 @@ export function createPlayer(audio: HTMLAudioElement | null, server: Server, spe
     const at = Math.floor(el.currentTime)
     if (told === at) return
     told = at
-    if (saying()) return sendPlace(now.item.id, speech!.place())
+    if (!isEpisode(now.item)) return sendPlace(now.item.id, placeOf(now.item))
     send(now.item.id, { position: at, ...(now.length > 0 && { duration: now.length }) })
   }
 
   /** Whether what is in the player is an article, said by the voice. */
   const saying = () => el !== null && el === speech
+  /** Where an article is, as a character of its text: by the voice, or by the times of the sound made of it. */
+  const placeOf = (item: Item) => (saying() ? speech!.place() : placeAt(item, el!.currentTime))
   const voice = (): Voice | undefined => {
     const by = speech?.voice()
     return (
@@ -138,15 +141,17 @@ export function createPlayer(audio: HTMLAudioElement | null, server: Server, spe
     }
   }
 
-  /** Puts an episode in the player, still. */
+  /** Puts an episode in the player, still, or an article that has a sound. */
   function load(item: Item, at: number) {
     if (!audio) return
     if (saying()) drop()
     else tell()
     told = null
     el = audio
-    audio.src = `/api/v1/items/${item.id}/audio`
-    setNow({ item, state: 'paused', at, length: item.duration ?? 0 })
+    audio.src = soundOf(item)
+    const spoken = !isEpisode(item) && item.spoken
+    const length = spoken ? spoken.seconds : (item.duration ?? 0)
+    setNow({ item, state: 'paused', at, length, ...(spoken && { place: placeAt(item, at) }) })
     onScreen(item)
   }
   /** Goes to a second; before the sound is there, it is where it will start. */
@@ -180,8 +185,11 @@ export function createPlayer(audio: HTMLAudioElement | null, server: Server, spe
       return () => listeners.delete(fn)
     },
     play(item, at) {
-      const same = shown.now?.item.id === item.id
+      const now = shown.now
+      const same = now?.item.id === item.id
       if (!same && !isEpisode(item)) return player.say(item, item.place ?? 0)
+      // Its sound was made while the device's voice was saying it.
+      if (same && item.spoken && saying()) return player.say(item, now.place ?? 0)
       if (!same) load(item, at ?? item.position ?? 0)
       // After a failure the sound is asked for again, from the same place.
       else if (shown.now?.state === 'failed') el?.load()
@@ -189,6 +197,13 @@ export function createPlayer(audio: HTMLAudioElement | null, server: Server, spe
       start()
     },
     say(item, place) {
+      if (item.spoken && audio) {
+        const at = secondOf(item, place)
+        if (shown.now?.item.id === item.id && !saying()) move(at)
+        else load(item, at)
+        holdSound(item, true).catch(() => {}) // to hear it again without a network
+        return start()
+      }
       if (!speech) return
       drop()
       el = speech
@@ -241,7 +256,7 @@ export function createPlayer(audio: HTMLAudioElement | null, server: Server, spe
       if (lost) return send(lost.id, lost.heard)
       const now = shown.now
       if (!now) return void bringBack()
-      if (now.state !== 'paused' || saying()) return
+      if (now.state !== 'paused' || !isEpisode(now.item)) return
       server.item(now.item.id).then(
         (item) => {
           if (shown.now !== now || (item.position ?? 0) === Math.floor(now.at)) return
@@ -325,15 +340,16 @@ export function createPlayer(audio: HTMLAudioElement | null, server: Server, spe
   })
   on('playing', (el) => {
     // Hearing an article is reading it: its place counts from the first word.
-    told ??= saying() ? -1 : Math.floor(el.currentTime)
+    told ??= shown.now && !isEpisode(shown.now.item) ? -1 : Math.floor(el.currentTime)
     set({ state: 'playing' })
     if (session) session.playbackState = 'playing'
     place()
   })
   on('waiting', () => set({ state: 'loading' }))
   on('timeupdate', (el) => {
-    if (told === null) return
-    set({ at: Math.floor(el.currentTime), ...(saying() && { place: speech!.place() }) })
+    const now = shown.now
+    if (told === null || !now) return
+    set({ at: Math.floor(el.currentTime), ...(!isEpisode(now.item) && { place: placeOf(now.item) }) })
     if (Math.abs(el.currentTime - told) >= every) tell()
   })
   on('pause', (el) => {
@@ -344,7 +360,8 @@ export function createPlayer(audio: HTMLAudioElement | null, server: Server, spe
   })
   on('seeked', () => {
     // The voice goes to the start of a sentence.
-    if (saying()) set({ at: Math.floor(speech!.currentTime), place: speech!.place() })
+    if (shown.now && !isEpisode(shown.now.item))
+      set({ at: Math.floor(el!.currentTime), place: placeOf(shown.now.item) })
     tell()
     place()
   })
@@ -352,7 +369,7 @@ export function createPlayer(audio: HTMLAudioElement | null, server: Server, spe
     const now = shown.now
     if (!now) return
     told = null
-    if (saying()) sendPlace(now.item.id, 0, true)
+    if (!isEpisode(now.item)) sendPlace(now.item.id, 0, true)
     else send(now.item.id, { position: Math.floor(el.currentTime), finished: true })
     player.close()
   })

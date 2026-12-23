@@ -88,7 +88,10 @@ type Server struct {
 	pageMu   sync.Mutex
 	pageBusy map[int64]chan struct{}
 	// writing is the episode whose words are being written, or the last one (writing.go).
-	writing writing
+	writing soundWork[writtenSoFar]
+	// speaking is the article whose sound is being made, or the last one (speaking.go).
+	speaking   soundWork[saidSoFar]
+	soundFiles sync.Mutex // over the folder of the sounds and what the store says is in it
 	// waitingWake starts reading the pages of saved links now; importMu lets one file in at a time.
 	waitingWake chan struct{}
 	importMu    sync.Mutex
@@ -155,7 +158,7 @@ func New(c Config) *Server {
 	s := &Server{Config: c, mux: http.NewServeMux(), limit: limiter{every: time.Minute, most: 10},
 		aiLimit: limiter{every: time.Minute, most: 20}, feedLimit: limiter{every: time.Minute, most: 60}, tagWake: make(chan struct{}, 1),
 		vecWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1),
-		pageWake: make(chan struct{}, 1), waitingWake: make(chan struct{}, 1), pageBusy: map[int64]chan struct{}{}, writing: writing{start: make(chan struct{}, 1)}}
+		pageWake: make(chan struct{}, 1), waitingWake: make(chan struct{}, 1), pageBusy: map[int64]chan struct{}{}, writing: newSoundWork[writtenSoFar](), speaking: newSoundWork[saidSoFar]()}
 	if c.Store != nil {
 		s.images = newImageCache(c.Store.Dir(), imageCacheMax)
 	}
@@ -170,6 +173,7 @@ func New(c Config) *Server {
 	s.itemRoutes()
 	s.pageRoutes()
 	s.writingRoutes()
+	s.speakingRoutes()
 	s.offlineRoutes()
 	s.collectRoutes()
 	s.shareRoutes()
@@ -234,7 +238,7 @@ func (s *Server) handle(pattern string, p policy, h handler) {
 	})
 }
 
-const policyCSP = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self'; " +
+const policyCSP = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; " +
 	"connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 
 // ServeHTTP puts what every answer has in common around the routes.

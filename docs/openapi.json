@@ -2764,6 +2764,44 @@
                         "sourceId": {
                           "type": "string"
                         },
+                        "spoken": {
+                          "properties": {
+                            "by": {
+                              "type": "string"
+                            },
+                            "marks": {
+                              "items": {
+                                "properties": {
+                                  "at": {
+                                    "type": "integer"
+                                  },
+                                  "place": {
+                                    "type": "integer"
+                                  }
+                                },
+                                "required": [
+                                  "at",
+                                  "place"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "seconds": {
+                              "type": "integer"
+                            },
+                            "voice": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "by",
+                            "marks",
+                            "seconds",
+                            "voice"
+                          ],
+                          "type": "object"
+                        },
                         "summary": {
                           "type": "string"
                         },
@@ -3106,7 +3144,7 @@
             "description": "Not Found: `no_audio`, `not_found`"
           }
         },
-        "summary": "The sound of a podcast's episode, through the server, so that no source sees who listens; with `Range`, a part of it. Not on the demo.",
+        "summary": "The sound of a podcast's episode, through the server, so that no source sees who listens, or the one made of an article; with `Range`, a part of it. Not on the demo.",
         "tags": [
           "Articles"
         ]
@@ -3836,6 +3874,227 @@
           }
         },
         "summary": "Articles similar to one, by their vectors.",
+        "tags": [
+          "Articles"
+        ]
+      }
+    },
+    "/api/v1/items/{id}/sound": {
+      "delete": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "deleteItemsIdSound",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          }
+        },
+        "summary": "Stops making the sound of an article; when nothing is being made, removes it.",
+        "tags": [
+          "Articles"
+        ]
+      },
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getItemsIdSound",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "by": {
+                      "type": "string"
+                    },
+                    "characters": {
+                      "type": "integer"
+                    },
+                    "done": {
+                      "type": "integer"
+                    },
+                    "host": {
+                      "type": "string"
+                    },
+                    "problem": {
+                      "type": "string"
+                    },
+                    "seconds": {
+                      "type": "integer"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "voice": {
+                      "type": "string"
+                    },
+                    "why": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "by",
+                    "seconds",
+                    "state",
+                    "voice"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `episode`"
+          }
+        },
+        "summary": "Whether an article has a sound made with the owner's voice service, is having it made (done of seconds), failed or has none, and which voice would say how many characters.",
+        "tags": [
+          "Articles"
+        ]
+      },
+      "post": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "postItemsIdSound",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "by": {
+                      "type": "string"
+                    },
+                    "characters": {
+                      "type": "integer"
+                    },
+                    "done": {
+                      "type": "integer"
+                    },
+                    "host": {
+                      "type": "string"
+                    },
+                    "seconds": {
+                      "type": "integer"
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "voice": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "by",
+                    "characters",
+                    "host",
+                    "seconds",
+                    "state",
+                    "voice"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `no_speaker`, `spoken`"
+          }
+        },
+        "summary": "Has the owner's voice service say an article, in the background, one at a time. The text goes to that service. The sound is kept, and played at /audio.",
         "tags": [
           "Articles"
         ]
@@ -10646,6 +10905,17 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "speak": {
+                      "properties": {
+                        "ready": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "ready"
+                      ],
+                      "type": "object"
+                    },
                     "write": {
                       "properties": {
                         "host": {
@@ -10667,6 +10937,7 @@
                     }
                   },
                   "required": [
+                    "speak",
                     "write"
                   ],
                   "type": "object"
@@ -10686,7 +10957,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "Which services write what is said in episodes: whether one is set up, its model and its host.",
+        "summary": "Which services write what is said in episodes (write) and say articles (speak): whether each is set up, its model, voice and host.",
         "tags": [
           "Listening"
         ]
@@ -10699,6 +10970,23 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "speak": {
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "model": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "string"
+                      },
+                      "voice": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
                   "write": {
                     "properties": {
                       "key": {
@@ -10726,6 +11014,32 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "speak": {
+                      "properties": {
+                        "hasKey": {
+                          "type": "boolean"
+                        },
+                        "host": {
+                          "type": "string"
+                        },
+                        "model": {
+                          "type": "string"
+                        },
+                        "ready": {
+                          "type": "boolean"
+                        },
+                        "url": {
+                          "type": "string"
+                        },
+                        "voice": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "ready"
+                      ],
+                      "type": "object"
+                    },
                     "write": {
                       "properties": {
                         "hasKey": {
@@ -10751,6 +11065,7 @@
                     }
                   },
                   "required": [
+                    "speak",
                     "write"
                   ],
                   "type": "object"
@@ -10767,7 +11082,7 @@
                 }
               }
             },
-            "description": "Bad Request: `sound_service`"
+            "description": "Bad Request: `sound_service`, `voice`"
           },
           "401": {
             "content": {
@@ -10795,7 +11110,7 @@
             "session": []
           }
         ],
-        "summary": "Sets up the speech-to-text service (write), or removes it when url and model are empty. A key left out stays for the same address.",
+        "summary": "Sets up the speech-to-text service (write) or the text-to-speech one (speak, with a voice), or removes it when url and model are empty. One left out stays as it is; a key left out stays for the same address.",
         "tags": [
           "Listening"
         ]
@@ -10810,6 +11125,23 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "speak": {
+                    "properties": {
+                      "key": {
+                        "type": "string"
+                      },
+                      "model": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "string"
+                      },
+                      "voice": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
                   "write": {
                     "properties": {
                       "key": {
@@ -10886,7 +11218,7 @@
             "session": []
           }
         ],
-        "summary": "Sends a second of silence to a service, saved or not, and says whether it answers.",
+        "summary": "Sends a second of silence to a service that writes, or a word to one that speaks, saved or not, and says whether it answers.",
         "tags": [
           "Listening"
         ]
@@ -16793,7 +17125,7 @@
       "name": "Search"
     },
     {
-      "description": "The service that writes what is said in episodes whose podcast does not publish it.",
+      "description": "The services that write what is said in episodes and say articles aloud.",
       "name": "Listening"
     },
     {

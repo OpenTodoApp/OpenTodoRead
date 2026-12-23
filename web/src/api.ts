@@ -153,6 +153,8 @@ export type Mail = {
 export type MailInput = { address: string; host?: string; login?: string; password?: string; folder?: string }
 export type Item = {
   id: number
+  /** The sound made of an article: who says it, for how long, and at which second (at) each paragraph starts, by its place. */
+  spoken?: { by: string; voice: string; seconds: number; marks: { place: number; at: number }[] }
   /** Why it is among the five of today, when it is. */
   why?: string
   /** The kind of signal why states, when the signals chose it (older: from before the days looked at, as little is new); and what each signal said of it. */
@@ -279,13 +281,25 @@ export type SearchModel = {
 }
 /** A key left out keeps the saved one for the same address; '' removes it. */
 /** A service that listens or speaks, which the person set up. */
-export type SoundService = { ready: boolean; model?: string; host?: string; url?: string; hasKey?: boolean }
-export type SoundServices = { write: SoundService }
-export type SoundInput = { write?: { url: string; model: string; key?: string } }
+export type SoundService = {
+  ready: boolean
+  model?: string
+  voice?: string
+  host?: string
+  url?: string
+  hasKey?: boolean
+}
+/** What writes what is said in episodes, and what says articles. */
+export type SoundServices = Record<'write' | 'speak', SoundService>
+export type SoundInput = Partial<
+  Record<keyof SoundServices, { url: string; model: string; voice?: string; key?: string }>
+>
 /** What is said in an episode: written, being written (done of seconds), failed with why, or none; by is the model that
- * would write it and host where the sound would go. */
-export type Writing = {
-  state: 'none' | 'writing' | 'failed' | 'written'
+ * would write it and host where the sound would go. The sound of an article, the same: made, being made, of characters. */
+export type SoundWork = {
+  state: 'none' | 'writing' | 'making' | 'failed' | 'written' | 'made'
+  characters?: number
+  voice?: string
   seconds?: number
   done?: number
   by?: string
@@ -807,9 +821,13 @@ export const api = {
   setSound: (c: SoundInput) => call<SoundServices>('PUT', '/api/v1/sound', c),
   trySound: (c: SoundInput) => call<Tried>('POST', '/api/v1/sound/try', c),
   /** How the writing of what is said in an episode goes; starting it, or going on; stopping it. */
-  transcript: (id: number) => call<Writing>('GET', `/api/v1/items/${id}/transcript`),
-  writeTranscript: (id: number) => call<Writing>('POST', `/api/v1/items/${id}/transcript`),
+  transcript: (id: number) => call<SoundWork>('GET', `/api/v1/items/${id}/transcript`),
+  writeTranscript: (id: number) => call<SoundWork>('POST', `/api/v1/items/${id}/transcript`),
   stopTranscript: (id: number) => call<void>('DELETE', `/api/v1/items/${id}/transcript`),
+  /** The same for the sound of an article; removing one stops its making first. */
+  speech: (id: number) => call<SoundWork>('GET', `/api/v1/items/${id}/sound`),
+  makeSpeech: (id: number) => call<SoundWork>('POST', `/api/v1/items/${id}/sound`),
+  removeSpeech: (id: number) => call<void>('DELETE', `/api/v1/items/${id}/sound`),
   setSearch: (c: SearchInput) => call<SearchModel>('PUT', '/api/v1/search', c),
   /** Makes one vector with the choice on screen, saved or not. */
   trySearch: (c: SearchInput) => call<Tried>('POST', '/api/v1/search/try', c),

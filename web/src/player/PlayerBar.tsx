@@ -1,6 +1,6 @@
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
-import { clock, isEpisode } from '../reader/episodes'
+import { clock, silent } from '../reader/episodes'
 import { Icon } from '../ui'
 import { Key, left, Line, PlayKey, Speed } from './Controls'
 import { ahead, back, type Now, type Player } from './player'
@@ -45,7 +45,7 @@ export function PlayerBar({
     >
       <span className="block truncate text-body font-medium text-strong">{item.title}</span>
       <span className={`block truncate text-meta ${state === 'failed' ? 'text-danger' : 'text-muted'}`}>
-        {state === 'failed' ? (isEpisode(item) ? words.noSound : words.noVoice) : item.source}
+        {state === 'failed' ? silent(words, item) : item.source}
       </span>
     </button>
   )

@@ -31,6 +31,8 @@ const isOn = () => {
     return true
   }
 }
+/** Whether the person lets Read keep things on this device. */
+export const keepsCopy = isOn
 const can = () => typeof caches !== 'undefined' && 'serviceWorker' in navigator
 
 let state: CopyState = { on: isOn(), can: can(), working: false, articles: 0, bytes: 0 }
@@ -66,7 +68,7 @@ export function imagesIn(html: string): string[] {
 }
 
 /** Images wait for a better network when the person saves data or is on a mobile one, where the browser says so. */
-function imagesWait() {
+export function imagesWait() {
   const c = (navigator as { connection?: { saveData?: boolean; type?: string } }).connection
   return !!c?.saveData || c?.type === 'cellular'
 }
@@ -316,7 +318,7 @@ export async function turnCopy(on: boolean) {
   session++
   set({ on })
   if (on) return refreshCopy(0)
-  await Promise.all([caches.delete(DATA), caches.delete(IMAGES)])
+  await Promise.all([caches.delete(DATA), caches.delete(IMAGES), caches.delete('otr-sounds-1')])
   set({ articles: 0, bytes: 0 })
 }
 

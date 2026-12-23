@@ -42,6 +42,8 @@ otr later 42 -until tomorrow -json # tonight, tomorrow, weekend, someday or an R
 otr later -json                    # what was put off, and when it comes back
 otr listen -json                   # podcast episodes half heard: position and duration in seconds
 otr listen 42 -at 31:20 -json      # where to go on from (0 starts over); -done when heard to the end, which marks it read
+otr sound 42 -json                 # has the article a sound, how long it would be, where its text would go
+otr sound 42 -make -json           # have the voice they set up say it: may cost money, only when they ask; -remove stops or removes it
 otr transcript 42 -json            # is what is said in an episode written, how long it is, where its sound would go
 otr transcript 42 -write -json     # have their speech-to-text model write it: may cost money, only when they ask; -stop
 otr label Lavoro 42 43 -json       # a label (a collection); -undo takes it off

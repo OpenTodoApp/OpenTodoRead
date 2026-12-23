@@ -7,6 +7,8 @@ const SHELL = 'otr-shell-1'
 const DATA = 'otr-data-1'
 // The images of the articles kept on the device: the app puts them there (web/src/offline/copy.ts).
 const IMAGES = 'otr-images-1'
+// The sounds made of articles: the app puts and plays them (web/src/offline/sounds.ts).
+const SOUNDS = 'otr-sounds-1'
 const READING = /^\/api\/v1\/(status|today|items|memory|routes|sources|labels|watchers|entities)(\/|$)/
 
 self.addEventListener('install', (e) => {
@@ -21,7 +23,9 @@ self.addEventListener('activate', (e) => {
   e.waitUntil(
     caches
       .keys()
-      .then((keys) => Promise.all(keys.filter((k) => ![SHELL, DATA, IMAGES].includes(k)).map((k) => caches.delete(k))))
+      .then((keys) =>
+        Promise.all(keys.filter((k) => ![SHELL, DATA, IMAGES, SOUNDS].includes(k)).map((k) => caches.delete(k))),
+      )
       .then(() => self.clients.claim()),
   )
 })
@@ -64,7 +68,8 @@ self.addEventListener('push', (e) => {
   const italian = (navigator.languages ?? [navigator.language]).find((l) => /^(it|en)/.test(l))?.startsWith('it')
   e.waitUntil(
     self.registration.showNotification(m.title || 'OpenTodo Read', {
-      body: m.body || (italian ? 'Le notifiche arrivano su questo dispositivo.' : 'Notifications arrive on this device.'),
+      body:
+        m.body || (italian ? 'Le notifiche arrivano su questo dispositivo.' : 'Notifications arrive on this device.'),
       tag: m.watcher || 'test',
       icon: '/icon-192.png',
       badge: '/badge-96.png',
@@ -100,7 +105,7 @@ self.addEventListener('pushsubscriptionchange', (e) => {
   e.waitUntil(again())
 })
 
-const forget = () => Promise.all([caches.delete(DATA), caches.delete(IMAGES)])
+const forget = () => Promise.all([DATA, IMAGES, SOUNDS].map((name) => caches.delete(name)))
 
 async function networkFirst(req, name, fallback) {
   const cache = await caches.open(name)

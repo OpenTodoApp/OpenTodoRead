@@ -31,7 +31,7 @@ import { Pills } from './Pills'
 import { Sidebar as AppSidebar, SidebarEdge } from './Sidebar'
 import { ShareSheet } from './ShareSheet'
 import { TabBar } from './TabBar'
-import { api, type Item, type LabelFeed, type Writing } from '../api'
+import { api, type Item, type LabelFeed, type SoundWork } from '../api'
 import { still } from '../player/still'
 import { PlayerContext } from '../player/usePlayer'
 import { ShareFeed } from './ShareFeed'
@@ -40,7 +40,7 @@ import { textScale } from './textLook'
 import { TextLookPanel } from './TextLookMenu'
 import { WatcherDialog } from './WatcherDialog'
 import { WholeText } from './WholeText'
-import { WriteSaid } from './WriteSaid'
+import { MakeSpeech, WriteSaid } from './SoundWork'
 
 // The reader as "Quiete", the design the maintainer chose (Proposals/Reader look, C), piece by piece.
 const meta: Meta = { title: 'Reader/Quiete', parameters: { layout: 'fullscreen' } }
@@ -476,11 +476,46 @@ export const EpisodeSaid: StoryObj = {
   ),
 }
 
+// Under an article: having it said by a better voice, what it takes, how far it got, and whose voice it is.
+export const ArticleSpeech: StoryObj = {
+  render: () => {
+    const takes = { characters: 9240, seconds: 640, by: 'kokoro', voice: 'if_sara', host: 'voce.example' }
+    const states: SoundWork[] = [
+      { ...takes, state: 'none' },
+      { ...takes, state: 'making', done: 190 },
+      { ...takes, state: 'failed', done: 190, why: 'key' },
+    ]
+    api.speech = async (id) => states[id]
+    const spoken = { by: takes.by, voice: takes.voice, seconds: 640, marks: [] }
+    return (
+      <article className="flex max-w-[38rem] flex-col bg-surface px-5 pb-10">
+        {states.map((_, id) => (
+          <MakeSpeech
+            key={id}
+            words={words}
+            item={{ ...saidEpisode, id }}
+            onListen={nothing}
+            onChange={nothing}
+            onRemove={nothing}
+          />
+        ))}
+        <MakeSpeech
+          words={words}
+          item={{ ...saidEpisode, spoken }}
+          onListen={nothing}
+          onChange={nothing}
+          onRemove={nothing}
+        />
+      </article>
+    )
+  },
+}
+
 // Under an episode without a transcript: writing one, what it takes, how far it got, and why it stopped.
 export const EpisodeWrite: StoryObj = {
   render: () => {
     const takes = { seconds: 3250, by: 'whisper-large-v3', host: 'voce.example' }
-    const states: Writing[] = [
+    const states: SoundWork[] = [
       { ...takes, state: 'none' },
       { ...takes, state: 'writing', done: 720 },
       { ...takes, state: 'failed', done: 720, why: 'limit' },

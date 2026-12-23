@@ -19,6 +19,8 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | Articles: unread, put off, from a source, a folder, a label, a person, or with some words | `list_articles`, then `read_article` for one in full |
 | The whole text when `read_article` gives only the start, or the feed's text when the page's is wrong | `full_text` (`from`: `page` or `feed`) |
 | What is said in a podcast episode | `read_article` (`textFrom` is `transcript` when the podcast publishes one; otherwise only its notes) |
+| Hearing an article later, in a better voice | `sound_state`: whether it has a sound, or how long it is, whose voice would say it and where its text would go (none: they choose one in the app, Settings › Listening) |
+| Making that sound | `make_sound`, only when they ask for that article, after telling them the length and where the text goes: it may cost them money and takes minutes. `remove: true` stops it, or removes it once made |
 | Whether an episode without a transcript can have one written | `transcript_state`: how long it is, and the model and host its sound would go to (none: they choose one in the app, Settings › Listening) |
 | Writing it | `write_transcript`, only when they ask for that episode, after telling them how long it is and where the sound goes: it may cost them money and takes minutes. `stop: true` stops it, and what is written so far is kept |
 | The rest of a long text | `read_article` or `read_kept` again, with `from` set to the `next` of the last answer |

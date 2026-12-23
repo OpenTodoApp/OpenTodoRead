@@ -67,6 +67,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr listen               podcast episodes half heard, with where each continues
   otr transcript ID        whether what is said in an episode is written, or what would write it
   otr transcript ID -write | -stop  has your speech-to-text model write it (the sound goes there), or stops
+  otr sound ID             whether an article has a sound made by the voice you set up, or what it would take
+  otr sound ID -make | -remove  has that voice say it (the text goes there), or stops it and removes it
   otr listen ID -at 31:20 | -done   where to go on from in an episode (0 starts over), or heard to the end
   otr label NAME ID… [-undo]   put a label (a collection) on articles, or take it off
   otr labels [-keep NAME]  your labels, with how many unread; a temporary one was made by the AI, -keep makes it yours
@@ -434,6 +436,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	renew := fs.Bool("renew", false, "")
 	stop := fs.Bool("stop", false, "")
 	write := fs.Bool("write", false, "")
+	makeIt := fs.Bool("make", false, "")
+	remove := fs.Bool("remove", false, "")
 	var q routeFlags
 	q.define(fs)
 	otd := map[string]any{}
@@ -903,6 +907,26 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 		}
 		return nil
+	case "sound":
+		list, err := ids()
+		if err != nil {
+			return err
+		}
+		if len(list) != 1 || *makeIt && *remove {
+			return errors.New("otr sound ID [-make | -remove]")
+		}
+		path, method := fmt.Sprintf("/api/v1/items/%d/sound", list[0]), "GET"
+		if *remove {
+			if err := c.call(ctx, "DELETE", path, nil, nil); err != nil {
+				return err
+			}
+		} else if *makeIt {
+			method = "POST"
+		}
+		if *asJSON {
+			return raw(method, path, nil)
+		}
+		return spoken(ctx, c, out, method, path, list[0])
 	case "transcript":
 		list, err := ids()
 		if err != nil {

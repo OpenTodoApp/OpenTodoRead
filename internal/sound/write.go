@@ -20,6 +20,8 @@ import (
 type Service struct {
 	URL   string `json:"url,omitempty"`
 	Model string `json:"model,omitempty"`
+	// Voice is which of the model's voices speaks; a model that listens has none.
+	Voice string `json:"voice,omitempty"`
 	Key   string `json:"-"`
 }
 
@@ -29,8 +31,9 @@ var ErrService = errors.New("the service needs an http or https address and a mo
 // Check cleans what the owner wrote and says whether it can be used.
 func (s *Service) Check() error {
 	s.URL, s.Model, s.Key = strings.TrimRight(strings.TrimSpace(s.URL), "/"), strings.TrimSpace(s.Model), strings.TrimSpace(s.Key)
+	s.Voice = strings.TrimSpace(s.Voice)
 	u, err := url.Parse(s.URL)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || s.Model == "" || len(s.Model) > 200 {
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil || s.Model == "" || len(s.Model) > 200 || len(s.Voice) > 200 {
 		return ErrService
 	}
 	return nil
