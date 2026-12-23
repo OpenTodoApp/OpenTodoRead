@@ -271,23 +271,25 @@ export function Memory({
             aria-label={words.memory}
             className={`w-full flex-col lg:flex lg:min-h-0 lg:w-[24rem] lg:flex-none lg:overflow-y-auto lg:border-r lg:border-default ${open ? 'hidden' : 'flex'}`}
           >
-            <header className="flex flex-col gap-3 px-4 pt-4 pb-3 lg:px-6 lg:pt-6">
-              <div className="flex items-center gap-2">
+            <header className="flex flex-col gap-3 px-4 pt-4 pb-3 max-lg:px-5 max-lg:pt-[env(safe-area-inset-top)] lg:px-6 lg:pt-6">
+              {/* On a phone: the bar with the menu, the actions and the help, then the title large (phone-look). */}
+              <div className="flex items-center gap-2 max-lg:flex-wrap max-lg:gap-x-1 max-lg:gap-y-0">
                 <Button
                   variant="ghost"
-                  size="sm"
-                  className="ui-btn--icon -ml-2 lg:hidden"
+                  className="ui-btn--icon -ml-2 size-11 lg:hidden"
                   aria-label={words.menu}
                   onClick={onMenu}
                 >
                   <Icon name="menu" />
                 </Button>
-                <h1 className="text-h1 text-strong">{words.memory}</h1>
+                <h1 className="text-h1 text-strong max-lg:order-10 max-lg:mt-1 max-lg:basis-full max-lg:text-display">
+                  {words.memory}
+                </h1>
                 {total !== undefined && total > 0 && (
-                  <span className="mt-1 text-meta text-muted tabular-nums">{total}</span>
+                  <span className="mt-1 text-meta text-muted tabular-nums max-lg:hidden">{total}</span>
                 )}
-                <HelpLink words={words} page="memory" topic={words.memory} />
-                <span className="ml-auto flex items-center gap-1">
+                <HelpLink words={words} page="memory" topic={words.memory} className="max-lg:order-2 max-lg:-me-2" />
+                <span className="ml-auto flex items-center gap-1 max-lg:order-1">
                   {total !== undefined && total > 0 && (
                     <Button
                       variant="ghost"
@@ -297,7 +299,7 @@ export function Memory({
                       onClick={() => void order()}
                     >
                       <Icon name="sparkles" size="sm" />
-                      {words.orderMemory}
+                      <span className="max-lg:sr-only">{words.orderMemory}</span>
                     </Button>
                   )}
                   <Button
@@ -322,7 +324,7 @@ export function Memory({
                   {words.textsWaiting(waiting)}
                 </p>
               )}
-              <label className="flex items-center gap-2 rounded-control bg-sunken px-3 py-2 text-body">
+              <label className="flex items-center gap-2 rounded-control bg-sunken px-3 py-2 text-body max-lg:min-h-11 max-lg:rounded-xl max-lg:bg-surface">
                 <Icon name="search" size="sm" className="text-muted" />
                 <input
                   type="search"
@@ -353,7 +355,7 @@ export function Memory({
               )}
             </header>
             <Problem>{problem}</Problem>
-            <ul className="flex flex-col gap-1 px-2 pb-10 lg:px-4">
+            <ul className="phone-group flex flex-col max-lg:mb-10 lg:gap-1 lg:px-4 lg:pb-10">
               {list.map((k) => (
                 <KeptRow
                   key={k.id}

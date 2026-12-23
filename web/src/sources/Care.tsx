@@ -114,6 +114,9 @@ export function Care({
   // With few sources a group with nothing in it says nothing.
   const tiles = groups.filter((g) => sources.length > few || care.groups[g.id] > 0 || group === g.id)
   const all = shown.length > 0 && shown.every((s) => selected.has(s.id))
+  // On a phone the boxes to choose several sources show once the person asks to select (phone-look).
+  const [picking, setPicking] = useState(false)
+  const boxes = picking || selected.size > 0 ? '' : 'max-lg:hidden'
   return (
     <div className={current ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-6' : ''}>
       <section aria-label={words.yourSources} className="flex min-w-0 flex-col gap-4">
@@ -135,7 +138,7 @@ export function Care({
                 type="button"
                 aria-pressed={on}
                 onClick={() => setGroup(on ? null : g.id)}
-                className={`flex cursor-pointer items-start gap-3 rounded-card border p-3 text-left ${on ? 'border-accent bg-selected-row' : 'border-default bg-surface hover:bg-hover'}`}
+                className={`flex cursor-pointer items-start gap-3 rounded-card border p-3 text-left max-lg:rounded-phone-card max-lg:border-transparent ${on ? 'border-accent bg-selected-row max-lg:border-accent' : 'border-default bg-surface hover:bg-hover'} ${on || care.groups[g.id] > 0 ? '' : 'max-lg:hidden'}`}
               >
                 <span className="flex w-full flex-col gap-1.5">
                   <span className="flex items-center justify-between">
@@ -153,7 +156,7 @@ export function Care({
         </div>
         {sources.length > few && (
           <>
-            <label className="flex items-center gap-2 rounded-control bg-sunken px-3 py-2">
+            <label className="flex items-center gap-2 rounded-control bg-sunken px-3 py-2 max-lg:min-h-11 max-lg:rounded-xl max-lg:bg-surface">
               <Icon name="search" size="sm" className="text-muted" />
               <input
                 type="search"
@@ -191,8 +194,20 @@ export function Care({
             onClear={() => setSelected(new Set())}
           />
         )}
-        <div className="overflow-hidden rounded-card border border-default bg-surface">
-          <label className="flex items-center gap-3 border-b border-default px-3 py-2 text-meta text-muted">
+        <div className="-mb-2 flex justify-end lg:hidden">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              if (picking) setSelected(new Set())
+              setPicking(!picking)
+            }}
+          >
+            {picking ? words.doneSelecting : words.select}
+          </Button>
+        </div>
+        <div className="overflow-hidden rounded-card border border-default bg-surface max-lg:-mx-2 max-lg:rounded-phone-card max-lg:border-0">
+          <label className={`flex items-center gap-3 border-b border-default px-3 py-2 text-meta text-muted ${boxes}`}>
             <input
               type="checkbox"
               className="size-4 accent-accent"
@@ -210,15 +225,15 @@ export function Care({
             {words.selectAll(shown.length)}
           </label>
           {shown.length === 0 && <p className="px-3 py-6 text-meta text-muted">{words.noSourceFound}</p>}
-          <ul className="flex flex-col divide-y [&>*]:border-default">
+          <ul className="flex flex-col divide-y [&>*]:border-default max-lg:[&>*]:border-soft">
             {shown.map((s) => (
               <li
                 key={s.id}
-                className={`flex items-center gap-3 px-3 ${open === s.id ? 'bg-selected-row' : 'hover:bg-hover'}`}
+                className={`flex items-center gap-3 px-3 max-lg:px-4 ${open === s.id ? 'bg-selected-row' : 'hover:bg-hover'}`}
               >
                 <input
                   type="checkbox"
-                  className="size-4 shrink-0 accent-accent"
+                  className={`size-4 shrink-0 accent-accent ${boxes}`}
                   aria-label={words.selectSource(s.name)}
                   checked={selected.has(s.id)}
                   onChange={() => toggle(s.id)}
@@ -247,11 +262,13 @@ export function Care({
                       label={words.lastWeekN(s.weeks?.at(-1) ?? 0)}
                     />
                   </span>
-                  <Meter
-                    opened={s.opened30 ?? 0}
-                    articles={s.articles30 ?? 0}
-                    label={words.openedOf(s.opened30 ?? 0, s.articles30 ?? 0)}
-                  />
+                  <span className="max-lg:hidden">
+                    <Meter
+                      opened={s.opened30 ?? 0}
+                      articles={s.articles30 ?? 0}
+                      label={words.openedOf(s.opened30 ?? 0, s.articles30 ?? 0)}
+                    />
+                  </span>
                   <Icon name="chevron-right" size="xs" className="text-faint" />
                 </button>
               </li>

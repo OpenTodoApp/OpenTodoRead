@@ -2,7 +2,7 @@ import type { ReactNode, RefObject } from 'react'
 import { HelpLink } from '../help/HelpLink'
 import type { GuidePage } from '../help/pages'
 import type { Words } from '../i18n/words'
-import { Button, Icon, Logo } from '../ui'
+import { Button, Icon } from '../ui'
 
 /** The top of the list: the logo that opens the sidebar on a phone, what is shown and how much is unread, the search that also asks the AI, and the
  * pills (children). */
@@ -70,28 +70,32 @@ export function ListHeader({
   const none = !phoneTitle && !phoneSearch && !phonePills
   return (
     <header
-      className={`flex flex-col gap-3 px-4 pt-4 pb-3 max-lg:pt-[max(1rem,env(safe-area-inset-top))] ${none ? 'max-lg:hidden' : ''}`}
+      className={`flex flex-col gap-3 px-4 pt-4 pb-3 max-lg:px-5 max-lg:pt-[env(safe-area-inset-top)] ${none ? 'max-lg:hidden' : ''}`}
     >
-      <div className={`flex items-center gap-2 ${columns ? 'lg:min-h-8' : ''} ${phoneTitle ? '' : 'max-lg:hidden'}`}>
-        {/* On a phone the logo opens the sidebar; on a computer the sidebar is always there. */}
+      {/* On a phone, as in OpenTodo's phone app: a bar with the menu, the actions and the help, then the title large
+          (phone-look); a bare count says nothing there. On a computer one line, and the sidebar is always there. */}
+      <div
+        className={`flex items-center gap-2 max-lg:flex-wrap max-lg:gap-x-1 max-lg:gap-y-0 ${columns ? 'lg:min-h-8' : ''} ${phoneTitle ? '' : 'max-lg:hidden'}`}
+      >
         <Button
           variant="ghost"
-          size="sm"
-          className="ui-btn--icon -ml-2 lg:hidden"
+          className="ui-btn--icon -ms-2 size-11 lg:hidden"
           aria-label={words.menu}
           aria-haspopup="dialog"
           onClick={onMenu}
         >
-          <Logo size={22} />
+          <Icon name="menu" />
         </Button>
-        <h1 className="min-w-0 truncate text-h1 text-strong">{title}</h1>
+        <h1 className="min-w-0 truncate text-h1 text-strong max-lg:order-10 max-lg:mt-1 max-lg:basis-full max-lg:text-display">
+          {title}
+        </h1>
         {count > 0 && (
-          <span className="mt-1 shrink-0 text-meta text-muted tabular-nums">
+          <span className="mt-1 shrink-0 text-meta text-muted tabular-nums max-lg:hidden">
             {of !== undefined ? words.fiveOf(of, count) : count}
           </span>
         )}
-        <HelpLink words={words} page={help} topic={title} />
-        <span className="ml-auto flex shrink-0 items-center gap-1">
+        <HelpLink words={words} page={help} topic={title} className="max-lg:order-2 max-lg:-me-2" />
+        <span className="ml-auto flex shrink-0 items-center gap-1 max-lg:order-1">
           {onKeep && (
             <Button variant="ghost" size="sm" className="shrink-0" title={words.temporaryLabel} onClick={onKeep}>
               {words.keepLabel}

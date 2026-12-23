@@ -88,8 +88,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   prints a new one and signs every device out. `OTR_NEW_PASSWORD` chooses it instead, where a platform hides what the
   command prints. Nothing else changes ([how](docs/install.md#if-you-forgot-the-password)).
 - **Read on a phone looks like an app of the family.** Lists sit in rounded groups on a grey ground, as in OpenTodo's
-  phone app; a card shows the source, the title and two lines of the article, and holding it opens its actions. Today
-  has a large title with the day under it, and an article keeps three buttons at the top, with the rest under More. The
+  phone app; a card shows the source, the title and two lines of the article, and holding it opens its actions. Every
+  screen has a large title, and an article keeps three buttons at the top, with the rest under More. The
   computer's layout is unchanged.
 
 ## 0.5.0 - 2026-12-23
