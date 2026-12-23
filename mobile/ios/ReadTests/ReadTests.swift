@@ -70,4 +70,19 @@ final class ReadTests: XCTestCase {
         XCTAssertEqual(Downloads.fileName("../../etc/passwd"), "passwd")
         XCTAssertEqual(Downloads.fileName(".."), "download")
     }
+
+    func testTheBarsTakeTheCanvasColour() {
+        XCTAssertEqual(Bars.parse(["v": 1, "kind": "bars", "color": "#F6F7F9"]), "#f6f7f9")
+        XCTAssertNil(Bars.parse(["v": 1, "kind": "bars", "color": "red"]))
+        XCTAssertNil(Bars.parse(["v": 1, "kind": "bars", "color": "#ffffff00"]))
+        XCTAssertNil(Bars.parse(["v": 2, "kind": "bars", "color": "#ffffff"]))
+        XCTAssertNil(Bars.parse(["v": 1, "kind": "today", "picks": []]))
+    }
+
+    func testDarkIconsOnlyOnALightCanvas() {
+        XCTAssertTrue(Bars.lightBackground(Bars.rgb("#f6f7f9")!))
+        XCTAssertTrue(Bars.lightBackground(Bars.rgb("#fbf1c7")!)) // Gruvbox light
+        XCTAssertFalse(Bars.lightBackground(Bars.rgb("#0b0f19")!))
+        XCTAssertFalse(Bars.lightBackground(Bars.rgb("#282828")!)) // Gruvbox dark
+    }
 }
