@@ -2,7 +2,8 @@ import { useEffect } from 'react'
 import type { Item, Today } from './api'
 
 // The phone apps (mobile/README.md) around this web app. They hold no reading logic: the page tells them what only an
-// app can show, today the five for the home-screen widget, and that the person signed out, so the widget empties.
+// app can show: today's five for the home-screen widget, that the person signed out, so the widget empties, and the
+// colour of the page, so the system bars sit on it.
 // Android listens as `window.ReadApp` (a web message listener that only this server's own page reaches); iOS as the
 // `readApp` script message handler. In a browser neither exists and nothing is sent.
 
@@ -10,6 +11,8 @@ import type { Item, Today } from './api'
 export type ShellMessage =
   | { v: 1; kind: 'today'; picks: { id: number; title: string; source: string; minutes?: number; read: boolean }[] }
   | { v: 1; kind: 'signed-out' }
+  // Sent by public/appearance.js, the one place a theme is applied: the canvas's colour, for the system bars' room.
+  | { v: 1; kind: 'bars'; color: `#${string}` }
 
 type Shell = { postMessage(message: string | object): void }
 declare global {

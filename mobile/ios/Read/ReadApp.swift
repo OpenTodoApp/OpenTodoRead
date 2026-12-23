@@ -65,6 +65,7 @@ struct RootView: View {
                 SetupView()
             }
         }
+        .background(StatusBarInstaller())
         .onChange(of: phase) { _, now in if now == .active { model.takeShared() } }
     }
 }
