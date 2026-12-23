@@ -107,6 +107,10 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr today -weigh covered=1.5,recent=0   weigh signals from 0 (off) to 2 (twice): covered, echo, taste, rule, recent
   otr keep ID|ADDRESS… [-category PATH]   keep articles, or any web page by its address, for good in your memory, in a
                            category like Tecnologia/Database
+  otr import FILE [-preview]   bring in what you saved in Pocket or Omnivore: the .zip it gave you, or a .csv from
+                           Pocket's; -preview only says what is in it. Texts that are not in the file are read from
+                           their pages later, slowly
+  otr import               how many of them still wait for their text
   otr memory [words] [-category PATH]   what you kept: newest first, or with words what speaks of them best first,
                            by words and meaning, in any language; -category - for what is not placed
   otr kept ID              something kept, as text, with your highlights and notes
@@ -234,23 +238,38 @@ func (c *client) download(ctx context.Context, path, to string) (int64, error) {
 }
 
 func (c *client) call(ctx context.Context, method, path string, body, out any) error {
-	var r io.Reader
-	if body != nil {
-		raw, err := json.Marshal(body)
-		if err != nil {
-			return err
-		}
-		r = bytes.NewReader(raw)
+	if body == nil {
+		return c.send(ctx, method, path, "", nil, out)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(c.URL, "/")+path, r)
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return err
+	}
+	return c.send(ctx, method, path, "application/json", bytes.NewReader(raw), out)
+}
+
+// upload sends a file as it is.
+func (c *client) upload(ctx context.Context, path, file string, out any) error {
+	f, err := os.Open(file) // #nosec G304 G703 -- the person names the file on their own command line
+	if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+	slow := *c
+	slow.http = &http.Client{Timeout: 30 * time.Minute, Transport: c.http.Transport} // a large file, and what is done with it
+	return slow.send(ctx, http.MethodPost, path, "application/octet-stream", f, out)
+}
+
+func (c *client) send(ctx context.Context, method, path, kind string, body io.Reader, out any) error {
+	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(c.URL, "/")+path, body)
 	if err != nil {
 		return err
 	}
 	req.Header.Set("Authorization", "Bearer "+c.Token)
 	req.Header.Set("User-Agent", "otr/"+version)
 	req.Header.Set("Accept", "application/json")
-	if body != nil {
-		req.Header.Set("Content-Type", "application/json")
+	if kind != "" {
+		req.Header.Set("Content-Type", kind)
 	}
 	resp, err := c.http.Do(req)
 	if err != nil {
@@ -1702,6 +1721,50 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			if r.Kept.LinkOnly {
 				fmt.Fprintf(out, "The text of %q could not be read: its title and link are kept. The same command tries again.\n", r.Kept.Title)
 			}
+		}
+		return nil
+	case "import":
+		if len(words) == 0 {
+			var r struct{ Waiting int }
+			if *asJSON {
+				return raw("GET", "/api/v1/memory/import", nil)
+			}
+			if err := c.call(ctx, "GET", "/api/v1/memory/import", nil, &r); err != nil {
+				return err
+			}
+			fmt.Fprintf(out, "%d wait for their text.\n", r.Waiting)
+			return nil
+		}
+		if len(words) > 1 {
+			return errors.New("otr import FILE [-preview]")
+		}
+		path := "/api/v1/memory/import"
+		if *preview {
+			path += "/preview"
+		}
+		var answer json.RawMessage
+		if err := c.upload(ctx, path, words[0], &answer); err != nil {
+			return err
+		}
+		if *asJSON {
+			_, err := fmt.Fprintln(out, string(bytes.TrimSpace(answer)))
+			return err
+		}
+		var r struct {
+			From                                     string
+			Found, Added, WithText, Skipped, Waiting int
+		}
+		if err := json.Unmarshal(answer, &r); err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "%s: %d links, %d with their text.\n", r.From, r.Found, r.WithText)
+		if *preview {
+			fmt.Fprintf(out, "%d are new. Nothing changed: the same command without -preview brings them in.\n", r.Added)
+		} else {
+			fmt.Fprintf(out, "%d brought in; %d wait for their text, read from their pages little by little.\n", r.Added, r.Waiting)
+		}
+		if r.Skipped > 0 {
+			fmt.Fprintf(out, "%d are not addresses of web pages, and were left out.\n", r.Skipped)
 		}
 		return nil
 	case "memory":

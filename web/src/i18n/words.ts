@@ -824,6 +824,25 @@ export const en = {
   keeping: 'Reading the page…',
   keepPageAddress: 'Write the address of a web page, such as https://go.dev/blog/go1.22.',
   linkOnly: 'Its text could not be read: only the link is kept.',
+  textWaiting: 'Its text will soon be read from its page.',
+  readNow: 'Read it now',
+  importSaved: 'Links from Pocket or Omnivore',
+  importChoose: 'Choose the file',
+  importReading: 'Reading the file…',
+  importing: 'Bringing them in…',
+  importFound: (from: string, n: number) => `${from}: ${n.toLocaleString('en')} ${n === 1 ? 'link' : 'links'}`,
+  importNew: (n: number, found: number) =>
+    n === found
+      ? 'All of them are new.'
+      : n === 0
+        ? 'All of them are in your memory already.'
+        : `${n.toLocaleString('en')} new, ${(found - n).toLocaleString('en')} in your memory already.`,
+  importTexts: 'Texts that are not in the file are read from their pages, a few at a time. It can take hours.',
+  importNotTheirs:
+    'This is not a file from Pocket or Omnivore. Choose the .zip as it was given, or a .csv from Pocket’s.',
+  importDo: 'Bring them in',
+  textsWaiting: (n: number) =>
+    n === 1 ? 'One text still to read from its page' : `${n.toLocaleString('en')} texts still to read from their pages`,
   openKept: 'Choose an article to read it here',
   category: 'Category',
   categoryHint: 'Levels apart with /, like Technology/Databases',
@@ -1960,6 +1979,27 @@ export const it: Words = {
   keeping: 'Leggo la pagina…',
   keepPageAddress: 'Scrivi l’indirizzo di una pagina web, per esempio https://go.dev/blog/go1.22.',
   linkOnly: 'Non sono riuscito a leggere il testo: è conservato solo il link.',
+  textWaiting: 'Il testo verrà letto presto dalla sua pagina.',
+  readNow: 'Leggilo ora',
+  importSaved: 'Link da Pocket o Omnivore',
+  importChoose: 'Scegli il file',
+  importReading: 'Leggo il file…',
+  importing: 'Li porto nella memoria…',
+  importFound: (from: string, n: number) => `${from}: ${n.toLocaleString('it')} link`,
+  importNew: (n: number, found: number) =>
+    n === found
+      ? 'Sono tutti nuovi.'
+      : n === 0
+        ? 'Sono già tutti nella tua memoria.'
+        : `${n.toLocaleString('it')} nuovi, ${(found - n).toLocaleString('it')} già nella tua memoria.`,
+  importTexts: 'I testi che non sono nel file vengono letti dalle loro pagine, pochi alla volta. Possono volerci ore.',
+  importNotTheirs:
+    'Non è un file di Pocket o Omnivore. Scegli lo .zip così come ti è stato dato, o un .csv di quello di Pocket.',
+  importDo: 'Portali nella memoria',
+  textsWaiting: (n: number) =>
+    n === 1
+      ? 'Un testo ancora da leggere dalla sua pagina'
+      : `${n.toLocaleString('it')} testi ancora da leggere dalle loro pagine`,
   openKept: 'Scegli un articolo per leggerlo qui',
   category: 'Categoria',
   categoryHint: 'Livelli separati da /, per esempio Tecnologia/Database',

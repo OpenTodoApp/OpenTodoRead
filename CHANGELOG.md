@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Bring in what you saved in Pocket or Omnivore.** Press **+** in the memory and choose the file they gave you before
+  closing. Read says how many links it holds, then keeps them with their titles, days, tags and highlights. Omnivore's
+  file has the articles too; for Pocket's, Read opens each page, a few at a time, and says how many are left. The same
+  file twice adds nothing twice. Highlighting words that run over a link now works in the web pages you keep from now on.
+  *For scripts and agents:* `otr import`, `/api/v1/memory/import` and the MCP tool `import_links`, which takes links from
+  any app.
 - **Follow feeds that need a name and a password**, such as a company's blog, a paid podcast or a server of your own. Read
   asks for them when the site does, tries them, and sends them to that site only, never to another one it leads to. They
   are kept with the other secrets, outside the database, and are never shown again. When the site stops accepting them, the

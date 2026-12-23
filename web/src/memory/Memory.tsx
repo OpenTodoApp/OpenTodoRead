@@ -59,6 +59,8 @@ export function Memory({
   const [continuing, setContinuing] = useState(false)
   // Keeping a web page by its address.
   const [keeping, setKeeping] = useState(false)
+  // The texts still to read of what was brought in from another app.
+  const [waiting, setWaiting] = useState(0)
 
   const reason = useCallback(
     (e: unknown): string => {
@@ -104,6 +106,23 @@ export function Memory({
     // oxlint-disable-next-line react/set-state-in-effect
     void load()
   }, [load])
+  useEffect(() => {
+    api.importing().then(
+      (r) => setWaiting(r.waiting),
+      () => {}, // only a count: the memory is there without it
+    )
+  }, [])
+  useEffect(() => {
+    if (waiting === 0) return
+    const t = setInterval(() => {
+      if (!document.hidden)
+        void api.importing().then(
+          (r) => setWaiting(r.waiting),
+          () => {},
+        )
+    }, 30_000)
+    return () => clearInterval(t)
+  }, [waiting])
   useEffect(() => {
     const t = setTimeout(() => setQ(typed.trim()), 250)
     return () => clearTimeout(t)
@@ -298,6 +317,11 @@ export function Memory({
                   {ordered}
                 </p>
               )}
+              {waiting > 0 && (
+                <p role="status" className="text-meta text-muted">
+                  {words.textsWaiting(waiting)}
+                </p>
+              )}
               <label className="flex items-center gap-2 rounded-control bg-sunken px-3 py-2 text-body">
                 <Icon name="search" size="sm" className="text-muted" />
                 <input
@@ -397,6 +421,12 @@ export function Memory({
             <KeepPage
               words={words}
               onClose={() => setKeeping(false)}
+              onImported={(r) => {
+                setKeeping(false)
+                setWaiting(r.waiting)
+                setCategory(r.from)
+                void Promise.all([load(), loadCategories()])
+              }}
               onKept={(k) => {
                 setKeeping(false)
                 void Promise.all([show(k.id), load(), loadCategories()])

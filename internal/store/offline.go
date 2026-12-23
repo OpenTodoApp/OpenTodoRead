@@ -72,7 +72,7 @@ func (s *Store) Offline(ctx context.Context, now time.Time) (*Offline, error) {
 		return nil
 	}, `SELECT m.id, m.title, m.content, m.category, m.note,
 		coalesce((SELECT json_group_array(json_array(k.id, k.quote, k.at, k.note)) FROM marks k WHERE k.memory_id = m.id), '')
-		FROM memory m ORDER BY m.id DESC LIMIT ?`, OfflineKept)
+		FROM memory m ORDER BY m.kept_at DESC, m.id DESC LIMIT ?`, OfflineKept)
 	if err != nil {
 		return nil, err
 	}

@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
-import { api, Refusal, type Kept } from '../api'
+import { api, Refusal, type Imported, type Kept } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
 import { Button, Field, Problem } from '../ui'
+import { ImportSaved } from './ImportSaved'
 
 /** Keeps the web page at an address: what is happening, and why it could not. */
 export function useKeepPage(words: Words, onKept: (k: Kept) => void) {
@@ -24,14 +25,27 @@ export function useKeepPage(words: Words, onKept: (k: Kept) => void) {
   return { keep, busy, problem }
 }
 
-/** Any web page, kept in the memory by its address, whether or not its site is followed. */
-export function KeepPage({ words, onKept, onClose }: { words: Words; onKept: (k: Kept) => void; onClose: () => void }) {
+/** Any web page, kept in the memory by its address, whether or not its site is followed; or all those saved in Pocket or
+ * Omnivore, from the file it gave. */
+export function KeepPage({
+  words,
+  onKept,
+  onImported,
+  onClose,
+}: {
+  words: Words
+  onKept: (k: Kept) => void
+  onImported: (r: Imported) => void
+  onClose: () => void
+}) {
   const [url, setUrl] = useState('')
+  const [file, setFile] = useState<File>()
   const { keep, busy, problem } = useKeepPage(words, onKept)
   function submit(e: FormEvent) {
     e.preventDefault()
     void keep(url)
   }
+  if (file) return <ImportSaved words={words} file={file} onImported={onImported} onClose={onClose} />
   return (
     <Dialog
       title={words.keepPage}
@@ -58,6 +72,19 @@ export function KeepPage({ words, onKept, onClose }: { words: Words; onKept: (k:
           </Button>
         </div>
       </form>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-default pt-4">
+        <span className="text-body text-default">{words.importSaved}</span>
+        <label className="ui-btn ui-btn--secondary ui-btn--sm cursor-pointer focus-within:ring-2 focus-within:ring-focus">
+          {words.importChoose}
+          <input
+            type="file"
+            accept=".zip,.csv,application/zip,text/csv"
+            aria-label={`${words.importChoose}: ${words.importSaved}`}
+            className="sr-only"
+            onChange={(e) => setFile(e.target.files?.[0])}
+          />
+        </label>
+      </div>
     </Dialog>
   )
 }

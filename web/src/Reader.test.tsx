@@ -131,6 +131,11 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
           },
         ],
       })
+    if (url === '/api/v1/memory/import/preview')
+      return json({ from: 'Pocket', found: 3, added: 2, withText: 0, skipped: 0, waiting: 0 })
+    if (url === '/api/v1/memory/import' && init.method === 'POST')
+      return json({ from: 'Pocket', found: 3, added: 2, withText: 0, skipped: 0, waiting: 2 })
+    if (url === '/api/v1/memory/import') return json({ waiting: 0 })
     if (url === '/api/v1/memory/order') return json({ placed: 2, categories: [], unplaced: 0 })
     if (url === '/api/v1/memory/8') return json({ kept: { ...kept, id: 8, title: 'Kept Rust', marks: [] } })
     if (url === '/api/v1/memory/9') return json({ kept: { ...kept, content: '<p>Go is small and fast.</p>' } })
@@ -686,6 +691,24 @@ describe('Reader', () => {
     expect(
       calls.some((c) => c.method === 'POST' && c.body === '{"url":"https://example.org/post","title":"A post"}'),
     ).toBe(true)
+  })
+
+  it('says what a Pocket file holds, then brings its links into the memory', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(sidebar().getByRole('button', { name: new RegExp(`^${en.memory}`) }))
+    fireEvent.click(await screen.findByRole('button', { name: en.keepPage }))
+    fireEvent.change(screen.getByLabelText(`${en.importChoose}: ${en.importSaved}`), {
+      target: { files: [new File(['PK'], 'pocket.zip')] },
+    })
+    expect(await screen.findByText('Pocket: 3 links')).toBeTruthy()
+    expect(screen.getByText('2 new, 1 in your memory already.')).toBeTruthy()
+    const brought = () => calls.some((c) => c.method === 'POST' && c.url === '/api/v1/memory/import')
+    expect(brought()).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: en.importDo }))
+    expect(await screen.findByText(en.textsWaiting(2))).toBeTruthy()
+    expect(brought()).toBe(true)
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('has one way to put an article aside for good: s keeps it, and there is no star', async () => {

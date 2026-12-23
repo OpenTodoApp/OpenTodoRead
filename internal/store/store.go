@@ -474,6 +474,14 @@ var migrations = []string{
 	  sent_at INTEGER NOT NULL DEFAULT 0, -- when a notification last went through
 	  problem TEXT NOT NULL DEFAULT '' -- why the last one did not
 	) STRICT;`,
+	// 40: what came from a file of another app, and the kept things whose text is still to be read from their page.
+	`ALTER TABLE memory ADD COLUMN imported_at INTEGER NOT NULL DEFAULT 0; -- 0: kept in Read
+	CREATE TABLE kept_waiting (
+	  memory_id INTEGER PRIMARY KEY REFERENCES memory(id) ON DELETE CASCADE,
+	  quotes TEXT NOT NULL DEFAULT '[]', -- highlights to put in the text once it is there, as JSON
+	  tries INTEGER NOT NULL DEFAULT 0,
+	  try_at INTEGER NOT NULL DEFAULT 0
+	) STRICT;`,
 }
 
 const databaseFile = "read.db"

@@ -1,0 +1,300 @@
+package server
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"net/url"
+	"os"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/readlater"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+)
+
+// Bringing in what a person saved in Pocket or Omnivore (OpenSpec: memory, "Bringing in saved links"). The links are
+// kept at once, with the texts the file has; the other texts are read from their pages in the background, slowly.
+const (
+	maxImport   = 500 << 20
+	importWait  = 15 * time.Minute // to send the file: a home's upload may be slow
+	importBatch = 100              // links in one transaction, so that nothing else waits long to write
+	// leastSaved is the fewest characters of a saved text worth keeping: less is a notice, and the page is read again.
+	leastSaved = 140
+
+	waitingEvery = 5 * time.Minute
+	waitingLook  = 500 // links looked at in one pass, to choose from different sites
+	waitingMost  = 60  // pages read in one pass
+	waitingSite  = 5   // of the same site
+)
+
+func (s *Server) importRoutes() {
+	s.handle("GET /api/v1/memory/import", signedIn, s.importing)
+	s.handle("POST /api/v1/memory/import", signedIn.demoDenied(), s.importSaved)
+	s.handle("POST /api/v1/memory/import/preview", signedIn.demoDenied(), s.previewSaved)
+}
+
+var (
+	errNotSaved   = &failure{http.StatusBadRequest, "not_saved_links", "This is not a file from Pocket or Omnivore. Choose the .zip as it was given, or a .csv from Pocket's."}
+	errSavedMany  = &failure{http.StatusRequestEntityTooLarge, "too_many_links", "This file holds more than Read brings in at once: 50,000 links."}
+	errImportBusy = &failure{http.StatusConflict, "importing", "Another file is being brought in. Try again when it is done."}
+	errFrom       = &failure{http.StatusBadRequest, "from", "Say where the links come from in a few words, such as Instapaper."}
+)
+
+// imported says what a file holds and what came of it.
+type imported struct {
+	From string `json:"from"`
+	// Found are its links, each page once; Added those that were not in the memory, or would be added, in a preview.
+	Found int `json:"found"`
+	Added int `json:"added"`
+	// WithText are those whose text is in the file: the others are read from their pages.
+	WithText int `json:"withText"`
+	// Skipped are not addresses of web pages.
+	Skipped int `json:"skipped"`
+	// Waiting are the kept things whose text is still to be read, of this file or another.
+	Waiting int `json:"waiting"`
+}
+
+func (s *Server) importing(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	n, err := s.Store.CountWaiting(r.Context())
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]int{"waiting": n})
+	return nil
+}
+
+func (s *Server) previewSaved(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	return s.savedFile(w, r, false)
+}
+
+func (s *Server) importSaved(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	return s.savedFile(w, r, true)
+}
+
+// savedFile reads the file sent from the disk, as it may be large, and brings it in or only says what is in it.
+func (s *Server) savedFile(w http.ResponseWriter, r *http.Request, bring bool) error {
+	if !s.importMu.TryLock() {
+		return errImportBusy
+	}
+	defer s.importMu.Unlock()
+	_ = http.NewResponseController(w).SetReadDeadline(s.Now().Add(importWait)) // a test's recorder has none
+	tmp, err := os.CreateTemp(s.Store.Dir(), ".import-")
+	if err != nil {
+		return err
+	}
+	_ = os.Remove(tmp.Name()) // gone from the folder at once, and from the disk when closed, even after a crash
+	defer func() { _, _ = tmp.Close(), os.Remove(tmp.Name()) }()
+	size, err := io.Copy(tmp, r.Body)
+	if err != nil {
+		return err
+	}
+	file, err := readlater.Open(tmp, size)
+	switch {
+	case errors.Is(err, readlater.ErrUnknown):
+		return errNotSaved
+	case errors.Is(err, readlater.ErrTooMany):
+		return errSavedMany
+	case err != nil:
+		return err
+	}
+	// The person may go on to something else meanwhile: what was sent is brought in all the same.
+	out, err := s.bringIn(context.WithoutCancel(r.Context()), file, bring)
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Server) bringIn(ctx context.Context, f *readlater.File, bring bool) (*imported, error) {
+	out := &imported{From: f.From}
+	var links []*readlater.Link
+	var addresses []string
+	for i := range f.Links {
+		l := &f.Links[i]
+		address, ok := store.CleanAddress(l.URL)
+		if !ok {
+			out.Skipped++
+			continue
+		}
+		l.URL = address
+		links, addresses = append(links, l), append(addresses, address)
+		if l.HasPage() {
+			out.WithText++
+		}
+	}
+	out.Found = len(links)
+	var err error
+	if !bring {
+		if out.Added, err = s.Store.NotKept(ctx, addresses); err != nil {
+			return nil, err
+		}
+		out.Waiting, err = s.Store.CountWaiting(ctx)
+		return out, err
+	}
+	for len(links) > 0 {
+		n := min(importBatch, len(links))
+		batch := make([]store.Imported, n)
+		for i, l := range links[:n] {
+			batch[i] = s.savedLink(f, l)
+		}
+		added, err := s.Store.Import(ctx, batch, s.Now())
+		if err != nil {
+			return nil, err
+		}
+		out.Added += added
+		links = links[n:]
+	}
+	if out.Waiting, err = s.Store.CountWaiting(ctx); err != nil {
+		return nil, err
+	}
+	s.wakeVectors()
+	s.wakeWaiting()
+	return out, nil
+}
+
+// savedLink is a link of a file as it is kept: its text made safe, in a category named after where it comes from and its
+// first tag. The memory has one place for each thing, so when there are more tags they are all in its note.
+func (s *Server) savedLink(f *readlater.File, l *readlater.Link) store.Imported {
+	in := store.Imported{Category: f.From, Note: l.Note, Quotes: l.Quotes, SavedAt: l.Saved, Page: store.Page{URL: l.URL,
+		Title: content.Line(l.Title, 300), Author: content.Line(l.Author, 200), Source: store.Site(l.URL), Published: l.Published}}
+	if t := in.Title; t == "" || strings.HasPrefix(t, "http://") || strings.HasPrefix(t, "https://") {
+		in.Title = store.AddressTitle(l.URL)
+	}
+	if len(l.Tags) > 0 {
+		place := f.From + "/" + content.Line(strings.ReplaceAll(l.Tags[0], "/", " "), 60)
+		if _, err := store.CleanCategory(place); err == nil {
+			in.Category = place
+		}
+	}
+	if len(l.Tags) > 1 {
+		in.Note = strings.TrimSpace("#" + strings.Join(l.Tags, " #") + "\n\n" + in.Note)
+	}
+	if page := f.Page(l); page != "" {
+		at, _ := url.Parse(l.URL) // CleanAddress made it
+		if safe, text := content.Clean(page, at, s.Signer); utf8.RuneCountInString(text) >= leastSaved {
+			in.Content, in.Text = safe, text
+		}
+	}
+	return in
+}
+
+func (s *Server) wakeWaiting() {
+	select {
+	case s.waitingWake <- struct{}{}:
+	default:
+	}
+}
+
+// waitingReader reads the pages of what was brought in without its text.
+func (s *Server) waitingReader(ctx context.Context) {
+	if s.Demo {
+		return
+	}
+	tick := time.NewTicker(waitingEvery)
+	defer tick.Stop()
+	for {
+		if err := s.Observe.Run(ctx, jobImported, func(ctx context.Context) error { return s.waitingPass(ctx, pagePause) }); err != nil && ctx.Err() == nil {
+			s.Log.Warn("reading the pages of saved links", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-tick.C:
+		case <-s.waitingWake:
+		}
+	}
+}
+
+// waitingPass reads some of the pages that wait, one at a time, a few of each site in turn and with a pause between two
+// of the same. A site that is down or asks for fewer requests is left alone for an hour.
+func (s *Server) waitingPass(ctx context.Context, pause time.Duration) error {
+	all, err := s.Store.WaitingKept(ctx, s.Now(), waitingLook)
+	if err != nil {
+		return err
+	}
+	last, down := map[string]time.Time{}, map[string]bool{}
+	pages := inTurn(all)
+	for _, w := range pages {
+		site := hostOf(w.URL)
+		if down[site] {
+			continue
+		}
+		if w.Has {
+			if err := s.Store.KeptTried(ctx, w.ID, true, s.Now()); err != nil {
+				return err
+			}
+			continue
+		}
+		if at, ok := last[site]; ok {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(pause - time.Since(at)):
+			}
+		}
+		p, settled, err := s.readWebPage(ctx, w.URL, w.Title)
+		if ctx.Err() != nil {
+			return ctx.Err() // stopped: not a try
+		}
+		last[site] = time.Now()
+		if err == nil {
+			err = s.Store.FillKept(ctx, w.ID, p, s.Now())
+			s.wakeVectors()
+		} else if err = s.Store.KeptTried(ctx, w.ID, settled, s.Now()); err == nil && !settled {
+			down[site] = true
+			var others []int64
+			for _, o := range all {
+				if o.ID != w.ID && !o.Has && hostOf(o.URL) == site {
+					others = append(others, o.ID)
+				}
+			}
+			err = s.Store.PutOffKept(ctx, others, s.Now().Add(time.Hour))
+		}
+		if err != nil {
+			return err
+		}
+	}
+	if len(pages) < len(all) || len(all) == waitingLook {
+		s.wakeWaiting() // more are waiting: the next pass starts at once
+	}
+	return nil
+}
+
+// inTurn chooses what one pass reads: the first of each site, then the second, and so on.
+func inTurn(all []store.Waiting) []store.Waiting {
+	var turns [waitingSite][]store.Waiting
+	n := map[string]int{}
+	for _, w := range all {
+		site := hostOf(w.URL)
+		if i := n[site]; i < waitingSite {
+			turns[i] = append(turns[i], w)
+			n[site]++
+		}
+	}
+	var out []store.Waiting
+	for _, t := range turns {
+		out = append(out, t...)
+	}
+	return out[:min(len(out), waitingMost)]
+}
+
+// savedLinks brings in links an agent gives, of any app whose file it can read.
+func (s *Server) savedLinks(ctx context.Context, from string, links []readlater.Link, bring bool) (*imported, error) {
+	if s.Demo {
+		return nil, errDemo
+	}
+	from = content.Line(strings.ReplaceAll(from, "/", " "), 40)
+	if from == "" {
+		return nil, errFrom
+	}
+	if !s.importMu.TryLock() {
+		return nil, errImportBusy
+	}
+	defer s.importMu.Unlock()
+	return s.bringIn(context.WithoutCancel(ctx), &readlater.File{From: from, Links: links}, bring)
+}

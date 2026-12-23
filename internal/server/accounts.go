@@ -250,7 +250,7 @@ func (s *Server) Run(ctx context.Context) {
 	defer workers.Wait()
 	s.observeSelf()
 	defer s.closeSandboxes()
-	for _, work := range []func(context.Context){s.tagger, s.vectorizer, s.notifier, s.linker, s.mailReader, s.pageReader, s.backupper} {
+	for _, work := range []func(context.Context){s.tagger, s.vectorizer, s.notifier, s.linker, s.mailReader, s.pageReader, s.waitingReader, s.backupper} {
 		workers.Go(func() { work(ctx) })
 	}
 	tick := time.NewTicker(sweepEvery)
