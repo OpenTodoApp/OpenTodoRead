@@ -8,6 +8,7 @@ import { imagesWait } from '../offline/copy'
 import { holdSound } from '../offline/sounds'
 import { EpisodeText } from './EpisodeText'
 import { isEpisode, minutesOf } from './episodes'
+import { Dialog } from './Dialog'
 import { Similar } from './Similar'
 import { Summary } from './Summary'
 import { TextLookMenu } from './TextLookMenu'
@@ -124,6 +125,7 @@ export function ArticleView({
   // Its sound is at hand before the press that plays it, and stays on the device to be heard without a network.
   useEffect(() => void holdSound(item, !imagesWait()).catch(() => {}), [item])
   const [how, setHow] = useState(false)
+  const [more, setMore] = useState(false)
   useEffect(() => {
     if (!how) return
     const t = setTimeout(() => setHow(false), 3500)
@@ -169,7 +171,13 @@ export function ArticleView({
         )}
         <div className="ml-auto flex items-center gap-1">
           {ai && (
-            <Tool label={words.summarise} pressed={summary !== undefined} disabled={summing} onClick={onSummarise}>
+            <Tool
+              label={words.summarise}
+              pressed={summary !== undefined}
+              disabled={summing}
+              className="max-lg:hidden"
+              onClick={onSummarise}
+            >
               <Icon name="sparkles" />
             </Tool>
           )}
@@ -190,17 +198,17 @@ export function ArticleView({
                 rel="noopener noreferrer"
                 aria-label={words.otdSent}
                 title={words.otdSent}
-                className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon text-accent"
+                className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon text-accent max-lg:hidden"
               >
                 <Icon name="list-checks" />
               </a>
             ) : (
-              <Tool label={words.otdSend} onClick={() => onOpenTodo?.()}>
+              <Tool label={words.otdSend} className="max-lg:hidden" onClick={() => onOpenTodo?.()}>
                 <Icon name="list-checks" />
               </Tool>
             ))}
           {onCorrect && (
-            <div className="me-2 flex items-center gap-1 pointer-coarse:gap-3">
+            <div className="me-2 flex items-center gap-1 max-lg:hidden pointer-coarse:gap-3">
               <Tool label={words.moreLikeThis} pressed={item.said === true} onClick={() => onCorrect(true)}>
                 <Icon name="thumbs-up" className={item.said === true ? 'fill-current text-accent' : ''} />
               </Tool>
@@ -211,6 +219,7 @@ export function ArticleView({
           )}
           <Tool
             label={item.read ? words.markUnread : words.markRead}
+            className="max-lg:hidden"
             onClick={() => onPatch(item.id, { read: !item.read })}
           >
             <Icon name={item.read ? 'circle' : 'check'} />
@@ -230,14 +239,33 @@ export function ArticleView({
               rel="noopener noreferrer"
               aria-label={words.openOriginal}
               title={words.openOriginal}
-              className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon"
+              className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon max-lg:hidden"
             >
               <Icon name="external-link" />
             </a>
           )}
           <TextLookMenu words={words} onWidth={onTextWidth} />
+          {/* On a phone the bar keeps back, listening and the text's look; the rest is in one sheet, by name (phone-look). */}
+          <Tool label={words.moreActions} className="lg:hidden" onClick={() => setMore(true)}>
+            <Icon name="ellipsis" />
+          </Tool>
         </div>
       </div>
+      {more && (
+        <MoreSheet
+          words={words}
+          item={item}
+          ai={ai}
+          summary={summary}
+          summing={summing}
+          otd={otd}
+          onSummarise={onSummarise}
+          onOpenTodo={onOpenTodo}
+          onCorrect={onCorrect}
+          onPatch={onPatch}
+          onClose={() => setMore(false)}
+        />
+      )}
       <div
         className={`mx-auto w-full max-w-[var(--read-width,38rem)] px-5 pt-4 pb-16 lg:px-8 lg:pt-6 ${similar.length > 0 ? '' : 'max-lg:pb-[calc(8rem+var(--player-room,0px)+env(safe-area-inset-bottom))]'}`}
       >
@@ -571,5 +599,107 @@ function Known({
         </ul>
       )}
     </aside>
+  )
+}
+
+/** The article's other actions on a phone, by name, from the bottom where the thumb is: what the bar above the article
+ * holds on a computer. An action closes it. */
+function MoreSheet({
+  words,
+  item,
+  ai,
+  summary,
+  summing,
+  otd,
+  onSummarise,
+  onOpenTodo,
+  onCorrect,
+  onPatch,
+  onClose,
+}: {
+  words: Words
+  item: Item
+  ai: boolean
+  summary?: string
+  summing?: boolean
+  otd?: OTDItem
+  onSummarise: () => void
+  onOpenTodo?: () => void
+  onCorrect?: (more: boolean) => void
+  onPatch: (id: number, s: Pick<Item, 'read'>) => void
+  onClose: () => void
+}) {
+  const row =
+    'flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-control px-2 text-left text-body text-default no-underline hover:bg-hover'
+  const after = (run: () => void) => () => {
+    onClose()
+    run()
+  }
+  const acts: { icon: IconName; label: string; run: () => void; on?: boolean; off?: boolean }[] = [
+    ...(ai
+      ? [
+          {
+            icon: 'sparkles' as const,
+            label: words.summarise,
+            on: summary !== undefined,
+            off: summing,
+            run: after(onSummarise),
+          },
+        ]
+      : []),
+    ...(otd?.linked && !(otd.sent && otd.task)
+      ? [{ icon: 'list-checks' as const, label: words.otdSend, run: after(() => onOpenTodo?.()) }]
+      : []),
+    ...(onCorrect
+      ? [
+          {
+            icon: 'thumbs-up' as const,
+            label: words.moreLikeThis,
+            on: item.said === true,
+            run: after(() => onCorrect(true)),
+          },
+          {
+            icon: 'thumbs-down' as const,
+            label: words.lessLikeThis,
+            on: item.said === false,
+            run: after(() => onCorrect(false)),
+          },
+        ]
+      : []),
+    {
+      icon: item.read ? 'circle' : 'check',
+      label: item.read ? words.markUnread : words.markRead,
+      run: after(() => onPatch(item.id, { read: !item.read })),
+    },
+  ]
+  return (
+    <Dialog title={item.title} words={words} onClose={onClose} sheet>
+      <ul className="-mx-2 -mt-2">
+        {acts.map((a) => (
+          <li key={a.label}>
+            <button type="button" aria-pressed={a.on} disabled={a.off} onClick={a.run} className={row}>
+              <Icon name={a.icon} size="sm" className={a.on ? 'fill-current text-accent' : 'text-muted'} />
+              {a.label}
+            </button>
+          </li>
+        ))}
+        {otd?.linked && otd.sent && otd.task && (
+          <li>
+            <a href={otd.task} target="_blank" rel="noopener noreferrer" onClick={onClose} className={row}>
+              <Icon name="list-checks" size="sm" className="text-accent" />
+              {words.otdSent}
+            </a>
+          </li>
+        )}
+        {item.url && (
+          <li>
+            <a href={item.url} target="_blank" rel="noopener noreferrer" onClick={onClose} className={row}>
+              <Icon name="external-link" size="sm" className="text-muted" />
+              {words.openOriginal}
+            </a>
+          </li>
+        )}
+      </ul>
+    </Dialog>
   )
 }

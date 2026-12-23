@@ -8,11 +8,13 @@
 
 ## 2. Article
 
-- [ ] 2.1 One bar at the bottom and a menu at the top: shots at 390 px, light and dark
+- [x] 2.1 One bar at the bottom and, at the top, back, the text's look and More, which opens the rest by name in a
+  sheet: shots at 390 px, light and dark
 
 ## 3. Everything, Memory and Sources
 
-- [ ] 3.1 The same head and groups on each: shots at 390 px, light and dark
+- [x] 3.1 The same head and groups on each; Sources shows only the groups that have sources and its boxes once the
+  person taps Select: shots at 390 px, light and dark
 
 ## 4. Feel
 
