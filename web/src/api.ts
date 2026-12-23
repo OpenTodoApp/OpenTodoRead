@@ -155,6 +155,10 @@ export type Item = {
   read: boolean
   enclosureUrl?: string
   enclosureType?: string
+  /** How many seconds an episode lasts, when known; where the person stopped in it, to go on from; when they listened. */
+  duration?: number
+  position?: number
+  listenedAt?: string
   minutes?: number
   labels: string[]
   /** Those of labels the AI put on it. */
@@ -175,6 +179,8 @@ export type Item = {
 export type EntityKind = 'person' | 'org' | 'place' | 'topic'
 export type Entity = { id: number; kind: EntityKind; name: string }
 export type EntityCount = Entity & { count: number }
+/** Where the person is in an episode, as the player says it. */
+export type Heard = { position: number; duration?: number; finished?: boolean }
 /** Something the device keeps a copy of; the version changes with what is read. */
 export type Copy = { id: number; version: string }
 export type Show = 'unread' | 'all' | 'later'
@@ -427,13 +433,19 @@ async function call<T>(
   body?: unknown,
   raw?: string,
   more?: Record<string, string>,
+  keepalive?: boolean,
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', ...more }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
   if (raw !== undefined) headers['Content-Type'] = 'text/xml'
   let r: Response
   try {
-    r = await fetch(path, { method, headers, body: raw ?? (body === undefined ? undefined : JSON.stringify(body)) })
+    r = await fetch(path, {
+      method,
+      headers,
+      body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
+      ...(keepalive && { keepalive }),
+    })
   } catch {
     throw new Refusal(0, 'offline', '')
   }
@@ -572,6 +584,8 @@ export const api = {
   itemAhead: (id: number) =>
     call<{ item: Item }>('GET', `/api/v1/items/${id}`, undefined, undefined, { Purpose: 'prefetch' }),
   setItem: (id: number, state: { read?: boolean; later?: string }) => call<void>('PATCH', `/api/v1/items/${id}`, state),
+  /** Tells where the person is in an episode, also while the page closes. */
+  hear: (id: number, heard: Heard) => call<void>('PATCH', `/api/v1/items/${id}`, heard, undefined, undefined, true),
   markRead: (p: { source?: string; folder?: string; upTo: number }) =>
     call<{ marked: number }>('POST', '/api/v1/items/read', p),
   label: (id: number, label: string, on: boolean) =>

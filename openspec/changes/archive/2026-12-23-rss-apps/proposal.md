@@ -15,5 +15,5 @@ Not here: the Fever API, the sources' icons, OPML through this API, pages of oth
 
 ## Impact
 
-- `internal/server/apps.go`, `internal/store` (migration 31: a column), `internal/content` (images at their own
+- `internal/server/apps.go`, `internal/store` (migration 32: a column), `internal/content` (images at their own
   addresses), Settings › Tokens, the guide's new page, README, SECURITY.md, the threat model. No new dependency.

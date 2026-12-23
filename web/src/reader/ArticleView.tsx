@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent, type ReactNode } from 'react'
-import type { Entity, Item, Kept, Mark, OTDItem } from '../api'
+import type { Entity, Heard, Item, Kept, Mark, OTDItem } from '../api'
 import type { Words } from '../i18n/words'
 import { Prose } from '../memory/Prose'
 import { Button, Chip, hueOf, Icon, Problem, type IconName } from '../ui'
+import { Episode } from './Episode'
+import { isEpisode } from './episodes'
 import { Similar } from './Similar'
 import { Summary } from './Summary'
 import { WholeText, type PageWork } from './WholeText'
@@ -41,6 +43,7 @@ export function ArticleView({
   onOpenKept,
   onLater,
   onNext,
+  onHeard,
   columns,
 }: {
   words: Words
@@ -85,6 +88,8 @@ export function ArticleView({
   onLater?: () => void
   /** Opens the next article to read (of the five first); absent when there is none. */
   onNext?: () => void
+  /** Where the person is in the article's episode; absent where nothing plays (the demo). */
+  onHeard?: (id: number, heard: Heard) => void
   /** On a computer: whether the article is alone, without the list beside it, and changing it. */
   columns?: { one: boolean; onToggle: () => void }
 }) {
@@ -103,7 +108,6 @@ export function ArticleView({
     if (l) onLabel(item.id, l, true)
     setLabel('')
   }
-  const audio = item.enclosureUrl && item.enclosureType?.startsWith('audio/')
   const date = new Date(item.published).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' })
   return (
     <div {...edge} className="flex min-h-full touch-pan-y touch-pinch-zoom flex-col max-lg:min-h-dvh">
@@ -286,11 +290,7 @@ export function ArticleView({
         <Problem>{failed}</Problem>
         {known.length > 0 && <Known words={words} lang={lang} known={known} onOpen={onOpenKept} />}
         {summary !== undefined && <Summary key={item.id} words={words} source={summary} item={item} />}
-        {audio && (
-          <audio controls preload="none" className="mt-8 w-full" src={item.enclosureUrl}>
-            {words.listen}
-          </audio>
-        )}
+        {onHeard && isEpisode(item) && <Episode key={item.id} words={words} item={item} onHeard={onHeard} />}
         <div className="mt-10">
           <Prose
             words={words}

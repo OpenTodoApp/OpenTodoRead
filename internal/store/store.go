@@ -411,7 +411,11 @@ var migrations = []string{
 	  doc TEXT NOT NULL UNIQUE, -- an OpenTodo theme document without its id, with sorted keys: the same theme is here once
 	  created_at INTEGER NOT NULL
 	) STRICT;`,
-	// 31: passwords for other RSS apps, beside the tokens: they open the Google Reader API and nothing else.
+	// 31: podcasts: how long an episode lasts, and where the person stopped in it.
+	`ALTER TABLE items ADD COLUMN enclosure_seconds INTEGER NOT NULL DEFAULT 0; -- as the feed says, or a player measured; 0 unknown
+	ALTER TABLE item_states ADD COLUMN heard INTEGER NOT NULL DEFAULT 0; -- seconds, where to go on from; 0 from the start
+	ALTER TABLE item_states ADD COLUMN heard_at INTEGER NOT NULL DEFAULT 0;`,
+	// 32: passwords for other RSS apps, beside the tokens: they open the Google Reader API and nothing else.
 	`ALTER TABLE tokens ADD COLUMN app INTEGER NOT NULL DEFAULT 0;`,
 }
 

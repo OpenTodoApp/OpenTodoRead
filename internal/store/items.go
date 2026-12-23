@@ -16,8 +16,12 @@ type Item struct {
 	SourceID, SourceName                 string
 	URL, Title, Author, Content, Summary string
 	EnclosureURL, EnclosureType          string
-	Published, Fetched                   time.Time
-	Read                                 bool
+	// Seconds is how long the episode lasts (0: unknown), Heard where the person stopped in it (0: from the start) and
+	// HeardAt when they last listened (zero: never).
+	Seconds, Heard     int
+	HeardAt            time.Time
+	Published, Fetched time.Time
+	Read               bool
 	// Opened is whether the person ever opened it: read without it is an article they skipped.
 	Opened bool
 	// Said is the person's thumb on it: true for more like this, false for less, nil when they gave none.
@@ -48,6 +52,7 @@ type Item struct {
 type NewItem struct {
 	GUID, URL, Title, Author, Content, Summary, Text string
 	EnclosureURL, EnclosureType                      string
+	Seconds                                          int // how long the episode lasts; 0 unknown
 	Published                                        time.Time
 }
 
@@ -69,9 +74,9 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 			switch {
 			case errors.Is(err, sql.ErrNoRows):
 				var res sql.Result
-				res, err = tx.ExecContext(ctx, `INSERT INTO items (source_id, guid, url, title, author, content, summary, published, fetched_at, enclosure_url, enclosure_type)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-					sourceID, it.GUID, it.URL, it.Title, it.Author, it.Content, it.Summary, published.Unix(), now.Unix(), it.EnclosureURL, it.EnclosureType)
+				res, err = tx.ExecContext(ctx, `INSERT INTO items (source_id, guid, url, title, author, content, summary, published, fetched_at, enclosure_url, enclosure_type, enclosure_seconds)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+					sourceID, it.GUID, it.URL, it.Title, it.Author, it.Content, it.Summary, published.Unix(), now.Unix(), it.EnclosureURL, it.EnclosureType, it.Seconds)
 				if err == nil {
 					id, _ = res.LastInsertId()
 					_, err = tx.ExecContext(ctx, "INSERT INTO items_fts (rowid, title, body) VALUES (?, ?, ?)", id, it.Title, it.Author+" "+it.Text)
@@ -82,12 +87,19 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 					arrived++
 				}
 			case err == nil: // an edit: the text changes, the date and whether it was read do not
+				// An episode's address changes under the same text: hosts sign them for some days.
+				if _, err = tx.ExecContext(ctx, `UPDATE items SET enclosure_url = ?1, enclosure_type = ?2,
+					enclosure_seconds = coalesce(nullif(?3, 0), enclosure_seconds) WHERE id = ?4
+					AND (enclosure_url != ?1 OR enclosure_type != ?2 OR (enclosure_seconds = 0 AND ?3 > 0))`,
+					it.EnclosureURL, it.EnclosureType, it.Seconds, id); err != nil {
+					return err
+				}
 				var old string
 				if err = tx.QueryRowContext(ctx, "SELECT content || title || url FROM items WHERE id = ?", id).Scan(&old); err != nil || old == it.Content+it.Title+it.URL {
 					break
 				}
-				_, err = tx.ExecContext(ctx, `UPDATE items SET url = ?, title = ?, author = ?, content = ?, summary = ?, enclosure_url = ?, enclosure_type = ?
-					WHERE id = ?`, it.URL, it.Title, it.Author, it.Content, it.Summary, it.EnclosureURL, it.EnclosureType, id)
+				_, err = tx.ExecContext(ctx, `UPDATE items SET url = ?, title = ?, author = ?, content = ?, summary = ?
+					WHERE id = ?`, it.URL, it.Title, it.Author, it.Content, it.Summary, id)
 				if err == nil {
 					_, err = tx.ExecContext(ctx, "DELETE FROM items_fts WHERE rowid = ?", id)
 				}
@@ -156,6 +168,7 @@ type Query struct {
 	Folder   string    // only sources in this folder
 	Unread   bool      // unread, and not put off until later
 	Later    bool      // put off to read later, and unread
+	Heard    bool      // episodes half heard
 	Now      time.Time // for what was put off until a time
 	Label    string    // only items with this label
 	Entity   int64     // only items about this entity
@@ -198,7 +211,8 @@ var itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, '
 	coalesce((SELECT m.title FROM memory_echoes e JOIN memory m ON m.id = e.memory_id
 	 WHERE e.item_id = i.id ORDER BY e.score DESC LIMIT 1), ''), coalesce(st.opened_at, 0) > 0,
 	(SELECT f.more FROM pick_feedback f WHERE f.item_id = i.id),
-	coalesce(p.content, '') != '', coalesce(p.tries, 0), coalesce(p.tried_at, 0), coalesce(p.refused, 0), coalesce(sub.pages, ''), coalesce(sub.proxy, 0), i.fetched_at`
+	coalesce(p.content, '') != '', coalesce(p.tries, 0), coalesce(p.tried_at, 0), coalesce(p.refused, 0), coalesce(sub.pages, ''), coalesce(sub.proxy, 0),
+	i.enclosure_seconds, coalesce(st.heard, 0), coalesce(st.heard_at, 0), i.fetched_at`
 
 // UnreadAt says whether the article is among the unread at now, as unreadNow does: not read, nor put off until later.
 func (it *Item) UnreadAt(now time.Time) bool {
@@ -208,11 +222,12 @@ func (it *Item) UnreadAt(now time.Time) bool {
 
 func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	var it Item
-	var published, laterAt, laterUntil, triedAt, fetched int64
+	var published, laterAt, laterUntil, triedAt, heardAt, fetched int64
 	var labels, byAI string
 	err := row.Scan(&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
 		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &labels, &byAI, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.Echo, &it.EchoTitle, &it.Opened, &it.Said,
-		&it.FromPage, &it.Page.Tries, &triedAt, &it.Page.Refused, &it.Page.When, &it.Page.Proxy, &fetched)
+		&it.FromPage, &it.Page.Tries, &triedAt, &it.Page.Refused, &it.Page.When, &it.Page.Proxy,
+		&it.Seconds, &it.Heard, &heardAt, &fetched)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -220,6 +235,9 @@ func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 		return nil, err
 	}
 	it.Published, it.Fetched, it.Page.TriedAt = time.Unix(published, 0), time.Unix(fetched, 0), time.Unix(triedAt, 0)
+	if heardAt > 0 {
+		it.HeardAt = time.Unix(heardAt, 0)
+	}
 	if laterAt > 0 {
 		it.LaterAt = time.Unix(laterAt, 0)
 	}
@@ -266,6 +284,9 @@ func (q Query) where() (string, []any) {
 	}
 	if q.Later {
 		where = append(where, "coalesce(st.read_at, 0) = 0 AND coalesce(st.later_at, 0) > 0")
+	}
+	if q.Heard {
+		where = append(where, "coalesce(st.heard, 0) > 0")
 	}
 	if q.Label != "" {
 		where = append(where, "EXISTS (SELECT 1 FROM item_labels l WHERE l.item_id = i.id AND l.label = ?)")
@@ -383,6 +404,51 @@ func (s *Store) SetRead(ctx context.Context, id int64, read bool, now time.Time)
 	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at) VALUES (?, ?)
 		ON CONFLICT DO UPDATE SET read_at = excluded.read_at`, id, at)
 	return err
+}
+
+// ErrNoAudio says that an item has no sound to listen to.
+var ErrNoAudio = errors.New("not an episode")
+
+// HasAudio says whether the item is an episode to listen to.
+func (it *Item) HasAudio() bool {
+	return it.EnclosureURL != "" && strings.HasPrefix(strings.ToLower(it.EnclosureType), "audio/")
+}
+
+// heardAll says whether who stopped at that second heard the episode: they were in its last 30 seconds, or in the last
+// twentieth of one shorter than ten minutes.
+func heardAll(at, seconds int) bool {
+	return seconds > 0 && at >= seconds-min(30, seconds/20)
+}
+
+// SetHeard keeps where the person stopped in an episode, and how long it is when the player says (0: as known). One
+// heard to the end, or said to be finished, is read and starts over the next time; it answers whether it was.
+func (s *Store) SetHeard(ctx context.Context, id int64, at, seconds int, finished bool, now time.Time) (bool, error) {
+	it, err := s.Item(ctx, id)
+	if err != nil {
+		return false, err
+	}
+	if !it.HasAudio() {
+		return false, ErrNoAudio
+	}
+	if seconds == 0 {
+		seconds = it.Seconds
+	}
+	finished = finished || heardAll(at, seconds)
+	readAt := int64(0)
+	if finished {
+		at, readAt = 0, now.Unix()
+	}
+	return finished, s.inTx(ctx, func(tx *sql.Tx) error {
+		if seconds != it.Seconds {
+			if _, err := tx.ExecContext(ctx, "UPDATE items SET enclosure_seconds = ? WHERE id = ?", seconds, id); err != nil {
+				return err
+			}
+		}
+		_, err := tx.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at, heard, heard_at) VALUES (?, ?, ?, ?)
+			ON CONFLICT DO UPDATE SET heard = excluded.heard, heard_at = excluded.heard_at,
+			read_at = iif(read_at > 0, read_at, excluded.read_at)`, id, readAt, at, now.Unix())
+		return err
+	})
 }
 
 // SetLater puts an item off to read later, until a time or, with until zero, until the person has time. A zero at
