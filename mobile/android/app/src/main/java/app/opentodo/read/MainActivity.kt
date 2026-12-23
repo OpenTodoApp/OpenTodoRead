@@ -36,6 +36,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var origin: String
     private lateinit var failed: View
     private var choosing: ValueCallback<Array<Uri>>? = null
+    private val saver = Saver(this, SAVE)
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -53,6 +54,15 @@ class MainActivity : ComponentActivity() {
             settings.userAgentString = settings.userAgentString + " OpenTodoRead-Android/" + appVersion()
             webViewClient = Client()
             webChromeClient = Chrome()
+            // A file the server sends (OPML, the memory's export, a backup) goes to the save dialog; nothing from
+            // another site, and a file the page makes itself cannot be fetched from here.
+            setDownloadListener { url, userAgent, disposition, mimeType, _ ->
+                val u = Uri.parse(url)
+                when {
+                    sameOrigin(u) -> saver.download(url, userAgent, disposition, mimeType)
+                    else -> saver.failed()
+                }
+            }
         }
         // The bridge: only the saved server's own page, in the main frame, reaches it.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
@@ -98,6 +108,7 @@ class MainActivity : ComponentActivity() {
     @Deprecated("The platform's file chooser answers here; kept on the platform API (no result contract needed for one chooser).")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == SAVE) return saver.chosen(if (resultCode == RESULT_OK) data?.data else null)
         if (requestCode != PICK) return
         choosing?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
         choosing = null
@@ -209,5 +220,6 @@ class MainActivity : ComponentActivity() {
         /** The launcher's long-press shortcut. */
         const val CHANGE_SERVER = "app.opentodo.read.CHANGE_SERVER"
         private const val PICK = 1
+        private const val SAVE = 2
     }
 }
