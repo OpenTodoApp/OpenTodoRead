@@ -85,4 +85,14 @@ final class ReadTests: XCTestCase {
         XCTAssertFalse(Bars.lightBackground(Bars.rgb("#0b0f19")!))
         XCTAssertFalse(Bars.lightBackground(Bars.rgb("#282828")!)) // Gruvbox dark
     }
+
+    func testWhatTheAppLastShowedIsKeptAndForgotten() {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("snapshot-test.webarchive")
+        Snapshot.clear(at: url)
+        XCTAssertNil(Snapshot.load(from: url))
+        Snapshot.store(Data("page".utf8), at: url)
+        XCTAssertEqual(Snapshot.load(from: url), Data("page".utf8))
+        Snapshot.clear(at: url)
+        XCTAssertNil(Snapshot.load(from: url))
+    }
 }

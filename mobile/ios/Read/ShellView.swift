@@ -10,6 +10,7 @@ struct ShellView: View {
     let origin: String
     @EnvironmentObject var model: AppModel
     @State private var failed = false
+    @State private var offline = false
     @State private var reload = 0
     @ObservedObject private var bars = Bars.shared
 
@@ -17,13 +18,31 @@ struct ShellView: View {
         ZStack {
             // The room of the status bar and the home indicator, in the page's colour once it told it.
             (bars.color ?? Color("LaunchBackground")).ignoresSafeArea()
-            WebShell(origin: origin, pending: $model.pending, failed: $failed, reload: reload)
+            WebShell(origin: origin, pending: $model.pending, failed: $failed, offline: $offline, reload: reload)
                 .ignoresSafeArea(.container, edges: .bottom)
+            if offline && !failed {
+                // The copy of what the app last showed, without a network: a note, and the way back.
+                VStack {
+                    Spacer()
+                    HStack(spacing: 12) {
+                        Image(systemName: "wifi.slash").accessibilityHidden(true)
+                        Text(word("shell.lastSeen")).font(.subheadline).lineLimit(2)
+                        Spacer(minLength: 0)
+                        Button(word("shell.tryAgain")) { offline = false; reload += 1 }
+                            .font(.subheadline.weight(.semibold))
+                            .frame(minHeight: 44)
+                    }
+                    .padding(.horizontal, 16)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    .padding(.horizontal, 12)
+                    .padding(.bottom, 8)
+                }
+            }
             if failed {
                 VStack(spacing: 12) {
                     Text(word("shell.unreachable")).font(.title2)
                     Text(origin).font(.subheadline).foregroundStyle(.secondary)
-                    Button(word("shell.tryAgain")) { failed = false; reload += 1 }
+                    Button(word("shell.tryAgain")) { failed = false; offline = false; reload += 1 }
                         .buttonStyle(.borderedProminent)
                         .frame(minHeight: 44)
                     Button(word("shell.changeServer")) { model.changeServer() }
@@ -41,9 +60,10 @@ struct WebShell: UIViewRepresentable {
     let origin: String
     @Binding var pending: URL?
     @Binding var failed: Bool
+    @Binding var offline: Bool
     let reload: Int
 
-    func makeCoordinator() -> Coordinator { Coordinator(origin: origin, failed: $failed) }
+    func makeCoordinator() -> Coordinator { Coordinator(origin: origin, failed: $failed, offline: $offline) }
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
@@ -73,12 +93,14 @@ struct WebShell: UIViewRepresentable {
 
     func updateUIView(_ web: WKWebView, context: Context) {
         if let url = pending {
+            context.coordinator.showingCopy = false
             web.load(URLRequest(url: url))
             DispatchQueue.main.async { pending = nil }
         }
         if reload != context.coordinator.lastReload {
             context.coordinator.lastReload = reload
-            if web.url == nil { web.load(URLRequest(url: URL(string: origin + "/")!)) } else { web.reload() }
+            context.coordinator.showingCopy = false
+            if web.url == nil || context.coordinator.wasCopy { web.load(URLRequest(url: URL(string: origin + "/")!)) } else { web.reload() }
         }
     }
 
@@ -87,6 +109,13 @@ struct WebShell: UIViewRepresentable {
         let origin: String
         let originURL: URL
         @Binding var failed: Bool
+        @Binding var offline: Bool
+        /// The page shown is the kept copy (Snapshot), not the server's.
+        var showingCopy = false
+        /// The last page loaded was the copy, so trying again loads the server's address, not the copy.
+        var wasCopy = false
+        private var loadingCopy = false
+        private var savedAt = Date.distantPast
         weak var web: WKWebView? {
             didSet { saver = DownloadSaver(presenter: { [weak self] in self?.top() }) }
         }
@@ -100,10 +129,36 @@ struct WebShell: UIViewRepresentable {
             return c
         }
 
-        init(origin: String, failed: Binding<Bool>) {
+        init(origin: String, failed: Binding<Bool>, offline: Binding<Bool>) {
             self.origin = origin
             originURL = URL(string: origin)!
             _failed = failed
+            _offline = offline
+            super.init()
+            NotificationCenter.default.addObserver(self, selector: #selector(leaving),
+                                                   name: UIApplication.willResignActiveNotification, object: nil)
+        }
+
+        // MARK: What the app last showed (Snapshot)
+
+        /// Keeps the page as the app leaves the screen, so that it opens on it without a network.
+        @objc private func leaving() { keep() }
+
+        private func keep(atMostEvery seconds: TimeInterval = 0) {
+            guard let web, !showingCopy, Date().timeIntervalSince(savedAt) >= seconds else { return }
+            savedAt = Date()
+            Snapshot.save(web, server: originURL)
+        }
+
+        /// Shows the kept copy, without its scripts, when the server does not answer; false when there is none.
+        private func showCopy(in web: WKWebView) -> Bool {
+            guard let data = Snapshot.load() else { return false }
+            loadingCopy = true
+            showingCopy = true
+            wasCopy = true
+            offline = true
+            web.load(data, mimeType: "application/x-webarchive", characterEncodingName: "utf-8", baseURL: originURL)
+            return true
         }
 
         // MARK: The bridge (web/src/appShell.ts)
@@ -118,8 +173,10 @@ struct WebShell: UIViewRepresentable {
                 guard let today = Today.parse(message.body) else { return }
                 Today.save(today)
                 WidgetCenter.shared.reloadAllTimelines()
+                keep(atMostEvery: 60)
             case "signed-out":
                 Today.save(nil)
+                Snapshot.clear()
                 WidgetCenter.shared.reloadAllTimelines()
             case "bars":
                 Bars.shared.show(message.body)
@@ -130,8 +187,17 @@ struct WebShell: UIViewRepresentable {
 
         // MARK: Navigation
 
-        func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
-                     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, preferences: WKWebpagePreferences,
+                     decisionHandler: @escaping (WKNavigationActionPolicy, WKWebpagePreferences) -> Void) {
+            // The kept copy is a picture of a page: its scripts would ask a server that does not answer.
+            if action.targetFrame?.isMainFrame != false {
+                preferences.allowsContentJavaScript = !loadingCopy
+                loadingCopy = false
+            }
+            decide(action) { decisionHandler($0, preferences) }
+        }
+
+        private func decide(_ action: WKNavigationAction, decisionHandler: (WKNavigationActionPolicy) -> Void) {
             guard let url = action.request.url else { return decisionHandler(.cancel) }
             // A file the page saves (an anchor with `download`), from the server or its own `blob:` data.
             if action.shouldPerformDownload {
@@ -174,13 +240,20 @@ struct WebShell: UIViewRepresentable {
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-            if let url = webView.url, Origin.same(url, originURL) { failed = false }
+            guard let url = webView.url, Origin.same(url, originURL) else { return }
+            failed = false
+            if !showingCopy {
+                offline = false
+                wasCopy = false
+            }
         }
 
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
             // A link that was cancelled (to Safari) is no failure.
             if (error as NSError).code == NSURLErrorCancelled || (error as NSError).code == 102 { return }
-            failed = true
+            // Already on the copy, a link that needs the server stays where it is.
+            if showingCopy { return }
+            if !showCopy(in: webView) { failed = true }
         }
 
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
