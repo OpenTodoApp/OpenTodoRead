@@ -57,6 +57,14 @@ The image has no shell, so Coolify's terminal cannot open the container. Open **
 instead: find Read's container with `docker ps`, then run `docker exec <container> /opentodoread reset-password`. It
 prints a new password and changes nothing else ([install.md](install.md#if-you-forgot-the-password)).
 
+Without the terminal: in **Environment Variables**, set `OTR_NEW_PASSWORD` to a password of 10 characters or more. Under
+**Custom Start Command** write the line below, with your application's identifier (the last part of its address in Coolify)
+in both places, and deploy. Then remove both, or every deploy sets that password again, and deploy once more.
+
+```sh
+docker compose -p <identifier> up -d && cd / && docker compose -p <identifier> exec -T read /opentodoread reset-password
+```
+
 ## If something is wrong
 
 - **502, or No Available Server.** In **Manage Domains**, set the port to `8080` and deploy again.
