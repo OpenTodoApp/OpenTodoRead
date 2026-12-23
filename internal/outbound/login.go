@@ -71,7 +71,7 @@ func withLogin(ctx context.Context, l *Login) context.Context {
 func signIn(r *http.Request) {
 	l, _ := r.Context().Value(loginKey{}).(*Login)
 	if l == nil {
-		return // a header the caller set (Send) stays on its site by onItsSite
+		return // a header the caller set (Send) stays on its site by stayKey
 	}
 	r.Header.Del("Authorization")
 	if l.For(r.URL) {

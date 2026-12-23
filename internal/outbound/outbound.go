@@ -61,18 +61,21 @@ func checkRedirect(r *http.Request, via []*http.Request) error {
 	if len(via) >= 5 {
 		return errors.New("too many redirects")
 	}
+	if stay, _ := r.Context().Value(stayKey{}).(bool); stay && !(&Login{Site: SiteOf(via[0].URL)}).For(r.URL) {
+		return http.ErrUseLastResponse
+	}
 	signIn(r)
 	return CheckURL(r.URL)
 }
 
-// onItsSite follows a redirect only within the site first asked (Login.For): a request that carries a key, a token or a
-// text the owner sends to one service never goes on to another. Elsewhere, the redirect itself is the answer. Go
-// drops only Authorization, not a header such as x-api-key or the body, and keeps it for subdomains and for http.
+// stayKey marks a request that follows a redirect only within the site first asked (Login.For): one that carries a key,
+// a token or a text the owner sends to one service never goes on to another. Elsewhere, the redirect itself is the
+// answer. Go drops only Authorization, not a header such as x-api-key or the body, and keeps it for subdomains and for http.
+type stayKey struct{}
+
+// onItsSite is checkRedirect for a client whose every request stays on its site.
 func onItsSite(r *http.Request, via []*http.Request) error {
-	if !(&Login{Site: SiteOf(via[0].URL)}).For(r.URL) {
-		return http.ErrUseLastResponse
-	}
-	return checkRedirect(r, via)
+	return checkRedirect(r.WithContext(context.WithValue(r.Context(), stayKey{}, true)), via)
 }
 
 // Dial connects to address (host:port) with the same rules as a request: not to private, local or special
@@ -181,7 +184,8 @@ func (c *Client) Post(ctx context.Context, address, contentType string, body []b
 }
 
 // Send sends a request to address with the same rules as Get: header (such as a bearer token the person gave for
-// that address) and body, if any, which a redirect takes nowhere but to the same site. It reads at most limit bytes of the answer (0 means 8 MB), whatever the status.
+// that address) and body, if any, which a redirect takes nowhere but to the same site. It reads at most limit bytes of
+// the answer (0 means 8 MB), whatever the status.
 func (c *Client) Send(ctx context.Context, method, address string, header http.Header, body []byte, limit int64) (*Answer, error) {
 	u, err := url.Parse(address)
 	if err != nil {
@@ -194,7 +198,7 @@ func (c *Client) Send(ctx context.Context, method, address string, header http.H
 	if body != nil {
 		rd = bytes.NewReader(body)
 	}
-	req, err := http.NewRequestWithContext(ctx, method, u.String(), rd)
+	req, err := http.NewRequestWithContext(context.WithValue(ctx, stayKey{}, true), method, u.String(), rd)
 	if err != nil {
 		return nil, err
 	}
@@ -202,9 +206,7 @@ func (c *Client) Send(ctx context.Context, method, address string, header http.H
 		req.Header[k] = v
 	}
 	req.Header.Set("User-Agent", c.userAgent)
-	h := *c.http
-	h.CheckRedirect = onItsSite
-	resp, err := h.Do(req)
+	resp, err := c.http.Do(req)
 	if err != nil {
 		return nil, err
 	}
