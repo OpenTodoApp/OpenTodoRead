@@ -284,7 +284,9 @@ settings, tokens and app passwords stay.
 docker exec <container> /opentodoread reset-password
 ```
 
-Sign in with it, then choose your own under **Settings**. From the binary: `OTR_DATA_DIR=/path/to/data opentodoread
+Sign in with it, then choose your own under **Settings**. If your platform hides passwords in what a command prints, put one
+of 10 characters or more in the variable `OTR_NEW_PASSWORD` first: the command sets that and does not print it. The variable
+does nothing by itself; remove it afterwards. From the binary: `OTR_DATA_DIR=/path/to/data opentodoread
 reset-password`. From a Linux package:
 
 ```sh
