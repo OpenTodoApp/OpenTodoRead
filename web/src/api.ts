@@ -341,7 +341,19 @@ export type Dossier = {
   cited?: { n: number; id: number; title: string; source: string }[]
 }
 /** A standing question over what arrives: words as search finds them, or an entity. */
-export type Watcher = { id: string; name: string; words: string; entityId?: number; hook?: string; new: number }
+export type Watcher = {
+  id: string
+  name: string
+  words: string
+  entityId?: number
+  hook?: string
+  notify: boolean
+  new: number
+}
+/** What a watcher is made of; changing one keeps what is not named. */
+export type WatcherFields = Partial<Pick<Watcher, 'name' | 'words' | 'entityId' | 'hook' | 'notify'>>
+/** A browser allowed to be notified; here is this one. problem is why the last notification did not go through. */
+export type Device = { id: string; name: string; allowedAt: string; sentAt?: string; problem?: string; here?: boolean }
 /** What arrived unread since the last finished edition, the news most sources cover first; more counts the rest. */
 export type Edition = { since: string; stories: EditionStory[]; more: number }
 
@@ -611,13 +623,16 @@ export const api = {
     call<{ matches: number; days: number; items: Item[] }>('POST', '/api/v1/rules/preview', r),
   deleteRule: (id: string) => call<void>('DELETE', `/api/v1/rules/${encodeURIComponent(id)}`),
   watchers: () => call<{ watchers: Watcher[] }>('GET', '/api/v1/watchers'),
-  addWatcher: (w: Pick<Watcher, 'name' | 'words' | 'entityId' | 'hook'>) =>
-    call<{ watcher: Watcher }>('POST', '/api/v1/watchers', w),
-  changeWatcher: (id: string, w: Pick<Watcher, 'name' | 'words' | 'entityId' | 'hook'>) =>
-    call<void>('PATCH', `/api/v1/watchers/${encodeURIComponent(id)}`, w),
+  addWatcher: (w: WatcherFields) => call<{ watcher: Watcher }>('POST', '/api/v1/watchers', w),
+  changeWatcher: (id: string, w: WatcherFields) => call<void>('PATCH', `/api/v1/watchers/${encodeURIComponent(id)}`, w),
   removeWatcher: (id: string) => call<void>('DELETE', `/api/v1/watchers/${encodeURIComponent(id)}`),
   hookKey: () => call<{ key: string }>('GET', '/api/v1/watchers/key'),
   renewHookKey: () => call<{ key: string }>('POST', '/api/v1/watchers/key'),
+  push: () => call<{ key: string; devices: Device[] }>('GET', '/api/v1/push'),
+  allowDevice: (d: { endpoint: string; p256dh: string; auth: string }) =>
+    call<{ device: Device }>('PUT', '/api/v1/push/device', d),
+  removeDevice: (id: string) => call<void>('DELETE', `/api/v1/push/devices/${encodeURIComponent(id)}`),
+  testDevice: () => call<void>('POST', '/api/v1/push/test'),
   seeWatcher: (id: string) => call<void>('POST', `/api/v1/watchers/${encodeURIComponent(id)}/seen`),
   memory: (p: { q?: string; category?: string; before?: string } = {}) => {
     const q = new URLSearchParams()

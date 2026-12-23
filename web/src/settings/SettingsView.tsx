@@ -7,6 +7,7 @@ import { About } from './About'
 import { Account } from './Account'
 import { AI } from './AI'
 import { Appearance } from './Appearance'
+import { Notifications } from './Notifications'
 import { Search } from './Search'
 import { OpenTodo } from './OpenTodo'
 import { go, useWide } from './route'
@@ -170,6 +171,8 @@ function Page({
       return <Rules {...props} />
     case 'today':
       return <Today {...props} />
+    case 'notifications':
+      return <Notifications {...props} />
     case 'opentodo':
       return <OpenTodo {...props} />
     case 'search':

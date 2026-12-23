@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import type { Place } from './place'
 
 // The reader's addresses, in one place: the pages beside the list (/sources, /statistics, /routes), the place it opens on
-// (/?source=ID), an article to open (/?item=ID) and an open article as a step in the history, so Back closes it.
+// (/?source=ID or /?watcher=ID), an article to open (/?item=ID) and an open article as a step in the history, so Back closes it.
 // Settings have their own (settings/route.ts).
 
 /** A page in place of the list and the article. */
@@ -44,6 +44,13 @@ export function placeAt(): Place {
 /** /?item=ID is an article to open: the links Read puts in OpenTodo's tasks lead here. Read once, then dropped. */
 export function takeItem(): number {
   const id = Number(new URLSearchParams(location.search).get('item'))
+  if (id) history.replaceState(null, '', location.pathname)
+  return id
+}
+
+/** /?watcher=ID is a watcher to show what it found: a touched notification leads here. Read once, then dropped. */
+export function takeWatcher(): string {
+  const id = new URLSearchParams(location.search).get('watcher') ?? ''
   if (id) history.replaceState(null, '', location.pathname)
   return id
 }

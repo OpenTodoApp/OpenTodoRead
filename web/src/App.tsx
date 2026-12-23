@@ -3,6 +3,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, type Person, type Status } from './api'
 import { Gate } from './Gate'
 import type { Words } from './i18n/words'
+import { forgetHere, keepAllowed } from './notify/device'
+import { useNotificationTouched } from './notify/open'
 import { forgetCopy, useCopy } from './offline/copy'
 import { Reader } from './Reader'
 import { useRoute } from './settings/route'
@@ -26,14 +28,22 @@ export function App({ words, load = api.status }: { words: Words; load?: () => P
   useEffect(refresh, [refresh])
 
   useCopy(!!status?.me)
+  useNotificationTouched()
 
   const signedIn = useCallback((me: Person) => setStatus((s) => (s ? { ...s, setup: false, me } : s)), [])
   const signedOut = useCallback(() => {
     // The reading data kept on the device for offline goes with the session.
     forgetCopy()
+    forgetHere().catch(() => {}) // the server already stopped notifying this device
     tellApp({ v: 1, kind: 'signed-out' })
     setStatus((s) => (s ? { ...s, me: undefined } : s))
   }, [])
+
+  // The browser may have changed where it is notified while Read was closed.
+  const notified = !!status?.me && !status.demo
+  useEffect(() => {
+    if (notified) keepAllowed().catch(() => {}) // tried again the next time
+  }, [notified])
 
   // The person's theme: read at sign-in and when they come back to the app, gone with the session.
   const signed = status && Boolean(status.me)

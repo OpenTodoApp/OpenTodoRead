@@ -18,7 +18,7 @@ type way struct {
 }
 
 // maxGaps only goes down: close a gap, then lower it.
-const maxGaps = 13
+const maxGaps = 12
 
 // ways is every /api/v1 route, by its pattern (finding M9 of docs/review/2026-12-21-architecture-review.md).
 var ways = map[string]way{
@@ -108,9 +108,14 @@ var ways = map[string]way{
 	// Watchers.
 	"GET /api/v1/watchers":            {mcp: "list_watchers", cli: "watch"},
 	"POST /api/v1/watchers":           {mcp: "watch", cli: "watch"},
-	"PATCH /api/v1/watchers/{id}":     {cli: "watch", gap: "changing a watcher on MCP"},
+	"PATCH /api/v1/watchers/{id}":     {mcp: "change_watcher", cli: "watch -notify"},
 	"DELETE /api/v1/watchers/{id}":    {cli: "watch", gap: "removing a watcher on MCP"},
 	"POST /api/v1/watchers/{id}/seen": {mcp: "watcher_news", cli: "watch"},
+
+	"GET /api/v1/push":                 {mcp: "list_watchers", cli: "watch -devices"},
+	"PUT /api/v1/push/device":          {only: "a browser allows itself to be notified"},
+	"DELETE /api/v1/push/devices/{id}": {only: "a browser is allowed and removed by the person"},
+	"POST /api/v1/push/test":           {only: "tries the notifications of the browser in use"},
 
 	// The memory.
 	"GET /api/v1/memory":              {mcp: "search_memory", cli: "memory"},

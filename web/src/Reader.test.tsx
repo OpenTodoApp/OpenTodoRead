@@ -41,6 +41,7 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
       const { words } = JSON.parse(init.body as string)
       return json({ watcher: { id: 'w2', name: words, words, new: 0 } })
     }
+    if (url === '/api/v1/push') return json({ key: '', devices: [] })
     if (url === '/api/v1/watchers') return json({ watchers: [{ id: 'w1', name: 'SQLite', words: 'sqlite', new: 2 }] })
     const kept = {
       id: 9,
@@ -405,6 +406,18 @@ describe('Reader', () => {
     expect(screen.getByRole('heading', { name: 'SQLite' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.editWatcher }))
     expect(await screen.findByRole('dialog', { name: en.editWatcher })).toBeTruthy()
+  })
+
+  it('opens on what a watcher found, from a touched notification, also when it is open already', async () => {
+    history.replaceState(null, '', '/?watcher=w1')
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    const asked = () => calls.filter((c) => c.url === '/api/v1/items?show=all&watcher=w1').length
+    await waitFor(() => expect(asked()).toBe(1))
+    expect(location.search).toBe('')
+    history.pushState(null, '', '/?watcher=w1')
+    dispatchEvent(new PopStateEvent('popstate'))
+    await waitFor(() => expect(asked()).toBe(2))
   })
 
   it('keeps a search as a watcher', async () => {

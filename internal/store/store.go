@@ -432,6 +432,19 @@ var migrations = []string{
 	UPDATE watchers SET words = trim(replace(replace(replace(replace(replace(replace(replace(replace(words,
 	    '"', ' '), '“', ' '), '”', ' '), '„', ' '), '«', ' '), '»', ' '), ':', ' '), '-', ' '))
 	  WHERE words GLOB '*[":“”„«»]*' OR ' ' || words GLOB '*[^a-zA-Z0-9]-*';`,
+	// 34: watchers that notify the person's devices, and the devices (push.go).
+	`ALTER TABLE watchers ADD COLUMN notify INTEGER NOT NULL DEFAULT 0;
+	CREATE TABLE push_devices ( -- the browsers the person allowed to be notified
+	  id TEXT PRIMARY KEY,
+	  session BLOB NOT NULL UNIQUE REFERENCES sessions(hash) ON DELETE CASCADE, -- the sign-in that allowed it, and ends it
+	  name TEXT NOT NULL,
+	  endpoint TEXT NOT NULL UNIQUE, -- its address at its maker's push service
+	  p256dh TEXT NOT NULL,
+	  auth TEXT NOT NULL,
+	  allowed_at INTEGER NOT NULL,
+	  sent_at INTEGER NOT NULL DEFAULT 0, -- when a notification last went through
+	  problem TEXT NOT NULL DEFAULT '' -- why the last one did not
+	) STRICT;`,
 }
 
 const databaseFile = "read.db"
