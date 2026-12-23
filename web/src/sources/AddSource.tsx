@@ -4,7 +4,7 @@ import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
 import { shortDay } from '../reader/place'
-import { Button, Field, Icon, Problem, SegmentedControl } from '../ui'
+import { Button, Field, Icon, Problem, SegmentedControl, Select } from '../ui'
 import { MailSource } from './Mail'
 import { SourceAvatar, siteOf } from './parts'
 
@@ -20,7 +20,13 @@ export function AddSource({
   demo = false,
   tab: firstTab = 'site',
   mail,
+  seen,
+  again = false,
 }: {
+  /** The address is of a page followed already: only which of its links are its articles is chosen again. */
+  again?: boolean
+  /** What the address would bring, as already known (the workbench). */
+  seen?: Preview
   /** The mailbox as already known (the workbench). */
   mail?: Mail
   words: Words
@@ -37,8 +43,10 @@ export function AddSource({
 }) {
   const [tab, setTab] = useState(firstTab)
   const [url, setUrl] = useState(address)
-  const [folder, setFolder] = useState('')
-  const [preview, setPreview] = useState<Preview | null>(null)
+  const [folder, setFolder] = useState(seen?.folder ?? '')
+  const [preview, setPreview] = useState<Preview | null>(seen ?? null)
+  const [list, setList] = useState(seen?.list)
+  const [picking, setPicking] = useState(false)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const lang = document.documentElement.lang || 'en'
@@ -50,6 +58,7 @@ export function AddSource({
     try {
       const p = (await api.previewSource(address)).preview
       setPreview(p)
+      setList(p.list)
       setFolder(p.folder ?? '')
     } catch (err) {
       setProblem(refused(err, words))
@@ -60,7 +69,7 @@ export function AddSource({
   useEffect(() => {
     // A shared page is looked at as soon as the dialog opens: the external system is the server's preview.
     // oxlint-disable-next-line react/set-state-in-effect
-    if (address) void look(address)
+    if (address && !seen) void look(address)
     // Once, for the address it opened with.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [address])
@@ -69,7 +78,7 @@ export function AddSource({
     setBusy(true)
     setProblem('')
     try {
-      onAdded((await api.addSource(preview.url, folder.trim())).source)
+      onAdded((await api.addSource(preview.url, folder.trim(), list)).source)
     } catch (err) {
       setProblem(refused(err, words))
       setBusy(false)
@@ -82,10 +91,14 @@ export function AddSource({
   }
 
   const p = preview
+  // A page without a feed is followed by one of its parts; another part of one followed already can be chosen.
+  const part = p?.lists?.find((l) => l.list === list)
+  const articles = part?.articles ?? p?.articles ?? []
+  const settled = p?.following && (!p.list || list === p.followed)
   const name = p?.title || (p ? siteOf(p.siteUrl || p.url) : '')
   return (
     <Dialog
-      title={words.addSource}
+      title={again ? words.pagePart : words.addSource}
       onClose={onClose}
       words={words}
       help={
@@ -119,8 +132,9 @@ export function AddSource({
         />
       ) : (
         <form className="flex flex-col gap-5" onSubmit={submit}>
-          {!p && <p className="text-muted">{words.addSourceBody}</p>}
-          <div className="flex items-end gap-2">
+          {!p && !again && <p className="text-muted">{words.addSourceBody}</p>}
+          {!p && again && !problem && <p className="text-muted">{words.looking}</p>}
+          <div className={again ? 'hidden' : 'flex items-end gap-2'}>
             <Field
               className="min-w-0 flex-1"
               label={words.address}
@@ -143,20 +157,51 @@ export function AddSource({
           </div>
           {p && (
             <>
-              <div className="flex items-start gap-3">
-                <SourceAvatar name={name} size="lg" />
-                <div className="flex min-w-0 flex-col gap-1">
-                  <p className="text-h3 font-semibold text-strong">{name}</p>
-                  <p className="truncate text-meta text-muted">{siteOf(p.siteUrl || p.url)}</p>
-                  {p.description && <p className="line-clamp-2 text-meta text-default">{p.description}</p>}
-                  <p className="text-meta font-medium text-strong">{words.previewWrites(p.perDay, p.minutes)}</p>
+              {!again && (
+                <div className="flex items-start gap-3">
+                  <SourceAvatar name={name} size="lg" />
+                  <div className="flex min-w-0 flex-col gap-1">
+                    <p className="text-h3 font-semibold text-strong">{name}</p>
+                    <p className="truncate text-meta text-muted">{siteOf(p.siteUrl || p.url)}</p>
+                    {p.description && <p className="line-clamp-2 text-meta text-default">{p.description}</p>}
+                    {part ? (
+                      <p className="text-meta text-muted">
+                        {words.noFeedPage}
+                        {part.perDay > 0 && ` ${words.previewWrites(part.perDay, 0)}`}
+                      </p>
+                    ) : (
+                      <p className="text-meta font-medium text-strong">{words.previewWrites(p.perDay, p.minutes)}</p>
+                    )}
+                  </div>
                 </div>
-              </div>
-              {p.articles.length > 0 && (
+              )}
+              {(again || picking) && p.lists && p.lists.length > 1 && (
+                <label className="flex flex-col gap-1.5">
+                  <span className="text-meta font-medium text-strong">{words.otherPart}</span>
+                  <Select
+                    className="truncate"
+                    value={list}
+                    disabled={busy}
+                    autoFocus={picking}
+                    onChange={(e) => setList(e.target.value)}
+                  >
+                    {p.lists.map((l) => (
+                      <option key={l.list} value={l.list}>
+                        {words.partOf(l.articles[0]?.title ?? l.list, l.count)}
+                      </option>
+                    ))}
+                  </Select>
+                </label>
+              )}
+              {articles.length > 0 && (
                 <div className="flex flex-col gap-1">
-                  <p className="text-hint font-medium tracking-wide text-muted uppercase">{words.latest}</p>
+                  {part ? (
+                    <p className="text-meta text-muted">{words.onThePage(part.count)}</p>
+                  ) : (
+                    <p className="text-hint font-medium tracking-wide text-muted uppercase">{words.latest}</p>
+                  )}
                   <ul className="flex flex-col divide-y [&>*]:border-default">
-                    {p.articles.slice(0, 4).map((a) => (
+                    {articles.slice(0, 4).map((a) => (
                       <li key={a.url || a.title} className="flex items-baseline gap-3 py-1.5">
                         <span className="min-w-0 flex-1 truncate text-body text-strong">{a.title}</span>
                         {a.published && (
@@ -169,12 +214,19 @@ export function AddSource({
                   </ul>
                 </div>
               )}
-              {p.following ? (
+              {!again && !picking && p.lists && p.lists.length > 1 && (
+                <Button variant="ghost" size="sm" className="-mt-3 self-start" onClick={() => setPicking(true)}>
+                  {words.notThese}
+                </Button>
+              )}
+              {settled && !again ? (
                 <p className="flex items-center gap-2 rounded-card bg-sunken p-3 text-meta text-default">
                   <Icon name="check" size="sm" className="text-success" />
                   {words.followingAlready}
                 </p>
-              ) : (
+              ) : again ? (
+                p.lists?.length === 1 && <p className="text-meta text-muted">{words.onlyPart}</p>
+              ) : p.following ? null : (
                 <>
                   <div className="flex flex-col gap-2 rounded-card bg-sunken p-3 text-meta text-default">
                     <p className="flex items-start gap-2">
@@ -232,9 +284,9 @@ export function AddSource({
           <Problem>{problem}</Problem>
           <div className="flex justify-end gap-2">
             <Button onClick={onClose}>{words.cancel}</Button>
-            {p && !p.following && (
-              <Button variant="primary" type="submit" disabled={busy}>
-                {busy ? words.adding : words.followName(name)}
+            {p && (again || !settled) && (
+              <Button variant="primary" type="submit" disabled={busy || settled}>
+                {busy ? words.adding : again || p.following ? words.usePart : words.followName(name)}
               </Button>
             )}
           </div>

@@ -5,6 +5,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Follow a site that has no feed.** Read finds the list of articles on the page and shows them before you follow
+  anything. If it picked the wrong part of the page, choose another, then or later. New links become articles, read whole
+  from their own page. When the page changes shape Read finds the list again by the articles it knows; if it cannot, the
+  source says so among those not working. A page is read every three hours unless you choose otherwise. Nothing goes
+  through another service, no script is run. Read also finds more feeds now: those a site only links in its text, such as
+  an "RSS" at its foot. *For scripts and agents:* `otr preview` and `otr add -list`, `list` in `POST /api/v1/sources` and
+  `/sources/preview`, and a new MCP tool, `follow_source`. An OPML export keeps these pages for another Read.
 - **Read in the RSS app you already have.** Apps that connect to FreshRSS through the Google Reader API can connect to
   your Read: they show your sources, folders and collections, and what you read, star, label or follow there changes in
   Read too. A star is **Keep**. Make a password for each app in Settings › Tokens; it opens nothing else, and removing it

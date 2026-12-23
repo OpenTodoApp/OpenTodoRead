@@ -53,7 +53,7 @@ var apiDocs = map[string]apiDoc{
 	"POST /api/v1/demo":          {"Account", "On the public demo, gives a visitor a sandbox of their own and signs them in."},
 
 	"GET /api/v1/sources":               {"Sources", "The sources the person follows, with their folder, last fetch and its error."},
-	"POST /api/v1/sources":              {"Sources", "Follows a site or a feed: the feed is found from a site's address, then fetched at once."},
+	"POST /api/v1/sources":              {"Sources", "Follows a site or a feed: the feed is found from a site's address, then fetched at once. A page without a feed is followed by one of the lists of links its preview gives: send it as `list`; again with another list, it changes it."},
 	"PATCH /api/v1/sources/{id}":        {"Sources", "Renames a source or moves it to a folder, for this person."},
 	"DELETE /api/v1/sources/{id}":       {"Sources", "Unfollows a source."},
 	"POST /api/v1/sources/{id}/refresh": {"Sources", "Fetches one source now."},
@@ -64,7 +64,7 @@ var apiDocs = map[string]apiDoc{
 	"GET /api/v1/opml":                  {"Sources", "Exports the sources as OPML, with their folders."},
 	"POST /api/v1/opml":                 {"Sources", "Imports sources from OPML (up to 2 MB), with their folders."},
 	"POST /api/v1/sources/bulk":         {"Sources", "One change to up to 500 sources at once: folder, interval, weight in the five, when their articles are read whole, or unfollow."},
-	"POST /api/v1/sources/preview":      {"Sources", "What following an address would bring, without following it: the feed, its pace, its last articles, where it fits."},
+	"POST /api/v1/sources/preview":      {"Sources", "What following an address would bring, without following it: the feed, its pace, its last articles, where it fits. A page without a feed gives `lists`, the parts of it that may be its articles, the most likely first."},
 
 	"GET /api/v1/items":                        {"Articles", "Articles, newest first: unread by default, or all, later, listening (episodes half heard), of a source, a folder, a label or with words; by pages. `order` is newest, oldest, or chosen: the one remembered for the source or folder. The answer says the order, and `upTo` for marking all of them read."},
 	"PUT /api/v1/items/order":                  {"Articles", "Remembers the order, newest or oldest first, of the list of a source or of a folder; the app lists it so on every device."},

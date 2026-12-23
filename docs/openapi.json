@@ -9627,6 +9627,9 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "list": {
+                            "type": "string"
+                          },
                           "name": {
                             "type": "string"
                           },
@@ -9726,9 +9729,11 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": false,
                 "properties": {
                   "folder": {
+                    "type": "string"
+                  },
+                  "list": {
                     "type": "string"
                   },
                   "url": {
@@ -9763,6 +9768,9 @@
                         },
                         "lastFetch": {
                           "format": "date-time",
+                          "type": "string"
+                        },
+                        "list": {
                           "type": "string"
                         },
                         "name": {
@@ -9864,7 +9872,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity: `no_feed`"
+            "description": "Unprocessable Entity: `no_feed`, `no_list`, `only_page`"
           },
           "502": {
             "content": {
@@ -9877,7 +9885,7 @@
             "description": "Bad Gateway: `unreachable`"
           }
         },
-        "summary": "Follows a site or a feed: the feed is found from a site's address, then fetched at once.",
+        "summary": "Follows a site or a feed: the feed is found from a site's address, then fetched at once. A page without a feed is followed by one of the lists of links its preview gives: send it as `list`; again with another list, it changes it.",
         "tags": [
           "Sources"
         ]
@@ -10153,6 +10161,9 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "list": {
+                    "type": "string"
+                  },
                   "url": {
                     "type": "string"
                   }
@@ -10224,8 +10235,59 @@
                         "folder": {
                           "type": "string"
                         },
+                        "followed": {
+                          "type": "string"
+                        },
                         "following": {
                           "type": "boolean"
+                        },
+                        "list": {
+                          "type": "string"
+                        },
+                        "lists": {
+                          "items": {
+                            "properties": {
+                              "articles": {
+                                "items": {
+                                  "properties": {
+                                    "published": {
+                                      "format": "date-time",
+                                      "type": "string"
+                                    },
+                                    "title": {
+                                      "type": "string"
+                                    },
+                                    "url": {
+                                      "type": "string"
+                                    }
+                                  },
+                                  "required": [
+                                    "title",
+                                    "url"
+                                  ],
+                                  "type": "object"
+                                },
+                                "type": "array"
+                              },
+                              "count": {
+                                "type": "integer"
+                              },
+                              "list": {
+                                "type": "string"
+                              },
+                              "perDay": {
+                                "type": "number"
+                              }
+                            },
+                            "required": [
+                              "articles",
+                              "count",
+                              "list",
+                              "perDay"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "minutes": {
                           "type": "integer"
@@ -10247,8 +10309,6 @@
                         "alike",
                         "articles",
                         "cites",
-                        "description",
-                        "folder",
                         "following",
                         "minutes",
                         "perDay",
@@ -10287,9 +10347,19 @@
               }
             },
             "description": "Unauthorized: `signed_out`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity: `no_feed`, `no_list`"
           }
         },
-        "summary": "What following an address would bring, without following it: the feed, its pace, its last articles, where it fits.",
+        "summary": "What following an address would bring, without following it: the feed, its pace, its last articles, where it fits. A page without a feed gives `lists`, the parts of it that may be its articles, the most likely first.",
         "tags": [
           "Sources"
         ]
