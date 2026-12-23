@@ -2,6 +2,7 @@ package server
 
 import (
 	"fmt"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"sync/atomic"
@@ -139,5 +140,30 @@ func TestDemoStartsClean(t *testing.T) {
 	}
 	if l, err := s.Store.Items(t.Context(), store.Query{}); err != nil || len(l) != 1 {
 		t.Fatalf("the demo's articles: %v %v", l, err)
+	}
+}
+
+// Search engines leave the demo out, a visitor's sandbox too, and never a server of one's own (OpenSpec: server, "The
+// server says what it is").
+func TestDemoIsNotIndexed(t *testing.T) {
+	demo, _ := demoServer(t)
+	made := do(demo, "POST", "/api/v1/demo", "http://localhost:8080")
+	if made.Code >= 300 || len(made.Result().Cookies()) == 0 {
+		t.Fatalf("sandbox: %d %s", made.Code, made.Body)
+	}
+	for _, path := range []string{"/", "/sources", "/api/v1/status", "/nothing"} {
+		if got := do(demo, "GET", path, "").Header().Get("X-Robots-Tag"); got != "noindex, nofollow" {
+			t.Errorf("%s: %q", path, got)
+		}
+		r := httptest.NewRequest("GET", path, nil)
+		r.AddCookie(made.Result().Cookies()[0])
+		w := httptest.NewRecorder()
+		demo.ServeHTTP(w, r)
+		if got := w.Header().Get("X-Robots-Tag"); got != "noindex, nofollow" {
+			t.Errorf("%s in a sandbox: %q", path, got)
+		}
+	}
+	if got := do(newServer(t, "http://localhost:8080", false), "GET", "/", "").Header().Get("X-Robots-Tag"); got != "" {
+		t.Errorf("without the demo: %q", got)
 	}
 }

@@ -234,6 +234,9 @@ const policyCSP = "default-src 'none'; script-src 'self'; style-src 'self'; font
 
 // ServeHTTP puts what every answer has in common around the routes.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if s.Demo { // sample articles are nothing to find in a search engine
+		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
+	}
 	if s.visitorServes(w, r) {
 		return
 	}

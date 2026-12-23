@@ -58,7 +58,7 @@ A tag `vX.Y.Z` on main is a release (`.github/workflows/release.yml`), once ever
    `## X.Y.Z - YYYY-MM-DD`. The checks fail when one was left behind.
 2. Once it is merged, tag main: `git tag vX.Y.Z origin/main && git push origin vX.Y.Z`.
 
-The workflow publishes the image `ghcr.io/opentodoapp/opentodoread` (`X.Y.Z`, `X.Y` and `latest`, amd64 and arm64,
+The workflow publishes the image `ghcr.io/opentodoapp/opentodoread` (`X.Y.Z`, `X.Y`, `stable` and `latest`, amd64 and arm64,
 started once on each, with an SBOM and provenance), the server and `otr` for every platform, `compose.yaml` and
 the agent skills as `opentodo-read-cli-skill.zip` and `opentodo-read-mcp-skill.zip`, `SHA256SUMS`, each attested, and the GitHub release with its section of `CHANGELOG.md` (`scripts/release-notes.sh`).
 It also publishes the Helm chart, the `.deb` and `.rpm`, and the project's own stores (Homebrew, Scoop, Runtipi, Home
