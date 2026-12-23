@@ -979,6 +979,7 @@ export function Reader({
       )}
       {list.undo && (
         <div
+          data-holds-notice
           className={`fixed inset-x-4 bottom-[calc(1rem+var(--player-room,0px))] z-overlay ${open ? '' : 'max-lg:bottom-[calc(6.5rem+var(--player-room,0px)+env(safe-area-inset-bottom))]'} mx-auto flex max-w-sm items-center gap-3 rounded-control border border-default bg-surface px-3 py-2 text-body shadow-2`}
         >
           <p role="status" className="min-w-0 flex-1">
