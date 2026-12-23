@@ -4,7 +4,7 @@ A watcher is a search that keeps looking. Give it words, such as a product, a la
 
 ## Making one
 
-Search for something and choose **Watch** beside the field, or choose **New watcher** in the sidebar. It is written as a [search](search.md): every word must be in the article, `"exact words"` go in quotes, `-word` leaves out and `source:` looks in one source. For example, `apple -recipe source:verge`. Opening the watcher shows what it found and starts the count again.
+Search for something and choose **Watch**, the eye beside the field, or choose **New watcher** in the sidebar. It is written as a [search](search.md): every word must be in the article, `"exact words"` go in quotes, `-word` leaves out and `source:` looks in one source. For example, `apple -recipe source:verge`. Opening the watcher shows what it found and starts the count again.
 
 ## Notifications
 

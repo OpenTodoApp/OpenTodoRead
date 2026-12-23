@@ -10,6 +10,7 @@ import {
   type Suggestion,
 } from '../api'
 import type { Words } from '../i18n/words'
+import { Sample } from '../reader/Sample'
 import {
   Button,
   Chip,
@@ -22,6 +23,7 @@ import {
   SettingsSection,
   type IconName,
 } from '../ui'
+import { Muted } from './Muted'
 import type { PageProps } from './page'
 
 type Draft = Omit<Rule, 'id' | 'hits'>
@@ -119,30 +121,34 @@ export function Rules({ words, onNote, onFail }: PageProps) {
 
   return (
     <>
-      <SettingsSection title={words.rules} bare>
+      <Muted words={words} onNote={onNote} onFail={onFail} />
+
+      <SettingsSection title={words.yourRules}>
         {rules.length === 0 && (
           <p className="py-4 text-meta text-muted">{suggestions.length > 0 ? words.noRulesSuggested : words.noRules}</p>
         )}
-        <ul className="divide-y divide-soft">
-          {rules.map((r) => (
-            <RuleCard
-              key={r.id}
-              rule={r}
-              words={words}
-              where={fields[r.field]}
-              from={sourceName(r.sourceId)}
-              action={actions[r.action]}
-              editing={editing === r.id}
-              onEdit={() => edit(r)}
-              onRemove={() =>
-                api.deleteRule(r.id).then(() => {
-                  setRules((all) => all.filter((x) => x.id !== r.id))
-                  if (editing === r.id) done()
-                }, onFail)
-              }
-            />
-          ))}
-        </ul>
+        {rules.length > 0 && (
+          <ul className="divide-y divide-soft">
+            {rules.map((r) => (
+              <RuleCard
+                key={r.id}
+                rule={r}
+                words={words}
+                where={fields[r.field]}
+                from={sourceName(r.sourceId)}
+                action={actions[r.action]}
+                editing={editing === r.id}
+                onEdit={() => edit(r)}
+                onRemove={() =>
+                  api.deleteRule(r.id).then(() => {
+                    setRules((all) => all.filter((x) => x.id !== r.id))
+                    if (editing === r.id) done()
+                  }, onFail)
+                }
+              />
+            ))}
+          </ul>
+        )}
       </SettingsSection>
 
       {suggestions.length > 0 && (
@@ -405,7 +411,11 @@ function Builder({
           </div>
         }
       />
-      {preview && <Preview words={words} preview={preview} />}
+      {preview && (
+        <div className="py-4">
+          <Sample line={words.preview(preview.matches, preview.days)} items={preview.items} />
+        </div>
+      )}
     </div>
   )
 }
@@ -525,22 +535,4 @@ function usePreview(draft: Draft): Preview | null {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [sig])
   return draft.words.length > 0 && preview?.for === sig ? preview.got : null
-}
-
-function Preview({ words, preview }: { words: Words; preview: Preview }) {
-  return (
-    <div role="status" className="space-y-2 py-4">
-      <p className="text-meta text-default">{words.preview(preview.matches, preview.days)}</p>
-      {preview.items.length > 0 && (
-        <ul className="space-y-1">
-          {preview.items.map((it) => (
-            <li key={it.id} className="flex min-w-0 gap-2 text-meta">
-              <span className="shrink-0 text-muted">{it.source}</span>
-              <span className="min-w-0 truncate text-default">{it.title}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
-  )
 }

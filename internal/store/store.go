@@ -445,7 +445,20 @@ var migrations = []string{
 	   url       TEXT NOT NULL,
 	   PRIMARY KEY (source_id, url)
 	 ) STRICT, WITHOUT ROWID;`,
-	// 37: watchers that notify the person's devices, and the devices (push.go).
+	// 37: subjects muted for a while (mutes.go), and the articles each hides.
+	`CREATE TABLE mutes (
+	  id TEXT PRIMARY KEY,
+	  words TEXT NOT NULL, -- a search (words.Parse)
+	  until INTEGER NOT NULL, -- 0: until the person ends it
+	  created_at INTEGER NOT NULL
+	) STRICT;
+	CREATE TABLE muted (
+	  item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+	  mute_id TEXT NOT NULL REFERENCES mutes(id) ON DELETE CASCADE,
+	  PRIMARY KEY (item_id, mute_id)
+	) STRICT, WITHOUT ROWID;
+	CREATE INDEX muted_mute ON muted(mute_id);`,
+	// 38: watchers that notify the person's devices, and the devices (push.go).
 	`ALTER TABLE watchers ADD COLUMN notify INTEGER NOT NULL DEFAULT 0;
 	CREATE TABLE push_devices ( -- the browsers the person allowed to be notified
 	  id TEXT PRIMARY KEY,

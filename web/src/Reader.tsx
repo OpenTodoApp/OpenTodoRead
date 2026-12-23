@@ -27,6 +27,7 @@ import { useList } from './reader/useList'
 import { useOnline } from './reader/useOnline'
 import { ShareFeed } from './reader/ShareFeed'
 import { clearShown } from './notify/device'
+import { MuteDialog } from './reader/MuteDialog'
 import { WatcherDialog } from './reader/WatcherDialog'
 import { Memory } from './memory/Memory'
 import { useTodayForApp } from './appShell'
@@ -119,6 +120,8 @@ export function Reader({
   const [searching, setSearching] = useState(false)
   // Adding a source: a site, the newsletters of the mailbox, or an address to look at at once (a shared page).
   const [adding, setAdding] = useState<false | 'site' | 'mail' | { address: string }>(false)
+  // The subject to mute, from a search, while its dialog is open.
+  const [muting, setMuting] = useState<string>()
   // The watcher dialog: a new watcher, or the one to change.
   // The collection whose feed is open.
   const [sharing, setSharing] = useState('')
@@ -734,6 +737,7 @@ export function Reader({
                 columns={{ ...room, away: !!open }}
                 onMarkAll={canMarkAll ? () => setMarking(true) : undefined}
                 onWatch={place.watcher ? undefined : () => void watch()}
+                onMute={place.watcher ? undefined : () => setMuting(typed.trim())}
                 onEdit={
                   place.watcher
                     ? { label: words.editWatcher, run: () => setEditing({ watcher: place.watcher }) }
@@ -1017,6 +1021,32 @@ export function Reader({
               () => {},
             )
           }
+        />
+      )}
+      {muting !== undefined && (
+        <MuteDialog
+          words={words}
+          typed={muting}
+          onClose={() => setMuting(undefined)}
+          onMuted={(m) => {
+            setMuting(undefined)
+            // Back to the place without the search, where they are gone.
+            const refresh = () => {
+              setPlaceOnly((p) => ({ ...p }))
+              void followed.reload()
+            }
+            setPlaceOnly((p) => ({ ...p, show: 'unread', q: undefined }))
+            setTyped('')
+            setSearching(false)
+            void followed.reload()
+            list.setUndo({
+              text: words.mutedNow(m.hidden),
+              run: () => {
+                list.setUndo(null)
+                api.endMute(m.id).then(refresh, () => setProblem(words.offline))
+              },
+            })
+          }}
         />
       )}
       {editing && (

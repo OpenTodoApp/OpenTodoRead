@@ -25,6 +25,16 @@ Vale allo stesso modo nei due campi. Un trattino davanti a una parola, come in u
 
 Quando salti molti articoli di una fonte con la stessa parola nel titolo e non ne apri nessuno, Read suggerisce una regola. Conta, senza AI. Se dici di no, non lo chiede più.
 
+## Silenziare un argomento per un po’
+
+A volte un argomento è ovunque: un’elezione, un torneo, un lancio. Cercalo e scegli l’altoparlante barrato accanto al campo, o scegli **Silenzia un argomento** in **Impostazioni › Regole**. Di’ per quanto: **1 giorno**, **7 giorni**, **1 mese** o **Sempre**. Prima di silenziare vedi quali articoli da leggere uscirebbero.
+
+- Si scrive come una [ricerca](search.md): ci devono essere tutte le parole, ovunque nell’articolo. `titolo:elezioni` conta solo i titoli, e `"AI"` tra virgolette non prende «aiuola».
+- Gli articoli silenziati escono dalle tue liste e dai tuoi [cinque](five.md), e così quelli nuovi. Niente viene eliminato o segnato letto: una ricerca li trova, e un [osservatore](watchers.md) li conta ancora.
+- Quello che hai aperto, conservato, rimandato o messo tu in una raccolta resta dov’è.
+- Finito il tempo, i nuovi articoli sull’argomento tornano da soli. I vecchi no, così non te li trovi tutti insieme.
+- **Termina**, in **Impostazioni › Regole**, riporta anche quelli nascosti. Lì vedi anche fino a quando è silenziato ogni argomento e quanti articoli nasconde.
+
 ## Da altre parti
 
-`otr rules`, l’API e un agente via MCP fanno lo stesso.
+`otr rules` e `otr mute`, l’API e un agente via MCP fanno lo stesso.

@@ -371,6 +371,10 @@ export type Watcher = {
 export type WatcherFields = Partial<Pick<Watcher, 'name' | 'words' | 'entityId' | 'hook' | 'notify'>>
 /** A browser allowed to be notified; here is this one. problem is why the last notification did not go through. */
 export type Device = { id: string; name: string; allowedAt: string; sentAt?: string; problem?: string; here?: boolean }
+/** A subject kept out of the lists for a while: words as search finds them, when it ends (never, without until) and how
+ * many articles it hides now. */
+export type Mute = { id: string; words: string; until?: string; hidden: number }
+export type MuteFor = 'day' | 'week' | 'month' | 'always'
 /** What arrived unread since the last finished edition, the news most sources cover first; more counts the rest. */
 export type Edition = { since: string; stories: EditionStory[]; more: number }
 
@@ -647,6 +651,13 @@ export const api = {
   addWatcher: (w: WatcherFields) => call<{ watcher: Watcher }>('POST', '/api/v1/watchers', w),
   changeWatcher: (id: string, w: WatcherFields) => call<void>('PATCH', `/api/v1/watchers/${encodeURIComponent(id)}`, w),
   removeWatcher: (id: string) => call<void>('DELETE', `/api/v1/watchers/${encodeURIComponent(id)}`),
+  mutes: () => call<{ mutes: Mute[] }>('GET', '/api/v1/mutes'),
+  mute: (m: { words: string; for: MuteFor }, lang: string) =>
+    call<{ mute: Mute }>('POST', `/api/v1/mutes?lang=${lang}`, m),
+  /** The unread articles that would leave the lists; nothing is muted. */
+  previewMute: (words: string) => call<{ matches: number; items: Item[] }>('POST', '/api/v1/mutes/preview', { words }),
+  /** Ends a mute; back is how many articles are in the lists again. */
+  endMute: (id: string) => call<{ back: number }>('DELETE', `/api/v1/mutes/${encodeURIComponent(id)}`),
   hookKey: () => call<{ key: string }>('GET', '/api/v1/watchers/key'),
   renewHookKey: () => call<{ key: string }>('POST', '/api/v1/watchers/key'),
   push: () => call<{ key: string; devices: Device[] }>('GET', '/api/v1/push'),
