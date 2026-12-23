@@ -35,6 +35,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     private lateinit var origin: String
     private lateinit var failed: View
+    private lateinit var root: FrameLayout
     private var choosing: ValueCallback<Array<Uri>>? = null
     private val saver = Saver(this, SAVE)
 
@@ -67,11 +68,16 @@ class MainActivity : ComponentActivity() {
         // The bridge: only the saved server's own page, in the main frame, reaches it.
         if (WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) {
             WebViewCompat.addWebMessageListener(web, "ReadApp", setOf(origin)) { _, message, _, isMainFrame, _ ->
-                if (isMainFrame) message.data?.let { Bridge.receive(applicationContext, it) }
+                if (!isMainFrame) return@addWebMessageListener
+                val data = message.data ?: return@addWebMessageListener
+                Bars.parse(data)?.let { color ->
+                    Prefs.setBars(this, color)
+                    Bars.apply(window, root, color)
+                } ?: Bridge.receive(applicationContext, data)
             }
         }
         failed = unreachable()
-        val root = FrameLayout(this).apply {
+        root = FrameLayout(this).apply {
             addView(web)
             addView(failed)
             // The web app draws under nothing: the system bars keep their room, in the canvas's colour.
@@ -82,6 +88,8 @@ class MainActivity : ComponentActivity() {
             }
         }
         setContentView(root)
+        // The page's colour from the last time, so the bars are right before it draws.
+        Prefs.bars(this)?.let { Bars.apply(window, root, it) }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = back()
         })
