@@ -755,13 +755,15 @@
     font-variant-numeric: tabular-nums;
     color: var(--ot-muted);
   }
-  [data-said] & [data-at] {
-    cursor: pointer;
+  [data-said] & :is([data-at], [data-now]) {
     border-radius: 0.5rem;
     box-shadow: 0 0 0 0.5rem transparent;
     transition:
       background-color var(--duration-ui),
       box-shadow var(--duration-ui);
+    &[data-at] {
+      cursor: pointer;
+    }
     &[data-now] {
       background: var(--ot-accent-soft);
       box-shadow: 0 0 0 0.5rem var(--ot-accent-soft);

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
-import { api, Refusal, type Heard, type Item, type Person, type Suggestion, type Watcher } from './api'
+import { api, Refusal, type Item, type Person, type Suggestion, type Watcher } from './api'
 import type { Words } from './i18n/words'
 import { AnswerPanel } from './reader/AnswerPanel'
 import { ArticleView } from './reader/ArticleView'
@@ -14,7 +14,8 @@ import { pace, Pause, useEnough } from './reader/pace'
 import { Pills } from './reader/Pills'
 import { isToday, plain, putOff, type Place } from './reader/place'
 import { placeAt, takeItem, takeWatcher, usePage, type Page } from './reader/route'
-import { usePlayer } from './player/usePlayer'
+import type { Got } from './player/player'
+import { usePlayer, useShown } from './player/usePlayer'
 import { Sidebar, SidebarEdge } from './reader/Sidebar'
 import { ShareSheet, sharedFrom, type Shared } from './reader/ShareSheet'
 import { TabBar, tabBarRoom, type Tab } from './reader/TabBar'
@@ -72,6 +73,7 @@ export function Reader({
   const lang = document.documentElement.lang || 'en'
   const online = useOnline()
   const player = usePlayer()
+  const { plays } = useShown(player)
   const [columns, setColumns] = useColumns()
   const followed = useFollowed(onOut)
   const { sources, setSources, labels, setLabels, suggestions, setSuggestions, talked, watchers, setWatchers } =
@@ -307,9 +309,10 @@ export function Reader({
     api.setItem(id, state).catch((err) => readOffline(id, state.read, err) || setProblem(words.offline))
   }
 
-  /** Shows where the person is in an episode, as the player told the server. */
-  function heard(id: number, at: Heard) {
-    const set = (i: Item) => (i.id === id ? { ...i, position: at.finished ? undefined : at.position } : i)
+  /** Shows where the person is in an episode or an article, as the player told the server. */
+  function heard(id: number, at: Got) {
+    const got = 'place' in at ? { place: at.place } : { position: at.finished ? undefined : at.position }
+    const set = (i: Item) => (i.id === id ? { ...i, ...got } : i)
     setItems((list) => list.map(set))
     setOpen((o) => (o ? set(o) : o))
     if (at.finished) patch(id, { read: true })
@@ -384,7 +387,7 @@ export function Reader({
     article.show(item)
     window.scrollTo({ top: 0 }) // on a phone the article replaces the list
     // An episode is read once it is heard; where nothing plays (the demo), opening it is all there is.
-    if (!item.read && !(player && isEpisode(item))) patch(item.id, { read: true })
+    if (!item.read && !(plays.episodes && isEpisode(item))) patch(item.id, { read: true })
     try {
       await article.fill(item.id)
     } catch {

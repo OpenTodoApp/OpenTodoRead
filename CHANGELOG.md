@@ -11,6 +11,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
   Podcasts without a transcript show their notes, as before. Search now reaches the end of very long articles too. *For scripts and agents:*
   `transcript` and `page: "said"` in the API, `otr read`, and `from` in the MCP tools `read_article` and `read_kept`,
   which give a long text in parts.
+- **Listen to an article.** The headphones above it start your device's own voice, from the paragraph you are at, in the same
+  player as podcasts: pause, back, ahead and speed. The paragraph being said stands out and stays in view; press another
+  to hear from there. Your place is the same whether you read or listen, on every device. Read finds the article's
+  language and picks a voice for it; choose another in the player, under the title. It needs no key and no network: Read
+  uses only voices that work on the device, never one that sends the text to its maker. A phone may stop the voice when
+  its screen locks, and the Android app has no such voice yet: there, open Read in the browser. The demo has it too.
 - **Bring in what you saved in Pocket or Omnivore.** Press **+** in the memory and choose the file they gave you before
   closing. Read says how many links it holds, then keeps them with their titles, days, tags and highlights. Omnivore's
   file has the articles too; for Pocket's, Read opens each page, a few at a time, and says how many are left. The same

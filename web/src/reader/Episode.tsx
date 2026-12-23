@@ -1,20 +1,22 @@
 import { useEffect, useState } from 'react'
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
-import { Key, left, Line, PlayKey, Speed } from '../player/Controls'
+import { Key, left, Line, PlayKey, Speed, Voices } from '../player/Controls'
 import { ahead, back } from '../player/player'
 import { usePlayer, useShown } from '../player/usePlayer'
 import { Problem } from '../ui'
 import { clock, isEpisode } from './episodes'
 
 /** The whole player on an episode's own page: it moves the one of the app when this episode is in it, and puts it there
- * from the first press, from where the person stopped. Nothing on an article without sound, nor on the demo. */
+ * from the first press, from where the person stopped. An article has it while it is being said, with the choice of the
+ * voice. No episode plays on the demo. */
 export function Episode({ words, item }: { words: Words; item: Item }) {
   const player = usePlayer()
   const [box, here] = useInView()
-  const { now, speed } = useShown(player)
-  if (!player || !isEpisode(item)) return null
+  const { now, speed, plays } = useShown(player)
   const mine = now?.item.id === item.id ? now : undefined
+  const episode = isEpisode(item)
+  if (!player || (episode ? !plays.episodes : !mine)) return null
   const { state, at, length } = mine ?? {
     state: 'paused' as const,
     at: item.position ?? 0,
@@ -25,7 +27,7 @@ export function Episode({ words, item }: { words: Words; item: Item }) {
     <section
       ref={box}
       data-episode-here={(mine && here) || undefined}
-      aria-label={words.episode}
+      aria-label={episode ? words.episode : words.player}
       className="mt-8 flex flex-col gap-3 rounded-card bg-sunken p-5"
     >
       <div className="flex flex-col gap-1">
@@ -36,6 +38,7 @@ export function Episode({ words, item }: { words: Words; item: Item }) {
         </p>
       </div>
       <div className="grid grid-cols-[1fr_auto_1fr] items-center">
+        {mine?.voice && <Voices words={words} voice={mine.voice} onVoice={player.setVoice} />}
         <div className="col-start-2 flex items-center gap-3">
           <Key label={words.skipBack(back)} onClick={() => to(at - back)}>
             −{back}
@@ -49,7 +52,7 @@ export function Episode({ words, item }: { words: Words; item: Item }) {
           <Speed words={words} speed={speed} onSpeed={(s) => player.setSpeed(s)} />
         </span>
       </div>
-      <Problem>{state === 'failed' && words.noSound}</Problem>
+      <Problem>{state === 'failed' && (episode ? words.noSound : words.noVoice)}</Problem>
     </section>
   )
 }

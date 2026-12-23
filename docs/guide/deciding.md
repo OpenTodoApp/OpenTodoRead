@@ -21,6 +21,14 @@ The two letters above an article make its text larger, up to one and a half time
 
 Leave an article half read and it opens at the same paragraph the next time, on your other devices too. Once you have reached its end it opens from the top.
 
+## Listening to an article
+
+The headphones above an article read it aloud, from the paragraph you are at. It is the player of the [podcasts](sources.md): it goes on while you do something else, pauses, skips and changes speed. The paragraph being said stands out; press another to hear from there. Stop, and the article opens at that point on every device. Heard to its end, it is marked read. Code is left out.
+
+The voice is your device's own, in the article's language: choose another under the title. Read leaves out voices that would send the text to whoever makes them, so nothing leaves the device and it works without a network. If the headphones are not there, the device or its browser has no such voice; most systems let you add some in their settings. The times are a guess from the length of the text.
+
+A phone may stop the voice when its screen locks. The Android app cannot use the device's voices yet: open Read in the phone's browser.
+
 ## Later or keep?
 
 **Later** is for what you have not read yet. **Keep** is for what you want to find again: it puts a copy in your [memory](memory.md) for good, with your highlights and notes, even if the site takes it down.

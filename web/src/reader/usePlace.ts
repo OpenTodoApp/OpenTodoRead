@@ -13,10 +13,15 @@ const paragraphs = 'p, li, h1, h2, h3, h4, h5, h6, blockquote, pre, figure, tr'
 
 /** Goes on from where the person stopped in an article, and remembers where they are: the paragraph at the top of the
  * page, as a character of the plain text, like a highlight's. Once the end is in view the next time starts from the top.
- * Gives the ref of what holds the text. */
-export function usePlace(item: Item) {
+ * While the article is heard the place is where the voice is, and the player tells it. Gives the ref of what holds the
+ * text. */
+export function usePlace(item: Item, heard = false) {
   const box = useRef<HTMLDivElement>(null)
   const { id, content } = item
+  const quiet = useRef(heard)
+  useEffect(() => {
+    quiet.current = heard
+  }, [heard])
   // The article whose place was looked for already: it is gone to once.
   const went = useRef(0)
 
@@ -44,7 +49,7 @@ export function usePlace(item: Item) {
       tellPlace(id, at).catch(() => {}) // kept on the device until there is a network
     }
     const look = () => {
-      if (!box.current?.isConnected) return
+      if (!box.current?.isConnected || quiet.current) return
       at = placeIn(box.current)
       clearTimeout(telling)
       telling = window.setTimeout(tell, TELL)
@@ -85,9 +90,21 @@ export function placeIn(box: HTMLElement): number {
 }
 
 /** The paragraph that a character of the text is in. */
-export function paragraphOf(box: HTMLElement, place: number): Element | null {
+export function paragraphOf(box: HTMLElement, place: number): HTMLElement | null {
   const text = box.querySelector('.article')
   const { points } = textMap(text ?? box)
   const el = points[Math.min(place, points.length - 1)]?.node.parentElement
-  return el?.closest(paragraphs) ?? el ?? null
+  return el?.closest<HTMLElement>(paragraphs) ?? el ?? null
+}
+
+/** The place of the paragraph that an element of the text is in. */
+export function placeOfElement(box: HTMLElement, el: Element): number {
+  const text = box.querySelector('.article')
+  const p = el.closest(paragraphs)
+  return text && p
+    ? Math.max(
+        0,
+        textMap(text).points.findIndex((c) => p.contains(c.node)),
+      )
+    : 0
 }

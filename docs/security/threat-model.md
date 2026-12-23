@@ -177,6 +177,10 @@ A feed, a site, or whoever controls its DNS.
   An episode's transcript (`internal/transcript`, `fetchTranscript` in `internal/server/pages.go`) is a file of anyone's that the
   feed names: asked for as a page is, at most 16 MB, and none of its markup is kept, only its words, escaped, up to 600,000
   bytes. Verified by `TestTranscript`, `TestTranscriptFromPrivateAddresses` (`internal/server/transcript_test.go`).
+  An article is said by the voice of the person's device (`web/src/player/speech.ts`): the server sends nothing to anyone, and a
+  voice that the browser says is remote (`localService` false), which would send the text to its maker, is never offered
+  nor used. Verified by "never uses a voice that sends the text away" (`speech.test.ts`). Not defended: a browser or a
+  system that calls local a voice that is not.
 - **Defended, too:** a list of feeds that would turn the server into a fetcher of thousands of addresses, or keep
   private addresses as sources: an OPML import checks each address as the fetcher will (`Client.Check`) and skips the
   refused ones, and the server follows at most `store.MaxSources` (2,000) sources, by hand or by import.

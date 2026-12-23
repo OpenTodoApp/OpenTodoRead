@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent, type ReactNode } from 'react'
 import type { Entity, Item, Kept, Mark, OTDItem } from '../api'
 import type { Words } from '../i18n/words'
+import { usePlayer, useShown } from '../player/usePlayer'
 import { Button, Chip, hueOf, Icon, Problem, type IconName } from '../ui'
 import { Episode } from './Episode'
 import { EpisodeText } from './EpisodeText'
@@ -8,7 +9,7 @@ import { isEpisode, minutesOf } from './episodes'
 import { Similar } from './Similar'
 import { Summary } from './Summary'
 import { TextLookMenu } from './TextLookMenu'
-import { usePlace } from './usePlace'
+import { placeIn, usePlace } from './usePlace'
 import { WholeText, type PageWork } from './WholeText'
 
 /** One article on a quiet page: a few icon actions, the title large, then the text in a serif. Similar articles and
@@ -97,7 +98,13 @@ export function ArticleView({
 }) {
   const [label, setLabel] = useState('')
   const read = useReadSoFar(item.id)
-  const text = usePlace(item)
+  const player = usePlayer()
+  const { now, plays } = useShown(player)
+  const mine = now?.item.id === item.id
+  const playing = mine && (now.state === 'playing' || now.state === 'loading')
+  const text = usePlace(item, playing && !isEpisode(item))
+  // The whole text may come while the feed's is being said.
+  useEffect(() => player?.text(item), [player, item])
   const [how, setHow] = useState(false)
   useEffect(() => {
     if (!how) return
@@ -146,6 +153,17 @@ export function ArticleView({
           {ai && (
             <Tool label={words.summarise} pressed={summary !== undefined} disabled={summing} onClick={onSummarise}>
               <Icon name="sparkles" />
+            </Tool>
+          )}
+          {player && plays.articles && item.content && !isEpisode(item) && (
+            <Tool
+              label={playing ? words.pause : words.listen}
+              pressed={mine}
+              onClick={() =>
+                playing ? player.pause() : mine ? player.play(item) : player.say(item, placeIn(text.current!))
+              }
+            >
+              <Icon name="headphones" />
             </Tool>
           )}
           {otd?.linked &&

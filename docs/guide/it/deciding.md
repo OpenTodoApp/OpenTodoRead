@@ -21,6 +21,14 @@ Le due lettere sopra un articolo ne ingrandiscono il testo, fino a una volta e m
 
 Se lasci un articolo a metà, la volta dopo si apre allo stesso paragrafo, anche sugli altri tuoi dispositivi. Quando sei arrivato in fondo riparte dall’inizio.
 
+## Ascoltare un articolo
+
+Le cuffie sopra un articolo lo leggono ad alta voce, dal paragrafo a cui sei. Il lettore è quello dei [podcast](sources.md): va avanti mentre fai altro, si mette in pausa, salta e cambia velocità. Il paragrafo che si sta leggendo si distingue; premine un altro per ascoltare da lì. Se ti fermi, l’articolo si apre in quel punto su ogni dispositivo. Ascoltato fino in fondo, è segnato come letto. Il codice è saltato.
+
+La voce è quella del tuo dispositivo, nella lingua dell’articolo: sotto il titolo ne scegli un’altra. Read lascia fuori le voci che manderebbero il testo a chi le produce, quindi niente esce dal dispositivo e funziona anche senza rete. Se le cuffie non ci sono, il dispositivo o il suo browser non ha una voce così; quasi tutti i sistemi ne fanno aggiungere dalle impostazioni. I tempi sono una stima dalla lunghezza del testo.
+
+Un telefono può fermare la voce quando si blocca lo schermo. L’app Android non può ancora usare le voci del dispositivo: apri Read nel browser del telefono.
+
 ## Più tardi o conserva?
 
 **Più tardi** è per ciò che non hai ancora letto. **Conserva** è per ciò che vuoi ritrovare: ne mette una copia nella tua [memoria](memory.md) per sempre, con le tue sottolineature e note, anche se il sito lo toglie.

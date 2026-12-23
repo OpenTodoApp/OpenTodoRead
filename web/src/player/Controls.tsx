@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import type { Words } from '../i18n/words'
 import { clock } from '../reader/episodes'
 import { Icon } from '../ui'
-import { speeds, type State } from './player'
+import { speeds, type State, type Voice } from './player'
 
 // The pieces the bar under the page and the episode's own page share.
 
@@ -78,6 +78,29 @@ export function Speed({ words, speed, onSpeed }: { words: Words; speed: number; 
         </option>
       ))}
     </select>
+  )
+}
+
+/** The voice that says an article, among those the device has for its language. */
+export function Voices({ words, voice, onVoice }: { words: Words; voice: Voice; onVoice: (uri: string) => void }) {
+  if (voice.all.length < 2) return null
+  return (
+    <span className="relative -ms-3 flex max-w-[calc(100%+1.25rem)] min-w-0 items-center justify-self-start">
+      <select
+        aria-label={words.voice}
+        title={words.voice}
+        value={voice.uri}
+        onChange={(e) => onVoice(e.target.value)}
+        className="field-sizing-content h-9 max-w-full min-w-0 cursor-pointer appearance-none truncate rounded-full bg-transparent ps-3 pe-5 text-meta text-default hover:bg-hover max-lg:h-11"
+      >
+        {voice.all.map((v) => (
+          <option key={v.uri} value={v.uri} className="bg-pop">
+            {v.name}
+          </option>
+        ))}
+      </select>
+      <Icon name="chevron-right" size="xs" className="pointer-events-none absolute end-1 rotate-90 text-muted" />
+    </span>
   )
 }
 
