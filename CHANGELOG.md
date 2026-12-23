@@ -17,6 +17,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   file twice adds nothing twice. Highlighting words that run over a link now works in the web pages you keep from now on.
   *For scripts and agents:* `otr import`, `/api/v1/memory/import` and the MCP tool `import_links`, which takes links from
   any app.
+- **An article opens where you left it.** Read remembers the paragraph, on every device and also without a network. One
+  read to its end starts from the top. *For scripts and agents:* `place` in the API, `otr read ID -continue` and the MCP
+  tool `set_reading_place`.
 - **Read finds the feed far more often.** Write the plain address of a site, a YouTube channel, a podcast on Apple Podcasts,
   a GitHub project: when the page does not name its feed, Read looks where sites usually keep it, on the page that lists
   them, and in the site's blog. On 443 real sites it finds the feed of more than three in four, up from one in two,

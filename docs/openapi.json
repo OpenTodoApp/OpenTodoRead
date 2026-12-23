@@ -2732,6 +2732,9 @@
                         "page": {
                           "type": "string"
                         },
+                        "place": {
+                          "type": "integer"
+                        },
                         "published": {
                           "format": "date-time",
                           "type": "string"
@@ -2828,6 +2831,9 @@
                   "later": {
                     "type": "string"
                   },
+                  "place": {
+                    "type": "integer"
+                  },
                   "position": {
                     "type": "number"
                   },
@@ -2859,7 +2865,7 @@
                 }
               }
             },
-            "description": "Bad Request: `later`, `position`, `saved`"
+            "description": "Bad Request: `later`, `place`, `position`, `saved`"
           },
           "401": {
             "content": {

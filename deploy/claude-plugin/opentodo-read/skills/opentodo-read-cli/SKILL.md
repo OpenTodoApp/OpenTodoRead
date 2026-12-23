@@ -36,6 +36,7 @@ otr list -json                     # unread, newest first; -all, -source ID, -la
 otr list -source ID -all -order oldest -json   # from the first article, to read a series; add -remember only when they want the app to list it so
 otr list sqlite -json              # articles with these words
 otr read 42                        # one article as plain text, whole when its feed cuts it (-page, -feed to choose)
+otr read 42 -continue              # from where the user stopped; -stopped N sets it (a character of the text, 0 starts over)
 otr mark 42 43 -json               # read; -unread undoes it
 otr later 42 -until tomorrow -json # tonight, tomorrow, weekend, someday or an RFC 3339 time; -until "" takes back
 otr later -json                    # what was put off, and when it comes back

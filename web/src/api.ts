@@ -172,6 +172,8 @@ export type Item = {
   page?: 'read' | 'said' | 'wanted' | 'demo'
   /** The podcast publishes what is said in the episode. */
   transcript?: boolean
+  /** Where the person stopped reading: a character of the plain text, where a paragraph starts. */
+  place?: number
   published: string
   read: boolean
   enclosureUrl?: string
@@ -658,6 +660,9 @@ export const api = {
   /** An article fetched ahead, to read it offline: it does not count as opened. */
   itemAhead: (id: number) =>
     call<{ item: Item }>('GET', `/api/v1/items/${id}`, undefined, undefined, { Purpose: 'prefetch' }),
+  /** Tells where the person stopped reading, also while the page closes. */
+  setPlace: (id: number, place: number) =>
+    call<void>('PATCH', `/api/v1/items/${id}`, { place }, undefined, undefined, true),
   setItem: (id: number, state: { read?: boolean; later?: string }) => call<void>('PATCH', `/api/v1/items/${id}`, state),
   /** Tells where the person is in an episode, also while the page closes. */
   hear: (id: number, heard: Heard) => call<void>('PATCH', `/api/v1/items/${id}`, heard, undefined, undefined, true),

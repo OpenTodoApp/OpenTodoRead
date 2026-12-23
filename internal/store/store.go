@@ -485,6 +485,8 @@ var migrations = []string{
 	// 41: what is said in an episode: the file its feed names (podcast:transcript), read into item_pages.
 	`ALTER TABLE items ADD COLUMN transcript_url TEXT NOT NULL DEFAULT '';
 	ALTER TABLE item_pages ADD COLUMN said INTEGER NOT NULL DEFAULT 0; -- the text is an episode's transcript`,
+	// 42: where the person stopped reading an article: a character of its plain text, where a paragraph starts.
+	`ALTER TABLE item_states ADD COLUMN place INTEGER NOT NULL DEFAULT 0; -- 0 from the start`,
 }
 
 const databaseFile = "read.db"

@@ -59,6 +59,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
       ("exact words", -word to leave out, title: author: source: to look only there)
   otr read ID              an article as plain text, whole: from its own page when its feed cuts it
       -page reads the page anyway, or an episode's transcript; -feed goes back to the feed's text
+      -continue starts where you stopped, in the app or as -stopped N says, a character of the text (0 starts over)
   otr mark ID…  [-unread]  mark read, or unread
   otr later                what you put off, with when it comes back
   otr later ID… [-until tonight|tomorrow|weekend|someday|TIME]   put off for later (someday by default);
@@ -308,10 +309,23 @@ type article struct {
 	Summary   string   `json:"summary"`
 	Content   string   `json:"content"`
 	Page      string   `json:"page"`
+	Place     int      `json:"place"`
 	Published string   `json:"published"`
 	Read      bool     `json:"read"`
 	Kept      int64    `json:"kept"`
 	Labels    []string `json:"labels"`
+}
+
+// fromPlace is a text from the paragraph that a character of it is in.
+func fromPlace(text string, place int) string {
+	r := []rune(text)
+	if place <= 0 || place >= len(r) {
+		return text
+	}
+	for place > 0 && r[place-1] != '\n' {
+		place--
+	}
+	return string(r[place:])
 }
 
 func run(ctx context.Context, args []string, out io.Writer) error {
@@ -385,6 +399,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	noLogin := fs.Bool("no-login", false, "")
 	fromPage := fs.Bool("page", false, "")
 	fromFeed := fs.Bool("feed", false, "")
+	goOn := fs.Bool("continue", false, "")
+	placeAt := fs.Int("stopped", -1, "")
 	fs.Func("pick", "", func(v string) error { picks = append(picks, v); return nil })
 	sync := fs.Bool("sync", false, "")
 	withAI := fs.Bool("ai", false, "")
@@ -761,6 +777,15 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 		path, method := fmt.Sprintf("/api/v1/items/%d", list[0]), "GET"
+		if *placeAt >= 0 {
+			if err := c.call(ctx, "PATCH", path, map[string]int{"place": *placeAt}, nil); err != nil {
+				return err
+			}
+			if !*asJSON {
+				fmt.Fprintln(out, "1 done.")
+			}
+			return nil
+		}
 		switch {
 		case *fromPage && *fromFeed:
 			return errors.New("otr read ID -page or -feed, not both")
@@ -790,9 +815,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		if when, err := time.Parse(time.RFC3339, a.Published); err == nil {
 			meta += " · " + when.Format("2 January 2006")
 		}
-		text := content.Text(a.Content, 200000)
+		text := content.Text(a.Content, content.MaxText)
 		if text == "" {
 			text = a.Summary
+		}
+		if *goOn {
+			text = fromPlace(text, a.Place)
 		}
 		fmt.Fprintf(out, "%s\n%s\n%s\n\n%s\n", a.Title, meta, a.URL, text)
 		return nil

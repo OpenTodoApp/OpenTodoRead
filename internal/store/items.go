@@ -21,8 +21,11 @@ type Item struct {
 	EnclosureURL, EnclosureType          string
 	// Seconds is how long the episode lasts (0: unknown), Heard where the person stopped in it (0: from the start) and
 	// HeardAt when they last listened (zero: never).
-	Seconds, Heard     int
-	HeardAt            time.Time
+	Seconds, Heard int
+	HeardAt        time.Time
+	// Place is where the person stopped reading, in characters of the plain text as its highlights count them (0: from
+	// the start).
+	Place              int
 	Published, Fetched time.Time
 	Read               bool
 	// Opened is whether the person ever opened it: read without it is an article they skipped.
@@ -249,7 +252,7 @@ var itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, '
 	 WHERE e.item_id = i.id ORDER BY e.score DESC LIMIT 1), ''), coalesce(st.opened_at, 0) > 0,
 	(SELECT f.more FROM pick_feedback f WHERE f.item_id = i.id),
 	coalesce(p.content, '') != '', coalesce(p.said, 0), i.transcript_url, coalesce(p.tries, 0), coalesce(p.tried_at, 0), coalesce(p.refused, 0), coalesce(sub.pages, ''), coalesce(sub.proxy, 0),
-	i.enclosure_seconds, coalesce(st.heard, 0), coalesce(st.heard_at, 0), i.fetched_at`
+	i.enclosure_seconds, coalesce(st.heard, 0), coalesce(st.heard_at, 0), coalesce(st.place, 0), i.fetched_at`
 
 // UnreadAt says whether the article is among the unread at now, as unreadNow does: not read, nor put off until later.
 func (it *Item) UnreadAt(now time.Time) bool {
@@ -264,7 +267,7 @@ func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	err := row.Scan(&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
 		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &labels, &byAI, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.Echo, &it.EchoTitle, &it.Opened, &it.Said,
 		&it.FromPage, &it.Page.Said, &it.TranscriptURL, &it.Page.Tries, &triedAt, &it.Page.Refused, &it.Page.When, &it.Page.Proxy,
-		&it.Seconds, &it.Heard, &heardAt, &fetched)
+		&it.Seconds, &it.Heard, &heardAt, &it.Place, &fetched)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -500,6 +503,16 @@ func (s *Store) SetHeard(ctx context.Context, id int64, at, seconds int, finishe
 			read_at = iif(read_at > 0, read_at, excluded.read_at)`, id, readAt, at, now.Unix())
 		return err
 	})
+}
+
+// SetPlace keeps where the person stopped reading an article; 0 is from the start, also once they reached the end.
+func (s *Store) SetPlace(ctx context.Context, id int64, place int) error {
+	if _, err := s.Item(ctx, id); err != nil {
+		return err
+	}
+	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, place) VALUES (?, ?)
+		ON CONFLICT DO UPDATE SET place = excluded.place`, id, place)
+	return err
 }
 
 // SetLater puts an item off to read later, until a time or, with until zero, until the person has time. A zero at

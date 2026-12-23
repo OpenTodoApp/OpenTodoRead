@@ -1,0 +1,3 @@
+- [x] 1.1 The place on the server with its migration, the API, the MCP tool, `otr read`; `TestReadingPlace`, `TestCLI`
+- [x] 1.2 The app tells it and goes there, also without a network; `usePlace.test.tsx`, `copy.test.ts`
+- [x] 1.3 Tried in a real browser: left at 390 px, taken up at 1280 px; the guide in both languages, the changelog, the skills
