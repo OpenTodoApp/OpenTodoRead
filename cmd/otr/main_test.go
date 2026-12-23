@@ -377,7 +377,7 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("show") == "later":
 			_, _ = io.WriteString(w, `{"items":[{"id":7,"source":"News","title":"Why SQLite","later":"someday"}]}`)
 		case r.URL.Path == "/api/v1/rules" && r.Method == "GET":
-			_, _ = io.WriteString(w, `{"rules":[{"id":"r1","field":"title","words":["funding"],"action":"label","label":"Money","hits":4}]}`)
+			_, _ = io.WriteString(w, `{"rules":[{"id":"r1","field":"title","words":["funding"],"except":["seed"],"action":"label","label":"Money","hits":4}]}`)
 		case r.URL.Path == "/api/v1/rules" && r.Method == "POST", strings.HasPrefix(r.URL.Path, "/api/v1/rules/r1") && r.Method == "PATCH":
 			_, _ = io.WriteString(w, `{"rule":{"id":"r2","field":"title","words":["crypto"],"action":"read"},"applied":3}`)
 		case r.URL.Path == "/api/v1/rules/preview":
@@ -427,7 +427,7 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 		}
 		return out.String()
 	}
-	if out := do("rules"); !strings.Contains(out, "r1  funding in title  → label Money  4 caught") {
+	if out := do("rules"); !strings.Contains(out, "r1  funding but not seed in title  → label Money  4 caught") {
 		t.Fatalf("rules: %q", out)
 	}
 	if out := do("rules", "-field", "title", "-action", "read", "crypto"); !strings.Contains(out, "It acted on 3 unread articles now.") || sent[0] != `POST /api/v1/rules {"id":"","sourceId":"","field":"title","words":["crypto"],"action":"read","hits":0}` {
@@ -436,8 +436,14 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 	if out := do("rules", "-preview", "-action", "read", "crypto"); !strings.Contains(out, "would have caught 12 articles") || !strings.HasPrefix(sent[0], "POST /api/v1/rules/preview ") {
 		t.Fatalf("preview: %q %v", out, sent)
 	}
-	if do("rules", "-change", "r1", "-action", "read", "crypto"); !strings.HasPrefix(sent[0], "PATCH /api/v1/rules/r1 ") {
+	if do("rules", "-change", "r1", "-action", "read", "crypto"); !strings.HasPrefix(sent[0], "PATCH /api/v1/rules/r1 ") || strings.Contains(sent[0], "except") {
 		t.Fatalf("change: %v", sent)
+	}
+	if do("rules", "-action", "read", "crypto", "-not", "wallet", "-not", "art"); !strings.Contains(sent[0], `"words":["crypto"],"except":["wallet","art"]`) {
+		t.Fatalf("a rule with words left out: %v", sent)
+	}
+	if do("rules", "-change", "r1", "-action", "read", "crypto", "-not", ""); !strings.Contains(sent[0], `"except":[""]`) {
+		t.Fatalf("nothing left out any more: %v", sent)
 	}
 	if do("rules", "-rm", "r1"); sent[0] != "DELETE /api/v1/rules/r1 " {
 		t.Fatalf("rm: %v", sent)

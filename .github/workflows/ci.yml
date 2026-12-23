@@ -108,6 +108,21 @@ jobs:
         with:
           name: opentodoread-android-debug
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+  # The iOS app: Xcode and a simulator, so a macOS runner. No Apple account here: the last step is the first half of
+  # the TestFlight upload, an unsigned archive signed ad hoc with the entitlements, so that path is checked on every
+  # change.
+  ios:
+    name: iOS app (test, build, archive)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: brew install xcodegen
+      - run: scripts/release/ios-testflight.sh xcode
+      - run: make ios
+      - run: make ios-archive
   specs:
     name: Specs
     runs-on: ubuntu-latest

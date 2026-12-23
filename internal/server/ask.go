@@ -96,11 +96,7 @@ func (s *Server) keptByWords(ctx context.Context, subject string) ([]int64, erro
 			}
 		}
 	}
-	ids := make([]int64, len(list))
-	for i, k := range list {
-		ids[i] = k.ID
-	}
-	return ids, nil
+	return keptIDs(list), nil
 }
 
 // findKept finds what a person kept about a subject, best first: by its words and by its vector.
