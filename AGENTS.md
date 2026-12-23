@@ -34,7 +34,8 @@ improve the experience of the people who use it (UX), of those who build it (DX)
 - A new or changed `/api/v1` route: a test that calls it, a line in `internal/server/openapi_summaries_test.go`, then
   `make openapi` (the description in `docs/openapi.json` is recorded from the tests; a stale one fails `make server`).
   Name its MCP tool and `otr` command in `ways` (`internal/server/parity_test.go`), or why only the app does it.
-- Migrations in `internal/store` are only added at the end, never changed once released.
+- Migrations in `internal/store` are only added after the last one on main, never changed once there: servers
+  that follow main count them by position (`scripts/check-migrations.sh`, in CI).
 - A change to signing in, route policies, fetching, fetched content or the AI updates
   `docs/security/threat-model.md` (defended, mechanism, test, not defended) in the same pull request.
 - Time in request logic comes from `Server.Now`, never `time.Now()`, so tests can set it.
