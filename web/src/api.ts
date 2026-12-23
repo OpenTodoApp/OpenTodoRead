@@ -26,6 +26,8 @@ export type Source = {
   pages?: Pages
   /** It is read through the server's proxy. */
   proxy?: boolean
+  /** For a page without a feed: the part of it whose links are its articles. */
+  list?: string
   error?: string
   /** Articles in each of the last 8 weeks, oldest first, and those the person opened. */
   weeks?: number[]
@@ -63,6 +65,18 @@ export type Preview = {
   folder?: string
   alike: string[]
   cites: { site: string; times: number }[]
+  /** For a page without a feed: the parts of it that may be its articles, the most likely first, and the one shown. */
+  list?: string
+  /** The part followed already; it may not be on the page any more. */
+  followed?: string
+  lists?: PageList[]
+}
+export type PageList = {
+  list: string
+  count: number
+  /** 0 when the page gives no dates. */
+  perDay: number
+  articles: { title: string; url: string; published?: string }[]
 }
 /** One change to many sources. */
 export type SourcesChange =
@@ -562,7 +576,8 @@ export const api = {
   mailSenders: (follow: string[], dismiss: string[], folder: string) =>
     call<Mail>('POST', '/api/v1/mail/senders', { follow, dismiss, folder }),
   previewSource: (url: string) => call<{ preview: Preview }>('POST', '/api/v1/sources/preview', { url }),
-  addSource: (url: string, folder: string) => call<{ source: Source }>('POST', '/api/v1/sources', { url, folder }),
+  addSource: (url: string, folder: string, list?: string) =>
+    call<{ source: Source }>('POST', '/api/v1/sources', { url, folder, list }),
   renameSource: (id: string, name: string, folder: string) =>
     call<void>('PATCH', `/api/v1/sources/${encodeURIComponent(id)}`, { name, folder }),
   removeSource: (id: string) => call<void>('DELETE', `/api/v1/sources/${encodeURIComponent(id)}`),

@@ -1,0 +1,72 @@
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import type { PageList, Preview } from '../api'
+import { it as words } from '../i18n/words'
+import { NOW } from '../proposals/api-fixtures'
+import { AddSource } from './AddSource'
+
+// A page without a feed: what Read would follow of it, and the other parts to choose from.
+const meta: Meta = { title: 'Sources/Senza feed', parameters: { layout: 'fullscreen' } }
+export default meta
+
+const nothing = () => {}
+const site = 'https://acquario.example'
+const part = (list: string, count: number, perDay: number, titles: string[]): PageList => ({
+  list,
+  count,
+  perDay,
+  articles: titles.map((title, i) => ({
+    title,
+    url: `${site}/${list.length}/${i}`,
+    published: perDay ? new Date(NOW - i * 3 * 86_400_000).toISOString() : undefined,
+  })),
+})
+const lists = [
+  part('main h3 > a', 24, 0.3, [
+    'Riapre la vasca delle meduse dopo sei mesi di lavori',
+    'Come si contano i delfini senza vederli',
+    'Le tartarughe curate quest’anno sono 41',
+    'Orari delle feste',
+  ]),
+  part('li > a.scheda', 9, 0, ['Pesci tropicali', 'Squali', 'Mangrovie', 'Costa ligure']),
+]
+const preview: Preview = {
+  url: `${site}/notizie`,
+  title: 'Notizie dall’acquario',
+  siteUrl: `${site}/notizie`,
+  following: false,
+  perDay: 0.3,
+  minutes: 0,
+  articles: lists[0]!.articles,
+  alike: [],
+  cites: [],
+  list: lists[0]!.list,
+  lists,
+}
+
+export const Page: StoryObj = {
+  render: () => (
+    <AddSource
+      words={words}
+      folders={['Scienza']}
+      address={preview.url}
+      seen={preview}
+      onClose={nothing}
+      onAdded={nothing}
+    />
+  ),
+}
+
+/** The card of a page followed already opens the same, to choose another part. */
+export const Again: StoryObj = {
+  render: () => (
+    <AddSource
+      words={words}
+      folders={['Scienza']}
+      again
+      address={preview.url}
+      seen={{ ...preview, following: true, followed: preview.list }}
+      onClose={nothing}
+      onAdded={nothing}
+    />
+  ),
+}

@@ -34,6 +34,8 @@ type Props = {
   onNote: (note: string) => void
   onFail: (e: unknown) => void
   onAdd: () => void
+  /** Chooses again which links of a page without a feed are its articles. */
+  onChoosePart?: (s: Source) => void
   /** The source whose card is open at first (the workbench). */
   opened?: string
   /** The care group to show first. */
@@ -54,6 +56,7 @@ export function Care({
   onNote,
   onFail,
   onAdd,
+  onChoosePart,
   opened,
   shows,
   onOpenSource,
@@ -230,7 +233,7 @@ export function Care({
                     <span className="truncate text-body font-medium text-strong">{s.name}</span>
                     <span className="truncate text-meta text-muted">
                       {s.error ? (
-                        <span className="text-danger">{`${words.sourceError}: ${s.error}`}</span>
+                        <span className="text-danger">{`${words.sourceError}: ${whyOf(s, words)}`}</span>
                       ) : (
                         `${s.folder || words.noFolder} · ${siteOf(s.siteUrl || s.url)}`
                       )}
@@ -269,6 +272,7 @@ export function Care({
           onFail={onFail}
           onClose={() => setOpen(null)}
           onOpenSource={onOpenSource}
+          onChoosePart={onChoosePart}
         />
       )}
     </div>
@@ -444,6 +448,14 @@ function Bulk({
   )
 }
 
+/** How often a page without a feed is asked at most, in minutes, unless the person chose for it (the server's PageEvery). */
+const pageEvery = 180
+
+/** Why a source could not be fetched, in the person's language where the app knows the reason. */
+function whyOf(s: Source, words: Words): string {
+  return s.list && s.error?.includes('no longer on this page') ? words.listLost : (s.error ?? '')
+}
+
 /** One source explained: how it writes and how it is read, in a sentence and in eight weeks; what it can change. */
 function Card({
   words,
@@ -457,6 +469,7 @@ function Card({
   onFail,
   onClose,
   onOpenSource,
+  onChoosePart,
 }: {
   words: Words
   demo: boolean
@@ -469,6 +482,7 @@ function Card({
   onFail: (e: unknown) => void
   onClose: () => void
   onOpenSource?: (id: string) => void
+  onChoosePart?: (s: Source) => void
 }) {
   const [name, setName] = useState(s.name)
   const [folder, setFolder] = useState(s.folder)
@@ -527,7 +541,7 @@ function Card({
           <Icon name="x" />
         </Button>
       </div>
-      {s.error && <Notice tone="danger">{`${words.sourceError}: ${s.error}`}</Notice>}
+      {s.error && <Notice tone="danger">{`${words.sourceError}: ${whyOf(s, words)}`}</Notice>}
       <p className="rounded-card bg-sunken p-3 text-meta text-default">
         <b className="text-strong">{words.inShort}: </b>
         {story} {advice}
@@ -585,7 +599,11 @@ function Card({
               disabled={busy}
               onChange={(e) => onChange({ every: Number(e.target.value) }, words.changedN(1))}
             >
-              <option value={0}>{words.everyDefault(words.every(fetching.every))}</option>
+              <option value={0}>
+                {s.list && fetching.every < pageEvery
+                  ? words.everyPage(words.every(pageEvery))
+                  : words.everyDefault(words.every(fetching.every))}
+              </option>
               {fetching.choices.map((m) => (
                 <option key={m} value={m}>
                   {words.every(m)}
@@ -607,6 +625,14 @@ function Card({
               <option value="proxy">{words.connectionProxy}</option>
             </Select>
           </label>
+        )}
+        {s.list && !demo && onChoosePart && (
+          <div className="flex items-center justify-between gap-3 px-3 py-3">
+            <span className={label}>{words.pagePart}</span>
+            <Button size="sm" onClick={() => onChoosePart(s)}>
+              {words.choosePart}
+            </Button>
+          </div>
         )}
         <form
           className={row}
