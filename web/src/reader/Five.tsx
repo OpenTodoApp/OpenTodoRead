@@ -48,8 +48,6 @@ export function Five({
   /** What follows the five where nothing is beside them. */
   children?: ReactNode
 }) {
-  // The words under the five that say how a finger decides, until it has once.
-  const [swiped, setSwiped] = useState(() => localStorage.getItem(swipedKey) === '1')
   // The day the page was opened on, for the line under the title on a phone.
   const [opened] = useState(() => Date.now())
   const picks = today.picks.map((p) => {
@@ -106,26 +104,6 @@ export function Five({
       />
     )
 
-  /** A finger that decided knows how: the hint goes. */
-  function deciding(item: Item): Decide {
-    const d = decide(item)
-    const learned = () => {
-      localStorage.setItem(swipedKey, '1')
-      setSwiped(true)
-    }
-    return {
-      ...d,
-      onLater: (it, until) => {
-        learned()
-        d.onLater(it, until)
-      },
-      onSkip: (it) => {
-        learned()
-        d.onSkip(it)
-      },
-    }
-  }
-
   return (
     <section aria-label={words.yourFive} className="pb-4 lg:px-1 lg:pe-0">
       <header className="flex flex-col gap-1.5 px-4 pb-2 max-lg:px-5 max-lg:pb-3 max-lg:pt-[env(safe-area-inset-top)] lg:px-3">
@@ -153,24 +131,14 @@ export function Five({
             active={active === pick.id}
             onOpen={onOpen}
             onCorrect={onCorrect}
-            decide={deciding(pick)}
+            decide={decide(pick)}
           />
         ))}
       </ol>
-      {!swiped && (
-        <p className="hidden justify-center pt-3 pointer-coarse:flex">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-pop px-3 py-1.5 text-hint text-default shadow-2 max-lg:bg-transparent max-lg:text-muted max-lg:shadow-none">
-            <Icon name="arrow-right" size="xs" />
-            {words.swipeHint}
-          </span>
-        </p>
-      )}
       {children}
     </section>
   )
 }
-
-const swipedKey = 'otr.swiped'
 
 /** The end of the day: what was read, in how long, what was kept, what the thumbs taught, what comes next. */
 function End({

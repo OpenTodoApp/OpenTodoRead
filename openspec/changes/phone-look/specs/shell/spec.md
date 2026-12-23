@@ -3,7 +3,7 @@
 ### Requirement: Phone tab bar
 
 Below 1024 px the app SHALL show a floating bar at the bottom, as OpenTodo's, with Today, Everything, Memory and
-Sources, the current one marked, and a round button that opens the search, which also asks the AI when it is set up.
+Sources as icons whose names a screen reader reads, the current one marked, and a round button that opens the search, which also asks the AI when it is set up.
 The bar SHALL hide while an article is open and leave room under the content so nothing is hidden behind it. The menu
 button at the top of a screen SHALL open the sidebar as a drawer, for watchers, collections and the settings.
 
@@ -30,7 +30,7 @@ Below 1024 px a screen SHALL look like a screen of OpenTodo's phone app: a groun
 and in dark, the rows of a list in rounded groups on it with a hairline between rows, a small muted label over a group,
 and at the top a bar with the menu and the help, then the title large with a line under it. An article's card SHALL
 show its source and when on one quiet line, its title, and up to two lines of the article, and SHALL NOT show a "New"
-badge, the source's coloured dot or label pills. Holding a card SHALL open its sheet with the reasons and the actions,
+badge, the source's coloured dot or label pills. No hint about swiping SHALL stay on the screen. Holding a card SHALL open its sheet with the reasons and the actions,
 and a screen reader SHALL still reach that sheet by a button. At 1024 px and wider nothing SHALL change.
 
 #### Scenario: Today on a phone
