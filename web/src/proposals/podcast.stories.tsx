@@ -145,7 +145,7 @@ function Play({ big = false }: { big?: boolean }) {
 
 const Back = () => <Key label="Indietro di 15 secondi">−15</Key>
 const On = () => <Key label="Avanti di 30 secondi">+30</Key>
-const Speed = () => <Key label="Velocità">1,2×</Key>
+const Speed = () => <Key label="Velocità: 1,2×">1,2×</Key>
 const Close = () => (
   <Key label="Chiudi il lettore">
     <Icon name="x" />
