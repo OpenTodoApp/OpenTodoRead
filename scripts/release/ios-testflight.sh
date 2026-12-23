@@ -94,8 +94,9 @@ xcode)
   # screen the app may fill (letterboxed before the iOS 27 SDK). A name such as Xcode_27.3.app can be
   # a link to a beta or a release candidate: only a final release is taken.
   # (grep, not `case`: macOS's bash 3.2 cannot read a `case` pattern's `)` inside `$( )`.)
-  newest=$(for x in $(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -E '/Xcode_[0-9.]+\.app$'); do
-    readlink -f "$x" | grep -qiE 'beta|release_candidate|_rc' || echo "$x"
+  newest=$(for x in /Applications/Xcode_*.app; do
+    [[ $x =~ /Xcode_[0-9.]+\.app$ ]] || continue
+    grep -qiE 'beta|release_candidate|_rc' <<<"$(readlink -f "$x")" || echo "$x"
   done | sort -V | tail -1 || true)
   [ -n "$newest" ] || die "no Xcode_<version>.app in /Applications"
   sudo xcode-select -s "$newest/Contents/Developer"
@@ -130,7 +131,7 @@ archive)
   codesign --verify --deep --strict "$app"
   [ -d "$app/PlugIns/ReadWidget.appex" ] && [ -d "$app/PlugIns/ReadShare.appex" ] || die "the app lacks its widget or share extension"
   while IFS= read -r b; do
-    codesign -d --entitlements - --xml "$b" 2>/dev/null | grep -q 'group.app.open-todo.read' || die "$(basename "$b") lost the App Group entitlement"
+    grep -q 'group.app.open-todo.read' <<<"$(codesign -d --entitlements - --xml "$b" 2>/dev/null)" || die "$(basename "$b") lost the App Group entitlement"
   done < <(bundles "$app")
   short=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist")
   bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist")
@@ -182,7 +183,7 @@ export)
     distribution_logs "$log"
     die "the export failed; Xcode's distribution logs are above"
   fi
-  ipa=$(ls "$out"/*.ipa 2>/dev/null | head -1)
+  ipa=$(find "$out" -maxdepth 1 -name '*.ipa' | head -1)
   [ -n "$ipa" ] || { distribution_logs "$log"; die "the export wrote no .ipa"; }
   echo "exported $ipa ($(du -k "$ipa" | cut -f1) KB)"
   if ! verify_ipa "$ipa" "$team"; then
