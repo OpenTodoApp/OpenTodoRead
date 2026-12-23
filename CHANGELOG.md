@@ -90,9 +90,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Read on a phone looks like an app of the family.** Lists sit in rounded groups on a grey ground, as in OpenTodo's
   phone app; a card shows the source, the title and two lines of the article, and holding it opens its actions. Today
   has a large title with the day under it. The computer's layout is unchanged.
-
 - **The iPhone app opens without a network** on the page it last showed, with a note and "Try again" at the bottom.
   The copy stays on the phone, and goes when you sign out or change server.
+
 ## 0.5.0 - 2026-12-23
 
 - **Before you update, make a backup: there is no going back without one.** 0.4.0 does not open data that 0.5.0 has opened.
