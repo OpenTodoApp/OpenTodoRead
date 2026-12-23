@@ -161,6 +161,9 @@ A feed, a site, or whoever controls its DNS.
   two a day, 40 bytes, temporary, taken off with one button; `placeIn` in `internal/server/collect.go`, `TestPlaceIn`),
   the five of today or where a kept article goes. Those
   are all things the person sees and can change; no AI action reaches accounts, tokens, settings or the network.
+  The person's own instructions for summaries (`internal/server/summaryprompt.go`, `TestSummaryPrompt`) replace Read's
+  wording only: the guard and the rule against links and images are added after them, and the app draws neither. An agent
+  the person connected over MCP can change them, as it can the prompt for the five: Settings › AI shows what they say.
 
 ### Watcher hooks
 

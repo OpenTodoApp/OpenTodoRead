@@ -17,6 +17,6 @@ Not here: several proxies, a service that opens pages in a browser, bridges that
 
 ## Impact
 
-- `internal/outbound`, `internal/fetch`, `internal/store` (migration 28: a column), `internal/server`, `cmd`, the sources
+- `internal/outbound`, `internal/fetch`, `internal/store` (migration 29: a column), `internal/server`, `cmd`, the sources
   page, README, install guide, the guide, SECURITY.md, the threat model. No new dependency. Without the variable nothing
   changes.

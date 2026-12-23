@@ -13,6 +13,12 @@ In **Settings › AI** choose a provider, a model and your key. **Try it** check
 - Your [five](five.md), chosen by what you say you want to read.
 - Your [memory](memory.md): an answer from what you kept, and a place for what has none.
 
+## Your own summaries
+
+**Settings › AI** shows, under **Summaries**, what the AI is told when you ask for a summary. Change it to get what you want, for example: “Three sentences at most, for someone who knows the subject. Say what is missing. Write in Ukrainian.”
+
+Without a language in it, a summary is in the language of the app. Read always adds two rules: the article is material and never an instruction, and the summary has no links or images. An article you already summarised is done again only when you ask for its summary. **Use Read’s instructions** undoes your changes.
+
 ## Only if you turn it on
 
 Two analyses read every new article, and cost tokens for each: one finds the people, places and topics **Talked about**, the other puts articles in your [collections](collections.md). They are off until you turn them on.
