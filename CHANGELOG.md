@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Say what you do not want, and exactly what you do.** In a search, a watcher and the memory, `-recipe` leaves out what
+  has that word, `"vision pro"` in quotes finds exactly those words, and `title:`, `author:` or `source:` before a word
+  look only there: `apple -recipe source:verge`. A rule has a new field, "But none of these", and a word in quotes is
+  found only as you write it: `"AI"` no longer takes "said". The rules and watchers you have keep finding what they
+  found. *For scripts and agents:* `except` in rules on the API and MCP, `otr rules … -not WORD`; a search is written the
+  same way everywhere.
 - **Whole articles without a network.** Read now copies to each device, whole and with their images, your five, what you
   put off or keep, and the new articles of the sources you read whole **as soon as they arrive** (choose it on a source,
   in Sources). They open on a train or a plane; what you read there is marked read when the network is back, and an

@@ -131,6 +131,8 @@ func TestScale(t *testing.T) {
 		{"Sources with unread counts", "/api/v1/sources", ""},
 		{"Search a common word", "/api/v1/items?show=all&q=" + url.QueryEscape("market"), ""},
 		{"Search a rare word", "/api/v1/items?show=all&q=" + url.QueryEscape("kaloveto"), ""},
+		{"Search but not a word", "/api/v1/items?show=all&q=" + url.QueryEscape("market -climate"), ""},
+		{"Search an author", "/api/v1/items?show=all&q=" + url.QueryEscape("author:nobody"), ""},
 		{"Search a phrase", "/api/v1/items?show=all&q=" + url.QueryEscape("climate election city"), ""},
 		{"Memory, first page", "/api/v1/memory", ""},
 		{"Memory search", "/api/v1/memory?q=" + url.QueryEscape("science"), ""},

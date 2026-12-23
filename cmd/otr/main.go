@@ -47,6 +47,9 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr preview URL          what a site or feed would bring, without following it
   otr list [flags] [words] articles, newest first: unread by default, or those with the words
       -all -source ID -label NAME -n 20
+      a search, here and in otr watch and otr memory, goes in single quotes when it says more than words:
+      otr list 'apple -recipe "vision pro" title:review author:gruber source:verge'
+      ("exact words", -word to leave out, title: author: source: to look only there)
   otr read ID              an article as plain text, whole: from its own page when its feed cuts it
       -page reads the page anyway; -feed goes back to the feed's text
   otr mark ID…  [-unread]  mark read, or unread
@@ -68,8 +71,10 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr watch -news ID       what a watcher found since you last looked, then marks it seen
   otr ask QUESTION         an answer from what you follow, with its sources (needs the AI set up)
   otr rules                your rules, with how many articles each caught
-  otr rules -field title|text|author|any -action read|keep|label [-label NAME] [-source ID] WORD…
-                           add a rule; with -preview, only what it would have caught in 30 days; -change ID changes one
+  otr rules -field title|text|author|any -action read|keep|label [-label NAME] [-source ID] WORD… [-not WORD]…
+                           add a rule; with -preview, only what it would have caught in 30 days; -change ID changes one;
+                           -not leaves out the articles with that word (-not "" empties them when changing);
+                           '"C++"', in quotes, is found only as it is written, not inside longer words
   otr rules -rm ID         remove a rule
   otr rules -suggestions   rules suggested by what you skip; -dismiss KEY to say no to one
   otr today [-again]       your five of today, with why each was chosen; -again chooses anew
@@ -331,6 +336,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	fs.Func("until", "", func(v string) error { until = &v; return nil })
 	field := fs.String("field", "any", "")
 	action := fs.String("action", "", "")
+	var except []string // nil: as they are
+	fs.Func("not", "", func(v string) error { except = append(except, v); return nil })
 	preview := fs.Bool("preview", false, "")
 	change := fs.String("change", "", "")
 	rm := fs.String("rm", "", "")
@@ -959,6 +966,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			SourceID string   `json:"sourceId"`
 			Field    string   `json:"field"`
 			Words    []string `json:"words"`
+			Except   []string `json:"except,omitempty"`
 			Action   string   `json:"action"`
 			Label    string   `json:"label,omitempty"`
 			Hits     int      `json:"hits"`
@@ -972,7 +980,11 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			if r.SourceID != "" {
 				where += " of " + r.SourceID
 			}
-			return fmt.Sprintf("%s\t%s in %s\t→ %s\t%d caught", r.ID, strings.Join(r.Words, ", "), where, what, r.Hits)
+			look := strings.Join(r.Words, ", ")
+			if len(r.Except) > 0 {
+				look += " but not " + strings.Join(r.Except, ", ")
+			}
+			return fmt.Sprintf("%s\t%s in %s\t→ %s\t%d caught", r.ID, look, where, what, r.Hits)
 		}
 		switch {
 		case *rm != "":
@@ -1011,9 +1023,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			return t.Flush()
 		case len(words) > 0:
 			if *action == "" {
-				return errors.New("a rule needs -action read, save or label")
+				return errors.New("a rule needs -action read, keep or label")
 			}
-			body := rule{SourceID: *source, Field: *field, Words: words, Action: *action, Label: *label}
+			body := rule{SourceID: *source, Field: *field, Words: words, Except: except, Action: *action, Label: *label}
 			method, path := "POST", "/api/v1/rules"
 			switch {
 			case *preview:

@@ -679,15 +679,17 @@ export function Reader({
                   labels.some((l) => l.temporary && l.label === place.label) ? () => keepLabel(place.label!) : undefined
                 }
                 help={
-                  place.watcher
-                    ? 'watchers'
-                    : place.label
-                      ? 'collections'
-                      : place.entity
-                        ? 'ai'
-                        : fiveView
-                          ? 'five'
-                          : 'deciding'
+                  place.q
+                    ? 'search'
+                    : place.watcher
+                      ? 'watchers'
+                      : place.label
+                        ? 'collections'
+                        : place.entity
+                          ? 'ai'
+                          : fiveView
+                            ? 'five'
+                            : 'deciding'
                 }
                 phone={{ title: !fiveView, search: searching || !!typed, pills: tab !== 'today' }}
               >

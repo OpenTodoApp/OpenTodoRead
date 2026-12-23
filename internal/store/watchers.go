@@ -6,6 +6,8 @@ import (
 	"errors"
 	"strings"
 	"time"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/words"
 )
 
 // Watcher is a person's standing question over what arrives: the words to look for, as search finds them, and or an
@@ -32,7 +34,7 @@ func (w *Watcher) Check() error {
 		w.Name = w.Words
 	}
 	switch {
-	case w.Words == "" && w.EntityID == 0, matchQuery(w.Words) == "" && w.EntityID == 0:
+	case !words.Parse(w.Words).Asks() && w.EntityID == 0: // only what to leave out would find everything else
 		return ErrWatcher
 	case len(w.Name) > 80, len(w.Words) > 200, len(w.Hook) > 500, w.EntityID < 0:
 		return ErrWatcher

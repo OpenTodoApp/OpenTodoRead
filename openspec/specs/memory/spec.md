@@ -31,8 +31,9 @@ say whether the person, a rule or an AI placed it.
 
 The memory SHALL list newest first, a page at a time, each kept thing with its first highlight and how many highlights
 and notes it has. A search SHALL list what speaks of it best first, found by words in titles, texts, highlights and
-notes and by meaning, in any language the search model knows, and SHALL list nothing when nothing stands out. A
-category SHALL list itself and what is below it; "-" SHALL list what is not placed.
+notes and by meaning, in any language the search model knows, and SHALL list nothing when nothing stands out. Exact
+words in quotes, words left out with a dash, and `title:`, `author:` and `source:` SHALL work as in the lists and always
+hold; meaning SHALL stand in only for the other words. A category SHALL list itself and what is below it; "-" SHALL list what is not placed.
 
 #### Scenario: Found by a note
 
@@ -47,6 +48,11 @@ category SHALL list itself and what is below it; "-" SHALL list what is not plac
 #### Scenario: Nothing about it
 
 - **WHEN** a person searches a subject nothing kept speaks of
+- **THEN** nothing is listed
+
+#### Scenario: By meaning, but not that
+
+- **WHEN** a person searches "un database in un solo file -title:sqlite" and kept only an article titled "Why SQLite is enough"
 - **THEN** nothing is listed
 
 ### Requirement: Memory for agents
