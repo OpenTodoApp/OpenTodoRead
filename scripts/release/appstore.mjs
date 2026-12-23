@@ -23,8 +23,9 @@
 // checks the signature again when the build is submitted for TestFlight or App Store review, and a
 // revoked certificate then turns it into ITMS-90035 "Invalid Signature" (builds 10101 and 10101.1).
 // Without its private key nobody can sign with it. When Apple's limit of distribution certificates
-// is reached, `sign` revokes the oldest one this workflow made (found by its "Read CI" profiles)
-// and deletes its profiles; a certificate made by hand is never touched. `cleanup` revokes and
+// is reached, `sign` revokes the oldest one a CI run made (found by its "Read CI" profiles, or a
+// day-old one of OpenTodo's on the same team) and deletes its profiles; a certificate made by hand
+// is never touched. `cleanup` revokes and
 // deletes what `sign` made only for a run that uploaded nothing.
 // `submit` (a final tag only, after processing) makes the App Store version of the marketing
 // version, sets its What's New from CHANGELOG.md, attaches the build and submits it for review,
@@ -309,7 +310,7 @@ export async function prepareSigning(call, { dir, team, stamp = String(Date.now(
   } catch (err) {
     if (err.status === 403) throw new Error(`${err.message}. The API key's role may not create certificates: make a key with the Admin role and replace ASC_KEY_ID and ASC_KEY_P8`)
     if (err.status === 409 && retired) throw new Error(`${err.message}. This run revoked ${retired}, made by an earlier run, but Apple still counted it after every retry: run the workflow again in a few minutes`)
-    if (err.status === 409) throw new Error(`${err.message}. Apple allows only a few Apple Distribution certificates per team and none of them was made by this workflow: revoke an unused one at developer.apple.com → Certificates and run again`)
+    if (err.status === 409) throw new Error(`${err.message}. Apple allows only a few Apple Distribution certificates per team and none of them was made by a CI run a day ago or more: revoke an unused one at developer.apple.com → Certificates and run again`)
     throw err
   }
   state.certificateId = cert.data.id
@@ -353,27 +354,38 @@ export async function prepareSigning(call, { dir, team, stamp = String(Date.now(
 
 /** The name every profile this workflow makes starts with; it is how an earlier run's certificate is found. */
 export const CI_PROFILE_PREFIX = 'Read CI '
+/** The other apps of the OpenTodo ecosystem sign with the same Apple team, through the same script, and keep their certificates as this one does: their CI profiles' names. */
+export const SIBLING_PROFILE_PREFIXES = ['OpenTodo CI ']
+/** A sibling's certificate younger than this may still sign a build waiting for processing or review: never retired. */
+export const SIBLING_REST_MS = 24 * 60 * 60 * 1000
 
 /**
- * Revokes the oldest distribution certificate an earlier run made, and deletes its profiles.
- * A run's certificate is the one its "Read CI" profiles name; the oldest is the one whose
- * first profile is the oldest. Builds signed with it can no longer be submitted for review, so
- * it is only done when Apple refuses a new certificate. Returns the revoked id, or null when no
- * certificate was made by this workflow.
+ * Revokes the oldest distribution certificate an earlier CI run made, and deletes its profiles.
+ * A run's certificate is the one its CI profiles name ("Read CI", or a sibling app's on the same
+ * team, such as "OpenTodo CI"); the oldest is the one whose first profile is the oldest. A
+ * sibling's is only taken once its newest profile is a day old. Builds signed with it can no
+ * longer be submitted for review, so it is only done when Apple refuses a new certificate.
+ * Returns the revoked id, or null when there is none to take; a certificate made by hand is
+ * never touched.
  */
-export async function retireOldestCertificate(call, { log = defaultLog } = {}) {
+export async function retireOldestCertificate(call, { log = defaultLog, now = Date.now() } = {}) {
   const res = await call('listing the profiles', 'GET', '/v1/profiles?limit=200&include=certificates')
   const runs = new Map()
   for (const p of res.data ?? []) {
-    if (!String(p.attributes?.name ?? '').startsWith(CI_PROFILE_PREFIX)) continue
+    const name = String(p.attributes?.name ?? '')
+    const own = name.startsWith(CI_PROFILE_PREFIX)
+    if (!own && !SIBLING_PROFILE_PREFIXES.some((prefix) => name.startsWith(prefix))) continue
+    const created = Date.parse(p.attributes?.createdDate ?? '')
     for (const c of p.relationships?.certificates?.data ?? []) {
-      const run = runs.get(c.id) ?? { id: c.id, created: Infinity, profileIds: [] }
+      const run = runs.get(c.id) ?? { id: c.id, created: Infinity, newest: -Infinity, own, profileIds: [] }
       run.profileIds.push(p.id)
-      run.created = Math.min(run.created, Date.parse(p.attributes.createdDate ?? '') || Infinity)
+      run.created = Math.min(run.created, created || Infinity)
+      run.newest = Math.max(run.newest, created || Infinity)
       runs.set(c.id, run)
     }
   }
-  const oldest = [...runs.values()].sort((a, b) => a.created - b.created || a.id.localeCompare(b.id))[0]
+  const takeable = [...runs.values()].filter((r) => r.own || now - r.newest >= SIBLING_REST_MS)
+  const oldest = takeable.sort((a, b) => a.created - b.created || a.id.localeCompare(b.id))[0]
   if (!oldest) return null
   const gone = (err) => {
     if (err.status !== 404) throw err
