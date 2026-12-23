@@ -48,10 +48,14 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 2 # and the commit before, for the migrations
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+      - name: Migrations are only added after main's
+        if: github.event_name == 'pull_request'
+        run: ./scripts/check-migrations.sh HEAD^1 # GitHub checks out the merge: its first parent is main
       - run: ./scripts/check-go.sh
   image:
     name: Image (builds, starts read-only)
@@ -104,10 +108,32 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - run: node --test scripts/release/*.test.mjs
       - run: make android
+      - name: The release's signing, with a key made for this run
+        run: |
+          export KEYSTORE_PASSWORD='a\b #=c' KEY_ALIAS=read
+          export KEY_PASSWORD=$KEYSTORE_PASSWORD
+          keytool -genkeypair -storetype PKCS12 -keystore "$RUNNER_TEMP/ci.p12" -storepass:env KEYSTORE_PASSWORD \
+            -alias read -keyalg RSA -keysize 3072 -validity 1 -dname CN=ci
+          KEYSTORE_BASE64=$(base64 "$RUNNER_TEMP/ci.p12") ./scripts/release/android-sign.sh 0.0.1 "$RUNNER_TEMP/signed"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: opentodoread-android-debug
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
+  # The iOS app: Xcode and a simulator, so a macOS runner. No Apple account here: the last step is the first half of
+  # the TestFlight upload, an unsigned archive signed ad hoc with the entitlements, so that path is checked on every
+  # change.
+  ios:
+    name: iOS app (test, build, archive)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: brew install xcodegen
+      - run: scripts/release/ios-testflight.sh xcode
+      - run: make ios
+      - run: make ios-archive
   specs:
     name: Specs
     runs-on: ubuntu-latest

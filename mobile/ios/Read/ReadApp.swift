@@ -1,0 +1,70 @@
+import SwiftUI
+import WidgetKit
+
+/// The app: the person's own Read server in a web view, as OpenTodo's iOS shell does with OpenTodo. The web app is the
+/// whole engine; the app adds what only an app can: the share extension, the widget "Your five", the Back swipe, and
+/// staying on the one server it was given (other addresses open in Safari).
+@main
+struct ReadApp: App {
+    @StateObject private var model = AppModel()
+
+    var body: some Scene {
+        WindowGroup {
+            RootView()
+                .environmentObject(model)
+                .onOpenURL { model.open($0) }
+        }
+    }
+}
+
+/// Which screen shows, and the address the web view should open next (a widget's article, a shared page).
+@MainActor
+final class AppModel: ObservableObject {
+    @Published var origin: String? = Prefs.origin
+    /// An address for the web view to load, set by a link or a share; the shell clears it once loaded.
+    @Published var pending: URL?
+
+    func connected(_ origin: String) {
+        Prefs.origin = origin
+        WidgetCenter.shared.reloadAllTimelines()
+        self.origin = origin
+    }
+
+    func changeServer() {
+        Prefs.origin = nil
+        WidgetCenter.shared.reloadAllTimelines()
+        origin = nil
+    }
+
+    /// `opentodoread://item/42` from the widget, `opentodoread://share` from the share extension.
+    func open(_ url: URL) {
+        guard let origin else { return }
+        if url.host == "share" {
+            pending = Shared.take()?.address(origin: origin)
+        } else if let path = AppLink.path(url) {
+            pending = URL(string: origin + path)
+        }
+    }
+
+    /// A share left while the app was not running.
+    func takeShared() {
+        guard let origin, let address = Shared.take()?.address(origin: origin) else { return }
+        pending = address
+    }
+}
+
+struct RootView: View {
+    @EnvironmentObject var model: AppModel
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        Group {
+            if let origin = model.origin {
+                ShellView(origin: origin).id(origin)
+            } else {
+                SetupView()
+            }
+        }
+        .onChange(of: phase) { _, now in if now == .active { model.takeShared() } }
+    }
+}

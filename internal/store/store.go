@@ -34,7 +34,7 @@ type Store struct {
 // ErrNotFound says that there is no such row.
 var ErrNotFound = errors.New("not found")
 
-// migrations run in order, once each. Add to the end; never change one that was released.
+// migrations run in order, once each. Add after main's last one; never change one that is on main.
 var migrations = []string{
 	`CREATE TABLE settings (name TEXT PRIMARY KEY, value BLOB NOT NULL) STRICT;`,
 	`CREATE TABLE users (
@@ -415,7 +415,24 @@ var migrations = []string{
 	`ALTER TABLE items ADD COLUMN enclosure_seconds INTEGER NOT NULL DEFAULT 0; -- as the feed says, or a player measured; 0 unknown
 	ALTER TABLE item_states ADD COLUMN heard INTEGER NOT NULL DEFAULT 0; -- seconds, where to go on from; 0 from the start
 	ALTER TABLE item_states ADD COLUMN heard_at INTEGER NOT NULL DEFAULT 0;`,
-	// 32: pages without a feed: the path of the list of links followed on the page, and the links seen in it, so that
+	// 32: the collections shared as a feed (share.go), and when an article was put in a collection.
+	`ALTER TABLE item_labels ADD COLUMN added_at INTEGER NOT NULL DEFAULT 0; -- 0: before this was noted
+	CREATE TABLE shared_labels (
+	  label TEXT PRIMARY KEY,
+	  id TEXT NOT NULL UNIQUE, -- half of the secret in the feed's address; the other half is its signature
+	  whole INTEGER NOT NULL DEFAULT 0, -- whole articles, or only how they begin
+	  shared_at INTEGER NOT NULL
+	) STRICT;`,
+	// 33: words a rule leaves out, exact words in quotes, and searches with a way of writing (words.Parse). What was
+	// written before keeps its meaning: a rule's word already in quotes looked for the quotes too, so it gets a pair
+	// around it; to a watcher every mark was a space.
+	`ALTER TABLE rules ADD COLUMN but_not TEXT NOT NULL DEFAULT '[]'; -- a JSON list; none of them may be there
+	UPDATE rules SET words = (SELECT json_group_array(iif(value GLOB '"?*"', '"' || value || '"', value)) FROM (SELECT value FROM json_each(rules.words) ORDER BY key))
+	  WHERE words LIKE '%"\"%\""%';
+	UPDATE watchers SET words = trim(replace(replace(replace(replace(replace(replace(replace(replace(words,
+	    '"', ' '), '“', ' '), '”', ' '), '„', ' '), '«', ' '), '»', ' '), ':', ' '), '-', ' '))
+	  WHERE words GLOB '*[":“”„«»]*' OR ' ' || words GLOB '*[^a-zA-Z0-9]-*';`,
+	// 34: pages without a feed: the path of the list of links followed on the page, and the links seen in it, so that
 	// one that is still there is not new again when its article is gone.
 	`ALTER TABLE sources ADD COLUMN list TEXT NOT NULL DEFAULT '';
 	 CREATE TABLE page_links (
