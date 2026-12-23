@@ -71,7 +71,7 @@ func withLogin(ctx context.Context, l *Login) context.Context {
 func signIn(r *http.Request) {
 	l, _ := r.Context().Value(loginKey{}).(*Login)
 	if l == nil {
-		return // whoever set the header themselves (Send) keeps Go's rule
+		return // a header the caller set (Send) stays on its site by onItsSite
 	}
 	r.Header.Del("Authorization")
 	if l.For(r.URL) {

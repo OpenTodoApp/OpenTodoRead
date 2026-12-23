@@ -299,12 +299,13 @@ A feed, a site, or whoever controls its DNS.
 
 - **Defended:** using the link to reach the local network (unless `OTR_ALLOW_PRIVATE`); a token reading or changing
   the link (address, token); the token being shown again; the demo calling any OpenTodo.
-- **Mechanism:** `internal/opentodo` sends every request through `outbound` (`Client.Send`, same address rules; Go drops
-  the `Authorization` header on a redirect to another host); linking, trying and unlinking are `humansOnly()`, and
+- **Mechanism:** `internal/opentodo` sends every request through `outbound` (`Client.Send`, same address rules; a
+  redirect is followed only on the same site, never to another host, a subdomain or from https to http, so the token
+  stays there); linking, trying and unlinking are `humansOnly()`, and
   linking, trying, sending and syncing are `demoDenied()` (`internal/server/opentodo.go`); the answer about a link
   never carries the token.
 - **Verified by:** `TestOpenTodoBothWays`, `TestOpenTodoClosedOnTheDemo`, `TestTickedLinks`
-  (`internal/server/opentodo_test.go`).
+  (`internal/server/opentodo_test.go`), `TestAKeyNeverFollowsARedirectElsewhere` (`internal/outbound/onsite_test.go`).
 - **Not defended:** whoever can read `/data/secrets` can act in that OpenTodo with the token (the file is not
   encrypted). A person should give Read an `agent` or a `full` token of their own
   OpenTodo, never an `admin` one. A compromised OpenTodo can answer with titles and states that Read shows as text.
@@ -331,10 +332,12 @@ A feed, a site, or whoever controls its DNS.
 
 ### Malicious or compromised AI provider
 
-- **Defended:** reaching anything but the answer to the request it got.
+- **Defended:** reaching anything but the answer to the request it got; passing the key or the text on to another
+  address with a redirect.
 - **Mechanism:** the provider receives only the request's material (articles a person asked about, or new articles to
   tag when the owner turned that on); answers are parsed as data and checked (ids that exist, categories, at most what
-  was asked).
+  was asked). `outbound.ForModel` and `ForSound` follow a redirect only on the same site.
+- **Verified by:** `TestAKeyNeverFollowsARedirectElsewhere`, `TestOnItsSite` (`internal/outbound/onsite_test.go`).
 - **Not defended:** the provider sees the text of those articles and the questions people ask. The owner chooses the
   provider; `ForModel` may reach the local network because the owner may run Ollama at home.
 

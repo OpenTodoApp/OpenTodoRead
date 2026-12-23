@@ -50,17 +50,29 @@ func New(userAgent string, allowPrivate bool) *Client {
 		ResponseHeaderTimeout: 20 * time.Second,
 	}
 	c.http = &http.Client{
-		Transport: transport,
-		Timeout:   45 * time.Second,
-		CheckRedirect: func(r *http.Request, via []*http.Request) error {
-			if len(via) >= 5 {
-				return errors.New("too many redirects")
-			}
-			signIn(r)
-			return CheckURL(r.URL)
-		},
+		Transport:     transport,
+		Timeout:       45 * time.Second,
+		CheckRedirect: checkRedirect,
 	}
 	return c
+}
+
+func checkRedirect(r *http.Request, via []*http.Request) error {
+	if len(via) >= 5 {
+		return errors.New("too many redirects")
+	}
+	signIn(r)
+	return CheckURL(r.URL)
+}
+
+// onItsSite follows a redirect only within the site first asked (Login.For): a request that carries a key, a token or a
+// text the owner sends to one service never goes on to another. Elsewhere, the redirect itself is the answer. Go
+// drops only Authorization, not a header such as x-api-key or the body, and keeps it for subdomains and for http.
+func onItsSite(r *http.Request, via []*http.Request) error {
+	if !(&Login{Site: SiteOf(via[0].URL)}).For(r.URL) {
+		return http.ErrUseLastResponse
+	}
+	return checkRedirect(r, via)
 }
 
 // Dial connects to address (host:port) with the same rules as a request: not to private, local or special
@@ -169,7 +181,7 @@ func (c *Client) Post(ctx context.Context, address, contentType string, body []b
 }
 
 // Send sends a request to address with the same rules as Get: header (such as a bearer token the person gave for
-// that address) and body, if any. It reads at most limit bytes of the answer (0 means 8 MB), whatever the status.
+// that address) and body, if any, which a redirect takes nowhere but to the same site. It reads at most limit bytes of the answer (0 means 8 MB), whatever the status.
 func (c *Client) Send(ctx context.Context, method, address string, header http.Header, body []byte, limit int64) (*Answer, error) {
 	u, err := url.Parse(address)
 	if err != nil {
@@ -190,7 +202,9 @@ func (c *Client) Send(ctx context.Context, method, address string, header http.H
 		req.Header[k] = v
 	}
 	req.Header.Set("User-Agent", c.userAgent)
-	resp, err := c.http.Do(req)
+	h := *c.http
+	h.CheckRedirect = onItsSite
+	resp, err := h.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -365,7 +379,7 @@ func (c *Client) Get(ctx context.Context, r Request) (*Answer, error) {
 }
 
 // ForModel is the client for the AI provider the owner configured. The owner chose the address, so it may be on
-// the local network (Ollama at home); answers can take minutes.
+// the local network (Ollama at home); answers can take minutes. The key and the text stay on that site (onItsSite).
 func ForModel(userAgent string) *http.Client { return forModel(userAgent, 5*time.Minute) }
 
 // ForSound is ForModel for the services that listen and speak: on a computer at home they take as long as the sound lasts.
@@ -375,6 +389,7 @@ func forModel(userAgent string, wait time.Duration) *http.Client {
 	c := New(userAgent, true)
 	h := *c.http
 	h.Timeout = wait
+	h.CheckRedirect = onItsSite
 	t := h.Transport.(*http.Transport).Clone()
 	t.ResponseHeaderTimeout = wait
 	h.Transport = agent{t, userAgent}
@@ -384,6 +399,7 @@ func forModel(userAgent string, wait time.Duration) *http.Client {
 // ForCollector is the client for the trace collector the owner named, which is usually on the same machine.
 func ForCollector(userAgent string) *http.Client {
 	h := *New(userAgent, true).http
+	h.CheckRedirect = onItsSite
 	h.Transport = agent{h.Transport, userAgent}
 	return &h
 }
