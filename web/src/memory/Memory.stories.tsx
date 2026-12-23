@@ -3,6 +3,7 @@ import type { Category, Dossier, Kept } from '../api'
 import { it as words } from '../i18n/words'
 import { items, NOW } from '../proposals/api-fixtures'
 import { DossierView } from './Dossier'
+import { KeepPage } from './KeepPage'
 import { KeptView } from './KeptView'
 import { CategoryTree, KeptRow } from './MemoryList'
 
@@ -136,6 +137,39 @@ export const Page: StoryObj = {
       />
     </article>
   ),
+}
+
+/** A web page whose text could not be read: its title and link, and a way to try again. */
+export const LinkOnly: StoryObj = {
+  render: () => (
+    <article className="min-h-dvh bg-surface">
+      <KeptView
+        words={words}
+        kept={{
+          ...kept[2],
+          title: 'Il porto si sveglia prima della città',
+          source: 'costa.example',
+          published: undefined,
+          linkOnly: true,
+        }}
+        lang="it"
+        categories={categories}
+        onBack={nothing}
+        onPlace={nothing}
+        onNote={nothing}
+        onForget={nothing}
+        onRead={async () => {}}
+        onMark={nothing}
+        onMarkNote={nothing}
+        onUnmark={nothing}
+      />
+    </article>
+  ),
+}
+
+/** Keeping any web page by its address. */
+export const KeepAPage: StoryObj = {
+  render: () => <KeepPage words={words} onKept={nothing} onClose={nothing} />,
 }
 
 // Asking the memory what you know of a subject (Proposals/ask-memory, A · Il dossier).

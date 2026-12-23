@@ -140,6 +140,9 @@ A feed, a site, or whoever controls its DNS.
   never run, at most 200,000 nodes, 5,000 links and 200 articles. Only http(s) links without user info become articles, their
   titles and lines are text, escaped, then through `content.Clean`. The part of the page is a path of tags and classes of at
   most 300 characters, without pseudo-classes, also when it comes from an OPML file (`feed.CheckPath`).
+  A web page kept by its address (`internal/server/keep_page.go`) is read the same way, once each time the person or an
+  agent of theirs asks: only http(s), without the name and password an address may carry; one on a private network is
+  kept as a link and never asked for.
   An episode's sound is passed on by `GET /api/v1/items/{id}/audio` (`internal/server/audio.go`), so that its host and the
   counters in front of it see the server and never the listener. The route takes an article's id, not an address; the
   same client checks the address and every redirect; only what says it is sound comes back, with `nosniff` and a policy of
@@ -151,7 +154,7 @@ A feed, a site, or whoever controls its DNS.
   refused ones, and the server follows at most `store.MaxSources` (2,000) sources, by hand or by import.
 - **With a proxy** (`OTR_PROXY`, off unless the owner sets it): the dialer sees only the proxy, so `internal/outbound/proxy.go`
   resolves the name of every request and redirect first, and refuses it when any address is private, or when it has none.
-  Only the sources the owner chose, a new one that does not answer directly, and images that do not load directly go
+  Only the sources the owner chose, a new one or a page being kept that does not answer directly, and images that do not load directly go
   through it; the AI's key, the mailbox, the OpenTodo token and hooks never do. The
   proxy's password is in no log and no error. Verified by `TestSourcesGoThroughTheProxy`,
   `TestTheProxyIsNeverAskedForAPrivateAddress`, `TestTheOwnersNetworkAndConnectionsDoNotUseTheProxy`,
@@ -163,13 +166,16 @@ A feed, a site, or whoever controls its DNS.
   `TestListsOfAPage`, `TestAPageWithoutArticles` (`internal/feed/page_test.go`),
   `TestClean`, `TestArticle` (`internal/content`), `TestACutArticleIsReadFromItsPage`,
   `TestTheDemoReadsNoPage` (`internal/server/pages_test.go`), `TestSummaryReadsThePageWhenTheFeedHasNoText`,
-  `TestSummaryPageKeepsToPublicAddresses` (`internal/server/summary_page_test.go`), `TestReader` (images through the server, only with their
+  `TestSummaryPageKeepsToPublicAddresses` (`internal/server/summary_page_test.go`), `TestKeepAnyPage`,
+  `TestKeepPageKeepsToPublicAddresses`, `TestTheDemoKeepsNoPage` (`internal/server/keep_page_test.go`), `TestReader` (images through the server, only with their
   signature), `TestChat` (`internal/ai/ai_test.go`: the guard and a stray `</material>`), `TestArticleEscapesEverything`,
   `markdown.test.tsx` (`web/src/ui`).
 - **Not defended:** behind `OTR_PROXY`, a name that answers with a public address to Read and a private one to the proxy
   reaches the proxy's network over plain http: the proxy should have none worth reaching. A feed, or a page followed as one, can lie (titles, dates, authors) and flood a person's list. Reading a page tells its site that
   this server reads the article, and roughly when; "never" for the source stops it. Playing an episode tells its
-  host which parts the server asks for, and when. Prompt injection is reduced, not
+  host which parts the server asks for, and when. An agent with a token that follows
+  instructions hidden in what it reads could ask Read to keep or preview an address that carries what it knows: the page
+  shows in the memory, but the request has gone. Prompt injection is reduced, not
   removed: a convincing article can still bias a summary, a tag, the collection it is put in (or the name of a new one: at most
   two a day, 40 bytes, temporary, taken off with one button; `placeIn` in `internal/server/collect.go`, `TestPlaceIn`),
   the five of today or where a kept article goes. Those
