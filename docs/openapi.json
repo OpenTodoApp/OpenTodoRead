@@ -2257,6 +2257,13 @@
           },
           {
             "in": "query",
+            "name": "folder",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "label",
             "schema": {
               "type": "string"
@@ -2267,6 +2274,13 @@
             "name": "limit",
             "schema": {
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -2414,10 +2428,18 @@
                     },
                     "next": {
                       "type": "string"
+                    },
+                    "order": {
+                      "type": "string"
+                    },
+                    "upTo": {
+                      "type": "integer"
                     }
                   },
                   "required": [
-                    "items"
+                    "items",
+                    "order",
+                    "upTo"
                   ],
                   "type": "object"
                 }
@@ -2433,7 +2455,7 @@
                 }
               }
             },
-            "description": "Bad Request: `saved`, `unclear`"
+            "description": "Bad Request: `order`, `saved`, `unclear`"
           },
           "401": {
             "content": {
@@ -2456,7 +2478,74 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Articles, newest first: unread by default, or all, later, listening (episodes half heard), of a source, a label or with words; by pages.",
+        "summary": "Articles, newest first: unread by default, or all, later, listening (episodes half heard), of a source, a folder, a label or with words; by pages. `order` is newest, oldest, or chosen: the one remembered for the source or folder. The answer says the order, and `upTo` for marking all of them read.",
+        "tags": [
+          "Articles"
+        ]
+      }
+    },
+    "/api/v1/items/order": {
+      "put": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "putItemsOrder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "folder": {
+                    "type": "string"
+                  },
+                  "order": {
+                    "type": "string"
+                  },
+                  "source": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `order`, `unclear`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "Remembers the order, newest or oldest first, of the list of a source or of a folder; the app lists it so on every device.",
         "tags": [
           "Articles"
         ]

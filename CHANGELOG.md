@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Larger text, and a wider or narrower column.** The two letters above an article change them, and you see it at once:
+  up to one and a half times the size. Each device remembers its own. Nothing changes until you choose.
+- **Oldest first.** The two arrows at the top of a list turn it around, to read a blog or a series in the order it was
+  written. A source and a folder remember it, on every device. "Mark all read" now also reaches the articles further down
+  than the list has loaded. *For scripts and agents:* `otr list -order oldest` (and `-folder`), `order` in
+  `GET /api/v1/items`, `PUT /api/v1/items/order` and the MCP tool `set_list_order`; without them lists stay newest first.
 - **Say what you do not want, and exactly what you do.** In a search, a watcher and the memory, `-recipe` leaves out what
   has that word, `"vision pro"` in quotes finds exactly those words, and `title:`, `author:` or `source:` before a word
   look only there: `apple -recipe source:verge`. A rule has a new field, "But none of these", and a word in quotes is

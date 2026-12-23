@@ -432,6 +432,9 @@ var migrations = []string{
 	UPDATE watchers SET words = trim(replace(replace(replace(replace(replace(replace(replace(replace(words,
 	    '"', ' '), '“', ' '), '”', ' '), '„', ' '), '«', ' '), '»', ' '), ':', ' '), '-', ' '))
 	  WHERE words GLOB '*[":“”„«»]*' OR ' ' || words GLOB '*[^a-zA-Z0-9]-*';`,
+	// 34: the sources and folders whose lists the person wants oldest first.
+	`ALTER TABLE subscriptions ADD COLUMN oldest_first INTEGER NOT NULL DEFAULT 0;
+	CREATE TABLE oldest_first_folders (folder TEXT PRIMARY KEY) STRICT;`,
 }
 
 const databaseFile = "read.db"

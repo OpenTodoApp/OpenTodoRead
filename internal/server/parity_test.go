@@ -69,6 +69,7 @@ var ways = map[string]way{
 
 	// Articles.
 	"GET /api/v1/items":                        {mcp: "list_articles", cli: "list"},
+	"PUT /api/v1/items/order":                  {mcp: "set_list_order", cli: "list -remember"},
 	"GET /api/v1/items/{id}":                   {mcp: "read_article", cli: "read"},
 	"POST /api/v1/items/{id}/page":             {mcp: "read_article full_text", cli: "read -page"},
 	"DELETE /api/v1/items/{id}/page":           {mcp: "full_text", cli: "read -feed"},

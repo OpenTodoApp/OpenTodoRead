@@ -185,6 +185,9 @@ export type Heard = { position: number; duration?: number; finished?: boolean }
 export type Copy = { id: number; version: string }
 export type Show = 'unread' | 'all' | 'later' | 'listening'
 
+/** Which end of a list comes first, by when the articles were published. */
+export type Order = 'newest' | 'oldest'
+
 export type RuleField = 'title' | 'text' | 'author' | 'any'
 export type RuleAction = 'read' | 'keep' | 'label'
 /** A rule: when one of the words, and none of except, is in the field, of any source or of one, do the action. */
@@ -563,6 +566,7 @@ export const api = {
     entity?: Entity
     watcher?: Watcher
     q?: string
+    order?: Order
     before?: string
   }) => {
     const q = new URLSearchParams({ show: p.show })
@@ -572,9 +576,14 @@ export const api = {
     if (p.entity) q.set('entity', String(p.entity.id))
     if (p.watcher) q.set('watcher', p.watcher.id)
     if (p.q) q.set('q', p.q)
+    // Without an order, the one remembered for the source or the folder.
+    const order = p.order ?? (p.source || p.folder ? 'chosen' : undefined)
+    if (order) q.set('order', order)
     if (p.before) q.set('before', p.before)
-    return call<{ items: Item[]; next?: string }>('GET', `/api/v1/items?${q}`)
+    return call<{ items: Item[]; next?: string; order: Order; upTo: number }>('GET', `/api/v1/items?${q}`)
   },
+  /** Remembers the order of the list of a source or a folder. */
+  setListOrder: (p: { source?: string; folder?: string; order: Order }) => call<void>('PUT', '/api/v1/items/order', p),
   /** What this device keeps to read without a network, most wanted first. */
   offline: () => call<{ articles: Copy[]; kept: Copy[]; sources: string[] }>('GET', '/api/v1/offline'),
   item: (id: number) => call<{ item: Item }>('GET', `/api/v1/items/${id}`),

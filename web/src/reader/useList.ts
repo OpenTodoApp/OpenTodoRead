@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, Refusal, type Item, type PickProposal, type Today, type Watcher } from '../api'
+import { api, Refusal, type Item, type Order, type PickProposal, type Today, type Watcher } from '../api'
 import { refreshCopy } from '../offline/copy'
 import { withReads } from '../offline/reads'
 import type { Words } from '../i18n/words'
 import { pace } from './pace'
-import { plain, putOff, type Place } from './place'
+import { isToday, putOff, type Place } from './place'
 
 /** Whether a place is the plain list to read, shown five at a time. */
 export function isPaced(p: Place): boolean {
@@ -31,6 +31,9 @@ export function useList({
 }) {
   const [items, setItems] = useState<Item[]>([])
   const [next, setNext] = useState<string | undefined>()
+  const [order, setOrder] = useState<Order>('newest')
+  // The newest article there was when the list was read: marking all read stops there.
+  const [upTo, setUpTo] = useState(0)
   // Five at a time: the articles in view.
   const [batch, setBatch] = useState<number[]>([])
   // The five of today, chosen for the person, which come first in the plain list to read.
@@ -48,8 +51,11 @@ export function useList({
   const load = useCallback(
     async (p: Place) => {
       try {
-        const chosen = plain(p) && p.show === 'unread' && !p.q
-        const [r, t] = await Promise.all([api.items(p), chosen ? api.today().catch(() => null) : null])
+        const chosen = isToday(p)
+        const [r, t] = await Promise.all([
+          api.items(chosen ? { ...p, order: undefined } : p),
+          chosen ? api.today().catch(() => null) : null,
+        ])
         setToday(t)
         if (t)
           api.pickProposals().then(
@@ -62,6 +68,9 @@ export function useList({
         const others = withReads(r.items).filter((i) => !first.includes(i.id))
         setItems([...picks, ...(p.show === 'unread' ? others.filter((i) => !i.read) : others)])
         setNext(r.next)
+        // A list kept on the device before the app was updated does not say them.
+        setOrder(r.order ?? 'newest')
+        setUpTo(r.upTo ?? 0)
         setBatch(first.length ? first : r.items.slice(0, pace).map((i) => i.id))
         setProblem('')
         // Looking at a watcher: what it found is no longer new.
@@ -125,7 +134,7 @@ export function useList({
   /** The next page of a list that is not paced. */
   async function more() {
     if (!next) return
-    const r = await api.items({ ...place, before: next })
+    const r = await api.items({ ...place, order, before: next })
     setItems((list) => [...list, ...r.items])
     setNext(r.next)
   }
@@ -136,12 +145,12 @@ export function useList({
     let cursor = next
     const fresh = (l: Item[]) => l.filter((i) => !batch.includes(i.id) && !i.read && !putOff(i))
     const fetch = async (before?: string) => {
-      const r = await api.items({ ...place, before })
+      const r = await api.items({ ...place, order, before })
       list = [...list, ...r.items.filter((i) => !batch.includes(i.id) && !list.some((x) => x.id === i.id))]
       cursor = r.next
     }
     while (fresh(list).length < pace && cursor) await fetch(cursor)
-    // Older articles are over: those that arrived since the list was read are at its top.
+    // The list is over: those that arrived since it was read are looked for from its start.
     if (fresh(list).length < pace) await fetch()
     setItems(list)
     setNext(cursor)
@@ -239,6 +248,9 @@ export function useList({
     setProblem,
     loaded,
     hasMore: !!next,
+    order,
+    /** The newest article seen, by id. */
+    upTo: Math.max(upTo, ...items.map((i) => i.id)),
     reload,
     decided,
     more,

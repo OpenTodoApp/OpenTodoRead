@@ -174,7 +174,9 @@ type Query struct {
 	Search   string    // what to find in the title, author or text, as words.Parse reads it
 	Fetched  time.Time // only items fetched since then
 	After    int64     // only items stored after this one (by id)
-	// Before lists items older than this one (published, then id), for the next page.
+	// Oldest lists the oldest first, instead of the newest.
+	Oldest bool
+	// Before lists the items that come after this one in the list (by published, then id), for the next page.
 	BeforeTime time.Time
 	BeforeID   int64
 	Limit      int
@@ -278,7 +280,11 @@ func (q Query) where() (string, []any) {
 		args = append(args, q.After)
 	}
 	if !q.BeforeTime.IsZero() {
-		where = append(where, "(i.published < ? OR (i.published = ? AND i.id < ?))")
+		if q.Oldest {
+			where = append(where, "(i.published > ? OR (i.published = ? AND i.id > ?))")
+		} else {
+			where = append(where, "(i.published < ? OR (i.published = ? AND i.id < ?))")
+		}
 		args = append(args, q.BeforeTime.Unix(), q.BeforeTime.Unix(), q.BeforeID)
 	}
 	return "FROM items i " + itemJoins + " WHERE " + strings.Join(where, " AND "), args
@@ -290,11 +296,11 @@ const itemJoins = `JOIN sources s ON s.id = i.source_id
 	LEFT JOIN item_states st ON st.item_id = i.id
 	` + itemPage
 
-// Items lists items, newest first. Content is left out: a list shows the summary.
+// Items lists items, newest first unless q says otherwise. Content is left out: a list shows the summary.
 func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 	from, args := q.where()
 	if q.Search != "" && q.SourceID == "" {
-		// A search walks the articles newest first and keeps those that match, which stops at the page. Left to
+		// A search walks the articles in the list's order and keeps those that match, which stops at the page. Left to
 		// itself SQLite looks up every match and sorts them: 0.2 s for a common word in a year of 200 sources.
 		from = strings.Replace(from, "FROM items i ", "FROM items i INDEXED BY items_published ", 1)
 	}
@@ -303,13 +309,17 @@ func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 		limit = 50
 	}
 	args = append(args, limit)
+	way := "DESC"
+	if q.Oldest {
+		way = "ASC"
+	}
 	// The page is chosen on ids alone, and only its rows get their columns: SQLite computes every column of every
 	// match before it sorts, and a column here runs five subqueries, so a search that matches thousands of articles
 	// took most of a second (finding S1 of docs/review/2026-12-21-architecture-review.md).
 	// #nosec G202 -- fixed columns and the filter of Query.where, whose values are parameters
 	rows, err := s.rd.QueryContext(ctx, "WITH page AS MATERIALIZED (SELECT i.id, i.published "+from+
-		" ORDER BY i.published DESC, i.id DESC LIMIT ?) SELECT "+listColumns+
-		" FROM page JOIN items i ON i.id = page.id "+itemJoins+" ORDER BY page.published DESC, page.id DESC", args...)
+		" ORDER BY i.published "+way+", i.id "+way+" LIMIT ?) SELECT "+listColumns+
+		" FROM page JOIN items i ON i.id = page.id "+itemJoins+" ORDER BY page.published "+way+", page.id "+way, args...)
 	if err != nil {
 		return nil, err
 	}
