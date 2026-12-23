@@ -387,9 +387,36 @@ test('at the certificate limit with no certificate of an earlier run, sign stops
     'POST /v1/certificates': () => [409, { errors: [{ code: 'ENTITY_ERROR', detail: 'limit reached' }] }],
     'GET /v1/profiles': () => [200, { data: [{ type: 'profiles', id: 'Phand', attributes: { name: 'My own profile', createdDate: '2025-01-01T00:00:00Z' }, relationships: { certificates: { data: [{ type: 'certificates', id: 'Chand' }] } } }] }],
   })
-  await assert.rejects(prepareSigning(call, { dir, team: 'TEAM123456', log: () => {} }), /none of them was made by this workflow: revoke an unused one/)
+  await assert.rejects(prepareSigning(call, { dir, team: 'TEAM123456', log: () => {} }), /none of them was made by a CI run a day ago or more: revoke an unused one/)
   assert.ok(!calls.some((c) => c.key.startsWith('DELETE')), 'nothing is revoked')
   assert.equal(await retireOldestCertificate(call, { log: () => {} }), null)
+})
+
+test("at the limit with only OpenTodo's certificates, the oldest day-old one is retired, never a fresh one", async () => {
+  const p = (id, name, cert, created) => ({ type: 'profiles', id, attributes: { name, createdDate: created }, relationships: { certificates: { data: [{ type: 'certificates', id: cert }] } } })
+  const now = Date.parse('2026-12-23T16:00:00Z')
+  const { call, calls } = fakeAsc({
+    'GET /v1/profiles': () => [200, { data: [
+      p('Pfresh', 'OpenTodo CI app.opentodo 1.27.0', 'Cfresh', '2026-12-23T12:00:00Z'),
+      p('Pold1', 'OpenTodo CI app.opentodo 1.25.0', 'Cold', '2026-12-20T10:00:00Z'),
+      p('Pold2', 'OpenTodo CI app.opentodo.widget 1.25.0', 'Cold', '2026-12-20T10:00:01Z'),
+      p('Pmid', 'OpenTodo CI app.opentodo 1.26.0', 'Cmid', '2026-12-22T10:00:00Z'),
+      p('Phand', 'My own profile', 'Chand', '2025-01-01T00:00:00Z'),
+    ] }],
+    'DELETE /v1/certificates/Cold': () => [204, null],
+    'DELETE /v1/profiles/Pold1': () => [204, null],
+    'DELETE /v1/profiles/Pold2': () => [204, null],
+  })
+  assert.equal(await retireOldestCertificate(call, { log: () => {}, now }), 'Cold')
+  assert.deepEqual(calls.filter((c) => c.key.startsWith('DELETE')).map((c) => c.key), ['DELETE /v1/certificates/Cold', 'DELETE /v1/profiles/Pold1', 'DELETE /v1/profiles/Pold2'])
+})
+
+test("an OpenTodo certificate younger than a day is never retired", async () => {
+  const { call, calls } = fakeAsc({
+    'GET /v1/profiles': () => [200, { data: [{ type: 'profiles', id: 'Pfresh', attributes: { name: 'OpenTodo CI app.opentodo 1.27.0', createdDate: '2026-12-23T12:00:00Z' }, relationships: { certificates: { data: [{ type: 'certificates', id: 'Cfresh' }] } } }] }],
+  })
+  assert.equal(await retireOldestCertificate(call, { log: () => {}, now: Date.parse('2026-12-23T16:00:00Z') }), null)
+  assert.ok(!calls.some((c) => c.key.startsWith('DELETE')))
 })
 
 // ---- App Store submission (ios-distribution D10) ----
