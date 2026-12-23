@@ -1,0 +1,97 @@
+package server
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"strings"
+	"testing"
+)
+
+func TestAppearance(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	b := &browser{t: t, s: s}
+	b.must(401, "GET", "/api/v1/appearance", nil)
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "A", "password": "a long password"})
+	out := &browser{t: t, s: s}
+	out.must(401, "PATCH", "/api/v1/appearance", map[string]string{"mode": "dark"})
+	out.must(401, "POST", "/api/v1/appearance/themes", map[string]any{"theme": map[string]any{}})
+	out.must(401, "DELETE", "/api/v1/appearance/themes/x", nil)
+
+	is := func(a map[string]any, mode, light, dark string) {
+		t.Helper()
+		if a["mode"] != mode || a["light"] != light || a["dark"] != dark {
+			t.Fatalf("mode %v, light %v, dark %v", a["mode"], a["light"], a["dark"])
+		}
+	}
+	a := b.must(200, "GET", "/api/v1/appearance", nil)
+	is(a, "system", "builtin:opentodo-light", "builtin:opentodo-dark")
+	if n := len(a["themes"].([]any)); n != 16 {
+		t.Fatalf("%d themes", n)
+	}
+	is(b.must(200, "PATCH", "/api/v1/appearance", map[string]string{"dark": "builtin:nord"}), "system", "builtin:opentodo-light", "builtin:nord")
+	is(b.must(200, "PATCH", "/api/v1/appearance", map[string]string{"mode": "dark"}), "dark", "builtin:opentodo-light", "builtin:nord")
+	for _, bad := range []map[string]string{{"mode": "sepia"}, {"light": "builtin:nord"}, {"dark": "builtin:nope"}, {"dark": "user:nope"}, {"dark": "nord"}} {
+		b.must(400, "PATCH", "/api/v1/appearance", bad)
+	}
+
+	// A theme exported from OpenTodo, chosen as it is added; the same one twice is there once.
+	theme := func(file string) (doc map[string]any) {
+		raw, err := os.ReadFile("../themes/testdata/" + file)
+		if err == nil {
+			err = json.Unmarshal(raw, &doc)
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		return doc
+	}
+	mine := theme("valid/seeds-only-dark.json")
+	a = b.must(201, "POST", "/api/v1/appearance/themes", map[string]any{"theme": mine, "use": true})
+	id := a["id"].(string)
+	is(a, "dark", "builtin:opentodo-light", id)
+	last := a["themes"].([]any)[16].(map[string]any)
+	if last["id"] != id || last["name"] != mine["name"] || last["theme"].(map[string]any)["id"] != strings.TrimPrefix(id, "user:") {
+		t.Fatalf("mine %v", last)
+	}
+	if a = b.must(201, "POST", "/api/v1/appearance/themes", map[string]any{"theme": mine}); a["id"] != id || len(a["themes"].([]any)) != 17 {
+		t.Fatalf("added twice: %v", a["id"])
+	}
+	for _, bad := range []string{"invalid/css-url.json", "invalid/newer-format.json", "invalid/missing-seed.json"} {
+		b.must(400, "POST", "/api/v1/appearance/themes", map[string]any{"theme": theme(bad)})
+	}
+	b.must(400, "POST", "/api/v1/appearance/themes", map[string]any{})
+	for i := 1; i < 20; i++ {
+		mine["name"] = fmt.Sprint("Mine ", i)
+		b.must(201, "POST", "/api/v1/appearance/themes", map[string]any{"theme": mine})
+	}
+	mine["name"] = "One too many"
+	b.must(409, "POST", "/api/v1/appearance/themes", map[string]any{"theme": mine})
+
+	// Removed, the side that used it goes back to OpenTodo's look.
+	path := "/api/v1/appearance/themes/" + strings.TrimPrefix(id, "user:")
+	is(b.must(200, "DELETE", path, nil), "dark", "builtin:opentodo-light", "builtin:opentodo-dark")
+	b.must(404, "DELETE", path, nil)
+
+	// The same through MCP.
+	agent := &browser{t: t, s: s, token: b.must(201, "POST", "/api/v1/tokens", map[string]string{"name": "agent"})["secret"].(string)}
+	got, failed := tool(t, agent, "set_appearance", map[string]any{"mode": "system", "light": "builtin:solarized-light"})
+	if failed {
+		t.Fatal(got)
+	}
+	is(got, "system", "builtin:solarized-light", "builtin:opentodo-dark")
+	if got, failed = tool(t, agent, "add_theme", map[string]any{"theme": mine, "use": true}); failed {
+		t.Fatal(got)
+	}
+	is(got, "system", "builtin:solarized-light", got["id"].(string))
+	if got, failed = tool(t, agent, "remove_theme", map[string]any{"id": got["id"]}); failed {
+		t.Fatal(got)
+	}
+	is(got, "system", "builtin:solarized-light", "builtin:opentodo-dark")
+	if got, failed = tool(t, agent, "appearance", nil); failed || len(got["themes"].([]any)) != 35 {
+		t.Fatalf("%v", got)
+	}
+	if got, failed = tool(t, agent, "add_theme", map[string]any{"theme": map[string]any{"opentodoTheme": 1}}); !failed {
+		t.Fatalf("not a theme, yet added: %v", got)
+	}
+}

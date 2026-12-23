@@ -5,6 +5,7 @@
     "typescript",
     "oxc"
   ],
+  "ignorePatterns": ["src/theme/kit/theme-kit.js"],
   "rules": {
     "react/rules-of-hooks": "error",
     "react/only-export-components": "off",

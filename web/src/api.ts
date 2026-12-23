@@ -1,9 +1,15 @@
+import type { ThemeDocument } from './theme/kit/theme-kit.js'
 import type { Words } from './i18n/words'
 
 /** The server's API, as the app uses it. Every call is same-origin; the cookie signs in. */
 
 export type Person = { email: string; name: string; demo?: boolean }
 export type Status = { version: string; demo: boolean; setup: boolean; me?: Person; ai?: boolean }
+/** How the app looks: a theme for each side, `builtin:<id>` or `user:<id>`. */
+export type Mode = 'system' | 'light' | 'dark'
+export type Side = 'light' | 'dark'
+export type Theme = { id: string; name: string; author: string; kind: Side; theme?: ThemeDocument }
+export type Appearance = { mode: Mode; light: string; dark: string; themes: Theme[] }
 export type Source = {
   id: string
   url: string
@@ -491,6 +497,13 @@ export const api = {
   signOut: () => call<void>('POST', '/api/v1/signout'),
   demo: () => call<{ me: Person }>('POST', '/api/v1/demo'),
   password: (old: string, next: string) => call<void>('POST', '/api/v1/password', { old, new: next }),
+  appearance: () => call<Appearance>('GET', '/api/v1/appearance'),
+  setAppearance: (change: Partial<Pick<Appearance, 'mode' | Side>>) =>
+    call<Appearance>('PATCH', '/api/v1/appearance', change),
+  addTheme: (theme: ThemeDocument, use: boolean) =>
+    call<Appearance & { id: string }>('POST', '/api/v1/appearance/themes', { theme, use }),
+  removeTheme: (id: string) =>
+    call<Appearance>('DELETE', `/api/v1/appearance/themes/${encodeURIComponent(id.replace(/^user:/, ''))}`),
   sources: () => call<{ sources: Source[]; care?: CareSummary }>('GET', '/api/v1/sources'),
   changeSources: (ids: string[], change: SourcesChange) =>
     call<{ sources: Source[]; care: CareSummary }>('POST', '/api/v1/sources/bulk', { ids, ...change }),

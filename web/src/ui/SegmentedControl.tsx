@@ -59,7 +59,7 @@ export function SegmentedControl<T extends string>({
             tabIndex={on || (none && i === 0) ? 0 : -1}
             onClick={() => !on && onChange(o.id)}
             className={`flex min-h-7 min-w-0 cursor-pointer items-center justify-center gap-1.5 truncate rounded-chip px-2.5 py-0.5 text-meta font-medium outline-none focus-visible:ring-2 focus-visible:ring-focus ${
-              on ? 'bg-surface text-strong shadow-1' : 'text-muted hover:text-default'
+              on ? 'bg-surface text-strong shadow-1 dark:bg-selected' : 'text-muted hover:text-default'
             }`}
           >
             {o.icon && <Icon name={o.icon} size="xs" />}

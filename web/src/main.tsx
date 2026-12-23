@@ -3,7 +3,9 @@ import { createRoot } from 'react-dom/client'
 import { App } from './App'
 import { wordsFor } from './i18n/words'
 import './index.css'
+import { catchThemeLink } from './theme/link'
 
+catchThemeLink()
 const words = wordsFor(navigator.languages)
 document.documentElement.lang = words === wordsFor(['it']) ? 'it' : 'en'
 document.title = words.name

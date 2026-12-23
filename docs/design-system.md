@@ -16,6 +16,14 @@ text is the system serif.
 
 `npm test` fails on a raw colour or a palette class in a screen, and when the two dark blocks differ.
 
+### Themes
+
+A person's theme is one of OpenTodo's documents (`web/src/theme/builtin/`, or their own), turned into the same `--ot-*`
+tokens by OpenTodo's own code (`web/src/theme/kit/`). `web/public/appearance.js` puts them on the page's root before the
+first paint and is the only place that does; `web/src/theme/appearance.ts` decides which. So a screen that uses tokens
+is right in every theme, and one that needs a new colour takes a token OpenTodo has. Take OpenTodo's latest themes and
+code with `node scripts/sync-themes.mjs ../OpenTodo`; nothing it writes is edited by hand.
+
 ## Primitives
 
 `web/src/ui`: `Button` (primary, secondary, ghost, link, danger; sm, md, lg), `Field`, `Chip`, `Kbd`, `Problem`,
