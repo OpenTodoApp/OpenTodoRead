@@ -82,12 +82,15 @@ until 1.0, a new 0.x may need a step, and it is written here.
   it follows a redirect only on the same site. If one of them stops answering after the update, write its final address in
   Settings.
 - Search engines leave the public demo out.
+- **On the iPhone, only the web and mail open outside Read.** A link in a new window cannot start another app by its own address.
 - **Small buttons are easier to tap on a phone.** The menu, "Choose again", the settings of the five and the other
   icon buttons answer on 44 px under a finger, without changing how they look.
 - **Get back in after forgetting your password.** `docker exec <container> /opentodoread reset-password`, on your server,
   prints a new one and signs every device out. `OTR_NEW_PASSWORD` chooses it instead, where a platform hides what the
   command prints. Nothing else changes ([how](docs/install.md#if-you-forgot-the-password)).
-- **On the iPhone, only the web and mail open outside Read.** A link in a new window cannot start another app by its own address.
+- **Read on a phone looks like an app of the family.** Lists sit in rounded groups on a grey ground, as in OpenTodo's
+  phone app; a card shows the source, the title and two lines of the article, and holding it opens its actions. Today
+  has a large title with the day under it. The computer's layout is unchanged.
 
 ## 0.5.0 - 2026-12-23
 
@@ -171,6 +174,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **The phone apps feel less like a web page.** Exporting your sources or your memory, or saving a backup, now opens the
   phone's save sheet in the iPhone and Android apps, where it did nothing. A long press no longer opens Safari's preview,
   a tap no longer flashes grey, and the page no longer bounces past its end.
+- **The status bar follows your theme in the phone apps.** Its strip takes the colour of the page, and the time and the
+  battery turn dark or light to stay readable, also with a theme such as Gruvbox or with Read set to Light on a dark
+  phone.
 
 ## 0.4.0 - 2026-12-22
 

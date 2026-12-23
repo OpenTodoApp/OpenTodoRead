@@ -40,7 +40,14 @@ or the focus is inside; a screen never styles its own. The strip of icons shows 
 The frame is OpenTodo's (proposal A of `Proposals/shell`, chosen on 2026-12-20): a 15rem sidebar from 1024 px with the
 logo and name at the top, the destinations, what is talked about, sources in folders, labels, and the account with the
 brand line at the foot (`web/src/reader/Sidebar.tsx`, built from `SidebarItem`, `SidebarGroup` and `BrandLine`). On a
-phone the logo above the list opens it as a drawer.
+phone the menu button at the top of a screen opens it as a drawer.
+
+Below 1024 px a screen takes the look of OpenTodo's phone app (change `phone-look`, 2026-12-23, after pixari found the
+phone "basic and amateur"): the ground (`bg-ground`, a step under the canvas in light and in dark, from the theme's
+canvas), the rows of a list in a `.phone-group` (inset 0.75rem, `rounded-phone-card` 16 px, a hairline between rows), a
+`.phone-label` over a group, and a bar with the menu and the help above a large title (`text-display`) with a line under
+it. A card on a phone is a reader's row: the source and when, the title, two lines of the article; no "New", no dot, no
+pills, no visible dots (holding the card opens its sheet; the button stays for screen readers).
 
 From 1024 px the person arranges the columns, kept on the device (`web/src/reader/useColumns.ts`). `Resizer` in `web/src/ui`
 is OpenTodo's drag edge: a focusable separator on a column's edge that sets its `--col-w`; arrows, Home, End and a click

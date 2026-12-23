@@ -11,10 +11,12 @@ struct ShellView: View {
     @EnvironmentObject var model: AppModel
     @State private var failed = false
     @State private var reload = 0
+    @ObservedObject private var bars = Bars.shared
 
     var body: some View {
         ZStack {
-            Color("LaunchBackground").ignoresSafeArea()
+            // The room of the status bar and the home indicator, in the page's colour once it told it.
+            (bars.color ?? Color("LaunchBackground")).ignoresSafeArea()
             WebShell(origin: origin, pending: $model.pending, failed: $failed, reload: reload)
                 .ignoresSafeArea(.container, edges: .bottom)
             if failed {
@@ -119,6 +121,8 @@ struct WebShell: UIViewRepresentable {
             case "signed-out":
                 Today.save(nil)
                 WidgetCenter.shared.reloadAllTimelines()
+            case "bars":
+                Bars.shared.show(message.body)
             default:
                 break
             }
