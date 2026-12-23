@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useState } from 'react'
 import { api, type How, type Signal } from '../api'
 import { Button, Icon, type IconName, Notice, SaveBar, SettingsSection, useDraft } from '../ui'
 import type { PageProps } from './page'
+import { PromptField } from './rows'
 
 /** How the five of today are chosen: the person's prompt, which the AI reads; without one (or without an AI) their
  * signals choose. The words are in the section's lead. */
@@ -121,17 +122,12 @@ export function Today({ words, onNote, onFail }: PageProps) {
       )}
       <SettingsSection title={words.aiChooses} description={words.pickPromptHint}>
         <div className="py-4">
-          <label htmlFor={id} className="sr-only">
-            {words.pickPrompt}
-          </label>
-          <textarea
+          <PromptField
             id={id}
+            label={words.pickPrompt}
             value={draft.prompt}
-            onChange={(e) => set({ prompt: e.target.value })}
             placeholder={words.pickPromptPlaceholder}
-            maxLength={2000}
-            rows={5}
-            className="w-full resize-y rounded-card bg-sunken px-3 py-2 text-body text-default outline-none placeholder:text-faint focus:ring-2 focus:ring-focus/30"
+            onChange={(prompt) => set({ prompt })}
           />
           {saved?.ai && (
             <div className="mt-3 flex flex-col items-start gap-3">

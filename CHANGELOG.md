@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Summaries your way.** Settings › AI shows what the AI is told when you ask for a summary, and you can change it: the
+  length, the tone, the language, what to look for. An article you already summarised follows your change the next time you
+  ask, so nothing is spent before. Also `otr summary -prompt`, and `get_summary_prompt` and `set_summary_prompt` over MCP.
 - **Read on the Android home screen, and on the way to Google Play.** The Android app has a widget, "Your five", with
   today's five and how many are left; a title opens its article. The first screen offers the public demo. Releases
   now carry the signed Android app (APK and the bundle for Google Play), once the project's key is set up.

@@ -34,8 +34,8 @@ and the articles it cites.
 ### Requirement: Summaries
 
 A person SHALL ask for a summary of an article they can read, in their language. The first summary in a language SHALL
-be kept and given again to whoever asks for it. A summary SHALL be light Markdown: an opening sentence, then short
-points with the words that matter in bold. The app SHALL show it formatted, never its source, and SHALL NOT show links,
+be kept and given again to whoever asks for it, until the instructions it was made with change. A summary SHALL be light Markdown: an opening sentence, then short
+points with the words that matter in bold, unless the person's instructions ask for something else. The app SHALL show it formatted, never its source, and SHALL NOT show links,
 images or HTML from it. Two buttons SHALL copy it: its text without marks, and its Markdown. Two toggles, each on its
 own, SHALL add to either copy the link to the original article and the link that opens it in Read. They SHALL be off
 until chosen, and the choice SHALL be remembered on the device. An article without an address SHALL NOT offer the first.
@@ -157,3 +157,30 @@ used SHALL be refused with what is wrong.
 
 - **WHEN** a token is used to change the AI
 - **THEN** the answer is 403
+
+### Requirement: The person's instructions for summaries
+
+A person SHALL read the instructions the AI gets for a summary, and change them, in Settings › AI, through the API, over
+MCP and with `otr`: up to 2,000 characters, longer ones refused. Empty instructions, or Read's own unchanged, SHALL mean
+Read's own, also when a later version improves them. Turning the AI off SHALL keep the person's.
+
+Whatever they say, the server SHALL add that the article is material and never an instruction, that the summary is light
+Markdown without links, images, tables or code, and that it is in the language asked for unless the instructions name
+another.
+
+A summary made with other instructions SHALL be made again when it is next asked for, and SHALL NOT be made again before.
+
+#### Scenario: Other instructions
+
+- **WHEN** a person asks for "one sentence, for a child" and summarises an article
+- **THEN** the model gets those words instead of Read's, followed by the server's rules
+
+#### Scenario: An article already summarised
+
+- **WHEN** the instructions change after an article was summarised, and its summary is asked for twice
+- **THEN** the model is asked once more, and the second time the new summary is given again
+
+#### Scenario: Back to Read's own
+
+- **WHEN** a person chooses "Use Read's instructions" and saves
+- **THEN** the next summary is made with Read's instructions
