@@ -20,7 +20,7 @@ export function Similar({
       aria-labelledby="similar"
       className="mt-auto border-t border-default bg-sunken pt-6 pb-10 max-lg:pb-[calc(8rem+var(--player-room,0px)+env(safe-area-inset-bottom))]"
     >
-      <div className="mx-auto max-w-[38rem] px-5 lg:px-8">
+      <div className="mx-auto max-w-[var(--read-width,38rem)] px-5 lg:px-8">
         <h2 id="similar" className="text-body font-semibold text-strong">
           {words.similar}
         </h2>

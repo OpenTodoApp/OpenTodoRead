@@ -18,6 +18,7 @@ export function ListHeader({
   onTyped,
   onAsk,
   onMenu,
+  order,
   onMarkAll,
   onWatch,
   onMute,
@@ -41,6 +42,8 @@ export function ListHeader({
   onTyped: (s: string) => void
   onAsk: () => void
   onMenu: () => void
+  /** Whether the oldest come first, and turning the list around; absent where the order is not the person's to choose. */
+  order?: { oldest: boolean; onTurn: () => void }
   /** Absent when there is nothing to mark read here. */
   onMarkAll?: () => void
   /** Keeps the words searched as a watcher; absent when there is nothing to keep. */
@@ -116,6 +119,19 @@ export function ListHeader({
               onClick={onEdit.run}
             >
               <Icon name="settings" />
+            </Button>
+          )}
+          {order && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className={`ui-btn--icon ${order.oldest ? 'text-accent' : ''}`}
+              aria-label={words.oldestFirst}
+              aria-pressed={order.oldest}
+              title={words.oldestFirst}
+              onClick={order.onTurn}
+            >
+              <Icon name="arrow-up-down" />
             </Button>
           )}
           {onMarkAll && (

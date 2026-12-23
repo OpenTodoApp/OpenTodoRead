@@ -33,6 +33,7 @@ The address and token are kept in `otr/config.json` in the user's config folder,
 ```bash
 otr today -json                    # the five of today, with why each was chosen
 otr list -json                     # unread, newest first; -all, -source ID, -label NAME, -n 50, or words
+otr list -source ID -all -order oldest -json   # from the first article, to read a series; add -remember only when they want the app to list it so
 otr list sqlite -json              # articles with these words
 otr read 42                        # one article as plain text, whole when its feed cuts it (-page, -feed to choose)
 otr mark 42 43 -json               # read; -unread undoes it

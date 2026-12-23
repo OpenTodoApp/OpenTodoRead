@@ -1,4 +1,4 @@
-import type { Entity, Item, Show, Watcher } from '../api'
+import type { Entity, Item, Order, Show, Watcher } from '../api'
 import type { Words } from '../i18n/words'
 
 /** What the list shows: every source, a folder, one source, a label, who an article is about or what a watcher found;
@@ -11,6 +11,8 @@ export type Place = {
   entity?: Entity
   watcher?: Watcher
   q?: string
+  /** Its order, when the person turned it; a source and a folder remember theirs on the server. */
+  order?: Order
 }
 
 /** A list's time: the hour today, the day before that, with its year when it is another one. */
@@ -36,6 +38,11 @@ export function day(lang: string, now = Date.now()): string {
  * watcher. */
 export function plain(p: Place): boolean {
   return !p.source && !p.folder && !p.label && !p.entity && !p.watcher
+}
+
+/** Whether the place is Today's: what is to read, the five first. It has an order of its own. */
+export function isToday(p: Place): boolean {
+  return plain(p) && p.show === 'unread' && !p.q
 }
 
 /** Whether an article is put off right now: until the person has time, or until a moment still to come. One whose time

@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import type { Category, Echo, Kept, Route } from '../api'
 import type { Words } from '../i18n/words'
+import { TextLookMenu } from '../reader/TextLookMenu'
 import { hueOfRoute } from '../routes/line'
 import { Button, Icon } from '../ui'
 import { Prose } from './Prose'
@@ -92,9 +93,10 @@ export function KeptView({
           >
             <Icon name="external-link" />
           </a>
+          <TextLookMenu words={words} />
         </div>
       </div>
-      <div className="mx-auto max-w-[38rem] px-5 pt-4 pb-16 lg:px-8 lg:pt-6">
+      <div className="mx-auto max-w-[var(--read-width,38rem)] px-5 pt-4 pb-16 lg:px-8 lg:pt-6">
         <p className="text-meta text-muted">
           {k.source}
           {k.published && (
@@ -107,9 +109,7 @@ export function KeptView({
           )}
           {k.author ? ` · ${k.author}` : ''}
         </p>
-        <h1 className="mt-4 font-serif text-[1.875rem] leading-[1.12] tracking-[-0.015em] text-strong lg:text-[2.375rem] lg:leading-[1.1]">
-          {k.title}
-        </h1>
+        <h1 className="article-title mt-4 text-strong">{k.title}</h1>
         {placing ? (
           <form className="mt-4 flex items-center gap-2" onSubmit={place}>
             <input
@@ -242,7 +242,7 @@ export function KeptView({
                     onClick={() =>
                       document.querySelector(`mark[data-mark="${m.id}"]`)?.scrollIntoView({ block: 'center' })
                     }
-                    className="cursor-pointer border-l-2 border-accent pl-3 text-left font-serif text-[1rem] leading-[1.5] text-default hover:text-strong"
+                    className="cursor-pointer border-l-2 border-accent pl-3 text-left font-serif text-[calc(1rem*var(--read-scale,1))] leading-[1.5] text-default hover:text-strong"
                   >
                     {m.quote}
                   </button>

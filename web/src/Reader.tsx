@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 import { api, Refusal, type Heard, type Item, type Person, type Suggestion, type Watcher } from './api'
 import type { Words } from './i18n/words'
@@ -12,7 +12,7 @@ import { EmptyList, placeTitle, ProposalNote, SourceErrorNote, SuggestionNote } 
 import { MarkAllDialog } from './reader/MarkAllDialog'
 import { pace, Pause, useEnough } from './reader/pace'
 import { Pills } from './reader/Pills'
-import { plain, putOff, type Place } from './reader/place'
+import { isToday, plain, putOff, type Place } from './reader/place'
 import { placeAt, takeItem, takeWatcher, usePage, type Page } from './reader/route'
 import { usePlayer } from './player/usePlayer'
 import { Sidebar, SidebarEdge } from './reader/Sidebar'
@@ -406,17 +406,30 @@ export function Reader({
 
   async function markAll() {
     setMarking(false)
-    const upTo = Math.max(0, ...items.map((i) => i.id))
     try {
-      await api.markRead({ source: place.source, folder: place.folder, upTo })
+      await api.markRead({ source: place.source, folder: place.folder, upTo: list.upTo })
       await Promise.all([list.reload(), followed.reload()])
     } catch {
       setProblem(words.offline)
     }
   }
 
-  // j and k move, m marks read, s keeps, v opens the original: as in most readers.
-  useEffect(() => {
+  /** Turns the list from its other end; a source and a folder remember it. */
+  async function turn() {
+    const order = list.order === 'oldest' ? 'newest' : 'oldest'
+    const { source, folder } = place
+    try {
+      if (source || folder) await api.setListOrder({ source, folder, order })
+      setPlaceOnly((p) => ({ ...p, order: source || folder ? undefined : order }))
+      listRef.current?.scrollTo?.({ top: 0 })
+    } catch {
+      setProblem(words.offline)
+    }
+  }
+
+  // j and k move, m marks read, s keeps, v opens the original: as in most readers. The keys follow what is on the screen
+  // at once: a second s right after the first finds the article kept.
+  useLayoutEffect(() => {
     function onKey(e: KeyboardEvent) {
       const busy = adding || menu || marking
       const typing =
@@ -735,6 +748,11 @@ export function Reader({
                 onAsk={() => aiReady && void asker.ask(typed.trim())}
                 onMenu={() => setMenu(true)}
                 columns={{ ...room, away: !!open }}
+                order={
+                  items.length > 0 && !isToday(place)
+                    ? { oldest: list.order === 'oldest', onTurn: () => void turn() }
+                    : undefined
+                }
                 onMarkAll={canMarkAll ? () => setMarking(true) : undefined}
                 onWatch={place.watcher ? undefined : () => void watch()}
                 onMute={place.watcher ? undefined : () => setMuting(typed.trim())}
@@ -873,7 +891,7 @@ export function Reader({
             </section>
 
             <div
-              className={`relative min-w-0 flex-1 lg:min-h-0 ${open ? 'flex' : 'hidden'} ${columns.one ? '' : 'lg:flex lg:w-[clamp(22rem,var(--col-w,min(40rem,56%)),100%-22rem)] lg:flex-none'}`}
+              className={`relative min-w-0 flex-1 lg:min-h-0 ${open ? 'flex' : 'hidden'} ${columns.one ? '' : 'lg:flex lg:w-[clamp(22rem,var(--col-w,var(--read-pane,min(40rem,56%))),100%-22rem)] lg:flex-none'}`}
               style={wide(columns.article)}
             >
               {!columns.one && (
@@ -894,6 +912,7 @@ export function Reader({
                   <ArticleView
                     words={words}
                     columns={room}
+                    onTextWidth={() => setColumns({ article: undefined })}
                     item={open}
                     lang={lang}
                     labels={labels.map((l) => l.label)}
