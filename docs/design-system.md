@@ -28,7 +28,7 @@ code with `node scripts/sync-themes.mjs ../OpenTodo`; nothing it writes is edite
 
 `web/src/ui`: `Button` (primary, secondary, ghost, link, danger; sm, md, lg), `Field`, `Chip`, `Kbd`, `Problem`,
 `Notice` (one line of status: info, success, warning, danger), `SaveBar` with `useDraft`,
-`ui-range` (a slider in the hue around it), `useModal`,
+`ui-range` (a slider in the hue around it; `--fill` is how much of it is full), `useModal`,
 `Markdown` (the light Markdown a model writes, with `plainText` and `markdownSource`), `copyText`,
 `Icon` (a Lucide subset, ISC, in `icons.ts`; copy more from OpenTodo's `web/src/ui/icons/lucide.ts`).
 
@@ -118,6 +118,11 @@ The statistics are "Il campo" (proposal A of `Proposals/stats`, chosen on 2026-1
 what was opened and kept is the lit strip at the foot; the three large numbers are its legend. Charts are drawn by hand,
 with one hue for what the person did (`stat-top`, `stat-mid`), grey for what only arrived (`stat-rest`), a tooltip, and
 every number again in a table at the end. An insight has a button only when there is something to do.
+
+An episode's player lives outside the pages (`web/src/player/`), as proposal A of `Proposals/podcast` ("Sotto la pagina"):
+on a computer one 4rem line under everything, on a phone a pill above the bar at the foot. It sets `--player-room`; what
+is fixed at the foot of the window adds it. The episode's page has the whole player on `bg-sunken`; a list says what is
+left, with headphones. Both use the pieces of `Controls.tsx`.
 
 ## Help
 
