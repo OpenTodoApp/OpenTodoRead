@@ -142,6 +142,6 @@ describe('Appearance', () => {
     localStorage.setItem('otr.appearance', JSON.stringify({ mode: 'dark' }))
     app(false)
     await screen.findByRole('heading', { name: en.signInTitle })
-    expect(stored()).toBeNull()
+    await waitFor(() => expect(stored()).toBeNull())
   })
 })
