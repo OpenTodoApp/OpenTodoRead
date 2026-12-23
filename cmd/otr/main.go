@@ -79,6 +79,11 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr watch                your watchers, with how many articles are new
   otr watch WORDS          watch for articles with these words from now on
   otr watch -news ID       what a watcher found since you last looked, then marks it seen
+  otr mute                 the subjects you muted, until when, and how many articles each hides
+  otr mute -for day|week|month|always WORDS   keep a subject out of your lists and your five for a while (a week by
+                           default), written as a search; -preview only says what would leave. What you opened, kept or
+                           put off stays, and otr list finds the rest by WORDS
+  otr mute -end ID         end a mute now: what it hid comes back
   otr ask QUESTION         an answer from what you follow, with its sources (needs the AI set up)
   otr rules                your rules, with how many articles each caught
   otr rules -field title|text|author|any -action read|keep|label [-label NAME] [-source ID] WORD… [-not WORD]…
@@ -356,6 +361,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	preview := fs.Bool("preview", false, "")
 	change := fs.String("change", "", "")
 	rm := fs.String("rm", "", "")
+	muteFor := fs.String("for", "week", "")
+	endMute := fs.String("end", "", "")
 	suggestions := fs.Bool("suggestions", false, "")
 	dismiss := fs.String("dismiss", "", "")
 	follow := fs.String("follow", "", "")
@@ -1289,6 +1296,76 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
 		for _, w := range r.Watchers {
 			fmt.Fprintf(t, "%s\t%d new\t%s\n", w.ID, w.New, w.Name)
+		}
+		return t.Flush()
+	case "mute":
+		type mute struct {
+			ID, Words, Until string
+			Hidden           int
+		}
+		until := func(m mute) string {
+			t, err := time.Parse(time.RFC3339, m.Until)
+			if err != nil {
+				return "until you end it"
+			}
+			return "until " + t.Local().Format("2 Jan 15:04")
+		}
+		body := map[string]string{"words": strings.Join(words, " ")}
+		switch {
+		case *endMute != "":
+			path := "/api/v1/mutes/" + url.PathEscape(*endMute)
+			if *asJSON {
+				return raw("DELETE", path, nil)
+			}
+			var r struct{ Back int }
+			if err := c.call(ctx, "DELETE", path, nil, &r); err != nil {
+				return err
+			}
+			fmt.Fprintf(out, "Ended. Articles back in your lists: %d.\n", r.Back)
+			return nil
+		case len(words) > 0 && *preview:
+			if *asJSON {
+				return raw("POST", "/api/v1/mutes/preview", body)
+			}
+			var r struct {
+				Matches int
+				Items   []article
+			}
+			if err := c.call(ctx, "POST", "/api/v1/mutes/preview", body, &r); err != nil {
+				return err
+			}
+			fmt.Fprintf(out, "Unread articles that would leave your lists: %d\n", r.Matches)
+			for _, a := range r.Items {
+				fmt.Fprintf(out, "  %d  %s · %s\n", a.ID, a.Title, a.Source)
+			}
+			return nil
+		case len(words) > 0:
+			body["for"] = *muteFor
+			path := "/api/v1/mutes?lang=" + language()
+			if *asJSON {
+				return raw("POST", path, body)
+			}
+			var r struct{ Mute mute }
+			if err := c.call(ctx, "POST", path, body, &r); err != nil {
+				return err
+			}
+			fmt.Fprintf(out, "Muted %s %s (%s). Articles hidden now: %d.\n", r.Mute.Words, until(r.Mute), r.Mute.ID, r.Mute.Hidden)
+			return nil
+		}
+		if *asJSON {
+			return raw("GET", "/api/v1/mutes", nil)
+		}
+		var r struct{ Mutes []mute }
+		if err := c.call(ctx, "GET", "/api/v1/mutes", nil, &r); err != nil {
+			return err
+		}
+		if len(r.Mutes) == 0 {
+			fmt.Fprintln(out, "Nothing is muted.")
+			return nil
+		}
+		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		for _, m := range r.Mutes {
+			fmt.Fprintf(t, "%s\t%s\t%s\t%d hidden\n", m.ID, m.Words, until(m), m.Hidden)
 		}
 		return t.Flush()
 	case "ask":

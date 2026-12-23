@@ -2,7 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
 import { it as words } from '../i18n/words'
 import { Button, Select, SettingRow, SettingsSection, Switch } from '../ui'
+import { api } from '../api'
 import { About as AboutPage } from './About'
+import { Muted as MutedSection } from './Muted'
 import { SettingsList } from './SettingsView'
 
 // The settings as OpenTodo's: the section list, and a page of flat sections with rows between hairlines.
@@ -67,6 +69,30 @@ function Sections() {
 }
 
 export const Page: StoryObj = { render: () => <Sections /> }
+
+// What is muted, in Settings › Rules: until when, how much it hides, and ending it.
+export const Muted: StoryObj = {
+  beforeEach: () => {
+    const was = api.mutes
+    api.mutes = () =>
+      Promise.resolve({
+        mutes: [
+          { id: 'm1', words: 'elezioni', until: '2030-01-08T10:00:00Z', hidden: 14 },
+          { id: 'm2', words: 'titolo:"black friday" -recensione', hidden: 1 },
+        ],
+      })
+    return () => {
+      api.mutes = was
+    }
+  },
+  render: () => (
+    <div className="min-h-dvh bg-canvas px-4 py-6">
+      <main className="mx-auto max-w-[45rem]">
+        <MutedSection words={words} onNote={() => {}} onFail={() => {}} />
+      </main>
+    </div>
+  ),
+}
 
 export const About: StoryObj = {
   render: () => (

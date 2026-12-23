@@ -54,4 +54,20 @@ final class ReadTests: XCTestCase {
         XCTAssertEqual(StatusCheck.classify(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorServerCertificateUntrusted)), .untrusted)
         XCTAssertEqual(StatusCheck.classify(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotFindHost)), .noNetwork)
     }
+
+    func testFilesAreSavedOnlyFromTheServer() {
+        let server = URL(string: "https://read.example.com")!
+        XCTAssertTrue(Downloads.fromServer(URL(string: "https://read.example.com/api/v1/opml")!, server: server))
+        XCTAssertTrue(Downloads.fromServer(URL(string: "blob:https://read.example.com/1b2c")!, server: server))
+        XCTAssertFalse(Downloads.fromServer(URL(string: "https://example.com/file.zip")!, server: server))
+        XCTAssertFalse(Downloads.fromServer(URL(string: "blob:https://example.com/1b2c")!, server: server))
+        XCTAssertFalse(Downloads.saves(response: URL(string: "https://example.com/a")!, server: server, isAttachment: true, canShowMIMEType: true))
+        XCTAssertTrue(Downloads.saves(response: URL(string: "https://read.example.com/api/v1/opml")!, server: server, isAttachment: true, canShowMIMEType: true))
+    }
+
+    func testSavedNamesStayInTheirFolder() {
+        XCTAssertEqual(Downloads.fileName("opentodo-read.opml"), "opentodo-read.opml")
+        XCTAssertEqual(Downloads.fileName("../../etc/passwd"), "passwd")
+        XCTAssertEqual(Downloads.fileName(".."), "download")
+    }
 }

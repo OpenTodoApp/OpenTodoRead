@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"math"
 	"strings"
 	"time"
 	"unicode"
@@ -64,6 +65,10 @@ const KeepItems = 500
 // AddItems stores the items of a fetch that are new, and updates those whose text changed. It returns how many were new.
 func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, now time.Time) (added int, err error) {
 	err = s.inTx(ctx, func(tx *sql.Tx) error {
+		var last int64
+		if err := tx.QueryRowContext(ctx, "SELECT coalesce(max(id), 0) FROM items").Scan(&last); err != nil {
+			return err
+		}
 		var fresh []storedItem
 		arrived := 0
 		for _, it := range items {
@@ -120,6 +125,11 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 		if err := applyRules(ctx, tx, sourceID, fresh, now); err != nil {
 			return err
 		}
+		if len(fresh) > 0 {
+			if err := applyMutes(ctx, tx, last+1, math.MaxInt64, now); err != nil {
+				return err
+			}
+		}
 		if arrived > 0 {
 			if err := note(ctx, tx, now, ActArrived, sourceID, arrived, 0); err != nil {
 				return err
@@ -160,22 +170,28 @@ type storedItem struct {
 }
 
 // unreadNow says that an item (its state is st) is among the unread: not read, nor put off until later than the
-// moment given. The lists, their counts and "mark all read" share it, so that they never disagree.
+// moment given.
 const unreadNow = `coalesce(st.read_at, 0) = 0
 	AND NOT (coalesce(st.later_at, 0) > 0 AND (coalesce(st.later_until, 0) = 0 OR st.later_until > ?))`
 
+// listedNow says that an item is unreadNow and no mute hides it. The lists, their counts and "mark all read" share it,
+// so that they never disagree.
+const listedNow = unreadNow + " AND NOT " + hidden
+
 // Query says which items to list.
 type Query struct {
-	SourceID string    // empty for every source followed
-	Folder   string    // only sources in this folder
-	Unread   bool      // unread, and not put off until later
-	Later    bool      // put off to read later, and unread
-	Heard    bool      // episodes half heard
-	Now      time.Time // for what was put off until a time
-	Label    string    // only items with this label
-	Entity   int64     // only items about this entity
-	Search   string    // what to find in the title, author or text, as words.Parse reads it
-	Fetched  time.Time // only items fetched since then
+	SourceID string // empty for every source followed
+	Folder   string // only sources in this folder
+	Unread   bool   // unread, and not put off until later
+	// Untouched leaves out what the person opened, kept, put off or collected, and what is muted already.
+	Untouched bool
+	Later     bool      // put off to read later, and unread
+	Heard     bool      // episodes half heard
+	Now       time.Time // for what was put off until a time
+	Label     string    // only items with this label
+	Entity    int64     // only items about this entity
+	Search    string    // what to find in the title, author or text, as words.Parse reads it
+	Fetched   time.Time // only items fetched since then
 	// The next five are for the other RSS apps (apps.go). Until lists only items fetched up to then; Followed leaves out
 	// what was kept from a source not followed any more; Read is what is not among the unread; Kept and NotKept what
 	// is in the memory and what is not.
@@ -300,7 +316,15 @@ func (q Query) where() (string, []any) {
 		where = append(where, "i.id IN (SELECT item_id FROM item_entities WHERE entity_id = ?)")
 		args = append(args, q.Entity)
 	}
-	found, foundArgs := itemSearch.where(words.Parse(q.Search))
+	asked := words.Parse(q.Search)
+	if q.Untouched {
+		where = append(where, "NOT "+chosenByHand)
+	}
+	// A search and a subject ask for something by name, and find what is muted too.
+	if q.Untouched || (!asked.Asks() && q.Entity == 0) {
+		where = append(where, "NOT "+hidden)
+	}
+	found, foundArgs := itemSearch.where(asked)
 	where, args = append(where, found...), append(args, foundArgs...)
 	if !q.Fetched.IsZero() {
 		where = append(where, "i.fetched_at >= ?")
@@ -498,7 +522,7 @@ func (s *Store) MarkAllRead(ctx context.Context, q Query, upTo int64, now time.T
 	res, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at)
 		SELECT i.id, ? FROM items i JOIN subscriptions sub ON sub.source_id = i.source_id
 		LEFT JOIN item_states st ON st.item_id = i.id
-		WHERE i.id <= ? AND `+unreadNow+extra+`
+		WHERE i.id <= ? AND `+listedNow+extra+`
 		ON CONFLICT DO UPDATE SET read_at = excluded.read_at`, args...)
 	if err != nil {
 		return 0, err

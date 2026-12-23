@@ -244,6 +244,7 @@ export function useList({
     setPeek,
     leaving,
     undo,
+    setUndo,
     problem,
     setProblem,
     loaded,

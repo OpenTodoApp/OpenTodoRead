@@ -5,6 +5,24 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Mute a subject for a while.** An election, a tournament, a launch: search for it, choose the crossed speaker, and for a
+  day, a week, a month or always its articles leave your lists and your five. It ends by itself. Nothing is deleted or
+  marked read, a search still finds them, and what you opened, kept or put off is never hidden. Settings › Rules says
+  what is muted, until when and how many articles it hides, and ends it. *For scripts and agents:* `otr mute`,
+  `/api/v1/mutes` and the MCP tools `list_muted`, `preview_mute`, `mute_subject` and `end_mute`.
+- **Larger text, and a wider or narrower column.** The two letters above an article change them, and you see it at once:
+  up to one and a half times the size. Each device remembers its own. Nothing changes until you choose.
+- **Oldest first.** The two arrows at the top of a list turn it around, to read a blog or a series in the order it was
+  written. A source and a folder remember it, on every device. "Mark all read" now also reaches the articles further down
+  than the list has loaded. *For scripts and agents:* `otr list -order oldest` (and `-folder`), `order` in
+  `GET /api/v1/items`, `PUT /api/v1/items/order` and the MCP tool `set_list_order`; without them lists stay newest first.
+
+## 0.5.0 - 2026-12-23
+
+- **Before you update, make a backup: there is no going back without one.** 0.4.0 does not open data that 0.5.0 has opened.
+  While the old version runs, `docker exec <container> /opentodoread backup` writes one in `/data/backups` (without
+  Docker, `opentodoread backup`). To return, [restore it](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md#restoring-and-a-drill)
+  with 0.4.0. Backups made after the update do not open in 0.4.0.
 - **Follow a site that has no feed.** Read finds the list of articles on the page and shows them before you follow
   anything. If it picked the wrong part of the page, choose another, then or later. New links become articles, read whole
   from their own page. When the page changes shape Read finds the list again by the articles it knows; if it cannot, the
@@ -22,12 +40,6 @@ until 1.0, a new 0.x may need a step, and it is written here.
   button to try again. A page kept already is opened, not kept twice. Pages kept this way are not sent to OpenTodo.
   *For scripts:* `POST /api/v1/memory` takes `url`, MCP has `keep_page`, and `otr keep` takes addresses. A kept thing's
   `published` is now absent when its page gives no date.
-- **Larger text, and a wider or narrower column.** The two letters above an article change them, and you see it at once:
-  up to one and a half times the size. Each device remembers its own. Nothing changes until you choose.
-- **Oldest first.** The two arrows at the top of a list turn it around, to read a blog or a series in the order it was
-  written. A source and a folder remember it, on every device. "Mark all read" now also reaches the articles further down
-  than the list has loaded. *For scripts and agents:* `otr list -order oldest` (and `-folder`), `order` in
-  `GET /api/v1/items`, `PUT /api/v1/items/order` and the MCP tool `set_list_order`; without them lists stay newest first.
 - **Say what you do not want, and exactly what you do.** In a search, a watcher and the memory, `-recipe` leaves out what
   has that word, `"vision pro"` in quotes finds exactly those words, and `title:`, `author:` or `source:` before a word
   look only there: `apple -recipe source:verge`. A rule has a new field, "But none of these", and a word in quotes is
@@ -78,12 +90,15 @@ until 1.0, a new 0.x may need a step, and it is written here.
   ask, so nothing is spent before. Also `otr summary -prompt`, and `get_summary_prompt` and `set_summary_prompt` over MCP.
 - **Read on the Android home screen, and on the way to Google Play.** The Android app has a widget, "Your five", with
   today's five and how many are left; a title opens its article. The first screen offers the public demo. Releases
-  now carry the signed Android app (APK and the bundle for Google Play), once the project's key is set up.
+  now carry the signed Android app (APK and the bundle for Google Play).
 - **Read on the iPhone, on the way to the App Store.** An iPhone app that opens your own server, with the demo on its
-  first screen, "Share to Read" from Safari or any app, and a widget "Your five" in three sizes. Releases upload it to
-  TestFlight once the project's App Store Connect key is set; nothing goes to App Store review without the owner.
+  first screen, "Share to Read" from Safari or any app, and a widget "Your five" in three sizes. From this release
+  on, each version goes to TestFlight and to Apple's review; it is in the App Store once Apple approves it.
 - **OpenAI's newer models answer.** With OpenAI and a model such as `gpt-6-luna`, "Try it", summaries and everything else
   the AI does failed with "openai answered 400". Now they work.
+- **The phone apps feel less like a web page.** Exporting your sources or your memory, or saving a backup, now opens the
+  phone's save sheet in the iPhone and Android apps, where it did nothing. A long press no longer opens Safari's preview,
+  a tap no longer flashes grey, and the page no longer bounces past its end.
 
 ## 0.4.0 - 2026-12-22
 

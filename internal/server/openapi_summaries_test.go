@@ -95,6 +95,10 @@ var apiDocs = map[string]apiDoc{
 	"PATCH /api/v1/rules/{id}":         {"Rules", "Changes a rule."},
 	"POST /api/v1/rules/preview":       {"Rules", "What a rule would have caught in the last 30 days, without saving it."},
 	"DELETE /api/v1/rules/{id}":        {"Rules", "Removes a rule."},
+	"GET /api/v1/mutes":                {"Rules", "The subjects muted, until when, and how many articles each hides."},
+	"POST /api/v1/mutes":               {"Rules", "Mutes a subject for a day, a week, a month or always: its unread articles leave the lists and today's five."},
+	"POST /api/v1/mutes/preview":       {"Rules", "How many unread articles would leave the lists if a subject were muted, without muting it."},
+	"DELETE /api/v1/mutes/{id}":        {"Rules", "Ends a mute now: the articles it hid are unread in the lists again."},
 	"GET /api/v1/suggestions":          {"Rules", "Rules Read suggests from what the person skips."},
 	"POST /api/v1/suggestions/dismiss": {"Rules", "Dismisses a suggested rule."},
 
