@@ -753,6 +753,8 @@
   }
   [data-said] & [data-at] {
     cursor: pointer;
+    /* Below the bar above the article, when the text follows the sound. */
+    scroll-margin-top: calc(4.5rem + env(safe-area-inset-top));
     border-radius: 0.5rem;
     box-shadow: 0 0 0 0.5rem transparent;
     transition:
@@ -763,7 +765,7 @@
       box-shadow: 0 0 0 0.5rem var(--ot-accent-soft);
     }
     &[data-now]::before {
-      color: var(--ot-accent-soft-text);
+      color: var(--ot-accent-text);
     }
     @media (hover: hover) {
       &:hover::before {

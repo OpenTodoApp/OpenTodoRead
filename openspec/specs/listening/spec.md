@@ -194,7 +194,7 @@ readable to its end.
 
 Where a transcript has times and the episode can be played, pressing a paragraph SHALL play from it, and while the
 episode plays the paragraph being said SHALL stand out and SHALL stay in view, unless the person moved elsewhere in the
-text. Selecting words, a link and a highlight SHALL keep doing what they do in an article.
+text. Playing the episode again from the player SHALL bring that paragraph into view. Selecting words, a link and a highlight SHALL keep doing what they do in an article.
 
 #### Scenario: From a paragraph
 

@@ -83,6 +83,21 @@ describe('what is said in an episode', () => {
     place.mockRestore()
   })
 
+  it('goes to the paragraph being said when the person presses play, wherever they were', () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    const place = vi
+      .spyOn(Element.prototype, 'getBoundingClientRect')
+      .mockReturnValue({ top: 5000, bottom: 5100 } as DOMRect)
+    const { rerender } = render(page(still({ ...at(91), state: 'paused' })))
+    rerender(page(still(at(91))))
+    expect(scroll).toHaveBeenCalledTimes(1)
+    rerender(page(still({ ...at(91), state: 'loading' }))) // the network is slow, nobody pressed anything
+    rerender(page(still(at(92))))
+    expect(scroll).toHaveBeenCalledTimes(1)
+    place.mockRestore()
+  })
+
   it('is only text where nothing plays, as on the demo', () => {
     render(page(null))
     fireEvent.click(screen.getByText('First words'))
@@ -94,7 +109,7 @@ describe('the end of an episode’s text', () => {
   it('says where it is from, and goes back to the notes', () => {
     const onFeed = vi.fn()
     render(<WholeText words={en} item={episode} onPage={() => {}} onFeed={onFeed} />)
-    expect(screen.getByRole('status').textContent).toBe('What is said, from the podcast’s transcript')
+    expect(screen.getByRole('status').textContent).toBe('From the podcast’s transcript')
     fireEvent.click(screen.getByRole('button', { name: 'Show only the notes' }))
     expect(onFeed).toHaveBeenCalled()
   })

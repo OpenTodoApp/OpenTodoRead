@@ -14,19 +14,25 @@ export function EpisodeText({ item, ...prose }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const selecting = useRef(false)
   const last = useRef<HTMLElement | null>(null)
-  const at = now?.item.id === item.id ? now.at : undefined
+  const mine = now?.item.id === item.id ? now : undefined
+  const at = mine?.at
+  const paused = mine?.state === 'paused'
+  const wasPaused = useRef(false)
   const said = item.page === 'said' && !!player
 
   useEffect(() => {
     const before = last.current
     const next = said && at !== undefined ? paragraphAt(box.current, at) : null
-    if (before === next) return
+    const started = wasPaused.current && !paused
+    wasPaused.current = paused
+    if (before === next && !started) return
     before?.removeAttribute('data-now')
     next?.setAttribute('data-now', '')
     last.current = next
-    // Who scrolled away to read something else is left there.
-    if (before && next && inView(before) && !inView(next)) next.scrollIntoView({ block: 'center', behavior: pace() })
-  }, [said, at, prose.html])
+    if (!next || inView(next)) return
+    // Pressing play goes where the sound is. After it, who scrolled away to read something else is left there.
+    if (started || (before && inView(before))) next.scrollIntoView({ block: 'start', behavior: pace() })
+  }, [said, at, paused, prose.html])
 
   function press(e: MouseEvent) {
     const on = e.target as HTMLElement

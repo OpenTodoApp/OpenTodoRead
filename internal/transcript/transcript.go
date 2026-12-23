@@ -315,14 +315,22 @@ func ends(s string) bool {
 	return strings.ContainsRune(".!?…。？！", r)
 }
 
+// clockEvery is how many seconds pass at least between two times a person sees.
+const clockEvery = 15
+
 // HTML is paragraphs as safe HTML: every text escaped. A paragraph with a time has it in data-at, in seconds, and as a
-// person reads it in data-clock.
+// person reads it in data-clock; in a quick exchange not every paragraph shows it.
 func HTML(paragraphs []Line) string {
 	var b strings.Builder
+	shown := -clockEvery
 	for _, p := range paragraphs {
 		b.WriteString("<p")
 		if p.At >= 0 {
-			fmt.Fprintf(&b, ` data-at="%d" data-clock="%s"`, p.At, clock(p.At))
+			fmt.Fprintf(&b, ` data-at="%d"`, p.At)
+			if p.At >= shown+clockEvery || p.At < shown {
+				fmt.Fprintf(&b, ` data-clock="%s"`, clock(p.At))
+				shown = p.At
+			}
 		}
 		b.WriteByte('>')
 		if p.Speaker != "" {

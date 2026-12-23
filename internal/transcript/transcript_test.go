@@ -10,7 +10,7 @@ import (
 // What two people say, in every kind of file a podcast publishes: read the same from all of them.
 func TestEveryKindOfFileSaysTheSame(t *testing.T) {
 	timed := `<p data-at="0" data-clock="0:00"><strong>Ada:</strong> Is it on? It is &lt;on&gt;.</p>
-<p data-at="4" data-clock="0:04"><strong>Bo:</strong> Then &amp; there.</p>
+<p data-at="4"><strong>Bo:</strong> Then &amp; there.</p>
 <p data-at="3723" data-clock="1:02:03"><strong>Ada:</strong> Bye.</p>`
 	untimed := `<p><strong>Ada:</strong> Is it on? It is &lt;on&gt;.</p>
 <p><strong>Bo:</strong> Then &amp; there.</p>

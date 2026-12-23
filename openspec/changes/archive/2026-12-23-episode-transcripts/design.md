@@ -13,5 +13,5 @@
 - **The whole of it.** The plain text kept for search grows from 50,000 to 300,000 characters: an hour of talk is about
   55,000. A summary reads up to 100,000 of a transcript. Search by meaning still reads only the start, as for any long
   article.
-- **On the screen** there is one new thing: a time above each paragraph. At 390 and 1280 px it is the article's own page. Its main action is still to
+- **On the screen** there is one new thing: a time above a paragraph, at least 15 seconds after the one before. At 390 and 1280 px it is the article's own page. Its main action is still to
   play. The keyboard reaches every second with the player's slider.
