@@ -1,6 +1,7 @@
 package server
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -99,33 +100,41 @@ func (s *Server) addSource(w http.ResponseWriter, r *http.Request, v *visitor) e
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	in.URL, in.Folder = strings.TrimSpace(in.URL), strings.TrimSpace(in.Folder)
-	if in.URL == "" || len(in.URL) > 2048 || utf8.RuneCountInString(in.Folder) > 60 {
-		return errAddress
+	sub, err := s.follow(r.Context(), in.URL, in.Folder)
+	if err != nil {
+		return err
 	}
-	if s.Demo {
-		if !demoAllows(in.URL) {
-			return errDemoURL
-		}
+	s.answer(w, http.StatusCreated, map[string]any{"source": viewOf(*sub)})
+	return nil
+}
+
+// follow follows the feed at an address, or the one a page there names, in a folder or in none.
+func (s *Server) follow(ctx context.Context, address, folder string) (*store.Subscription, error) {
+	address, folder = strings.TrimSpace(address), strings.TrimSpace(folder)
+	if address == "" || len(address) > 2048 || utf8.RuneCountInString(folder) > 60 {
+		return nil, errAddress
+	}
+	if s.Demo && !demoAllows(address) {
+		return nil, errDemoURL
 	}
 	// A source already known needs no fetch.
-	if known, err := s.Store.SourceByURL(r.Context(), in.URL); err == nil {
-		return s.subscribed(w, r, v, known.URL, known.Title, known.SiteURL, in.Folder, nil)
+	if known, err := s.Store.SourceByURL(ctx, address); err == nil {
+		return s.subscribed(ctx, known.URL, known.Title, known.SiteURL, folder, nil)
 	}
 	// Full already: say so before asking the site.
-	if n, err := s.Store.Following(r.Context()); err != nil {
-		return err
+	if n, err := s.Store.Following(ctx); err != nil {
+		return nil, err
 	} else if n >= store.MaxSources {
-		return errTooManySources
+		return nil, errTooManySources
 	}
-	found, err := s.Fetcher.Find(r.Context(), in.URL)
+	found, err := s.Fetcher.Find(ctx, address)
 	if err != nil {
-		return findError(err)
+		return nil, findError(err)
 	}
 	if s.Demo && !demoAllows(found.URL) {
-		return errDemoURL
+		return nil, errDemoURL
 	}
-	return s.subscribed(w, r, v, found.URL, found.Title, found.SiteURL, in.Folder, found)
+	return s.subscribed(ctx, found.URL, found.Title, found.SiteURL, folder, found)
 }
 
 func findError(err error) error {
@@ -155,41 +164,40 @@ func shortError(err error) string {
 	return "(" + msg + ")"
 }
 
-func (s *Server) subscribed(w http.ResponseWriter, r *http.Request, v *visitor, feedURL, title, site, folder string, found *fetch.Found) error {
-	src, err := s.Store.Subscribe(r.Context(), feedURL, title, site, folder, s.Now())
+func (s *Server) subscribed(ctx context.Context, feedURL, title, site, folder string, found *fetch.Found) (*store.Subscription, error) {
+	src, err := s.Store.Subscribe(ctx, feedURL, title, site, folder, s.Now())
 	if errors.Is(err, store.ErrTooManySources) {
-		return errTooManySources
+		return nil, errTooManySources
 	} else if err != nil {
-		return err
+		return nil, err
 	}
 	if found != nil && found.Proxy {
-		if err := s.Store.ChooseProxy(r.Context(), src.ID, true, s.Now()); err != nil {
-			return err
+		if err := s.Store.ChooseProxy(ctx, src.ID, true, s.Now()); err != nil {
+			return nil, err
 		}
 	}
 	if found != nil && src.LastFetch.IsZero() {
 		u, _ := url.Parse(found.URL)
-		if _, err := s.Fetcher.Keep(r.Context(), src.ID, found.Feed, u); err != nil {
-			return err
+		if _, err := s.Fetcher.Keep(ctx, src.ID, found.Feed, u); err != nil {
+			return nil, err
 		}
 		src.LastFetch = s.Now()
 		src.Every = store.DefaultEvery
 		src.NextFetch = s.Now().Add(store.DefaultEvery)
-		if err := s.Store.Fetched(r.Context(), src); err != nil {
-			return err
+		if err := s.Store.Fetched(ctx, src); err != nil {
+			return nil, err
 		}
 	}
-	subs, err := s.Store.Subscriptions(r.Context(), s.Now())
+	subs, err := s.Store.Subscriptions(ctx, s.Now())
 	if err != nil {
-		return err
+		return nil, err
 	}
-	for _, sub := range subs {
-		if sub.ID == src.ID {
-			s.answer(w, http.StatusCreated, map[string]any{"source": viewOf(sub)})
-			return nil
+	for i := range subs {
+		if subs[i].ID == src.ID {
+			return &subs[i], nil
 		}
 	}
-	return errNotFound
+	return nil, errNotFound
 }
 
 func (s *Server) renameSource(w http.ResponseWriter, r *http.Request, v *visitor) error {
