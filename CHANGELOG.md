@@ -10,6 +10,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
   marked read, a search still finds them, and what you opened, kept or put off is never hidden. Settings › Rules says
   what is muted, until when and how many articles it hides, and ends it. *For scripts and agents:* `otr mute`,
   `/api/v1/mutes` and the MCP tools `list_muted`, `preview_mute`, `mute_subject` and `end_mute`.
+
+## 0.5.0 - 2026-12-23
+
+- **Before you update, make a backup: there is no going back without one.** 0.4.0 does not open data that 0.5.0 has opened.
+  While the old version runs, `docker exec <container> /opentodoread backup` writes one in `/data/backups` (without
+  Docker, `opentodoread backup`). To return, [restore it](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md#restoring-and-a-drill)
+  with 0.4.0. Backups made after the update do not open in 0.4.0.
 - **Follow a site that has no feed.** Read finds the list of articles on the page and shows them before you follow
   anything. If it picked the wrong part of the page, choose another, then or later. New links become articles, read whole
   from their own page. When the page changes shape Read finds the list again by the articles it knows; if it cannot, the
@@ -77,12 +84,15 @@ until 1.0, a new 0.x may need a step, and it is written here.
   ask, so nothing is spent before. Also `otr summary -prompt`, and `get_summary_prompt` and `set_summary_prompt` over MCP.
 - **Read on the Android home screen, and on the way to Google Play.** The Android app has a widget, "Your five", with
   today's five and how many are left; a title opens its article. The first screen offers the public demo. Releases
-  now carry the signed Android app (APK and the bundle for Google Play), once the project's key is set up.
+  now carry the signed Android app (APK and the bundle for Google Play).
 - **Read on the iPhone, on the way to the App Store.** An iPhone app that opens your own server, with the demo on its
-  first screen, "Share to Read" from Safari or any app, and a widget "Your five" in three sizes. Releases upload it to
-  TestFlight once the project's App Store Connect key is set; nothing goes to App Store review without the owner.
+  first screen, "Share to Read" from Safari or any app, and a widget "Your five" in three sizes. From this release
+  on, each version goes to TestFlight and to Apple's review; it is in the App Store once Apple approves it.
 - **OpenAI's newer models answer.** With OpenAI and a model such as `gpt-6-luna`, "Try it", summaries and everything else
   the AI does failed with "openai answered 400". Now they work.
+- **The phone apps feel less like a web page.** Exporting your sources or your memory, or saving a backup, now opens the
+  phone's save sheet in the iPhone and Android apps, where it did nothing. A long press no longer opens Safari's preview,
+  a tap no longer flashes grey, and the page no longer bounces past its end.
 
 ## 0.4.0 - 2026-12-22
 
