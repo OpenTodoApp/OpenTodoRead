@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"math"
 	"net/http"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -128,16 +129,24 @@ func (s *Server) withNewSources(ctx context.Context, picks []store.Pick, l strin
 			next = append(next, p)
 		}
 	}
+	return s.fillPicks(ctx, next, l, s.Now())
+}
+
+// fillPicks keeps these picks and gives the places left to the best candidates that are not among them.
+func (s *Server) fillPicks(ctx context.Context, next []store.Pick, l string, at time.Time) ([]store.Pick, error) {
 	all, err := s.candidates(ctx, l)
 	if err != nil {
 		return nil, err
 	}
+	all = slices.DeleteFunc(all, func(c candidate) bool {
+		return slices.ContainsFunc(next, func(p store.Pick) bool { return p.ItemID == c.item.ID })
+	})
 	for _, p := range byRules(all) {
 		if len(next) < pickCount {
 			next = append(next, p)
 		}
 	}
-	if err := s.Store.SetPicks(ctx, next, "rules", s.Now()); err != nil {
+	if err := s.Store.SetPicks(ctx, next, "rules", at); err != nil {
 		return nil, err
 	}
 	s.wakeLinker() // the five may go to OpenTodo

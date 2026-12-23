@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Mute a subject for a while.** An election, a tournament, a launch: search for it, choose the crossed speaker, and for a
+  day, a week, a month or always its articles leave your lists and your five. It ends by itself. Nothing is deleted or
+  marked read, a search still finds them, and what you opened, kept or put off is never hidden. Settings › Rules says
+  what is muted, until when and how many articles it hides, and ends it. *For scripts and agents:* `otr mute`,
+  `/api/v1/mutes` and the MCP tools `list_muted`, `preview_mute`, `mute_subject` and `end_mute`.
+
 ## 0.5.0 - 2026-12-23
 
 - **Before you update, make a backup: there is no going back without one.** 0.4.0 does not open data that 0.5.0 has opened.

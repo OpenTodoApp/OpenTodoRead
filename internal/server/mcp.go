@@ -154,12 +154,15 @@ var (
 	ids      = schema{"type": "array", "items": schema{"type": "integer"}, "minItems": 1, "maxItems": 200, "description": "Article ids."}
 )
 
+// muteWords says how the subject of a mute is written.
+const muteWords = "The subject, as in list_articles's query: every word must be there, \"exact words\", -word to leave out, title:, author:, source:. Something to look for is needed, not only what to leave out."
+
 var mcpTools = []schema{
 	{"name": "list_sources", "title": "Sources", "annotations": readOnly,
 		"description": "The sources the person follows, with their folder and how many articles are unread.",
 		"inputSchema": object(nil, schema{})},
 	{"name": "list_articles", "title": "Articles", "annotations": readOnly,
-		"description": "Articles, newest first, with their summary but not their text. Filter by what is unread, put off or all, a source, a folder, a label, who or what they are about, or words to search.",
+		"description": "Articles, newest first, with their summary but not their text. Filter by what is unread, put off or all, a source, a folder, a label, who or what they are about, or words to search. Articles on a subject the person muted (list_muted) are only found by query or about.",
 		"inputSchema": object(nil, schema{
 			"show":   schema{"type": "string", "enum": []string{"unread", "all", "later", "listening"}, "description": "Default unread: what is unread and not put off until later. later: what was put off. listening: podcast episodes half heard, with position (where they continue) and duration, in seconds."},
 			"source": str("A source id from list_sources."),
@@ -421,6 +424,22 @@ var mcpTools = []schema{
 	{"name": "watch", "title": "Watch", "annotations": schema{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
 		"description": "Adds a watcher: from now on, articles with all these words (as search finds them) are counted as new for the person. Tell the person what you watch. An address to notify can only be set by the person in the app.",
 		"inputSchema": object([]string{"words"}, schema{"words": str("Words to look for, as in list_articles's query: \"exact words\", -word to leave out, title:, author:, source:. Something to look for is needed, not only what to leave out."), "name": str("Default the words.")})},
+	{"name": "list_muted", "title": "Muted subjects", "annotations": readOnly,
+		"description": "The subjects the person muted: the words, until when (no until: until they end it) and how many articles each hides from the lists and today's five. Hidden articles are not read nor deleted: list_articles with a query finds them.",
+		"inputSchema": object(nil, schema{})},
+	{"name": "preview_mute", "title": "Preview muting a subject", "annotations": readOnly,
+		"description": "How many unread articles would leave the lists if a subject were muted, and the newest five, without muting it. Show it to the person before mute_subject.",
+		"inputSchema": object([]string{"words"}, schema{"words": str(muteWords)})},
+	{"name": "mute_subject", "title": "Mute a subject", "annotations": changes,
+		"description": "Hides the unread articles on a subject, and those that arrive, from the lists and today's five for a while; it ends by itself. What the person opened, kept, put off or collected stays. The same words again set the new end. Only when the person asks; tell them how many it hides and until when.",
+		"inputSchema": object([]string{"words", "for"}, schema{
+			"words": str(muteWords),
+			"for":   schema{"type": "string", "enum": []string{"day", "week", "month", "always"}, "description": "always: until the person ends it."},
+			"lang":  schema{"type": "string", "enum": []string{"en", "it"}, "description": "The language of why the next best enter today's five. Default en."},
+		})},
+	{"name": "end_mute", "title": "End a mute", "annotations": changes,
+		"description": "Ends a mute now: the articles it hid are unread in the lists again; back says how many. Only when the person asks.",
+		"inputSchema": object([]string{"id"}, schema{"id": str("A mute id from list_muted.")})},
 	{"name": "add_rule", "title": "Add a rule", "annotations": schema{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
 		"description": "Adds a rule that acts on new articles and, now, on unread ones: when one of the words, and none of except, is in the field, mark read, save, or label. Tell the person what rule you add.",
 		"inputSchema": object([]string{"words", "field", "action"}, schema{
@@ -1512,6 +1531,45 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			out = append(out, map[string]any{"id": w.ID, "name": w.Name, "words": w.Words, "entityId": w.EntityID, "new": w.New})
 		}
 		return map[string]any{"watchers": out}, nil
+	case "list_muted":
+		if err := decode(&struct{}{}); err != nil {
+			return nil, err
+		}
+		list, err := s.mutedNow(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"mutes": list}, nil
+	case "preview_mute":
+		var in struct{ Words string }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		n, sample, err := s.Store.PreviewMute(ctx, in.Words, s.Now(), 5)
+		if err != nil {
+			return nil, muteErr(err)
+		}
+		return map[string]any{"matches": n, "articles": articles(sample)}, nil
+	case "mute_subject":
+		var in struct{ Words, For, Lang string }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		m, err := s.mute(ctx, muteIn{Words: in.Words, For: in.For}, lang(in.Lang))
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"mute": m}, nil
+	case "end_mute":
+		var in struct{ ID string }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		back, err := s.Store.EndMute(ctx, in.ID)
+		if err != nil {
+			return nil, muteErr(err)
+		}
+		return map[string]any{"ended": in.ID, "back": back}, nil
 	case "watcher_news":
 		var in struct {
 			ID  string

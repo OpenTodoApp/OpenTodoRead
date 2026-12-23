@@ -408,3 +408,29 @@ func TestAnAppAsksForManyArticles(t *testing.T) {
 		}
 	}
 }
+
+func TestAnAppDoesNotListWhatIsMuted(t *testing.T) {
+	s, b, app, password := withApp(t)
+	app.signIn(password)
+	it, err := s.Store.Item(t.Context(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	see := func(when string, want int) {
+		t.Helper()
+		unread, all := app.ids("s="+gAll+"&xt="+gRead), app.ids("s="+gAll)
+		if n := app.get("unread-count?output=json")["max"]; len(unread) != want || len(all) != want || n != float64(want) {
+			t.Errorf("%s: unread %v, all %v, count %v, want %d", when, unread, all, n, want)
+		}
+	}
+	see("before", 2)
+	mute := b.must(201, "POST", "/api/v1/mutes", map[string]string{"words": `title:"` + it.Title + `"`, "for": "week"})["mute"].(map[string]any)
+	see("muted", 1)
+
+	// Marking everything read in the app does not touch what it does not show.
+	app.must(200, "POST", "/reader/api/0/mark-all-as-read", url.Values{"s": {gAll}})
+	b.must(200, "DELETE", "/api/v1/mutes/"+mute["id"].(string), nil)
+	if got := app.ids("s=" + gAll + "&xt=" + gRead); len(got) != 1 {
+		t.Errorf("after the mute ended, unread %v", got)
+	}
+}

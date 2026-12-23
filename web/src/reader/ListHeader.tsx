@@ -20,6 +20,7 @@ export function ListHeader({
   onMenu,
   onMarkAll,
   onWatch,
+  onMute,
   onEdit,
   columns,
   onKeep,
@@ -44,6 +45,8 @@ export function ListHeader({
   onMarkAll?: () => void
   /** Keeps the words searched as a watcher; absent when there is nothing to keep. */
   onWatch?: () => void
+  /** Mutes the words searched for a while; absent when there is nothing to mute. */
+  onMute?: () => void
   /** Edits what is shown (a watcher); absent when there is nothing to edit. */
   onEdit?: { label: string; run: () => void }
   /** On a computer: whether the list is alone, without the article's column, and changing it. The button is away while
@@ -165,8 +168,19 @@ export function ListHeader({
           />
         </label>
         {onWatch && typed.trim() && (
-          <Button size="sm" title={words.watchHint} onClick={onWatch}>
-            <Icon name="eye" /> {words.watch}
+          <Button
+            size="sm"
+            className="max-lg:w-8 max-lg:px-0"
+            aria-label={words.watch}
+            title={words.watchHint}
+            onClick={onWatch}
+          >
+            <Icon name="eye" /> <span className="max-lg:hidden">{words.watch}</span>
+          </Button>
+        )}
+        {onMute && typed.trim() && (
+          <Button size="sm" className="ui-btn--icon" aria-label={words.mute} title={words.muteSubject} onClick={onMute}>
+            <Icon name="volume-x" />
           </Button>
         )}
         {canAsk && typed.trim() && (
