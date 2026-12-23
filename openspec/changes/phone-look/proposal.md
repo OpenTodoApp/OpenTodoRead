@@ -13,6 +13,8 @@ article has nine controls in two bars; Sources opens on a management panel.
 - An article's card on a phone shows the source and when on one quiet line, the title, and two lines of the article.
   "New" is not shown (an unread title is bold); the coloured dot, the label pills and the three dots go. Holding a card
   opens its sheet, as the dots did; swiping still puts it off or skips it.
+- pixari's feedback on the first shots: no hint about swiping on the screen, and fewer words in the tab bar, so the
+  tab bar shows its four places as icons, whose names a screen reader reads.
 - Today: a bar with the menu and the help, the title large, the day under it, then the five in one group; how they were
   chosen, the next in line and the rest are groups below.
 - Then, in later steps of this change: the article with one bar, the other screens in the same language, haptics and

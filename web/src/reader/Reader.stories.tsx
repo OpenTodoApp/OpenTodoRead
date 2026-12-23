@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState, type CSSProperties } from 'react'
+import type { CSSProperties } from 'react'
 import { it as words } from '../i18n/words'
 import {
   article,
@@ -780,8 +780,6 @@ const deciding = (selected: boolean): Decide => ({
 // its actions, as under the pointer or the keys; on a phone the day follows the five.
 export const Five: StoryObj = {
   render: function Render() {
-    // The story does not depend on what this browser has done before.
-    useState(() => localStorage.removeItem('otr.swiped'))
     const day = (after: boolean) => (
       <Day
         words={words}
