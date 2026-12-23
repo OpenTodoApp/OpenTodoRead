@@ -398,7 +398,9 @@ var migrations = []string{
 	INSERT INTO new_rules SELECT id, source_id, field, words, CASE action WHEN 'save' THEN 'keep' ELSE action END, label, hits, created_at FROM rules;
 	DROP TABLE rules;
 	ALTER TABLE new_rules RENAME TO rules;`,
-	// 28: how the app looks: light, dark or as the device, and a theme for each side (empty is OpenTodo's own look).
+	// 28: a summary remembers the instructions it was made with, so that changing them makes it anew when asked.
+	`ALTER TABLE summaries ADD COLUMN made_with TEXT NOT NULL DEFAULT ''; -- a mark of the person's instructions; empty: Read's own`,
+	// 29: how the app looks: light, dark or as the device, and a theme for each side (empty is OpenTodo's own look).
 	`ALTER TABLE owner ADD COLUMN theme_mode TEXT NOT NULL DEFAULT 'system';
 	ALTER TABLE owner ADD COLUMN theme_light TEXT NOT NULL DEFAULT ''; -- builtin:ID or user:ID
 	ALTER TABLE owner ADD COLUMN theme_dark TEXT NOT NULL DEFAULT '';

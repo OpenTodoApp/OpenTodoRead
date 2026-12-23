@@ -5,7 +5,7 @@
 
 ## 2. Server
 
-- [x] 2.1 Migration 28, the store, `/api/v1/appearance` and its themes, with a test for each route
+- [x] 2.1 Migration 29, the store, `/api/v1/appearance` and its themes, with a test for each route
 - [x] 2.2 MCP tools, `otr theme`, the skills, `make openapi`
 
 ## 3. App

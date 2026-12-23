@@ -28,6 +28,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | What moved on subjects they kept | `memory_echoes` |
 | A question answered from what they follow | `ask_articles` (needs the AI); for what they kept, `what_do_i_know` |
 | A short summary of an article | `summarize_article` (needs the AI) |
+| How summaries are written | `get_summary_prompt`; `set_summary_prompt` only when they ask |
 | Which sources are broken, quiet or never opened | `source_care` |
 | Whether a site is worth following | `preview_source` |
 | Their watchers and what they found | `list_watchers`, `watcher_news` |

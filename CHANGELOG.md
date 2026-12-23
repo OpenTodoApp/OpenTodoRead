@@ -10,6 +10,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   library, from a link or from a file exported there; any theme is exported as a file that OpenTodo reads. The choice
   follows you to every device and shows from the first moment, also without a network. *For scripts and agents:*
   `otr theme`, `/api/v1/appearance` and the MCP tools `appearance`, `set_appearance`, `add_theme` and `remove_theme`.
+- **Summaries your way.** Settings › AI shows what the AI is told when you ask for a summary, and you can change it: the
+  length, the tone, the language, what to look for. An article you already summarised follows your change the next time you
+  ask, so nothing is spent before. Also `otr summary -prompt`, and `get_summary_prompt` and `set_summary_prompt` over MCP.
 
 ## 0.4.0 - 2026-12-22
 

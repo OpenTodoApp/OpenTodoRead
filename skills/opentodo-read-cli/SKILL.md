@@ -42,6 +42,7 @@ otr label Lavoro 42 43 -json       # a label (a collection); -undo takes it off
 otr labels -json                   # their labels; "temporary" ones the AI made. -keep NAME makes one theirs
 otr collect 42 43 -json            # the AI puts articles in the labels they belong in; -undo takes off all it put
 otr summary 42                     # three to five points (needs the AI)
+otr summary -json                  # the instructions for summaries; -prompt TEXT changes them, only when they ask
 otr ask "what was said about SQLite this week?"   # an answer with its sources (needs the AI)
 otr edition -json                  # what is unread since the last catch-up, as stories
 ```
