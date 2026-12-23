@@ -152,6 +152,10 @@ A feed, a site, or whoever controls its DNS.
   through the same client (`Client.Check` first, then the dialer's check), 20 seconds, 4 MB, HTML only, at most 60,000
   elements, three tries, never on the demo. The article found in it (`content.Article`) passes through `content.Clean`
   like a feed's HTML: same allow-list, images through the signed route; it reaches the AI as material like any article.
+  A page without a feed is followed by its links (`internal/feed/page.go`): fetched by the same client, parsed as HTML and
+  never run, at most 200,000 nodes, 5,000 links and 200 articles. Only http(s) links without user info become articles, their
+  titles and lines are text, escaped, then through `content.Clean`. The part of the page is a path of tags and classes of at
+  most 300 characters, without pseudo-classes, also when it comes from an OPML file (`feed.CheckPath`).
   A web page kept by its address (`internal/server/keep_page.go`) is read the same way, once each time the person or an
   agent of theirs asks: only http(s), without the name and password an address may carry; one on a private network is
   kept as a link and never asked for.
@@ -175,6 +179,7 @@ A feed, a site, or whoever controls its DNS.
 - **Verified by:** `TestPublic`, `TestRefusesLocalAddresses`, `TestLimitsAndConditionalRequests`
   `TestRedirectIsChecked`, `TestRedirectsEndAndDialIsChecked` (`internal/outbound/outbound_test.go`),
   `TestImportChecksAddressesAndStopsAtTheLimit` (`internal/server/sources_limits_test.go`), `TestPrivateAddressesAreRefused` (`internal/server/reader_test.go`),
+  `TestListsOfAPage`, `TestAPageWithoutArticles` (`internal/feed/page_test.go`),
   `TestClean`, `TestArticle` (`internal/content`), `TestACutArticleIsReadFromItsPage`,
   `TestTheDemoReadsNoPage` (`internal/server/pages_test.go`), `TestSummaryReadsThePageWhenTheFeedHasNoText`,
   `TestSummaryPageKeepsToPublicAddresses` (`internal/server/summary_page_test.go`), `TestKeepAnyPage`,
@@ -182,7 +187,7 @@ A feed, a site, or whoever controls its DNS.
   signature), `TestChat` (`internal/ai/ai_test.go`: the guard and a stray `</material>`), `TestArticleEscapesEverything`,
   `markdown.test.tsx` (`web/src/ui`).
 - **Not defended:** behind `OTR_PROXY`, a name that answers with a public address to Read and a private one to the proxy
-  reaches the proxy's network over plain http: the proxy should have none worth reaching. A feed can lie (titles, dates, authors) and flood a person's list. Reading a page tells its site that
+  reaches the proxy's network over plain http: the proxy should have none worth reaching. A feed, or a page followed as one, can lie (titles, dates, authors) and flood a person's list. Reading a page tells its site that
   this server reads the article, and roughly when; "never" for the source stops it. Playing an episode tells its
   host which parts the server asks for, and when. An agent with a token that follows
   instructions hidden in what it reads could ask Read to keep or preview an address that carries what it knows: the page
