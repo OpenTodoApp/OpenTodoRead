@@ -437,7 +437,15 @@ var migrations = []string{
 	CREATE INDEX items_url ON items(url);`,
 	// 35: passwords for other RSS apps, beside the tokens: they open the Google Reader API and nothing else.
 	`ALTER TABLE tokens ADD COLUMN app INTEGER NOT NULL DEFAULT 0;`,
-	// 36: subjects muted for a while (mutes.go), and the articles each hides.
+	// 36: pages without a feed: the path of the list of links followed on the page, and the links seen in it, so that
+	// one that is still there is not new again when its article is gone.
+	`ALTER TABLE sources ADD COLUMN list TEXT NOT NULL DEFAULT '';
+	 CREATE TABLE page_links (
+	   source_id TEXT NOT NULL REFERENCES sources (id) ON DELETE CASCADE,
+	   url       TEXT NOT NULL,
+	   PRIMARY KEY (source_id, url)
+	 ) STRICT, WITHOUT ROWID;`,
+	// 37: subjects muted for a while (mutes.go), and the articles each hides.
 	`CREATE TABLE mutes (
 	  id TEXT PRIMARY KEY,
 	  words TEXT NOT NULL, -- a search (words.Parse)

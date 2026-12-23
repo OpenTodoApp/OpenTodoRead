@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"math"
 	"strings"
 	"time"
 	"unicode"
@@ -125,7 +126,7 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 			return err
 		}
 		if len(fresh) > 0 {
-			if err := applyMutes(ctx, tx, last, now); err != nil {
+			if err := applyMutes(ctx, tx, last+1, math.MaxInt64, now); err != nil {
 				return err
 			}
 		}

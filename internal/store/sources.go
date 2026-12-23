@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// Source is a feed.
+// Source is a feed, or a page without one.
 type Source struct {
 	ID, URL, Title, SiteURL string
 	ETag, LastModified      string
@@ -20,6 +20,8 @@ type Source struct {
 	LastError               string
 	// Proxy says that it is read through the owner's proxy, when the server has one.
 	Proxy bool
+	// List is the path of the links followed on a page without a feed; empty for a feed.
+	List string
 }
 
 // Subscription is a source as the person follows it.
@@ -47,18 +49,25 @@ func ValidEvery(d time.Duration) bool {
 	return d == 0 || slices.Contains(Everies, d)
 }
 
+// PageEvery is how often a page without a feed is fetched at most, unless the person chose for it: it is longer than a
+// feed, made for people, and often cannot say that nothing changed.
+const PageEvery = 3 * time.Hour
+
 // wanted is, for a subscription sub, how many seconds the person wants between fetches.
-const wanted = `coalesce(nullif(sub.every, 0), nullif((SELECT fetch_every FROM owner), 0), %d)`
+const wanted = `coalesce(nullif(sub.every, 0), max(coalesce(nullif((SELECT fetch_every FROM owner), 0), %d),
+	(SELECT CASE WHEN l.list = '' THEN 0 ELSE %d END FROM sources l WHERE l.id = sub.source_id)))`
 
-func wantedSQL() string { return fmt.Sprintf(wanted, int64(DefaultEvery/time.Second)) }
+func wantedSQL() string {
+	return fmt.Sprintf(wanted, int64(DefaultEvery/time.Second), int64(PageEvery/time.Second))
+}
 
-const sourceColumns = `s.id, s.url, s.title, s.site_url, s.etag, s.last_modified, s.every, s.next_fetch, s.last_fetch, s.failures, s.last_error,
+const sourceColumns = `s.id, s.url, s.title, s.site_url, s.etag, s.last_modified, s.every, s.next_fetch, s.last_fetch, s.failures, s.last_error, s.list,
 	coalesce((SELECT p.proxy FROM subscriptions p WHERE p.source_id = s.id), 0)`
 
 func scanSource(row interface{ Scan(...any) error }, extra ...any) (*Source, error) {
 	var src Source
 	var every, next, last int64
-	err := row.Scan(append([]any{&src.ID, &src.URL, &src.Title, &src.SiteURL, &src.ETag, &src.LastModified, &every, &next, &last, &src.Failures, &src.LastError, &src.Proxy}, extra...)...)
+	err := row.Scan(append([]any{&src.ID, &src.URL, &src.Title, &src.SiteURL, &src.ETag, &src.LastModified, &every, &next, &last, &src.Failures, &src.LastError, &src.List, &src.Proxy}, extra...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -99,6 +108,12 @@ func (s *Store) Following(ctx context.Context) (int, error) {
 
 // Subscribe follows the feed at url, adding the source if it is new. It is fetched at once.
 func (s *Store) Subscribe(ctx context.Context, url, title, siteURL, folder string, now time.Time) (*Source, error) {
+	return s.SubscribePage(ctx, url, title, siteURL, folder, "", now)
+}
+
+// SubscribePage follows the page at url by the links that list selects (empty for a feed). A page followed by another
+// list starts again with this one.
+func (s *Store) SubscribePage(ctx context.Context, url, title, siteURL, folder, list string, now time.Time) (*Source, error) {
 	var src *Source
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
 		var followed, all int
@@ -118,11 +133,56 @@ func (s *Store) Subscribe(ctx context.Context, url, title, siteURL, folder strin
 		if src, err = scanSource(tx.QueryRowContext(ctx, "SELECT "+sourceColumns+" FROM sources s WHERE s.url = ?", url)); err != nil {
 			return err
 		}
+		if list != "" && list != src.List {
+			if _, err := tx.ExecContext(ctx, "UPDATE sources SET list = ? WHERE id = ?", list, src.ID); err != nil {
+				return err
+			}
+			if _, err := tx.ExecContext(ctx, "DELETE FROM page_links WHERE source_id = ?", src.ID); err != nil {
+				return err
+			}
+			src.List = list
+		}
 		_, err = tx.ExecContext(ctx, `INSERT INTO subscriptions (source_id, folder, created_at) VALUES (?, ?, ?)
 			ON CONFLICT DO UPDATE SET folder = CASE WHEN excluded.folder != '' THEN excluded.folder ELSE folder END`, src.ID, strings.TrimSpace(folder), now.Unix())
 		return err
 	})
 	return src, err
+}
+
+// PageLinks are the addresses already seen in the list followed on a page.
+func (s *Store) PageLinks(ctx context.Context, sourceID string) (map[string]bool, error) {
+	rows, err := s.rd.QueryContext(ctx, "SELECT url FROM page_links WHERE source_id = ?", sourceID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	seen := map[string]bool{}
+	for rows.Next() {
+		var u string
+		if err := rows.Scan(&u); err != nil {
+			return nil, err
+		}
+		seen[u] = true
+	}
+	return seen, rows.Err()
+}
+
+// SeePageLinks notes the addresses found in the list followed on a page.
+func (s *Store) SeePageLinks(ctx context.Context, sourceID string, urls []string) error {
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		for _, u := range urls {
+			if _, err := tx.ExecContext(ctx, "INSERT INTO page_links (source_id, url) VALUES (?, ?) ON CONFLICT DO NOTHING", sourceID, u); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// MoveList says where the list followed on a page is now. What was seen in it stays seen.
+func (s *Store) MoveList(ctx context.Context, sourceID, list string) error {
+	_, err := s.db.ExecContext(ctx, "UPDATE sources SET list = ? WHERE id = ?", list, sourceID)
+	return err
 }
 
 // Unsubscribe stops following a source. Items saved from it stay readable until the source is removed,

@@ -106,6 +106,10 @@ func TestCLI(t *testing.T) {
 			}
 			_, _ = io.WriteString(w, `{"sources":[{"id":"s1","name":"News","folder":"Notizie","care":"never","weeks":[1,2,3,4,5,6,7,9],"articles30":30,"opened30":0,"weight":-1},{"id":"s2","name":"Blog","folder":"","weeks":[0,0,0,0,0,0,0,1],"articles30":2,"opened30":2,"weight":0,"care":"loved"}],"care":{"all":2,"folders":1,"groups":{"broken":0,"quiet":0,"never":1,"loved":1},"week":{"articles":10,"opened":2,"few":1}}}`)
 		case r.URL.Path == "/api/v1/sources/preview":
+			if raw, _ := io.ReadAll(r.Body); strings.Contains(string(raw), "page.test") {
+				_, _ = io.WriteString(w, `{"preview":{"url":"https://page.test/news","title":"Quay","articles":[{"title":"The first ferry"}],"list":"main h2 > a","lists":[{"list":"main h2 > a","count":3,"articles":[{"title":"The first ferry"}]},{"list":"ol > li > a","count":4,"articles":[{"title":"Season tickets"}]}],"following":false}}`)
+				return
+			}
 			_, _ = io.WriteString(w, `{"preview":{"url":"https://c.test/feed","title":"Ocean Daily","perDay":2.4,"minutes":3,"articles":[{"title":"Whales sing","published":"2026-12-21T10:00:00Z"}],"folder":"Natura","alike":["Whale Notes"],"cites":[{"site":"example.org","times":6}],"following":false}}`)
 		case r.URL.Path == "/api/v1/stats" && r.URL.Query().Get("period") == "7" && r.URL.Query().Get("timezone") == "Europe/Rome":
 			_, _ = io.WriteString(w, `{"from":"2026-12-15","to":"2026-12-21","since":"2026-12-18","totals":{"arrived":90,"opened":12,"kept":3,"minutes":40},"before":{"opened":7},"insights":[{"text":"3 sources are never opened."}],"sources":{"all":9,"top":[{"name":"News","arrived":30,"opened":8}]},"asked":{"searches":{"app":4,"cli":1}},"ai":{"tokensIn":1000,"tokensOut":50,"cost":0.42}}`)
@@ -330,6 +334,14 @@ func TestCLI(t *testing.T) {
 	}
 	if _, err := do("sources", "-unfollow"); err == nil {
 		t.Fatal("unfollow without ids")
+	}
+	if out, err := do("preview", "page.test"); err != nil || !strings.Contains(out, "This page has no feed.") || strings.Contains(out, "min each") ||
+		!strings.Contains(out, "-list 'ol > li > a'  (4, such as Season tickets)") || !strings.Contains(out, "otr add 'https://page.test/news' -list 'main h2 > a'") {
+		t.Fatalf("preview of a page: %q %v", out, err)
+	}
+	patched = nil
+	if _, err := do("add", "page.test", "-list", "main h2 > a", "-folder", "Sea", "-json"); err != nil || len(patched) != 1 || !strings.Contains(patched[0], `"folder":"Sea","list":"main h2 \u003e a"`) {
+		t.Fatalf("add a page: %v %v", err, patched)
 	}
 	if out, err := do("preview", "c.test"); err != nil || !strings.Contains(out, "About 2.4 articles a day, 3 min each.") || !strings.Contains(out, "Fits in Natura, with Whale Notes.") || !strings.Contains(out, "otr add https://c.test/feed") {
 		t.Fatalf("preview: %q %v", out, err)

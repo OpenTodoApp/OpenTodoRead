@@ -29,6 +29,11 @@ of theirs SHALL reach it.
 - **WHEN** an article put off until tomorrow is on a muted subject
 - **THEN** it is in the list of what was put off, and among the unread tomorrow
 
+#### Scenario: Named only in the page
+
+- **WHEN** an article arrives as a title, and its page, read later, is on a muted subject
+- **THEN** it leaves the lists then, unless it is among today's five already
+
 #### Scenario: It ends by itself
 
 - **WHEN** the week has passed

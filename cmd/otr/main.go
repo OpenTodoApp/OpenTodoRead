@@ -44,7 +44,9 @@ const usage = `otr reads OpenTodo Read from a terminal.
       -every 15, 30, 60, 180, 360, 720, 1440 or 0 (your default); -weight -2..2 (room in your five);
       -pages opened (default), always or never: when articles are read whole from their own pages;
       -proxy on reads them through the server's proxy (OTR_PROXY), off directly
-  otr preview URL          what a site or feed would bring, without following it
+  otr preview URL          what a site or feed would bring, without following it; of a page without a feed, the
+                           parts that may be its articles, each with the path that follows it (-list PATH looks at one)
+  otr add URL [-folder NAME] [-list PATH]   follow a site or a feed; -list follows a page without a feed by that part
   otr list [flags] [words] articles, newest first: unread by default, or those with the words
       -all -source ID -label NAME -n 20
       a search, here and in otr watch and otr memory, goes in single quotes when it says more than words:
@@ -339,6 +341,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		proxy = &on
 		return nil
 	})
+	part := fs.String("list", "", "")
 	fromPage := fs.Bool("page", false, "")
 	fromFeed := fs.Bool("feed", false, "")
 	fs.Func("pick", "", func(v string) error { picks = append(picks, v); return nil })
@@ -557,9 +560,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return t.Flush()
 	case "preview":
 		if len(words) != 1 {
-			return errors.New("otr preview URL")
+			return errors.New("otr preview URL [-list PATH]")
 		}
 		body := map[string]string{"url": words[0]}
+		if *part != "" {
+			body["list"] = *part
+		}
 		if *asJSON {
 			return raw("POST", "/api/v1/sources/preview", body)
 		}
@@ -575,6 +581,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 					Site  string
 					Times int
 				}
+				List  string
+				Lists []struct {
+					List     string
+					Count    int
+					Articles []struct{ Title string }
+				}
 			}
 		}
 		if err := c.call(ctx, "POST", "/api/v1/sources/preview", body, &r); err != nil {
@@ -585,7 +597,11 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		if p.Description != "" {
 			fmt.Fprintf(out, "%s\n", p.Description)
 		}
-		fmt.Fprintf(out, "\nAbout %.1f articles a day, %d min each.\n", p.PerDay, p.Minutes)
+		if p.List == "" {
+			fmt.Fprintf(out, "\nAbout %.1f articles a day, %d min each.\n", p.PerDay, p.Minutes)
+		} else {
+			fmt.Fprint(out, "\nThis page has no feed. Read can follow the articles it lists:\n")
+		}
 		for _, a := range p.Articles {
 			fmt.Fprintf(out, "  %s  %s\n", strings.SplitN(a.Published, "T", 2)[0], a.Title)
 		}
@@ -599,8 +615,18 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 			fmt.Fprintf(out, "Cites often: %s\n", strings.Join(sites, ", "))
 		}
+		if len(p.Lists) > 1 {
+			fmt.Fprintln(out, "\nOther parts of the page, if these are not its articles:")
+			for _, l := range p.Lists {
+				if l.List != p.List && len(l.Articles) > 0 {
+					fmt.Fprintf(out, "  -list %s  (%d, such as %s)\n", shellWord(l.List), l.Count, l.Articles[0].Title)
+				}
+			}
+		}
 		if p.Following {
 			fmt.Fprintln(out, "You follow it already.")
+		} else if p.List != "" {
+			fmt.Fprintf(out, "\nFollow it with: otr add %s -list %s\n", shellWord(p.URL), shellWord(p.List))
 		} else {
 			fmt.Fprintf(out, "Follow it with: otr add %s\n", p.URL)
 		}
@@ -1133,15 +1159,22 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return t.Flush()
 	case "add":
 		if len(words) != 1 {
-			return errors.New("otr add URL")
+			return errors.New("otr add URL [-folder NAME] [-list PATH]")
+		}
+		body := map[string]string{"url": words[0]}
+		if folder != nil {
+			body["folder"] = *folder
+		}
+		if *part != "" {
+			body["list"] = *part
 		}
 		if *asJSON {
-			return raw("POST", "/api/v1/sources", map[string]string{"url": words[0]})
+			return raw("POST", "/api/v1/sources", body)
 		}
 		var r struct {
 			Source struct{ ID, Name, URL string }
 		}
-		if err := c.call(ctx, "POST", "/api/v1/sources", map[string]string{"url": words[0]}, &r); err != nil {
+		if err := c.call(ctx, "POST", "/api/v1/sources", body, &r); err != nil {
 			return err
 		}
 		fmt.Fprintf(out, "Following %s (%s), id %s.\n", r.Source.Name, r.Source.URL, r.Source.ID)
@@ -2136,4 +2169,9 @@ func splitList(v string) []string {
 		}
 	}
 	return out
+}
+
+// shellWord is s as one word of a shell, to paste.
+func shellWord(s string) string {
+	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
 }

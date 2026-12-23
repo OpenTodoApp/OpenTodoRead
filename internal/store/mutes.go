@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"math"
 	"strings"
 	"time"
 
@@ -107,7 +108,7 @@ func (s *Store) AddMute(ctx context.Context, typed string, until, now time.Time)
 		if err != nil {
 			return err
 		}
-		if err := hide(ctx, tx, id, typed, 0); err != nil {
+		if err := hide(ctx, tx, id, typed, 0, math.MaxInt64); err != nil {
 			return err
 		}
 		res, err := tx.ExecContext(ctx, `DELETE FROM picks WHERE item_id IN (SELECT i.id FROM picks p JOIN items i ON i.id = p.item_id
@@ -130,23 +131,24 @@ func (s *Store) AddMute(ctx context.Context, typed string, until, now time.Time)
 	return m, picked, err
 }
 
-// hide notes the unread items stored after an id that are on the subject of a mute.
-func hide(ctx context.Context, tx *sql.Tx, muteID, typed string, after int64) error {
+// hide notes the unread items, from an id to another, that are on the subject of a mute.
+func hide(ctx context.Context, tx *sql.Tx, muteID, typed string, from, to int64) error {
 	cond, args := toMute(typed)
 	// #nosec G202 -- cond is fixed fragments of itemSearch; the words typed are parameters
 	_, err := tx.ExecContext(ctx, `INSERT INTO muted (item_id, mute_id) SELECT i.id, ? FROM items i `+itemJoins+`
-		WHERE i.id > ? AND `+cond+" ON CONFLICT DO NOTHING", append([]any{muteID, after}, args...)...)
+		WHERE i.id BETWEEN ? AND ? AND `+cond+" ON CONFLICT DO NOTHING", append([]any{muteID, from, to}, args...)...)
 	return err
 }
 
-// applyMutes hides the items stored after an id that are on a subject muted at now, inside the fetch's transaction.
-func applyMutes(ctx context.Context, tx *sql.Tx, after int64, now time.Time) error {
+// applyMutes hides the items, from an id to another, that are on a subject muted at now: those just stored, and one whose
+// whole text was just read.
+func applyMutes(ctx context.Context, tx *sql.Tx, from, to int64, now time.Time) error {
 	all, err := mutes(ctx, tx, now)
 	if err != nil {
 		return err
 	}
 	for _, m := range all {
-		if err := hide(ctx, tx, m.ID, m.Words, after); err != nil {
+		if err := hide(ctx, tx, m.ID, m.Words, from, to); err != nil {
 			return err
 		}
 	}
