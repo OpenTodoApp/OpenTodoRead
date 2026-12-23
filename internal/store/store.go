@@ -398,6 +398,8 @@ var migrations = []string{
 	INSERT INTO new_rules SELECT id, source_id, field, words, CASE action WHEN 'save' THEN 'keep' ELSE action END, label, hits, created_at FROM rules;
 	DROP TABLE rules;
 	ALTER TABLE new_rules RENAME TO rules;`,
+	// 28: the sources read through the owner's proxy (OTR_PROXY).
+	`ALTER TABLE subscriptions ADD COLUMN proxy INTEGER NOT NULL DEFAULT 0;`,
 }
 
 const databaseFile = "read.db"

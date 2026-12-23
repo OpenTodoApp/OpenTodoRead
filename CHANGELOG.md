@@ -5,6 +5,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Certain feeds through a proxy.** Some sites refuse the addresses of rented servers, or of a whole country. Name an
+  HTTP or SOCKS5 proxy in `OTR_PROXY`, and each source can be read through it: choose it on the source, or on many at
+  once, under **Connection**. The other sources stay as they are. A new source that does not answer directly is tried
+  through the proxy by itself. Its articles' pages come the same way, and so does an image that does not load directly.
+  Your AI, your mailbox, OpenTodo and watchers' addresses never use it. Also `proxy` in the API and MCP, and
+  `otr sources ID… -proxy on`.
+
 ## 0.4.0 - 2026-12-22
 
 - **One place for what stays.** Saved and Memory were two places for the same wish, so there is one: the memory. The star

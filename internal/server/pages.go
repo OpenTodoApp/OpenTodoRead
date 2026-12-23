@@ -142,7 +142,7 @@ func (s *Server) fetchPage(ctx context.Context, it *store.Item) (whole string, s
 	}
 	ctx, cancel := context.WithTimeout(ctx, pageWait)
 	defer cancel()
-	a, err := s.Client.Get(ctx, outbound.Request{URL: u.String(), Accept: "text/html,application/xhtml+xml;q=0.9", Limit: pageLimit})
+	a, err := s.Client.Get(ctx, outbound.Request{URL: u.String(), Accept: "text/html,application/xhtml+xml;q=0.9", Limit: pageLimit, Proxy: it.Page.Proxy})
 	if err != nil {
 		s.Log.Info("article page", "err", err)
 		return "", errors.Is(err, outbound.ErrRefused), errPage

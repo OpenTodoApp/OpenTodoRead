@@ -18,6 +18,8 @@ type Source struct {
 	NextFetch, LastFetch    time.Time
 	Failures                int
 	LastError               string
+	// Proxy says that it is read through the owner's proxy, when the server has one.
+	Proxy bool
 }
 
 // Subscription is a source as the person follows it.
@@ -50,12 +52,13 @@ const wanted = `coalesce(nullif(sub.every, 0), nullif((SELECT fetch_every FROM o
 
 func wantedSQL() string { return fmt.Sprintf(wanted, int64(DefaultEvery/time.Second)) }
 
-const sourceColumns = "s.id, s.url, s.title, s.site_url, s.etag, s.last_modified, s.every, s.next_fetch, s.last_fetch, s.failures, s.last_error"
+const sourceColumns = `s.id, s.url, s.title, s.site_url, s.etag, s.last_modified, s.every, s.next_fetch, s.last_fetch, s.failures, s.last_error,
+	coalesce((SELECT p.proxy FROM subscriptions p WHERE p.source_id = s.id), 0)`
 
 func scanSource(row interface{ Scan(...any) error }, extra ...any) (*Source, error) {
 	var src Source
 	var every, next, last int64
-	err := row.Scan(append([]any{&src.ID, &src.URL, &src.Title, &src.SiteURL, &src.ETag, &src.LastModified, &every, &next, &last, &src.Failures, &src.LastError}, extra...)...)
+	err := row.Scan(append([]any{&src.ID, &src.URL, &src.Title, &src.SiteURL, &src.ETag, &src.LastModified, &every, &next, &last, &src.Failures, &src.LastError, &src.Proxy}, extra...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -270,6 +273,21 @@ func (s *Store) DueSources(ctx context.Context, now time.Time, limit int) ([]Sou
 		all = append(all, *src)
 	}
 	return all, rows.Err()
+}
+
+// ChooseProxy sets whether a source is read through the proxy. One that was failing is tried again at the next look.
+func (s *Store) ChooseProxy(ctx context.Context, sourceID string, proxy bool, now time.Time) error {
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, "UPDATE subscriptions SET proxy = ? WHERE source_id = ?", proxy, sourceID)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return ErrNotFound
+		}
+		_, err = tx.ExecContext(ctx, "UPDATE sources SET next_fetch = ? WHERE id = ? AND failures > 0", now.Unix(), sourceID)
+		return err
+	})
 }
 
 // FetchNow asks for a source to be fetched at the next look.

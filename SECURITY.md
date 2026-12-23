@@ -81,8 +81,10 @@ and no keys). The app never reads it. Give people what is theirs, then delete it
 Reaching an address a person typed is the largest risk of a reader. Every outbound request goes through
 `internal/outbound`: it resolves the name and refuses loopback, private, link-local (cloud metadata), CGNAT, ULA,
 multicast and IPv4-mapped addresses at connection time (so a name that changes answer cannot slip through), checks every
-redirect (at most 5), uses no environment proxy, and limits time (45 s) and size (8 MB, 10 MB for images).
-`OTR_ALLOW_PRIVATE=true` lets the owner read sources on their own network. On the public demo only a fixed list of
+redirect (at most 5), ignores the environment's proxies, and limits time (45 s) and size (8 MB, 10 MB for images).
+`OTR_ALLOW_PRIVATE=true` lets the owner read sources on their own network.
+With `OTR_PROXY`, the sources the owner chose, and images that do not load directly, go through their proxy: Read resolves each name first and never asks the
+proxy for a private one, but the proxy then resolves it again, so it should not reach a network you care about. On the public demo only a fixed list of
 feeds can be followed, watchers tell no address, and each visitor works on a temporary copy of the demo's database.
 
 ### Fetched content is data

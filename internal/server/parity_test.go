@@ -55,7 +55,7 @@ var ways = map[string]way{
 	"GET /api/v1/sources":               {mcp: "list_sources source_care", cli: "sources"},
 	"POST /api/v1/sources":              {cli: "add", gap: "an MCP tool to follow a source"},
 	"POST /api/v1/sources/preview":      {mcp: "preview_source", cli: "preview"},
-	"POST /api/v1/sources/bulk":         {mcp: "change_sources", cli: "sources -folder|-every|-weight|-pages|-unfollow"},
+	"POST /api/v1/sources/bulk":         {mcp: "change_sources", cli: "sources -folder|-every|-weight|-pages|-proxy|-unfollow"},
 	"PATCH /api/v1/sources/{id}":        {mcp: "change_sources", cli: "sources -folder"},
 	"DELETE /api/v1/sources/{id}":       {mcp: "change_sources", cli: "sources -unfollow"},
 	"PUT /api/v1/sources/{id}/every":    {mcp: "change_sources", cli: "sources -every"},

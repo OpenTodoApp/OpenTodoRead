@@ -123,7 +123,7 @@ A feed, a site, or whoever controls its DNS.
   article.
 - **Mechanism:** `internal/outbound` checks the address at connection time in the dialer's `Control` (private,
   local and special ranges, including NAT64, 6to4, Teredo and IPv4-compatible addresses), refuses
-  non-http(s) schemes and user info, follows at most 5 redirects and checks each, uses no proxy, and limits time and
+  non-http(s) schemes and user info, follows at most 5 redirects and checks each, ignores the environment's proxies, and limits time and
   size; `internal/content` sanitises with bluemonday's user-content policy and rewrites images to the signed image
   route; the image route serves only `image/*` and an SVG opened alone runs in a sandbox; the AI gets fetched text only
   inside `<material>`, which it cannot close, each article written by `ai.Article` (every value escaped), with
@@ -138,6 +138,14 @@ A feed, a site, or whoever controls its DNS.
 - **Defended, too:** a list of feeds that would turn the server into a fetcher of thousands of addresses, or keep
   private addresses as sources: an OPML import checks each address as the fetcher will (`Client.Check`) and skips the
   refused ones, and the server follows at most `store.MaxSources` (2,000) sources, by hand or by import.
+- **With a proxy** (`OTR_PROXY`, off unless the owner sets it): the dialer sees only the proxy, so `internal/outbound/proxy.go`
+  resolves the name of every request and redirect first, and refuses it when any address is private, or when it has none.
+  Only the sources the owner chose, a new one that does not answer directly, and images that do not load directly go
+  through it; the AI's key, the mailbox, the OpenTodo token and hooks never do. The
+  proxy's password is in no log and no error. Verified by `TestSourcesGoThroughTheProxy`,
+  `TestTheProxyIsNeverAskedForAPrivateAddress`, `TestTheOwnersNetworkAndConnectionsDoNotUseTheProxy`,
+  `TestAProxyThatDoesNotWorkIsNamed`, `TestParseProxyKeepsThePasswordToItself` (`internal/outbound/proxy_test.go`),
+  `TestASourceThroughTheProxy` (`internal/server/proxy_test.go`).
 - **Verified by:** `TestPublic`, `TestRefusesLocalAddresses`, `TestLimitsAndConditionalRequests`
   `TestRedirectIsChecked`, `TestRedirectsEndAndDialIsChecked` (`internal/outbound/outbound_test.go`),
   `TestImportChecksAddressesAndStopsAtTheLimit` (`internal/server/sources_limits_test.go`), `TestPrivateAddressesAreRefused` (`internal/server/reader_test.go`),
@@ -146,7 +154,8 @@ A feed, a site, or whoever controls its DNS.
   `TestSummaryPageKeepsToPublicAddresses` (`internal/server/summary_page_test.go`), `TestReader` (images through the server, only with their
   signature), `TestChat` (`internal/ai/ai_test.go`: the guard and a stray `</material>`), `TestArticleEscapesEverything`,
   `markdown.test.tsx` (`web/src/ui`).
-- **Not defended:** a feed can lie (titles, dates, authors) and flood a person's list. Reading a page tells its site that
+- **Not defended:** behind `OTR_PROXY`, a name that answers with a public address to Read and a private one to the proxy
+  reaches the proxy's network over plain http: the proxy should have none worth reaching. A feed can lie (titles, dates, authors) and flood a person's list. Reading a page tells its site that
   this server reads the article, and roughly when; "never" for the source stops it. Prompt injection is reduced, not
   removed: a convincing article can still bias a summary, a tag, the collection it is put in (or the name of a new one: at most
   two a day, 40 bytes, temporary, taken off with one button; `placeIn` in `internal/server/collect.go`, `TestPlaceIn`),

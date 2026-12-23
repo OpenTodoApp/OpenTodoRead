@@ -70,6 +70,7 @@ Homebrew, Uberspace and more: **[the install guide](docs/install.md)** has a sec
 | `OTR_DEMO` | `false` | `true` on the public demo: a temporary Read per visitor, a fixed list of feeds, a pretend AI. |
 | `OTR_SETUP_CODE` | in the log | The code that makes your account. Without it, a new one is in the log at each start. |
 | `OTR_ALLOW_PRIVATE` | `false` | `true` lets the server read feeds on its own network, such as a home server's. |
+| `OTR_PROXY` | none | A proxy, HTTP or SOCKS5, for the sources you choose to read through it, when a site refuses your server ([how](docs/install.md#sites-that-refuse-your-server)). |
 | `OTR_BACKUPS` | `7` | How many daily backups to keep in `/data/backups`; `0` turns them off ([backups](docs/backups.md)). |
 | `OTR_LOG_LEVEL`, `OTR_LOG_FORMAT` | `info`, `text` | `debug` adds a line per request; `json` for log collectors. |
 | `OTR_METRICS_TOKEN` | none | A token that reads `/metrics`, for Prometheus, and nothing else ([watching the server](docs/observability.md)). |

@@ -344,7 +344,7 @@ function Bulk({
       ) : (
         <Select
           aria-label={words.moveTo}
-          className="min-w-0 flex-1 sm:w-auto sm:flex-none"
+          className="min-w-36 flex-1 sm:w-auto sm:min-w-0 sm:flex-none"
           value=""
           disabled={busy}
           onChange={(e) => {
@@ -365,7 +365,7 @@ function Bulk({
       )}
       <Select
         aria-label={words.roomInFive}
-        className="min-w-0 flex-1 sm:w-auto sm:flex-none"
+        className="min-w-36 flex-1 sm:w-auto sm:min-w-0 sm:flex-none"
         value=""
         disabled={busy}
         onChange={(e) => e.target.value !== '' && onChange({ weight: Number(e.target.value) }, words.changedN(n))}
@@ -380,7 +380,7 @@ function Bulk({
       {!demo && (
         <Select
           aria-label={words.wholeText}
-          className="min-w-0 flex-1 sm:w-auto sm:flex-none"
+          className="min-w-36 flex-1 sm:w-auto sm:min-w-0 sm:flex-none"
           value=""
           disabled={busy}
           onChange={(e) => e.target.value !== '' && onChange({ pages: e.target.value as Pages }, words.changedN(n))}
@@ -396,7 +396,7 @@ function Bulk({
       {fetching && !demo && (
         <Select
           aria-label={words.checkEvery}
-          className="min-w-0 flex-1 sm:w-auto sm:flex-none"
+          className="min-w-36 flex-1 sm:w-auto sm:min-w-0 sm:flex-none"
           value=""
           disabled={busy}
           onChange={(e) => e.target.value !== '' && onChange({ every: Number(e.target.value) }, words.changedN(n))}
@@ -408,6 +408,19 @@ function Bulk({
               {words.every(m)}
             </option>
           ))}
+        </Select>
+      )}
+      {fetching?.proxy && !demo && (
+        <Select
+          aria-label={words.connection}
+          className="min-w-36 flex-1 sm:w-auto sm:min-w-0 sm:flex-none"
+          value=""
+          disabled={busy}
+          onChange={(e) => e.target.value !== '' && onChange({ proxy: e.target.value === 'proxy' }, words.changedN(n))}
+        >
+          <option value="">{words.connection}…</option>
+          <option value="direct">{words.connectionDirect}</option>
+          <option value="proxy">{words.connectionProxy}</option>
         </Select>
       )}
       {sure ? (
@@ -578,6 +591,20 @@ function Card({
                   {words.every(m)}
                 </option>
               ))}
+            </Select>
+          </label>
+        )}
+        {fetching?.proxy && !demo && !s.url.startsWith('mail:') && (
+          <label className={row}>
+            <span className={label}>{words.connection}</span>
+            <Select
+              aria-label={words.connection}
+              value={s.proxy ? 'proxy' : 'direct'}
+              disabled={busy}
+              onChange={(e) => onChange({ proxy: e.target.value === 'proxy' }, words.changedN(1))}
+            >
+              <option value="direct">{words.connectionDirect}</option>
+              <option value="proxy">{words.connectionProxy}</option>
             </Select>
           </label>
         )}

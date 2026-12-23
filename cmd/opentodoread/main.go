@@ -76,6 +76,9 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	}
 	signer := content.Signer{Key: key}
 	client := outbound.New("OpenTodoRead/"+version+" (+https://github.com/OpenTodoApp/OpenTodoRead)", set.allowPrivate)
+	if set.proxy != nil {
+		client.Through(set.proxy)
+	}
 	var tracer *observe.Tracer
 	if set.otlpURL != nil {
 		tracer = &observe.Tracer{URL: set.otlpURL.String(), Header: set.otlpHeader, Client: outbound.ForCollector("OpenTodoRead/" + version),
@@ -116,7 +119,7 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	if set.publicURL != nil {
 		address = set.publicURL.String()
 	}
-	log.Info("ready", "address", address, "listening", listener.Addr().String(), "demo", set.demo, "traces", set.otlpURL != nil)
+	log.Info("ready", "address", address, "listening", listener.Addr().String(), "demo", set.demo, "traces", set.otlpURL != nil, "proxy", set.proxy != nil)
 	if has, err := st.HasOwner(ctx); err != nil {
 		return err
 	} else if !has && !set.demo {

@@ -1273,11 +1273,15 @@
                     },
                     "every": {
                       "type": "integer"
+                    },
+                    "proxy": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "choices",
-                    "every"
+                    "every",
+                    "proxy"
                   ],
                   "type": "object"
                 }
@@ -1334,11 +1338,15 @@
                     },
                     "every": {
                       "type": "integer"
+                    },
+                    "proxy": {
+                      "type": "boolean"
                     }
                   },
                   "required": [
                     "choices",
-                    "every"
+                    "every",
+                    "proxy"
                   ],
                   "type": "object"
                 }
@@ -8464,6 +8472,9 @@
                           "pages": {
                             "type": "string"
                           },
+                          "proxy": {
+                            "type": "boolean"
+                          },
                           "siteUrl": {
                             "type": "string"
                           },
@@ -8495,6 +8506,7 @@
                           "opened30",
                           "openedWeeks",
                           "pages",
+                          "proxy",
                           "siteUrl",
                           "title",
                           "unread",
@@ -8592,6 +8604,9 @@
                         "pages": {
                           "type": "string"
                         },
+                        "proxy": {
+                          "type": "boolean"
+                        },
                         "siteUrl": {
                           "type": "string"
                         },
@@ -8618,6 +8633,7 @@
                         "nextFetch",
                         "opened30",
                         "pages",
+                        "proxy",
                         "siteUrl",
                         "title",
                         "unread",
@@ -8675,6 +8691,16 @@
               }
             },
             "description": "Unprocessable Entity: `no_feed`"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway: `unreachable`"
           }
         },
         "summary": "Follows a site or a feed: the feed is found from a site's address, then fetched at once.",
@@ -8706,6 +8732,9 @@
                   },
                   "pages": {
                     "type": "string"
+                  },
+                  "proxy": {
+                    "type": "boolean"
                   },
                   "unfollow": {
                     "type": "boolean"
@@ -8794,6 +8823,9 @@
                           "care": {
                             "type": "string"
                           },
+                          "error": {
+                            "type": "string"
+                          },
                           "every": {
                             "type": "integer"
                           },
@@ -8830,6 +8862,9 @@
                           "pages": {
                             "type": "string"
                           },
+                          "proxy": {
+                            "type": "boolean"
+                          },
                           "siteUrl": {
                             "type": "string"
                           },
@@ -8864,6 +8899,7 @@
                           "opened30",
                           "openedWeeks",
                           "pages",
+                          "proxy",
                           "siteUrl",
                           "title",
                           "unread",
@@ -8915,6 +8951,16 @@
               }
             },
             "description": "Not Found: `not_found`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `no_proxy`"
           }
         },
         "summary": "One change to up to 500 sources at once: folder, interval, weight in the five, when their articles are read whole, or unfollow.",
@@ -9352,6 +9398,9 @@
                           "pages": {
                             "type": "string"
                           },
+                          "proxy": {
+                            "type": "boolean"
+                          },
                           "siteUrl": {
                             "type": "string"
                           },
@@ -9386,6 +9435,7 @@
                           "opened30",
                           "openedWeeks",
                           "pages",
+                          "proxy",
                           "siteUrl",
                           "title",
                           "unread",
@@ -9579,6 +9629,9 @@
                           "pages": {
                             "type": "string"
                           },
+                          "proxy": {
+                            "type": "boolean"
+                          },
                           "siteUrl": {
                             "type": "string"
                           },
@@ -9613,6 +9666,7 @@
                           "opened30",
                           "openedWeeks",
                           "pages",
+                          "proxy",
                           "siteUrl",
                           "title",
                           "unread",
@@ -9644,6 +9698,16 @@
               }
             },
             "description": "Unauthorized: `signed_out`"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway: `unreachable`"
           }
         },
         "summary": "Fetches one source now.",

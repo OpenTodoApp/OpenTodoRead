@@ -340,7 +340,13 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request, _ *visitor) error
 	if ct, body, ok := s.images.get(u); ok {
 		return serveImage(w, ct, body)
 	}
-	a, err := s.Client.Get(r.Context(), outbound.Request{URL: u, Accept: "image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8", Limit: 10 << 20})
+	ask := outbound.Request{URL: u, Accept: "image/avif,image/webp,image/png,image/svg+xml,image/*;q=0.8", Limit: 10 << 20}
+	a, err := s.Client.Get(r.Context(), ask)
+	if s.Client.HasProxy() && (err != nil && !errors.Is(err, outbound.ErrRefused) || err == nil && a.Status != 200) {
+		// Its address does not say whose image it is: one that does not load directly is asked through the proxy.
+		ask.Proxy = true
+		a, err = s.Client.Get(r.Context(), ask)
+	}
 	if err != nil || a.Status != 200 {
 		return errImage
 	}
