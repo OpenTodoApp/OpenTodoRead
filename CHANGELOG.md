@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **A podcast goes on while you read.** An episode no longer stops when you open another article or the settings: a
+  player at the bottom pauses it, skips 15 seconds back or 30 ahead and takes you back to it, at the speed you choose. A
+  phone's browser shows the controls on its lock screen. Open Read on another device and the episode is there, where you
+  left it. Opening an episode no longer marks it read: hearing it does. Lists say how much of an episode is left. Read's Android app has no such controls yet.
 - **Podcasts play, and go on from where you stopped.** The player in an episode was silent: the app's own safety rules
   blocked its sound. Now it plays, and Read remembers where you stopped in each episode, on every device. One heard to
   the end is marked read. The sound comes through your server, as images do, so the podcast's host does not learn who

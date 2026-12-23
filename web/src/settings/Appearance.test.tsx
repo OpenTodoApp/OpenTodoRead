@@ -28,6 +28,7 @@ function server(start: Partial<Appearance> = {}) {
     ...start,
   }
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+    if (url.includes('show=listening')) return new Response('{"items":[]}')
     const method = init.method ?? 'GET'
     const body = init.body ? JSON.parse(String(init.body)) : undefined
     if (method !== 'GET') calls.push(`${method} ${url}${body?.theme ? ` ${body.theme.name} ${body.use}` : ''}`)

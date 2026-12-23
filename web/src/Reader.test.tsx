@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { en } from './i18n/words'
+import { still } from './player/still'
+import { PlayerContext } from './player/usePlayer'
 import { Reader } from './Reader'
 
 afterEach(() => {
@@ -944,4 +946,29 @@ describe('the columns', () => {
     await screen.findByText('Go 2')
     expect(screen.getByRole('button', { name: en.hideSidebar })).toBeTruthy()
   })
+})
+
+describe('opening an episode', () => {
+  const opens = async (silent: boolean) => {
+    const calls = server()
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const r = await answer(url, init)
+      if (!url.startsWith('/api/v1/items?')) return r
+      const { items } = await r.json()
+      const sound = { enclosureUrl: 'https://pod.test/1.mp3', enclosureType: 'audio/mpeg' }
+      return new Response(JSON.stringify({ items: items.map((i: object) => ({ ...i, ...sound })) }))
+    })
+    render(
+      <PlayerContext value={silent ? null : still(null)}>
+        <Reader words={en} me={ada} demo={silent} onOut={() => {}} />
+      </PlayerContext>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: /^Go 2/ }))
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items/1' && c.method === 'GET')).toBe(true))
+    return calls.some((c) => c.method === 'PATCH' && c.body === JSON.stringify({ read: true }))
+  }
+
+  it('does not mark it read: hearing it does', async () => expect(await opens(false)).toBe(false))
+  it('marks it read where nothing plays', async () => expect(await opens(true)).toBe(true))
 })

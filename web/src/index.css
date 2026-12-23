@@ -618,8 +618,12 @@
   }
   /* A slider in the hue around it, or the accent; the browser's own changes its track with the colour. */
   .ui-range {
-    --groove: color-mix(in oklab, var(--hue-solid, var(--ot-accent)) 30%, transparent);
-    --track: linear-gradient(var(--groove), var(--groove)) center / 100% 4px no-repeat;
+    --groove: color-mix(in oklab, var(--hue-solid, var(--ot-accent)) 45%, transparent);
+    /* --fill, when set, is how much of the track before the thumb is full. */
+    --full: var(--hue-solid, var(--ot-accent));
+    --track:
+      linear-gradient(var(--full), var(--full)) left / var(--fill, 0%) 4px no-repeat,
+      linear-gradient(var(--groove), var(--groove)) center / 100% 4px no-repeat;
     appearance: none;
     background: var(--track);
     border-radius: 999px;
