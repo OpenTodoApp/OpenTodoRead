@@ -40,6 +40,11 @@ on:
         type: choice
         options: [skip, dry-run, submit, submit-only]
         default: skip
+      runner:
+        description: The Mac to build on; another one when GitHub has no free macos-latest and drops the job unstarted
+        type: choice
+        options: [macos-latest, macos-26, macos-26-intel]
+        default: macos-latest
 
 permissions:
   contents: read
@@ -52,7 +57,8 @@ concurrency:
 jobs:
   ios-testflight:
     name: iOS (TestFlight upload)
-    runs-on: macos-latest
+    # A dispatch can pick another Mac (inputs.runner); a release always asks for macos-latest.
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     timeout-minutes: 100
     environment: release
     env:
