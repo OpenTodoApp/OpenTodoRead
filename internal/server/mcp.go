@@ -424,14 +424,17 @@ var mcpTools = []schema{
 		"description": "The person's prompt for choosing their five, rewritten by the server's AI with what their corrections say. A draft only: show it to the person, and save it with set_pick_prompt if they agree.",
 		"inputSchema": object(nil, schema{"lang": schema{"type": "string", "enum": []string{"en", "it"}}})},
 	{"name": "list_watchers", "title": "Watchers", "annotations": readOnly,
-		"description": "The person's watchers, standing questions over what arrives, each with how many matching articles are new since the person last looked.",
+		"description": "The person's watchers, standing questions over what arrives, each with how many matching articles are new since the person last looked, and whether it notifies; devices are those the person allowed to be notified, none until they allow one in the app.",
 		"inputSchema": object(nil, schema{})},
 	{"name": "watcher_news", "title": "What a watcher found", "annotations": readOnly,
 		"description": "The articles a watcher found, newest first: only the new ones unless all is true. It does not mark them seen.",
 		"inputSchema": object([]string{"id"}, schema{"id": str("A watcher id from list_watchers."), "all": schema{"type": "boolean"}})},
 	{"name": "watch", "title": "Watch", "annotations": schema{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
-		"description": "Adds a watcher: from now on, articles with all these words (as search finds them) are counted as new for the person. Tell the person what you watch. An address to notify can only be set by the person in the app.",
-		"inputSchema": object([]string{"words"}, schema{"words": str("Words to look for, as in list_articles's query: \"exact words\", -word to leave out, title:, author:, source:. Something to look for is needed, not only what to leave out."), "name": str("Default the words.")})},
+		"description": "Adds a watcher: from now on, articles with all these words (as search finds them) are counted as new for the person. Tell the person what you watch. notify true also sends the devices the person allowed a notification when it finds something: only when they ask. An address to tell can only be set by the person in the app.",
+		"inputSchema": object([]string{"words"}, schema{"words": str("Words to look for, as in list_articles's query: \"exact words\", -word to leave out, title:, author:, source:. Something to look for is needed, not only what to leave out."), "name": str("Default the words."), "notify": schema{"type": "boolean"}})},
+	{"name": "change_watcher", "title": "Change a watcher", "annotations": changes,
+		"description": "Changes a watcher's words or name, or turns its notifications on the person's devices on or off (notify). What is not named stays as it is, and so does its address. If list_watchers names no device, tell the person to allow one in Settings › Notifications.",
+		"inputSchema": object([]string{"id"}, schema{"id": str("A watcher id from list_watchers."), "words": str("Written as for watch."), "name": schema{"type": "string"}, "notify": schema{"type": "boolean"}})},
 	{"name": "list_muted", "title": "Muted subjects", "annotations": readOnly,
 		"description": "The subjects the person muted: the words, until when (no until: until they end it) and how many articles each hides from the lists and today's five. Hidden articles are not read nor deleted: list_articles with a query finds them.",
 		"inputSchema": object(nil, schema{})},
@@ -1549,9 +1552,17 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		}
 		out := make([]map[string]any, 0, len(list))
 		for _, w := range list {
-			out = append(out, map[string]any{"id": w.ID, "name": w.Name, "words": w.Words, "entityId": w.EntityID, "new": w.New})
+			out = append(out, map[string]any{"id": w.ID, "name": w.Name, "words": w.Words, "entityId": w.EntityID, "new": w.New, "notify": w.Notify})
 		}
-		return map[string]any{"watchers": out}, nil
+		devices, err := s.Store.Devices(ctx)
+		if err != nil {
+			return nil, err
+		}
+		names := []string{}
+		for _, d := range devices {
+			names = append(names, d.Name)
+		}
+		return map[string]any{"watchers": out, "devices": names}, nil
 	case "list_muted":
 		if err := decode(&struct{}{}); err != nil {
 			return nil, err
@@ -1601,7 +1612,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		}
 		w, err := s.Store.Watcher(ctx, in.ID)
 		if errors.Is(err, store.ErrNotFound) {
-			return nil, &failure{http.StatusNotFound, "not_found", "This person has no such watcher; list_watchers names them."}
+			return nil, errNoWatcher
 		} else if err != nil {
 			return nil, err
 		}
@@ -1616,17 +1627,56 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		}
 		return map[string]any{"articles": articles(list)}, nil
 	case "watch":
-		var in struct{ Words, Name string }
+		var in struct {
+			Words, Name string
+			Notify      bool
+		}
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		w := store.Watcher{Name: in.Name, Words: in.Words}
+		w := store.Watcher{Name: in.Name, Words: in.Words, Notify: in.Notify}
+		if err := s.checkTells(&w); err != nil {
+			return nil, err
+		}
 		if err := s.Store.AddWatcher(ctx, &w, s.Now()); errors.Is(err, store.ErrWatcher) {
 			return nil, errWatcher
 		} else if err != nil {
 			return nil, err
 		}
-		return map[string]any{"watcher": map[string]any{"id": w.ID, "name": w.Name, "words": w.Words}}, nil
+		return map[string]any{"watcher": map[string]any{"id": w.ID, "name": w.Name, "words": w.Words, "notify": w.Notify}}, nil
+	case "change_watcher":
+		var in struct {
+			ID          string
+			Words, Name *string
+			Notify      *bool
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		w, err := s.Store.Watcher(ctx, in.ID)
+		if errors.Is(err, store.ErrNotFound) {
+			return nil, errNoWatcher
+		} else if err != nil {
+			return nil, err
+		}
+		if in.Words != nil {
+			w.Words = *in.Words
+		}
+		if in.Name != nil {
+			w.Name = *in.Name
+		}
+		if in.Notify != nil {
+			w.Notify = *in.Notify
+		}
+		if err := s.checkTells(w); err != nil {
+			return nil, err
+		}
+		if err := s.Store.ChangeWatcher(ctx, w); errors.Is(err, store.ErrWatcher) {
+			return nil, errWatcher
+		} else if err != nil {
+			return nil, err
+		}
+		return map[string]any{"watcher": map[string]any{"id": w.ID, "name": w.Name, "words": w.Words, "notify": w.Notify}}, nil
 	}
 	return nil, errUnknownTool
 }

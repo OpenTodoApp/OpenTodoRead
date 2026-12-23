@@ -724,6 +724,33 @@ export const en = {
   watcherNew: (n: number) => (n === 1 ? '1 new' : `${n} new`),
   watcherNothing: 'Nothing found yet',
   watcherNothingBody: 'New articles with these words will show here, and be counted in the sidebar.',
+  // Notifications of watchers
+  notifications: 'Notifications',
+  notificationsLine: 'Which watchers notify you, and on which devices',
+  watcherNotify: 'Notify my devices',
+  notifyCarried:
+    'Sent encrypted through your browser’s maker (Google, Apple, Mozilla…), which sees the device and the time, never the text.',
+  notifyHere: 'Allow notifications',
+  thisDevice: 'This device',
+  otherDevices: 'Other devices',
+  notifyTry: 'Test notification',
+  notifySend: 'Send',
+  notifyTried: 'Sent: it should arrive in a moment.',
+  notifyWatchersLine: 'Each one switched on notifies every device you allowed.',
+  notifyNoWatchers: 'You have no watchers yet. Search for something and choose Watch.',
+  notifyBlocked:
+    'This browser does not let Read notify you. Allow notifications for this site in its settings, then try again.',
+  notifyFailed: 'The notification service of this browser cannot be reached. Try again, or from another browser.',
+  notifyLast: (day: string) => `Last notified on ${day}.`,
+  notifySince: (day: string) => `Allowed on ${day}.`,
+  notifyProblem: 'The last one did not arrive.',
+  notifyHurdle: (why: string) =>
+    ({
+      app: 'The app from the store cannot be notified. Open Read in this phone’s browser and allow it there.',
+      install:
+        'On an iPhone or iPad, add Read to the Home Screen first (Share, then Add to Home Screen) and open it from there.',
+      https: 'This needs an https address.',
+    })[why] ?? 'This browser cannot be notified.',
   // Routes
   routes: 'Routes',
   findOrOpenRoute: 'Find or open a route',
@@ -1814,6 +1841,33 @@ export const it: Words = {
   watcherNew: (n: number) => (n === 1 ? '1 nuovo' : `${n} nuovi`),
   watcherNothing: 'Ancora niente',
   watcherNothingBody: 'I nuovi articoli con queste parole compaiono qui, e sono contati nella barra.',
+  // Notifications of watchers
+  notifications: 'Notifiche',
+  notificationsLine: 'Quali osservatori ti avvisano, e su quali dispositivi',
+  watcherNotify: 'Avvisa i miei dispositivi',
+  notifyCarried:
+    'Passano cifrate da chi fa il browser (Google, Apple, Mozilla…), che vede il dispositivo e l’ora, mai il testo.',
+  notifyHere: 'Permetti le notifiche',
+  thisDevice: 'Questo dispositivo',
+  otherDevices: 'Altri dispositivi',
+  notifyTry: 'Notifica di prova',
+  notifySend: 'Invia',
+  notifyTried: 'Inviata: dovrebbe arrivare tra un attimo.',
+  notifyWatchersLine: 'Quelli accesi avvisano tutti i dispositivi che hai autorizzato.',
+  notifyNoWatchers: 'Non hai ancora osservatori. Cerca qualcosa e scegli Osserva.',
+  notifyBlocked:
+    'Questo browser non permette a Read di avvisarti. Consenti le notifiche per questo sito nelle sue impostazioni, poi riprova.',
+  notifyFailed: 'Il servizio di notifiche di questo browser non risponde. Riprova, o usa un altro browser.',
+  notifyLast: (day: string) => `Ultimo avviso il ${day}.`,
+  notifySince: (day: string) => `Autorizzato il ${day}.`,
+  notifyProblem: 'L’ultima non è arrivata.',
+  notifyHurdle: (why: string) =>
+    ({
+      app: 'L’app dello store non può ricevere notifiche. Apri Read nel browser di questo telefono e consentile lì.',
+      install:
+        'Su iPhone o iPad aggiungi prima Read alla schermata Home (Condividi, poi Aggiungi alla schermata Home) e aprilo da lì.',
+      https: 'Serve un indirizzo https.',
+    })[why] ?? 'Questo browser non può ricevere notifiche.',
   // Routes
   routes: 'Rotte',
   findOrOpenRoute: 'Cerca o apri una rotta',

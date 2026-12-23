@@ -2,11 +2,12 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { api, Refusal, type Watcher } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
+import { NotifyField } from '../notify/NotifyField'
 import { Button, Field, Problem } from '../ui'
 import { Dialog } from './Dialog'
 
-/** Makes a watcher, or changes or removes one: its name, the words it looks for and, off the demo, the address it
- * tells. */
+/** Makes a watcher, or changes or removes one: its name, the words it looks for and, off the demo, whether it
+ * notifies and the address it tells. */
 export function WatcherDialog({
   words,
   watcher,
@@ -29,6 +30,7 @@ export function WatcherDialog({
   const [name, setName] = useState(watcher?.name ?? '')
   const [look, setLook] = useState(watcher?.words ?? typed)
   const [hook, setHook] = useState(watcher?.hook ?? '')
+  const [notify, setNotify] = useState(watcher?.notify ?? false)
   const [busy, setBusy] = useState(false)
   const [sure, setSure] = useState(false)
   const [problem, setProblem] = useState('')
@@ -57,7 +59,7 @@ export function WatcherDialog({
 
   function submit(e: FormEvent) {
     e.preventDefault()
-    const w = { name: name.trim(), words: look.trim(), entityId: watcher?.entityId, hook: hook.trim() }
+    const w = { name: name.trim(), words: look.trim(), entityId: watcher?.entityId, hook: hook.trim(), notify }
     void run(async () => {
       if (watcher) {
         await api.changeWatcher(watcher.id, w)
@@ -90,6 +92,7 @@ export function WatcherDialog({
           onChange={(e) => setName(e.target.value)}
           maxLength={80}
         />
+        {!demo && <NotifyField words={words} checked={notify} onChange={setNotify} />}
         {!demo && (
           <Field
             label={words.watcherHook}

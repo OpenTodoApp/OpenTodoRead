@@ -3,7 +3,17 @@ import type { Words } from '../i18n/words'
 import type { IconName } from '../ui'
 
 export type SectionId =
-  'account' | 'appearance' | 'sources' | 'rules' | 'today' | 'opentodo' | 'search' | 'ai' | 'tokens' | 'about'
+  | 'account'
+  | 'appearance'
+  | 'sources'
+  | 'rules'
+  | 'today'
+  | 'notifications'
+  | 'opentodo'
+  | 'search'
+  | 'ai'
+  | 'tokens'
+  | 'about'
 
 /** A section of the settings: its address, icon, words, and the group it is listed under (as OpenTodo's
  * settingsSections). */
@@ -46,6 +56,13 @@ export function groups(words: Words, demo: boolean): Group[] {
         ...(demo
           ? []
           : [
+              {
+                id: 'notifications' as const,
+                icon: 'bell' as const,
+                label: words.notifications,
+                line: words.notificationsLine,
+                help: 'watchers' as const,
+              },
               {
                 id: 'opentodo' as const,
                 icon: 'check' as const,

@@ -79,6 +79,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr watch                your watchers, with how many articles are new
   otr watch WORDS          watch for articles with these words from now on
   otr watch -news ID       what a watcher found since you last looked, then marks it seen
+  otr watch ID -notify on|off   whether a watcher notifies the devices you allowed in the app, Settings › Notifications
+  otr watch -devices       those devices
   otr mute                 the subjects you muted, until when, and how many articles each hides
   otr mute -for day|week|month|always WORDS   keep a subject out of your lists and your five for a while (a week by
                            default), written as a search; -preview only says what would leave. What you opened, kept or
@@ -345,6 +347,16 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		proxy = &on
 		return nil
 	})
+	var notify *bool
+	fs.Func("notify", "", func(v string) error {
+		if v != "on" && v != "off" {
+			return errors.New("on or off")
+		}
+		on := v == "on"
+		notify = &on
+		return nil
+	})
+	devices := fs.Bool("devices", false, "")
 	part := fs.String("list", "", "")
 	fromPage := fs.Bool("page", false, "")
 	fromFeed := fs.Bool("feed", false, "")
@@ -1270,6 +1282,36 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 				fmt.Fprintln(t, "Nothing new.")
 			}
 			return t.Flush()
+		case *devices:
+			if *asJSON {
+				return raw("GET", "/api/v1/push", nil)
+			}
+			var r struct {
+				Devices []struct{ Name, AllowedAt, Problem string }
+			}
+			if err := c.call(ctx, "GET", "/api/v1/push", nil, &r); err != nil {
+				return err
+			}
+			if len(r.Devices) == 0 {
+				fmt.Fprintln(out, "None. Allow one in the app, on that device: Settings › Notifications.")
+			}
+			t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+			for _, d := range r.Devices {
+				day, _, _ := strings.Cut(d.AllowedAt, "T")
+				fmt.Fprintf(t, "%s\tsince %s\t%s\n", d.Name, day, d.Problem)
+			}
+			return t.Flush()
+		case notify != nil:
+			if len(words) != 1 {
+				return errors.New("otr watch ID -notify on|off")
+			}
+			if err := c.call(ctx, "PATCH", "/api/v1/watchers/"+url.PathEscape(words[0]), map[string]bool{"notify": *notify}, nil); err != nil {
+				return err
+			}
+			if !*asJSON {
+				fmt.Fprintln(out, map[bool]string{true: "It notifies your devices.", false: "It does not notify."}[*notify])
+			}
+			return nil
 		case len(words) > 0:
 			var r struct{ Watcher struct{ ID, Name string } }
 			if err := c.call(ctx, "POST", "/api/v1/watchers", map[string]string{"words": strings.Join(words, " ")}, &r); err != nil {
@@ -1288,6 +1330,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			Watchers []struct {
 				ID, Name string
 				New      int
+				Notify   bool
 			}
 		}
 		if err := c.call(ctx, "GET", "/api/v1/watchers", nil, &r); err != nil {
@@ -1295,7 +1338,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
 		for _, w := range r.Watchers {
-			fmt.Fprintf(t, "%s\t%d new\t%s\n", w.ID, w.New, w.Name)
+			fmt.Fprintf(t, "%s\t%d new\t%s%s\n", w.ID, w.New, w.Name, map[bool]string{true: "  (notifies)"}[w.Notify])
 		}
 		return t.Flush()
 	case "mute":

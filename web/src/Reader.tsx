@@ -13,7 +13,7 @@ import { MarkAllDialog } from './reader/MarkAllDialog'
 import { pace, Pause, useEnough } from './reader/pace'
 import { Pills } from './reader/Pills'
 import { isToday, plain, putOff, type Place } from './reader/place'
-import { placeAt, takeItem, usePage, type Page } from './reader/route'
+import { placeAt, takeItem, takeWatcher, usePage, type Page } from './reader/route'
 import { usePlayer } from './player/usePlayer'
 import { Sidebar, SidebarEdge } from './reader/Sidebar'
 import { ShareSheet, sharedFrom, type Shared } from './reader/ShareSheet'
@@ -26,6 +26,7 @@ import { useFollowed } from './reader/useFollowed'
 import { useList } from './reader/useList'
 import { useOnline } from './reader/useOnline'
 import { ShareFeed } from './reader/ShareFeed'
+import { clearShown } from './notify/device'
 import { MuteDialog } from './reader/MuteDialog'
 import { WatcherDialog } from './reader/WatcherDialog'
 import { Memory } from './memory/Memory'
@@ -77,7 +78,10 @@ export function Reader({
     followed
   const [place, setPlaceOnly] = useState<Place>(placeAt)
   const watcherSeen = useCallback(
-    (w: Watcher) => setWatchers((list) => list.map((x) => (x.id === w.id ? { ...x, new: 0 } : x))),
+    (w: Watcher) => {
+      setWatchers((list) => list.map((x) => (x.id === w.id ? { ...x, new: 0 } : x)))
+      clearShown(w.id).catch(() => {}) // it stays until touched
+    },
     [setWatchers],
   )
   const article = useArticle(words, lang)
@@ -138,6 +142,26 @@ export function Reader({
       (r) => void show(r.item),
       () => setProblem(words.offline),
     )
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  // A watcher to show from the address: when the reader opens, or when a notification is touched while it is open.
+  useEffect(() => {
+    const look = () => {
+      const id = takeWatcher()
+      if (!id) return
+      api.watchers().then(
+        ({ watchers }) => {
+          setWatchers(watchers)
+          const watcher = watchers.find((w) => w.id === id)
+          if (watcher) setPlace({ show: 'all', watcher })
+        },
+        () => setProblem(words.offline),
+      )
+    }
+    look()
+    addEventListener('popstate', look)
+    return () => removeEventListener('popstate', look)
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 

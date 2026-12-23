@@ -39,7 +39,7 @@ first through the channel above.
 - The server binary and container image (`ghcr.io/opentodoapp/opentodoread`)
 - The web app embedded in it
 - The REST API (`/api/v1/`), the MCP endpoint (`/mcp`) and signing in
-- Fetching: feeds, sites, images and the addresses a watcher tells
+- Fetching: feeds, sites, images, the addresses a watcher tells and the devices it notifies
 - The link to a person's OpenTodo
 - The `otr` command-line client
 
@@ -125,7 +125,9 @@ shown again. It is kept in `<data>/secrets/opentodo.json`, not in the database, 
 ### Network
 
 No telemetry and no third-party requests. The server contacts only the sources people follow (and their images), the
-addresses a watcher is told to call, the OpenTodo you linked, and the AI provider the owner configured.
+addresses a watcher is told to call, the push service of a browser you allowed to be notified (Google's, Apple's,
+Mozilla's: the messages are encrypted for that browser), the OpenTodo you linked, and the AI provider the owner
+configured.
 
 ## Checks
 

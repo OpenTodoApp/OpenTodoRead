@@ -126,6 +126,7 @@ otr watch -json                    # watchers with how many are new
 otr watch "local-first" -json      # watch for words from now on
 otr watch 'apple -recipe "vision pro" source:verge' -json   # written as a search: see below
 otr watch -news 3 -json            # what a watcher found (marks it seen)
+otr watch 3 -notify on             # it notifies the devices they allowed (otr watch -devices): only when asked
 ```
 
 A search in `otr list`, `otr memory`, `otr watch` and `otr mute` asks for every word. `"exact words"` in quotes, `-word` leaves out what has it, `title:`, `author:` or `source:` before a word or a quote looks only there. Put all of it in single quotes, or the shell takes the double ones away; when it begins with a dash, write `--` before it.

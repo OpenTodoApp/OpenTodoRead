@@ -5,6 +5,15 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Notifications from your watchers.** Tick "Notify my devices" on a watcher and your phone or computer tells you when it
+  finds something, also with Read closed; touching the notification opens what was found. It is off until you turn it on,
+  for that watcher and on each device, and nothing else in Read notifies you. Several finds make one notification.
+  Settings › Notifications has the devices, the watchers and a test. It works in the browser or with Read installed from
+  it (on an iPhone, from the Home Screen), over https, not in the apps from the stores. Notifications pass, encrypted,
+  through the browser maker's service, which sees when a device gets one, not what it says. *For scripts and agents:*
+  `notify` on a watcher in the API, `otr watch ID -notify on`, the MCP tool `change_watcher`.
+- **A watcher begins from now.** An address added to an old watcher no longer receives what it found before. *For scripts:*
+  changing a watcher over the API keeps what you do not name; send `"hook": ""` to remove its address.
 - **Mute a subject for a while.** An election, a tournament, a launch: search for it, choose the crossed speaker, and for a
   day, a week, a month or always its articles leave your lists and your five. It ends by itself. Nothing is deleted or
   marked read, a search still finds them, and what you opened, kept or put off is never hidden. Settings › Rules says

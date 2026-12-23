@@ -7977,6 +7977,318 @@
         ]
       }
     },
+    "/api/v1/push": {
+      "get": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "getPush",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "devices": {
+                      "items": {
+                        "properties": {
+                          "allowedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "here": {
+                            "type": "boolean"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "problem": {
+                            "type": "string"
+                          },
+                          "sentAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "allowedAt",
+                          "id",
+                          "name"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "devices",
+                    "key"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          }
+        },
+        "summary": "The devices allowed to be notified by watchers, and the key a browser subscribes with (Web Push).",
+        "tags": [
+          "Watchers"
+        ]
+      }
+    },
+    "/api/v1/push/device": {
+      "put": {
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
+        "operationId": "putPushDevice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "auth": {
+                    "type": "string"
+                  },
+                  "endpoint": {
+                    "type": "string"
+                  },
+                  "p256dh": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "device": {
+                      "properties": {
+                        "allowedAt": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "here": {
+                          "type": "boolean"
+                        },
+                        "id": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "allowedAt",
+                        "here",
+                        "id",
+                        "name"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "device"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `device`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Allows the browser that asks to be notified, at the address its push service gave it.",
+        "tags": [
+          "Watchers"
+        ]
+      }
+    },
+    "/api/v1/push/devices/{id}": {
+      "delete": {
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
+        "operationId": "deletePushDevicesId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Stops notifying a device.",
+        "tags": [
+          "Watchers"
+        ]
+      }
+    },
+    "/api/v1/push/test": {
+      "post": {
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
+        "operationId": "postPushTest",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `no_device`"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway: `not_sent`"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Sends a notification to the browser that asks, to try it.",
+        "tags": [
+          "Watchers"
+        ]
+      }
+    },
     "/api/v1/routes": {
       "get": {
         "description": "Signed in, with a session or a token.",
@@ -14770,6 +15082,9 @@
                           "new": {
                             "type": "integer"
                           },
+                          "notify": {
+                            "type": "boolean"
+                          },
                           "words": {
                             "type": "string"
                           }
@@ -14778,6 +15093,7 @@
                           "id",
                           "name",
                           "new",
+                          "notify",
                           "words"
                         ],
                         "type": "object"
@@ -14821,6 +15137,9 @@
                   "hook": {
                     "type": "string"
                   },
+                  "name": {
+                    "type": "string"
+                  },
                   "words": {
                     "type": "string"
                   }
@@ -14851,6 +15170,9 @@
                         "new": {
                           "type": "integer"
                         },
+                        "notify": {
+                          "type": "boolean"
+                        },
                         "words": {
                           "type": "string"
                         }
@@ -14859,6 +15181,7 @@
                         "id",
                         "name",
                         "new",
+                        "notify",
                         "words"
                       ],
                       "type": "object"
@@ -15083,6 +15406,9 @@
                   "name": {
                     "type": "string"
                   },
+                  "notify": {
+                    "type": "boolean"
+                  },
                   "words": {
                     "type": "string"
                   }
@@ -15107,6 +15433,16 @@
             },
             "description": "Unauthorized: `signed_out`"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
           "404": {
             "content": {
               "application/json": {
@@ -15118,7 +15454,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Changes a watcher's words or name.",
+        "summary": "Changes a watcher: its words, its name, its address, whether it notifies. What is not named stays as it is.",
         "tags": [
           "Watchers"
         ]

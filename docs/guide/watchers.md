@@ -6,6 +6,18 @@ A watcher is a search that keeps looking. Give it words, such as a product, a la
 
 Search for something and choose **Watch**, the eye beside the field, or choose **New watcher** in the sidebar. It is written as a [search](search.md): every word must be in the article, `"exact words"` go in quotes, `-word` leaves out and `source:` looks in one source. For example, `apple -recipe source:verge`. Opening the watcher shows what it found and starts the count again.
 
+## Notifications
+
+Tick **Notify my devices** on a watcher and, when it finds something, your phone or computer says so, also with Read closed. It is off until you turn it on, and nothing else in Read notifies you.
+
+- Each device is allowed on its own: ticking the box asks the browser you are using. **Settings › Notifications** has all of them, a switch for each watcher and a test.
+- Several finds close together make one notification, at most every 5 minutes, and a new one takes the place of the last. Touching it opens what the watcher found.
+- On an iPhone or iPad, first add Read to the Home Screen (**Share**, then **Add to Home Screen**) and open it from there. Read must be at an https address.
+- The apps from the stores cannot be notified: that would need a server of ours in the middle, and there is none. Allow Read in the phone's browser instead.
+- Signing out on a device, or changing your password on another one, ends its notifications. So does not opening Read there for 90 days.
+
+A notification travels from your server through the service of whoever makes the browser: Google for Chrome, Apple for Safari, Mozilla for Firefox. It is encrypted for your browser. That service knows which device gets one, when, from which server and how long it is, never what it says.
+
 ## Being told elsewhere
 
 A watcher can have an **Address to tell**: an https address, such as a chat bot, ntfy or a script of yours, that receives the titles and links of new articles, at most every 5 minutes. Each call is signed with the key shown there, so the receiver can check that it came from your server.
@@ -16,4 +28,4 @@ A watcher only shows you articles. A [rule](rules.md) does something to them: ma
 
 ## From elsewhere
 
-`otr watch`, the API and an agent over MCP add watchers and read what they found. An agent cannot set the address.
+`otr watch`, the API and an agent over MCP add watchers, turn their notifications on or off (`otr watch ID -notify on`) and read what they found. An agent cannot set the address, nor allow a device.

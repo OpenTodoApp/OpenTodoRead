@@ -18,6 +18,7 @@ type Watcher struct {
 	Words    string    `json:"words"`
 	EntityID int64     `json:"entityId,omitempty"`
 	Hook     string    `json:"hook,omitempty"`
+	Notify   bool      `json:"notify"` // tells the devices the person allowed (push.go)
 	New      int       `json:"new"`
 	SeenID   int64     `json:"-"`
 	ToldID   int64     `json:"-"`
@@ -47,12 +48,12 @@ func (w *Watcher) Query() Query {
 	return Query{Search: w.Words, Entity: w.EntityID}
 }
 
-const watcherColumns = "id, name, words, entity_id, hook, seen_id, told_id, told_at"
+const watcherColumns = "id, name, words, entity_id, hook, notify, seen_id, told_id, told_at"
 
 func scanWatcher(row interface{ Scan(...any) error }) (*Watcher, error) {
 	var w Watcher
 	var told int64
-	err := row.Scan(&w.ID, &w.Name, &w.Words, &w.EntityID, &w.Hook, &w.SeenID, &w.ToldID, &told)
+	err := row.Scan(&w.ID, &w.Name, &w.Words, &w.EntityID, &w.Hook, &w.Notify, &w.SeenID, &w.ToldID, &told)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -81,7 +82,7 @@ func (w *Watcher) NewQuery() Query {
 	return q
 }
 
-// UntoldQuery is what the watcher found since its hook was last told.
+// UntoldQuery is what the watcher found since it last told someone.
 func (w *Watcher) UntoldQuery() Query {
 	q := w.Query()
 	q.After = w.ToldID
@@ -128,18 +129,21 @@ func (s *Store) AddWatcher(ctx context.Context, w *Watcher, now time.Time) error
 		return err
 	}
 	w.ID, w.SeenID, w.ToldID, w.ToldAt = NewID(), newest, newest, now
-	_, err = s.db.ExecContext(ctx, `INSERT INTO watchers (id, name, words, entity_id, hook, created_at, seen_id, told_id, told_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, w.ID, w.Name, w.Words, w.EntityID, w.Hook, now.Unix(), newest, newest, now.Unix())
+	_, err = s.db.ExecContext(ctx, `INSERT INTO watchers (id, name, words, entity_id, hook, notify, created_at, seen_id, told_id, told_at)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, w.ID, w.Name, w.Words, w.EntityID, w.Hook, w.Notify, now.Unix(), newest, newest, now.Unix())
 	return err
 }
 
-// ChangeWatcher keeps a watcher's new name, words, entity and hook.
+// ChangeWatcher keeps a watcher's new name, words, entity, hook and whether it notifies. One that told nobody until now,
+// or looks for something else, tells only what comes next.
 func (s *Store) ChangeWatcher(ctx context.Context, w *Watcher) error {
 	if err := w.Check(); err != nil {
 		return err
 	}
-	return affected(s.db.ExecContext(ctx, "UPDATE watchers SET name = ?, words = ?, entity_id = ?, hook = ? WHERE id = ?",
-		w.Name, w.Words, w.EntityID, w.Hook, w.ID))
+	return affected(s.db.ExecContext(ctx, `UPDATE watchers SET
+		told_id = iif((hook = '' AND NOT notify) OR words != ?1 OR entity_id != ?2, (SELECT coalesce(max(id), 0) FROM items), told_id),
+		words = ?1, entity_id = ?2, name = ?3, hook = ?4, notify = ?5 WHERE id = ?6`,
+		w.Words, w.EntityID, w.Name, w.Hook, w.Notify, w.ID))
 }
 
 // RemoveWatcher forgets a watcher.
@@ -152,12 +156,12 @@ func (s *Store) SeeWatcher(ctx context.Context, id string) error {
 	return affected(s.db.ExecContext(ctx, "UPDATE watchers SET seen_id = (SELECT coalesce(max(id), 0) FROM items) WHERE id = ?", id))
 }
 
-// WatchersToTell lists the watchers with a hook that were last told before then.
+// WatchersToTell lists the watchers with a hook, or that notify, which last told before then.
 func (s *Store) WatchersToTell(ctx context.Context, before time.Time) ([]Watcher, error) {
-	return s.watchers(ctx, "WHERE hook != '' AND told_at < ? ORDER BY told_at", before.Unix())
+	return s.watchers(ctx, "WHERE (hook != '' OR notify) AND told_at < ? ORDER BY told_at", before.Unix())
 }
 
-// Told says that a watcher's hook was told, at now, of the items up to upTo.
+// Told says that a watcher told whom it tells, at now, of the items up to upTo.
 func (s *Store) Told(ctx context.Context, id string, upTo int64, now time.Time) error {
 	_, err := s.db.ExecContext(ctx, "UPDATE watchers SET told_id = max(told_id, ?), told_at = ? WHERE id = ?", upTo, now.Unix(), id)
 	return err

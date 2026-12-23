@@ -17,6 +17,10 @@ L'app Read per Android e iPhone apre il tuo server, con ciò che solo un'app pu�
 - Aggiungi **I tuoi 5** dai widget del telefono. Mostra [i tuoi cinque](five.md) come l'app li ha visti l'ultima volta, quelli letti in un colore più tenue, e quanti ne restano.
 - Un titolo apre il suo articolo nell'app. Uscire dall'account svuota il widget.
 
+## Notifiche
+
+- L'app non riceve notifiche. Per sapere quando un [osservatore](watchers.md) trova qualcosa, apri Read nel browser del telefono e permettile lì.
+
 ## Cosa tiene l'app
 
 Solo l'indirizzo del server e i cinque del widget, sul telefono. Niente va a nessuno se non al tuo server.

@@ -23,7 +23,7 @@ for people who run Read and the disclosure policy.
 | Account credentials | `owner` (argon2id), `sessions`, `tokens` (SHA-256 of random secrets) | Account takeover |
 | The AI provider's keys | `<data>/secrets/ai.json` (0600); the address and model in the `ai` setting | Spending the owner's AI account; a pivot to their provider |
 | The owner's OpenTodo token | `<data>/secrets/opentodo.json` (0600); the address in `otd_link` | Reads and writes that person's tasks in their OpenTodo |
-| The image key and the hook key | `<data>/secrets/server.json` (0600) | Without the first the image route is an open proxy; with the second anyone can pass for Read to a watcher's address |
+| The image key, the hook key and the push key | `<data>/secrets/server.json` (0600) | Without the first the image route is an open proxy; with the second anyone can pass for Read to a watcher's address; the third signs notifications |
 | Images of articles opened | `<data>/cache/images` (0700, at most 256 MB, least recently used out first; not in backups) | Shows what was read, as the database does |
 | Backups | `<data>/backups/read-*.tar.gz` (0600, folder 0700): the database and every secrets file | Everything above at once |
 | A server that several people shared before it became one person's: the copy made at the update | `<data>/read-before-single-user.db` (0600), only when there were others; the operator deletes it | Everyone's reading and password hashes as they were; no keys |
@@ -35,7 +35,7 @@ for people who run Read and the disclosure policy.
 | Boundary | Entry point | Who is on the other side |
 | --- | --- | --- |
 | Internet → server | The app's files, `/api/v1/*`, `/mcp`, `/accounts/ClientLogin` and `/reader/api/0/*` (also under `/api/greader.php`), `/healthz`, `/readyz`, `/metrics` | Anyone; the owner signed in; tokens of scripts, the CLI and agents; other RSS apps with their own password |
-| Server → the internet | `internal/outbound`: feeds, sites, images, watcher hooks, previews, article pages | Any server a source or a person names, and whoever controls its DNS |
+| Server → the internet | `internal/outbound`: feeds, sites, images, watcher hooks, push services, previews, article pages | Any server a source or a person names, and whoever controls its DNS |
 | Server → a person's OpenTodo | `internal/opentodo` through `outbound` | The OpenTodo the person linked, with their token |
 | Server → a person's mailbox | `internal/mail` through `outbound.Dial`, TLS only, read-only | The IMAP server the person named, with their app password |
 | Server → trace collector | `internal/observe` through `outbound.ForCollector` | The collector in `OTR_OTLP_URL`, only when the owner sets it |
@@ -237,12 +237,29 @@ A feed, a site, or whoever controls its DNS.
 
 - **Defended:** using a watcher to call the local network, or any address on the demo; someone who learns a hook's
   address passing for Read.
-- **Mechanism:** `checkHook` (`internal/server/watchers.go`) and the same `outbound` rules when it is called; every call
+- **Mechanism:** `checkTells` (`internal/server/watchers.go`) and the same `outbound` rules when it is called; every call
   is signed as Standard Webhooks sign (HMAC-SHA256 of id, timestamp and body) with `hook_key` in
   `<data>/secrets/server.json`, shown and renewed only by a person signed in (`humansOnly`).
 - **Verified by:** `TestWatchers` (the signature checks with the shown key; a token cannot read it),
   `TestWatcherHooksArePublic`.
 - **Not defended:** a hook can call any public address with a small JSON body when a watcher finds something.
+
+### Notifications on devices
+
+- **Defended:** a push service, or whoever stands between, reading what a notification says; someone else sending
+  notifications as this server; using a device's address to reach the local network; an agent or a stolen token sending
+  notifications to a device of its own; a device still notified after it signed out.
+- **Mechanism:** a message is encrypted for one browser (RFC 8291) and signed with `push_key` in
+  `<data>/secrets/server.json` (VAPID), the only key that browser accepts (`internal/push`); its address must be https and
+  passes the same `outbound` rules, when it is allowed and when it is used; allowing, removing and trying a device are
+  `humansOnly()`; a device is a row tied to its session, which goes with it on sign-out, a password change or 90 days
+  unused; the answers never carry a device's address or keys, nor does the log. `demoDenied()` throughout.
+- **Verified by:** `TestTheExampleOfTheRFC`, `TestWrite` (`internal/push/push_test.go`), `TestWatchersNotifyDevices`,
+  `TestDevicesAreAllowedByThePerson`, `TestTheDemoNotifiesNoOne` (`internal/server/push_test.go`).
+- **Not defended:** the push service (Google, Apple, Mozilla, or whoever the browser names) learns which device is
+  notified, when, how long the message is and this server's network address. A notification shows an article's title on
+  a locked screen, as the phone is set to. A token can turn a watcher's notifications on or off, for the devices the
+  person allowed. Whoever has a copy of the data folder can notify those devices.
 
 ### The OpenTodo a person links
 
