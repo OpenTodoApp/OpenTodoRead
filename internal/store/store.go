@@ -402,6 +402,15 @@ var migrations = []string{
 	`ALTER TABLE summaries ADD COLUMN made_with TEXT NOT NULL DEFAULT ''; -- a mark of the person's instructions; empty: Read's own`,
 	// 29: the sources read through the owner's proxy (OTR_PROXY).
 	`ALTER TABLE subscriptions ADD COLUMN proxy INTEGER NOT NULL DEFAULT 0;`,
+	// 30: how the app looks: light, dark or as the device, and a theme for each side (empty is OpenTodo's own look).
+	`ALTER TABLE owner ADD COLUMN theme_mode TEXT NOT NULL DEFAULT 'system';
+	ALTER TABLE owner ADD COLUMN theme_light TEXT NOT NULL DEFAULT ''; -- builtin:ID or user:ID
+	ALTER TABLE owner ADD COLUMN theme_dark TEXT NOT NULL DEFAULT '';
+	CREATE TABLE themes ( -- the person's own, made in OpenTodo or found elsewhere
+	  id TEXT PRIMARY KEY,
+	  doc TEXT NOT NULL UNIQUE, -- an OpenTodo theme document without its id, with sorted keys: the same theme is here once
+	  created_at INTEGER NOT NULL
+	) STRICT;`,
 }
 
 const databaseFile = "read.db"

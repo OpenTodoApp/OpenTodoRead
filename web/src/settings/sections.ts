@@ -2,7 +2,8 @@ import type { GuidePage } from '../help/pages'
 import type { Words } from '../i18n/words'
 import type { IconName } from '../ui'
 
-export type SectionId = 'account' | 'sources' | 'rules' | 'today' | 'opentodo' | 'search' | 'ai' | 'tokens' | 'about'
+export type SectionId =
+  'account' | 'appearance' | 'sources' | 'rules' | 'today' | 'opentodo' | 'search' | 'ai' | 'tokens' | 'about'
 
 /** A section of the settings: its address, icon, words, and the group it is listed under (as OpenTodo's
  * settingsSections). */
@@ -16,7 +17,10 @@ export function groups(words: Words, demo: boolean): Group[] {
     {
       id: 'you',
       label: words.groupYou,
-      sections: [{ id: 'account', icon: 'user-round', label: words.account, line: words.accountLine }],
+      sections: [
+        { id: 'account', icon: 'user-round', label: words.account, line: words.accountLine },
+        { id: 'appearance', icon: 'palette', label: words.appearance, line: words.appearanceLine, help: 'themes' },
+      ],
     },
     {
       id: 'reading',

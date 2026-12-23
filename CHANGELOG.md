@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Themes, the same as OpenTodo's.** Settings › Appearance has the mode (your device's, light or dark) and a theme for
+  each: OpenTodo's own look, Nord, Solarized, Gruvbox and the others of its catalogue. Add a theme from OpenTodo's
+  library, from a link or from a file exported there; any theme is exported as a file that OpenTodo reads. The choice
+  follows you to every device and shows from the first moment, also without a network. *For scripts and agents:*
+  `otr theme`, `/api/v1/appearance` and the MCP tools `appearance`, `set_appearance`, `add_theme` and `remove_theme`.
 - **Certain feeds through a proxy.** Some sites refuse the addresses of rented servers, or of a whole country. Name an
   HTTP or SOCKS5 proxy in `OTR_PROXY`, and each source can be read through it: choose it on the source, or on many at
   once, under **Connection**. The other sources stay as they are. A new source that does not answer directly is tried
