@@ -14,6 +14,7 @@
     <string name="unreachable">Read non ha risposto.</string>
     <string name="change_server">Cambia server</string>
     <string name="try_again">Riprova</string>
+    <string name="save_failed">Non è stato possibile salvare il file.</string>
     <string name="setup_demo">Prova la demo</string>
     <string name="widget_title">I tuoi 5</string>
     <string name="widget_description">I cinque articoli di oggi, e quanti restano da leggere.</string>
