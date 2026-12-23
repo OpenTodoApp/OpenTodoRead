@@ -39,7 +39,7 @@ func (s *Store) SetSourceLogin(ctx context.Context, sourceID string, login *outb
 	}
 	raw := ""
 	if login != nil {
-		b, err := json.Marshal(keptLogin(*login))
+		b, err := json.Marshal(keptLogin(*login)) // #nosec G117 -- goes only to the secrets file (0600), the one place a login is kept
 		if err != nil {
 			return err
 		}
