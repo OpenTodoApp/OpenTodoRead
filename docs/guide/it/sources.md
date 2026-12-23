@@ -4,13 +4,13 @@ Una fonte è qualunque cosa segui: un sito, un blog, un podcast, un feed o una [
 
 ## Seguirne una
 
-La prima volta Read ti chiede un sito che ti piace. Poi scegli **Aggiungi una fonte** e scrivi l’indirizzo di un sito: Read trova il suo feed. Prima di seguirla vedi i suoi ultimi articoli, quanto scrive e la cartella in cui starebbe bene.
+La prima volta Read ti chiede un sito che ti piace. Poi scegli **Aggiungi una fonte** e scrivi l’indirizzo di un sito, come faresti nel browser: Read cerca il suo feed, anche quando il sito non dice di averlo. Vanno bene anche un canale YouTube, un podcast su Apple Podcasts, un progetto su GitHub o una comunità su Reddit. Prima di seguirla vedi i suoi ultimi articoli, quanto scrive e la cartella in cui starebbe bene.
 
 Arrivi da un altro lettore? Importa il suo file OPML da **Scaricamento e OPML**.
 
 ## Un sito senza feed
 
-Alcuni siti non hanno un feed. Allora Read segue la pagina stessa, e i nuovi link che ci trova diventano articoli. Dagli la pagina che elenca le notizie, come `/news` o `/blog`, non la pagina iniziale.
+Alcuni siti non hanno un feed, o non lo danno a un server come il tuo. Quando non c’è, Read segue la pagina stessa, e i nuovi link che ci trova diventano articoli. Dagli la pagina che elenca le notizie, come `/news` o `/blog`, non la pagina iniziale.
 
 Vedi gli articoli trovati prima di seguirla. Se non sono quelli giusti, per esempio un menu o i più letti, scegli **Non sono questi?** e prendi un’altra parte della pagina. Puoi cambiarla anche dopo: apri la fonte qui e, accanto ad **Articoli nella pagina**, scegli **Cambia**.
 

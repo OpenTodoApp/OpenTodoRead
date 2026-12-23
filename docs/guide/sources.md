@@ -4,13 +4,13 @@ A source is anything you follow: a site, a blog, a podcast, a feed or a [newslet
 
 ## Following one
 
-The first time, Read asks for one site you like. After that, choose **Add a source** and write the address of a site: Read finds its feed. Before you follow it you see its latest articles, how much it writes and the folder it would fit in.
+The first time, Read asks for one site you like. After that, choose **Add a source** and write the address of a site, as you would in a browser: Read looks for its feed, also when the site does not say it has one. A YouTube channel, a podcast on Apple Podcasts, a GitHub project or a Reddit community work too. Before you follow it you see its latest articles, how much it writes and the folder it would fit in.
 
 Coming from another reader? Import its OPML file from **Fetching and OPML**.
 
 ## A site without a feed
 
-Some sites have no feed. Then Read follows the page itself, and new links on it become articles. Give it the page that lists the news, such as `/news` or `/blog`, not the home page.
+Some sites have no feed, or refuse to give it to a server like yours. When there is none, Read follows the page itself, and new links on it become articles. Give it the page that lists the news, such as `/news` or `/blog`, not the home page.
 
 You see the articles it found before you follow it. If they are not the right ones, such as a menu or the most read, choose **Not these?** and pick another part of the page. You can change it later too: open the source here and, beside **Articles on the page**, choose **Change**.
 

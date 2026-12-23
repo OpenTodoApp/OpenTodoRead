@@ -160,6 +160,10 @@ A feed, a site, or whoever controls its DNS.
   A web page kept by its address (`internal/server/keep_page.go`) is read the same way, once each time the person or an
   agent of theirs asks: only http(s), without the name and password an address may carry; one on a private network is
   kept as a link and never asked for.
+  Finding a feed asks a site for more than the address typed (`internal/fetch/find.go`): what its page names or links, the
+  usual addresses, its blog. Each request goes through the same client, so none reaches a private address whatever a page
+  says; at most 24 in 20 seconds, three at a time, 16 MB each, none after a 429. Only a person who is signed in starts it.
+  For a podcast on Apple Podcasts, Apple is asked for its feed. Verified by `TestFindIsPolite` (`internal/fetch/find_test.go`).
   An episode's sound is passed on by `GET /api/v1/items/{id}/audio` (`internal/server/audio.go`), so that its host and the
   counters in front of it see the server and never the listener. The route takes an article's id, not an address; the
   same client checks the address and every redirect; only what says it is sound comes back, with `nosniff` and a policy of
