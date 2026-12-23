@@ -2334,6 +2334,15 @@
                           "covered": {
                             "type": "integer"
                           },
+                          "duration": {
+                            "type": "integer"
+                          },
+                          "enclosureType": {
+                            "type": "string"
+                          },
+                          "enclosureUrl": {
+                            "type": "string"
+                          },
                           "id": {
                             "type": "integer"
                           },
@@ -2349,11 +2358,18 @@
                           "later": {
                             "type": "string"
                           },
+                          "listenedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
                           "minutes": {
                             "type": "integer"
                           },
                           "page": {
                             "type": "string"
+                          },
+                          "position": {
+                            "type": "integer"
                           },
                           "published": {
                             "format": "date-time",
@@ -2440,7 +2456,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Articles, newest first: unread by default, or all, later, of a source, a label or with words; by pages.",
+        "summary": "Articles, newest first: unread by default, or all, later, listening (episodes half heard), of a source, a label or with words; by pages.",
         "tags": [
           "Articles"
         ]
@@ -2695,8 +2711,17 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "duration": {
+                    "type": "number"
+                  },
+                  "finished": {
+                    "type": "boolean"
+                  },
                   "later": {
                     "type": "string"
+                  },
+                  "position": {
+                    "type": "number"
                   },
                   "read": {
                     "type": "boolean"
@@ -2726,7 +2751,7 @@
                 }
               }
             },
-            "description": "Bad Request: `later`, `saved`"
+            "description": "Bad Request: `later`, `position`, `saved`"
           },
           "401": {
             "content": {
@@ -2749,7 +2774,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Marks an article read or unread, or puts it off until later.",
+        "summary": "Marks an article read or unread, puts it off until later, or keeps where the person stopped in an episode: `position` in seconds, `duration` as the player measured it, `finished` when it was heard to the end, which marks it read. The last 30 seconds count as the end.",
         "tags": [
           "Articles"
         ]
@@ -2889,6 +2914,72 @@
           }
         },
         "summary": "Asks the AI to put an article in the labels (collections) it belongs in; rarely in a new, temporary one.",
+        "tags": [
+          "Articles"
+        ]
+      }
+    },
+    "/api/v1/items/{id}/audio": {
+      "get": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "getItemsIdAudio",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": [
+                "integer",
+                "string"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "audio/mpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `no_audio`, `not_found`"
+          }
+        },
+        "summary": "The sound of a podcast's episode, through the server, so that no source sees who listens; with `Range`, a part of it. Not on the demo.",
         "tags": [
           "Articles"
         ]

@@ -411,7 +411,11 @@ var migrations = []string{
 	  doc TEXT NOT NULL UNIQUE, -- an OpenTodo theme document without its id, with sorted keys: the same theme is here once
 	  created_at INTEGER NOT NULL
 	) STRICT;`,
-	// 31: words a rule leaves out, exact words in quotes, and searches with a way of writing (words.Parse). What was
+	// 31: podcasts: how long an episode lasts, and where the person stopped in it.
+	`ALTER TABLE items ADD COLUMN enclosure_seconds INTEGER NOT NULL DEFAULT 0; -- as the feed says, or a player measured; 0 unknown
+	ALTER TABLE item_states ADD COLUMN heard INTEGER NOT NULL DEFAULT 0; -- seconds, where to go on from; 0 from the start
+	ALTER TABLE item_states ADD COLUMN heard_at INTEGER NOT NULL DEFAULT 0;`,
+	// 32: words a rule leaves out, exact words in quotes, and searches with a way of writing (words.Parse). What was
 	// written before keeps its meaning: a rule's word already in quotes looked for the quotes too, so it gets a pair
 	// around it; to a watcher every mark was a space.
 	`ALTER TABLE rules ADD COLUMN but_not TEXT NOT NULL DEFAULT '[]'; -- a JSON list; none of them may be there

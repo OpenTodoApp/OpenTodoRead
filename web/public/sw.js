@@ -11,6 +11,9 @@ const READING = /^\/api\/v1\/(status|today|items|memory|routes|sources|labels|wa
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(['/', '/appearance.js', '/manifest.json', '/icon.svg'])))
+  // Changes never pass here, where the browser lets them skip it: one sent while the page closes, such as where an
+  // episode was left, would be lost on the way.
+  e.addRoutes?.({ condition: { requestMethod: 'PATCH' }, source: 'network' })?.catch(() => {})
   self.skipWaiting()
 })
 
@@ -31,6 +34,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request
   const url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== self.location.origin) return
+  // An episode's sound is read in parts, for hours: the browser's own to load, and never kept.
+  if (url.pathname.startsWith('/api/v1/items/') && url.pathname.endsWith('/audio')) return
   if (req.mode === 'navigate') e.respondWith(networkFirst(req, SHELL, '/'))
   else if (url.pathname.startsWith('/assets/')) e.respondWith(cacheFirst(req))
   else if (url.pathname === '/api/v1/image')

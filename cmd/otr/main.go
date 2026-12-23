@@ -56,6 +56,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr later                what you put off, with when it comes back
   otr later ID… [-until tonight|tomorrow|weekend|someday|TIME]   put off for later (someday by default);
                            -until "" takes them back
+  otr listen               podcast episodes half heard, with where each continues
+  otr listen ID -at 31:20 | -done   where to go on from in an episode (0 starts over), or heard to the end
   otr label NAME ID… [-undo]   put a label (a collection) on articles, or take it off
   otr labels [-keep NAME]  your labels, with how many unread; a temporary one was made by the AI, -keep makes it yours
   otr collect ID… [-undo]  have the AI put articles in the labels they belong in (needs the AI set up);
@@ -334,6 +336,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	withAI := fs.Bool("ai", false, "")
 	var until *string
 	fs.Func("until", "", func(v string) error { until = &v; return nil })
+	at := fs.String("at", "", "")
 	field := fs.String("field", "any", "")
 	action := fs.String("action", "", "")
 	var except []string // nil: as they are
@@ -738,6 +741,36 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 				at, _ := time.Parse(time.RFC3339, when)
 				fmt.Fprintf(out, "%d put off until %s.\n", len(list), at.Local().Format("Mon 2 Jan 15:04"))
 			}
+		}
+		return nil
+	case "listen":
+		if len(words) == 0 {
+			path := "/api/v1/items?show=listening"
+			if *asJSON {
+				return raw("GET", path, nil)
+			}
+			return listening(ctx, c, out, path, *n)
+		}
+		list, err := ids()
+		if err != nil {
+			return err
+		}
+		if len(list) != 1 || (*at == "") == !*done {
+			return errors.New("otr listen ID -at 31:20, or -done")
+		}
+		state := map[string]any{"finished": true}
+		if !*done {
+			secs, err := secondsOf(*at)
+			if err != nil {
+				return err
+			}
+			state = map[string]any{"position": secs}
+		}
+		if err := c.call(ctx, "PATCH", fmt.Sprintf("/api/v1/items/%d", list[0]), state, nil); err != nil {
+			return err
+		}
+		if !*asJSON {
+			fmt.Fprintln(out, "1 done.")
 		}
 		return nil
 	case "label":
