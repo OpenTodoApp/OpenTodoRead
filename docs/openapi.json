@@ -2184,6 +2184,13 @@
         "parameters": [
           {
             "in": "query",
+            "name": "f",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "s",
             "schema": {
               "type": "string"
@@ -2672,6 +2679,12 @@
                             "title"
                           ],
                           "type": "object"
+                        },
+                        "enclosureType": {
+                          "type": "string"
+                        },
+                        "enclosureUrl": {
+                          "type": "string"
                         },
                         "entities": {
                           "items": {
@@ -3548,6 +3561,12 @@
                     "item": {
                       "properties": {
                         "content": {
+                          "type": "string"
+                        },
+                        "enclosureType": {
+                          "type": "string"
+                        },
+                        "enclosureUrl": {
                           "type": "string"
                         },
                         "id": {
@@ -7842,7 +7861,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "Exports the sources as OPML, with their folders.",
+        "summary": "Exports the sources as OPML, with their folders. Names and passwords are left out; a comment in the file says how many sources have them.",
         "tags": [
           "Sources"
         ]
@@ -10246,6 +10265,9 @@
                           "care": {
                             "type": "string"
                           },
+                          "error": {
+                            "type": "string"
+                          },
                           "every": {
                             "type": "integer"
                           },
@@ -10264,6 +10286,9 @@
                             "type": "string"
                           },
                           "list": {
+                            "type": "string"
+                          },
+                          "login": {
                             "type": "string"
                           },
                           "name": {
@@ -10372,6 +10397,17 @@
                   "list": {
                     "type": "string"
                   },
+                  "login": {
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "password": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
                   "url": {
                     "type": "string"
                   }
@@ -10393,6 +10429,9 @@
                         "articles30": {
                           "type": "integer"
                         },
+                        "error": {
+                          "type": "string"
+                        },
                         "every": {
                           "type": "integer"
                         },
@@ -10407,6 +10446,9 @@
                           "type": "string"
                         },
                         "list": {
+                          "type": "string"
+                        },
+                        "login": {
                           "type": "string"
                         },
                         "name": {
@@ -10508,7 +10550,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity: `no_feed`, `no_list`, `only_page`"
+            "description": "Unprocessable Entity: `login_wanted`, `no_feed`, `no_list`, `only_page`"
           },
           "502": {
             "content": {
@@ -10521,7 +10563,7 @@
             "description": "Bad Gateway: `unreachable`"
           }
         },
-        "summary": "Follows a site or a feed: the feed is found from a site's address, then fetched at once. A page without a feed is followed by one of the lists of links its preview gives: send it as `list`; again with another list, it changes it.",
+        "summary": "Follows a site or a feed: the feed is found from a site's address, then fetched at once. A page without a feed is followed by one of the lists of links its preview gives: send it as `list`; again with another list, it changes it. A site that wants a name and a password answers 422 `login_wanted`, with the address that asks in `url`: send `login` with that address.",
         "tags": [
           "Sources"
         ]
@@ -10800,6 +10842,17 @@
                   "list": {
                     "type": "string"
                   },
+                  "login": {
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "password": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
                   "url": {
                     "type": "string"
                   }
@@ -10972,7 +11025,7 @@
                 }
               }
             },
-            "description": "Bad Request: `address`"
+            "description": "Bad Request: `address`, `login`"
           },
           "401": {
             "content": {
@@ -10992,10 +11045,10 @@
                 }
               }
             },
-            "description": "Unprocessable Entity: `no_feed`, `no_list`"
+            "description": "Unprocessable Entity: `login_refused`, `login_wanted`, `no_feed`, `no_list`"
           }
         },
-        "summary": "What following an address would bring, without following it: the feed, its pace, its last articles, where it fits. A page without a feed gives `lists`, the parts of it that may be its articles, the most likely first.",
+        "summary": "What following an address would bring, without following it: the feed, its pace, its last articles, where it fits. A page without a feed gives `lists`, the parts of it that may be its articles, the most likely first. `login` is the name and password of a site that asks for them (`login_wanted`).",
         "tags": [
           "Sources"
         ]
@@ -11385,10 +11438,10 @@
         ]
       }
     },
-    "/api/v1/sources/{id}/refresh": {
-      "post": {
-        "description": "Signed in, with a session or a token.",
-        "operationId": "postSourcesIdRefresh",
+    "/api/v1/sources/{id}/login": {
+      "delete": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "deleteSourcesIdLogin",
         "parameters": [
           {
             "in": "path",
@@ -11469,9 +11522,6 @@
                         "properties": {
                           "articles30": {
                             "type": "integer"
-                          },
-                          "care": {
-                            "type": "string"
                           },
                           "every": {
                             "type": "integer"
@@ -11578,6 +11628,488 @@
               }
             },
             "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "Forgets a source's name and password.",
+        "tags": [
+          "Sources"
+        ]
+      },
+      "put": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "putSourcesIdLogin",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "care": {
+                      "properties": {
+                        "all": {
+                          "type": "integer"
+                        },
+                        "folders": {
+                          "type": "integer"
+                        },
+                        "groups": {
+                          "properties": {
+                            "broken": {
+                              "type": "integer"
+                            },
+                            "loved": {
+                              "type": "integer"
+                            },
+                            "never": {
+                              "type": "integer"
+                            },
+                            "quiet": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "broken",
+                            "loved",
+                            "never",
+                            "quiet"
+                          ],
+                          "type": "object"
+                        },
+                        "week": {
+                          "properties": {
+                            "articles": {
+                              "type": "integer"
+                            },
+                            "few": {
+                              "type": "integer"
+                            },
+                            "opened": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "articles",
+                            "few",
+                            "opened"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "all",
+                        "folders",
+                        "groups",
+                        "week"
+                      ],
+                      "type": "object"
+                    },
+                    "sources": {
+                      "items": {
+                        "properties": {
+                          "articles30": {
+                            "type": "integer"
+                          },
+                          "every": {
+                            "type": "integer"
+                          },
+                          "folder": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "last": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "lastFetch": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "login": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "nextFetch": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "opened30": {
+                            "type": "integer"
+                          },
+                          "openedWeeks": {
+                            "items": {
+                              "type": "integer"
+                            },
+                            "type": "array"
+                          },
+                          "pages": {
+                            "type": "string"
+                          },
+                          "proxy": {
+                            "type": "boolean"
+                          },
+                          "siteUrl": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "unread": {
+                            "type": "integer"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "weeks": {
+                            "items": {
+                              "type": "integer"
+                            },
+                            "type": "array"
+                          },
+                          "weight": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "articles30",
+                          "every",
+                          "folder",
+                          "id",
+                          "last",
+                          "lastFetch",
+                          "login",
+                          "name",
+                          "nextFetch",
+                          "opened30",
+                          "openedWeeks",
+                          "pages",
+                          "proxy",
+                          "siteUrl",
+                          "title",
+                          "unread",
+                          "url",
+                          "weeks",
+                          "weight"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "care",
+                    "sources"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity: `login_refused`"
+          }
+        },
+        "summary": "Gives a source the name and password its site asks for. They are tried first and kept only if they work, sent to that site alone and never answered again: a source's `login` says only `kept`, `wanted` or `refused`.",
+        "tags": [
+          "Sources"
+        ]
+      }
+    },
+    "/api/v1/sources/{id}/refresh": {
+      "post": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "postSourcesIdRefresh",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "care": {
+                      "properties": {
+                        "all": {
+                          "type": "integer"
+                        },
+                        "folders": {
+                          "type": "integer"
+                        },
+                        "groups": {
+                          "properties": {
+                            "broken": {
+                              "type": "integer"
+                            },
+                            "loved": {
+                              "type": "integer"
+                            },
+                            "never": {
+                              "type": "integer"
+                            },
+                            "quiet": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "broken",
+                            "loved",
+                            "never",
+                            "quiet"
+                          ],
+                          "type": "object"
+                        },
+                        "week": {
+                          "properties": {
+                            "articles": {
+                              "type": "integer"
+                            },
+                            "few": {
+                              "type": "integer"
+                            },
+                            "opened": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "articles",
+                            "few",
+                            "opened"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "all",
+                        "folders",
+                        "groups",
+                        "week"
+                      ],
+                      "type": "object"
+                    },
+                    "sources": {
+                      "items": {
+                        "properties": {
+                          "articles30": {
+                            "type": "integer"
+                          },
+                          "care": {
+                            "type": "string"
+                          },
+                          "every": {
+                            "type": "integer"
+                          },
+                          "folder": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "last": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "lastFetch": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "login": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "nextFetch": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "opened30": {
+                            "type": "integer"
+                          },
+                          "openedWeeks": {
+                            "items": {
+                              "type": "integer"
+                            },
+                            "type": "array"
+                          },
+                          "pages": {
+                            "type": "string"
+                          },
+                          "proxy": {
+                            "type": "boolean"
+                          },
+                          "siteUrl": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "unread": {
+                            "type": "integer"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "weeks": {
+                            "items": {
+                              "type": "integer"
+                            },
+                            "type": "array"
+                          },
+                          "weight": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "articles30",
+                          "every",
+                          "folder",
+                          "id",
+                          "last",
+                          "lastFetch",
+                          "name",
+                          "nextFetch",
+                          "opened30",
+                          "openedWeeks",
+                          "pages",
+                          "proxy",
+                          "siteUrl",
+                          "title",
+                          "unread",
+                          "url",
+                          "weeks",
+                          "weight"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "care",
+                    "sources"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity: `login_refused`, `login_wanted`"
           },
           "502": {
             "content": {

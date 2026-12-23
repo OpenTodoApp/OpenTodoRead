@@ -1,10 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api, Refusal, type Mail, type Preview, type Source } from '../api'
+import { api, Refusal, type Login, type Mail, type Preview, type Source } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
 import { shortDay } from '../reader/place'
 import { Button, Field, Icon, Problem, SegmentedControl, Select } from '../ui'
+import { LoginFields, loginLine } from './Login'
 import { MailSource } from './Mail'
 import { SourceAvatar, siteOf } from './parts'
 
@@ -22,7 +23,10 @@ export function AddSource({
   mail,
   seen,
   again = false,
+  asks = false,
 }: {
+  /** The address is known to ask for a name and a password (the workbench). */
+  asks?: boolean
   /** The address is of a page followed already: only which of its links are its articles is chosen again. */
   again?: boolean
   /** What the address would bring, as already known (the workbench). */
@@ -47,21 +51,27 @@ export function AddSource({
   const [preview, setPreview] = useState<Preview | null>(seen ?? null)
   const [list, setList] = useState(seen?.list)
   const [picking, setPicking] = useState(false)
+  // Set once the site asks for a name and a password, and kept for as long as the address stays the same.
+  const [login, setLogin] = useState<Login | undefined>(asks ? { name: '', password: '' } : undefined)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const lang = document.documentElement.lang || 'en'
 
-  async function look(address: string) {
+  async function look(address: string, login?: Login) {
     setBusy(true)
     setProblem('')
     setPreview(null)
     try {
-      const p = (await api.previewSource(address)).preview
+      const p = (await api.previewSource(address, login)).preview
       setPreview(p)
       setList(p.list)
       setFolder(p.folder ?? '')
     } catch (err) {
-      setProblem(refused(err, words))
+      if (err instanceof Refusal && err.code === 'login_wanted') {
+        // The address that asks, which a redirect may have led to: they go to that site and no other.
+        if (err.url) setUrl(err.url)
+        setLogin({ name: '', password: '' })
+      } else setProblem(refused(err, words))
     } finally {
       setBusy(false)
     }
@@ -69,7 +79,7 @@ export function AddSource({
   useEffect(() => {
     // A shared page is looked at as soon as the dialog opens: the external system is the server's preview.
     // oxlint-disable-next-line react/set-state-in-effect
-    if (address && !seen) void look(address)
+    if (address && !seen && !asks) void look(address)
     // Once, for the address it opened with.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [address])
@@ -78,7 +88,7 @@ export function AddSource({
     setBusy(true)
     setProblem('')
     try {
-      onAdded((await api.addSource(preview.url, folder.trim(), list)).source)
+      onAdded((await api.addSource(preview.url, folder.trim(), list, login)).source)
     } catch (err) {
       setProblem(refused(err, words))
       setBusy(false)
@@ -87,7 +97,7 @@ export function AddSource({
   function submit(e: FormEvent) {
     e.preventDefault()
     if (preview) void follow()
-    else void look(url)
+    else void look(url, login)
   }
 
   const p = preview
@@ -132,8 +142,8 @@ export function AddSource({
         />
       ) : (
         <form className="flex flex-col gap-5" onSubmit={submit}>
-          {!p && !again && <p className="text-muted">{words.addSourceBody}</p>}
-          {!p && again && !problem && <p className="text-muted">{words.looking}</p>}
+          {!p && !again && !login && <p className="text-muted">{words.addSourceBody}</p>}
+          {!p && again && !problem && !login && <p className="text-muted">{words.looking}</p>}
           <div className={again ? 'hidden' : 'flex items-end gap-2'}>
             <Field
               className="min-w-0 flex-1"
@@ -141,6 +151,7 @@ export function AddSource({
               value={url}
               onChange={(e) => {
                 setUrl(e.target.value)
+                setLogin(undefined)
                 if (p) setPreview(null)
               }}
               placeholder="https://go.dev/blog"
@@ -149,12 +160,21 @@ export function AddSource({
               data-focus
               required
             />
-            {!p && (
+            {!p && !login && (
               <Button type="submit" disabled={busy || !url.trim()}>
                 {busy ? words.looking : words.look}
               </Button>
             )}
           </div>
+          {!p && login && (
+            <>
+              <p role="status" className="flex items-start gap-2 text-body text-default">
+                <Icon name="key-round" size="sm" className="mt-1 shrink-0 text-muted" />
+                {loginLine(words, url)}
+              </p>
+              <LoginFields words={words} login={login} onChange={setLogin} autoFocus={!asks} />
+            </>
+          )}
           {p && (
             <>
               {!again && (
@@ -268,6 +288,7 @@ export function AddSource({
                         disabled={busy}
                         onClick={() => {
                           setUrl(c.site)
+                          setLogin(undefined)
                           void look(c.site)
                         }}
                         className="flex cursor-pointer items-center gap-1.5 rounded-full border border-default px-3 py-1 text-meta text-default hover:bg-hover"
@@ -284,6 +305,11 @@ export function AddSource({
           <Problem>{problem}</Problem>
           <div className="flex justify-end gap-2">
             <Button onClick={onClose}>{words.cancel}</Button>
+            {!p && login && (
+              <Button variant="primary" type="submit" disabled={busy || (!login.name && !login.password)}>
+                {busy ? words.looking : words.look}
+              </Button>
+            )}
             {p && (again || !settled) && (
               <Button variant="primary" type="submit" disabled={busy || settled}>
                 {busy ? words.adding : again || p.following ? words.usePart : words.followName(name)}

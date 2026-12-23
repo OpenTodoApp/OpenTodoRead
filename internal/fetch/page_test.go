@@ -79,7 +79,7 @@ func titles(t *testing.T, st *store.Store) []string {
 func TestAPageWithoutAFeedIsFollowed(t *testing.T) {
 	p, f, st, now := newPage(t)
 	p.write("/", listing("h2", 30, 1))
-	found, err := f.Find(t.Context(), p.URL, "")
+	found, err := f.Find(t.Context(), p.URL, "", nil)
 	if err != nil || found.List == "" || len(found.Feed.Items) != 30 {
 		t.Fatalf("%+v %v", found, err)
 	}
@@ -145,16 +145,16 @@ func TestAFeedIsPreferredToThePage(t *testing.T) {
 	const rss = `<rss version="2.0"><channel><title>Quay</title><item><title>One</title><guid>1</guid></item></channel></rss>`
 	p.write("/", listing("h2", 5, 1)+`<footer><a href="/novita/rss.xml">RSS</a></footer>`)
 	p.write("/novita/rss.xml", rss)
-	if found, err := f.Find(t.Context(), p.URL, ""); err != nil || found.List != "" || !strings.HasSuffix(found.URL, "/novita/rss.xml") {
+	if found, err := f.Find(t.Context(), p.URL, "", nil); err != nil || found.List != "" || !strings.HasSuffix(found.URL, "/novita/rss.xml") {
 		t.Fatalf("a feed linked in the text: %+v %v", found, err)
 	}
 	// A feed that is named and gone leaves the page.
 	p.write("/", `<head><link rel="alternate" type="application/rss+xml" href="/gone.xml"></head>`+listing("h2", 5, 1))
-	if found, err := f.Find(t.Context(), p.URL, ""); err != nil || found.List == "" {
+	if found, err := f.Find(t.Context(), p.URL, "", nil); err != nil || found.List == "" {
 		t.Fatalf("a feed that is gone: %+v %v", found, err)
 	}
 	p.write("/", "<p>Nothing here</p>")
-	if _, err := f.Find(t.Context(), p.URL, ""); !errors.Is(err, ErrNoFeed) {
+	if _, err := f.Find(t.Context(), p.URL, "", nil); !errors.Is(err, ErrNoFeed) {
 		t.Fatalf("nothing: %v", err)
 	}
 }

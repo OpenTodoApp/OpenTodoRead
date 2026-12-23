@@ -721,7 +721,7 @@ func (s *Server) appAddSource(w http.ResponseWriter, r *http.Request, _ *visitor
 	sub, err := s.follow(r.Context(), following{URL: address})
 	var f *failure
 	if errors.As(err, &f) { // apps read the answer, not the status
-		s.answer(w, http.StatusOK, map[string]any{"query": address, "numResults": 0, "error": f.Message})
+		s.answer(w, http.StatusOK, map[string]any{"query": withoutLogin(address), "numResults": 0, "error": f.Message})
 		return nil
 	} else if err != nil {
 		return err

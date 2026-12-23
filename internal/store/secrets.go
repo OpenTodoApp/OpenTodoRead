@@ -113,7 +113,8 @@ func (s *Store) moveSecrets(ctx context.Context) error {
 	if err := s.rd.QueryRowContext(ctx, "SELECT count(*) > 0 FROM mailbox").Scan(&mailbox); err != nil {
 		return err
 	}
-	return errors.Join(s.ownSecret(ctx, s.otdTokens, otdToken, linked), s.ownSecret(ctx, s.mailPasswords, mailPassword, mailbox))
+	return errors.Join(s.ownSecret(ctx, s.otdTokens, otdToken, linked), s.ownSecret(ctx, s.mailPasswords, mailPassword, mailbox),
+		s.sweepLogins(ctx))
 }
 
 // ownSecret leaves in f only the value under name, and that only while it is used. When Read had several people, the

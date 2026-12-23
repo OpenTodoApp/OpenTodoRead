@@ -139,14 +139,14 @@ func (s *Server) readPage(ctx context.Context, id int64) (*store.Item, error) {
 
 // getPage asks for the web page at address, through outbound like a source. settled says that a failure would be the
 // same another time.
-func (s *Server) getPage(ctx context.Context, address string, proxy bool) (a *outbound.Answer, settled bool, err error) {
+func (s *Server) getPage(ctx context.Context, address string, login *outbound.Login, proxy bool) (a *outbound.Answer, settled bool, err error) {
 	u, err := url.Parse(address)
 	if err != nil || address == "" || s.Client.Check(u) != nil {
 		return nil, true, errPage
 	}
 	ctx, cancel := context.WithTimeout(ctx, pageWait)
 	defer cancel()
-	a, err = s.Client.Get(ctx, outbound.Request{URL: u.String(), Accept: "text/html,application/xhtml+xml;q=0.9", Limit: pageLimit, Proxy: proxy})
+	a, err = s.Client.Get(ctx, outbound.Request{URL: u.String(), Login: login, Accept: "text/html,application/xhtml+xml;q=0.9", Limit: pageLimit, Proxy: proxy})
 	if err != nil {
 		s.Log.Info("web page", "err", err)
 		return nil, errors.Is(err, outbound.ErrRefused), errors.Join(errPage, err)
@@ -163,11 +163,19 @@ func (s *Server) getPage(ctx context.Context, address string, proxy bool) (a *ou
 
 // fetchPage gives the whole safe text of an article from its page. settled is as getPage's.
 func (s *Server) fetchPage(ctx context.Context, it *store.Item) (whole string, settled bool, err error) {
-	a, settled, err := s.getPage(ctx, it.URL, it.Page.Proxy)
+	login, err := s.Store.SourceLogin(it.SourceID)
+	if err != nil {
+		return "", false, err
+	}
+	signer := s.Signer
+	if login != nil {
+		signer = signer.Of(it.SourceID)
+	}
+	a, settled, err := s.getPage(ctx, it.URL, login, it.Page.Proxy)
 	if err != nil {
 		return "", settled, err
 	}
-	safe, text, err := content.Article(a.Body, a.ContentType, a.URL, s.Signer)
+	safe, text, err := content.Article(a.Body, a.ContentType, a.URL, signer)
 	if err != nil {
 		s.Log.Info("article page", "err", err)
 		return "", true, errPage

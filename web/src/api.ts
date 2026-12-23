@@ -29,6 +29,8 @@ export type Source = {
   /** For a page without a feed: the part of it whose links are its articles. */
   list?: string
   error?: string
+  /** Its site wants a name and a password: Read has them, needs them, or has some that the site refuses. */
+  login?: 'kept' | 'wanted' | 'refused'
   /** Articles in each of the last 8 weeks, oldest first, and those the person opened. */
   weeks?: number[]
   openedWeeks?: number[]
@@ -40,6 +42,8 @@ export type Source = {
   weight?: number
   care?: Care
 }
+/** The name and password of a source's site. They only go to the server, which never gives them back. */
+export type Login = { name: string; password: string }
 /** When a source's articles are read whole from their pages, if its feed cuts them. */
 export type Pages = 'opened' | 'always' | 'never'
 /** The care group of a source: its fetch fails, it wrote nothing in 30 days, it is never opened, or it is loved. */
@@ -391,10 +395,13 @@ export type Token = { id: string; name: string; created: string; used?: string; 
 export class Refusal extends Error {
   readonly status: number
   readonly code: string
-  constructor(status: number, code: string, message: string) {
+  /** The address it is about, when it may not be the one asked for. */
+  readonly url?: string
+  constructor(status: number, code: string, message: string, url?: string) {
     super(message)
     this.status = status
     this.code = code
+    this.url = url
   }
 }
 
@@ -489,8 +496,8 @@ async function call<T>(
     throw new Refusal(0, 'offline', '')
   }
   if (r.status === 204) return undefined as T
-  const json = (await r.json().catch(() => ({}))) as { error?: { code: string; message: string } }
-  if (!r.ok) throw new Refusal(r.status, json.error?.code ?? 'internal', json.error?.message ?? '')
+  const json = (await r.json().catch(() => ({}))) as { error?: { code: string; message: string; url?: string } }
+  if (!r.ok) throw new Refusal(r.status, json.error?.code ?? 'internal', json.error?.message ?? '', json.error?.url)
   return json as T
 }
 
@@ -582,9 +589,14 @@ export const api = {
     call<{ host: string }>('GET', `/api/v1/mail/server?address=${encodeURIComponent(address)}`),
   mailSenders: (follow: string[], dismiss: string[], folder: string) =>
     call<Mail>('POST', '/api/v1/mail/senders', { follow, dismiss, folder }),
-  previewSource: (url: string) => call<{ preview: Preview }>('POST', '/api/v1/sources/preview', { url }),
-  addSource: (url: string, folder: string, list?: string) =>
-    call<{ source: Source }>('POST', '/api/v1/sources', { url, folder, list }),
+  previewSource: (url: string, login?: Login) =>
+    call<{ preview: Preview }>('POST', '/api/v1/sources/preview', { url, login }),
+  addSource: (url: string, folder: string, list?: string, login?: Login) =>
+    call<{ source: Source }>('POST', '/api/v1/sources', { url, folder, list, login }),
+  setLogin: (id: string, login: Login) =>
+    call<{ sources: Source[]; care: CareSummary }>('PUT', `/api/v1/sources/${encodeURIComponent(id)}/login`, login),
+  forgetLogin: (id: string) =>
+    call<{ sources: Source[]; care: CareSummary }>('DELETE', `/api/v1/sources/${encodeURIComponent(id)}/login`),
   renameSource: (id: string, name: string, folder: string) =>
     call<void>('PATCH', `/api/v1/sources/${encodeURIComponent(id)}`, { name, folder }),
   removeSource: (id: string) => call<void>('DELETE', `/api/v1/sources/${encodeURIComponent(id)}`),

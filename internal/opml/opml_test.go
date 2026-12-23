@@ -8,7 +8,7 @@ import (
 func TestRoundTrip(t *testing.T) {
 	in := []Entry{{URL: "https://a.example/feed", Title: "A & B", SiteURL: "https://a.example/"},
 		{URL: "https://go.dev/blog/feed.atom", Title: "Go", Folder: "Tech"}, {URL: "https://c.example/rss", Title: "C", Folder: "Tech"}}
-	out, err := Write("Mine", in, time.Unix(0, 0))
+	out, err := Write("Mine", "", in, time.Unix(0, 0))
 	if err != nil {
 		t.Fatal(err)
 	}

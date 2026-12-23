@@ -18,12 +18,22 @@ import (
 )
 
 // Signer signs image addresses, so that the image route is not an open proxy.
-type Signer struct{ Key []byte }
+type Signer struct {
+	Key []byte
+	// Source, when set, is the source the images belong to, whose name and password they may need.
+	Source string
+}
 
-// Sign is the signature of an address.
+// Of signs for the images of a source that is read with a name and a password.
+func (s Signer) Of(source string) Signer { return Signer{Key: s.Key, Source: source} }
+
+// Sign is the signature of an address, and of its source.
 func (s Signer) Sign(u string) string {
 	m := hmac.New(sha256.New, s.Key)
 	m.Write([]byte(u))
+	if s.Source != "" {
+		m.Write([]byte("\n" + s.Source)) // no address holds a new line
+	}
 	return base64.RawURLEncoding.EncodeToString(m.Sum(nil)[:18])
 }
 
@@ -34,7 +44,11 @@ const imageRoute = "/api/v1/image"
 
 // ImagePath is where the app asks for an image of a source.
 func (s Signer) ImagePath(u string) string {
-	return imageRoute + "?u=" + url.QueryEscape(u) + "&s=" + s.Sign(u)
+	path := imageRoute + "?u=" + url.QueryEscape(u) + "&s=" + s.Sign(u)
+	if s.Source != "" {
+		path += "&f=" + url.QueryEscape(s.Source)
+	}
+	return path
 }
 
 // Direct returns HTML that Clean made safe with its images at their own addresses again, for a reader that cannot ask

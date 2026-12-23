@@ -56,6 +56,20 @@ export const Page: StoryObj = {
   ),
 }
 
+/** A site that asks for a name and a password, here over plain http. */
+export const Password: StoryObj = {
+  render: () => (
+    <AddSource
+      words={words}
+      folders={['Scienza']}
+      address="http://cantiere.example/feed.xml"
+      asks
+      onClose={nothing}
+      onAdded={nothing}
+    />
+  ),
+}
+
 /** The card of a page followed already opens the same, to choose another part. */
 export const Again: StoryObj = {
   render: () => (

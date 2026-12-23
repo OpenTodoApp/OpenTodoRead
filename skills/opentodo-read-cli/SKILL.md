@@ -112,6 +112,8 @@ otr sources -care broken -json     # broken, quiet, never or loved
 otr preview https://example.com    # what following it would bring, without following
 otr add https://example.com/feed.xml -folder Tech -json
 otr add https://example.com/news -list 'main h2 > a' -json   # a page without a feed, by a part of it from otr preview
+otr add https://example.com/private.xml -login ann -json < password.txt   # only when it answers that the site asks for them
+otr sources 3 -login ann < password.txt   # a source's name and password, tried first; -no-login forgets them
 otr sources 3 4 -folder Tech -json # one change to many: -folder, -every MIN, -weight -2..2, -pages opened|always|never or -unfollow
 otr fetch -json                    # fetch now, or one source by id
 otr rules -json

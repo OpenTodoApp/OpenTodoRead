@@ -44,9 +44,12 @@ const usage = `otr reads OpenTodo Read from a terminal.
       -every 15, 30, 60, 180, 360, 720, 1440 or 0 (your default); -weight -2..2 (room in your five);
       -pages opened (default), always or never: when articles are read whole from their own pages;
       -proxy on reads them through the server's proxy (OTR_PROXY), off directly
+  otr sources ID -login NAME | -no-login   the name and password its site asks for, or forget them; the password is
+                           asked for, or read from standard input, never an argument
   otr preview URL          what a site or feed would bring, without following it; of a page without a feed, the
                            parts that may be its articles, each with the path that follows it (-list PATH looks at one)
   otr add URL [-folder NAME] [-list PATH]   follow a site or a feed; -list follows a page without a feed by that part
+      -login NAME, here and in preview, when the site asks for a name and a password
   otr list [flags] [words] articles, newest first: unread by default, or those with the words
       -all -source ID -folder NAME -label NAME -n 20
       -order oldest from the first one, to read a blog or a series as it was written; chosen as the app lists it
@@ -358,6 +361,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	})
 	devices := fs.Bool("devices", false, "")
 	part := fs.String("list", "", "")
+	var login *string
+	fs.Func("login", "", func(v string) error { login = &v; return nil })
+	noLogin := fs.Bool("no-login", false, "")
 	fromPage := fs.Bool("page", false, "")
 	fromFeed := fs.Bool("feed", false, "")
 	fs.Func("pick", "", func(v string) error { picks = append(picks, v); return nil })
@@ -500,6 +506,15 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return list, nil
 	}
 
+	// withLogin is the name given with -login and its password, for a request about a source; nil without -login.
+	withLogin := func() (map[string]string, error) {
+		if login == nil {
+			return nil, nil
+		}
+		password, err := readPassword(*login)
+		return map[string]string{"name": *login, "password": password}, err
+	}
+
 	switch cmd {
 	case "whoami":
 		var st struct {
@@ -534,6 +549,19 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		method := "GET"
 		if body != nil {
 			method = "POST"
+		}
+		if login != nil || *noLogin {
+			if len(words) != 1 || body != nil || login != nil && *noLogin {
+				return errors.New("otr sources ID -login NAME | -no-login")
+			}
+			path, method = "/api/v1/sources/"+url.PathEscape(words[0])+"/login", "DELETE"
+			if login != nil {
+				given, err := withLogin()
+				if err != nil {
+					return err
+				}
+				method, body = "PUT", given
+			}
 		}
 		if *asJSON {
 			return raw(method, path, body)
@@ -576,9 +604,14 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return t.Flush()
 	case "preview":
 		if len(words) != 1 {
-			return errors.New("otr preview URL [-list PATH]")
+			return errors.New("otr preview URL [-list PATH] [-login NAME]")
 		}
-		body := map[string]string{"url": words[0]}
+		body := map[string]any{"url": words[0]}
+		if given, err := withLogin(); err != nil {
+			return err
+		} else if given != nil {
+			body["login"] = given
+		}
 		if *part != "" {
 			body["list"] = *part
 		}
@@ -639,12 +672,16 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 				}
 			}
 		}
+		with := ""
+		if login != nil {
+			with = " -login " + shellWord(*login)
+		}
 		if p.Following {
 			fmt.Fprintln(out, "You follow it already.")
 		} else if p.List != "" {
-			fmt.Fprintf(out, "\nFollow it with: otr add %s -list %s\n", shellWord(p.URL), shellWord(p.List))
+			fmt.Fprintf(out, "\nFollow it with: otr add %s -list %s%s\n", shellWord(p.URL), shellWord(p.List), with)
 		} else {
-			fmt.Fprintf(out, "Follow it with: otr add %s\n", p.URL)
+			fmt.Fprintf(out, "Follow it with: otr add %s%s\n", p.URL, with)
 		}
 		return nil
 	case "list":
@@ -1190,9 +1227,14 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return t.Flush()
 	case "add":
 		if len(words) != 1 {
-			return errors.New("otr add URL [-folder NAME] [-list PATH]")
+			return errors.New("otr add URL [-folder NAME] [-list PATH] [-login NAME]")
 		}
-		body := map[string]string{"url": words[0]}
+		body := map[string]any{"url": words[0]}
+		if given, err := withLogin(); err != nil {
+			return err
+		} else if given != nil {
+			body["login"] = given
+		}
 		if folder != nil {
 			body["folder"] = *folder
 		}

@@ -17,7 +17,19 @@ You see the articles it found before you follow it. If they are not the right on
 - A page is read every three hours, unless you choose otherwise.
 - Many pages give no dates: an article has the day Read found it. At first you get the ten at the top, not all the page ever published.
 - When the page changes shape, Read finds the articles again by those it knows. If it cannot, the source is among those **not working**.
-- Read runs no scripts and never signs in, so a page that is empty without them cannot be followed.
+- Read runs no scripts and fills in no sign-in page, so a page that is empty without them cannot be followed.
+
+## A feed with a name and password
+
+A company's blog, a paid podcast or a server of your own may ask for a name and a password. When you add such an address, Read says which site asks and shows where to write them.
+
+- They are sent to that site only, never to another one it leads to.
+- They are kept with Read's other secrets, outside the database. Nobody can read them back, you included.
+- The articles' own pages, images and sound on the same site use them too.
+- When the site stops accepting them, the source is among those **not working** and says so. Open it here and write the new ones.
+- An OPML export leaves them out. A backup holds them, as it holds every secret.
+
+This is for sites where the browser itself asks for a name and a password in a small window. A site with its own sign-in page, or a paywall, cannot be followed this way.
 
 ## Whole articles, also without a network
 

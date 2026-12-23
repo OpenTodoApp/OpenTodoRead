@@ -75,9 +75,9 @@ func (s *Server) keepItemAt(ctx context.Context, address, category string) (*sto
 func (s *Server) webPage(ctx context.Context, address, title string) store.Page {
 	u, _ := url.Parse(address) // CleanAddress made it
 	p := store.Page{URL: address, Title: content.Line(title, 300), Source: strings.TrimPrefix(u.Hostname(), "www.")}
-	a, _, err := s.getPage(ctx, address, false)
+	a, _, err := s.getPage(ctx, address, nil, false)
 	if err != nil && s.Client.HasProxy() && !errors.Is(err, outbound.ErrRefused) && s.Client.Check(u) == nil && ctx.Err() == nil {
-		a, _, err = s.getPage(ctx, address, true)
+		a, _, err = s.getPage(ctx, address, nil, true)
 	}
 	if err == nil {
 		read, err := content.ReadPage(a.Body, a.ContentType, a.URL, s.Signer)

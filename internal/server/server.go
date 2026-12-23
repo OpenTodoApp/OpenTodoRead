@@ -317,6 +317,14 @@ type failure struct {
 
 func (f *failure) Error() string { return f.Code }
 
+// failureAt is a failure about an address that may not be the one asked for: the answer says which.
+type failureAt struct {
+	*failure
+	url string
+}
+
+func (f *failureAt) Unwrap() error { return f.failure }
+
 var (
 	errSignedOut = &failure{http.StatusUnauthorized, "signed_out", "Sign in first."}
 	errDemo      = &failure{http.StatusForbidden, "demo", "This is switched off on the public demo."}
@@ -343,7 +351,11 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error) {
 		f = errInternal
 		s.Log.Error("request failed", "method", r.Method, "route", r.Pattern, "error", err)
 	}
-	s.answer(w, f.status, map[string]any{"error": map[string]string{"code": f.Code, "message": f.Message}})
+	said := map[string]string{"code": f.Code, "message": f.Message}
+	if at := (*failureAt)(nil); errors.As(err, &at) {
+		said["url"] = at.url
+	}
+	s.answer(w, f.status, map[string]any{"error": said})
 }
 
 func (s *Server) answer(w http.ResponseWriter, status int, body any) {

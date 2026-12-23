@@ -5,6 +5,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Follow feeds that need a name and a password**, such as a company's blog, a paid podcast or a server of your own. Read
+  asks for them when the site does, tries them, and sends them to that site only, never to another one it leads to. They
+  are kept with the other secrets, outside the database, and are never shown again. When the site stops accepting them, the
+  source says so and you write the new ones there. An OPML export leaves them out and says how many sources have them; a
+  backup holds them. Sites with a sign-in page of their own are not part of this. *For scripts and agents:* `login` in
+  `POST /api/v1/sources` and `/sources/preview`, `PUT` and `DELETE /api/v1/sources/{id}/login`, `-login` in `otr add`,
+  `otr preview` and `otr sources`, and the MCP tool `set_source_login`.
 - **Notifications from your watchers.** Tick "Notify my devices" on a watcher and your phone or computer tells you when it
   finds something, also with Read closed; touching the notification opens what was found. It is off until you turn it on,
   for that watcher and on each device, and nothing else in Read notifies you. Several finds make one notification.

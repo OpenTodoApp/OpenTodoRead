@@ -70,7 +70,7 @@ A route is a question or a subject the person carries ("Do simple things last lo
 
 ## Sources and newsletters
 
-`preview_source` before following anything, then `follow_source`. A page without a feed can be followed too: the preview gives `lists`, the parts of the page that may be its articles. Show the person the titles of the likely one, and follow it with its `list` after their yes; if the titles are wrong, show another. `follow_newsletters` follows or refuses senders from `mail_newsletters`; `check_mail` reads the mailbox now. Connecting a mailbox is done by the person in the app.
+`preview_source` before following anything, then `follow_source`. A page without a feed can be followed too: the preview gives `lists`, the parts of the page that may be its articles. Show the person the titles of the likely one, and follow it with its `list` after their yes; if the titles are wrong, show another. When a site asks for a name and a password, tell the person which address asks: they can type them in the app, or give them to you for `login` here, or for `set_source_login` on a source they follow already. Never guess them, and never repeat them. `follow_newsletters` follows or refuses senders from `mail_newsletters`; `check_mail` reads the mailbox now. Connecting a mailbox is done by the person in the app.
 
 ## Statistics
 

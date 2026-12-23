@@ -24,6 +24,7 @@ import (
 func (s *Server) careRoutes() {
 	s.handle("POST /api/v1/sources/bulk", signedIn, s.bulkSources)
 	s.handle("POST /api/v1/sources/preview", signedIn, s.previewSource)
+	s.loginRoutes()
 }
 
 const (
@@ -263,8 +264,9 @@ type cited struct {
 // articles, the folder it would fit in and the sites it cites. Its text is data, never sent to an AI.
 func (s *Server) previewSource(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	var in struct {
-		URL  string `json:"url"`
-		List string `json:"list"`
+		URL   string `json:"url"`
+		List  string `json:"list"`
+		Login *login `json:"login"`
 	}
 	if err := read(r, &in); err != nil {
 		return err
@@ -272,7 +274,7 @@ func (s *Server) previewSource(w http.ResponseWriter, r *http.Request, v *visito
 	if err := s.slow(r); err != nil {
 		return err
 	}
-	p, err := s.preview(r.Context(), in.URL, in.List)
+	p, err := s.preview(r.Context(), in.URL, in.List, in.Login)
 	if err != nil {
 		return err
 	}
@@ -280,7 +282,7 @@ func (s *Server) previewSource(w http.ResponseWriter, r *http.Request, v *visito
 	return nil
 }
 
-func (s *Server) preview(ctx context.Context, address, list string) (*preview, error) {
+func (s *Server) preview(ctx context.Context, address, list string, given *login) (*preview, error) {
 	address, list = strings.TrimSpace(address), strings.TrimSpace(list)
 	if address == "" || len(address) > 2048 {
 		return nil, errAddress
@@ -288,7 +290,11 @@ func (s *Server) preview(ctx context.Context, address, list string) (*preview, e
 	if s.Demo && !demoAllows(address) {
 		return nil, errDemoURL
 	}
-	found, err := s.Fetcher.Find(ctx, address, list)
+	address, login, err := s.loginFor(ctx, address, given)
+	if err != nil {
+		return nil, err
+	}
+	found, err := s.Fetcher.Find(ctx, address, list, login)
 	if err != nil {
 		return nil, findError(err)
 	}
