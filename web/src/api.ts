@@ -187,12 +187,13 @@ export type Show = 'unread' | 'all' | 'later'
 
 export type RuleField = 'title' | 'text' | 'author' | 'any'
 export type RuleAction = 'read' | 'keep' | 'label'
-/** A rule: when one of the words is in the field, of any source or of one, do the action. */
+/** A rule: when one of the words, and none of except, is in the field, of any source or of one, do the action. */
 export type Rule = {
   id: string
   sourceId: string
   field: RuleField
   words: string[]
+  except: string[]
   action: RuleAction
   label?: string
   hits: number
@@ -601,7 +602,8 @@ export const api = {
   labels: () => call<{ labels: LabelCount[] }>('GET', '/api/v1/labels'),
   entities: () => call<{ entities: EntityCount[] }>('GET', '/api/v1/entities'),
   rules: () => call<{ rules: Rule[] }>('GET', '/api/v1/rules'),
-  addRule: (r: Omit<Rule, 'id' | 'hits'>) => call<{ rule: Rule; applied: number }>('POST', '/api/v1/rules', r),
+  addRule: (r: Omit<Rule, 'id' | 'hits' | 'except'> & { except?: string[] }) =>
+    call<{ rule: Rule; applied: number }>('POST', '/api/v1/rules', r),
   changeRule: (id: string, r: Omit<Rule, 'id' | 'hits'>) =>
     call<{ rule: Rule; applied: number }>('PATCH', `/api/v1/rules/${encodeURIComponent(id)}`, r),
   /** What a rule would take among the articles of the last days, read or not; nothing is kept. */

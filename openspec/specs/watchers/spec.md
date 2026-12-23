@@ -8,7 +8,8 @@ Standing questions over what arrives: words or an entity, counted as new until l
 ### Requirement: Keeping watchers
 
 A signed-in person SHALL be able to add, change and remove watchers. A watcher SHALL have a name and at
-least one of: words to look for, an entity.
+least one of: words to look for, written as a search is, and an entity. Words that only leave something out SHALL NOT be
+enough.
 
 #### Scenario: Adding one
 
@@ -24,6 +25,21 @@ least one of: words to look for, an entity.
 
 - **WHEN** a person adds a watcher with neither words nor an entity
 - **THEN** the server refuses it with 400 and keeps nothing
+
+#### Scenario: Leaving out
+
+- **WHEN** a person adds a watcher with the words `apple -recipe`
+- **THEN** it counts the new articles with "apple" and without "recipe"
+
+#### Scenario: Only leaving out
+
+- **WHEN** a person adds a watcher with the words `-recipe`
+- **THEN** the server refuses it with 400 and keeps nothing
+
+#### Scenario: Watchers made before
+
+- **WHEN** a server is updated and has a watcher made before with quotes, dashes or colons in its words
+- **THEN** it finds what it found
 
 ### Requirement: What is new
 

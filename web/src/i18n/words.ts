@@ -213,7 +213,10 @@ export const en = {
   rules: 'Rules',
   rulesBody: 'Each new article is checked against these rules as it arrives.',
   ruleWords: 'When an article has one of these words',
-  ruleWordsHint: 'Type a word and press Enter. Case and accents do not matter.',
+  ruleWordsHint:
+    'Type a word and press Enter. Case and accents do not matter. In quotes, it is only found as you write it.',
+  ruleExcept: 'But none of these',
+  butNot: 'but not',
   ruleIn: 'Where',
   ruleFrom: 'From',
   anySource: 'Any source',
@@ -1241,7 +1244,10 @@ export const it: Words = {
   rules: 'Regole',
   rulesBody: 'Ogni nuovo articolo passa da queste regole quando arriva.',
   ruleWords: 'Quando un articolo ha una di queste parole',
-  ruleWordsHint: 'Scrivi una parola e premi Invio. Maiuscole e accenti non contano.',
+  ruleWordsHint:
+    'Scrivi una parola e premi Invio. Maiuscole e accenti non contano. Tra virgolette, solo se è scritta così.',
+  ruleExcept: 'Ma nessuna di queste',
+  butNot: 'ma non',
   ruleIn: 'Dove',
   ruleFrom: 'Da',
   anySource: 'Qualsiasi fonte',

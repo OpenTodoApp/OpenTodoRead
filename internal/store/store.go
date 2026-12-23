@@ -423,6 +423,15 @@ var migrations = []string{
 	  whole INTEGER NOT NULL DEFAULT 0, -- whole articles, or only how they begin
 	  shared_at INTEGER NOT NULL
 	) STRICT;`,
+	// 33: words a rule leaves out, exact words in quotes, and searches with a way of writing (words.Parse). What was
+	// written before keeps its meaning: a rule's word already in quotes looked for the quotes too, so it gets a pair
+	// around it; to a watcher every mark was a space.
+	`ALTER TABLE rules ADD COLUMN but_not TEXT NOT NULL DEFAULT '[]'; -- a JSON list; none of them may be there
+	UPDATE rules SET words = (SELECT json_group_array(iif(value GLOB '"?*"', '"' || value || '"', value)) FROM (SELECT value FROM json_each(rules.words) ORDER BY key))
+	  WHERE words LIKE '%"\"%\""%';
+	UPDATE watchers SET words = trim(replace(replace(replace(replace(replace(replace(replace(replace(words,
+	    '"', ' '), '“', ' '), '”', ' '), '„', ' '), '«', ' '), '»', ' '), ':', ' '), '-', ' '))
+	  WHERE words GLOB '*[":“”„«»]*' OR ' ' || words GLOB '*[^a-zA-Z0-9]-*';`,
 }
 
 const databaseFile = "read.db"

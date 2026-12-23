@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Say what you do not want, and exactly what you do.** In a search, a watcher and the memory, `-recipe` leaves out what
+  has that word, `"vision pro"` in quotes finds exactly those words, and `title:`, `author:` or `source:` before a word
+  look only there: `apple -recipe source:verge`. A rule has a new field, "But none of these", and a word in quotes is
+  found only as you write it: `"AI"` no longer takes "said". The rules and watchers you have keep finding what they
+  found. *For scripts and agents:* `except` in rules on the API and MCP, `otr rules … -not WORD`; a search is written the
+  same way everywhere.
 - **Share a collection as a feed.** Open a collection, choose **Share as a feed**, and it has an address for another feed
   reader, a website or a friend. It is off until you turn it on, for that collection alone; the address cannot be
   guessed, a new one ends the old, and turning it off ends it at once. Each article has an excerpt and its link, or its

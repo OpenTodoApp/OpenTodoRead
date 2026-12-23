@@ -8303,6 +8303,10 @@
                           "action": {
                             "type": "string"
                           },
+                          "except": {
+                            "items": {},
+                            "type": "array"
+                          },
                           "field": {
                             "type": "string"
                           },
@@ -8327,6 +8331,7 @@
                         },
                         "required": [
                           "action",
+                          "except",
                           "field",
                           "hits",
                           "id",
@@ -8374,6 +8379,12 @@
                   "action": {
                     "type": "string"
                   },
+                  "except": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  },
                   "field": {
                     "type": "string"
                   },
@@ -8410,6 +8421,12 @@
                         "action": {
                           "type": "string"
                         },
+                        "except": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
                         "field": {
                           "type": "string"
                         },
@@ -8434,6 +8451,7 @@
                       },
                       "required": [
                         "action",
+                        "except",
                         "field",
                         "hits",
                         "id",
@@ -8511,6 +8529,10 @@
                         "action": {
                           "type": "string"
                         },
+                        "except": {
+                          "items": {},
+                          "type": "array"
+                        },
                         "field": {
                           "type": "string"
                         },
@@ -8532,6 +8554,7 @@
                       },
                       "required": [
                         "action",
+                        "except",
                         "field",
                         "hits",
                         "id",
@@ -8578,6 +8601,12 @@
                 "properties": {
                   "action": {
                     "type": "string"
+                  },
+                  "except": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
                   },
                   "field": {
                     "type": "string"
@@ -8759,6 +8788,10 @@
                   "action": {
                     "type": "string"
                   },
+                  "except": {
+                    "items": {},
+                    "type": "array"
+                  },
                   "field": {
                     "type": "string"
                   },
@@ -8789,6 +8822,12 @@
                         "action": {
                           "type": "string"
                         },
+                        "except": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
                         "field": {
                           "type": "string"
                         },
@@ -8810,6 +8849,7 @@
                       },
                       "required": [
                         "action",
+                        "except",
                         "field",
                         "hits",
                         "id",
