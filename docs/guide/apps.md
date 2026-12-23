@@ -15,7 +15,7 @@ Each app has its own password. It opens only this: not your account, the AI, you
 - **Folders** are your folders. [Collections](collections.md) show beside them, as folders or labels, and a label you give in the app is a collection.
 - A source you add, rename, move or remove in the app changes in Read too.
 
-What only Read has stays in Read: your five, routes, watchers, highlights and the reasons an article is there.
+What only Read has stays in Read: your five, routes, watchers, highlights, the web pages you kept yourself and the reasons an article is there.
 
 An app downloads images straight from the sites, so those sites see your device. In Read they come through your server.
 

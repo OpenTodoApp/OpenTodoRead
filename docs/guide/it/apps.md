@@ -15,7 +15,7 @@ Ogni app ha la sua password. Apre solo questo: non il tuo account, la AI, i tuoi
 - **Le cartelle** sono le tue cartelle. Accanto ci sono le [raccolte](collections.md), come cartelle o etichette, e un’etichetta che dai nell’app è una raccolta.
 - Una fonte che aggiungi, rinomini, sposti o togli nell’app cambia anche in Read.
 
-Quello che ha solo Read resta in Read: i tuoi 5, le rotte, gli osservatori, le evidenziazioni e il perché un articolo è lì.
+Quello che ha solo Read resta in Read: i tuoi 5, le rotte, gli osservatori, le evidenziazioni, le pagine web che hai conservato tu e il perché un articolo è lì.
 
 Un’app scarica le immagini direttamente dai siti, che quindi vedono il tuo dispositivo. In Read passano dal tuo server.
 

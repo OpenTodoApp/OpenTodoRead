@@ -66,12 +66,21 @@ func (s *Server) keepItem(ctx context.Context, itemID int64, category string) (*
 func (s *Server) keep(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	var in struct {
 		ItemID   int64  `json:"itemId"`
+		URL      string `json:"url"`
+		Title    string `json:"title"`
 		Category string `json:"category"`
 	}
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	k, err := s.keepItem(r.Context(), in.ItemID, in.Category)
+	var k *store.Kept
+	var err error
+	if in.URL != "" {
+		// The person may go on to something else meanwhile: the page is kept all the same.
+		k, err = s.keepPage(context.WithoutCancel(r.Context()), in.URL, in.Title, in.Category)
+	} else {
+		k, err = s.keepItem(r.Context(), in.ItemID, in.Category)
+	}
 	if err != nil {
 		return err
 	}

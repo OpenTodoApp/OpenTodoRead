@@ -2,6 +2,8 @@ package store
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 	"time"
 )
 
@@ -131,9 +133,17 @@ func (s *Store) Followed(ctx context.Context) (map[string]bool, error) {
 	return all, rows.Err()
 }
 
-// AddEcho keeps that an article relates to something a person kept; found again, it stays as it was.
+// AddEcho keeps that an article relates to something a person kept; found again, it stays as it was. The article of a
+// page that was kept by its address is that page, not news about it.
 func (s *Store) AddEcho(ctx context.Context, keptID, itemID int64, score float32, now time.Time) error {
-	_, err := s.db.ExecContext(ctx, `INSERT OR IGNORE INTO memory_echoes (memory_id, item_id, score, found_at)
+	var kept, item string
+	err := s.rd.QueryRowContext(ctx, "SELECT m.url, i.url FROM memory m, items i WHERE m.id = ? AND i.id = ?", keptID, itemID).Scan(&kept, &item)
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && kept != "" && addressKey(kept) == addressKey(item)) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	_, err = s.db.ExecContext(ctx, `INSERT OR IGNORE INTO memory_echoes (memory_id, item_id, score, found_at)
 		VALUES (?, ?, ?, ?)`, keptID, itemID, score, now.Unix())
 	return err
 }

@@ -15,13 +15,16 @@ import (
 // Kept is something a person keeps for good: a copy of an article, its place among their categories, their note, and
 // what they highlighted in it (OpenSpec change memory).
 type Kept struct {
-	ID        int64     `json:"id"`
-	ItemID    int64     `json:"itemId,omitempty"`
-	URL       string    `json:"url"`
-	Title     string    `json:"title"`
-	Author    string    `json:"author,omitempty"`
-	Source    string    `json:"source"`
-	Published time.Time `json:"published"`
+	ID     int64  `json:"id"`
+	ItemID int64  `json:"itemId,omitempty"`
+	URL    string `json:"url"`
+	Title  string `json:"title"`
+	Author string `json:"author,omitempty"`
+	Source string `json:"source"`
+	// Published is absent when the page does not say.
+	Published time.Time `json:"published,omitzero"`
+	// LinkOnly says that this is a web page whose text could not be read: only its title and address are kept.
+	LinkOnly bool `json:"linkOnly,omitempty"`
 	// Content is the safe HTML; only a thing read on its own has it.
 	Content  string    `json:"content,omitempty"`
 	Category string    `json:"category"`
@@ -100,6 +103,9 @@ func keep(ctx context.Context, tx *sql.Tx, it *Item, category, placedBy string, 
 	if !errors.Is(err, sql.ErrNoRows) {
 		return id, err
 	}
+	if id, err = adoptPage(ctx, tx, it); id > 0 || err != nil {
+		return id, err
+	}
 	res, err := tx.ExecContext(ctx, `INSERT INTO memory (item_id, url, title, author, source, published, content,
 		text, category, placed_by, kept_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, it.ID, it.URL, it.Title,
 		it.Author, it.SourceName, it.Published.Unix(), it.Content, keptText(it.Content, it.Summary), category, placedBy, now.Unix())
@@ -110,6 +116,83 @@ func keep(ctx context.Context, tx *sql.Tx, it *Item, category, placedBy string, 
 		return 0, err
 	}
 	return id, reindexKept(ctx, tx, id)
+}
+
+// adoptPage makes the page kept from the article's own address, if there is one, the kept copy of the article; 0 when
+// there is none.
+func adoptPage(ctx context.Context, tx *sql.Tx, it *Item) (int64, error) {
+	ids, err := sameAddress(ctx, tx, "memory", it.URL)
+	if err != nil {
+		return 0, err
+	}
+	for _, id := range ids {
+		var text string
+		err := tx.QueryRowContext(ctx, "UPDATE memory SET item_id = ? WHERE id = ? AND item_id = 0 RETURNING text", it.ID, id).Scan(&text)
+		if errors.Is(err, sql.ErrNoRows) {
+			continue // kept from another article with the same address
+		}
+		if err == nil && text == "" {
+			err = retextKept(ctx, tx, id, it.Content, keptText(it.Content, it.Summary))
+		}
+		return id, err
+	}
+	return 0, nil
+}
+
+// Page is a web page to keep. Without Text, only its title and address are.
+type Page struct {
+	URL, Title, Author, Source string
+	Published                  time.Time // zero when the page does not say
+	Content, Text              string
+}
+
+// KeepPage keeps a web page that is no article of a source. One that is kept already stays as it is, and only gets its
+// text if it had none.
+func (s *Store) KeepPage(ctx context.Context, p Page, category string, now time.Time) (*Kept, error) {
+	category, err := CleanCategory(category)
+	if err != nil {
+		return nil, err
+	}
+	text := strings.Join(strings.Fields(p.Text), " ")
+	var published int64
+	if !p.Published.IsZero() {
+		published = p.Published.Unix()
+	}
+	var id int64
+	err = s.inTx(ctx, func(tx *sql.Tx) error {
+		ids, err := sameAddress(ctx, tx, "memory", p.URL)
+		if err != nil {
+			return err
+		}
+		if len(ids) > 0 {
+			id = ids[0]
+			if text == "" {
+				return nil
+			}
+			res, err := tx.ExecContext(ctx, `UPDATE memory SET title = ?, author = ?, source = ?, published = ?
+				WHERE id = ? AND text = '' AND item_id = 0`, p.Title, p.Author, p.Source, published, id)
+			if err != nil {
+				return err
+			}
+			if n, _ := res.RowsAffected(); n == 0 {
+				return nil
+			}
+			return retextKept(ctx, tx, id, p.Content, text)
+		}
+		res, err := tx.ExecContext(ctx, `INSERT INTO memory (url, title, author, source, published, content, text, category,
+			kept_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, p.URL, p.Title, p.Author, p.Source, published, p.Content, text, category, now.Unix())
+		if err != nil {
+			return err
+		}
+		if id, err = res.LastInsertId(); err != nil {
+			return err
+		}
+		return reindexKept(ctx, tx, id)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return s.KeptOne(ctx, id)
 }
 
 // keptText is the plain text of something kept, which its highlights point into.
@@ -133,13 +216,14 @@ func reindexKept(ctx context.Context, tx *sql.Tx, id int64) error {
 
 const keptColumns = `m.id, m.item_id, m.url, m.title, m.author, m.source, m.published, m.category, m.placed_by, m.note, m.kept_at,
 	(SELECT count(*) FROM marks k WHERE k.memory_id = m.id),
-	(SELECT count(*) FROM marks k WHERE k.memory_id = m.id AND k.note != '') + (m.note != '')`
+	(SELECT count(*) FROM marks k WHERE k.memory_id = m.id AND k.note != '') + (m.note != ''),
+	m.item_id = 0 AND m.text = ''`
 
 func scanKept(row interface{ Scan(...any) error }, content *string) (*Kept, error) {
 	var k Kept
 	var published, keptAt int64
 	dest := []any{&k.ID, &k.ItemID, &k.URL, &k.Title, &k.Author, &k.Source, &published, &k.Category, &k.PlacedBy,
-		&k.Note, &keptAt, &k.MarkCount, &k.NoteCount}
+		&k.Note, &keptAt, &k.MarkCount, &k.NoteCount, &k.LinkOnly}
 	if content != nil {
 		dest = append(dest, content)
 	}
@@ -148,7 +232,9 @@ func scanKept(row interface{ Scan(...any) error }, content *string) (*Kept, erro
 	} else if err != nil {
 		return nil, err
 	}
-	k.Published, k.KeptAt = time.Unix(published, 0), time.Unix(keptAt, 0)
+	if k.KeptAt = time.Unix(keptAt, 0); published != 0 {
+		k.Published = time.Unix(published, 0)
+	}
 	return &k, nil
 }
 

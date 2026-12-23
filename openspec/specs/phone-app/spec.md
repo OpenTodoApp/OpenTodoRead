@@ -32,7 +32,7 @@ open article, then leave the app.
 
 #### Scenario: Sharing a link
 - **WHEN** another app shares `https://example.com/post` to Read
-- **THEN** Read opens `/share?url=…` and offers to follow the site, to ask what the person knows, or to search
+- **THEN** Read opens `/share?url=…` and offers to keep the page, to follow the site, to ask what the person knows, or to search
 
 #### Scenario: Back from an article
 - **WHEN** an article is open and the person goes back
