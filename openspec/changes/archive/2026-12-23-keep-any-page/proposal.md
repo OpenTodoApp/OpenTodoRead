@@ -19,6 +19,6 @@ of articles), and trying again by itself.
 ## Impact
 
 - `POST /api/v1/memory` also takes `url` and `title`; a kept thing may have `linkOnly`, and has no `published` when its
-  page gives no date. No new route. Migration 31 adds two indexes on addresses; nothing to do when updating.
+  page gives no date. No new route. Migration 32 adds two indexes on addresses; nothing to do when updating.
 - Outbound: one request to the address the person gives, through `internal/outbound`, as for an article's page. Closed on
   the demo. The threat model says so.

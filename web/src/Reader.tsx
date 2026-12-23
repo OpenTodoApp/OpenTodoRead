@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
-import { api, Refusal, type Item, type Person, type Suggestion, type Watcher } from './api'
+import { api, Refusal, type Heard, type Item, type Person, type Suggestion, type Watcher } from './api'
 import type { Words } from './i18n/words'
 import { AnswerPanel } from './reader/AnswerPanel'
 import { ArticleView } from './reader/ArticleView'
@@ -266,6 +266,15 @@ export function Reader({
       if (!putOff(item)) countUnread(item.sourceId, state.read ? -1 : 1)
     }
     api.setItem(id, state).catch((err) => readOffline(id, state.read, err) || setProblem(words.offline))
+  }
+
+  /** Keeps where the person is in an episode. Without a network the next word of the player says it again. */
+  function heard(id: number, at: Heard) {
+    const set = (i: Item) => (i.id === id ? { ...i, position: at.finished ? undefined : at.position } : i)
+    setItems((list) => list.map(set))
+    setOpen((o) => (o ? set(o) : o))
+    api.hear(id, at).catch(() => {})
+    if (at.finished) patch(id, { read: true })
   }
 
   function later(item: Item, until: string) {
@@ -849,6 +858,7 @@ export function Reader({
                     }}
                     onNext={nextAfter(open) ? () => void show(nextAfter(open)!) : undefined}
                     onOpenTodo={article.sendToOpenTodo}
+                    onHeard={demo ? undefined : heard}
                   />
                 ) : (
                   day(false) || (items.length > 0 && <Keys words={words} />)
