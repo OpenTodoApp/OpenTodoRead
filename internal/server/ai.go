@@ -25,6 +25,8 @@ func (s *Server) aiRoutes() {
 	s.handle("POST /api/v1/ai/try", signedIn.demoDenied().humansOnly(), s.tryAI)
 	s.handle("POST /api/v1/ask", signedIn, s.ask)
 	s.handle("POST /api/v1/items/{id}/summary", signedIn, s.summary)
+	s.handle("GET /api/v1/summary/prompt", signedIn, s.getSummaryPrompt)
+	s.handle("PUT /api/v1/summary/prompt", signedIn, s.putSummaryPrompt)
 	s.handle("POST /api/v1/rules/draft", signedIn, s.draftRule)
 }
 
@@ -460,7 +462,7 @@ func (s *Server) summary(w http.ResponseWriter, r *http.Request, v *visitor) err
 	return nil
 }
 
-// summaryOf is a short summary of an article, made by the AI once per language and kept.
+// summaryOf is a short summary of an article, made by the AI once per language and kept until its instructions change.
 func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, language string) (string, error) {
 	l := lang(language)
 	if _, err := s.Store.Item(ctx, id); errors.Is(err, store.ErrNotFound) {
@@ -468,7 +470,11 @@ func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, language s
 	} else if err != nil {
 		return "", err
 	}
-	if text, err := s.Store.Summary(ctx, id, l); err == nil {
+	prompt, err := s.loadSummaryPrompt(ctx)
+	if err != nil {
+		return "", err
+	}
+	if text, err := s.Store.Summary(ctx, id, l, prompt.mark()); err == nil {
 		return text, nil
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return "", err
@@ -486,20 +492,16 @@ func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, language s
 		text = it.Summary
 	}
 	out, err := s.complete(ctx, m, ai.Prompt{
-		System: "You summarise one article for a busy reader: one opening sentence with the heart of it, an " +
-			"empty line, then three to five short points with what is new, what is claimed and by whom, and numbers " +
-			"that matter. Write light Markdown: each point on its own line starting with “- ”, and the few words that " +
-			"matter most in each in **bold**. No headings, links, images, tables or code, and nothing before or after " +
-			"the summary. Write in " + languageName[l] + ".",
-		Data:  ai.Article{Title: it.Title, Text: text}.String(),
-		Ask:   "Summarise the article.",
-		Quick: true,
-		Task:  ai.TaskSummary,
+		System: prompt.system(l),
+		Data:   ai.Article{Title: it.Title, Text: text}.String(),
+		Ask:    "Summarise the article.",
+		Quick:  true,
+		Task:   ai.TaskSummary,
 	})
 	if err != nil {
 		return "", err
 	}
-	if err := s.Store.SetSummary(ctx, id, l, out, c.Model, s.Now()); err != nil {
+	if err := s.Store.SetSummary(ctx, id, l, prompt.mark(), out, c.Model, s.Now()); err != nil {
 		return "", err
 	}
 	return out, nil

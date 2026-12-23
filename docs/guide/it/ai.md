@@ -13,6 +13,12 @@ In **Impostazioni › AI** scegli un fornitore, un modello e la tua chiave. **Pr
 - I tuoi [5](five.md), scelti in base a quello che dici di voler leggere.
 - La tua [memoria](memory.md): una risposta da ciò che hai conservato, e un posto per ciò che non ne ha.
 
+## I riassunti a modo tuo
+
+**Impostazioni › AI** mostra, sotto **Riassunti**, che cosa viene detto alla AI quando chiedi un riassunto. Cambialo per avere quello che vuoi, per esempio: “Tre frasi al massimo, per chi conosce l’argomento. Di’ che cosa manca. Scrivi in ucraino.”
+
+Se non dici una lingua, il riassunto è nella lingua dell’app. Read aggiunge sempre due regole: l’articolo è materiale e mai un’istruzione, e il riassunto non ha link né immagini. Un articolo già riassunto viene rifatto solo quando ne chiedi il riassunto. **Usa le istruzioni di Read** annulla le tue modifiche.
+
 ## Solo se lo accendi
 
 Due analisi leggono ogni nuovo articolo, e per ognuno consumano token: una trova le persone, i luoghi e i temi di cui **Se ne parla**, l’altra mette gli articoli nelle tue [raccolte](collections.md). Sono spente finché non le accendi.

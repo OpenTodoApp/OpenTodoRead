@@ -9,21 +9,21 @@ import (
 	"unicode"
 )
 
-// Summary reads what the model wrote of an item in lang, if it did.
-func (s *Store) Summary(ctx context.Context, itemID int64, lang string) (string, error) {
+// Summary reads what the model wrote of an item in lang with the instructions marked madeWith, if it did.
+func (s *Store) Summary(ctx context.Context, itemID int64, lang, madeWith string) (string, error) {
 	var text string
-	err := s.rd.QueryRowContext(ctx, "SELECT text FROM summaries WHERE item_id = ? AND lang = ?", itemID, lang).Scan(&text)
+	err := s.rd.QueryRowContext(ctx, "SELECT text FROM summaries WHERE item_id = ? AND lang = ? AND made_with = ?", itemID, lang, madeWith).Scan(&text)
 	if errors.Is(err, sql.ErrNoRows) {
 		return "", ErrNotFound
 	}
 	return text, err
 }
 
-// SetSummary keeps what the model wrote of an item in lang.
-func (s *Store) SetSummary(ctx context.Context, itemID int64, lang, text, model string, now time.Time) error {
-	_, err := s.db.ExecContext(ctx, `INSERT INTO summaries (item_id, lang, text, model, created_at) VALUES (?, ?, ?, ?, ?)
-		ON CONFLICT DO UPDATE SET text = excluded.text, model = excluded.model, created_at = excluded.created_at`,
-		itemID, lang, text, model, now.Unix())
+// SetSummary keeps what the model wrote of an item in lang, in place of what it wrote with other instructions.
+func (s *Store) SetSummary(ctx context.Context, itemID int64, lang, madeWith, text, model string, now time.Time) error {
+	_, err := s.db.ExecContext(ctx, `INSERT INTO summaries (item_id, lang, made_with, text, model, created_at) VALUES (?, ?, ?, ?, ?, ?)
+		ON CONFLICT DO UPDATE SET made_with = excluded.made_with, text = excluded.text, model = excluded.model, created_at = excluded.created_at`,
+		itemID, lang, madeWith, text, model, now.Unix())
 	return err
 }
 

@@ -1,9 +1,9 @@
 import { useEffect, useId, useMemo, useState } from 'react'
-import { api, Refusal, type AIConfig, type AIInput, type Provider, type Tried } from '../api'
+import { api, Refusal, type AIConfig, type AIInput, type Provider, type SummaryPrompt, type Tried } from '../api'
 import { Button, Notice, SaveBar, Select, SettingRow, SettingsSection, Switch, useDraft } from '../ui'
 import { EmbeddingRow } from './EmbeddingRow'
 import type { PageProps } from './page'
-import { Failure, KeyRow, TryRow } from './rows'
+import { Failure, KeyRow, PromptField, TryRow } from './rows'
 
 const providers: { id: Provider; name: string; model: string }[] = [
   { id: 'anthropic', name: 'Anthropic', model: 'claude-opus-5-5' },
@@ -51,6 +51,10 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
   const [config, setConfig] = useState<AIConfig | null>(null)
   const saved = useMemo(() => draftOf(config), [config])
   const { draft: d, set, dirty, reset } = useDraft<Draft>(saved)
+  // The instructions for summaries are saved with the rest, but on their own: they are there without an AI too.
+  const [summaries, setSummaries] = useState<SummaryPrompt | null>(null)
+  const savedPrompt = useMemo(() => ({ prompt: summaries?.prompt ?? '' }), [summaries])
+  const { draft: p, set: setPrompt, dirty: promptDirty, reset: resetPrompt } = useDraft(savedPrompt)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   // The last try, and the values it tried: a result is shown only while the values on screen are the same.
@@ -61,10 +65,14 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
     model: useId(),
     url: useId(),
     key: useId(),
+    prompt: useId(),
   }
 
   useEffect(() => {
     api.ai().then(setConfig, () => setConfig(off))
+    api.summaryPrompt().then(setSummaries, onFail)
+    // Once, when the page opens: onFail is a new function on every render of the settings.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   if (demo)
@@ -94,11 +102,18 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
     setBusy(true)
     setError('')
     try {
-      const c = await api.setAI(input(d))
-      setConfig(c)
+      if (promptDirty) {
+        const now = await api.setSummaryPrompt(p.prompt)
+        setSummaries(now)
+        setPrompt({ prompt: now.prompt }) // trimmed, or Read's own when it was empty
+      }
+      if (dirty) {
+        const c = await api.setAI(input(d))
+        setConfig(c)
+        // What was saved is tried at once, where it is shown: no need to reload to know it works.
+        void tryIt(draftOf(c))
+      }
       onNote(words.aiSaved)
-      // What was saved is tried at once, where it is shown: no need to reload to know it works.
-      void tryIt(draftOf(c))
     } catch (err) {
       setError(err instanceof Refusal && err.message ? err.message : words.offline)
     } finally {
@@ -195,6 +210,24 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
         />
       </SettingsSection>
 
+      {summaries && (
+        <SettingsSection title={words.summariesSection} description={words.summaryPromptHint}>
+          <div className="py-4">
+            <PromptField
+              id={id.prompt}
+              label={words.summaryPrompt}
+              value={p.prompt}
+              onChange={(prompt) => setPrompt({ prompt })}
+            />
+            {p.prompt.trim() !== summaries.default && (
+              <Button size="sm" className="mt-3" onClick={() => setPrompt({ prompt: summaries.default })}>
+                {words.summaryPromptBack}
+              </Button>
+            )}
+          </div>
+        </SettingsSection>
+      )}
+
       <SettingsSection title={words.searchSection}>
         <EmbeddingRow words={words} />
       </SettingsSection>
@@ -232,13 +265,14 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
         </div>
       )}
       <SaveBar
-        dirty={dirty}
+        dirty={dirty || promptDirty}
         busy={busy}
         error={error}
         words={{ unsaved: words.unsaved, discard: words.discard, save: words.saveAI }}
         onSave={() => void save()}
         onDiscard={() => {
           reset()
+          resetPrompt()
           setError('')
         }}
       />

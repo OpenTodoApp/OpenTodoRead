@@ -360,6 +360,8 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 			_, _ = io.WriteString(w, `{"aiLabels":[{"label":"Money"},{"label":"Space","temporary":true}]}`)
 		case r.URL.Path == "/api/v1/items/8/ai-labels":
 			_, _ = io.WriteString(w, `{"aiLabels":[]}`)
+		case r.URL.Path == "/api/v1/summary/prompt":
+			_, _ = io.WriteString(w, `{"prompt":"One sentence.","default":"Points.","custom":true}`)
 		case strings.HasSuffix(r.URL.Path, "/summary"):
 			_, _ = io.WriteString(w, `{"summary":"• One file."}`)
 		case r.URL.Path == "/api/v1/health":
@@ -446,6 +448,12 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 	}
 	if out := do("collect", "-undo", "7"); out != "7  2 taken off\n" || sent[0] != "DELETE /api/v1/items/7/ai-labels " {
 		t.Fatalf("collect undo: %q %v", out, sent)
+	}
+	if out := do("summary"); out != "One sentence.\n" || sent[0] != "GET /api/v1/summary/prompt " {
+		t.Fatalf("summary prompt %q %v", out, sent)
+	}
+	if out := do("summary", "-prompt", "One sentence."); out != "One sentence.\n" || sent[0] != `PUT /api/v1/summary/prompt {"prompt":"One sentence."}` {
+		t.Fatalf("summary -prompt %q %v", out, sent)
 	}
 	if out := do("summary", "7"); out != "• One file.\n" || sent[0] != `POST /api/v1/items/7/summary {"lang":"it"}` {
 		t.Fatalf("summary: %q %v", out, sent)
