@@ -248,7 +248,7 @@ a message that says to unfollow some first; an import SHALL add what fits and sa
 ### Requirement: When a source's articles are read whole
 
 For each source a person SHALL choose when Read takes the whole text from the article's page: when an article is opened
-or kept (the default), as soon as it arrives, or never. With "as soon as it arrives" the articles of the last 7 days
+or kept (the default), as soon as it arrives, or never. With "as soon as it arrives" the articles of the last 30 days
 SHALL be read in the background, one at a time and with a pause between two of the same site. With "never" only the
 person asking for one article SHALL read its page. The choice SHALL be on the API, the MCP server and the CLI, for one
 source or many.

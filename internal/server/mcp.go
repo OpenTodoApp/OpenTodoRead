@@ -670,6 +670,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			done++
 		}
 		s.wakeLinker()
+		s.wakePages()
 		return map[string]any{"changed": done, "notFound": missing}, nil
 	case "keep_articles":
 		var in struct {

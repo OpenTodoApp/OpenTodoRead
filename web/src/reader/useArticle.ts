@@ -57,7 +57,8 @@ export function useArticle(words: Words, lang: string) {
   async function fill(itemId: number) {
     const full = (await api.item(itemId)).item
     await put(full)
-    if (full.page === 'wanted') void takePage(itemId)
+    // Without a network the feed's text is all there is.
+    if (full.page === 'wanted' && navigator.onLine) void takePage(itemId)
   }
 
   async function put(full: Item) {

@@ -8,6 +8,16 @@ La prima volta Read ti chiede un sito che ti piace. Poi scegli **Aggiungi una fo
 
 Arrivi da un altro lettore? Importa il suo file OPML da **Scaricamento e OPML**.
 
+## Articoli interi, anche senza rete
+
+Molti feed danno solo le prime righe. Apri una fonte qui e scegli **Leggi il testo intero**: Read prende il resto dalla pagina dell’articolo.
+
+- **Quando apro o conservo un articolo**: la scelta di partenza. Anche i tuoi 5 e quello che rimandi vengono letti in anticipo.
+- **Appena arriva, anche offline**: ogni articolo nuovo viene letto intero e copiato sui tuoi dispositivi con le immagini, per leggerlo in treno o in aereo.
+- **Mai**: solo quello che dà il feed.
+
+I tuoi 5, quello che rimandi e quello che conservi vengono sempre copiati. Apri Read una volta con la rete prima di partire. Le impostazioni, in **Fonti**, dicono quanto c’è su questo dispositivo e permettono di spegnerlo. Le pagine dietro un accesso o un abbonamento restano come le dà il feed.
+
 ## Quali hanno bisogno di cura
 
 - **Non funzionano**: l’ultimo scaricamento è fallito. La fonte dice perché.

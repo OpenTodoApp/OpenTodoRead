@@ -296,6 +296,9 @@ var DemoSources = []DemoSource{
 	{"https://www.nasa.gov/feed/", "NASA", "https://www.nasa.gov/", "Science"},
 	{"https://www.quantamagazine.org/feed/", "Quanta Magazine", "https://www.quantamagazine.org/", "Science"},
 	{"https://xkcd.com/atom.xml", "xkcd", "https://xkcd.com/", "Fun"},
+	// Their feeds give every article whole, under a Creative Commons licence.
+	{"https://www.eff.org/rss/updates.xml", "EFF Deeplinks", "https://www.eff.org/deeplinks", "Society"},
+	{"https://theconversation.com/global/articles.atom", "The Conversation", "https://theconversation.com/global", "Society"},
 	{"https://github.com/OpenTodoApp/OpenTodo/releases.atom", "OpenTodo releases", "https://github.com/OpenTodoApp/OpenTodo", "OpenTodo"},
 }
 

@@ -17,10 +17,9 @@ import (
 
 // The whole article: when a feed cuts it, its text is read from its own page and kept with it (OpenSpec: reading, "The
 // whole article"). The app asks for it when the person opens one; the background does it for the five of today, for
-// what is kept, and for the sources the person wants whole at once.
+// what is put off or kept, and for the sources the person wants whole at once.
 const (
 	pagesEvery = 5 * time.Minute
-	pagesDays  = 7  // how far back a source wanted whole is read
 	pagesMost  = 40 // articles in one pass
 	pageWait   = 20 * time.Second
 	pageLimit  = 4 << 20
@@ -61,7 +60,12 @@ func pagesName(when string) string {
 // wantsPage says whether an article read with its text should be read from its page without the person asking: its
 // feed's text looks cut (or its source is wanted whole), and nothing says to leave the page alone.
 func (s *Server) wantsPage(it *store.Item) bool {
-	if s.Demo || it.FromPage || it.Page.When == store.PagesNever || !it.Page.Due(s.Now()) || !strings.HasPrefix(it.URL, "http") {
+	return !s.Demo && s.lacksPage(it)
+}
+
+// lacksPage is wantsPage wherever this is; on the demo, which reads no page, the app says so.
+func (s *Server) lacksPage(it *store.Item) bool {
+	if it.FromPage || it.Page.When == store.PagesNever || !it.Page.Due(s.Now()) || !strings.HasPrefix(it.URL, "http") {
 		return false
 	}
 	if strings.HasPrefix(it.EnclosureType, "audio/") || strings.HasPrefix(it.EnclosureType, "video/") {
@@ -241,7 +245,7 @@ func (s *Server) pageReader(ctx context.Context) {
 // many articles it made whole.
 func (s *Server) pagesPass(ctx context.Context, pause time.Duration) (int, error) {
 	now := s.Now()
-	ids, err := s.Store.WaitingPages(ctx, now.Add(-pagesDays*24*time.Hour), now, pagesMost)
+	ids, err := s.Store.WaitingPages(ctx, now, pagesMost)
 	if err != nil {
 		return 0, err
 	}

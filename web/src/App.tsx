@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, type Person, type Status } from './api'
 import { Gate } from './Gate'
 import type { Words } from './i18n/words'
+import { forgetCopy, useCopy } from './offline/copy'
 import { Reader } from './Reader'
 import { useRoute } from './settings/route'
 import { SettingsView } from './settings/SettingsView'
@@ -22,10 +23,12 @@ export function App({ words, load = api.status }: { words: Words; load?: () => P
   }, [load])
   useEffect(refresh, [refresh])
 
+  useCopy(!!status?.me)
+
   const signedIn = useCallback((me: Person) => setStatus((s) => (s ? { ...s, setup: false, me } : s)), [])
   const signedOut = useCallback(() => {
     // The reading data kept on the device for offline goes with the session.
-    navigator.serviceWorker?.controller?.postMessage('forget')
+    forgetCopy()
     setStatus((s) => (s ? { ...s, me: undefined } : s))
   }, [])
 

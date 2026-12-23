@@ -5,6 +5,18 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Whole articles without a network.** Read now copies to each device, whole and with their images, your five, what you
+  put off or keep, and the new articles of the sources you read whole **as soon as they arrive** (choose it on a source,
+  in Sources). They open on a train or a plane; what you read there is marked read when the network is back, and an
+  article that is not on the device says so. The settings, under Sources, say how much is on this device and have a
+  switch. Images take at most 100 MB and, where the browser can tell, wait for Wi-Fi. Signing out deletes the copy.
+  Needs https, as installing the app does. *For scripts:* `GET /api/v1/offline`.
+- **Put off means whole too.** An article you put off for later is read whole from its page ahead, as what you keep is.
+  A source read whole as soon as it arrives now goes 30 days back instead of 7.
+- **The sidebar works without a network.** Sources, collections and watchers were missing from it when offline.
+- **The demo explains its short articles.** It reads no page of other sites, and now says so where an article is cut.
+  It also follows two sources whose feeds give every article whole.
+
 ## 0.4.0 - 2026-12-22
 
 - **One place for what stays.** Saved and Memory were two places for the same wish, so there is one: the memory. The star
@@ -49,7 +61,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
   title of an article, whole when you open it or walk the route.
 - **Whole articles.** When a feed gives only the first lines of an article, Read now reads the rest from the article's
   page and shows it in the same place, with its images, lists and code, without the page's menus and ads. Your five and
-  what you keep are read ahead, so they are whole offline and in the memory; copies kept before are completed while
+  what you keep are read ahead, so your five are whole offline and what you keep is whole in the memory; copies kept before are completed while
   their article is still in Read. Search, similar articles, questions and summaries use the whole text. One touch goes
   back to the feed's text. For each source you choose: when you open or keep an article, as soon as it arrives, or
   never. Pages behind a sign-in or a paywall stay as their feed gives them. Also `otr read -page` and `-feed`,

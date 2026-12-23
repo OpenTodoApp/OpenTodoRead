@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, Refusal, type Item, type PickProposal, type Today, type Watcher } from '../api'
+import { refreshCopy } from '../offline/copy'
+import { withReads } from '../offline/reads'
 import type { Words } from '../i18n/words'
 import { pace } from './pace'
 import { plain, putOff, type Place } from './place'
@@ -54,11 +56,11 @@ export function useList({
             (x) => setProposals(x?.proposals ?? []),
             () => {},
           )
-        const picks = t?.picks ?? []
-        // The five are on the device whole, to read them offline: the service worker keeps each answer.
-        if (navigator.serviceWorker?.controller) for (const x of picks) api.itemAhead(x.id).catch(() => {})
+        const picks = withReads(t?.picks ?? [])
+        if (t) refreshCopy() // the five are on the device whole, to read them offline
         const first = picks.map((x) => x.id)
-        setItems([...picks, ...r.items.filter((i) => !first.includes(i.id))])
+        const others = withReads(r.items).filter((i) => !first.includes(i.id))
+        setItems([...picks, ...(p.show === 'unread' ? others.filter((i) => !i.read) : others)])
         setNext(r.next)
         setBatch(first.length ? first : r.items.slice(0, pace).map((i) => i.id))
         setProblem('')

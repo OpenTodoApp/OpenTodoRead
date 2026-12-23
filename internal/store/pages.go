@@ -13,10 +13,15 @@ import (
 
 // When the articles of a source are read whole from their pages.
 const (
-	PagesOpened = ""       // when the person opens or keeps one, or it is among their five
+	PagesOpened = ""       // when the person opens, keeps or puts off one, or it is among their five
 	PagesAlways = "always" // as soon as it arrives
 	PagesNever  = "never"  // only when the person asks for one
 )
+
+// WholeDays is how far back a source wanted whole at once is read, and kept on a device to read without a network.
+const WholeDays = 30
+
+func wholeSince(now time.Time) int64 { return now.AddDate(0, 0, -WholeDays).Unix() }
 
 // PageState is what is known of reading an article's page.
 type PageState struct {
@@ -41,18 +46,20 @@ func (p PageState) Due(now time.Time) bool {
 }
 
 // WaitingPages lists articles whose page may be worth reading before the person opens them, most wanted first: the
-// five of today, those kept, and those published since then by the sources the person wants whole at once.
-func (s *Store) WaitingPages(ctx context.Context, since, now time.Time, limit int) ([]int64, error) {
+// five of today, those put off to read later, those kept, and those of the last WholeDays by the
+// sources the person wants whole at once.
+func (s *Store) WaitingPages(ctx context.Context, now time.Time, limit int) ([]int64, error) {
 	rows, err := s.rd.QueryContext(ctx, `SELECT w.id FROM (
 		  SELECT item_id AS id, 0 AS rank FROM picks
-		  UNION ALL SELECT item_id, 1 FROM memory WHERE item_id > 0
-		  UNION ALL SELECT i.id, 2 FROM subscriptions sub JOIN items i ON i.source_id = sub.source_id
+		  UNION ALL SELECT item_id, 1 FROM item_states WHERE later_at > 0 AND read_at = 0
+		  UNION ALL SELECT item_id, 2 FROM memory WHERE item_id > 0
+		  UNION ALL SELECT i.id, 3 FROM subscriptions sub JOIN items i ON i.source_id = sub.source_id
 		    WHERE sub.pages = 'always' AND i.published >= ?) w
 		JOIN items i ON i.id = w.id LEFT JOIN subscriptions sub ON sub.source_id = i.source_id `+itemPage+`
 		WHERE i.url LIKE 'http%' AND coalesce(sub.pages, '') != 'never' AND coalesce(p.content, '') = ''
 		AND coalesce(p.refused, 0) = 0 AND coalesce(p.tries, 0) < ?
 		AND (coalesce(p.tries, 0) = 0 OR p.tried_at + (3600 << (2 * (p.tries - 1))) <= ?)
-		GROUP BY w.id ORDER BY min(w.rank), i.published DESC, w.id DESC LIMIT ?`, since.Unix(), PageTries, now.Unix(), limit)
+		GROUP BY w.id ORDER BY min(w.rank), i.published DESC, w.id DESC LIMIT ?`, wholeSince(now), PageTries, now.Unix(), limit)
 	if err != nil {
 		return nil, err
 	}

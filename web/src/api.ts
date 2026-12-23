@@ -135,8 +135,8 @@ export type Item = {
   author?: string
   summary: string
   content?: string
-  /** The content is from the article's own page, or its feed cut it and the page is to be read. */
-  page?: 'read' | 'wanted'
+  /** The content is from the article's own page, or its feed cut it and the page is to be read; the demo reads none. */
+  page?: 'read' | 'wanted' | 'demo'
   published: string
   read: boolean
   enclosureUrl?: string
@@ -161,6 +161,8 @@ export type Item = {
 export type EntityKind = 'person' | 'org' | 'place' | 'topic'
 export type Entity = { id: number; kind: EntityKind; name: string }
 export type EntityCount = Entity & { count: number }
+/** Something the device keeps a copy of; the version changes with what is read. */
+export type Copy = { id: number; version: string }
 export type Show = 'unread' | 'all' | 'later'
 
 export type RuleField = 'title' | 'text' | 'author' | 'any'
@@ -533,6 +535,8 @@ export const api = {
     if (p.before) q.set('before', p.before)
     return call<{ items: Item[]; next?: string }>('GET', `/api/v1/items?${q}`)
   },
+  /** What this device keeps to read without a network, most wanted first. */
+  offline: () => call<{ articles: Copy[]; kept: Copy[]; sources: string[] }>('GET', '/api/v1/offline'),
   item: (id: number) => call<{ item: Item }>('GET', `/api/v1/items/${id}`),
   /** Reads the whole text of an article from its page. */
   itemPage: (id: number) => call<{ item: Item }>('POST', `/api/v1/items/${id}/page`),

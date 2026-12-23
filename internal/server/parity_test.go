@@ -71,6 +71,7 @@ var ways = map[string]way{
 	"GET /api/v1/items/{id}":                   {mcp: "read_article", cli: "read"},
 	"POST /api/v1/items/{id}/page":             {mcp: "read_article full_text", cli: "read -page"},
 	"DELETE /api/v1/items/{id}/page":           {mcp: "full_text", cli: "read -feed"},
+	"GET /api/v1/offline":                      {only: "what the app copies to the device to read without a network; a script takes the same articles with otr read and otr export"},
 	"PATCH /api/v1/items/{id}":                 {mcp: "mark_read read_later", cli: "mark"},
 	"POST /api/v1/items/read":                  {mcp: "mark_read", cli: "mark"},
 	"GET /api/v1/items/{id}/similar":           {mcp: "similar_articles", gap: "similar articles on the CLI"},
