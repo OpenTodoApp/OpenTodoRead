@@ -72,4 +72,23 @@ describe('appearance.js', () => {
     expect(canvas()).toBe('')
     expect(bars()).toEqual(['white', 'black'])
   })
+
+  it('tells a phone app the canvas colour of the theme, once for each colour', () => {
+    const sent: string[] = []
+    vi.stubGlobal('ReadApp', { postMessage: (m: string) => sent.push(m) })
+    document.body.style.backgroundColor = 'rgb(246, 247, 249)'
+    boot()
+    window.otrAppearance?.({ mode: 'light' })
+    expect(sent).toEqual(['{"v":1,"kind":"bars","color":"#f6f7f9"}'])
+    document.body.style.backgroundColor = 'rgb(40, 40, 40)'
+    window.otrAppearance?.({ mode: 'dark' })
+    expect(sent.at(-1)).toBe('{"v":1,"kind":"bars","color":"#282828"}')
+    document.body.removeAttribute('style')
+  })
+
+  it('tells nothing in a browser', () => {
+    document.body.style.backgroundColor = 'rgb(1, 2, 3)'
+    expect(() => boot()).not.toThrow()
+    document.body.removeAttribute('style')
+  })
 })

@@ -37,6 +37,50 @@
           return one.side === shown
         }).own
     })
+    tellApp()
+  }
+
+  // The phone apps colour the room of the status bar like the page's canvas, and choose its icons on it (the bridge's
+  // `bars`, src/appShell.ts). In a browser there is no app and nothing is sent; the same colour is told only once.
+  var told = ''
+  function tellApp() {
+    var android = window.ReadApp
+    var ios = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.readApp
+    if ((!android && !ios) || !document.body) return
+    var color = hex(getComputedStyle(document.body).backgroundColor)
+    if (!color || color === told) return
+    told = color
+    var message = { v: 1, kind: 'bars', color: color }
+    try {
+      if (android) android.postMessage(JSON.stringify(message))
+      else ios.postMessage(message)
+    } catch {
+      told = '' // the app went away: the next change tries again
+    }
+  }
+
+  // Any colour the page computes (rgb, oklch, color()) as #rrggbb: a canvas pixel reads it, else rgb() is read by hand.
+  function hex(css) {
+    var rgb
+    try {
+      var pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+      pen.fillStyle = css
+      pen.fillRect(0, 0, 1, 1)
+      var px = pen.getImageData(0, 0, 1, 1).data
+      if (px[3] === 255) rgb = [px[0], px[1], px[2]]
+    } catch {
+      var n = /^rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)\s*(?:[,/]\s*1\s*)?\)$/.exec(css || '')
+      if (n) rgb = [+n[1], +n[2], +n[3]]
+    }
+    if (!rgb) return ''
+    return (
+      '#' +
+      rgb
+        .map(function (c) {
+          return ('0' + c.toString(16)).slice(-2)
+        })
+        .join('')
+    )
   }
 
   function read() {
@@ -57,4 +101,6 @@
     if (event.key === KEY || event.key === null) read()
   })
   read()
+  document.addEventListener('DOMContentLoaded', tellApp)
+  window.addEventListener('load', tellApp)
 })()
