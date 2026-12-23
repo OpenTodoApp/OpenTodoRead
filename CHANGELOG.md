@@ -52,6 +52,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **The image has a `stable` tag** from this release on, as OpenTodo's has. Here it is the same as `latest`: the newest
   release. Nothing to change.
 - Search engines leave the public demo out.
+- **Small buttons are easier to tap on a phone.** The menu, "Choose again", the settings of the five and the other
+  icon buttons answer on 44 px under a finger, without changing how they look.
 
 ## 0.5.0 - 2026-12-23
 

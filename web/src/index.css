@@ -642,6 +642,19 @@
   .ui-btn--icon.ui-btn--md {
     @apply h-9 w-9 p-0;
   }
+  /* Under a finger an icon button answers on 44 px (Apple's and WCAG's target), as OpenTodo's do, without growing
+     the row it sits in: the room around it is part of it. */
+  @media (pointer: coarse) {
+    .ui-btn--icon.ui-btn--sm::after,
+    .ui-btn--icon.ui-btn--md::after {
+      content: '';
+      position: absolute;
+      inset: -0.375rem;
+    }
+    .ui-btn--icon.ui-btn--md::after {
+      inset: -0.25rem;
+    }
+  }
   .ui-btn--primary {
     @apply bg-accent text-on-accent hover:bg-accent-hover active:translate-y-px;
   }
