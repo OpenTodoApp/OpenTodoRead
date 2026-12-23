@@ -25,7 +25,7 @@ import {
 import type { PageProps } from './page'
 
 type Draft = Omit<Rule, 'id' | 'hits'>
-const empty: Draft = { sourceId: '', field: 'title', words: [], action: 'read', label: '' }
+const empty: Draft = { sourceId: '', field: 'title', words: [], except: [], action: 'read', label: '' }
 const actionIcon: Record<RuleAction, IconName> = { read: 'check', keep: 'bookmark', label: 'tag' }
 
 /** The rules, as a builder that reads as a sentence: these words, there, from that source, then this. What a rule
@@ -65,7 +65,14 @@ export function Rules({ words, onNote, onFail }: PageProps) {
 
   function edit(r: Rule) {
     setEditing(r.id)
-    setDraft({ sourceId: r.sourceId, field: r.field, words: r.words, action: r.action, label: r.label ?? '' })
+    setDraft({
+      sourceId: r.sourceId,
+      field: r.field,
+      words: r.words,
+      except: r.except,
+      action: r.action,
+      label: r.label ?? '',
+    })
     setProblem('')
     document.getElementById('rule-builder')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' })
   }
@@ -217,6 +224,11 @@ function RuleCard({
   onRemove: () => void
 }) {
   const [sure, setSure] = useState(false)
+  const word = (w: string) => (
+    <span key={w} className="rounded-chip border border-soft bg-sunken px-1.5 text-meta text-default">
+      {w}
+    </span>
+  )
   return (
     <li
       aria-current={editing || undefined}
@@ -232,11 +244,9 @@ function RuleCard({
             </Chip>
           )}
           <span className="text-muted">·</span>
-          {rule.words.map((w) => (
-            <span key={w} className="rounded-chip bg-sunken px-1.5 text-meta text-default">
-              {w}
-            </span>
-          ))}
+          {rule.words.map(word)}
+          {rule.except.length > 0 && <span className="text-muted">{words.butNot}</span>}
+          {rule.except.map(word)}
         </p>
         <p className="text-meta text-muted">
           {where} · {from} · {words.hits(rule.hits)}
@@ -277,8 +287,7 @@ function Builder({
   actions: Record<RuleAction, string>
   onChange: (patch: Partial<Draft>) => void
 }) {
-  const id = { words: useId(), source: useId(), label: useId(), list: useId() }
-  const [typed, setTyped] = useState('')
+  const id = { hint: useId(), source: useId(), label: useId(), list: useId() }
   const folders = useMemo(() => {
     const m = new Map<string, Source[]>()
     for (const s of sources) m.set(s.folder, [...(m.get(s.folder) ?? []), s])
@@ -286,60 +295,35 @@ function Builder({
   }, [sources])
   const preview = usePreview(draft)
 
-  function add(text: string) {
-    const more = text
-      .split(',')
-      .map((w) => w.trim())
-      .filter((w) => w && !draft.words.some((x) => x.toLowerCase() === w.toLowerCase()))
-    if (more.length) onChange({ words: [...draft.words, ...more].slice(0, 20) })
-    setTyped('')
-  }
-
-  function key(e: KeyboardEvent<HTMLInputElement>) {
-    if ((e.key === 'Enter' || e.key === ',') && typed.trim()) {
-      e.preventDefault()
-      add(typed)
-    } else if (e.key === 'Backspace' && !typed && draft.words.length) {
-      onChange({ words: draft.words.slice(0, -1) })
-    }
+  /** A word typed with a dash before it, as in a search, is one to leave out. */
+  function add(more: string[]) {
+    const wanted = more.filter((w) => undashed(w) === w)
+    const out = more.filter((w) => undashed(w) !== w).map(undashed)
+    onChange({ words: joined(draft.words, wanted), except: joined(draft.except, out) })
   }
 
   return (
     <div className="divide-y divide-soft">
-      <div className="space-y-2 py-4">
-        <label htmlFor={id.words} className="block text-body font-medium text-strong">
-          {words.ruleWords}
-        </label>
-        <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-control border border-input bg-surface px-2 py-1.5 focus-within:border-focus focus-within:ring-2 focus-within:ring-focus/30">
-          {draft.words.map((w) => (
-            <span
-              key={w}
-              className="inline-flex items-center gap-1 rounded-chip bg-accent-soft py-0.5 ps-2 pe-1 text-meta text-on-accent-soft"
-            >
-              {w}
-              <button
-                type="button"
-                aria-label={words.removeWord(w)}
-                className="cursor-pointer rounded-full p-0.5 hover:bg-hover"
-                onClick={() => onChange({ words: draft.words.filter((x) => x !== w) })}
-              >
-                <Icon name="x" size="xs" />
-              </button>
-            </span>
-          ))}
-          <input
-            id={id.words}
-            value={typed}
-            onChange={(e) => (e.target.value.endsWith(',') ? add(e.target.value) : setTyped(e.target.value))}
-            onKeyDown={key}
-            onBlur={() => typed.trim() && add(typed)}
-            placeholder={draft.words.length ? '' : words.wordsPlaceholder}
-            aria-describedby={id.words + '-hint'}
-            maxLength={100}
-            className="min-w-32 flex-1 bg-transparent px-1 py-0.5 text-body text-default outline-none placeholder:text-faint"
-          />
-        </div>
-        <p id={id.words + '-hint'} className="text-meta text-muted">
+      <div className="space-y-4 py-4">
+        <WordsField
+          words={words}
+          label={words.ruleWords}
+          hint={id.hint}
+          placeholder={words.wordsPlaceholder}
+          list={draft.words}
+          onAdd={add}
+          onRemove={(w) => onChange({ words: draft.words.filter((x) => x !== w) })}
+        />
+        <WordsField
+          words={words}
+          label={words.ruleExcept}
+          hint={id.hint}
+          out
+          list={draft.except}
+          onAdd={(more) => onChange({ except: joined(draft.except, more.map(undashed)) })}
+          onRemove={(w) => onChange({ except: draft.except.filter((x) => x !== w) })}
+        />
+        <p id={id.hint} className="text-meta text-muted">
           {words.ruleWordsHint}
         </p>
       </div>
@@ -422,6 +406,98 @@ function Builder({
         }
       />
       {preview && <Preview words={words} preview={preview} />}
+    </div>
+  )
+}
+
+/** A word without the dash that leaves it out in a search; the dash of "-50%" is part of it. */
+const undashed = (w: string) => w.replace(/^-(?=[\p{L}"“„«])/u, '')
+
+/** list with the words of more it does not have yet, at most as many as a rule holds. */
+function joined(list: string[], more: string[]): string[] {
+  const all = [...list]
+  for (const w of more) if (!all.some((x) => x.toLowerCase() === w.toLowerCase())) all.push(w)
+  return all.slice(0, 20)
+}
+
+/** Words as chips: Enter or a comma, outside quotes, ends one; Backspace in an empty field takes the last back. */
+function WordsField({
+  words,
+  label,
+  hint,
+  out = false,
+  placeholder = '',
+  list,
+  onAdd,
+  onRemove,
+}: {
+  words: Words
+  label: string
+  /** The id of the text that says how to write them. */
+  hint: string
+  /** Words to leave out: they do not look like those looked for. */
+  out?: boolean
+  placeholder?: string
+  list: string[]
+  onAdd: (more: string[]) => void
+  onRemove: (w: string) => void
+}) {
+  const id = useId()
+  const [typed, setTyped] = useState('')
+
+  function add(text: string) {
+    const more = (text.match(/(?:["“„«][^"“”»]*["“”»]?|[^,])+/g) ?? []).map((w) => w.trim()).filter(Boolean)
+    if (more.length) onAdd(more)
+    setTyped('')
+  }
+
+  function change(text: string) {
+    const quoted = (text.match(/["“”„«»]/g) ?? []).length % 2 === 1
+    if (text.endsWith(',') && !quoted) add(text)
+    else setTyped(text)
+  }
+
+  function key(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter' && typed.trim()) {
+      e.preventDefault()
+      add(typed)
+    } else if (e.key === 'Backspace' && !typed && list.length) onRemove(list[list.length - 1])
+  }
+
+  return (
+    <div className="space-y-2">
+      <label htmlFor={id} className="block text-body font-medium text-strong">
+        {label}
+      </label>
+      <div className="flex min-h-10 flex-wrap max-md:min-h-11 items-center gap-1.5 rounded-control border border-input bg-surface px-2 py-1.5 focus-within:border-focus focus-within:ring-2 focus-within:ring-focus/30">
+        {list.map((w) => (
+          <span
+            key={w}
+            className={`inline-flex items-center gap-1 rounded-chip border py-0.5 ps-2 pe-1 text-meta ${out ? 'border-soft bg-sunken text-default' : 'border-transparent bg-accent-soft text-on-accent-soft'}`}
+          >
+            {w}
+            <button
+              type="button"
+              aria-label={words.removeWord(w)}
+              className="cursor-pointer rounded-full p-0.5 hover:bg-hover max-md:-mx-3 max-md:-my-3 max-md:p-4"
+              onClick={() => onRemove(w)}
+            >
+              <Icon name="x" size="xs" />
+            </button>
+          </span>
+        ))}
+        <input
+          id={id}
+          value={typed}
+          onChange={(e) => change(e.target.value)}
+          onKeyDown={key}
+          onBlur={() => typed.trim() && add(typed)}
+          placeholder={list.length ? '' : placeholder}
+          aria-describedby={hint}
+          maxLength={100}
+          className="min-w-32 flex-1 bg-transparent px-1 py-0.5 text-body text-default outline-none placeholder:text-faint"
+        />
+      </div>
     </div>
   )
 }

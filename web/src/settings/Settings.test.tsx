@@ -38,7 +38,11 @@ function server(sources: unknown[] = []) {
     if (url === '/api/v1/rules' && init.method === 'POST')
       return json({ rule: { id: 'r2', hits: 0, ...JSON.parse(String(init.body)) }, applied: 1 })
     if (url === '/api/v1/rules')
-      return json({ rules: [{ id: 'r1', sourceId: '', field: 'title', words: ['sponsor'], action: 'read', hits: 3 }] })
+      return json({
+        rules: [
+          { id: 'r1', sourceId: '', field: 'title', words: ['sponsor'], except: ['wallet'], action: 'read', hits: 3 },
+        ],
+      })
     if (url === '/api/v1/sources') return json({ sources })
     if (url === '/api/v1/fetching')
       return json({ every: init.method === 'PUT' ? 60 : 30, choices: [15, 30, 60, 180, 360, 720, 1440] })
@@ -228,6 +232,12 @@ describe('Settings', () => {
     fireEvent.keyDown(input, { key: 'Enter' })
     fireEvent.change(input, { target: { value: 'nft,' } })
     expect(screen.getByRole('button', { name: en.removeWord('nft') })).toBeTruthy()
+    // Words to leave out have their field, and a dash before one puts it there; a comma in quotes is text.
+    const except = screen.getByLabelText(en.ruleExcept)
+    fireEvent.change(except, { target: { value: '-art' } })
+    fireEvent.keyDown(except, { key: 'Enter' })
+    fireEvent.change(input, { target: { value: '-"press note' } })
+    fireEvent.change(input, { target: { value: '-"press note, again",' } })
     expect(await screen.findByText(en.preview(2, 30))).toBeTruthy()
     expect(screen.getByText('Crypto is back')).toBeTruthy()
     fireEvent.click(screen.getByRole('radio', { name: en.actionLabel }))
@@ -240,6 +250,7 @@ describe('Settings', () => {
       sourceId: '',
       field: 'title',
       words: ['crypto', 'nft'],
+      except: ['art', '"press note, again"'],
       action: 'label',
       label: 'Money',
     })
