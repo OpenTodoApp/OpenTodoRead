@@ -1,0 +1,57 @@
+import XCTest
+@testable import Read
+
+final class ReadTests: XCTestCase {
+    func testTheFiveTheWebAppSends() {
+        let message: [String: Any] = ["v": 1, "kind": "today", "picks": [
+            ["id": 1, "title": "One", "source": "Il Post", "minutes": 4, "read": true],
+            ["id": 2, "title": "Two", "source": "Valigia Blu", "read": false],
+        ]]
+        let t = Today.parse(message)
+        XCTAssertEqual(t?.picks, [Today.Pick(id: 1, title: "One", source: "Il Post", minutes: 4, read: true),
+                                  Today.Pick(id: 2, title: "Two", source: "Valigia Blu", minutes: 0, read: false)])
+        XCTAssertEqual(t?.left, 1)
+        XCTAssertEqual(Today.kind(message), "today")
+    }
+
+    func testAtMostFiveRows() {
+        let picks = (1...8).map { ["id": $0, "title": "T\($0)", "source": "S"] as [String: Any] }
+        XCTAssertEqual(Today.parse(["v": 1, "kind": "today", "picks": picks])?.picks.count, Today.rows)
+    }
+
+    func testAnythingElseIsNothing() {
+        XCTAssertNil(Today.parse(["v": 2, "kind": "today", "picks": []]))
+        XCTAssertNil(Today.parse(["v": 1, "kind": "signed-out"]))
+        XCTAssertNil(Today.parse("not an object"))
+        XCTAssertNil(Today.parse(["v": 1, "kind": "today", "picks": [["title": "no id"]]]))
+        XCTAssertEqual(Today.kind(["v": 1, "kind": "signed-out"]), "signed-out")
+        XCTAssertNil(Today.kind(["kind": "today"]))
+    }
+
+    func testLinksOpenArticlesOnTheServer() {
+        XCTAssertEqual(AppLink.path(AppLink.item(42)), "/?item=42")
+        XCTAssertNil(AppLink.path(URL(string: "opentodoread://item/zero")!))
+        XCTAssertNil(AppLink.path(URL(string: "https://example.com/item/4")!))
+    }
+
+    func testASharedPageOpensTheShareSheet() {
+        let a = Shared(title: "A post", text: nil, url: "https://example.com/p?a=1&b=2").address(origin: "https://read.example.com")
+        XCTAssertEqual(a?.absoluteString, "https://read.example.com/share?title=A%20post&url=https%3A%2F%2Fexample.com%2Fp%3Fa%3D1%26b%3D2")
+        XCTAssertNil(Shared(title: nil, text: nil, url: nil).address(origin: "https://read.example.com"))
+    }
+
+    func testAddresses() {
+        XCTAssertEqual(ServerAddress.parse("read.example.com"), .ok(origin: "https://read.example.com", insecure: false))
+        XCTAssertEqual(ServerAddress.parse("http://192.168.1.4:8082"), .ok(origin: "http://192.168.1.4:8082", insecure: true))
+        XCTAssertEqual(ServerAddress.parse("http://read.example.com"), .needsHttps(suggestion: "https://read.example.com"))
+        XCTAssertEqual(ServerAddress.parse("not an address"), .invalid)
+    }
+
+    func testStatusAnswers() {
+        XCTAssertEqual(StatusCheck.classify(status: 200, body: Data(#"{"version":"0.4.0"}"#.utf8)), .ok)
+        XCTAssertEqual(StatusCheck.classify(status: 200, body: Data("<html>".utf8)), .notRead)
+        XCTAssertEqual(StatusCheck.classify(status: 302, body: nil), .notRead)
+        XCTAssertEqual(StatusCheck.classify(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorServerCertificateUntrusted)), .untrusted)
+        XCTAssertEqual(StatusCheck.classify(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotFindHost)), .noNetwork)
+    }
+}

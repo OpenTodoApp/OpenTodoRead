@@ -16,6 +16,7 @@ export const PAGES = [
   'agents',
   'opentodo',
   'statistics',
+  'phone',
 ] as const
 export type GuidePage = (typeof PAGES)[number]
 
