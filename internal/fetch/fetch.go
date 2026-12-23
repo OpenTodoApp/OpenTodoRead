@@ -65,6 +65,8 @@ const MaxWait = 24 * time.Hour
 type Found struct {
 	URL, Title, SiteURL string
 	Feed                *feed.Feed
+	// Proxy says that the site answered only through the owner's proxy.
+	Proxy bool
 }
 
 // ErrNoFeed says that the address is neither a feed nor a page that names one.
@@ -73,8 +75,18 @@ var ErrNoFeed = errors.New("no feed at this address")
 // ErrNoAddress says that what was written is not an address.
 var ErrNoAddress = errors.New("not an address")
 
-// Find reads the address a person gave: a feed, or a page that names one in its head.
+// Find reads the address a person gave: a feed, or a page that names one in its head. A site that does not answer this
+// server, or refuses it, is asked again through the owner's proxy, when there is one.
 func (f *Fetcher) Find(ctx context.Context, address string) (*Found, error) {
+	found, err := f.find(ctx, address, false)
+	if err == nil || !f.Client.HasProxy() || ctx.Err() != nil || errors.Is(err, outbound.ErrRefused) ||
+		errors.Is(err, ErrNoFeed) || errors.Is(err, ErrNoAddress) {
+		return found, err
+	}
+	return f.find(ctx, address, true)
+}
+
+func (f *Fetcher) find(ctx context.Context, address string, proxy bool) (*Found, error) {
 	address = strings.TrimSpace(address)
 	if !strings.Contains(address, "://") {
 		address = "https://" + address
@@ -83,7 +95,7 @@ func (f *Fetcher) Find(ctx context.Context, address string) (*Found, error) {
 		return nil, ErrNoAddress
 	}
 	for attempt := 0; attempt < 2; attempt++ {
-		a, err := f.Client.Get(ctx, outbound.Request{URL: address, Accept: accept})
+		a, err := f.Client.Get(ctx, outbound.Request{URL: address, Accept: accept, Proxy: proxy})
 		if err != nil {
 			return nil, err
 		}
@@ -94,7 +106,7 @@ func (f *Fetcher) Find(ctx context.Context, address string) (*Found, error) {
 			return nil, fmt.Errorf("the server answered %d", a.Status)
 		}
 		if parsed, err := feed.Parse(a.Body, a.URL); err == nil {
-			return &Found{URL: a.URL.String(), Title: titleOr(parsed.Title, a.URL), SiteURL: parsed.SiteURL, Feed: parsed}, nil
+			return &Found{URL: a.URL.String(), Title: titleOr(parsed.Title, a.URL), SiteURL: parsed.SiteURL, Feed: parsed, Proxy: proxy}, nil
 		}
 		feeds, _ := feed.Discover(a.Body, a.URL)
 		if len(feeds) == 0 || attempt == 1 {
@@ -221,7 +233,7 @@ func (f *Fetcher) release(id string) {
 func (f *Fetcher) fetch(ctx context.Context, src *store.Source) (wait time.Duration, same bool, err error) {
 	ctx, span := f.Observe.Trace(ctx, "fetch", observe.Client)
 	defer func() { span.End(err) }()
-	a, err := f.Client.Get(ctx, outbound.Request{URL: src.URL, ETag: src.ETag, LastModified: src.LastModified, Accept: accept})
+	a, err := f.Client.Get(ctx, outbound.Request{URL: src.URL, ETag: src.ETag, LastModified: src.LastModified, Accept: accept, Proxy: src.Proxy})
 	if err != nil {
 		return 0, false, err
 	}

@@ -47,7 +47,7 @@ const preview = {
   cites: [{ site: 'example.org', times: 4 }],
 }
 
-function server(sources: unknown[] = [], mail: unknown = { connected: false, senders: [] }) {
+function server(sources: unknown[] = [], mail: unknown = { connected: false, senders: [] }, proxy = false) {
   const calls: string[] = []
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     calls.push(`${init.method ?? 'GET'} ${url}${init.body ? ` ${String(init.body)}` : ''}`)
@@ -60,7 +60,7 @@ function server(sources: unknown[] = [], mail: unknown = { connected: false, sen
         ? json({ error: { code: 'address', message: 'from the server' } }, 400)
         : json({ preview })
     if (url === '/api/v1/mail' || url === '/api/v1/mail/senders') return json(mail)
-    if (url === '/api/v1/fetching') return json({ every: 30, choices: [15, 30, 60, 180, 360, 720, 1440] })
+    if (url === '/api/v1/fetching') return json({ every: 30, choices: [15, 30, 60, 180, 360, 720, 1440], proxy })
     return json({})
   })
   return calls
@@ -200,6 +200,45 @@ describe('SourcesPage', () => {
     fireEvent.click(screen.getByRole('button', { name: en.unfollowN(1) }))
     fireEvent.click(screen.getByRole('button', { name: en.unfollowNSure(1) }))
     await waitFor(() => expect(calls).toContain('POST /api/v1/sources/bulk {"ids":["s1"],"unfollow":true}'))
+  })
+
+  it('offers the proxy only when the server has one, for one source and for many', async () => {
+    server([go])
+    render(
+      <SourcesPage
+        words={en}
+        demo={false}
+        onMenu={nothing}
+        onOpenSource={opened}
+        onSettings={nothing}
+        onChanged={nothing}
+      />,
+    )
+    fireEvent.click(await screen.findByRole('checkbox', { name: en.selectSource('Go') }))
+    expect(await screen.findByRole('combobox', { name: en.checkEvery })).toBeTruthy()
+    expect(screen.queryByRole('combobox', { name: en.connection })).toBeNull()
+    cleanup()
+
+    const calls = server([{ ...go, proxy: true }], undefined, true)
+    render(
+      <SourcesPage
+        words={en}
+        demo={false}
+        onMenu={nothing}
+        onOpenSource={opened}
+        onSettings={nothing}
+        onChanged={nothing}
+      />,
+    )
+    fireEvent.click((await screen.findByText('Go', { selector: 'span' })).closest('button')!)
+    const choice = await screen.findByRole('combobox', { name: en.connection })
+    expect((choice as HTMLSelectElement).value).toBe('proxy')
+    fireEvent.change(choice, { target: { value: 'direct' } })
+    await waitFor(() => expect(calls).toContain('POST /api/v1/sources/bulk {"ids":["s1"],"proxy":false}'))
+    fireEvent.click(screen.getByRole('button', { name: en.close }))
+    fireEvent.click(screen.getByRole('checkbox', { name: en.selectSource('Go') }))
+    fireEvent.change(screen.getByRole('combobox', { name: en.connection }), { target: { value: 'proxy' } })
+    await waitFor(() => expect(calls).toContain('POST /api/v1/sources/bulk {"ids":["s1"],"proxy":true}'))
   })
 
   it('shows what a source would bring before following it', async () => {

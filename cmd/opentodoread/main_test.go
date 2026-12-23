@@ -20,11 +20,11 @@ func TestSettingsDefaults(t *testing.T) {
 
 func TestSettingsNamesEveryWrongOne(t *testing.T) {
 	_, err := readSettings(env(map[string]string{"OTR_ADDR": "8080", "OTR_PUBLIC_URL": "read.example.com/x", "OTR_DEMO": "maybe", "OTR_BACKUPS": "-1",
-		"OTR_LOG_LEVEL": "loud", "OTR_LOG_FORMAT": "xml", "OTR_METRICS_TOKEN": "short", "OTR_OTLP_URL": "collector:4318", "OTR_OTLP_HEADERS": "s3cret"}))
+		"OTR_LOG_LEVEL": "loud", "OTR_LOG_FORMAT": "xml", "OTR_METRICS_TOKEN": "short", "OTR_OTLP_URL": "collector:4318", "OTR_OTLP_HEADERS": "s3cret", "OTR_PROXY": "ftp://me:s3cret@proxy"}))
 	if err == nil {
 		t.Fatal("no error")
 	}
-	for _, name := range []string{"OTR_ADDR", "OTR_DEMO", "OTR_BACKUPS", "OTR_LOG_LEVEL", "OTR_LOG_FORMAT", "OTR_METRICS_TOKEN", "OTR_OTLP_URL", "OTR_OTLP_HEADERS"} {
+	for _, name := range []string{"OTR_ADDR", "OTR_DEMO", "OTR_BACKUPS", "OTR_LOG_LEVEL", "OTR_LOG_FORMAT", "OTR_METRICS_TOKEN", "OTR_OTLP_URL", "OTR_OTLP_HEADERS", "OTR_PROXY"} {
 		if !strings.Contains(err.Error(), name) {
 			t.Errorf("%s is not named in %q", name, err)
 		}
@@ -47,6 +47,19 @@ func TestSettingsForWatching(t *testing.T) {
 	}
 	if _, err := readSettings(env(map[string]string{"OTR_OTLP_HEADERS": "s3cret"})); err == nil || strings.Contains(err.Error(), "s3cret") {
 		t.Errorf("the header's value is in the error: %v", err)
+	}
+}
+
+func TestSettingsProxy(t *testing.T) {
+	for _, good := range []string{"http://proxy:3128", "https://proxy", "socks5://me:pw@10.0.0.2:1080", "socks5h://proxy:1080/"} {
+		if s, err := readSettings(env(map[string]string{"OTR_PROXY": good})); err != nil || s.proxy == nil {
+			t.Errorf("%s: %v", good, err)
+		}
+	}
+	for _, bad := range []string{"proxy:3128", "ftp://me:s3cret@proxy", "http://", "http://me:s3cret@proxy/path", "http://me:s3cret@pro xy"} {
+		if _, err := readSettings(env(map[string]string{"OTR_PROXY": bad})); err == nil || strings.Contains(err.Error(), "s3cret") {
+			t.Errorf("%s: %v", bad, err)
+		}
 	}
 }
 

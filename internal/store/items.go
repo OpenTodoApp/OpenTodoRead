@@ -190,7 +190,7 @@ var itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, '
 	coalesce((SELECT m.title FROM memory_echoes e JOIN memory m ON m.id = e.memory_id
 	 WHERE e.item_id = i.id ORDER BY e.score DESC LIMIT 1), ''), coalesce(st.opened_at, 0) > 0,
 	(SELECT f.more FROM pick_feedback f WHERE f.item_id = i.id),
-	coalesce(p.content, '') != '', coalesce(p.tries, 0), coalesce(p.tried_at, 0), coalesce(p.refused, 0), coalesce(sub.pages, '')`
+	coalesce(p.content, '') != '', coalesce(p.tries, 0), coalesce(p.tried_at, 0), coalesce(p.refused, 0), coalesce(sub.pages, ''), coalesce(sub.proxy, 0)`
 
 func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	var it Item
@@ -198,7 +198,7 @@ func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	var labels, byAI string
 	err := row.Scan(&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
 		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &labels, &byAI, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.Echo, &it.EchoTitle, &it.Opened, &it.Said,
-		&it.FromPage, &it.Page.Tries, &triedAt, &it.Page.Refused, &it.Page.When)
+		&it.FromPage, &it.Page.Tries, &triedAt, &it.Page.Refused, &it.Page.When, &it.Page.Proxy)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}

@@ -17,9 +17,18 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **The demo explains its short articles.** It reads no page of other sites, and now says so where an article is cut.
   It also follows two sources whose feeds give every article whole, and no longer SQLite's, which stopped answering
   readers.
+- **Certain feeds through a proxy.** Some sites refuse the addresses of rented servers, or of a whole country. Name an
+  HTTP or SOCKS5 proxy in `OTR_PROXY`, and each source can be read through it: choose it on the source, or on many at
+  once, under **Connection**. The other sources stay as they are. A new source that does not answer directly is tried
+  through the proxy by itself. Its articles' pages come the same way, and so does an image that does not load directly.
+  Your AI, your mailbox, OpenTodo and watchers' addresses never use it. Also `proxy` in the API and MCP, and
+  `otr sources ID… -proxy on`.
 - **Summaries your way.** Settings › AI shows what the AI is told when you ask for a summary, and you can change it: the
   length, the tone, the language, what to look for. An article you already summarised follows your change the next time you
   ask, so nothing is spent before. Also `otr summary -prompt`, and `get_summary_prompt` and `set_summary_prompt` over MCP.
+- **Read on the Android home screen, and on the way to Google Play.** The Android app has a widget, "Your five", with
+  today's five and how many are left; a title opens its article. The first screen offers the public demo. Releases
+  now carry the signed Android app (APK and the bundle for Google Play), once the project's key is set up.
 
 ## 0.4.0 - 2026-12-22
 

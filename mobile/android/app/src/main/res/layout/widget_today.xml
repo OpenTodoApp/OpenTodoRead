@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Your five": a head (Read, how many are left), then up to five rows of title and source. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@android:id/background"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:orientation="vertical"
+    android:padding="14dp">
+
+    <LinearLayout
+        android:id="@+id/widget_head"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="32dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="serif"
+            android:text="@string/widget_title"
+            android:textColor="@color/widget_text"
+            android:textSize="18sp" />
+
+        <TextView
+            android:id="@+id/widget_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/accent"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_empty"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingTop="8dp"
+        android:textColor="@color/widget_muted"
+        android:textSize="14sp" />
+
+    <include android:id="@+id/row1" layout="@layout/widget_row1" />
+    <include android:id="@+id/row2" layout="@layout/widget_row2" />
+    <include android:id="@+id/row3" layout="@layout/widget_row3" />
+    <include android:id="@+id/row4" layout="@layout/widget_row4" />
+    <include android:id="@+id/row5" layout="@layout/widget_row5" />
+</LinearLayout>

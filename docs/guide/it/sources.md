@@ -20,12 +20,16 @@ I tuoi 5, quello che rimandi e quello che conservi vengono sempre copiati. Apri 
 
 ## Quali hanno bisogno di cura
 
-- **Non funzionano**: l’ultimo scaricamento è fallito. La fonte dice perché.
+- **Non funzionano**: l’ultimo scaricamento è fallito. La fonte dice perché. Se è `403` e il sito si apre nel tuo browser, forse il sito rifiuta l’indirizzo del tuo server: può aiutare un proxy (vedi sotto).
 - **Si sono fermate**: niente di nuovo da 30 giorni.
 - **Non le leggi mai**: le segui da una settimana o più, scrivono, e non le apri mai.
 - **Le ami**: apri molto di quello che scrivono.
 
 Selezionane molte insieme per spostarle in una cartella, cambiare ogni quanto vengono scaricate, dare più o meno spazio nei [tuoi 5](five.md), o smettere di seguirle.
+
+## Attraverso un proxy
+
+Alcuni siti rifiutano l’indirizzo di un server. Se il tuo ha un proxy (`OTR_PROXY`, da impostare dove gira Read), apri la fonte e metti **Connessione** su **Attraverso il proxy**, o selezionane molte e sceglilo per tutte. Le altre restano dirette. Una nuova fonte che non risponde direttamente viene provata da sola attraverso il proxy.
 
 ## Smettere di seguire
 

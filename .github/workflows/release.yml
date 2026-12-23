@@ -81,9 +81,61 @@ jobs:
           name: binaries
           path: dist/*
           retention-days: 1
+  # The Android app, signed with the release key (mobile/README.md, "Releasing the apps"). The key lives in the
+  # `signing` environment, which waits for the owner's approval; without it the release goes on with a warning.
+  android:
+    name: Android app (signed)
+    needs: [version, checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: signing
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21.0.13+9
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: "platforms;android-36 build-tools;36.0.0"
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Signed APK and AAB
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::warning::ANDROID_KEYSTORE_BASE64 is not set in the signing environment: no Android app in this release"
+            exit 0
+          fi
+          cd mobile/android
+          trap 'rm -f keystore.properties "$RUNNER_TEMP/release.jks"' EXIT
+          printf '%s' "$KEYSTORE_BASE64" | base64 -d >"$RUNNER_TEMP/release.jks"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' "$RUNNER_TEMP/release.jks" \
+            "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" >keystore.properties
+          OTR_VERSION="$VERSION" ./gradlew --no-daemon :app:assembleRelease :app:bundleRelease
+          mkdir -p ../../android
+          cp app/build/outputs/apk/release/app-release.apk "../../android/opentodo-read-android-$VERSION.apk"
+          cp app/build/outputs/bundle/release/app-release.aab "../../android/opentodo-read-android-$VERSION.aab"
+          cert=$("$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --print-certs "../../android/opentodo-read-android-$VERSION.apk" \
+            | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')
+          [ -n "$cert" ] || { echo "::error::the APK is not signed"; exit 1; }
+          printf '### Android release certificate\n\nSHA-256 `%s`\n' "$cert" >>"$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android
+          path: android/*
+          if-no-files-found: ignore
+          retention-days: 7
   release:
     name: Image and release
-    needs: [version, checks, binaries]
+    needs: [version, checks, binaries, android]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -163,6 +215,12 @@ jobs:
         with:
           name: binaries
           path: release
+      # The signed Android app, when the signing environment has the key.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android
+          path: release
+        continue-on-error: true
       - name: Checksums
         run: |
           cp compose.yaml docs/openapi.json release/
@@ -217,3 +275,29 @@ jobs:
           gh release download "v$VERSION" -R "$GITHUB_REPOSITORY" -p SHA256SUMS -D sums
           ./scripts/release/stores.sh "$VERSION" sums/SHA256SUMS stores
           ./scripts/release/publish-stores.sh "$VERSION" stores
+  # Google Play's internal testing track: the owner promotes it to production in the Play Console. Without the service
+  # account the release is whole and this warns.
+  play:
+    name: Google Play (internal track)
+    needs: [version, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: release
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android
+          path: android
+        continue-on-error: true
+      - name: Upload the AAB
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+        run: node scripts/release/play-upload.mjs "v$VERSION" "android/opentodo-read-android-$VERSION.aab"

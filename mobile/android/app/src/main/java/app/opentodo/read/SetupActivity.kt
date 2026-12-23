@@ -60,11 +60,20 @@ class SetupActivity : Activity() {
             minHeight = dp(48)
             setOnClickListener { check() }
         }
+        // The public demo: Read with sample sources, no account, emptied every day.
+        val demo = Button(this, null, android.R.attr.borderlessButtonStyle).apply {
+            setText(R.string.setup_demo)
+            minHeight = dp(48)
+            setOnClickListener {
+                field.setText(DEMO)
+                check()
+            }
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(24), dp(24), dp(24), dp(24))
-            listOf(title, body, label, field, note, connect).forEach { addView(it) }
+            listOf(title, body, label, field, note, connect, demo).forEach { addView(it) }
             setOnApplyWindowInsetsListener { v, insets ->
                 @Suppress("DEPRECATION")
                 v.setPadding(dp(24), dp(24) + insets.systemWindowInsetTop, dp(24), dp(24) + insets.systemWindowInsetBottom)
@@ -99,5 +108,9 @@ class SetupActivity : Activity() {
                 }
             }
         }
+    }
+
+    companion object {
+        const val DEMO = "https://demo-read.open-todo.app"
     }
 }

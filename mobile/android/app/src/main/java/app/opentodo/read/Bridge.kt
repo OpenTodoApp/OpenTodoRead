@@ -1,0 +1,25 @@
+package app.opentodo.read
+
+import android.content.Context
+
+/**
+ * What the page tells the app (web/src/appShell.ts). Only the main frame of the saved server reaches it (a web message
+ * listener with that one origin), so an article's embedded page cannot. Unknown messages are ignored.
+ */
+object Bridge {
+    fun receive(c: Context, message: String) {
+        when (Today.kind(message)) {
+            "today" -> Today.parse(message)?.let {
+                Prefs.setToday(c, message)
+                TodayWidget.refresh(c)
+            }
+            "signed-out" -> forget(c)
+        }
+    }
+
+    /** Signing out or changing server: the widget empties. */
+    fun forget(c: Context) {
+        Prefs.setToday(c, null)
+        TodayWidget.refresh(c)
+    }
+}

@@ -20,12 +20,16 @@ Your five, what you put off and what you keep are always copied. Open Read once 
 
 ## Which ones need care
 
-- **Not working**: the last fetch failed. The source says why.
+- **Not working**: the last fetch failed. The source says why. When it is `403` and the site opens in your browser, the site may refuse your server's address: a proxy can help (see below).
 - **Gone quiet**: nothing new in 30 days.
 - **Never read**: you have followed it for a week or more, it writes, and you never open it.
 - **Loved**: you open much of what it writes.
 
 Select many at once to move them to a folder, change how often they are fetched, give them more or less room in [your five](five.md), or unfollow them.
+
+## Through a proxy
+
+Some sites refuse the address of a server. If yours has a proxy (`OTR_PROXY`, set where Read runs), open the source and set **Connection** to **Through the proxy**, or select many and choose it for all. The others stay direct. A new source that does not answer directly is tried through the proxy by itself.
 
 ## Unfollowing
 

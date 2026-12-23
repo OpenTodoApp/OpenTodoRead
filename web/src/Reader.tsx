@@ -25,6 +25,7 @@ import { useList } from './reader/useList'
 import { useOnline } from './reader/useOnline'
 import { WatcherDialog } from './reader/WatcherDialog'
 import { Memory } from './memory/Memory'
+import { useTodayForApp } from './appShell'
 import { Day } from './reader/Day'
 import { readOffline } from './offline/reads'
 import { refreshCopy } from './offline/copy'
@@ -79,6 +80,7 @@ export function Reader({
     onSaid: (id, said) => setOpen((o) => (o && o.id === id ? { ...o, said } : o)),
   })
   const { items, setItems, shown, paced, batch, today, peek, setPeek, setProblem } = list
+  useTodayForApp(today, items)
   const asker = useAsk(words, lang, setProblem)
   const [enough, stop] = useEnough()
   // The memory, in place of the list and the article; open is a kept thing to show first.
