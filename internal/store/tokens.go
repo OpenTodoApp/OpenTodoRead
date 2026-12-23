@@ -2,6 +2,7 @@ package store
 
 import (
 	"context"
+	"crypto/rand"
 	"database/sql"
 	"errors"
 	"strings"
@@ -17,6 +18,8 @@ type Token struct {
 	Name    string    `json:"name"`
 	Created time.Time `json:"created"`
 	Used    time.Time `json:"used,omitzero"`
+	// App says that it is the password of another RSS app: it opens the Google Reader API and nothing else.
+	App bool `json:"app,omitempty"`
 }
 
 // AddToken makes a token and returns its secret.
@@ -28,9 +31,36 @@ func (s *Store) AddToken(ctx context.Context, name string, now time.Time) (Token
 	return t, secret, err
 }
 
+// appLetters are those of app passwords: digits and lower-case letters nobody takes for one another (Crockford's
+// base32), because such a password may be typed on a phone.
+const appLetters = "0123456789abcdefghjkmnpqrstvwxyz"
+
+// AddAppPassword makes a password for another RSS app and returns it, in groups of four: 20 letters, 100 random bits,
+// so its plain hash cannot be guessed back.
+func (s *Store) AddAppPassword(ctx context.Context, name string, now time.Time) (Token, string, error) {
+	raw := make([]byte, 20)
+	_, _ = rand.Read(raw) // never fails (crypto/rand)
+	var b strings.Builder
+	for i, r := range raw {
+		if i > 0 && i%4 == 0 {
+			b.WriteByte('-')
+		}
+		b.WriteByte(appLetters[int(r)%len(appLetters)]) // 32 divides 256: every letter is as likely
+	}
+	t := Token{ID: Secret()[:16], Name: name, Created: now, App: true}
+	_, err := s.db.ExecContext(ctx, "INSERT INTO tokens (id, hash, name, created_at, app) VALUES (?, ?, ?, ?, 1)",
+		t.ID, hash(plainApp(b.String())), name, now.Unix())
+	return t, b.String(), err
+}
+
+// plainApp is an app password however it was typed: capitals, spaces, dashes and look-alike letters do not matter.
+func plainApp(typed string) string {
+	return strings.NewReplacer("-", "", " ", "", "o", "0", "i", "1", "l", "1").Replace(strings.ToLower(typed))
+}
+
 // Tokens lists the tokens, newest first.
 func (s *Store) Tokens(ctx context.Context) ([]Token, error) {
-	rows, err := s.rd.QueryContext(ctx, "SELECT id, name, created_at, used_at FROM tokens ORDER BY created_at DESC, rowid DESC")
+	rows, err := s.rd.QueryContext(ctx, "SELECT id, name, created_at, used_at, app FROM tokens ORDER BY created_at DESC, rowid DESC")
 	if err != nil {
 		return nil, err
 	}
@@ -39,7 +69,7 @@ func (s *Store) Tokens(ctx context.Context) ([]Token, error) {
 	for rows.Next() {
 		var t Token
 		var created, used int64
-		if err := rows.Scan(&t.ID, &t.Name, &created, &used); err != nil {
+		if err := rows.Scan(&t.ID, &t.Name, &created, &used, &t.App); err != nil {
 			return nil, err
 		}
 		t.Created = time.Unix(created, 0).UTC()
@@ -63,14 +93,24 @@ func (s *Store) DeleteToken(ctx context.Context, id string) error {
 	return nil
 }
 
-// UseToken checks a token's secret and notes that it was used. ErrNotFound when there is no such token.
+// UseToken checks a token's secret and notes that it was used. ErrNotFound when there is no such token, also when the
+// secret is an app password's.
 func (s *Store) UseToken(ctx context.Context, secret string, now time.Time) error {
 	if !strings.HasPrefix(secret, TokenPrefix) {
 		return ErrNotFound
 	}
-	h := hash(secret)
+	return s.useSecret(ctx, hash(secret), false, now)
+}
+
+// UseAppPassword checks an app password and notes that it was used. ErrNotFound when there is no such password, also
+// when the secret is a token's.
+func (s *Store) UseAppPassword(ctx context.Context, secret string, now time.Time) error {
+	return s.useSecret(ctx, hash(plainApp(secret)), true, now)
+}
+
+func (s *Store) useSecret(ctx context.Context, h []byte, app bool, now time.Time) error {
 	var used int64
-	err := s.rd.QueryRowContext(ctx, "SELECT used_at FROM tokens WHERE hash = ?", h).Scan(&used)
+	err := s.rd.QueryRowContext(ctx, "SELECT used_at FROM tokens WHERE hash = ? AND app = ?", h, app).Scan(&used)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrNotFound
 	}

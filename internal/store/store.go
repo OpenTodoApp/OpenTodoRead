@@ -411,6 +411,8 @@ var migrations = []string{
 	  doc TEXT NOT NULL UNIQUE, -- an OpenTodo theme document without its id, with sorted keys: the same theme is here once
 	  created_at INTEGER NOT NULL
 	) STRICT;`,
+	// 31: passwords for other RSS apps, beside the tokens: they open the Google Reader API and nothing else.
+	`ALTER TABLE tokens ADD COLUMN app INTEGER NOT NULL DEFAULT 0;`,
 }
 
 const databaseFile = "read.db"

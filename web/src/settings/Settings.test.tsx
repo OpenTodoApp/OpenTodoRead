@@ -83,6 +83,12 @@ function server(sources: unknown[] = []) {
         kept: { done: 4, all: 4 },
       })
     if (url === '/api/v1/search/try') return json({ ok: true, model: 'embeddinggemma', dims: 768 })
+    if (url === '/api/v1/tokens' && init.method === 'POST') {
+      const { name, app } = JSON.parse(String(init.body)) as { name: string; app?: boolean }
+      const token = { id: name, name, app, created: '2026-12-23T08:00:00Z' }
+      return json({ token, secret: app ? 'abcd-efgh-jkmn-pqrs-tvwx' : 'otr_secret' })
+    }
+    if (url === '/api/v1/tokens') return json({ tokens: [] })
     return json({})
   })
   return calls
@@ -245,5 +251,25 @@ describe('Settings', () => {
     // A suggestion fills the builder.
     fireEvent.click(screen.getByRole('button', { name: en.makeRule }))
     expect(screen.getByRole('button', { name: en.removeWord('webinar') })).toBeTruthy()
+  })
+
+  it('makes a password for another RSS app, and says what to write there', async () => {
+    const calls = server()
+    history.replaceState(null, '', '/settings/tokens')
+    render(<App words={en} load={status} />)
+    fireEvent.change(await screen.findByRole('textbox', { name: en.rssAppName }), { target: { value: 'Reeder' } })
+    fireEvent.click(screen.getByRole('button', { name: en.makePassword }))
+    const value = (name: string) => (screen.getByRole('textbox', { name }) as HTMLInputElement).value
+    expect(await screen.findByText(en.rssAppHint)).toBeTruthy()
+    expect(value(en.rssAppAddress)).toBe(`${location.origin}/api/greader.php`)
+    expect(value(en.rssAppUser)).toBe(me.email)
+    expect(value(en.rssAppPassword)).toBe('abcd-efgh-jkmn-pqrs-tvwx')
+    expect(screen.getByText(`${en.rssApp} · ${en.neverUsed}`)).toBeTruthy()
+    expect(calls).toContain('POST /api/v1/tokens {"name":"Reeder","app":true}')
+    // A token of the usual kind has its own commands instead.
+    fireEvent.change(screen.getByRole('textbox', { name: en.tokenName }), { target: { value: 'laptop' } })
+    fireEvent.click(screen.getByRole('button', { name: en.makeToken }))
+    expect(await screen.findByDisplayValue(/^otr login .* otr_secret$/)).toBeTruthy()
+    expect(screen.queryByText(en.rssAppHint)).toBeNull()
   })
 })

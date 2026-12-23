@@ -16,7 +16,7 @@ type Item struct {
 	SourceID, SourceName                 string
 	URL, Title, Author, Content, Summary string
 	EnclosureURL, EnclosureType          string
-	Published                            time.Time
+	Published, Fetched                   time.Time
 	Read                                 bool
 	// Opened is whether the person ever opened it: read without it is an article they skipped.
 	Opened bool
@@ -135,7 +135,10 @@ func chosen(id string) string {
 
 // visible is the condition that the person of the joins sub and st (itemsFrom) may see item i: they follow its
 // source, or kept it.
-const visible = "(sub.source_id IS NOT NULL OR EXISTS (SELECT 1 FROM memory k WHERE k.item_id = i.id AND k.item_id > 0))"
+const visible = "(sub.source_id IS NOT NULL OR " + isKept + ")"
+
+// isKept is the condition that item i is in the memory.
+const isKept = "EXISTS (SELECT 1 FROM memory k WHERE k.item_id = i.id AND k.item_id > 0)"
 
 type storedItem struct {
 	id int64
@@ -158,7 +161,12 @@ type Query struct {
 	Entity   int64     // only items about this entity
 	Search   string    // words to find in the title, author or text
 	Fetched  time.Time // only items fetched since then
-	After    int64     // only items stored after this one (by id)
+	// The rest is for the other RSS apps (apps.go). Until lists only items fetched up to then; Followed leaves out
+	// what was kept from a source not followed any more; Read is what is not among the unread; Kept and NotKept what
+	// is in the memory and what is not.
+	Until                         time.Time
+	Followed, Read, Kept, NotKept bool
+	After                         int64 // only items stored after this one (by id)
 	// Before lists items older than this one (published, then id), for the next page.
 	BeforeTime time.Time
 	BeforeID   int64
@@ -190,22 +198,28 @@ var itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, '
 	coalesce((SELECT m.title FROM memory_echoes e JOIN memory m ON m.id = e.memory_id
 	 WHERE e.item_id = i.id ORDER BY e.score DESC LIMIT 1), ''), coalesce(st.opened_at, 0) > 0,
 	(SELECT f.more FROM pick_feedback f WHERE f.item_id = i.id),
-	coalesce(p.content, '') != '', coalesce(p.tries, 0), coalesce(p.tried_at, 0), coalesce(p.refused, 0), coalesce(sub.pages, ''), coalesce(sub.proxy, 0)`
+	coalesce(p.content, '') != '', coalesce(p.tries, 0), coalesce(p.tried_at, 0), coalesce(p.refused, 0), coalesce(sub.pages, ''), coalesce(sub.proxy, 0), i.fetched_at`
+
+// UnreadAt says whether the article is among the unread at now, as unreadNow does: not read, nor put off until later.
+func (it *Item) UnreadAt(now time.Time) bool {
+	off := !it.LaterAt.IsZero() && (it.LaterUntil.IsZero() || it.LaterUntil.After(now))
+	return !it.Read && !off
+}
 
 func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	var it Item
-	var published, laterAt, laterUntil, triedAt int64
+	var published, laterAt, laterUntil, triedAt, fetched int64
 	var labels, byAI string
 	err := row.Scan(&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
 		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &labels, &byAI, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.Echo, &it.EchoTitle, &it.Opened, &it.Said,
-		&it.FromPage, &it.Page.Tries, &triedAt, &it.Page.Refused, &it.Page.When, &it.Page.Proxy)
+		&it.FromPage, &it.Page.Tries, &triedAt, &it.Page.Refused, &it.Page.When, &it.Page.Proxy, &fetched)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
 	if err != nil {
 		return nil, err
 	}
-	it.Published, it.Page.TriedAt = time.Unix(published, 0), time.Unix(triedAt, 0)
+	it.Published, it.Fetched, it.Page.TriedAt = time.Unix(published, 0), time.Unix(fetched, 0), time.Unix(triedAt, 0)
 	if laterAt > 0 {
 		it.LaterAt = time.Unix(laterAt, 0)
 	}
@@ -232,6 +246,23 @@ func (q Query) where() (string, []any) {
 	if q.Unread {
 		where = append(where, unreadNow)
 		args = append(args, q.Now.Unix())
+	}
+	if q.Read {
+		where = append(where, "NOT ("+unreadNow+")")
+		args = append(args, q.Now.Unix())
+	}
+	if q.Followed {
+		where = append(where, "sub.source_id IS NOT NULL")
+	}
+	if q.Kept {
+		where = append(where, isKept)
+	}
+	if q.NotKept {
+		where = append(where, "NOT "+isKept)
+	}
+	if !q.Until.IsZero() {
+		where = append(where, "i.fetched_at <= ?")
+		args = append(args, q.Until.Unix())
 	}
 	if q.Later {
 		where = append(where, "coalesce(st.read_at, 0) = 0 AND coalesce(st.later_at, 0) > 0")

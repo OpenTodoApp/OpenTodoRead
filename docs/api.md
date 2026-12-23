@@ -9,6 +9,9 @@ Make a token in Settings › Tokens (or `otr login`) and send it as `Authorizati
 orders your articles; routes that change the account, keys or tokens are for you in the app only.
 The app itself uses a session cookie.
 
+Other RSS apps use the Google Reader API instead, at `/api/greader.php` as on FreshRSS, with a password of their own: see
+[Other RSS apps](guide/apps.md).
+
 ## Requests and answers
 
 Bodies are JSON, and fields the server does not know are refused. Every error is

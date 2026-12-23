@@ -9,6 +9,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"net/url"
+	"regexp"
 	"strings"
 	"unicode/utf8"
 
@@ -32,6 +33,22 @@ func (s Signer) Valid(u, sig string) bool { return hmac.Equal([]byte(s.Sign(u)),
 // ImagePath is where the app asks for an image of a source.
 func (s Signer) ImagePath(u string) string {
 	return "/api/v1/image?u=" + url.QueryEscape(u) + "&s=" + s.Sign(u)
+}
+
+// viaImage is an address of ImagePath in HTML that Clean made safe.
+var viaImage = regexp.MustCompile(`(src|poster)="/api/v1/image\?u=([^"&]*)&amp;s=([\w-]+)"`)
+
+// Direct is HTML that Clean made safe with its images at their own addresses, for a reader that is not this app and
+// cannot ask this server for them.
+func (s Signer) Direct(safe string) string {
+	return viaImage.ReplaceAllStringFunc(safe, func(attr string) string {
+		m := viaImage.FindStringSubmatch(attr)
+		u, err := url.QueryUnescape(m[2])
+		if err != nil || !s.Valid(u, m[3]) {
+			return m[1] + `=""`
+		}
+		return m[1] + `="` + html.EscapeString(u) + `"`
+	})
 }
 
 var policy = func() *bluemonday.Policy {

@@ -47,3 +47,16 @@ func TestText(t *testing.T) {
 		t.Fatalf("not shortened: %q", got)
 	}
 }
+
+func TestDirect(t *testing.T) {
+	base, _ := url.Parse("https://blog.example/post/1")
+	s := Signer{Key: []byte("k")}
+	safe, _ := Clean(`<p><img src="a.png?x=1&y=2" alt="A"> src=&quot;/api/v1/image?u=x&amp;s=y&quot;</p>`, base, s)
+	got := s.Direct(safe)
+	if !strings.Contains(got, `<img src="https://blog.example/post/a.png?x=1&amp;y=2" alt="A"`) || !strings.Contains(got, `/api/v1/image?u=x`) {
+		t.Errorf("%s", got)
+	}
+	if got := s.Direct(`<img src="/api/v1/image?u=https%3A%2F%2Fevil.example&amp;s=nope">`); got != `<img src="">` {
+		t.Errorf("an address nobody signed: %s", got)
+	}
+}

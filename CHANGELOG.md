@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Read in the RSS app you already have.** Apps that connect to FreshRSS through the Google Reader API can connect to
+  your Read: they show your sources, folders and collections, and what you read, star, label or follow there changes in
+  Read too. A star is **Keep**. Make a password for each app in Settings › Tokens; it opens nothing else, and removing it
+  signs that app out. Tried with RSS Guard, NewsFlash and FeedFlow on Linux; phone apps have not been tried yet.
 - **Whole articles without a network.** Read now copies to each device, whole and with their images, your five, what you
   put off or keep, and the new articles of the sources you read whole **as soon as they arrive** (choose it on a source,
   in Sources). They open on a train or a plane; what you read there is marked read when the network is back, and an

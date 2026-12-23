@@ -14,3 +14,5 @@ In **Impostazioni › Token** scrivi a che cosa serve e scegli **Crea un token**
 Leggere, ordinare, conservare e cercare i tuoi articoli, come fai tu nell’app. Non può cambiare il tuo account o la password, la AI o gli altri token, e non può collegare la tua casella o il tuo OpenTodo.
 
 Se perdi un token, toglilo: smette subito di funzionare.
+
+Per leggere in un’app RSS che hai già, crea una password per lei nella stessa pagina: vedi [Altre app RSS](apps.md).

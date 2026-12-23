@@ -34,7 +34,7 @@ for people who run Read and the disclosure policy.
 
 | Boundary | Entry point | Who is on the other side |
 | --- | --- | --- |
-| Internet → server | The app's files, `/api/v1/*`, `/mcp`, `/healthz`, `/readyz`, `/metrics` | Anyone; the owner signed in; tokens of scripts, the CLI and agents |
+| Internet → server | The app's files, `/api/v1/*`, `/mcp`, `/accounts/ClientLogin` and `/reader/api/0/*` (also under `/api/greader.php`), `/healthz`, `/readyz`, `/metrics` | Anyone; the owner signed in; tokens of scripts, the CLI and agents; other RSS apps with their own password |
 | Server → the internet | `internal/outbound`: feeds, sites, images, watcher hooks, previews, article pages | Any server a source or a person names, and whoever controls its DNS |
 | Server → a person's OpenTodo | `internal/opentodo` through `outbound` | The OpenTodo the person linked, with their token |
 | Server → a person's mailbox | `internal/mail` through `outbound.Dial`, TLS only, read-only | The IMAP server the person named, with their app password |
@@ -113,6 +113,22 @@ for people who run Read and the disclosure policy.
   (`internal/server/searchmodel_test.go`).
 - **Not defended:** a token has no scopes: it reads and orders everything its person can (sources, memory, rules,
   watchers, the five). It does not expire; revoke it in Settings → Tokens.
+
+### Another RSS app, or whoever finds its password
+
+- **Defended:** an app's password opening the account, the AI, tokens, `/api/v1` or `/mcp`; the account's password or a
+  token opening the apps' API; guessing a password; another site using the owner's cookie on these routes; keeping access
+  after the password is removed; use on the demo.
+- **Mechanism:** a policy of its own (`rssApp`, `internal/server/server.go`) whose visitor is read only from
+  `Authorization: GoogleLogin auth=` (`appVisitor`, `internal/server/apps.go`). These routes never look at a cookie, so
+  they need no `Origin`, and answer without CORS. A password is 100 random bits, stored as SHA-256, shown once; signing in
+  allows 10 attempts a minute per address. What signing in answers is the password itself, so removing it ends every
+  session of that app. The routes are `demoDenied()`. Bodies are at most 2 MB and lists 10,000 articles or 100,000 ids.
+- **Verified by:** `TestAppPasswordOpensOnlyTheReaderAPI`, `TestAppSignInIsSlowedDown`, `TestAppsOnTheDemo`
+  (`internal/server/apps_test.go`).
+- **Not defended:** the password has no expiry and lets its holder read everything, keep and forget articles, and follow
+  or unfollow sources. Some apps (FeedFlow) send it in the address when they sign in, which a proxy in front of Read may
+  write in its log; Read's own log has the route only. Apps load images from the sites, which then see the device.
 
 ### Malicious or compromised source
 

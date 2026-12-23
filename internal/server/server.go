@@ -108,6 +108,9 @@ type policy struct {
 
 var signedIn = policy{kind: "signed in"}
 
+// rssApp opens a route to other RSS apps, with an app password and nothing else: neither the app's cookie nor a token.
+var rssApp = policy{kind: "app password"}
+
 // demoDenied closes a route on the public demo, where it could be abused.
 func (p policy) demoDenied() policy { p.notInDemo = true; return p }
 
@@ -178,6 +181,7 @@ func New(c Config) *Server {
 	s.backupRoutes()
 	s.statsRoutes()
 	s.mcpRoutes()
+	s.appRoutes()
 	return s
 }
 
@@ -193,12 +197,16 @@ func (s *Server) handle(pattern string, p policy, h handler) {
 			}
 			return
 		}
-		v, err := s.visitor(r)
+		who := s.visitor
+		if p.kind == rssApp.kind {
+			who = s.appVisitor
+		}
+		v, err := who(r)
 		switch {
 		case err != nil:
 		case p.notInDemo && s.Demo:
 			err = errDemo
-		case v == nil && p.kind == signedIn.kind:
+		case v == nil && p.kind != "public":
 			err = errSignedOut
 		case p.humans && v != nil && v.token:
 			err = errHumans
@@ -220,6 +228,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if s.visitorServes(w, r) {
 		return
 	}
+	r = withoutAppBase(r)
 	w, r, done := s.watch(w, r)
 	defer done()
 	h := w.Header()
@@ -231,7 +240,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
 		h.Set("Strict-Transport-Security", "max-age=31536000")
 	}
-	if strings.HasPrefix(r.URL.Path, "/api/") {
+	if strings.HasPrefix(r.URL.Path, "/api/") || forApps(r) {
 		h.Set("Cache-Control", "no-store")
 	}
 	defer func() {
@@ -245,13 +254,17 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		// A browser sends the cookie by itself, so a change must come from this app's page. A token is sent only by
 		// the program that holds it, and a request with one ignores the cookie (visitor), so it needs no Origin.
-		if _, bearer := bearerToken(r); !bearer && !s.ownOrigin(r) {
+		// Nor does what other RSS apps call, which never looks at the cookie (rssApp).
+		if _, bearer := bearerToken(r); !bearer && !forApps(r) && !s.ownOrigin(r) {
 			s.fail(w, r, errOrigin)
 			return
 		}
 		limit := int64(maxBody)
-		if r.URL.Path == "/api/v1/opml" {
+		switch {
+		case r.URL.Path == "/api/v1/opml":
 			limit = maxOPML
+		case strings.HasPrefix(r.URL.Path, appAPI):
+			limit = maxAppBody
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, limit)
 	}
