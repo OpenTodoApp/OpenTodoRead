@@ -12,6 +12,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   through another service, no script is run. Read also finds more feeds now: those a site only links in its text, such as
   an "RSS" at its foot. *For scripts and agents:* `otr preview` and `otr add -list`, `list` in `POST /api/v1/sources` and
   `/sources/preview`, and a new MCP tool, `follow_source`. An OPML export keeps these pages for another Read.
+- **Read in the RSS app you already have.** Apps that connect to FreshRSS through the Google Reader API can connect to
+  your Read: they show your sources, folders and collections, and what you read, star, label or follow there changes in
+  Read too. A star is **Keep**. Make a password for each app in Settings › Tokens; it opens nothing else, and removing it
+  signs that app out. Tried with RSS Guard, NewsFlash and FeedFlow on Linux; phone apps have not been tried yet.
 - **Keep any web page.** Press **+** in the memory and paste an address, or share a link to Read from your phone and
   choose **Keep this page**: its whole text is kept as an article's is, to highlight, find, put in a route and export.
   Its site does not have to be followed. A page that cannot be read is kept as a title and a link, and says so, with a

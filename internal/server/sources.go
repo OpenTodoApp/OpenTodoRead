@@ -102,11 +102,11 @@ func (s *Server) addSource(w http.ResponseWriter, r *http.Request, v *visitor) e
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	src, err := s.follow(r.Context(), in)
+	sub, err := s.follow(r.Context(), in)
 	if err != nil {
 		return err
 	}
-	s.answer(w, http.StatusCreated, map[string]any{"source": src})
+	s.answer(w, http.StatusCreated, map[string]any{"source": viewOf(*sub)})
 	return nil
 }
 
@@ -118,7 +118,7 @@ type following struct {
 	List   string `json:"list"`
 }
 
-func (s *Server) follow(ctx context.Context, in following) (*sourceView, error) {
+func (s *Server) follow(ctx context.Context, in following) (*store.Subscription, error) {
 	in.URL, in.Folder, in.List = strings.TrimSpace(in.URL), strings.TrimSpace(in.Folder), strings.TrimSpace(in.List)
 	if in.URL == "" || len(in.URL) > 2048 || utf8.RuneCountInString(in.Folder) > 60 {
 		return nil, errAddress
@@ -126,10 +126,8 @@ func (s *Server) follow(ctx context.Context, in following) (*sourceView, error) 
 	if in.List != "" && feed.CheckPath(in.List) != nil {
 		return nil, errNoList
 	}
-	if s.Demo {
-		if !demoAllows(in.URL) {
-			return nil, errDemoURL
-		}
+	if s.Demo && !demoAllows(in.URL) {
+		return nil, errDemoURL
 	}
 	// A source already known needs no fetch.
 	known, err := s.Store.SourceByURL(ctx, in.URL)
@@ -185,7 +183,7 @@ func shortError(err error) string {
 }
 
 // subscribed follows what was found and keeps its articles; without a Feed, it is a source known already.
-func (s *Server) subscribed(ctx context.Context, folder string, found *fetch.Found) (*sourceView, error) {
+func (s *Server) subscribed(ctx context.Context, folder string, found *fetch.Found) (*store.Subscription, error) {
 	src, err := s.Store.SubscribePage(ctx, found.URL, found.Title, found.SiteURL, folder, found.List, s.Now())
 	if errors.Is(err, store.ErrTooManySources) {
 		return nil, errTooManySources
@@ -219,10 +217,9 @@ func (s *Server) subscribed(ctx context.Context, folder string, found *fetch.Fou
 	if err != nil {
 		return nil, err
 	}
-	for _, sub := range subs {
-		if sub.ID == src.ID {
-			v := viewOf(sub)
-			return &v, nil
+	for i := range subs {
+		if subs[i].ID == src.ID {
+			return &subs[i], nil
 		}
 	}
 	return nil, errNotFound

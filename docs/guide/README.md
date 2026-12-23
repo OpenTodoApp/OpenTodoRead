@@ -14,6 +14,7 @@ What each part of Read is for and how to use it. The question mark beside a titl
 - [Search by meaning](search.md)
 - [The AI](ai.md)
 - [Tokens and agents](agents.md)
+- [Other RSS apps](apps.md)
 - [OpenTodo](opentodo.md)
 - [Statistics](statistics.md)
 - [Themes](themes.md)

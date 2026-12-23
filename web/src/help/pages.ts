@@ -14,6 +14,7 @@ export const PAGES = [
   'search',
   'ai',
   'agents',
+  'apps',
   'opentodo',
   'statistics',
   'themes',

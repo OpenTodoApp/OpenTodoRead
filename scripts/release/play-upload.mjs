@@ -35,7 +35,7 @@ export function finalVersion(tag) {
 }
 
 /** The CHANGELOG.md section of a version as plain text, cut to `limit` characters on a word. */
-export function releaseNotes(changelog, version, limit = NOTES_LIMIT) {
+export function releaseNotes(changelog, version, limit = NOTES_LIMIT, { omit } = {}) {
   const lines = changelog.split('\n')
   const start = lines.findIndex((l) => l === `## ${version}` || l.startsWith(`## ${version} `))
   if (start < 0) throw new Error(`no section for ${version} in CHANGELOG.md`)
@@ -44,7 +44,7 @@ export function releaseNotes(changelog, version, limit = NOTES_LIMIT) {
     if (/^## /.test(l)) break
     body.push(l)
   }
-  const text = body
+  const text = (omit ? leaveOut(body, omit) : body)
     .join('\n')
     .replace(/^#{1,6} +/gm, '')
     .replace(/!?\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -57,6 +57,35 @@ export function releaseNotes(changelog, version, limit = NOTES_LIMIT) {
   const cut = [...text].slice(0, limit - 1).join('')
   const word = cut.replace(/\s+\S*$/, '')
   return (word.length > limit / 2 ? word : cut).trimEnd() + '…'
+}
+
+/**
+ * The section's lines without the sentences that match `omit`. An entry ("- " and its indented lines) whose first
+ * sentence matches is left out whole; a heading left with no entry under it goes too.
+ */
+export function leaveOut(lines, omit) {
+  const entries = []
+  for (const l of lines) {
+    if (/^\s*[-*] /.test(l) || !/^\s/.test(l) || !entries.length) entries.push([l])
+    else entries[entries.length - 1].push(l)
+  }
+  const kept = []
+  for (const e of entries) {
+    if (!/^\s*[-*] /.test(e[0])) {
+      kept.push(e.join('\n'))
+      continue
+    }
+    const [, bullet, rest] = /^(\s*[-*] )([\s\S]*)$/.exec(e.map((l) => l.trim()).join(' '))
+    const sentences = rest.split(/(?<=[.!?:](?:\*\*|\*)?)\s+/)
+    if (omit.test(sentences[0])) continue
+    kept.push(bullet + sentences.filter((x) => !omit.test(x)).join(' '))
+  }
+  const out = kept.join('\n').split('\n')
+  return out.filter((l, i) => {
+    if (!/^#{1,6} /.test(l)) return true
+    const next = out.slice(i + 1).find((x) => x.trim())
+    return next !== undefined && !/^#{1,6} /.test(next)
+  })
 }
 
 const b64url = (b) => Buffer.from(b).toString('base64url')

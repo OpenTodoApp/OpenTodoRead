@@ -66,8 +66,9 @@ safety and review answers are in `mobile/android/store/`.
 
 **iOS.** After the release, `release.yml` calls `ios-testflight.yml` (ported from OpenTodo), which archives the app,
 makes this run's distribution certificate and profiles through the App Store Connect API (nothing stored: the key is
-made on the runner and deleted), signs, uploads to TestFlight and waits until Apple has processed the build. It never
-sends a build to App Store review: the owner does that in App Store Connect, or runs **Actions → iOS TestFlight** with
+made on the runner and deleted), signs, uploads to TestFlight and waits until Apple has processed the build. A final tag then goes to App Store review
+by itself (the maintainer's choice), with the tag's CHANGELOG section as What's New, and is released after approval; a
+build Apple has not processed in time is submitted by running **Actions → iOS TestFlight** again with
 `app_store: submit`. Secrets in the `release` environment: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`,
 `ASC_KEY_P8` (an App Store Connect team key, role App Manager, or Admin when Apple asks for one to create a
 certificate). **Actions → iOS register IDs** registers the three bundle ids with App Groups; the App Group itself and

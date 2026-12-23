@@ -1025,11 +1025,11 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		src, err := s.follow(ctx, in)
+		sub, err := s.follow(ctx, in)
 		if err != nil {
 			return nil, err
 		}
-		return map[string]any{"source": src}, nil
+		return map[string]any{"source": viewOf(*sub)}, nil
 	case "change_sources":
 		var in struct {
 			IDs      []string
