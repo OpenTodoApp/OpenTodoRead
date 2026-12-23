@@ -50,6 +50,8 @@ export const BUNDLE_IDS = [
 /** What the entitlements of every target need (the .entitlements files in mobile/ios). */
 export const CAPABILITIES = ['APP_GROUPS']
 export const WHAT_TO_TEST_LIMIT = 4000
+// Apple's guideline 2.3.10: no other mobile platform in an app's metadata. What the changelog says of them is left out.
+export const OTHER_PLATFORMS = /\b(android|google play|play store|f-droid)\b/i
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 export class AscError extends Error {
@@ -420,7 +422,7 @@ export function submitArgs(args) {
 /** TestFlight's "What to test": the version's CHANGELOG.md section, or a plain line for a build between releases. */
 export function whatToTest(changelog, version, build) {
   try {
-    return releaseNotes(changelog, version, WHAT_TO_TEST_LIMIT)
+    return releaseNotes(changelog, version, WHAT_TO_TEST_LIMIT, { omit: OTHER_PLATFORMS })
   } catch {
     return `Read ${version}, build ${build}: a build between releases. CHANGELOG.md has no section for it yet.`
   }
@@ -534,7 +536,7 @@ export function dryRun(call, log = defaultLog) {
 export function whatsNew(changelog, version) {
   // Apple refuses What's New with anything that reads as markup (`/f/<token>` in 1.18.0: 409
   // INVALID_CHARACTERS), so angle brackets become the single guillemets that read the same.
-  return releaseNotes(changelog, version, WHATS_NEW_LIMIT).replaceAll('<', '‹').replaceAll('>', '›')
+  return releaseNotes(changelog, version, WHATS_NEW_LIMIT, { omit: OTHER_PLATFORMS }).replaceAll('<', '‹').replaceAll('>', '›')
 }
 
 const items = (call, sub) => call('reading the submission\'s items', 'GET', `/v1/reviewSubmissions/${sub.id}/items?include=appStoreVersion&limit=200`).then((r) => r.data ?? [])

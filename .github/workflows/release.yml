@@ -304,5 +304,7 @@ jobs:
     uses: ./.github/workflows/ios-testflight.yml
     with:
       ref: v${{ needs.version.outputs.version }}
-      app_store: skip
+      # The maintainer's choice (2026-12-23): every final tag goes to App Store review by itself, released after
+      # Apple's approval. A release candidate (-rc.) is only uploaded.
+      app_store: submit
     secrets: inherit
