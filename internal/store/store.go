@@ -34,7 +34,7 @@ type Store struct {
 // ErrNotFound says that there is no such row.
 var ErrNotFound = errors.New("not found")
 
-// migrations run in order, once each. Add to the end; never change one that was released.
+// migrations run in order, once each. Add after main's last one; never change one that is on main.
 var migrations = []string{
 	`CREATE TABLE settings (name TEXT PRIMARY KEY, value BLOB NOT NULL) STRICT;`,
 	`CREATE TABLE users (
@@ -432,6 +432,9 @@ var migrations = []string{
 	UPDATE watchers SET words = trim(replace(replace(replace(replace(replace(replace(replace(replace(words,
 	    '"', ' '), '“', ' '), '”', ' '), '„', ' '), '«', ' '), '»', ' '), ':', ' '), '-', ' '))
 	  WHERE words GLOB '*[":“”„«»]*' OR ' ' || words GLOB '*[^a-zA-Z0-9]-*';`,
+	// 34: a web page is kept by its address, once, and an article is found by it.
+	`CREATE INDEX memory_url ON memory(url);
+	CREATE INDEX items_url ON items(url);`,
 }
 
 const databaseFile = "read.db"

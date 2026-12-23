@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"regexp"
 	"strings"
+	"time"
 	"unicode"
 	"unicode/utf8"
 
@@ -25,35 +26,63 @@ const leastArticle = 140
 // page's menus, ads, forms and scripts. at is where the page was found, for its relative addresses; contentType is its
 // Content-Type, for its character set. Both are empty when the page has no article to speak of.
 func Article(page []byte, contentType string, at *url.URL, signer Signer) (safe, text string, err error) {
+	p, err := ReadPage(page, contentType, at, signer)
+	return p.Safe, p.Text, err
+}
+
+// Page is a web page: its article, as Article gives it, and what the page says of it, as plain text.
+type Page struct {
+	Title, Author, Site string
+	Published           time.Time // zero when it does not say
+	Safe, Text          string
+}
+
+// ReadPage reads a web page as Article does. Its title and the rest are given even when it has no article.
+func ReadPage(page []byte, contentType string, at *url.URL, signer Signer) (p Page, err error) {
 	r, err := charset.NewReader(bytes.NewReader(page), contentType)
 	if err != nil {
-		return "", "", err
+		return Page{}, err
 	}
 	doc, err := html.Parse(r)
 	if err != nil {
-		return "", "", err
+		return Page{}, err
 	}
 	// The page is anyone's: one that breaks the parser is a page that cannot be read, not a server that stops.
 	defer func() {
-		if p := recover(); p != nil {
-			safe, text, err = "", "", fmt.Errorf("reading the page: %v", p)
+		if r := recover(); r != nil {
+			p, err = Page{}, fmt.Errorf("reading the page: %v", r)
 		}
 	}()
 	parser := readability.NewParser()
 	parser.MaxElemsToParse = maxElements
 	found, err := parser.ParseAndMutate(doc, at)
-	if err != nil || found.Node == nil {
-		return "", "", err
+	if err != nil {
+		return Page{}, err
+	}
+	p = Page{Title: Line(found.Title(), 300), Author: Line(found.Byline(), 200), Site: Line(found.SiteName(), 100)}
+	if when, err := found.PublishedTime(); err == nil && when.Unix() > 0 {
+		p.Published = when
+	}
+	if found.Node == nil {
+		return p, nil
 	}
 	var buf bytes.Buffer
 	if err := html.Render(&buf, found.Node); err != nil {
-		return "", "", err
+		return Page{}, err
 	}
-	safe, text = Clean(buf.String(), at, signer)
-	if utf8.RuneCountInString(text) < leastArticle {
-		return "", "", nil
+	if safe, text := Clean(buf.String(), at, signer); utf8.RuneCountInString(text) >= leastArticle {
+		p.Safe, p.Text = safe, text
 	}
-	return safe, text, nil
+	return p, nil
+}
+
+// Line is s on one line, of at most n characters.
+func Line(s string, n int) string {
+	if r := []rune(strings.Join(strings.Fields(s), " ")); len(r) > n {
+		return string(r[:n-1]) + "…"
+	} else {
+		return string(r)
+	}
 }
 
 // fewLines is the length, in characters, under which the text a feed gave is taken as its first lines only.

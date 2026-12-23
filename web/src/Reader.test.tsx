@@ -1,6 +1,8 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { en } from './i18n/words'
+import { still } from './player/still'
+import { PlayerContext } from './player/usePlayer'
 import { Reader } from './Reader'
 
 afterEach(() => {
@@ -632,6 +634,17 @@ describe('Reader', () => {
     expect((await screen.findAllByRole('button', { name: en.kept })).length).toBe(2)
   })
 
+  it('keeps a page shared from the phone, and opens it in the memory', async () => {
+    const calls = server()
+    history.replaceState(null, '', '/share?title=A+post&url=https%3A%2F%2Fexample.org%2Fpost')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(en.shareKeep) }))
+    expect(await screen.findByRole('article', { name: 'Kept Go' })).toBeTruthy()
+    expect(
+      calls.some((c) => c.method === 'POST' && c.body === '{"url":"https://example.org/post","title":"A post"}'),
+    ).toBe(true)
+  })
+
   it('has one way to put an article aside for good: s keeps it, and there is no star', async () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
@@ -944,4 +957,29 @@ describe('the columns', () => {
     await screen.findByText('Go 2')
     expect(screen.getByRole('button', { name: en.hideSidebar })).toBeTruthy()
   })
+})
+
+describe('opening an episode', () => {
+  const opens = async (silent: boolean) => {
+    const calls = server()
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const r = await answer(url, init)
+      if (!url.startsWith('/api/v1/items?')) return r
+      const { items } = await r.json()
+      const sound = { enclosureUrl: 'https://pod.test/1.mp3', enclosureType: 'audio/mpeg' }
+      return new Response(JSON.stringify({ items: items.map((i: object) => ({ ...i, ...sound })) }))
+    })
+    render(
+      <PlayerContext value={silent ? null : still(null)}>
+        <Reader words={en} me={ada} demo={silent} onOut={() => {}} />
+      </PlayerContext>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: /^Go 2/ }))
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items/1' && c.method === 'GET')).toBe(true))
+    return calls.some((c) => c.method === 'PATCH' && c.body === JSON.stringify({ read: true }))
+  }
+
+  it('does not mark it read: hearing it does', async () => expect(await opens(false)).toBe(false))
+  it('marks it read where nothing plays', async () => expect(await opens(true)).toBe(true))
 })
