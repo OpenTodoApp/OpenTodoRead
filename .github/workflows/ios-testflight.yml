@@ -140,11 +140,21 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           BUILD: ${{ steps.version.outputs.build }}
         run: scripts/release/ios-testflight.sh archive "$ARCHIVE" "$VERSION" "$BUILD" "$APPLE_TEAM_ID"
+      # Signing and the submission run this workflow's own copy of scripts/release (its exact commit, the trust of this
+      # file): a fix to how certificates are made or retired reaches a tag released before it, and a tag from before
+      # `submit` existed can still be submitted. The What's New text is the tag's own CHANGELOG.md (ios-distribution D10).
+      - name: Release scripts of this workflow's commit
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: release-tools
+          sparse-checkout: scripts/release
       - name: This run's distribution certificate and App Store profiles
         if: steps.secrets.outputs.ready == 'true' && inputs.app_store != 'submit-only'
         run: |
           scripts/release/ios-testflight.sh csr "$SIGNING"
-          node scripts/release/appstore.mjs sign "$SIGNING"
+          node release-tools/scripts/release/appstore.mjs sign "$SIGNING"
           scripts/release/ios-testflight.sh keychain "$SIGNING"
       - name: Export for the App Store, then check its signature
         if: steps.secrets.outputs.ready == 'true' && inputs.app_store != 'submit-only'
@@ -172,16 +182,6 @@ jobs:
           VERSION: ${{ steps.version.outputs.version }}
           BUILD: ${{ steps.version.outputs.build }}
         run: node scripts/release/appstore.mjs processed "$VERSION" "$BUILD"
-      # The submission runs this workflow's own copy of scripts/release (its exact commit, the
-      # trust of this file), so a tag from before `submit` existed can still be submitted. The
-      # What's New text is the tag's own CHANGELOG.md (ios-distribution D10).
-      - name: Release scripts of this workflow's commit
-        if: steps.secrets.outputs.ready == 'true' && !contains(inputs.ref, '-rc.') && (inputs.app_store == 'submit' || inputs.app_store == 'dry-run' || inputs.app_store == 'submit-only')
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.workflow_sha }}
-          path: release-tools
-          sparse-checkout: scripts/release
       # A final tag only (vX.Y.Z, checked above); a build still processing is left for a run again.
       - name: Submit for App Store review (a final tag)
         id: submit
@@ -200,7 +200,7 @@ jobs:
           UPLOADED: ${{ steps.upload.outcome == 'success' }}
         run: |
           status=0
-          if [ "$UPLOADED" != "true" ] && [ -f "$SIGNING/state.json" ]; then node scripts/release/appstore.mjs cleanup "$SIGNING" || status=$?; fi
+          if [ "$UPLOADED" != "true" ] && [ -f "$SIGNING/state.json" ]; then node release-tools/scripts/release/appstore.mjs cleanup "$SIGNING" || status=$?; fi
           scripts/release/ios-testflight.sh cleanup "$SIGNING" || status=$?
           rm -rf "$RUNNER_TEMP/asc-keys"
           exit $status
