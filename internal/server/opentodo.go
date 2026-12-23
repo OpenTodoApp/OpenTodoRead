@@ -748,17 +748,21 @@ func digestKey(shape string, now time.Time) string {
 	return now.Format(time.DateOnly)
 }
 
-var months = map[string][]string{
+var months = map[string][12]string{
 	"en": {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 	"it": {"gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"},
+	"uk": {"січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"},
 }
 
 // digestTitle is the title of a digest, such as "Da leggere · 21 dicembre · 3 articoli".
 func digestTitle(ch otdChoices, key string, now time.Time, count ...int) string {
-	it := ch.Lang == "it"
+	language := lang(ch.Lang)
+	it, uk := language == "it", language == "uk"
 	head := "To read"
 	if it {
 		head = "Da leggere"
+	} else if uk {
+		head = "Читати"
 	}
 	var when string
 	if strings.Contains(key, "-W") {
@@ -766,14 +770,31 @@ func digestTitle(ch otdChoices, key string, now time.Time, count ...int) string 
 		when = "week " + w
 		if it {
 			when = "settimana " + w
+		} else if uk {
+			when = "тиждень " + w
 		}
 	} else if d, err := time.Parse(time.DateOnly, key); err == nil {
-		when = fmt.Sprintf("%d %s", d.Day(), months[lang(ch.Lang)][d.Month()-1])
+		names, ok := months[language]
+		if !ok {
+			names = months["en"]
+		}
+		when = fmt.Sprintf("%d %s", d.Day(), names[d.Month()-1])
 	}
 	out := head + " · " + when
 	if len(count) > 0 {
 		n := count[0]
 		switch {
+		case uk:
+			word := "статей"
+			if n%100 < 11 || n%100 > 14 {
+				switch n % 10 {
+				case 1:
+					word = "стаття"
+				case 2, 3, 4:
+					word = "статті"
+				}
+			}
+			out += fmt.Sprintf(" · %d %s", n, word)
 		case it && n == 1:
 			out += " · 1 articolo"
 		case it:

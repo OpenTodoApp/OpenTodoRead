@@ -276,3 +276,45 @@ func TestTickedLinks(t *testing.T) {
 		t.Fatalf("ticked: %v", got)
 	}
 }
+
+// Ukrainian uses genitive months in dates, with three article-count forms.
+func TestDigestTitleUkrainian(t *testing.T) {
+	now := time.Date(2026, time.December, 21, 0, 0, 0, 0, time.UTC)
+	ch := otdChoices{Lang: "uk"}
+	for i, month := range []string{"січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"} {
+		key := fmt.Sprintf("2026-%02d-21", i+1)
+		want := "Читати · 21 " + month
+		if got := digestTitle(ch, key, now); got != want {
+			t.Errorf("digestTitle(%q) = %q, want %q", key, got, want)
+		}
+	}
+	for _, tc := range []struct {
+		n    int
+		word string
+	}{
+		{0, "статей"}, {1, "стаття"}, {2, "статті"}, {4, "статті"}, {5, "статей"},
+		{11, "статей"}, {12, "статей"}, {14, "статей"}, {21, "стаття"}, {22, "статті"},
+		{25, "статей"}, {111, "статей"},
+	} {
+		want := fmt.Sprintf("Читати · тиждень 52 · %d %s", tc.n, tc.word)
+		if got := digestTitle(ch, "2026-W52", now, tc.n); got != want {
+			t.Errorf("digestTitle(uk, %d) = %q, want %q", tc.n, got, want)
+		}
+	}
+}
+
+func TestDigestTitleOtherLanguages(t *testing.T) {
+	now := time.Date(2026, time.December, 21, 0, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		lang string
+		want string
+	}{
+		{"en", "To read · 21 December · 3 articles"},
+		{"it", "Da leggere · 21 dicembre · 3 articoli"},
+		{"unknown", "To read · 21 December · 3 articles"},
+	} {
+		if got := digestTitle(otdChoices{Lang: tc.lang}, "2026-12-21", now, 3); got != tc.want {
+			t.Errorf("digestTitle(%q) = %q, want %q", tc.lang, got, tc.want)
+		}
+	}
+}
