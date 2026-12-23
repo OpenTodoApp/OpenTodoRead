@@ -348,8 +348,11 @@ export type Watcher = { id: string; name: string; words: string; entityId?: numb
 /** What arrived unread since the last finished edition, the news most sources cover first; more counts the rest. */
 export type Edition = { since: string; stories: EditionStory[]; more: number }
 
-/** A token for a script, the CLI or an agent. Its secret is shown once, when it is made. */
-export type Token = { id: string; name: string; created: string; used?: string }
+/**
+ * A token for a script, the CLI or an agent, or, with app, the password of another RSS app. Its secret is shown once,
+ * when it is made.
+ */
+export type Token = { id: string; name: string; created: string; used?: string; app?: boolean }
 
 /** A refusal of the server: a code for the app and a sentence for the person. */
 export class Refusal extends Error {
@@ -712,7 +715,8 @@ export const api = {
   /** Empty goes back to Read's own instructions. */
   setSummaryPrompt: (prompt: string) => call<SummaryPrompt>('PUT', '/api/v1/summary/prompt', { prompt }),
   tokens: () => call<{ tokens: Token[] }>('GET', '/api/v1/tokens'),
-  addToken: (name: string) => call<{ token: Token; secret: string }>('POST', '/api/v1/tokens', { name }),
+  addToken: (name: string, app = false) =>
+    call<{ token: Token; secret: string }>('POST', '/api/v1/tokens', app ? { name, app } : { name }),
   deleteToken: (id: string) => call<void>('DELETE', `/api/v1/tokens/${encodeURIComponent(id)}`),
   importOPML: (xml: string) => call<{ added: number; skipped: number }>('POST', '/api/v1/opml', undefined, xml),
 }

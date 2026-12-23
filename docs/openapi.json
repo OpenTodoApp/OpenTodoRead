@@ -14028,6 +14028,9 @@
                     "tokens": {
                       "items": {
                         "properties": {
+                          "app": {
+                            "type": "boolean"
+                          },
                           "created": {
                             "format": "date-time",
                             "type": "string"
@@ -14036,6 +14039,10 @@
                             "type": "string"
                           },
                           "name": {
+                            "type": "string"
+                          },
+                          "used": {
+                            "format": "date-time",
                             "type": "string"
                           }
                         },
@@ -14098,6 +14105,9 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "app": {
+                    "type": "boolean"
+                  },
                   "name": {
                     "type": "string"
                   }
@@ -14119,6 +14129,9 @@
                     },
                     "token": {
                       "properties": {
+                        "app": {
+                          "type": "boolean"
+                        },
                         "created": {
                           "format": "date-time",
                           "type": "string"

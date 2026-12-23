@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Read in the RSS app you already have.** Apps that connect to FreshRSS through the Google Reader API can connect to
+  your Read: they show your sources, folders and collections, and what you read, star, label or follow there changes in
+  Read too. A star is **Keep**. Make a password for each app in Settings › Tokens; it opens nothing else, and removing it
+  signs that app out. Tried with RSS Guard, NewsFlash and FeedFlow on Linux; phone apps have not been tried yet.
 - **Keep any web page.** Press **+** in the memory and paste an address, or share a link to Read from your phone and
   choose **Keep this page**: its whole text is kept as an article's is, to highlight, find, put in a route and export.
   Its site does not have to be followed. A page that cannot be read is kept as a title and a link, and says so, with a
@@ -65,6 +69,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Read on the iPhone, on the way to the App Store.** An iPhone app that opens your own server, with the demo on its
   first screen, "Share to Read" from Safari or any app, and a widget "Your five" in three sizes. Releases upload it to
   TestFlight once the project's App Store Connect key is set, and send a final version to App Store review.
+- **OpenAI's newer models answer.** With OpenAI and a model such as `gpt-6-luna`, "Try it", summaries and everything else
+  the AI does failed with "openai answered 400". Now they work.
 - **The phone apps feel less like a web page.** Exporting your sources or your memory, or saving a backup, now opens the
   phone's save sheet in the iPhone and Android apps, where it did nothing. A long press no longer opens Safari's preview,
   a tap no longer flashes grey, and the page no longer bounces past its end.
