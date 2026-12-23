@@ -1,87 +1,68 @@
-import { useEffect, useRef, useState } from 'react'
-import type { Heard, Item } from '../api'
+import { useEffect, useState } from 'react'
+import type { Item } from '../api'
 import type { Words } from '../i18n/words'
+import { Key, left, Line, PlayKey, Speed } from '../player/Controls'
+import { ahead, back } from '../player/player'
+import { usePlayer, useShown } from '../player/usePlayer'
 import { Problem } from '../ui'
-import { clock } from './episodes'
+import { clock, isEpisode } from './episodes'
 
-/** How far apart, in seconds of the episode, the player says where the person is. */
-const every = 15
-
-/** The player of an article's episode. It goes on from where the person stopped, and says where they are: every few
- * seconds, when they pause or move, and when they leave. The sound comes through the server, which its host sees. */
-export function Episode({
-  words,
-  item,
-  onHeard,
-}: {
-  words: Words
-  item: Item
-  onHeard: (id: number, heard: Heard) => void
-}) {
-  const audio = useRef<HTMLAudioElement>(null)
-  const [state, setState] = useState<'still' | 'started' | 'failed'>('still')
-  // The second last said; null until something played, as what was not heard has no place to keep.
-  const said = useRef<number | null>(null)
-
-  function say(el: HTMLAudioElement) {
-    const position = Math.floor(el.currentTime)
-    if (said.current === null || said.current === position) return
-    said.current = position
-    onHeard(item.id, { position, ...(Number.isFinite(el.duration) && { duration: el.duration }) })
+/** The whole player on an episode's own page: it moves the one of the app when this episode is in it, and puts it there
+ * from the first press, from where the person stopped. Nothing on an article without sound, nor on the demo. */
+export function Episode({ words, item }: { words: Words; item: Item }) {
+  const player = usePlayer()
+  const [box, here] = useInView()
+  const { now, speed } = useShown(player)
+  if (!player || !isEpisode(item)) return null
+  const mine = now?.item.id === item.id ? now : undefined
+  const { state, at, length } = mine ?? {
+    state: 'paused' as const,
+    at: item.position ?? 0,
+    length: item.duration ?? 0,
   }
-
-  const leave = useRef(say)
-  useEffect(() => {
-    leave.current = say
-  })
-  useEffect(() => {
-    const el = audio.current
-    if (!el) return
-    const hidden = () => {
-      if (document.visibilityState === 'hidden') leave.current(el)
-    }
-    const gone = () => leave.current(el)
-    document.addEventListener('visibilitychange', hidden)
-    addEventListener('pagehide', gone)
-    return () => {
-      removeEventListener('pagehide', gone)
-      document.removeEventListener('visibilitychange', hidden)
-      if (!el.ended) leave.current(el)
-    }
-  }, [])
-
+  const to = (second: number) => (mine ? player.seek(second) : player.play(item, Math.max(0, second)))
   return (
-    <div className="mt-8 flex flex-col gap-1">
-      <audio
-        ref={audio}
-        controls
-        preload="none"
-        aria-label={words.listen}
-        className="w-full"
-        src={`/api/v1/items/${item.id}/audio`}
-        onLoadedMetadata={(e) => {
-          if (said.current === null && item.position) e.currentTarget.currentTime = item.position
-        }}
-        onPlaying={(e) => {
-          said.current ??= Math.floor(e.currentTarget.currentTime)
-          setState('started')
-        }}
-        onTimeUpdate={(e) => {
-          if (said.current !== null && Math.abs(e.currentTarget.currentTime - said.current) >= every)
-            say(e.currentTarget)
-        }}
-        onPause={(e) => !e.currentTarget.ended && say(e.currentTarget)}
-        onSeeked={(e) => say(e.currentTarget)}
-        onEnded={(e) => {
-          said.current = Math.floor(e.currentTarget.currentTime)
-          onHeard(item.id, { position: said.current, finished: true })
-        }}
-        onError={() => setState('failed')}
-      />
-      {state === 'still' && !!item.position && (
-        <p className="text-meta text-muted">{words.goesOnFrom(clock(item.position))}</p>
-      )}
+    <section
+      ref={box}
+      data-episode-here={(mine && here) || undefined}
+      aria-label={words.episode}
+      className="mt-8 flex flex-col gap-3 rounded-card bg-sunken p-5"
+    >
+      <div className="flex flex-col gap-1">
+        <Line words={words} at={at} length={length} className="w-full" onSeek={to} />
+        <p className="flex justify-between text-meta text-muted tabular-nums">
+          <span>{clock(at)}</span>
+          <span>{left(at, length)}</span>
+        </p>
+      </div>
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center">
+        <div className="col-start-2 flex items-center gap-3">
+          <Key label={words.skipBack(back)} onClick={() => to(at - back)}>
+            −{back}
+          </Key>
+          <PlayKey big words={words} state={state} onPlay={() => player.play(item)} onPause={() => player.pause()} />
+          <Key label={words.skipAhead(ahead)} onClick={() => to(at + ahead)}>
+            +{ahead}
+          </Key>
+        </div>
+        <span className="-me-4 justify-self-end">
+          <Speed words={words} speed={speed} onSpeed={(s) => player.setSpeed(s)} />
+        </span>
+      </div>
       <Problem>{state === 'failed' && words.noSound}</Problem>
-    </div>
+    </section>
   )
+}
+
+/** Whether most of an element is in the window. */
+function useInView(): [(el: HTMLElement | null) => void, boolean] {
+  const [el, setEl] = useState<HTMLElement | null>(null)
+  const [here, setHere] = useState(false)
+  useEffect(() => {
+    if (!el || typeof IntersectionObserver !== 'function') return
+    const o = new IntersectionObserver(([e]) => setHere(e.isIntersecting), { threshold: 0.6 })
+    o.observe(el)
+    return () => o.disconnect()
+  }, [el])
+  return [setEl, here]
 }

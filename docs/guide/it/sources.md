@@ -31,7 +31,9 @@ I tuoi 5, quello che rimandi e quello che conservi vengono sempre copiati. Apri 
 
 ## Podcast
 
-Un podcast si segue dal suo indirizzo o dal suo feed, come ogni altra fonte. Apri un episodio per ascoltarlo: Read ricorda dove ti sei fermato e riprende da lì, anche sugli altri tuoi dispositivi. Quello ascoltato fino in fondo è segnato come letto.
+Un podcast si segue dal suo indirizzo o dal suo feed, come ogni altra fonte. Apri un episodio per ascoltarlo: Read ricorda dove ti sei fermato e riprende da lì, anche sugli altri tuoi dispositivi. Quello ascoltato fino in fondo è segnato come letto; aprirlo non basta.
+
+Continua mentre leggi altro o cambi un’impostazione: il lettore in basso lo mette in pausa e salta avanti, e il suo nome ti riporta all’episodio. Scegli la velocità una volta e questo dispositivo la ricorda. Nel browser del telefono i comandi sono anche sulla schermata di blocco.
 
 L’audio passa dal tuo server, così chi ospita il podcast non sa chi ascolta. La demo non ne fa sentire.
 

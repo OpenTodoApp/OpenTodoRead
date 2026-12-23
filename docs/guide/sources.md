@@ -31,7 +31,9 @@ Your five, what you put off and what you keep are always copied. Open Read once 
 
 ## Podcasts
 
-Follow a podcast by its address or its feed, as any other source. Open an episode to listen to it: Read remembers where you stopped and goes on from there, on your other devices too. One heard to the end is marked read.
+Follow a podcast by its address or its feed, as any other source. Open an episode to listen to it: Read remembers where you stopped and goes on from there, on your other devices too. One heard to the end is marked read; opening it is not enough.
+
+It goes on while you read something else or change a setting: the player at the bottom pauses it and skips, and its name takes you back to the episode. Choose the speed once and this device keeps it. In a phone's browser the lock screen has the controls too.
 
 The sound comes through your server, so the podcast's host does not learn who listens. The demo plays none.
 

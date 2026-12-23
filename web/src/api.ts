@@ -197,7 +197,7 @@ export type EntityCount = Entity & { count: number }
 export type Heard = { position: number; duration?: number; finished?: boolean }
 /** Something the device keeps a copy of; the version changes with what is read. */
 export type Copy = { id: number; version: string }
-export type Show = 'unread' | 'all' | 'later'
+export type Show = 'unread' | 'all' | 'later' | 'listening'
 
 export type RuleField = 'title' | 'text' | 'author' | 'any'
 export type RuleAction = 'read' | 'keep' | 'label'
