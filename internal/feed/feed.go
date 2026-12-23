@@ -15,6 +15,8 @@ import (
 	"time"
 
 	"golang.org/x/net/html/charset"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/transcript"
 )
 
 // Feed is what a source says about itself and its items.
@@ -34,6 +36,8 @@ type Item struct {
 	EnclosureURL, EnclosureType string
 	// Seconds is how long the episode lasts, when the feed says.
 	Seconds int
+	// TranscriptURL is a file with what is said in the episode, when the feed names one that transcript.Read reads.
+	TranscriptURL string
 	// Base is the address relative addresses in Content are read against, when the feed says (Atom's xml:base);
 	// empty means the item's URL.
 	Base string
@@ -93,7 +97,9 @@ type xmlEntry struct {
 		Type string `xml:"type,attr"`
 	} `xml:"enclosure"`
 	Duration string `xml:"duration"` // itunes:duration, whose namespace is written in several ways
-	About    string `xml:"http://www.w3.org/1999/02/22-rdf-syntax-ns# about,attr"`
+	// Podcasting 2.0's podcast:transcript, one for each kind of file and language.
+	Transcripts []xmlTranscript `xml:"transcript"`
+	About       string          `xml:"http://www.w3.org/1999/02/22-rdf-syntax-ns# about,attr"`
 	// Atom
 	Base      string  `xml:"http://www.w3.org/XML/1998/namespace base,attr"`
 	ID        string  `xml:"id"`
@@ -115,6 +121,37 @@ func (e xmlEntry) author() string {
 	return firstOf(e.Author[0].Name, e.Author[0].Text)
 }
 
+type xmlTranscript struct {
+	URL      string `xml:"url,attr"`
+	Type     string `xml:"type,attr"`
+	Language string `xml:"language,attr"`
+}
+
+// transcriptOf is the transcript to read among those of an episode: in the podcast's language, or in one the feed does
+// not name, and then of the kind that says the most.
+func transcriptOf(all []xmlTranscript, language string, base *url.URL) string {
+	best, most := "", 0
+	for _, t := range all {
+		n := transcript.Rank(t.Type)
+		if n == 0 {
+			continue
+		}
+		if t.Language == "" || mainLanguage(t.Language) == mainLanguage(language) {
+			n += 10
+		}
+		if at := resolve(base, t.URL); at != "" && n > most {
+			best, most = at, n
+		}
+	}
+	return best
+}
+
+// mainLanguage is en for en-US.
+func mainLanguage(l string) string {
+	l, _, _ = strings.Cut(strings.ToLower(strings.ReplaceAll(strings.TrimSpace(l), "_", "-")), "-")
+	return l
+}
+
 type xmlFeed struct {
 	XMLName xml.Name
 	// RSS 2.0 has a channel with items; RSS 1.0 has items beside the channel; Atom has entries.
@@ -122,6 +159,7 @@ type xmlFeed struct {
 		Title       string     `xml:"title"`
 		Link        []xmlLink  `xml:"link"`
 		Description string     `xml:"description"`
+		Language    string     `xml:"language"`
 		Items       []xmlEntry `xml:"item"`
 	} `xml:"channel"`
 	Items    []xmlEntry `xml:"item"`
@@ -150,7 +188,8 @@ func parseXML(body []byte, base *url.URL) (*Feed, error) {
 		for _, e := range append(x.Channel.Items, x.Items...) {
 			it := Item{URL: resolve(base, rssLink(e.Link)), Title: clean(e.Title.Text), Author: clean(firstOf(e.DCCreator, e.author())),
 				Content: firstOf(e.Encoded, e.Description), Published: parseTime(firstOf(e.PubDate, e.DCDate)),
-				EnclosureURL: resolve(base, e.Enclosure.URL), EnclosureType: e.Enclosure.Type, Seconds: seconds(e.Duration)}
+				EnclosureURL: resolve(base, e.Enclosure.URL), EnclosureType: e.Enclosure.Type, Seconds: seconds(e.Duration),
+				TranscriptURL: transcriptOf(e.Transcripts, x.Channel.Language, base)}
 			it.GUID = firstOf(strings.TrimSpace(e.GUID), e.About, it.URL)
 			f.Items = append(f.Items, it)
 		}

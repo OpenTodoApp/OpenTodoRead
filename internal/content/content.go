@@ -108,8 +108,8 @@ var policy = func() *bluemonday.Policy {
 	return p
 }()
 
-// MaxText is the most characters of plain text kept of an article, for search.
-const MaxText = 50_000
+// MaxText is the most characters of plain text kept of an article, for search: a book, or an episode of five hours.
+const MaxText = 300_000
 
 // Clean returns the safe HTML of content, with relative addresses resolved against base and images through this
 // server, and its plain text, up to MaxText characters.

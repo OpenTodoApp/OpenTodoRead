@@ -487,7 +487,11 @@ func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, language s
 	if err != nil {
 		return "", err
 	}
-	text := content.Text(it.Content, 20000)
+	most := 20_000
+	if it.Page.Said { // an hour of talk is three times that, and its end counts as much as its start
+		most = 100_000
+	}
+	text := content.Text(it.Content, most)
 	if text == "" {
 		text = it.Summary
 	}

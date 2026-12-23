@@ -58,7 +58,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
       otr list 'apple -recipe "vision pro" title:review author:gruber source:verge'
       ("exact words", -word to leave out, title: author: source: to look only there)
   otr read ID              an article as plain text, whole: from its own page when its feed cuts it
-      -page reads the page anyway; -feed goes back to the feed's text
+      -page reads the page anyway, or an episode's transcript; -feed goes back to the feed's text
   otr mark ID…  [-unread]  mark read, or unread
   otr later                what you put off, with when it comes back
   otr later ID… [-until tonight|tomorrow|weekend|someday|TIME]   put off for later (someday by default);

@@ -21,27 +21,40 @@ export function WholeText({
   onPage?: () => void
   onFeed?: () => void
 }) {
-  if (!item.url) return null
+  if (!item.url && !item.transcript) return null
   const said =
     work === 'reading'
-      ? words.pageReading
+      ? item.transcript
+        ? words.saidReading
+        : words.pageReading
       : work === 'failed'
-        ? words.pageFailed
+        ? item.transcript
+          ? words.saidFailed
+          : words.pageFailed
         : work === 'no-more'
           ? words.pageNoMore
           : item.page === 'read'
             ? words.pageRead
-            : item.page === 'demo'
-              ? words.pageDemo
-              : ''
+            : item.page === 'said'
+              ? words.saidRead
+              : item.page === 'demo'
+                ? item.transcript
+                  ? words.saidDemo
+                  : words.pageDemo
+                : ''
   const act =
     work === 'reading' || work === 'no-more' || !onPage
       ? null
       : item.page === 'read'
         ? { label: words.pageBack, run: onFeed }
-        : { label: work === 'failed' ? words.pageRetry : words.pageTake, run: onPage }
+        : item.page === 'said'
+          ? { label: words.saidBack, run: onFeed }
+          : {
+              label: work === 'failed' ? words.pageRetry : item.transcript ? words.saidTake : words.pageTake,
+              run: onPage,
+            }
   // Its way to the original is in the actions above the text: here only where the text may not be all of it.
-  const original = work !== 'reading' && item.page !== 'read'
+  const original = !!item.url && work !== 'reading' && item.page !== 'read' && item.page !== 'said'
   return (
     <div className="mt-8 flex flex-wrap items-center text-meta text-muted">
       <span className="flex min-h-11 items-center md:min-h-8">

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent, type ReactNode } from 'react'
 import type { Entity, Item, Kept, Mark, OTDItem } from '../api'
 import type { Words } from '../i18n/words'
-import { Prose } from '../memory/Prose'
 import { Button, Chip, hueOf, Icon, Problem, type IconName } from '../ui'
 import { Episode } from './Episode'
+import { EpisodeText } from './EpisodeText'
 import { isEpisode, minutesOf } from './episodes'
 import { Similar } from './Similar'
 import { Summary } from './Summary'
@@ -297,7 +297,8 @@ export function ArticleView({
         {summary !== undefined && <Summary key={item.id} words={words} source={summary} item={item} />}
         <Episode words={words} item={item} />
         <div className="mt-10">
-          <Prose
+          <EpisodeText
+            item={item}
             words={words}
             html={item.content ?? `<p>${item.summary}</p>`}
             marks={marks}

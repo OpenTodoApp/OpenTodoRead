@@ -47,6 +47,8 @@ Follow a podcast by its address or its feed, as any other source. Open an episod
 
 It goes on while you read something else or change a setting: the player at the bottom pauses it and skips, and its name takes you back to the episode. Choose the speed once and this device keeps it. In a phone's browser the lock screen has the controls too.
 
+Some podcasts publish what is said in their episodes. Read then shows it under the notes when you open one: search it, highlight it and keep it like an article. Press a paragraph to hear it from there, and while the episode plays the text follows. **Show only the notes** takes it away. When a podcast publishes no transcript, there are only its notes.
+
 The sound comes through your server, so the podcast's host does not learn who listens. The demo plays none.
 
 ## Which ones need care

@@ -482,6 +482,9 @@ var migrations = []string{
 	  tries INTEGER NOT NULL DEFAULT 0,
 	  try_at INTEGER NOT NULL DEFAULT 0
 	) STRICT;`,
+	// 41: what is said in an episode: the file its feed names (podcast:transcript), read into item_pages.
+	`ALTER TABLE items ADD COLUMN transcript_url TEXT NOT NULL DEFAULT '';
+	ALTER TABLE item_pages ADD COLUMN said INTEGER NOT NULL DEFAULT 0; -- the text is an episode's transcript`,
 }
 
 const databaseFile = "read.db"

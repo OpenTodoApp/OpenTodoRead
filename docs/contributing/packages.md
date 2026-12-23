@@ -14,6 +14,7 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | `internal/store` | Everything Read knows, in SQLite with FTS5. One database, one person: no function takes a user. Migrations are added after main's last one, never changed once on main (`scripts/check-migrations.sh`). |
 | `internal/fetch` | Keeps sources up to date, politely: conditional requests, longer waits after failures; looks for the feed of an address (`find.go`), measured on real sites by `TestFindOnRealSites`. |
 | `internal/feed` | RSS, Atom and JSON Feed into one shape; finds the feeds a page names or links and where platforms keep theirs (`discover.go`, `known.go`), and the lists of links of a page that has none (`page.go`). |
+| `internal/transcript` | What is said in an episode, from the files podcasts publish (WebVTT, SubRip, JSON, HTML, plain text), as paragraphs with who and when. |
 | `internal/content` | Makes a source's HTML safe to show (allow-list). |
 | `internal/outbound` | The only way out to another server: refuses private and local addresses unless `OTR_ALLOW_PRIVATE`. A source the person chose is read through `OTR_PROXY` (`proxy.go`). |
 | `internal/themes` | Checks a theme document as OpenTodo does; its code and examples are copied by `scripts/sync-themes.mjs`. |

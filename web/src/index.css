@@ -741,6 +741,38 @@
   & h4 {
     font-size: 1.1em;
   }
+  /* What is said in an episode: each paragraph says when, and the one being said stands out. */
+  & [data-clock]::before {
+    content: attr(data-clock);
+    display: block;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    color: var(--ot-muted);
+  }
+  [data-said] & [data-at] {
+    cursor: pointer;
+    /* Below the bar above the article, when the text follows the sound. */
+    scroll-margin-top: calc(4.5rem + env(safe-area-inset-top));
+    border-radius: 0.5rem;
+    box-shadow: 0 0 0 0.5rem transparent;
+    transition:
+      background-color var(--duration-ui),
+      box-shadow var(--duration-ui);
+    &[data-now] {
+      background: var(--ot-accent-soft);
+      box-shadow: 0 0 0 0.5rem var(--ot-accent-soft);
+    }
+    &[data-now]::before {
+      color: var(--ot-accent-text);
+    }
+    @media (hover: hover) {
+      &:hover::before {
+        color: var(--ot-accent-text);
+      }
+    }
+  }
   & mark[data-mark] {
     background: var(--color-highlight);
     color: var(--ot-highlight-text);

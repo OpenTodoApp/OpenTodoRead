@@ -160,3 +160,22 @@ func TestAtomTextBaseAndZones(t *testing.T) {
 		}
 	}
 }
+
+// An episode's transcript is the file that says the most, in the podcast's language.
+func TestTranscriptOfAnEpisode(t *testing.T) {
+	tag := func(path, kind, more string) string {
+		return `<podcast:transcript url="` + path + `" type="` + kind + `" ` + more + `/>`
+	}
+	for want, tags := range map[string]string{
+		"https://example.com/e.vtt":  tag("/e.html", "text/html", "") + tag("/e.vtt", "text/vtt", "") + tag("/e.srt", "application/x-subrip", ""),
+		"https://example.com/it.txt": tag("/en.vtt", "text/vtt", `language="en"`) + tag("/it.txt", "text/plain", `language="it"`),
+		"https://example.com/en.vtt": tag("/en.vtt", "text/vtt", `language="en"`),
+		"":                           tag("/e.pdf", "application/pdf", "") + tag("javascript:alert(1)", "text/vtt", ""),
+	} {
+		f, err := Parse([]byte(`<rss version="2.0" xmlns:podcast="https://podcastindex.org/namespace/1.0"><channel><title>P</title><language>it-IT</language><item><title>E</title>`+
+			tags+`</item></channel></rss>`), base)
+		if err != nil || f.Items[0].TranscriptURL != want {
+			t.Errorf("%v: %q, want %q", err, f.Items[0].TranscriptURL, want)
+		}
+	}
+}

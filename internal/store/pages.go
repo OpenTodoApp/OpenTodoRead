@@ -28,6 +28,8 @@ type PageState struct {
 	// When is the choice of the person for the article's source; Refused says they went back to the feed's text.
 	When    string
 	Refused bool
+	// Said says that the text kept is what is said in the episode.
+	Said    bool
 	Tries   int
 	TriedAt time.Time
 	// Proxy says that its source is read through the owner's proxy.
@@ -58,7 +60,7 @@ func (s *Store) WaitingPages(ctx context.Context, now time.Time, limit int) ([]i
 		  UNION ALL SELECT i.id, 3 FROM subscriptions sub JOIN items i ON i.source_id = sub.source_id
 		    WHERE sub.pages = 'always' AND i.published >= ?) w
 		JOIN items i ON i.id = w.id LEFT JOIN subscriptions sub ON sub.source_id = i.source_id `+itemPage+`
-		WHERE i.url LIKE 'http%' AND coalesce(sub.pages, '') != 'never' AND coalesce(p.content, '') = ''
+		WHERE (i.url LIKE 'http%' OR i.transcript_url != '') AND coalesce(sub.pages, '') != 'never' AND coalesce(p.content, '') = ''
 		AND coalesce(p.refused, 0) = 0 AND coalesce(p.tries, 0) < ?
 		AND (coalesce(p.tries, 0) = 0 OR p.tried_at + (3600 << (2 * (p.tries - 1))) <= ?)
 		GROUP BY w.id ORDER BY min(w.rank), i.published DESC, w.id DESC LIMIT ?`, wholeSince(now), PageTries, now.Unix(), limit)
@@ -88,12 +90,13 @@ func (s *Store) PageTried(ctx context.Context, id int64, settled bool, now time.
 	return err
 }
 
-// SetPage keeps the whole text of an article, read from its page: what is read, searched and compared from now on.
-func (s *Store) SetPage(ctx context.Context, id int64, content, text string, now time.Time) error {
+// SetPage keeps the whole text of an article, read from its page: what is read, searched and compared from now on. said
+// says that it is the transcript of an episode.
+func (s *Store) SetPage(ctx context.Context, id int64, content, text string, said bool, now time.Time) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO item_pages (item_id, content, text, tries, tried_at) VALUES (?, ?, ?, 1, ?)
-			ON CONFLICT DO UPDATE SET content = excluded.content, text = excluded.text, tries = tries + 1,
-			tried_at = excluded.tried_at, refused = 0`, id, content, text, now.Unix()); err != nil {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO item_pages (item_id, content, text, said, tries, tried_at) VALUES (?, ?, ?, ?, 1, ?)
+			ON CONFLICT DO UPDATE SET content = excluded.content, text = excluded.text, said = excluded.said, tries = tries + 1,
+			tried_at = excluded.tried_at, refused = 0`, id, content, text, said, now.Unix()); err != nil {
 			return err
 		}
 		if err := textChanged(ctx, tx, id, content, text); err != nil {
@@ -122,7 +125,7 @@ func (s *Store) FeedContent(ctx context.Context, id int64) (content string, err 
 func (s *Store) RefusePage(ctx context.Context, id int64, text string) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO item_pages (item_id, refused) VALUES (?, 1)
-			ON CONFLICT DO UPDATE SET content = '', text = '', refused = 1`, id); err != nil {
+			ON CONFLICT DO UPDATE SET content = '', text = '', said = 0, refused = 1`, id); err != nil {
 			return err
 		}
 		var content string

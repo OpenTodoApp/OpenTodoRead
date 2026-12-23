@@ -31,7 +31,9 @@ import { Pills } from './Pills'
 import { Sidebar as AppSidebar, SidebarEdge } from './Sidebar'
 import { ShareSheet } from './ShareSheet'
 import { TabBar } from './TabBar'
-import { api, type LabelFeed } from '../api'
+import { api, type Item, type LabelFeed } from '../api'
+import { still } from '../player/still'
+import { PlayerContext } from '../player/usePlayer'
 import { ShareFeed } from './ShareFeed'
 import { MuteDialog } from './MuteDialog'
 import { textScale } from './textLook'
@@ -266,6 +268,26 @@ export const FirstLook: StoryObj = {
   ),
 }
 
+const saidEpisode: Item = {
+  ...article,
+  title: 'Perché le città tornano a piantare alberi',
+  source: 'Radio Quartiere',
+  author: undefined,
+  entities: [],
+  labels: [],
+  enclosureUrl: 'https://example.org/alberi.mp3',
+  enclosureType: 'audio/mpeg',
+  duration: 3250,
+  position: 1880,
+  transcript: true,
+  page: 'said',
+  content: `<p>Con Marta Ferri, che cura il verde di Bologna da vent’anni.</p><hr>
+<p data-at="1862" data-clock="31:02"><strong>Luca:</strong> E quindi un albero adulto quanto raffresca, in una strada stretta?</p>
+<p data-at="1870" data-clock="31:10"><strong>Marta:</strong> Dipende da che strada è. In una via con le case alte da tutte e due le parti contano di più i muri. Ma dove batte il sole dal mattino, sotto la chioma ci sono anche quattro gradi in meno.</p>
+<p data-at="1891" data-clock="31:31"><strong>Luca:</strong> Quattro gradi sono la differenza tra uscire e non uscire.</p>
+<p data-at="1896" data-clock="31:36"><strong>Marta:</strong> Per un anziano, sì. È per questo che oggi si parte dalle fermate dell’autobus e non dai parchi.</p>`,
+}
+
 export const Article: StoryObj = {
   render: () => (
     <article className="bg-surface">
@@ -419,6 +441,37 @@ export const ArticleWhole: StoryObj = {
       <WholeText words={words} item={article} work="no-more" onPage={nothing} />
       <WholeText words={words} item={article} onPage={nothing} />
     </article>
+  ),
+}
+
+// An episode with what is said in it: its notes, then each paragraph with its time, and the one being said standing out.
+export const EpisodeSaid: StoryObj = {
+  render: () => (
+    <PlayerContext value={still({ item: saidEpisode, state: 'playing', at: 1893, length: 3250 })}>
+      <article className="bg-surface">
+        <ArticleView
+          words={words}
+          item={saidEpisode}
+          lang="it"
+          labels={[]}
+          ai={false}
+          similar={[]}
+          onSummarise={nothing}
+          onAbout={nothing}
+          onOpen={nothing}
+          onBack={nothing}
+          onPatch={nothing}
+          onLabel={nothing}
+          onRemoveAILabels={nothing}
+          onKeep={nothing}
+          onMark={nothing}
+          onMarkNote={nothing}
+          onUnmark={nothing}
+          onPage={nothing}
+          onFeed={nothing}
+        />
+      </article>
+    </PlayerContext>
   ),
 }
 
