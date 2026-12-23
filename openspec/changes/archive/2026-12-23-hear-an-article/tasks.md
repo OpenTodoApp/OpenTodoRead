@@ -1,0 +1,3 @@
+- [x] 1.1 The voice, its sentences and the language; `speech.test.ts`, `language.test.ts`
+- [x] 1.2 The player, the article's page and its place; `EpisodeText.test.tsx`, `usePlace.test.tsx`
+- [x] 1.3 Tried in a real browser at 390 and 1280 px; the guide in both languages, the changelog, the threat model

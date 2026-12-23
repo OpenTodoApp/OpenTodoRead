@@ -475,6 +475,54 @@ export const EpisodeSaid: StoryObj = {
   ),
 }
 
+// An article said by the device's voice: the player with its voices, every action, and the paragraph being said.
+export const ArticleHeard: StoryObj = {
+  render: () => (
+    <PlayerContext
+      value={still({
+        item: article,
+        state: 'playing',
+        at: 47,
+        length: 312,
+        place: 1,
+        voice: {
+          uri: 'alice',
+          all: [
+            { uri: 'alice', name: 'Alice' },
+            { uri: 'luca', name: 'Luca' },
+          ],
+        },
+      })}
+    >
+      <article className="bg-surface">
+        <ArticleView
+          words={words}
+          item={article}
+          lang="it"
+          labels={[]}
+          ai
+          similar={[]}
+          onSummarise={nothing}
+          onAbout={nothing}
+          onOpen={nothing}
+          onBack={nothing}
+          onPatch={nothing}
+          onCorrect={nothing}
+          otd={{ linked: true, sent: false }}
+          onLabel={nothing}
+          onRemoveAILabels={nothing}
+          onKeep={nothing}
+          onMark={nothing}
+          onMarkNote={nothing}
+          onUnmark={nothing}
+          onPage={nothing}
+          onFeed={nothing}
+        />
+      </article>
+    </PlayerContext>
+  ),
+}
+
 // «Lo sai già»: what the person already kept close to the article, with their highlight and note.
 export const ArticleKnown: StoryObj = {
   render: () => (

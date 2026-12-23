@@ -114,3 +114,42 @@ describe('the end of an episode’s text', () => {
     expect(onFeed).toHaveBeenCalled()
   })
 })
+
+describe('an article being said', () => {
+  const article = { id: 3, title: 'Bridge', content: '<p>One is old.</p><p>Two is new.</p>' } as Item
+  const text = (player: Player) => (
+    <PlayerContext value={player}>
+      <EpisodeText item={article} words={en} html={article.content!} cite="" />
+    </PlayerContext>
+  )
+  const said = (over: Partial<Now> = {}): Now => ({
+    item: article,
+    state: 'playing',
+    at: 3,
+    length: 9,
+    place: 12,
+    ...over,
+  })
+
+  it('marks the paragraph being said, and goes on from one that is pressed', () => {
+    const say = vi.fn()
+    render(text(still(said(), { say })))
+    expect(now()).toBe('Two is new.')
+    fireEvent.click(screen.getByText('One is old.'))
+    expect(say).toHaveBeenCalledWith(article, 0)
+  })
+
+  it('plays nothing when a paragraph is pressed while it is still, or when nothing is said', () => {
+    const say = vi.fn()
+    const { rerender } = render(text(still(said({ state: 'paused' }), { say })))
+    fireEvent.click(screen.getByText('One is old.'))
+    rerender(text(still(null, { say })))
+    fireEvent.click(screen.getByText('One is old.'))
+    expect(say).not.toHaveBeenCalled()
+  })
+
+  it('marks nothing in another text of the article', () => {
+    render(text(still(said({ item: { ...article, content: '<p>Short.</p>' } }))))
+    expect(now()).toBeUndefined()
+  })
+})

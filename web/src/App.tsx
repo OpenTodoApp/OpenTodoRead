@@ -6,8 +6,10 @@ import type { Words } from './i18n/words'
 import { forgetHere, keepAllowed } from './notify/device'
 import { useNotificationTouched } from './notify/open'
 import { forgetCopy, useCopy } from './offline/copy'
+import { tellPlace } from './offline/reads'
 import { createPlayer, type Player } from './player/player'
 import { PlayerBar, playerRoom } from './player/PlayerBar'
+import { createSpeech } from './player/speech'
 import { PlayerContext, useShown } from './player/usePlayer'
 import { Reader } from './Reader'
 import { go, useRoute } from './settings/route'
@@ -112,23 +114,28 @@ function Playing({
   children,
 }: {
   words: Words
-  /** The demo plays nothing. */
+  /** The demo plays no episode: it asks nothing of anyone. The device's voice says its articles. */
   silent: boolean
   onOpen: (item: Item) => void
   children: ReactNode
 }) {
   // There from the first paint: what opens an episode at once needs to know that it can play.
-  const [player] = useState<Player | null>(() =>
-    silent
-      ? null
-      : createPlayer(new Audio(), {
-          hear: api.hear,
-          half: async () => (await api.items({ show: 'listening' })).items,
-          item: async (id) => (await api.itemAhead(id)).item,
-        }),
+  const [player] = useState<Player>(() =>
+    createPlayer(
+      silent ? null : new Audio(),
+      {
+        hear: api.hear,
+        place: async (id, place, finished) => {
+          await tellPlace(id, place)
+          if (finished) await api.setItem(id, { read: true })
+        },
+        half: async () => (await api.items({ show: 'listening' })).items,
+        item: async (id) => (await api.itemAhead(id)).item,
+      },
+      'speechSynthesis' in window ? createSpeech() : null,
+    ),
   )
   useEffect(() => {
-    if (!player) return
     const seen = () => {
       if (document.visibilityState === 'hidden') player.tell()
       else if (navigator.onLine) player.resume()
@@ -149,7 +156,7 @@ function Playing({
     <PlayerContext value={player}>
       <div className={`group/app ${now ? playerRoom : ''}`}>
         {children}
-        {player && now && <PlayerBar words={words} player={player} now={now} speed={speed} onOpen={onOpen} />}
+        {now && <PlayerBar words={words} player={player} now={now} speed={speed} onOpen={onOpen} />}
       </div>
     </PlayerContext>
   )

@@ -127,7 +127,9 @@ every number again in a table at the end. An insight has a button only when ther
 An episode's player lives outside the pages (`web/src/player/`), as proposal A of `Proposals/podcast` ("Sotto la pagina"):
 on a computer one 4rem line under everything, on a phone a pill above the bar at the foot. It sets `--player-room`; what
 is fixed at the foot of the window adds it. The episode's page has the whole player on `bg-sunken`; a list says what is
-left, with headphones. Both use the pieces of `Controls.tsx`.
+left, with headphones. Both use the pieces of `Controls.tsx`. An article said by the device's voice is in the same player:
+headphones among its actions start it, the whole player is under its title while it is there, with the choice of the
+voice, and the paragraph being said has the mark of an episode's.
 
 ## Help
 

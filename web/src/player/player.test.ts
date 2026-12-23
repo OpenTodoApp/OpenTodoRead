@@ -41,6 +41,7 @@ function setup(half: Item[] = []) {
   el.pause = vi.fn(() => void fire('pause'))
   const server = {
     hear: vi.fn(async () => {}),
+    place: vi.fn(async () => {}),
     half: vi.fn(async () => half),
     item: vi.fn(async () => episode),
   }
