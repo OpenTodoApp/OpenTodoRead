@@ -172,6 +172,8 @@ export type Item = {
   page?: 'read' | 'said' | 'wanted' | 'demo'
   /** The podcast publishes what is said in the episode. */
   transcript?: boolean
+  /** The model that wrote what is said, when the podcast did not publish it. */
+  saidBy?: string
   /** Where the person stopped reading: a character of the plain text, where a paragraph starts. */
   place?: number
   published: string
@@ -276,6 +278,21 @@ export type SearchModel = {
   days: number
 }
 /** A key left out keeps the saved one for the same address; '' removes it. */
+/** A service that listens or speaks, which the person set up. */
+export type SoundService = { ready: boolean; model?: string; host?: string; url?: string; hasKey?: boolean }
+export type SoundServices = { write: SoundService }
+export type SoundInput = { write?: { url: string; model: string; key?: string } }
+/** What is said in an episode: written, being written (done of seconds), failed with why, or none; by is the model that
+ * would write it and host where the sound would go. */
+export type Writing = {
+  state: 'none' | 'writing' | 'failed' | 'written'
+  seconds?: number
+  done?: number
+  by?: string
+  host?: string
+  problem?: string
+  why?: string
+}
 export type SearchInput = { use: SearchUse; url?: string; model?: string; key?: string }
 /** What trying a model found: it answers (or makes vectors of dims numbers), or the problem. */
 export type Tried = { ok: boolean; model: string; answer?: string; dims?: number; problem?: string; why?: string }
@@ -786,6 +803,13 @@ export const api = {
   /** Tries the configuration on screen without saving it; a key left out is the saved one. */
   tryAI: (c: AIInput) => call<{ chat: Tried; embed?: Tried }>('POST', '/api/v1/ai/try', c),
   search: () => call<SearchModel>('GET', '/api/v1/search'),
+  sound: () => call<SoundServices>('GET', '/api/v1/sound'),
+  setSound: (c: SoundInput) => call<SoundServices>('PUT', '/api/v1/sound', c),
+  trySound: (c: SoundInput) => call<Tried>('POST', '/api/v1/sound/try', c),
+  /** How the writing of what is said in an episode goes; starting it, or going on; stopping it. */
+  transcript: (id: number) => call<Writing>('GET', `/api/v1/items/${id}/transcript`),
+  writeTranscript: (id: number) => call<Writing>('POST', `/api/v1/items/${id}/transcript`),
+  stopTranscript: (id: number) => call<void>('DELETE', `/api/v1/items/${id}/transcript`),
   setSearch: (c: SearchInput) => call<SearchModel>('PUT', '/api/v1/search', c),
   /** Makes one vector with the choice on screen, saved or not. */
   trySearch: (c: SearchInput) => call<Tried>('POST', '/api/v1/search/try', c),

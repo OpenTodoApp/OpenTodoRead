@@ -64,6 +64,11 @@ function server(sources: unknown[] = []) {
       const sent = init.body ? (JSON.parse(String(init.body)) as { prompt: string }).prompt.trim() : ''
       return json({ prompt: sent || 'Read’s own.', default: 'Read’s own.', custom: !!sent && sent !== 'Read’s own.' })
     }
+    if (url === '/api/v1/sound/try') return json({ ok: true, model: 'whisper' })
+    if (url === '/api/v1/sound') {
+      const { write } = init.body ? JSON.parse(String(init.body)) : { write: null }
+      return json({ write: write ? { ready: true, ...write, key: undefined, hasKey: !!write.key } : { ready: false } })
+    }
     if (url === '/api/v1/ai/try') return json({ chat: { ok: true, model: 'claude-opus-5-5', answer: 'OK' } })
     if (url === '/api/v1/ai' && init.method === 'PUT')
       return json({ ...JSON.parse(String(init.body)), hasKey: true, ready: true, embed: 'words' })
@@ -200,6 +205,21 @@ describe('Settings', () => {
     )
     expect(await screen.findByText(en.vectorsMaking(0, 124))).toBeTruthy()
     expect(screen.getByRole('progressbar', { name: en.vectors })).toBeTruthy()
+  })
+  it('sets up the model that writes what is said in podcasts, trying it first', async () => {
+    const calls = server()
+    history.replaceState(null, '', '/settings/listening')
+    render(<App words={en} load={status} />)
+    fireEvent.change(await screen.findByLabelText(en.embedAddress), { target: { value: 'http://home:8000/v1' } })
+    fireEvent.change(screen.getByLabelText(en.embedName), { target: { value: 'whisper' } })
+    fireEvent.change(screen.getByLabelText(en.apiKey), { target: { value: 'sk' } })
+    fireEvent.click(screen.getByRole('button', { name: en.testAI }))
+    expect(await screen.findByText(`${en.writeWorks('whisper')} ${en.saveToUse}`)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.saveSearch }))
+    await waitFor(() =>
+      expect(calls).toContain('PUT /api/v1/sound {"write":{"url":"http://home:8000/v1","model":"whisper","key":"sk"}}'),
+    )
+    expect(await screen.findByPlaceholderText(en.keyStored)).toBeTruthy()
   })
   it('says in AI which embedding model is in use, and leads to its choice', async () => {
     server()

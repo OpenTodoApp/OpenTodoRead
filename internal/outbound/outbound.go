@@ -366,12 +366,17 @@ func (c *Client) Get(ctx context.Context, r Request) (*Answer, error) {
 
 // ForModel is the client for the AI provider the owner configured. The owner chose the address, so it may be on
 // the local network (Ollama at home); answers can take minutes.
-func ForModel(userAgent string) *http.Client {
+func ForModel(userAgent string) *http.Client { return forModel(userAgent, 5*time.Minute) }
+
+// ForSound is ForModel for the services that listen and speak: on a computer at home they take as long as the sound lasts.
+func ForSound(userAgent string) *http.Client { return forModel(userAgent, 30*time.Minute) }
+
+func forModel(userAgent string, wait time.Duration) *http.Client {
 	c := New(userAgent, true)
 	h := *c.http
-	h.Timeout = 5 * time.Minute
+	h.Timeout = wait
 	t := h.Transport.(*http.Transport).Clone()
-	t.ResponseHeaderTimeout = 5 * time.Minute
+	t.ResponseHeaderTimeout = wait
 	h.Transport = agent{t, userAgent}
 	return &h
 }

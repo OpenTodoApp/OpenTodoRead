@@ -12,6 +12,7 @@ In **Settings › AI** choose a provider, a model and your key. **Try it** check
 - **Ask**, beside the search: an answer from the articles you follow, with those it used.
 - Your [five](five.md), chosen by what you say you want to read.
 - Your [memory](memory.md): an answer from what you kept, and a place for what has none.
+- What is said in a [podcast](sources.md) without a transcript, written by a speech-to-text model you choose in **Settings › Listening**.
 
 ## Your own summaries
 

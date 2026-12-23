@@ -926,6 +926,7 @@ export function Reader({
                     page={article.page}
                     onPage={demo ? undefined : () => void article.takePage(open.id)}
                     onFeed={() => void article.leavePage(open.id)}
+                    onWritten={demo ? undefined : () => void article.fill(open.id).catch(() => {})}
                     similar={article.similar}
                     onSummarise={() => void article.summarise()}
                     onAbout={(e) => setPlace({ show: 'all', entity: e })}

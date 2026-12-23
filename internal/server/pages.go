@@ -145,7 +145,7 @@ func (s *Server) readPage(ctx context.Context, id int64) (*store.Item, error) {
 	if err != nil {
 		return nil, errors.Join(err, s.Store.PageTried(ctx, id, settled, s.Now()))
 	}
-	if err := s.Store.SetPage(ctx, id, whole, content.Text(whole, content.MaxText), it.TranscriptURL != "", s.Now()); err != nil {
+	if err := s.Store.SetPage(ctx, id, whole, content.Text(whole, content.MaxText), it.TranscriptURL != "", "", s.Now()); err != nil {
 		return nil, err
 	}
 	s.wakeVectors()
@@ -207,10 +207,7 @@ func (s *Server) fetchTranscript(ctx context.Context, it *store.Item) (whole str
 	if err != nil {
 		return "", false, err
 	}
-	if whole = transcript.HTML(transcript.Paragraphs(lines)); notes != "" {
-		whole = notes + "\n<hr>\n" + whole
-	}
-	return whole, false, nil
+	return withNotes(notes, lines), false, nil
 }
 
 // fetchPage gives the whole safe text of an article from its page. settled is as getPage's.

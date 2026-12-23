@@ -60,3 +60,33 @@ func secondsOf(v string) (int, error) {
 	}
 	return n, nil
 }
+
+// written says how the writing of an episode's words goes.
+func written(ctx context.Context, c *client, out io.Writer, method, path string, id int64) error {
+	var v struct {
+		State, By, Host, Problem string
+		Seconds, Done            int
+	}
+	if err := c.call(ctx, method, path, nil, &v); err != nil {
+		return err
+	}
+	long := "an episode of unknown length"
+	if v.Seconds > 0 {
+		long = fmt.Sprintf("an episode of %d min", max(1, (v.Seconds+30)/60))
+	}
+	switch v.State {
+	case "written":
+		fmt.Fprintf(out, "Written: otr read %d\n", id)
+	case "writing":
+		fmt.Fprintf(out, "%s is writing it: %d min so far of %s.\n", v.By, v.Done/60, long)
+	case "failed":
+		fmt.Fprintf(out, "It stopped after %d min: %s. otr transcript %d -write goes on from there.\n", v.Done/60, v.Problem, id)
+	default:
+		if v.By == "" {
+			fmt.Fprintln(out, "Not written, and no speech-to-text model is set up: choose one in the app, Settings › Listening.")
+			return nil
+		}
+		fmt.Fprintf(out, "Not written. otr transcript %d -write sends the sound of %s to %s (%s).\n", id, long, v.Host, v.By)
+	}
+	return nil
+}

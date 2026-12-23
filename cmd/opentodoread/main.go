@@ -95,7 +95,7 @@ func serve(ctx context.Context, getenv func(string) string) error {
 		backups = &backup.Backups{Store: st, DataDir: set.dataDir, Keep: set.backups, Version: version}
 	}
 	app := server.New(server.Config{PublicURL: set.publicURL, Demo: set.demo, Backups: backups, Version: version, SetupCode: code, Store: st,
-		Fetcher: fetcher, Client: client, ModelHTTP: outbound.ForModel("OpenTodoRead/" + version), Signer: signer, App: web.App(),
+		Fetcher: fetcher, Client: client, ModelHTTP: outbound.ForModel("OpenTodoRead/" + version), SoundHTTP: outbound.ForSound("OpenTodoRead/" + version), Signer: signer, App: web.App(),
 		Log: log, Observe: watch, MetricsToken: set.metricsToken, Now: time.Now})
 	fetcher.Added = app.Added
 	if set.demo {

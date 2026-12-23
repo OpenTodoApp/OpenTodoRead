@@ -8,6 +8,7 @@ import { Account } from './Account'
 import { AI } from './AI'
 import { Appearance } from './Appearance'
 import { Notifications } from './Notifications'
+import { Listening } from './Listening'
 import { Search } from './Search'
 import { OpenTodo } from './OpenTodo'
 import { go, useWide } from './route'
@@ -177,6 +178,8 @@ function Page({
       return <OpenTodo {...props} />
     case 'search':
       return <Search {...props} />
+    case 'listening':
+      return <Listening {...props} />
     case 'ai':
       return <AI {...props} />
     case 'tokens':

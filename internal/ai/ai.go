@@ -130,6 +130,7 @@ const (
 	TaskDraftPrompt = "draft-prompt"
 	TaskPlace       = "place"
 	TaskCollect     = "collect"
+	TaskWrite       = "write" // what is said in an episode (internal/sound)
 )
 
 // Model answers prompts.

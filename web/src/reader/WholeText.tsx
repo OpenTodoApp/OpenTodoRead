@@ -1,5 +1,6 @@
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
+import { useState } from 'react'
 import { Button } from '../ui'
 
 /** What is happening with an article's page: being read, or why it gave nothing. */
@@ -21,7 +22,10 @@ export function WholeText({
   onPage?: () => void
   onFeed?: () => void
 }) {
-  if (!item.url && !item.transcript) return null
+  // One a model wrote is not taken away at the first press: writing it again takes minutes, and perhaps money.
+  const [asked, setAsked] = useState(0)
+  const asking = asked === item.id && item.page === 'said'
+  if (!item.url && !item.transcript && item.page !== 'said') return null
   const said =
     work === 'reading'
       ? item.transcript
@@ -36,7 +40,11 @@ export function WholeText({
           : item.page === 'read'
             ? words.pageRead
             : item.page === 'said'
-              ? words.saidRead
+              ? item.saidBy
+                ? asking
+                  ? words.saidForgetAsk
+                  : words.saidByModel(item.saidBy)
+                : words.saidRead
               : item.page === 'demo'
                 ? item.transcript
                   ? words.saidDemo
@@ -48,7 +56,9 @@ export function WholeText({
       : item.page === 'read'
         ? { label: words.pageBack, run: onFeed }
         : item.page === 'said'
-          ? { label: words.saidBack, run: onFeed }
+          ? item.saidBy
+            ? { label: words.saidForget, run: asking ? onFeed : () => setAsked(item.id) }
+            : { label: words.saidBack, run: onFeed }
           : {
               label: work === 'failed' ? words.pageRetry : item.transcript ? words.saidTake : words.pageTake,
               run: onPage,
@@ -64,6 +74,11 @@ export function WholeText({
         {act && (
           <Button variant="link" size="sm" className="mr-4 min-h-11 shrink-0 md:min-h-8" onClick={act.run}>
             {act.label}
+          </Button>
+        )}
+        {asking && (
+          <Button variant="ghost" size="sm" className="min-h-11 shrink-0 md:min-h-8" onClick={() => setAsked(0)}>
+            {words.cancel}
           </Button>
         )}
       </span>

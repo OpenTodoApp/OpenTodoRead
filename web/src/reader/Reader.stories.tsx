@@ -31,7 +31,7 @@ import { Pills } from './Pills'
 import { Sidebar as AppSidebar, SidebarEdge } from './Sidebar'
 import { ShareSheet } from './ShareSheet'
 import { TabBar } from './TabBar'
-import { api, type Item, type LabelFeed } from '../api'
+import { api, type Item, type LabelFeed, type Writing } from '../api'
 import { still } from '../player/still'
 import { PlayerContext } from '../player/usePlayer'
 import { ShareFeed } from './ShareFeed'
@@ -40,6 +40,7 @@ import { textScale } from './textLook'
 import { TextLookPanel } from './TextLookMenu'
 import { WatcherDialog } from './WatcherDialog'
 import { WholeText } from './WholeText'
+import { WriteSaid } from './WriteSaid'
 
 // The reader as "Quiete", the design the maintainer chose (Proposals/Reader look, C), piece by piece.
 const meta: Meta = { title: 'Reader/Quiete', parameters: { layout: 'fullscreen' } }
@@ -473,6 +474,27 @@ export const EpisodeSaid: StoryObj = {
       </article>
     </PlayerContext>
   ),
+}
+
+// Under an episode without a transcript: writing one, what it takes, how far it got, and why it stopped.
+export const EpisodeWrite: StoryObj = {
+  render: () => {
+    const takes = { seconds: 3250, by: 'whisper-large-v3', host: 'voce.example' }
+    const states: Writing[] = [
+      { ...takes, state: 'none' },
+      { ...takes, state: 'writing', done: 720 },
+      { ...takes, state: 'failed', done: 720, why: 'limit' },
+    ]
+    api.transcript = async (id) => states[id]
+    return (
+      <article className="flex max-w-[38rem] flex-col bg-surface px-5 pb-10">
+        {states.map((_, id) => (
+          <WriteSaid key={id} words={words} item={{ ...saidEpisode, id }} onWritten={nothing} />
+        ))}
+        <WholeText words={words} item={{ ...saidEpisode, transcript: false, saidBy: takes.by }} onPage={nothing} />
+      </article>
+    )
+  },
 }
 
 // An article said by the device's voice: the player with its voices, every action, and the paragraph being said.

@@ -219,6 +219,12 @@ var mcpTools = []schema{
 	{"name": "set_reading_place", "title": "Where an article continues", "annotations": changes,
 		"description": "Sets where the person goes on reading an article from, on every device: a character of its text, as from in read_article counts them; 0 to start over.",
 		"inputSchema": object([]string{"id", "place"}, schema{"id": schema{"type": "integer"}, "place": schema{"type": "integer", "minimum": 0}})},
+	{"name": "transcript_state", "title": "What is said in an episode", "annotations": readOnly,
+		"description": "Whether what is said in a podcast episode can be read: state is written (read_article gives it), writing (done of seconds so far), failed (problem says why) or none; then by names the speech-to-text model the person set up and host where the sound would go, and both are missing when there is none.",
+		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer"}})},
+	{"name": "write_transcript", "title": "Write what is said in an episode", "annotations": changes,
+		"description": "Has the person's speech-to-text model write what is said in a podcast episode, or stops it with stop true. It sends the sound to that service, which may cost the person money, and takes minutes: only when they ask for this episode, after telling them how long it is and where the sound goes (transcript_state). One episode at a time.",
+		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer"}, "stop": schema{"type": "boolean"}})},
 	{"name": "label_articles", "title": "Label", "annotations": changes,
 		"description": "Gives articles a label, or takes it away with remove true.",
 		"inputSchema": object([]string{"ids", "label"}, schema{"ids": ids, "label": schema{"type": "string", "maxLength": 40},
@@ -763,6 +769,23 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, noArticle(err, in.ID)
 		}
 		return map[string]any{"id": in.ID, "place": *in.Place}, nil
+	case "transcript_state", "write_transcript":
+		var in struct {
+			ID   int64
+			Stop bool
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if name == "write_transcript" && !in.Stop {
+			v, err := s.writeTranscript(ctx, in.ID)
+			return v, noArticle(err, in.ID)
+		}
+		if name == "write_transcript" {
+			s.stopWriting(in.ID)
+		}
+		v, err := s.transcriptOf(ctx, in.ID)
+		return v, noArticle(err, in.ID)
 	case "set_episode_position":
 		var in struct {
 			ID       int64

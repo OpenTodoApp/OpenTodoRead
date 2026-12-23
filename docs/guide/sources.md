@@ -47,7 +47,9 @@ Follow a podcast by its address or its feed, as any other source. Open an episod
 
 It goes on while you read something else or change a setting: the player at the bottom pauses it and skips, and its name takes you back to the episode. Choose the speed once and this device keeps it. In a phone's browser the lock screen has the controls too.
 
-Some podcasts publish what is said in their episodes. Read then shows it under the notes when you open one: search it, highlight it and keep it like an article. Press a paragraph to hear it from there, and while the episode plays the text follows. **Show only the notes** takes it away. When a podcast publishes no transcript, there are only its notes.
+Some podcasts publish what is said in their episodes. Read then shows it under the notes when you open one: search it, highlight it and keep it like an article. Press a paragraph to hear it from there, and while the episode plays the text follows. **Show only the notes** takes it away.
+
+When a podcast publishes no transcript, a speech-to-text model of yours can write one. Choose it in **Settings › Listening**: a provider, or a server at home such as whisper.cpp, speaches or LocalAI, where the sound stays on your machines. Then **Write what is said**, under the notes of an episode, tells you how long the episode is and where its sound goes, and starts only when you say so. It takes some minutes, one episode at a time; you can leave the page meanwhile, or stop and go on later without paying twice for what is written. A model can get names and words wrong: Read says which one wrote it.
 
 The sound comes through your server, so the podcast's host does not learn who listens. The demo plays none.
 

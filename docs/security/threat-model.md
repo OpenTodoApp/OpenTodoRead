@@ -22,6 +22,7 @@ for people who run Read and the disclosure policy.
 | The statistics: how many articles arrived, were opened or searched for, by the hour and the source; no titles, no searches, no questions | `<data>/read.db` (`activity`) | When a person reads, and which sources |
 | Account credentials | `owner` (argon2id), `sessions`, `tokens` (SHA-256 of random secrets) | Account takeover |
 | The AI provider's keys | `<data>/secrets/ai.json` (0600); the address and model in the `ai` setting | Spending the owner's AI account; a pivot to their provider |
+| The key of the speech-to-text service | `<data>/secrets/ai.json` (0600), beside the AI's; its address and model in the `sound` setting | Spending the owner's account there |
 | Names and passwords of sources that ask for them | `<data>/secrets/sources.json` (0600), by the source's id, each with the one site it is for | Reads what the person pays for or what their company keeps to itself |
 | The owner's OpenTodo token | `<data>/secrets/opentodo.json` (0600); the address in `otd_link` | Reads and writes that person's tasks in their OpenTodo |
 | The image key, the hook key and the push key | `<data>/secrets/server.json` (0600) | Without the first the image route is an open proxy; with the second anyone can pass for Read to a watcher's address; the third signs notifications |
@@ -41,6 +42,7 @@ for people who run Read and the disclosure policy.
 | Server → a person's mailbox | `internal/mail` through `outbound.Dial`, TLS only, read-only | The IMAP server the person named, with their app password |
 | Server → trace collector | `internal/observe` through `outbound.ForCollector` | The collector in `OTR_OTLP_URL`, only when the owner sets it |
 | Server → AI provider | `internal/ai`, `internal/embed` through `outbound.ForModel` | The provider the owner configured; the external search model, only when the owner chose one (the built-in model makes no request) |
+| Server → speech-to-text service | `internal/sound` through `outbound.ForSound` | The service the owner configured, only for an episode someone asked to have written |
 | Fetched text → browser | Article HTML, letters, titles, summaries | Whoever wrote the feed or the newsletter |
 | Fetched text → AI | Questions, summaries, tags, collections, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
 | Host → data | `/data` volume | The operator, a backup, a stolen disk |
@@ -334,6 +336,19 @@ A feed, a site, or whoever controls its DNS.
   was asked).
 - **Not defended:** the provider sees the text of those articles and the questions people ask. The owner chooses the
   provider; `ForModel` may reach the local network because the owner may run Ollama at home.
+
+### Writing what is said in an episode
+
+- **Defended:** sound leaving without being asked for; a hostile sound file filling the disk or the memory; the key going elsewhere; what is
+  said steering an AI.
+- **Mechanism:** a transcript is written only for one episode at a time, when the signed-in person or a token of theirs asks
+  (`internal/server/writing.go`). Agents may start and stop one, not choose the service or its key (`.humansOnly()`); the demo has
+  none of it (`.demoDenied()`). The sound is fetched like any address of a feed, into a temporary file of at most 1 GB that is removed at
+  the end, and goes to the service in pieces. The key is sent only to the address it was given for. The answer is
+  kept as text, never as markup, and reaches an AI as material, like any article.
+- **Verified by:** `internal/server/writing_test.go`, `internal/sound/sound_test.go`.
+- **Not defended:** the service hears the episode and may charge for it; a token of the person's can spend there, an episode at a time.
+  What a model writes may be wrong.
 
 ### Someone with the data directory
 

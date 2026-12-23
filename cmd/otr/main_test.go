@@ -40,6 +40,12 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"item":{"id":11,"title":"Cut","content":"<p>From the feed.</p>"}}`)
 		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("show") == "listening":
 			_, _ = io.WriteString(w, `{"items":[{"id":12,"source":"Pod","title":"The long one","position":3723,"duration":5000}]}`)
+		case r.URL.Path == "/api/v1/items/12/transcript" && r.Method == "GET":
+			_, _ = io.WriteString(w, `{"state":"none","seconds":5000,"by":"whisper","host":"home:8000"}`)
+		case r.URL.Path == "/api/v1/items/12/transcript" && r.Method == "POST":
+			_, _ = io.WriteString(w, `{"state":"writing","done":720,"seconds":5000,"by":"whisper","host":"home:8000"}`)
+		case r.URL.Path == "/api/v1/items/13/transcript":
+			_, _ = io.WriteString(w, `{"state":"none"}`)
 		case r.URL.Path == "/api/v1/memory/import" && r.Method == "GET":
 			_, _ = io.WriteString(w, `{"waiting":1}`)
 		case strings.HasPrefix(r.URL.Path, "/api/v1/memory/import"):
@@ -230,6 +236,21 @@ func TestCLI(t *testing.T) {
 		if _, err := do(args...); err == nil {
 			t.Errorf("%v is accepted", args)
 		}
+	}
+	for _, c := range []struct {
+		args []string
+		says string
+	}{
+		{[]string{"transcript", "12"}, "sends the sound of an episode of 83 min to home:8000 (whisper)"},
+		{[]string{"transcript", "12", "-write"}, "whisper is writing it: 12 min so far of an episode of 83 min"},
+		{[]string{"transcript", "13"}, "no speech-to-text model is set up"},
+	} {
+		if out, err := do(c.args...); err != nil || !strings.Contains(out, c.says) {
+			t.Fatalf("%v: %q %v", c.args, out, err)
+		}
+	}
+	if _, err := do("transcript", "12", "-write", "-stop"); err == nil {
+		t.Error("write and stop together are accepted")
 	}
 	if out, err := do("edition"); err != nil || !strings.Contains(out, "Rates cut  (2 sources)") || !strings.Contains(out, "And 4 more") {
 		t.Fatalf("edition: %q %v", out, err)

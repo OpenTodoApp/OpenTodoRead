@@ -38,7 +38,7 @@ func TestThePageOutlivesAnEditOfTheFeed(t *testing.T) {
 	}
 	give("First title", "first lines")
 	id := found("lines").ID
-	if err := s.SetPage(ctx, id, "<p>first lines and the octopus</p>", "first lines and the octopus", false, now); err != nil {
+	if err := s.SetPage(ctx, id, "<p>first lines and the octopus</p>", "first lines and the octopus", false, "", now); err != nil {
 		t.Fatal(err)
 	}
 	give("Second title", "other lines")

@@ -21,6 +21,7 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | `internal/opml` | OPML in and out. |
 | `internal/words` | Splits text into the words search, rules and vectors share. |
 | `internal/vindex` | Where vectors are searched: the `Index` interface (put, remove, get, compare, search) and `Memory`, which keeps whole texts at 4 bits (HNSW above `GraphFrom` ids, saved in `<data>/index/` by `internal/server/graphs.go`) and every vector as 1 bit, and re-ranks candidates with exact vectors from a `Loader` (the store). Another index implements `Index`. |
+| `internal/sound` | Speech to text through the service the person set up: cutting an episode at its pauses, sending the pieces, joining the words with their times. |
 | `internal/embed` | Vectors: the built-in multilingual model (`model/`, rebuilt by `scripts/model/build.py`), an external embedding model, or hashed words; passages of long texts, packed int8 vectors. |
 | `internal/observe` | How the server is doing: metrics in Prometheus's format, what each background job did last, spans over OTLP. Written by hand, no dependency. A new background job runs through `Observer.Run` and is named in `observeSelf`. |
 | `internal/ai` | The model the owner configured (BYOK); the pretend model of the demo. Fetched text is always data. |
