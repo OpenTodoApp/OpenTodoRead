@@ -69,6 +69,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Read on the iPhone, on the way to the App Store.** An iPhone app that opens your own server, with the demo on its
   first screen, "Share to Read" from Safari or any app, and a widget "Your five" in three sizes. Releases upload it to
   TestFlight once the project's App Store Connect key is set; nothing goes to App Store review without the owner.
+- **OpenAI's newer models answer.** With OpenAI and a model such as `gpt-6-luna`, "Try it", summaries and everything else
+  the AI does failed with "openai answered 400". Now they work.
 
 ## 0.4.0 - 2026-12-22
 
