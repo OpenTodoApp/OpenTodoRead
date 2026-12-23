@@ -66,7 +66,8 @@ var apiDocs = map[string]apiDoc{
 	"POST /api/v1/sources/bulk":         {"Sources", "One change to up to 500 sources at once: folder, interval, weight in the five, when their articles are read whole, or unfollow."},
 	"POST /api/v1/sources/preview":      {"Sources", "What following an address would bring, without following it: the feed, its pace, its last articles, where it fits. A page without a feed gives `lists`, the parts of it that may be its articles, the most likely first."},
 
-	"GET /api/v1/items":                        {"Articles", "Articles, newest first: unread by default, or all, later, listening (episodes half heard), of a source, a label or with words; by pages."},
+	"GET /api/v1/items":                        {"Articles", "Articles, newest first: unread by default, or all, later, listening (episodes half heard), of a source, a folder, a label or with words; by pages. `order` is newest, oldest, or chosen: the one remembered for the source or folder. The answer says the order, and `upTo` for marking all of them read."},
+	"PUT /api/v1/items/order":                  {"Articles", "Remembers the order, newest or oldest first, of the list of a source or of a folder; the app lists it so on every device."},
 	"GET /api/v1/items/{id}":                   {"Articles", "One article with its safe content, its state, its story and what it echoes."},
 	"POST /api/v1/items/{id}/page":             {"Articles", "Reads the whole text of an article from its own page and keeps it, when its feed cut it (page is wanted) or on request."},
 	"DELETE /api/v1/items/{id}/page":           {"Articles", "Goes back to the text the feed gave of an article, and leaves its page alone."},

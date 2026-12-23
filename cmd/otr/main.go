@@ -48,7 +48,9 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            parts that may be its articles, each with the path that follows it (-list PATH looks at one)
   otr add URL [-folder NAME] [-list PATH]   follow a site or a feed; -list follows a page without a feed by that part
   otr list [flags] [words] articles, newest first: unread by default, or those with the words
-      -all -source ID -label NAME -n 20
+      -all -source ID -folder NAME -label NAME -n 20
+      -order oldest from the first one, to read a blog or a series as it was written; chosen as the app lists it
+      -order oldest|newest -remember with -source or -folder: the app lists it so from now on
       a search, here and in otr watch and otr memory, goes in single quotes when it says more than words:
       otr list 'apple -recipe "vision pro" title:review author:gruber source:verge'
       ("exact words", -word to leave out, title: author: source: to look only there)
@@ -304,6 +306,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	all := fs.Bool("all", false, "")
 	source := fs.String("source", "", "")
 	label := fs.String("label", "", "")
+	order := fs.String("order", "", "")
+	remember := fs.Bool("remember", false, "")
 	n := fs.Int("n", 20, "")
 	undo := fs.Bool("undo", false, "")
 	keepName := fs.String("keep", "", "")
@@ -635,6 +639,21 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		q := url.Values{"show": {"unread"}}
 		if *all || len(words) > 0 {
 			q.Set("show", "all")
+		}
+		if folder != nil {
+			q.Set("folder", *folder)
+		}
+		if *order != "" {
+			q.Set("order", *order)
+		}
+		if *remember {
+			if *order == "" || (*source == "") == (folder == nil) {
+				return errors.New("otr list -source ID | -folder NAME -order oldest|newest -remember")
+			}
+			in := map[string]string{"source": *source, "folder": q.Get("folder"), "order": *order}
+			if err := c.call(ctx, "PUT", "/api/v1/items/order", in, nil); err != nil {
+				return err
+			}
 		}
 		if *source != "" {
 			q.Set("source", *source)

@@ -18,6 +18,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | "What should I read today?" | `get_today` (`again: true` only if they ask to choose anew) |
 | Articles: unread, put off, from a source, a folder, a label, a person, or with some words | `list_articles`, then `read_article` for one in full |
 | The whole text when `read_article` gives only the start, or the feed's text when the page's is wrong | `full_text` (`from`: `page` or `feed`) |
+| A blog or a series from its first article | `list_articles` with `source` and `order: "oldest"`; `set_list_order` when they want the app to list it so from now on |
 | Podcast episodes they left half heard, and where | `list_articles` with `show: "listening"` (`position` and `duration` in seconds) |
 | The same news elsewhere | `similar_articles` |
 | What is unread since they last caught up, as stories | `get_edition` |

@@ -698,13 +698,24 @@
 }
 
 /* An article: a serif, a readable measure, and the content of any source made calm. */
+.article-title {
+  /* It grows half as much as the text, or a long word would not fit a phone. */
+  font: 400 calc(1.875rem * (0.5 + var(--read-scale, 1) / 2)) / 1.12 var(--font-serif);
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+  @media (min-width: 64rem) {
+    font-size: calc(2.375rem * (0.5 + var(--read-scale, 1) / 2));
+    line-height: 1.1;
+  }
+}
 .article {
   font-family: var(--font-serif);
-  font-size: 1.1875rem;
+  /* --read-scale is the size the person chose on this device (reader/textLook.ts). */
+  font-size: calc(1.1875rem * var(--read-scale, 1));
   line-height: 1.65;
   overflow-wrap: anywhere;
   @media (min-width: 64rem) {
-    font-size: 1.25rem;
+    font-size: calc(1.25rem * var(--read-scale, 1));
     line-height: 1.7;
   }
   /* Many sources wrap their text in a box or two: the paragraphs in it keep their space. */
@@ -723,7 +734,8 @@
   }
   & h1,
   & h2 {
-    font-size: 1.35em;
+    /* At the title's pace, or at the largest size a heading would stand above it. */
+    font-size: calc(1.35em * (0.5 + var(--read-scale, 1) / 2) / var(--read-scale, 1));
   }
   & h3,
   & h4 {

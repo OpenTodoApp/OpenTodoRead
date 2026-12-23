@@ -4,7 +4,16 @@ import { hueOf } from '../ui'
 import { laterChoices } from './place'
 
 /** A small menu under the bar; a click outside or Escape closes it. */
-export function Popover({ children, onClose }: { children: ReactNode; onClose: () => void }) {
+export function Popover({
+  children,
+  onClose,
+  className = 'w-56',
+}: {
+  children: ReactNode
+  onClose: () => void
+  /** Its width, and its distance from the edge it hangs from. */
+  className?: string
+}) {
   const ref = useRef<HTMLDivElement>(null)
   useEffect(() => {
     function away(e: MouseEvent) {
@@ -26,7 +35,7 @@ export function Popover({ children, onClose }: { children: ReactNode; onClose: (
   return (
     <div
       ref={ref}
-      className="absolute end-0 top-full z-overlay mt-1 w-56 rounded-card border border-default bg-pop p-1 shadow-2"
+      className={`absolute end-0 top-full z-overlay mt-1 rounded-card border border-default bg-pop p-1 shadow-2 ${className}`}
     >
       {children}
     </div>

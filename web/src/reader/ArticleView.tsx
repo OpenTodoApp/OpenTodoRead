@@ -7,6 +7,7 @@ import { Episode } from './Episode'
 import { isEpisode, minutesOf } from './episodes'
 import { Similar } from './Similar'
 import { Summary } from './Summary'
+import { TextLookMenu } from './TextLookMenu'
 import { WholeText, type PageWork } from './WholeText'
 
 /** One article on a quiet page: a few icon actions, the title large, then the text in a serif. Similar articles and
@@ -44,6 +45,7 @@ export function ArticleView({
   onLater,
   onNext,
   columns,
+  onTextWidth,
 }: {
   words: Words
   item: Item
@@ -89,6 +91,8 @@ export function ArticleView({
   onNext?: () => void
   /** On a computer: whether the article is alone, without the list beside it, and changing it. */
   columns?: { one: boolean; onToggle: () => void }
+  /** The person chose how wide the text is: its column makes room for it. */
+  onTextWidth?: () => void
 }) {
   const [label, setLabel] = useState('')
   const read = useReadSoFar(item.id)
@@ -195,10 +199,11 @@ export function ArticleView({
               <Icon name="external-link" />
             </a>
           )}
+          <TextLookMenu words={words} onWidth={onTextWidth} />
         </div>
       </div>
       <div
-        className={`mx-auto w-full max-w-[38rem] px-5 pt-4 pb-16 lg:px-8 lg:pt-6 ${similar.length > 0 ? '' : 'max-lg:pb-[calc(8rem+var(--player-room,0px)+env(safe-area-inset-bottom))]'}`}
+        className={`mx-auto w-full max-w-[var(--read-width,38rem)] px-5 pt-4 pb-16 lg:px-8 lg:pt-6 ${similar.length > 0 ? '' : 'max-lg:pb-[calc(8rem+var(--player-room,0px)+env(safe-area-inset-bottom))]'}`}
       >
         <p className="flex items-center gap-1.5 text-meta text-muted">
           {isEpisode(item) ? (
@@ -211,9 +216,7 @@ export function ArticleView({
             {item.author ? ` · ${item.author}` : ''}
           </span>
         </p>
-        <h1 className="mt-4 font-serif text-[1.875rem] leading-[1.12] tracking-[-0.015em] text-strong lg:text-[2.375rem] lg:leading-[1.1]">
-          {item.title}
-        </h1>
+        <h1 className="article-title mt-4 text-strong">{item.title}</h1>
         {otd?.sent && otd.task && (
           <a
             href={otd.task}
@@ -486,7 +489,7 @@ function Known({
       </p>
       {mark ? (
         <>
-          <blockquote className="border-l-2 border-accent pl-3 font-serif text-[1.0625rem] leading-[1.6] text-strong">
+          <blockquote className="border-l-2 border-accent pl-3 font-serif text-[calc(1.0625rem*var(--read-scale,1))] leading-[1.6] text-strong">
             {mark.quote}
           </blockquote>
           {mark.note && (

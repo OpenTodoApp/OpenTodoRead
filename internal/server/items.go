@@ -13,6 +13,7 @@ import (
 
 func (s *Server) itemRoutes() {
 	s.handle("GET /api/v1/items", signedIn, s.items)
+	s.handle("PUT /api/v1/items/order", signedIn, s.setListOrder)
 	s.handle("GET /api/v1/items/{id}", signedIn, s.item)
 	s.handle("PATCH /api/v1/items/{id}", signedIn, s.setItem)
 	s.handle(audioRoute, signedIn.demoDenied(), s.audio)
@@ -179,6 +180,14 @@ func (s *Server) items(w http.ResponseWriter, r *http.Request, v *visitor) error
 			q.After = w.SeenID
 		}
 	}
+	order, err := s.putInOrder(r.Context(), &q, r.URL.Query().Get("order"))
+	if err != nil {
+		return err
+	}
+	upTo, err := s.Store.NewestItem(r.Context()) // before the list, so that nothing newer than it counts as seen
+	if err != nil {
+		return err
+	}
 	list, err := s.Store.Items(r.Context(), q)
 	if err != nil {
 		return err
@@ -190,7 +199,7 @@ func (s *Server) items(w http.ResponseWriter, r *http.Request, v *visitor) error
 	if q.BeforeID == 0 { // the next page of a search is the same search
 		s.noteSearch(r.Context(), r.URL.Query().Get("q"), v.via(r))
 	}
-	body := map[string]any{"items": views}
+	body := map[string]any{"items": views, "order": order, "upTo": upTo}
 	limit := q.Limit
 	if limit <= 0 || limit > 200 {
 		limit = 50

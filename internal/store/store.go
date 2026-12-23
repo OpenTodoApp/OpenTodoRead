@@ -458,6 +458,9 @@ var migrations = []string{
 	  PRIMARY KEY (item_id, mute_id)
 	) STRICT, WITHOUT ROWID;
 	CREATE INDEX muted_mute ON muted(mute_id);`,
+	// 38: the sources and folders whose lists the person wants oldest first.
+	`ALTER TABLE subscriptions ADD COLUMN oldest_first INTEGER NOT NULL DEFAULT 0;
+	CREATE TABLE oldest_first_folders (folder TEXT PRIMARY KEY) STRICT;`,
 }
 
 const databaseFile = "read.db"

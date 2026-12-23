@@ -10,6 +10,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
   marked read, a search still finds them, and what you opened, kept or put off is never hidden. Settings › Rules says
   what is muted, until when and how many articles it hides, and ends it. *For scripts and agents:* `otr mute`,
   `/api/v1/mutes` and the MCP tools `list_muted`, `preview_mute`, `mute_subject` and `end_mute`.
+- **Larger text, and a wider or narrower column.** The two letters above an article change them, and you see it at once:
+  up to one and a half times the size. Each device remembers its own. Nothing changes until you choose.
+- **Oldest first.** The two arrows at the top of a list turn it around, to read a blog or a series in the order it was
+  written. A source and a folder remember it, on every device. "Mark all read" now also reaches the articles further down
+  than the list has loaded. *For scripts and agents:* `otr list -order oldest` (and `-folder`), `order` in
+  `GET /api/v1/items`, `PUT /api/v1/items/order` and the MCP tool `set_list_order`; without them lists stay newest first.
 
 ## 0.5.0 - 2026-12-23
 

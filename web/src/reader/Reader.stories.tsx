@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { it as words } from '../i18n/words'
 import {
   article,
@@ -34,6 +34,8 @@ import { TabBar } from './TabBar'
 import { api, type LabelFeed } from '../api'
 import { ShareFeed } from './ShareFeed'
 import { MuteDialog } from './MuteDialog'
+import { textScale } from './textLook'
+import { TextLookPanel } from './TextLookMenu'
 import { WatcherDialog } from './WatcherDialog'
 import { WholeText } from './WholeText'
 
@@ -96,6 +98,7 @@ export const PhoneEverything: StoryObj = {
           onTyped={nothing}
           onAsk={nothing}
           onMenu={nothing}
+          order={{ oldest: true, onTurn: nothing }}
           phone={{ search: false }}
         >
           <Pills place={{ show: 'all' }} talked={talked} words={words} onPlace={nothing} />
@@ -135,6 +138,7 @@ export const Watcher: StoryObj = {
         onTyped={nothing}
         onAsk={nothing}
         onMenu={nothing}
+        order={{ oldest: false, onTurn: nothing }}
         onEdit={{ label: words.editWatcher, run: nothing }}
       >
         {null}
@@ -289,6 +293,26 @@ export const Article: StoryObj = {
       />
     </article>
   ),
+}
+
+// The size and the width of the text, in the menu above an article; and the largest size, where only what is read grows.
+export const TextLook: StoryObj = {
+  render: () => (
+    <div className="w-64 p-1">
+      <TextLookPanel words={words} look={{ size: 'large', width: 'default' }} onChange={nothing} />
+    </div>
+  ),
+}
+
+export const LargestText: StoryObj = {
+  ...Article,
+  decorators: [
+    (Story) => (
+      <div style={{ '--read-scale': textScale.largest } as CSSProperties}>
+        <Story />
+      </div>
+    ),
+  ],
 }
 
 // Collections by the AI: a small spark on what it put there, a dashed outline on one it made, and one button to take

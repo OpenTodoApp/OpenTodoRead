@@ -264,6 +264,13 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
             labels: [],
           })),
         ],
+        order:
+          url.includes('order=oldest') ||
+          (url.includes('order=chosen') &&
+            calls.findLast((c) => c.url === '/api/v1/items/order')?.body?.includes('"oldest"'))
+            ? 'oldest'
+            : 'newest',
+        upTo: 99,
       })
     return new Response(null, { status: 204 })
   })
@@ -483,7 +490,7 @@ describe('Reader', () => {
     expect(marked()).toEqual([])
     fireEvent.click(screen.getByRole('button', { name: en.markAllRead }))
     fireEvent.click(await screen.findByRole('button', { name: en.markAllSure(12) }))
-    await waitFor(() => expect(marked().map((c) => c.body)).toEqual(['{"upTo":12}']))
+    await waitFor(() => expect(marked().map((c) => c.body)).toEqual(['{"upTo":99}']))
     expect(screen.queryByRole('button', { name: en.markAllSure(12) })).toBeNull()
   })
 
@@ -979,6 +986,40 @@ describe('the columns', () => {
     reader()
     await screen.findByText('Go 2')
     expect(screen.getByRole('button', { name: en.hideSidebar })).toBeTruthy()
+  })
+})
+
+describe('the order of a list', () => {
+  const turned = () => screen.getByRole('button', { name: en.oldestFirst }).getAttribute('aria-pressed')
+  const lists = (calls: { url: string }[]) => calls.filter((c) => c.url.startsWith('/api/v1/items?'))
+
+  it('turns a list around, and Today keeps its own order', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await screen.findByText('Go 2')
+    expect(screen.queryByRole('button', { name: en.oldestFirst })).toBeNull()
+    fireEvent.click(sidebar().getByRole('button', { name: new RegExp(en.everything) }))
+    fireEvent.click(await screen.findByRole('button', { name: en.oldestFirst }))
+    await waitFor(() => expect(turned()).toBe('true'))
+    expect(lists(calls).at(-1)!.url).toBe('/api/v1/items?show=all&order=oldest')
+    expect(calls.some((c) => c.method === 'PUT')).toBe(false)
+    fireEvent.click(sidebar().getByRole('button', { name: new RegExp(en.tabToday) }))
+    await waitFor(() => expect(lists(calls).at(-1)!.url).toBe('/api/v1/items?show=unread'))
+  })
+
+  it('is remembered for a source', async () => {
+    history.replaceState(null, '', '/?source=s1')
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: en.oldestFirst }))
+    await waitFor(() => expect(turned()).toBe('true'))
+    expect(calls.find((c) => c.method === 'PUT')).toMatchObject({
+      url: '/api/v1/items/order',
+      body: '{"source":"s1","order":"oldest"}',
+    })
+    expect(lists(calls).at(-1)!.url).toBe('/api/v1/items?show=all&source=s1&order=chosen')
+    fireEvent.click(screen.getByRole('button', { name: en.oldestFirst }))
+    await waitFor(() => expect(turned()).toBe('false'))
   })
 })
 
