@@ -70,6 +70,7 @@ var apiDocs = map[string]apiDoc{
 	"GET /api/v1/items/{id}":                   {"Articles", "One article with its safe content, its state, its story and what it echoes."},
 	"POST /api/v1/items/{id}/page":             {"Articles", "Reads the whole text of an article from its own page and keeps it, when its feed cut it (page is wanted) or on request."},
 	"DELETE /api/v1/items/{id}/page":           {"Articles", "Goes back to the text the feed gave of an article, and leaves its page alone."},
+	"GET /api/v1/offline":                      {"Articles", "What a device keeps to read without a network: the five, what is put off, the unread of the sources read whole as they arrive, and the memory, each with a version that changes with its text."},
 	"PATCH /api/v1/items/{id}":                 {"Articles", "Marks an article read or unread, or puts it off until later."},
 	"GET /api/v1/items/{id}/similar":           {"Articles", "Articles similar to one, by their vectors."},
 	"POST /api/v1/items/read":                  {"Articles", "Marks many articles read at once, by ids or by what a list shows."},

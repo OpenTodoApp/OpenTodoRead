@@ -282,3 +282,14 @@ func TestTheDemoReadsNoPage(t *testing.T) {
 	b.must(403, "POST", "/api/v1/items/1/page", nil)
 	b.must(403, "DELETE", "/api/v1/items/1/page", nil)
 }
+
+// A cut article on the demo says that the demo is why.
+func TestTheDemoSaysWhyAnArticleIsCut(t *testing.T) {
+	s, _ := demoServer(t)
+	b := &browser{t: t, s: s}
+	b.must(200, "POST", "/api/v1/demo", nil)
+	id := fmt.Sprint(b.must(200, "GET", "/api/v1/items", nil)["items"].([]any)[0].(map[string]any)["id"])
+	if page, _ := item(b.must(200, "GET", "/api/v1/items/"+id, nil)); page != "demo" {
+		t.Fatalf("page %q", page)
+	}
+}

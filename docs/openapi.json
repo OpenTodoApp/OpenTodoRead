@@ -2638,10 +2638,8 @@
                         }
                       },
                       "required": [
-                        "content",
                         "id",
                         "labels",
-                        "minutes",
                         "published",
                         "read",
                         "source",
@@ -6087,6 +6085,87 @@
         "summary": "The routes, closest to a kept thing first, saying which it is already in.",
         "tags": [
           "Routes"
+        ]
+      }
+    },
+    "/api/v1/offline": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getOffline",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "articles": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "version": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "version"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "kept": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "version": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "version"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "sources": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "articles",
+                    "kept",
+                    "sources"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "What a device keeps to read without a network: the five, what is put off, the unread of the sources read whole as they arrive, and the memory, each with a version that changes with its text.",
+        "tags": [
+          "Articles"
         ]
       }
     },

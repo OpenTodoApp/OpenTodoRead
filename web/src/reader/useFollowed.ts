@@ -17,7 +17,7 @@ export function useFollowed(onOut: () => void) {
       const [s, l, g, e, w] = await Promise.all([
         api.sources(),
         api.labels(),
-        api.suggestions(),
+        api.suggestions().catch(() => ({ suggestions: [] })), // they need the server: without a network, none
         api.entities(),
         api.watchers(),
       ])

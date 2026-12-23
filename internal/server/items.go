@@ -42,7 +42,7 @@ type itemView struct {
 	Summary    string `json:"summary"`
 	Content    string `json:"content,omitempty"`
 	// Page is "read" when the content is from the article's page, "wanted" when its feed cut it and the page is to be
-	// read (POST …/page); empty when the content is the feed's and nothing is to be done.
+	// read (POST …/page), "demo" when the public demo leaves it cut, as it reads no page; empty when the content is the feed's and nothing is to be done.
 	Page          string   `json:"page,omitempty"`
 	Published     string   `json:"published"`
 	Read          bool     `json:"read"`
@@ -223,6 +223,8 @@ func (s *Server) answerItem(w http.ResponseWriter, r *http.Request, it *store.It
 	view := itemOf(it)
 	if s.wantsPage(it) {
 		view.Page = "wanted"
+	} else if s.Demo && s.lacksPage(it) {
+		view.Page = "demo"
 	}
 	if view.Entities, err = s.Store.ItemEntities(r.Context(), it.ID); err != nil {
 		return err
@@ -300,6 +302,7 @@ func (s *Server) setItem(w http.ResponseWriter, r *http.Request, v *visitor) err
 			return lerr
 		}
 		err = s.Store.SetLater(r.Context(), id, at, until)
+		s.wakePages() // whole when they come back to it, with or without a network
 	}
 	if errors.Is(err, store.ErrNotFound) {
 		return errNotFound

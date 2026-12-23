@@ -132,7 +132,7 @@ A feed, a site, or whoever controls its DNS.
   points at still go through the signed image route; the Markdown of a summary is drawn without links, images or HTML
   (`web/src/ui/Markdown.tsx`), so an article that steers it cannot send the reader anywhere or load anything.
   An article's own page is read when its feed cuts it: when the person opens it, asks for it or for its summary, and in
-  the background for the five, what is kept and the sources they chose (`internal/server/pages.go`). Its link goes
+  the background for the five, what is put off or kept and the sources they chose (`internal/server/pages.go`). Its link goes
   through the same client (`Client.Check` first, then the dialer's check), 20 seconds, 4 MB, HTML only, at most 60,000
   elements, three tries, never on the demo. The article found in it (`content.Article`) passes through `content.Clean`
   like a feed's HTML: same allow-list, images through the signed route; it reaches the AI as material like any article.
@@ -273,5 +273,5 @@ An operator, a backup, a stolen disk.
 | No second factor, passkeys or audit log | One person's server | Follow OpenTodo |
 | Tokens have no scopes and no expiry | One person's own scripts and agents | Read-only tokens |
 | Rate limit per address only, untested | One account, argon2id | Per-account lockout and a test |
-| A copy of the reading data stays on the device for offline (`web/public/sw.js`) | Reading without a network is the point; it is the person's own device | Deleted on signing out and on any 401; a shared computer should sign out |
+| A copy of the reading data stays on the device for offline, with the articles kept, put off or of sources read whole, and their images (`web/public/sw.js`, `web/src/offline/copy.ts`) | Reading without a network is the point; it is the person's own device | Deleted on signing out, on any 401 and with the switch in the settings; a shared computer should sign out |
 | `X-Forwarded-For` believed from any private address | Coolify and Docker proxies are on a private network | A trusted-proxy list, as `OPENTODO_TRUSTED_PROXIES` |

@@ -108,13 +108,19 @@ export function Memory({
 
   async function show(id: number) {
     try {
-      const [k, l, q] = await Promise.all([api.kept(id), api.related(id), api.routesFor(id)])
+      // Without a network the thing itself is on the device, and what is around it may not be.
+      const [k, l, q] = await Promise.all([
+        api.kept(id),
+        api.related(id).catch(() => ({ related: [], echoes: [] })),
+        api.routesFor(id).catch(() => ({ routes: [] })),
+      ])
       setOpen(k.kept)
       setLinks(l)
       setIts(q.routes.filter((r) => r.in))
       setContinuing(false)
     } catch (e) {
-      failed(e)
+      if (navigator.onLine) failed(e)
+      else setProblem(words.notOnDevice)
     }
   }
 
