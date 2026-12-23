@@ -1,0 +1,23 @@
+## 1. Frame and Today
+
+- [x] 1.1 The ground and the group (`--ot-ground`, `.phone-group`, `.phone-label`): shots at 390 px, light and dark
+- [x] 1.2 The reader's card on a phone (source line, title, two lines, no "New", no dot, no pills, hold for the sheet):
+  shots at 390 and 1280 px; `npm test`
+- [x] 1.3 Today on a phone (bar, large title, the day, the five in a group, the day's parts as groups): shots at 390
+  and 1280 px, light and dark
+
+## 2. Article
+
+- [ ] 2.1 One bar at the bottom and a menu at the top: shots at 390 px, light and dark
+
+## 3. Everything, Memory and Sources
+
+- [ ] 3.1 The same head and groups on each: shots at 390 px, light and dark
+
+## 4. Feel
+
+- [ ] 4.1 Haptics through the bridge on both phones, pull to refresh: tests in `ReadTests` and `BarsTest`-style unit tests
+
+## 5. Offline
+
+- [ ] 5.1 The iPhone app opens without a network from what it last showed: `ReadTests`

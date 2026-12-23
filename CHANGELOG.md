@@ -87,6 +87,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Get back in after forgetting your password.** `docker exec <container> /opentodoread reset-password`, on your server,
   prints a new one and signs every device out. Nothing else changes
   ([how](docs/install.md#if-you-forgot-the-password)).
+- **Read on a phone looks like an app of the family.** Lists sit in rounded groups on a grey ground, as in OpenTodo's
+  phone app; a card shows the source, the title and two lines of the article, and holding it opens its actions. Today
+  has a large title with the day under it. The computer's layout is unchanged.
 
 ## 0.5.0 - 2026-12-23
 
