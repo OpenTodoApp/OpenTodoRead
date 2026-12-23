@@ -283,7 +283,10 @@ export type Kept = {
   title: string
   author?: string
   source: string
-  published: string
+  /** Absent when the page does not say. */
+  published?: string
+  /** A web page whose text could not be read: its title and address alone. */
+  linkOnly?: boolean
   /** Only on something read on its own. */
   content?: string
   category: string
@@ -636,6 +639,8 @@ export const api = {
     return call<{ kept: Kept[]; next?: string }>('GET', `/api/v1/memory?${q}`)
   },
   keep: (itemId: number, category = '') => call<{ kept: Kept }>('POST', '/api/v1/memory', { itemId, category }),
+  /** Any web page, by its address; again for one without its text, tries to read it again. */
+  keepPage: (url: string, title = '') => call<{ kept: Kept }>('POST', '/api/v1/memory', { url, title }),
   kept: (id: number) => call<{ kept: Kept }>('GET', `/api/v1/memory/${id}`),
   categories: () => call<{ categories: Category[]; unplaced: number }>('GET', '/api/v1/memory/categories'),
   today: (again = false) =>

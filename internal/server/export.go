@@ -217,7 +217,11 @@ func markdownOf(e store.Exported) string {
 	if e.Author != "" {
 		fmt.Fprintf(&b, "author: %s\n", q(e.Author))
 	}
-	fmt.Fprintf(&b, "source: %s\npublished: %s\nkept: %s\n", q(e.Source), e.Published.UTC().Format(time.RFC3339), e.KeptAt.UTC().Format(time.RFC3339))
+	fmt.Fprintf(&b, "source: %s\n", q(e.Source))
+	if !e.Published.IsZero() {
+		fmt.Fprintf(&b, "published: %s\n", e.Published.UTC().Format(time.RFC3339))
+	}
+	fmt.Fprintf(&b, "kept: %s\n", e.KeptAt.UTC().Format(time.RFC3339))
 	if e.Category != "" {
 		fmt.Fprintf(&b, "category: %s\n", q(e.Category))
 	}

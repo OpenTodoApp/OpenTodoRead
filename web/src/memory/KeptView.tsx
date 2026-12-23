@@ -17,6 +17,7 @@ export function KeptView({
   onPlace,
   onNote,
   onForget,
+  onRead,
   onMark,
   onMarkNote,
   onUnmark,
@@ -36,6 +37,8 @@ export function KeptView({
   onPlace: (category: string) => void
   onNote: (note: string) => void
   onForget: () => void
+  /** Tries again to read the text of a page kept without it. */
+  onRead?: () => Promise<void>
   onMark: (quote: string, at: number, note: string) => void
   onMarkNote: (id: number, note: string) => void
   onUnmark: (id: number) => void
@@ -54,7 +57,7 @@ export function KeptView({
   const [path, setPath] = useState(k.category)
   const [note, setNote] = useState(k.note ?? '')
   const [sure, setSure] = useState(false)
-  const date = new Date(k.published).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' })
+  const [reading, setReading] = useState(false)
 
   function place(e: FormEvent) {
     e.preventDefault()
@@ -95,7 +98,15 @@ export function KeptView({
       </div>
       <div className="mx-auto max-w-[var(--read-width,38rem)] px-5 pt-4 pb-16 lg:px-8 lg:pt-6">
         <p className="text-meta text-muted">
-          {k.source} — <time dateTime={k.published}>{date}</time>
+          {k.source}
+          {k.published && (
+            <>
+              {' — '}
+              <time dateTime={k.published}>
+                {new Date(k.published).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' })}
+              </time>
+            </>
+          )}
           {k.author ? ` · ${k.author}` : ''}
         </p>
         <h1 className="article-title mt-4 text-strong">{k.title}</h1>
@@ -179,15 +190,44 @@ export function KeptView({
           className="mt-4 w-full resize-none rounded-card bg-sunken px-3 py-2 text-body text-default outline-none placeholder:text-faint focus:ring-2 focus:ring-focus/30"
         />
         <div className="mt-8">
-          <Prose
-            words={words}
-            html={k.content ?? ''}
-            marks={k.marks}
-            cite={`${k.title}, ${k.source}, ${k.url}`}
-            onMark={onMark}
-            onNote={onMarkNote}
-            onUnmark={onUnmark}
-          />
+          {k.linkOnly ? (
+            <div className="flex flex-wrap items-center gap-x-4 text-meta text-muted">
+              <span role="status" className="flex min-h-11 items-center md:min-h-8">
+                {reading ? words.keeping : words.linkOnly}
+              </span>
+              {onRead && !reading && (
+                <Button
+                  variant="link"
+                  size="sm"
+                  className="min-h-11 md:min-h-8"
+                  onClick={() => {
+                    setReading(true)
+                    void onRead().finally(() => setReading(false))
+                  }}
+                >
+                  {words.pageRetry}
+                </Button>
+              )}
+              <a
+                href={k.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="ui-btn ui-btn--link ui-btn--sm min-h-11 md:min-h-8"
+              >
+                {words.openOriginal} ↗
+              </a>
+            </div>
+          ) : (
+            <Prose
+              words={words}
+              html={k.content ?? ''}
+              marks={k.marks}
+              cite={`${k.title}, ${k.source}, ${k.url}`}
+              onMark={onMark}
+              onNote={onMarkNote}
+              onUnmark={onUnmark}
+            />
+          )}
         </div>
         {k.marks.length > 0 && (
           <section aria-labelledby="marks" className="mt-12">
