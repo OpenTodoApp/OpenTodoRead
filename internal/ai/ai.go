@@ -131,6 +131,7 @@ const (
 	TaskPlace       = "place"
 	TaskCollect     = "collect"
 	TaskWrite       = "write" // what is said in an episode (internal/sound)
+	TaskSpeak       = "speak" // an article, said (internal/sound)
 )
 
 // Model answers prompts.

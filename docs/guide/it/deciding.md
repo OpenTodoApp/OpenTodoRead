@@ -29,6 +29,8 @@ La voce è quella del tuo dispositivo, nella lingua dell’articolo: sotto il ti
 
 Un telefono può fermare la voce quando si blocca lo schermo. L’app Android non può ancora usare le voci del dispositivo: apri Read nel browser del telefono.
 
+Per una voce migliore, che continua a schermo bloccato e c’è anche nell’app Android, impostane una in **Impostazioni › Ascolto**: un fornitore, o un server in casa come Kokoro-FastAPI, speaches o LocalAI. Poi **Ascoltalo con una voce migliore**, sotto un articolo, ti dice quanto testo va e dove, e parte solo se lo confermi. L’audio si prepara una volta: da lì in poi le cuffie usano quello, e un dispositivo che l’ha già suonato lo fa anche senza rete.
+
 ## Più tardi o conserva?
 
 **Più tardi** è per ciò che non hai ancora letto. **Conserva** è per ciò che vuoi ritrovare: ne mette una copia nella tua [memoria](memory.md) per sempre, con le tue sottolineature e note, anche se il sito lo toglie.

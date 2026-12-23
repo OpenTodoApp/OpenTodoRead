@@ -22,7 +22,8 @@ for people who run Read and the disclosure policy.
 | The statistics: how many articles arrived, were opened or searched for, by the hour and the source; no titles, no searches, no questions | `<data>/read.db` (`activity`) | When a person reads, and which sources |
 | Account credentials | `owner` (argon2id), `sessions`, `tokens` (SHA-256 of random secrets) | Account takeover |
 | The AI provider's keys | `<data>/secrets/ai.json` (0600); the address and model in the `ai` setting | Spending the owner's AI account; a pivot to their provider |
-| The key of the speech-to-text service | `<data>/secrets/ai.json` (0600), beside the AI's; its address and model in the `sound` setting | Spending the owner's account there |
+| The keys of the services that write and speak | `<data>/secrets/ai.json` (0600), beside the AI's; its address and model in the `sound` setting | Spending the owner's account there |
+| Sounds made of articles | `<data>/sounds/` (0600 files in a 0700 folder), and the devices that played them | Say what the articles say; no more secret than the database |
 | Names and passwords of sources that ask for them | `<data>/secrets/sources.json` (0600), by the source's id, each with the one site it is for | Reads what the person pays for or what their company keeps to itself |
 | The owner's OpenTodo token | `<data>/secrets/opentodo.json` (0600); the address in `otd_link` | Reads and writes that person's tasks in their OpenTodo |
 | The image key, the hook key and the push key | `<data>/secrets/server.json` (0600) | Without the first the image route is an open proxy; with the second anyone can pass for Read to a watcher's address; the third signs notifications |
@@ -42,7 +43,7 @@ for people who run Read and the disclosure policy.
 | Server → a person's mailbox | `internal/mail` through `outbound.Dial`, TLS only, read-only | The IMAP server the person named, with their app password |
 | Server → trace collector | `internal/observe` through `outbound.ForCollector` | The collector in `OTR_OTLP_URL`, only when the owner sets it |
 | Server → AI provider | `internal/ai`, `internal/embed` through `outbound.ForModel` | The provider the owner configured; the external search model, only when the owner chose one (the built-in model makes no request) |
-| Server → speech-to-text service | `internal/sound` through `outbound.ForSound` | The service the owner configured, only for an episode someone asked to have written |
+| Server → speech services | `internal/sound` through `outbound.ForSound` | The services the owner configured, only for an episode someone asked to have written or an article to have said |
 | Fetched text → browser | Article HTML, letters, titles, summaries | Whoever wrote the feed or the newsletter |
 | Fetched text → AI | Questions, summaries, tags, collections, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
 | Host → data | `/data` volume | The operator, a backup, a stolen disk |
@@ -349,6 +350,16 @@ A feed, a site, or whoever controls its DNS.
 - **Verified by:** `internal/server/writing_test.go`, `internal/sound/sound_test.go`.
 - **Not defended:** the service hears the episode and may charge for it; a token of the person's can spend there, an episode at a time.
   What a model writes may be wrong.
+
+### Having an article said by a service
+
+- **Defended:** a text leaving without being asked for; an answer that is not sound reaching the browser; a file outside the folder of the sounds.
+- **Mechanism:** the rules are those of writing an episode (`internal/server/speaking.go`): asked for one article at a time, the service and
+  its key chosen only by the signed-in person, none of it on the demo. What the service answers is cut into its MP3 frames and only those
+  are kept, up to 64 MB a piece, and served as `audio/mpeg` under a policy that runs nothing. Files are named by Read. The page
+  may play what it holds in memory (`media-src blob:`), which only its own scripts can make. Signing out deletes the sounds from the device.
+- **Verified by:** `internal/server/speaking_test.go`, `internal/sound/speak_test.go`.
+- **Not defended:** the service reads the article and may charge for it, and what it says is up to it.
 
 ### Someone with the data directory
 

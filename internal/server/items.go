@@ -82,6 +82,16 @@ type itemView struct {
 	Said *bool `json:"said,omitempty"`
 	// Entities are who and what the article is about; only an article read on its own has them.
 	Entities []store.Entity `json:"entities,omitempty"`
+	// Spoken is the sound made of the article, at /audio; only an article read on its own has it.
+	Spoken *spokenView `json:"spoken,omitempty"`
+}
+
+// spokenView says who says an article, how long it takes, and the second at which each paragraph starts.
+type spokenView struct {
+	By      string            `json:"by"`
+	Voice   string            `json:"voice"`
+	Seconds int               `json:"seconds"`
+	Marks   []store.SoundMark `json:"marks"`
 }
 
 // echoOf names a kept article.
@@ -277,6 +287,11 @@ func (s *Server) answerItem(w http.ResponseWriter, r *http.Request, it *store.It
 	}
 	if view.Entities, err = s.Store.ItemEntities(r.Context(), it.ID); err != nil {
 		return err
+	}
+	if a, err := s.spoken(r.Context(), it); err != nil {
+		return err
+	} else if a != nil {
+		view.Spoken = &spokenView{By: a.Model, Voice: a.Voice, Seconds: int(a.Seconds + .5), Marks: a.Marks}
 	}
 	s.answer(w, http.StatusOK, map[string]any{"item": view})
 	return nil

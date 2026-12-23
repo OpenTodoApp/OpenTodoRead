@@ -1,7 +1,12 @@
 import type { Item } from '../api'
+import type { Words } from '../i18n/words'
 
 /** Whether the article has a sound to listen to. */
 export const isEpisode = (item: Item) => !!item.enclosureUrl && !!item.enclosureType?.toLowerCase().startsWith('audio/')
+
+/** Why what is in the player does not play: the podcast's sound, the one made of an article, or the device's voice. */
+export const silent = (words: Words, item: Item) =>
+  isEpisode(item) ? words.noSound : item.spoken ? words.noSpeech : words.noVoice
 
 /** The minutes an article takes: to read it, or what is left to hear of an episode; undefined when nobody knows. */
 export function minutesOf(item: Item): number | undefined {

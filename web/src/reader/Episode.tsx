@@ -5,7 +5,7 @@ import { Key, left, Line, PlayKey, Speed, Voices } from '../player/Controls'
 import { ahead, back } from '../player/player'
 import { usePlayer, useShown } from '../player/usePlayer'
 import { Problem } from '../ui'
-import { clock, isEpisode } from './episodes'
+import { clock, isEpisode, silent } from './episodes'
 
 /** The whole player on an episode's own page: it moves the one of the app when this episode is in it, and puts it there
  * from the first press, from where the person stopped. An article has it while it is being said, with the choice of the
@@ -52,7 +52,7 @@ export function Episode({ words, item }: { words: Words; item: Item }) {
           <Speed words={words} speed={speed} onSpeed={(s) => player.setSpeed(s)} />
         </span>
       </div>
-      <Problem>{state === 'failed' && (episode ? words.noSound : words.noVoice)}</Problem>
+      <Problem>{state === 'failed' && silent(words, item)}</Problem>
     </section>
   )
 }

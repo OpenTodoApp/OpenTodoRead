@@ -67,7 +67,8 @@ function server(sources: unknown[] = []) {
     if (url === '/api/v1/sound/try') return json({ ok: true, model: 'whisper' })
     if (url === '/api/v1/sound') {
       const { write } = init.body ? JSON.parse(String(init.body)) : { write: null }
-      return json({ write: write ? { ready: true, ...write, key: undefined, hasKey: !!write.key } : { ready: false } })
+      const set = write ? { ready: true, ...write, key: undefined, hasKey: !!write.key } : { ready: false }
+      return json({ write: set, speak: { ready: false } })
     }
     if (url === '/api/v1/ai/try') return json({ chat: { ok: true, model: 'claude-opus-5-5', answer: 'OK' } })
     if (url === '/api/v1/ai' && init.method === 'PUT')
@@ -206,18 +207,22 @@ describe('Settings', () => {
     expect(await screen.findByText(en.vectorsMaking(0, 124))).toBeTruthy()
     expect(screen.getByRole('progressbar', { name: en.vectors })).toBeTruthy()
   })
-  it('sets up the model that writes what is said in podcasts, trying it first', async () => {
+  it('sets up what writes podcasts and what says articles, trying it first', async () => {
     const calls = server()
     history.replaceState(null, '', '/settings/listening')
     render(<App words={en} load={status} />)
-    fireEvent.change(await screen.findByLabelText(en.embedAddress), { target: { value: 'http://home:8000/v1' } })
-    fireEvent.change(screen.getByLabelText(en.embedName), { target: { value: 'whisper' } })
-    fireEvent.change(screen.getByLabelText(en.apiKey), { target: { value: 'sk' } })
-    fireEvent.click(screen.getByRole('button', { name: en.testAI }))
+    fireEvent.change((await screen.findAllByLabelText(en.embedAddress))[0], {
+      target: { value: 'http://home:8000/v1' },
+    })
+    fireEvent.change(screen.getAllByLabelText(en.embedName)[0], { target: { value: 'whisper' } })
+    fireEvent.change(screen.getAllByLabelText(en.apiKey)[0], { target: { value: 'sk' } })
+    fireEvent.click(screen.getAllByRole('button', { name: en.testAI })[0])
     expect(await screen.findByText(`${en.writeWorks('whisper')} ${en.saveToUse}`)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.saveSearch }))
     await waitFor(() =>
-      expect(calls).toContain('PUT /api/v1/sound {"write":{"url":"http://home:8000/v1","model":"whisper","key":"sk"}}'),
+      expect(calls).toContain(
+        'PUT /api/v1/sound {"write":{"url":"http://home:8000/v1","model":"whisper","voice":"","key":"sk"},"speak":{"url":"","model":"","voice":""}}',
+      ),
     )
     expect(await screen.findByPlaceholderText(en.keyStored)).toBeTruthy()
   })

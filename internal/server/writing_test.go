@@ -17,7 +17,7 @@ import (
 
 // A speech-to-text model the owner set up writes what is said in an episode, only when asked, and once.
 func TestWritingWhatIsSaid(t *testing.T) {
-	writeAgain = []time.Duration{time.Millisecond}
+	soundAgain = []time.Duration{time.Millisecond}
 	var asked, broken atomic.Int32
 	tone := soundtest.Tone(400, func(float64) bool { return true })
 	pod := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

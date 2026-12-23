@@ -44,6 +44,10 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"state":"none","seconds":5000,"by":"whisper","host":"home:8000"}`)
 		case r.URL.Path == "/api/v1/items/12/transcript" && r.Method == "POST":
 			_, _ = io.WriteString(w, `{"state":"writing","done":720,"seconds":5000,"by":"whisper","host":"home:8000"}`)
+		case r.URL.Path == "/api/v1/items/7/sound" && r.Method == "GET":
+			_, _ = io.WriteString(w, `{"state":"none","seconds":600,"characters":9000,"by":"tts","voice":"alba","host":"home"}`)
+		case r.URL.Path == "/api/v1/items/7/sound" && r.Method == "POST":
+			_, _ = io.WriteString(w, `{"state":"making","seconds":600,"done":120,"by":"tts","voice":"alba","host":"home"}`)
 		case r.URL.Path == "/api/v1/items/13/transcript":
 			_, _ = io.WriteString(w, `{"state":"none"}`)
 		case r.URL.Path == "/api/v1/memory/import" && r.Method == "GET":
@@ -243,6 +247,8 @@ func TestCLI(t *testing.T) {
 	}{
 		{[]string{"transcript", "12"}, "sends the sound of an episode of 83 min to home:8000 (whisper)"},
 		{[]string{"transcript", "12", "-write"}, "whisper is writing it: 12 min so far of an episode of 83 min"},
+		{[]string{"sound", "7"}, "sends its 9000 characters to home (alba), for about 10 min"},
+		{[]string{"sound", "7", "-make"}, "alba is saying it: 2 of about 10 min"},
 		{[]string{"transcript", "13"}, "no speech-to-text model is set up"},
 	} {
 		if out, err := do(c.args...); err != nil || !strings.Contains(out, c.says) {

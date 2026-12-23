@@ -90,3 +90,30 @@ func written(ctx context.Context, c *client, out io.Writer, method, path string,
 	}
 	return nil
 }
+
+// spoken says how the making of an article's sound goes.
+func spoken(ctx context.Context, c *client, out io.Writer, method, path string, id int64) error {
+	var v struct {
+		State, By, Voice, Host, Problem string
+		Seconds, Done, Characters       int
+	}
+	if err := c.call(ctx, method, path, nil, &v); err != nil {
+		return err
+	}
+	minutes := max(1, (v.Seconds+30)/60)
+	switch v.State {
+	case "made":
+		fmt.Fprintf(out, "Made by %s (%s), %d min: hear it in the app.\n", v.Voice, v.By, minutes)
+	case "making":
+		fmt.Fprintf(out, "%s is saying it: %d of about %d min.\n", v.Voice, v.Done/60, minutes)
+	case "failed":
+		fmt.Fprintf(out, "It stopped after %d min: %s. otr sound %d -make goes on from there.\n", v.Done/60, v.Problem, id)
+	default:
+		if v.By == "" {
+			fmt.Fprintln(out, "Not made, and no voice is set up: choose one in the app, Settings › Listening.")
+			return nil
+		}
+		fmt.Fprintf(out, "Not made. otr sound %d -make sends its %d characters to %s (%s), for about %d min of sound.\n", id, v.Characters, v.Host, v.Voice, minutes)
+	}
+	return nil
+}

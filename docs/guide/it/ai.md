@@ -13,6 +13,7 @@ In **Impostazioni › AI** scegli un fornitore, un modello e la tua chiave. **Pr
 - I tuoi [5](five.md), scelti in base a quello che dici di voler leggere.
 - La tua [memoria](memory.md): una risposta da ciò che hai conservato, e un posto per ciò che non ne ha.
 - Quello che si dice in un [podcast](sources.md) senza trascrizione, scritto da un modello che scegli in **Impostazioni › Ascolto**.
+- Un articolo [letto con una voce migliore](deciding.md) di quella del dispositivo, da un servizio che scegli lì.
 
 ## I riassunti a modo tuo
 

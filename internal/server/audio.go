@@ -20,7 +20,7 @@ var (
 
 const audioRoute = "GET /api/v1/items/{id}/audio"
 
-// audio passes on the sound of an episode, so that its host does not learn who listens (OpenSpec: listening). It takes
+// audio plays the sound made of an article (speaking.go), or passes on that of an episode, so that its host does not learn who listens (OpenSpec: listening). It takes
 // an article, never an address; what comes back is passed on only when it is sound, and nothing is kept.
 func (s *Server) audio(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 	id, err := itemID(r)
@@ -34,7 +34,7 @@ func (s *Server) audio(w http.ResponseWriter, r *http.Request, _ *visitor) error
 		return err
 	}
 	if !it.HasAudio() {
-		return errAudio
+		return s.playSpoken(w, r, it)
 	}
 	login, err := s.Store.SourceLogin(it.SourceID)
 	if err != nil {

@@ -14,6 +14,7 @@ const (
 	AIKey         = "key"
 	AIEmbedKey    = "embedKey"
 	SoundWriteKey = "writeKey" // of the model that writes what is said in an episode
+	SoundSpeakKey = "speakKey" // of the voice that says an article
 )
 
 // AIKeys reads the keys of the AI the owner set up: AIKey and AIEmbedKey.
