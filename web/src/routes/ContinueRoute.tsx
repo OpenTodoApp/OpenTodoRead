@@ -36,7 +36,7 @@ export function ContinueView({
         if (e.key === 'Escape') onClose()
         e.stopPropagation() // the reader's own keys are for the article
       }}
-      className="fixed inset-x-0 bottom-0 z-overlay flex max-h-[85dvh] flex-col gap-3 overflow-y-auto rounded-t-card border border-default bg-pop p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-3 lg:inset-x-auto lg:right-6 lg:bottom-6 lg:w-[24rem] lg:rounded-card lg:pb-5"
+      className="fixed inset-x-0 bottom-0 z-overlay flex max-h-[85dvh] flex-col gap-3 overflow-y-auto rounded-t-card border border-default bg-pop p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] shadow-3 lg:inset-x-auto lg:right-6 lg:bottom-[calc(1.5rem+var(--player-room,0px))] lg:w-[24rem] lg:rounded-card lg:pb-5"
     >
       <div className="flex items-center justify-between">
         <h2 className="text-title text-strong">{words.continueRoute}</h2>

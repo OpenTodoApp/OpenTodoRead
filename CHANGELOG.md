@@ -19,11 +19,28 @@ until 1.0, a new 0.x may need a step, and it is written here.
   through another service, no script is run. Read also finds more feeds now: those a site only links in its text, such as
   an "RSS" at its foot. *For scripts and agents:* `otr preview` and `otr add -list`, `list` in `POST /api/v1/sources` and
   `/sources/preview`, and a new MCP tool, `follow_source`. An OPML export keeps these pages for another Read.
+- **Say what you do not want, and exactly what you do.** In a search, a watcher and the memory, `-recipe` leaves out what
+  has that word, `"vision pro"` in quotes finds exactly those words, and `title:`, `author:` or `source:` before a word
+  look only there: `apple -recipe source:verge`. A rule has a new field, "But none of these", and a word in quotes is
+  found only as you write it: `"AI"` no longer takes "said". The rules and watchers you have keep finding what they
+  found. *For scripts and agents:* `except` in rules on the API and MCP, `otr rules … -not WORD`; a search is written the
+  same way everywhere.
+- **Share a collection as a feed.** Open a collection, choose **Share as a feed**, and it has an address for another feed
+  reader, a website or a friend. It is off until you turn it on, for that collection alone; the address cannot be
+  guessed, a new one ends the old, and turning it off ends it at once. Each article has an excerpt and its link, or its
+  whole text if you choose so for a reader of your own. Newsletters, podcast audio, notes and highlights are never in it.
+  *For scripts and agents:* `otr share`, `/api/v1/labels/{label}/feed` and the MCP tools `collection_feed` and
+  `share_collection`.
 - **Podcasts play, and go on from where you stopped.** The player in an episode was silent: the app's own safety rules
   blocked its sound. Now it plays, and Read remembers where you stopped in each episode, on every device. One heard to
   the end is marked read. The sound comes through your server, as images do, so the podcast's host does not learn who
   listens: an hour of listening is some 60 MB in and out of it. *For scripts and agents:* `otr listen`, `show=listening`,
   `position` and `duration` in the API, and the MCP tool `set_episode_position`.
+- **A podcast goes on while you read.** An episode no longer stops when you open another article or the settings: a
+  player at the bottom pauses it, skips 15 seconds back or 30 ahead and takes you back to it, at the speed you choose. A
+  phone's browser shows the controls on its lock screen. Open Read on another device and the episode is there, where you
+  left it. Opening an episode no longer marks it read: hearing it does. Lists say how much of an episode is left.
+  Read's Android app has no controls on the lock screen yet.
 - **Whole articles without a network.** Read now copies to each device, whole and with their images, your five, what you
   put off or keep, and the new articles of the sources you read whole **as soon as they arrive** (choose it on a source,
   in Sources). They open on a train or a plane; what you read there is marked read when the network is back, and an
@@ -53,6 +70,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Read on the Android home screen, and on the way to Google Play.** The Android app has a widget, "Your five", with
   today's five and how many are left; a title opens its article. The first screen offers the public demo. Releases
   now carry the signed Android app (APK and the bundle for Google Play), once the project's key is set up.
+- **Read on the iPhone, on the way to the App Store.** An iPhone app that opens your own server, with the demo on its
+  first screen, "Share to Read" from Safari or any app, and a widget "Your five" in three sizes. Releases upload it to
+  TestFlight once the project's App Store Connect key is set; nothing goes to App Store review without the owner.
 
 ## 0.4.0 - 2026-12-22
 

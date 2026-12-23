@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/words"
 )
 
 // Kept is something a person keeps for good: a copy of an article, its place among their categories, their note, and
@@ -188,7 +189,9 @@ func (s *Store) marks(ctx context.Context, where string, args ...any) ([]Mark, e
 // MemoryQuery is what to list of a person's memory: words searched in titles, texts, highlights and notes; a category
 // and what is below it ("-" for what is not placed yet); and the page, kept before Before (an id).
 type MemoryQuery struct {
-	Search   string
+	Search string // a text whose words are looked for
+	// Terms must all hold, beside Search: a search as a person writes it.
+	Terms    words.Query
 	Category string
 	Before   int64
 	Limit    int
@@ -224,6 +227,8 @@ func (s *Store) Memory(ctx context.Context, q MemoryQuery) ([]Kept, error) {
 		where = append(where, "m.id IN (SELECT rowid FROM memory_fts WHERE memory_fts MATCH ?)")
 		args = append(args, m)
 	}
+	found, foundArgs := memorySearch.where(q.Terms)
+	where, args = append(where, found...), append(args, foundArgs...)
 	switch q.Category {
 	case "":
 	case "-":

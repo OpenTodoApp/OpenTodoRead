@@ -11,7 +11,7 @@ const tabs: { id: Tab; icon: IconName; label: (w: Words) => string }[] = [
 ]
 
 /** The room the bar keeps under the content on a phone: its height, the gap under it and the safe area. */
-export const tabBarRoom = 'max-lg:pb-[calc(6.5rem+env(safe-area-inset-bottom))]'
+export const tabBarRoom = 'max-lg:pb-[calc(6.5rem+var(--player-room,0px)+env(safe-area-inset-bottom))]'
 
 /** The phone's places (proposal A, "Come OpenTodo", as OpenTodo's TabBar): a floating bar at the bottom with Today,
  * Everything, Memory and Sources, the current one marked in the accent on a raised pill, and beside it a round button
@@ -32,7 +32,7 @@ export function TabBar({
   onAsk: () => void
 }) {
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-bar lg:hidden">
+    <div data-phone-bar className="pointer-events-none fixed inset-x-0 bottom-0 z-bar lg:hidden">
       <div
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-[calc(7rem+env(safe-area-inset-bottom))] bg-linear-to-t from-canvas via-canvas/80 to-transparent"

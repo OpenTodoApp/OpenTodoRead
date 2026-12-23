@@ -4,11 +4,13 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/words"
 )
 
 // The memory: what a person keeps for good, with highlights and notes, in categories (OpenSpec change memory).
@@ -105,12 +107,13 @@ func (s *Server) memory(w http.ResponseWriter, r *http.Request, v *visitor) erro
 }
 
 // searchMemory lists what a person kept: newest first, or, with words to search, what speaks of them best first, by
-// its words and by its meaning (findKept), in one page.
+// its words and by its meaning (findKept), in one page. Exact words, fields and words to leave out (words.Parse) must
+// hold; meaning stands in only for the plain words.
 func (s *Server) searchMemory(ctx context.Context, q store.MemoryQuery) ([]store.Kept, error) {
 	if strings.TrimSpace(q.Search) == "" || q.Before > 0 {
 		return s.Store.Memory(ctx, q)
 	}
-	ids, err := s.findKept(ctx, q.Search, q.Limit)
+	ids, err := s.searchKept(ctx, q.Search, q.Limit)
 	if err != nil {
 		return nil, err
 	}
@@ -125,6 +128,40 @@ func (s *Server) searchMemory(ctx context.Context, q store.MemoryQuery) ([]store
 	}
 	sort.Slice(list, func(i, j int) bool { return at[list[i].ID] < at[list[j].ID] })
 	return list, nil
+}
+
+func (s *Server) searchKept(ctx context.Context, typed string, limit int) ([]int64, error) {
+	terms := words.Parse(typed)
+	plain, exact := terms.Split()
+	if len(exact) == 0 {
+		return s.findKept(ctx, typed, limit)
+	}
+	list, err := s.Store.Memory(ctx, store.MemoryQuery{Terms: terms, Limit: limit})
+	if err != nil {
+		return nil, err
+	}
+	byWords := keptIDs(list)
+	if plain == "" {
+		return byWords, nil
+	}
+	near, err := s.findKept(ctx, plain, limit)
+	if err != nil {
+		return nil, err
+	}
+	if list, err = s.Store.Memory(ctx, store.MemoryQuery{Terms: exact, IDs: append([]int64{}, near...), Limit: limit}); err != nil {
+		return nil, err
+	}
+	hold := keptIDs(list)
+	near = slices.DeleteFunc(near, func(id int64) bool { return !slices.Contains(hold, id) })
+	return fuseIDs(limit, near, byWords), nil
+}
+
+func keptIDs(list []store.Kept) []int64 {
+	ids := make([]int64, len(list))
+	for i, k := range list {
+		ids[i] = k.ID
+	}
+	return ids
 }
 
 func (s *Server) categories(w http.ResponseWriter, r *http.Request, v *visitor) error {

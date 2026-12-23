@@ -1,0 +1,151 @@
+package store
+
+import (
+	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"crypto/subtle"
+	"database/sql"
+	"encoding/base64"
+	"errors"
+	"time"
+)
+
+// The collections a person shares as a feed (OpenSpec: collections, "Sharing a collection as a feed"). The secret in a
+// feed's address is a random id and its signature with a key kept outside the database (package secrets), so a copy of
+// the database opens no feed and the person can still be shown the address again.
+
+const (
+	shareKey = "share_key"
+	// shareID and shareSign are the characters of the two halves of the secret, 128 bits each.
+	shareID, shareSign = 22, 22
+	// ShareMost is how many articles a shared feed has, the last put in the collection first.
+	ShareMost = 50
+)
+
+// Share is a collection shared as a feed.
+type Share struct {
+	Label string
+	// Secret is what the feed's address holds: whoever has it reads the feed.
+	Secret string
+	// Whole says that the feed has whole articles, not only how they begin.
+	Whole bool
+	Since time.Time
+}
+
+// SharedItem is an article as a shared feed gives it: nothing the person did with it or called it is here.
+type SharedItem struct {
+	ID                         int64
+	URL, Title, Author, Source string
+	Summary                    string
+	// Content is empty unless the collection is shared whole.
+	Content          string
+	Published, Added time.Time
+}
+
+func (s *Store) shareSecret(ctx context.Context, id string) (string, error) {
+	key, err := s.Key(ctx, shareKey)
+	if err != nil {
+		return "", err
+	}
+	m := hmac.New(sha256.New, key)
+	m.Write([]byte(id))
+	return id + base64.RawURLEncoding.EncodeToString(m.Sum(nil))[:shareSign], nil
+}
+
+const shareColumns = "SELECT label, id, whole, shared_at FROM shared_labels WHERE "
+
+func (s *Store) scanShare(ctx context.Context, row *sql.Row) (*Share, error) {
+	var sh Share
+	var id string
+	var since int64
+	err := row.Scan(&sh.Label, &id, &sh.Whole, &since)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, ErrNotFound
+	} else if err != nil {
+		return nil, err
+	}
+	sh.Since = time.Unix(since, 0).UTC()
+	sh.Secret, err = s.shareSecret(ctx, id)
+	return &sh, err
+}
+
+// Shared is how a collection is shared; ErrNotFound when it is not.
+func (s *Store) Shared(ctx context.Context, label string) (*Share, error) {
+	return s.scanShare(ctx, s.rd.QueryRowContext(ctx, shareColumns+"label = ?", label))
+}
+
+// SharedAt is the collection whose feed's address holds this secret; ErrNotFound when none does, or no longer.
+func (s *Store) SharedAt(ctx context.Context, secret string) (*Share, error) {
+	if len(secret) != shareID+shareSign {
+		return nil, ErrNotFound
+	}
+	id := secret[:shareID]
+	want, err := s.shareSecret(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if subtle.ConstantTimeCompare([]byte(want), []byte(secret)) != 1 {
+		return nil, ErrNotFound
+	}
+	return s.scanShare(ctx, s.rd.QueryRowContext(ctx, shareColumns+"id = ?", id))
+}
+
+// ShareLabel shares a collection, or changes what its feed has when it is shared already; a nil whole keeps that, and
+// is an excerpt at first. The collection becomes the person's own. ErrNotFound when no article and no rule uses it.
+func (s *Store) ShareLabel(ctx context.Context, label string, whole *bool, now time.Time) error {
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		var used bool
+		if err := tx.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM item_labels WHERE label = ?1)
+			OR EXISTS (SELECT 1 FROM rules WHERE action = 'label' AND label = ?1)
+			OR EXISTS (SELECT 1 FROM shared_labels WHERE label = ?1)`, label).Scan(&used); err != nil {
+			return err
+		}
+		if !used {
+			return ErrNotFound
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT INTO shared_labels (label, id, whole, shared_at) VALUES (?1, ?2, coalesce(?3, 0), ?4)
+			ON CONFLICT (label) DO UPDATE SET whole = coalesce(?3, whole)`, label, NewID(), whole, now.Unix()); err != nil {
+			return err
+		}
+		return ownLabel(ctx, tx, label, now)
+	})
+}
+
+// RenewShare gives a shared collection another address; the one it had ends.
+func (s *Store) RenewShare(ctx context.Context, label string) error {
+	res, err := s.db.ExecContext(ctx, "UPDATE shared_labels SET id = ? WHERE label = ?", NewID(), label)
+	return affected(res, err)
+}
+
+// UnshareLabel ends the feed of a collection.
+func (s *Store) UnshareLabel(ctx context.Context, label string) error {
+	res, err := s.db.ExecContext(ctx, "DELETE FROM shared_labels WHERE label = ?", label)
+	return affected(res, err)
+}
+
+// SharedItems are the articles of a shared feed, the last put in the collection first. Newsletters stay out: they were
+// sent to the person, with their own links in them.
+func (s *Store) SharedItems(ctx context.Context, sh *Share) ([]SharedItem, error) {
+	// #nosec G202 -- fixed SQL; the values are parameters
+	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.url, i.title, i.author, s.title, i.summary,
+		CASE WHEN ? THEN `+itemContent+` ELSE '' END, i.published, max(l.added_at, i.published) AS added
+		FROM item_labels l JOIN items i ON i.id = l.item_id `+itemJoins+`
+		WHERE l.label = ? AND s.url NOT LIKE '`+MailSourcePrefix+`%' AND `+visible+`
+		ORDER BY added DESC, i.id DESC LIMIT ?`, sh.Whole, sh.Label, ShareMost)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var all []SharedItem
+	for rows.Next() {
+		var it SharedItem
+		var published, added int64
+		if err := rows.Scan(&it.ID, &it.URL, &it.Title, &it.Author, &it.Source, &it.Summary, &it.Content, &published, &added); err != nil {
+			return nil, err
+		}
+		it.Published, it.Added = time.Unix(published, 0).UTC(), time.Unix(added, 0).UTC()
+		all = append(all, it)
+	}
+	return all, rows.Err()
+}

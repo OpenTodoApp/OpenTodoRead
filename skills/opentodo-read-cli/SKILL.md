@@ -43,6 +43,8 @@ otr listen 42 -at 31:20 -json      # where to go on from (0 starts over); -done 
 otr label Lavoro 42 43 -json       # a label (a collection); -undo takes it off
 otr labels -json                   # their labels; "temporary" ones the AI made. -keep NAME makes one theirs
 otr collect 42 43 -json            # the AI puts articles in the labels they belong in; -undo takes off all it put
+otr share Weekend -json            # share a label as a feed anyone with its address reads: only when they ask, and give the address
+                                   # only to them. -whole, -renew (ends the old address), -stop; otr share alone lists them
 otr summary 42                     # three to five points (needs the AI)
 otr summary -json                  # the instructions for summaries; -prompt TEXT changes them, only when they ask
 otr ask "what was said about SQLite this week?"   # an answer with its sources (needs the AI)
@@ -115,11 +117,15 @@ otr fetch -json                    # fetch now, or one source by id
 otr rules -json
 otr rules -field title -action read -preview sponsored -json   # what it would have caught
 otr rules -field title -action read sponsored -json            # add it; -change ID changes one, -rm ID removes
+otr rules -field any -action keep apple -not recipe -not '"Apple Store"' -json   # but none of these; quotes: only as written
 otr rules -suggestions -json       # suggested from what is skipped; -dismiss KEY
 otr watch -json                    # watchers with how many are new
 otr watch "local-first" -json      # watch for words from now on
+otr watch 'apple -recipe "vision pro" source:verge' -json   # written as a search: see below
 otr watch -news 3 -json            # what a watcher found (marks it seen)
 ```
+
+A search in `otr list`, `otr memory` and `otr watch` asks for every word. `"exact words"` in quotes, `-word` leaves out what has it, `title:`, `author:` or `source:` before a word or a quote looks only there. Put all of it in single quotes, or the shell takes the double ones away; when it begins with a dash, write `--` before it.
 
 ## Newsletters and OpenTodo
 

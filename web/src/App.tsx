@@ -1,11 +1,14 @@
 import { tellApp } from './appShell'
-import { useCallback, useEffect, useState } from 'react'
-import { api, type Person, type Status } from './api'
+import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { api, type Item, type Person, type Status } from './api'
 import { Gate } from './Gate'
 import type { Words } from './i18n/words'
 import { forgetCopy, useCopy } from './offline/copy'
+import { createPlayer, type Player } from './player/player'
+import { PlayerBar, playerRoom } from './player/PlayerBar'
+import { PlayerContext, useShown } from './player/usePlayer'
 import { Reader } from './Reader'
-import { useRoute } from './settings/route'
+import { go, useRoute } from './settings/route'
 import { SettingsView } from './settings/SettingsView'
 import { forgetAppearance, refreshAppearance } from './theme/appearance'
 
@@ -13,6 +16,8 @@ export function App({ words, load = api.status }: { words: Words; load?: () => P
   const [status, setStatus] = useState<Status | null>(null)
   const [failed, setFailed] = useState(false)
   const route = useRoute()
+  // The episode the player asks the reader to open.
+  const [wanted, setWanted] = useState<number>()
 
   const refresh = useCallback(() => {
     load().then(
@@ -56,16 +61,86 @@ export function App({ words, load = api.status }: { words: Words; load?: () => P
     )
   if (!status) return null
   if (!status.me) return <Gate words={words} status={status} onIn={signedIn} />
-  if (route.view === 'settings')
-    return (
-      <SettingsView
-        words={words}
-        me={status.me}
-        demo={status.demo}
-        version={status.version}
-        section={route.section}
-        onOut={signedOut}
-      />
-    )
-  return <Reader words={words} me={status.me} version={status.version} demo={status.demo} onOut={signedOut} />
+  return (
+    <Playing
+      words={words}
+      silent={status.demo}
+      onOpen={(item) => {
+        if (route.view === 'settings') go({ view: 'reader' })
+        setWanted(item.id)
+      }}
+    >
+      {route.view === 'settings' ? (
+        <SettingsView
+          words={words}
+          me={status.me}
+          demo={status.demo}
+          version={status.version}
+          section={route.section}
+          onOut={signedOut}
+        />
+      ) : (
+        <Reader
+          words={words}
+          me={status.me}
+          version={status.version}
+          demo={status.demo}
+          wanted={wanted}
+          onWanted={() => setWanted(undefined)}
+          onOut={signedOut}
+        />
+      )}
+    </Playing>
+  )
+}
+
+/** The app with its player: it lives as long as the session, so an episode goes on from the reader to the settings. */
+function Playing({
+  words,
+  silent,
+  onOpen,
+  children,
+}: {
+  words: Words
+  /** The demo plays nothing. */
+  silent: boolean
+  onOpen: (item: Item) => void
+  children: ReactNode
+}) {
+  // There from the first paint: what opens an episode at once needs to know that it can play.
+  const [player] = useState<Player | null>(() =>
+    silent
+      ? null
+      : createPlayer(new Audio(), {
+          hear: api.hear,
+          half: async () => (await api.items({ show: 'listening' })).items,
+          item: async (id) => (await api.itemAhead(id)).item,
+        }),
+  )
+  useEffect(() => {
+    if (!player) return
+    const seen = () => {
+      if (document.visibilityState === 'hidden') player.tell()
+      else if (navigator.onLine) player.resume()
+    }
+    seen()
+    document.addEventListener('visibilitychange', seen)
+    addEventListener('online', seen)
+    addEventListener('pagehide', player.tell)
+    return () => {
+      document.removeEventListener('visibilitychange', seen)
+      removeEventListener('online', seen)
+      removeEventListener('pagehide', player.tell)
+      player.end()
+    }
+  }, [player])
+  const { now, speed } = useShown(player)
+  return (
+    <PlayerContext value={player}>
+      <div className={`group/app ${now ? playerRoom : ''}`}>
+        {children}
+        {player && now && <PlayerBar words={words} player={player} now={now} speed={speed} onOpen={onOpen} />}
+      </div>
+    </PlayerContext>
+  )
 }

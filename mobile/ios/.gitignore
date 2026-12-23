@@ -1,0 +1,4 @@
+Read.xcodeproj/
+build/
+*.xcarchive
+*.ipa
