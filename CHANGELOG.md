@@ -77,6 +77,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   `GET /api/v1/items`, `PUT /api/v1/items/order` and the MCP tool `set_list_order`; without them lists stay newest first.
 - **The image has a `stable` tag** from this release on, as OpenTodo's has. Here it is the same as `latest`: the newest
   release. Nothing to change.
+- **Your keys stay with the service they are for.** When an AI provider, a speech service, a trace collector or a
+  linked OpenTodo answered with a redirect to another address, Read sent the key or the text on to that address too. Now
+  it follows a redirect only on the same site. If one of them stops answering after the update, write its final address in
+  Settings.
 - Search engines leave the public demo out.
 - **Small buttons are easier to tap on a phone.** The menu, "Choose again", the settings of the five and the other
   icon buttons answer on 44 px under a finger, without changing how they look.
