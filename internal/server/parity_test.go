@@ -76,6 +76,8 @@ var ways = map[string]way{
 	"POST /api/v1/items/read":                  {mcp: "mark_read", cli: "mark"},
 	"GET /api/v1/items/{id}/similar":           {mcp: "similar_articles", gap: "similar articles on the CLI"},
 	"POST /api/v1/items/{id}/summary":          {mcp: "summarize_article", cli: "summary"},
+	"GET /api/v1/summary/prompt":               {mcp: "get_summary_prompt", cli: "summary"},
+	"PUT /api/v1/summary/prompt":               {mcp: "set_summary_prompt", cli: "summary -prompt"},
 	"PUT /api/v1/items/{id}/labels/{label}":    {mcp: "label_articles", cli: "label"},
 	"DELETE /api/v1/items/{id}/labels/{label}": {mcp: "label_articles", cli: "label"},
 	"GET /api/v1/labels":                       {mcp: "list_labels", cli: "labels"},

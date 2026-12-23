@@ -16,6 +16,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **The sidebar works without a network.** Sources, collections and watchers were missing from it when offline.
 - **The demo explains its short articles.** It reads no page of other sites, and now says so where an article is cut.
   It also follows two sources whose feeds give every article whole.
+- **Summaries your way.** Settings › AI shows what the AI is told when you ask for a summary, and you can change it: the
+  length, the tone, the language, what to look for. An article you already summarised follows your change the next time you
+  ask, so nothing is spent before. Also `otr summary -prompt`, and `get_summary_prompt` and `set_summary_prompt` over MCP.
 
 ## 0.4.0 - 2026-12-22
 

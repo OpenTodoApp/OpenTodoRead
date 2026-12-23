@@ -57,6 +57,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr collect ID… [-undo]  have the AI put articles in the labels they belong in (needs the AI set up);
                            -undo takes off every label the AI put on them
   otr summary ID           a short summary of an article (needs the AI set up)
+  otr summary [-prompt TEXT]   the instructions the AI gets for a summary; -prompt changes them, -prompt "" goes back
+                           to Read's own
   otr fetch [SOURCE_ID]    fetch your sources now, or one
   otr add URL              follow a site or a feed
   otr edition [-done]      today's edition: the news most sources cover first; -done marks it read
@@ -809,6 +811,24 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		return nil
 	case "summary":
+		if len(words) == 0 || prompt != nil {
+			if len(words) > 0 {
+				return errors.New("otr summary -prompt takes no article: it changes every summary")
+			}
+			method, body := "GET", any(nil)
+			if prompt != nil {
+				method, body = "PUT", map[string]string{"prompt": *prompt}
+			}
+			if *asJSON {
+				return raw(method, "/api/v1/summary/prompt", body)
+			}
+			var r struct{ Prompt string }
+			if err := c.call(ctx, method, "/api/v1/summary/prompt", body, &r); err != nil {
+				return err
+			}
+			fmt.Fprintln(out, r.Prompt)
+			return nil
+		}
 		list, err := ids()
 		if err != nil {
 			return err

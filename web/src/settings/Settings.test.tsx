@@ -48,6 +48,10 @@ function server(sources: unknown[] = []) {
       return json({ suggestions: [{ key: 'k', sourceId: 's1', source: 'Go', word: 'webinar', skipped: 5 }] })
     if (url === '/api/v1/rules/preview')
       return json({ matches: 2, days: 30, items: [{ id: 9, source: 'Go', title: 'Crypto is back', labels: [] }] })
+    if (url === '/api/v1/summary/prompt') {
+      const sent = init.body ? (JSON.parse(String(init.body)) as { prompt: string }).prompt.trim() : ''
+      return json({ prompt: sent || 'Read’s own.', default: 'Read’s own.', custom: !!sent && sent !== 'Read’s own.' })
+    }
     if (url === '/api/v1/ai/try') return json({ chat: { ok: true, model: 'claude-opus-5-5', answer: 'OK' } })
     if (url === '/api/v1/ai' && init.method === 'PUT')
       return json({ ...JSON.parse(String(init.body)), hasKey: true, ready: true, embed: 'words' })
@@ -135,6 +139,28 @@ describe('Settings', () => {
     expect(calls.find((c) => c.startsWith('PUT /api/v1/ai'))).not.toContain('"key"')
     // Saved, it is tried at once.
     await waitFor(() => expect(calls.filter((c) => c.startsWith('POST /api/v1/ai/try')).length).toBe(2))
+  })
+  it('changes the instructions for summaries without touching the AI, and goes back to those of Read', async () => {
+    const calls = server()
+    history.replaceState(null, '', '/settings/ai')
+    render(<App words={en} load={status} />)
+    const field = (await screen.findByLabelText(en.summaryPrompt)) as HTMLTextAreaElement
+    expect(field.value).toBe('Read’s own.')
+    expect(screen.queryByRole('button', { name: en.summaryPromptBack })).toBeNull()
+    fireEvent.change(field, { target: { value: 'One sentence. ' } })
+    fireEvent.click(screen.getByRole('button', { name: en.saveAI }))
+    await waitFor(() => expect(calls).toContain('PUT /api/v1/summary/prompt {"prompt":"One sentence. "}'))
+    await waitFor(() => expect(screen.queryByRole('region', { name: en.unsaved })).toBeNull())
+    expect(field.value).toBe('One sentence.')
+    expect(calls.some((c) => c.startsWith('PUT /api/v1/ai'))).toBe(false)
+    // An empty field is Read's own, and says so once saved.
+    fireEvent.change(field, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: en.saveAI }))
+    await waitFor(() => expect(field.value).toBe('Read’s own.'))
+    fireEvent.change(field, { target: { value: 'Two.' } })
+    fireEvent.click(screen.getByRole('button', { name: en.summaryPromptBack }))
+    expect(field.value).toBe('Read’s own.')
+    expect(screen.queryByRole('region', { name: en.unsaved })).toBeNull()
   })
   it('chooses what searches by meaning, tries an external model and says how far the vectors got', async () => {
     const calls = server()
