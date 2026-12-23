@@ -168,6 +168,9 @@ func seal(plaintext, p256dh, auth []byte) ([]byte, error) {
 	return sealWith(plaintext, p256dh, auth, eph, salt)
 }
 
+// pointSize is the length of an uncompressed P-256 public key.
+const pointSize = 65
+
 // sealWith is seal with the ephemeral key and salt supplied (test vectors).
 func sealWith(plaintext, p256dh, auth []byte, as *ecdh.PrivateKey, salt []byte) ([]byte, error) {
 	if len(plaintext) > MaxPlaintext {
@@ -202,10 +205,10 @@ func sealWith(plaintext, p256dh, auth []byte, as *ecdh.PrivateKey, salt []byte) 
 	// One record, the last: plaintext followed by the 0x02 delimiter, no padding.
 	record := append(append(make([]byte, 0, len(plaintext)+1), plaintext...), 0x02)
 	asPub := as.PublicKey().Bytes()
-	header := make([]byte, 0, 16+4+1+len(asPub))
+	header := make([]byte, 0, 16+4+1+pointSize)
 	header = append(header, salt...)
 	header = binary.BigEndian.AppendUint32(header, recordSize)
-	header = append(header, byte(len(asPub)))
+	header = append(header, pointSize)
 	header = append(header, asPub...)
 	return gcm.Seal(header, nonce, record, nil), nil
 }
