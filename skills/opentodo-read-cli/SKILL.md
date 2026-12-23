@@ -70,6 +70,7 @@ Choose with `-pick` only when the user asks you to; change the prompt, weights a
 
 ```bash
 otr keep 42 -category Tecnologia/Database -json   # keep for good; the category is optional
+otr keep https://example.org/post -json            # keep any web page, whether or not its site is followed
 otr memory sqlite -json            # what was kept, best first, by words and meaning in any language;
                                    # -category PATH, -category - for what is not placed
 otr search -json                   # what makes search understand meaning, and how many vectors are ready;

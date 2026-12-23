@@ -5030,7 +5030,6 @@
                         "required": [
                           "category",
                           "id",
-                          "itemId",
                           "keptAt",
                           "markCount",
                           "marks",
@@ -5084,6 +5083,12 @@
                   },
                   "itemId": {
                     "type": "integer"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
                   }
                 },
                 "type": "object"
@@ -5119,6 +5124,9 @@
                           "format": "date-time",
                           "type": "string"
                         },
+                        "linkOnly": {
+                          "type": "boolean"
+                        },
                         "markCount": {
                           "type": "integer"
                         },
@@ -5145,14 +5153,11 @@
                       },
                       "required": [
                         "category",
-                        "content",
                         "id",
-                        "itemId",
                         "keptAt",
                         "markCount",
                         "marks",
                         "noteCount",
-                        "published",
                         "source",
                         "title",
                         "url"
@@ -5177,7 +5182,7 @@
                 }
               }
             },
-            "description": "Bad Request: `memory`"
+            "description": "Bad Request: `memory`, `page_address`"
           },
           "401": {
             "content": {
@@ -5188,6 +5193,16 @@
               }
             },
             "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
           },
           "404": {
             "content": {
@@ -5200,7 +5215,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Keeps an article for good: a copy of its text that stays when the source is gone.",
+        "summary": "Keeps for good an article (itemId), or any web page (url, with a title for when the page gives none): a copy of its text that stays when the source is gone. linkOnly says that the page's text could not be read; the same address again tries again.",
         "tags": [
           "Memory"
         ]

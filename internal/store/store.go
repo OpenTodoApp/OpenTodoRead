@@ -432,7 +432,10 @@ var migrations = []string{
 	UPDATE watchers SET words = trim(replace(replace(replace(replace(replace(replace(replace(replace(words,
 	    '"', ' '), '“', ' '), '”', ' '), '„', ' '), '«', ' '), '»', ' '), ':', ' '), '-', ' '))
 	  WHERE words GLOB '*[":“”„«»]*' OR ' ' || words GLOB '*[^a-zA-Z0-9]-*';`,
-	// 34: pages without a feed: the path of the list of links followed on the page, and the links seen in it, so that
+	// 34: a web page is kept by its address, once, and an article is found by it.
+	`CREATE INDEX memory_url ON memory(url);
+	CREATE INDEX items_url ON items(url);`,
+	// 35: pages without a feed: the path of the list of links followed on the page, and the links seen in it, so that
 	// one that is still there is not new again when its article is gone.
 	`ALTER TABLE sources ADD COLUMN list TEXT NOT NULL DEFAULT '';
 	 CREATE TABLE page_links (
