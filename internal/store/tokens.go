@@ -7,6 +7,7 @@ import (
 	"errors"
 	"strings"
 	"time"
+	"unicode"
 )
 
 // TokenPrefix starts every token, so that one pasted by mistake is easy to recognise and to search for.
@@ -33,12 +34,15 @@ func (s *Store) AddToken(ctx context.Context, name string, now time.Time) (Token
 
 // appLetters are those of app passwords: digits and lower-case letters nobody takes for one another (Crockford's
 // base32), because such a password may be typed on a phone.
-const appLetters = "0123456789abcdefghjkmnpqrstvwxyz"
+const (
+	appLetters = "0123456789abcdefghjkmnpqrstvwxyz"
+	appLength  = 20
+)
 
 // AddAppPassword makes a password for another RSS app and returns it, in groups of four: 20 letters, 100 random bits,
 // so its plain hash cannot be guessed back.
 func (s *Store) AddAppPassword(ctx context.Context, name string, now time.Time) (Token, string, error) {
-	raw := make([]byte, 20)
+	raw := make([]byte, appLength)
 	_, _ = rand.Read(raw) // never fails (crypto/rand)
 	var b strings.Builder
 	for i, r := range raw {
@@ -49,13 +53,31 @@ func (s *Store) AddAppPassword(ctx context.Context, name string, now time.Time) 
 	}
 	t := Token{ID: Secret()[:16], Name: name, Created: now, App: true}
 	_, err := s.db.ExecContext(ctx, "INSERT INTO tokens (id, hash, name, created_at, app) VALUES (?, ?, ?, ?, 1)",
-		t.ID, hash(plainApp(b.String())), name, now.Unix())
+		t.ID, hash(b.String()), name, now.Unix())
 	return t, b.String(), err
 }
 
-// plainApp is an app password however it was typed: capitals, spaces, dashes and look-alike letters do not matter.
-func plainApp(typed string) string {
-	return strings.NewReplacer("-", "", " ", "", "o", "0", "i", "1", "l", "1").Replace(strings.ToLower(typed))
+// appPassword is an app password as it was made, however it was typed: capitals, spaces, dashes and look-alike letters do
+// not matter. It is written anew from appLetters, so nothing else that was typed is ever hashed or sent back. ok is false
+// when it cannot be one.
+func appPassword(typed string) (password string, ok bool) {
+	var b strings.Builder
+	n := 0
+	for _, r := range strings.NewReplacer("o", "0", "i", "1", "l", "1").Replace(strings.ToLower(typed)) {
+		if r == '-' || unicode.IsSpace(r) {
+			continue
+		}
+		at := strings.IndexRune(appLetters, r)
+		if at < 0 || n == appLength {
+			return "", false
+		}
+		if n > 0 && n%4 == 0 {
+			b.WriteByte('-')
+		}
+		b.WriteByte(appLetters[at])
+		n++
+	}
+	return b.String(), n == appLength
 }
 
 // Tokens lists the tokens, newest first.
@@ -102,10 +124,14 @@ func (s *Store) UseToken(ctx context.Context, secret string, now time.Time) erro
 	return s.useSecret(ctx, hash(secret), false, now)
 }
 
-// UseAppPassword checks an app password and notes that it was used. ErrNotFound when there is no such password, also
-// when the secret is a token's.
-func (s *Store) UseAppPassword(ctx context.Context, secret string, now time.Time) error {
-	return s.useSecret(ctx, hash(plainApp(secret)), true, now)
+// UseAppPassword checks an app password, notes that it was used, and returns it as it was made, however it was typed.
+// ErrNotFound when there is no such password, also when the secret is a token's.
+func (s *Store) UseAppPassword(ctx context.Context, typed string, now time.Time) (string, error) {
+	password, ok := appPassword(typed)
+	if !ok {
+		return "", ErrNotFound
+	}
+	return password, s.useSecret(ctx, hash(password), true, now)
 }
 
 func (s *Store) useSecret(ctx context.Context, h []byte, app bool, now time.Time) error {

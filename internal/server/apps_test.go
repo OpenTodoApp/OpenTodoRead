@@ -110,13 +110,16 @@ func TestAppPasswordOpensOnlyTheReaderAPI(t *testing.T) {
 			}
 		}
 	}
-	for _, wrong := range []string{"", "nope", token, "a long password"} {
+	for _, wrong := range []string{"", "nope", token, "a long password", password + "<script>"} {
 		app.must(401, "POST", "/accounts/ClientLogin", url.Values{"Email": {"ada@example.com"}, "Passwd": {wrong}})
 	}
 	app.must(200, "POST", "/accounts/ClientLogin?Email=ada&Passwd="+password, nil) // as FeedFlow signs in
 
 	// However it is typed, and in either kind of form.
 	app.signIn(strings.ToUpper(strings.ReplaceAll(password, "-", " ")))
+	if app.auth != password {
+		t.Errorf("the answer is not the password as it was made: %q", app.auth)
+	}
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
 	_ = form.WriteField("Email", "ada")

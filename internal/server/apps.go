@@ -101,7 +101,7 @@ func (s *Server) appVisitor(r *http.Request) (*visitor, error) {
 	if !ok {
 		return nil, errAppPassword
 	}
-	if err := s.Store.UseAppPassword(r.Context(), strings.TrimSpace(secret), s.Now()); errors.Is(err, store.ErrNotFound) {
+	if _, err := s.Store.UseAppPassword(r.Context(), secret, s.Now()); errors.Is(err, store.ErrNotFound) {
 		return nil, errAppPassword
 	} else if err != nil {
 		return nil, err
@@ -130,14 +130,12 @@ func (s *Server) appSignIn(w http.ResponseWriter, r *http.Request, _ *visitor) e
 	}
 	// From the body first. FeedFlow writes it in the address, and by then it has been sent: refusing would protect nothing.
 	// Read logs the route, never the address.
-	secret := strings.TrimSpace(r.FormValue("Passwd"))
-	if err := s.Store.UseAppPassword(r.Context(), secret, s.Now()); errors.Is(err, store.ErrNotFound) {
+	secret, err := s.Store.UseAppPassword(r.Context(), r.FormValue("Passwd"), s.Now())
+	if errors.Is(err, store.ErrNotFound) {
 		return errAppPassword
 	} else if err != nil {
 		return err
 	}
-	// Spaces and line ends in it would break the answer and the header.
-	secret = strings.Join(strings.Fields(secret), "")
 	return plain(w, "SID="+secret+"\nLSID=null\nAuth="+secret+"\n")
 }
 
