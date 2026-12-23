@@ -178,6 +178,27 @@ A feed, a site, or whoever controls its DNS.
 - **Verified by:** `TestSharedExamples` (`internal/themes`), `web/src/theme/theme.test.ts`, `internal/server/appearance_test.go`.
 - **Not defended:** a theme can be ugly or hard to read; the app says how many of its colours have low contrast.
 
+### Whoever has, or looks for, the address of a shared collection
+
+`GET /feed/{secret}` is the one route that gives articles without a sign-in (`internal/server/share.go`).
+
+- **Defended:** reading a collection the person did not share, or shared no longer; guessing or finding an address;
+  learning from a feed who the person is, what they read, noted or named, their newsletters, or the keys in the
+  addresses of paid feeds and podcasts; search engines listing it.
+- **Mechanism:** nothing is shared until the person turns it on for one collection. The secret is 128 random bits and
+  128 of their HMAC-SHA256 with `share_key` in `<data>/secrets/server.json`, compared in constant time before the
+  database is asked; the database holds only the random half, so a copy of it alone opens nothing. A wrong address
+  and one that ended get the same 404; `Cache-Control: private, no-cache` keeps an ended one from being served from a cache;
+  60 requests a minute from one network. The log and traces have the route, never the address. The feed is built from its
+  own query (`SharedItems`), which reads the article's title, source, author, link, date and text, leaves out
+  mail sources, and has no enclosure and no feed address. `X-Robots-Tag: noindex`. `demoDenied()` throughout.
+- **Verified by:** `TestShareACollection`, `TestSharedFeedIsNotGuessed`, `TestTheDemoSharesNothing`
+  (`internal/server/share_test.go`), `TestShareNeedsTheKey` (`internal/store/share_test.go`).
+- **Not defended:** the address is the only lock: whoever gets it, from the person, a reader's export or a proxy's log, reads
+  the feed until it is renewed or ended, and keeps what they copied. A rule or the AI adds to a shared collection what it
+  adds to any other, so a source can try to get an article in. A token can share a collection, as it can read
+  everything. A link to an article is given as its feed gave it, with any key in it.
+
 ### Watcher hooks
 
 - **Defended:** using a watcher to call the local network, or any address on the demo; someone who learns a hook's

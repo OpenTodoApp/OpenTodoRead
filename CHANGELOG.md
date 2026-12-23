@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Share a collection as a feed.** Open a collection, choose **Share as a feed**, and it has an address for another feed
+  reader, a website or a friend. It is off until you turn it on, for that collection alone; the address cannot be
+  guessed, a new one ends the old, and turning it off ends it at once. Each article has an excerpt and its link, or its
+  whole text if you choose so for a reader of your own. Newsletters, podcast audio, notes and highlights are never in it.
+  *For scripts and agents:* `otr share`, `/api/v1/labels/{label}/feed` and the MCP tools `collection_feed` and
+  `share_collection`.
 - **Whole articles without a network.** Read now copies to each device, whole and with their images, your five, what you
   put off or keep, and the new articles of the sources you read whole **as soon as they arrive** (choose it on a source,
   in Sources). They open on a train or a plane; what you read there is marked read when the network is back, and an

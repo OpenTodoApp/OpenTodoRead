@@ -31,6 +31,8 @@ self.addEventListener('fetch', (e) => {
   const req = e.request
   const url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== self.location.origin) return
+  // A shared collection's feed opened in a tab, or a download, is not the app's page.
+  if (req.mode === 'navigate' && /^\/(feed|api)\//.test(url.pathname)) return
   if (req.mode === 'navigate') e.respondWith(networkFirst(req, SHELL, '/'))
   else if (url.pathname.startsWith('/assets/')) e.respondWith(cacheFirst(req))
   else if (url.pathname === '/api/v1/image')

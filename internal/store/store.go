@@ -411,6 +411,14 @@ var migrations = []string{
 	  doc TEXT NOT NULL UNIQUE, -- an OpenTodo theme document without its id, with sorted keys: the same theme is here once
 	  created_at INTEGER NOT NULL
 	) STRICT;`,
+	// 31: the collections shared as a feed (share.go), and when an article was put in a collection.
+	`ALTER TABLE item_labels ADD COLUMN added_at INTEGER NOT NULL DEFAULT 0; -- 0: before this was noted
+	CREATE TABLE shared_labels (
+	  label TEXT PRIMARY KEY,
+	  id TEXT NOT NULL UNIQUE, -- half of the secret in the feed's address; the other half is its signature
+	  whole INTEGER NOT NULL DEFAULT 0, -- whole articles, or only how they begin
+	  shared_at INTEGER NOT NULL
+	) STRICT;`,
 }
 
 const databaseFile = "read.db"

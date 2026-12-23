@@ -98,8 +98,8 @@ func (s *Store) Collect(ctx context.Context, chosen map[int64][]string, made str
 				return err
 			}
 			for _, label := range labels {
-				if _, err := tx.ExecContext(ctx, `INSERT INTO item_labels (item_id, label, by_ai) SELECT id, ?, 1 FROM items WHERE id = ?
-					ON CONFLICT DO NOTHING`, label, id); err != nil {
+				if _, err := tx.ExecContext(ctx, `INSERT INTO item_labels (item_id, label, by_ai, added_at) SELECT id, ?, 1, ? FROM items WHERE id = ?
+					ON CONFLICT DO NOTHING`, label, now.Unix(), id); err != nil {
 					return err
 				}
 			}
