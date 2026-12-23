@@ -152,6 +152,26 @@ func TestResetPassword(t *testing.T) {
 	if _, err := st.Session(ctx, session, time.Now()); !errors.Is(err, store.ErrNotFound) {
 		t.Errorf("a device is still signed in: %v", err)
 	}
+
+	// Chosen in the environment, it is set and never said.
+	chosen := func(password string) (string, error) {
+		var out strings.Builder
+		err := resetPassword(ctx, env(map[string]string{"OTR_DATA_DIR": data, "OTR_NEW_PASSWORD": password}), &out)
+		return out.String(), err
+	}
+	if said, err := chosen("too short"); err == nil || strings.Contains(err.Error()+said, "too short") {
+		t.Errorf("a short password: %v, %q", err, said)
+	}
+	if _, err := st.SignIn(ctx, "a@example.com", found[1]); err != nil {
+		t.Errorf("a refused password changed it: %v", err)
+	}
+	if said, err := chosen("chosen by hand"); err != nil || said == "" || strings.Contains(said, "chosen by hand") {
+		t.Errorf("a chosen password: %v, %q", err, said)
+	}
+	if _, err := st.SignIn(ctx, "a@example.com", "chosen by hand"); err != nil {
+		t.Errorf("the chosen password: %v", err)
+	}
+
 	if err := run(ctx, []string{"reset-password", "my own"}, e); err == nil || strings.Contains(err.Error(), "my own") {
 		t.Errorf("a password as an argument: %v", err)
 	}

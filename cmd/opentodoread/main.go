@@ -193,8 +193,8 @@ func restore(archive string, getenv func(string) string) error {
 }
 
 // resetPassword gives the owner a new password, for whoever forgot it, and prints it once; the server may be running.
-// Reaching the data folder is the proof that the server is theirs. It never takes a password, so that none ends up in a
-// shell's history or a log of commands.
+// Reaching the data folder is the proof that the server is theirs. OTR_NEW_PASSWORD chooses the password instead, for a
+// host whose terminal cannot be used, and is never printed; an argument would end up in a shell's history.
 func resetPassword(ctx context.Context, getenv func(string) string, out io.Writer) error {
 	set, err := readSettings(getenv)
 	if err != nil {
@@ -213,11 +213,18 @@ func resetPassword(ctx context.Context, getenv func(string) string, out io.Write
 	} else if !has {
 		return fmt.Errorf("%s has no account yet: open the server's address to make it", set.dataDir)
 	}
-	password := code(5)
+	password := getenv("OTR_NEW_PASSWORD")
+	said := "The password is now the one in OTR_NEW_PASSWORD. Every device is signed out. Sign in with it, then remove the variable.\n"
+	if password == "" {
+		password = code(5)
+		said = "New password: " + password + "\nEvery device is signed out. Sign in with it, then choose your own in the settings.\n"
+	} else if !server.PasswordFits(password) {
+		return errors.New("OTR_NEW_PASSWORD must have at least 10 characters")
+	}
 	if err := st.SetPassword(ctx, password, nil); err != nil {
 		return err
 	}
-	_, err = fmt.Fprintf(out, "New password: %s\nEvery device is signed out. Sign in with it, then choose your own in the settings.\n", password)
+	_, err = io.WriteString(out, said)
 	return err
 }
 

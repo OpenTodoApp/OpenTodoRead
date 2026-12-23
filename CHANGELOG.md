@@ -85,6 +85,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Small buttons are easier to tap on a phone.** The menu, "Choose again", the settings of the five and the other
   icon buttons answer on 44 px under a finger, without changing how they look.
 - **Get back in after forgetting your password.** `docker exec <container> /opentodoread reset-password`, on your server,
+  prints a new one and signs every device out. `OTR_NEW_PASSWORD` chooses it instead, where a platform hides what the
+  command prints. Nothing else changes ([how](docs/install.md#if-you-forgot-the-password)).
   prints a new one and signs every device out. Nothing else changes
   ([how](docs/install.md#if-you-forgot-the-password)).
 - **Read on a phone looks like an app of the family.** Lists sit in rounded groups on a grey ground, as in OpenTodo's
