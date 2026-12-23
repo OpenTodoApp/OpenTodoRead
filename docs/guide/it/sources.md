@@ -8,6 +8,17 @@ La prima volta Read ti chiede un sito che ti piace. Poi scegli **Aggiungi una fo
 
 Arrivi da un altro lettore? Importa il suo file OPML da **Scaricamento e OPML**.
 
+## Un sito senza feed
+
+Alcuni siti non hanno un feed. Allora Read segue la pagina stessa, e i nuovi link che ci trova diventano articoli. Dagli la pagina che elenca le notizie, come `/news` o `/blog`, non la pagina iniziale.
+
+Vedi gli articoli trovati prima di seguirla. Se non sono quelli giusti, per esempio un menu o i più letti, scegli **Non sono questi?** e prendi un’altra parte della pagina. Puoi cambiarla anche dopo: apri la fonte qui e, accanto ad **Articoli nella pagina**, scegli **Cambia**.
+
+- Una pagina viene letta ogni tre ore, se non scegli altro.
+- Molte pagine non danno date: un articolo ha il giorno in cui Read l’ha trovato. All’inizio arrivano i dieci in cima, non tutto quello che la pagina ha pubblicato.
+- Quando la pagina cambia forma, Read ritrova gli articoli da quelli che conosce. Se non ci riesce, la fonte è tra quelle che **non funzionano**.
+- Read non esegue script e non fa mai l’accesso: una pagina che senza è vuota non si può seguire.
+
 ## Articoli interi, anche senza rete
 
 Molti feed danno solo le prime righe. Apri una fonte qui e scegli **Leggi il testo intero**: Read prende il resto dalla pagina dell’articolo.

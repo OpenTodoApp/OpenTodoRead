@@ -8,6 +8,17 @@ The first time, Read asks for one site you like. After that, choose **Add a sour
 
 Coming from another reader? Import its OPML file from **Fetching and OPML**.
 
+## A site without a feed
+
+Some sites have no feed. Then Read follows the page itself, and new links on it become articles. Give it the page that lists the news, such as `/news` or `/blog`, not the home page.
+
+You see the articles it found before you follow it. If they are not the right ones, such as a menu or the most read, choose **Not these?** and pick another part of the page. You can change it later too: open the source here and, beside **Articles on the page**, choose **Change**.
+
+- A page is read every three hours, unless you choose otherwise.
+- Many pages give no dates: an article has the day Read found it. At first you get the ten at the top, not all the page ever published.
+- When the page changes shape, Read finds the articles again by those it knows. If it cannot, the source is among those **not working**.
+- Read runs no scripts and never signs in, so a page that is empty without them cannot be followed.
+
 ## Whole articles, also without a network
 
 Many feeds give only the first lines. Open a source here and choose **Read the whole text**: Read takes the rest from the article's page.

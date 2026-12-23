@@ -136,6 +136,10 @@ A feed, a site, or whoever controls its DNS.
   through the same client (`Client.Check` first, then the dialer's check), 20 seconds, 4 MB, HTML only, at most 60,000
   elements, three tries, never on the demo. The article found in it (`content.Article`) passes through `content.Clean`
   like a feed's HTML: same allow-list, images through the signed route; it reaches the AI as material like any article.
+  A page without a feed is followed by its links (`internal/feed/page.go`): fetched by the same client, parsed as HTML and
+  never run, at most 200,000 nodes, 5,000 links and 200 articles. Only http(s) links without user info become articles, their
+  titles and lines are text, escaped, then through `content.Clean`. The part of the page is a path of tags and classes of at
+  most 300 characters, without pseudo-classes, also when it comes from an OPML file (`feed.CheckPath`).
 - **Defended, too:** a list of feeds that would turn the server into a fetcher of thousands of addresses, or keep
   private addresses as sources: an OPML import checks each address as the fetcher will (`Client.Check`) and skips the
   refused ones, and the server follows at most `store.MaxSources` (2,000) sources, by hand or by import.
@@ -150,13 +154,14 @@ A feed, a site, or whoever controls its DNS.
 - **Verified by:** `TestPublic`, `TestRefusesLocalAddresses`, `TestLimitsAndConditionalRequests`
   `TestRedirectIsChecked`, `TestRedirectsEndAndDialIsChecked` (`internal/outbound/outbound_test.go`),
   `TestImportChecksAddressesAndStopsAtTheLimit` (`internal/server/sources_limits_test.go`), `TestPrivateAddressesAreRefused` (`internal/server/reader_test.go`),
+  `TestListsOfAPage`, `TestAPageWithoutArticles` (`internal/feed/page_test.go`),
   `TestClean`, `TestArticle` (`internal/content`), `TestACutArticleIsReadFromItsPage`,
   `TestTheDemoReadsNoPage` (`internal/server/pages_test.go`), `TestSummaryReadsThePageWhenTheFeedHasNoText`,
   `TestSummaryPageKeepsToPublicAddresses` (`internal/server/summary_page_test.go`), `TestReader` (images through the server, only with their
   signature), `TestChat` (`internal/ai/ai_test.go`: the guard and a stray `</material>`), `TestArticleEscapesEverything`,
   `markdown.test.tsx` (`web/src/ui`).
 - **Not defended:** behind `OTR_PROXY`, a name that answers with a public address to Read and a private one to the proxy
-  reaches the proxy's network over plain http: the proxy should have none worth reaching. A feed can lie (titles, dates, authors) and flood a person's list. Reading a page tells its site that
+  reaches the proxy's network over plain http: the proxy should have none worth reaching. A feed, or a page followed as one, can lie (titles, dates, authors) and flood a person's list. Reading a page tells its site that
   this server reads the article, and roughly when; "never" for the source stops it. Prompt injection is reduced, not
   removed: a convincing article can still bias a summary, a tag, the collection it is put in (or the name of a new one: at most
   two a day, 40 bytes, temporary, taken off with one button; `placeIn` in `internal/server/collect.go`, `TestPlaceIn`),

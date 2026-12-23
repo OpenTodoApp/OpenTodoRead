@@ -13,7 +13,7 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | `internal/server` | Every route, with its policy (`signedIn`, `public("reason")`, `.demoDenied()`, `.humansOnly()`); the MCP server at `/mcp`; the demo, a `Server` on a copy of the database for each visitor (`demo.go`). |
 | `internal/store` | Everything Read knows, in SQLite with FTS5. One database, one person: no function takes a user. Migrations are appended, never changed once released. |
 | `internal/fetch` | Keeps sources up to date, politely: conditional requests, longer waits after failures. |
-| `internal/feed` | RSS, Atom and JSON Feed into one shape; finds the feeds a page names. |
+| `internal/feed` | RSS, Atom and JSON Feed into one shape; finds the feeds a page names or links, and the lists of links of a page that has none (`page.go`). |
 | `internal/content` | Makes a source's HTML safe to show (allow-list). |
 | `internal/outbound` | The only way out to another server: refuses private and local addresses unless `OTR_ALLOW_PRIVATE`. A source the person chose is read through `OTR_PROXY` (`proxy.go`). |
 | `internal/themes` | Checks a theme document as OpenTodo does; its code and examples are copied by `scripts/sync-themes.mjs`. |

@@ -5,12 +5,14 @@ import (
 	"math"
 	"net/http"
 	"net/url"
+	"slices"
 	"sort"
 	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/feed"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
@@ -229,6 +231,20 @@ type preview struct {
 	Folder string   `json:"folder,omitempty"`
 	Alike  []string `json:"alike"`
 	Cites  []cited  `json:"cites"`
+	// Lists are, for a page without a feed, the parts of it that may be its articles, the most likely first; List is the
+	// one that Articles come from, to follow it with.
+	List string `json:"list,omitempty"`
+	// Followed is the one the person follows already; it may not be on the page any more.
+	Followed string        `json:"followed,omitempty"`
+	Lists    []previewList `json:"lists,omitempty"`
+}
+
+// previewList is one list of links of a page without a feed. PerDay is 0 when the page gives no dates.
+type previewList struct {
+	List     string           `json:"list"`
+	Count    int              `json:"count"`
+	PerDay   float64          `json:"perDay"`
+	Articles []previewArticle `json:"articles"`
 }
 
 type previewArticle struct {
@@ -247,7 +263,8 @@ type cited struct {
 // articles, the folder it would fit in and the sites it cites. Its text is data, never sent to an AI.
 func (s *Server) previewSource(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	var in struct {
-		URL string `json:"url"`
+		URL  string `json:"url"`
+		List string `json:"list"`
 	}
 	if err := read(r, &in); err != nil {
 		return err
@@ -255,7 +272,7 @@ func (s *Server) previewSource(w http.ResponseWriter, r *http.Request, v *visito
 	if err := s.slow(r); err != nil {
 		return err
 	}
-	p, err := s.preview(r.Context(), in.URL)
+	p, err := s.preview(r.Context(), in.URL, in.List)
 	if err != nil {
 		return err
 	}
@@ -263,15 +280,15 @@ func (s *Server) previewSource(w http.ResponseWriter, r *http.Request, v *visito
 	return nil
 }
 
-func (s *Server) preview(ctx context.Context, address string) (*preview, error) {
-	address = strings.TrimSpace(address)
+func (s *Server) preview(ctx context.Context, address, list string) (*preview, error) {
+	address, list = strings.TrimSpace(address), strings.TrimSpace(list)
 	if address == "" || len(address) > 2048 {
 		return nil, errAddress
 	}
 	if s.Demo && !demoAllows(address) {
 		return nil, errDemoURL
 	}
-	found, err := s.Fetcher.Find(ctx, address)
+	found, err := s.Fetcher.Find(ctx, address, list)
 	if err != nil {
 		return nil, findError(err)
 	}
@@ -283,7 +300,12 @@ func (s *Server) preview(ctx context.Context, address string) (*preview, error) 
 		p.Description = content.Shorten(strings.TrimSpace(found.Feed.Description), 280)
 	}
 	if known, err := s.Store.SourceByURL(ctx, found.URL); err == nil {
-		p.Following, _ = s.Store.Follows(ctx, known.ID)
+		if p.Following, _ = s.Store.Follows(ctx, known.ID); p.Following {
+			p.Followed = known.List
+		}
+		if i := slices.IndexFunc(found.Lists, func(l feed.List) bool { return l.Path == known.List }); i >= 0 && list == "" {
+			found.List, found.Feed = known.List, found.Lists[i].Feed
+		}
 	}
 	base, _ := url.Parse(found.URL)
 	self := hostOf(found.SiteURL)
@@ -291,7 +313,6 @@ func (s *Server) preview(ctx context.Context, address string) (*preview, error) 
 		self = hostOf(found.URL)
 	}
 	var texts []string
-	var oldest time.Time
 	words, counted := 0, 0
 	sites := map[string]int{}
 	if found.Feed != nil {
@@ -307,28 +328,21 @@ func (s *Server) preview(ctx context.Context, address string) (*preview, error) 
 				}
 			}
 			texts = append(texts, it.Title+". "+content.Shorten(text, 600))
-			if !it.Published.IsZero() {
-				if oldest.IsZero() || it.Published.Before(oldest) {
-					oldest = it.Published
-				}
-			}
-			if len(p.Articles) < 5 {
-				a := previewArticle{Title: content.Shorten(it.Title, 200), URL: it.URL}
-				if !it.Published.IsZero() {
-					a.Published = it.Published.UTC().Format(time.RFC3339)
-				}
-				p.Articles = append(p.Articles, a)
-			}
 		}
-		if n := len(found.Feed.Items); n > 0 {
-			days := max(1, s.Now().Sub(oldest).Hours()/24)
-			if oldest.IsZero() {
-				days = 1
-			}
-			p.PerDay = math.Round(float64(n)/days*1000) / 1000
-		}
+		p.Articles, p.PerDay = latest(found.Feed), pace(found.Feed, s.Now())
 	}
-	if counted > 0 {
+	p.List = found.List
+	for _, l := range found.Lists {
+		v := previewList{List: l.Path, Count: len(l.Feed.Items), Articles: latest(l.Feed)}
+		if dated(l.Feed) {
+			v.PerDay = pace(l.Feed, s.Now())
+		}
+		if l.Path == p.List {
+			p.PerDay = v.PerDay
+		}
+		p.Lists = append(p.Lists, v)
+	}
+	if counted > 0 && p.List == "" { // a page has a line of each article, not its text
 		p.Minutes = max(1, words/counted/230) // as the list says
 	}
 	for site, n := range sites {
@@ -342,6 +356,48 @@ func (s *Server) preview(ctx context.Context, address string) (*preview, error) 
 	p.Cites = p.Cites[:min(3, len(p.Cites))]
 	p.Folder, p.Alike = s.fitFolder(ctx, texts)
 	return &p, nil
+}
+
+// latest are the first articles of a feed, as a preview shows them.
+func latest(f *feed.Feed) []previewArticle {
+	list := []previewArticle{}
+	for _, it := range f.Items[:min(5, len(f.Items))] {
+		a := previewArticle{Title: content.Shorten(it.Title, 200), URL: it.URL}
+		if !it.Published.IsZero() {
+			a.Published = it.Published.UTC().Format(time.RFC3339)
+		}
+		list = append(list, a)
+	}
+	return list
+}
+
+// pace is how many articles a day a feed has, from its oldest to now.
+func pace(f *feed.Feed, now time.Time) float64 {
+	if len(f.Items) == 0 {
+		return 0
+	}
+	var oldest time.Time
+	for _, it := range f.Items {
+		if !it.Published.IsZero() && (oldest.IsZero() || it.Published.Before(oldest)) {
+			oldest = it.Published
+		}
+	}
+	days := 1.0
+	if !oldest.IsZero() {
+		days = max(1, now.Sub(oldest).Hours()/24)
+	}
+	return math.Round(float64(len(f.Items))/days*1000) / 1000
+}
+
+// dated says whether most articles have a date.
+func dated(f *feed.Feed) bool {
+	n := 0
+	for _, it := range f.Items {
+		if !it.Published.IsZero() {
+			n++
+		}
+	}
+	return n*2 > len(f.Items)
 }
 
 // fitFolder finds the folder of the person's sources that write most about the same things as texts, by the vectors

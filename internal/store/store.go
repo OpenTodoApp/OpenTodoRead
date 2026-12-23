@@ -411,6 +411,14 @@ var migrations = []string{
 	  doc TEXT NOT NULL UNIQUE, -- an OpenTodo theme document without its id, with sorted keys: the same theme is here once
 	  created_at INTEGER NOT NULL
 	) STRICT;`,
+	// 31: pages without a feed: the path of the list of links followed on the page, and the links seen in it, so that
+	// one that is still there is not new again when its article is gone.
+	`ALTER TABLE sources ADD COLUMN list TEXT NOT NULL DEFAULT '';
+	 CREATE TABLE page_links (
+	   source_id TEXT NOT NULL REFERENCES sources (id) ON DELETE CASCADE,
+	   url       TEXT NOT NULL,
+	   PRIMARY KEY (source_id, url)
+	 ) STRICT, WITHOUT ROWID;`,
 }
 
 const databaseFile = "read.db"

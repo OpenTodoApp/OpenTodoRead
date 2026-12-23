@@ -47,7 +47,12 @@ const preview = {
   cites: [{ site: 'example.org', times: 4 }],
 }
 
-function server(sources: unknown[] = [], mail: unknown = { connected: false, senders: [] }, proxy = false) {
+function server(
+  sources: unknown[] = [],
+  mail: unknown = { connected: false, senders: [] },
+  proxy = false,
+  seen: unknown = preview,
+) {
   const calls: string[] = []
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     calls.push(`${init.method ?? 'GET'} ${url}${init.body ? ` ${String(init.body)}` : ''}`)
@@ -58,7 +63,7 @@ function server(sources: unknown[] = [], mail: unknown = { connected: false, sen
     if (url === '/api/v1/sources/preview')
       return String(init.body).includes('nothing here')
         ? json({ error: { code: 'address', message: 'from the server' } }, 400)
-        : json({ preview })
+        : json({ preview: seen })
     if (url === '/api/v1/mail' || url === '/api/v1/mail/senders') return json(mail)
     if (url === '/api/v1/fetching') return json({ every: 30, choices: [15, 30, 60, 180, 360, 720, 1440], proxy })
     return json({})
@@ -266,6 +271,48 @@ describe('SourcesPage', () => {
     fireEvent.click(screen.getByRole('button', { name: en.followName('Ocean Daily') }))
     await waitFor(() => expect(calls).toContain('POST /api/v1/sources {"url":"https://sea.test/feed","folder":"Tech"}'))
     expect(await screen.findByText(en.nowFollowing('Ocean Daily'))).toBeTruthy()
+  })
+
+  it('follows a page without a feed by the part the person chooses', async () => {
+    const part = (list: string, title: string) => ({
+      list,
+      count: 12,
+      perDay: 0,
+      articles: [{ title, url: `https://sea.test/${title}` }],
+    })
+    const page = { ...go, url: 'https://sea.test/news', list: 'nav > a', error: 'x is no longer on this page' }
+    const calls = server([page], undefined, false, {
+      ...preview,
+      url: 'https://sea.test/news',
+      following: true,
+      list: 'nav > a',
+      followed: 'nav > a',
+      lists: [part('h2 > a', 'Whales sing'), part('nav > a', 'About us')],
+      articles: part('nav > a', 'About us').articles,
+    })
+    render(
+      <SourcesPage
+        words={en}
+        demo={false}
+        onMenu={nothing}
+        onOpenSource={opened}
+        onSettings={nothing}
+        onChanged={nothing}
+      />,
+    )
+    fireEvent.click((await screen.findByText('Go', { selector: 'span' })).closest('button')!)
+    expect(screen.getByRole('alert').textContent).toContain(en.listLost)
+    expect(screen.getByRole('option', { name: en.everyPage(en.every(180)) })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.choosePart }))
+    const parts = await screen.findByRole('combobox', { name: en.otherPart })
+    expect(screen.getByText('About us')).toBeTruthy()
+    expect(screen.getByRole<HTMLButtonElement>('button', { name: en.usePart }).disabled).toBe(true)
+    fireEvent.change(parts, { target: { value: 'h2 > a' } })
+    expect(screen.getByText('Whales sing')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.usePart }))
+    await waitFor(() =>
+      expect(calls).toContain('POST /api/v1/sources {"url":"https://sea.test/news","folder":"Tech","list":"h2 > a"}'),
+    )
   })
 
   it('opens the reader on one source', async () => {

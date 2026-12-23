@@ -30,7 +30,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | A short summary of an article | `summarize_article` (needs the AI) |
 | How summaries are written | `get_summary_prompt`; `set_summary_prompt` only when they ask |
 | Which sources are broken, quiet or never opened | `source_care` |
-| Whether a site is worth following | `preview_source` |
+| Whether a site is worth following | `preview_source`; `follow_source` follows it, only when they ask |
 | Their watchers and what they found | `list_watchers`, `watcher_news` |
 | Their rules, and rules Read suggests | `list_rules`, `rule_suggestions` |
 | How their five are chosen | `how_five_are_chosen`, `get_pick_prompt`, `list_corrections`, `pick_proposals` |
@@ -64,7 +64,7 @@ A route is a question or a subject the person carries ("Do simple things last lo
 
 ## Sources and newsletters
 
-`preview_source` before following anything. `follow_newsletters` follows or refuses senders from `mail_newsletters`; `check_mail` reads the mailbox now. Connecting a mailbox is done by the person in the app.
+`preview_source` before following anything, then `follow_source`. A page without a feed can be followed too: the preview gives `lists`, the parts of the page that may be its articles. Show the person the titles of the likely one, and follow it with its `list` after their yes; if the titles are wrong, show another. `follow_newsletters` follows or refuses senders from `mail_newsletters`; `check_mail` reads the mailbox now. Connecting a mailbox is done by the person in the app.
 
 ## Statistics
 
