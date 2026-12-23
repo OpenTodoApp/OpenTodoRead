@@ -29,6 +29,12 @@ Many feeds give only the first lines. Open a source here and choose **Read the w
 
 Your five, what you put off and what you keep are always copied. Open Read once with a network before you leave. The settings, under **Sources**, say how much is on this device and can switch it off. Pages behind a sign-in or a paywall stay as their feed gives them.
 
+## Podcasts
+
+Follow a podcast by its address or its feed, as any other source. Open an episode to listen to it: Read remembers where you stopped and goes on from there, on your other devices too. One heard to the end is marked read.
+
+The sound comes through your server, so the podcast's host does not learn who listens. The demo plays none.
+
 ## Which ones need care
 
 - **Not working**: the last fetch failed. The source says why. When it is `403` and the site opens in your browser, the site may refuse your server's address: a proxy can help (see below).

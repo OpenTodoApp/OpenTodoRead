@@ -38,6 +38,8 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"item":{"id":11,"title":"Cut","page":"read","content":"<p>All of it.</p>"}}`)
 		case r.URL.Path == "/api/v1/items/11/page" && r.Method == "DELETE":
 			_, _ = io.WriteString(w, `{"item":{"id":11,"title":"Cut","content":"<p>From the feed.</p>"}}`)
+		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("show") == "listening":
+			_, _ = io.WriteString(w, `{"items":[{"id":12,"source":"Pod","title":"The long one","position":3723,"duration":5000}]}`)
 		case r.URL.Path == "/api/v1/edition":
 			_, _ = io.WriteString(w, `{"since":"2026-12-19T12:00:00Z","stories":[{"story":3,"lead":{"id":8,"source":"Wire","title":"Rates cut"},"also":[{"id":9,"source":"Daily","title":"Bank cuts rates"}],"sources":2}],"more":4}`)
 		case r.URL.Path == "/api/v1/edition/done":
@@ -186,6 +188,23 @@ func TestCLI(t *testing.T) {
 	}
 	if strings.Join(patched, ";") != `/api/v1/items/7 {"read":false};/api/v1/items/8 {"read":false}` {
 		t.Fatalf("patched %v", patched)
+	}
+	if out, err := do("listen"); err != nil || !strings.Contains(out, "1:02:03") || !strings.Contains(out, "22 min left") {
+		t.Fatalf("listen: %q %v", out, err)
+	}
+	patched = nil
+	for _, args := range [][]string{{"listen", "12", "-at", "31:20"}, {"listen", "12", "-at", "0"}, {"listen", "12", "-done"}} {
+		if _, err := do(args...); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if strings.Join(patched, ";") != `/api/v1/items/12 {"position":1880};/api/v1/items/12 {"position":0};/api/v1/items/12 {"finished":true}` {
+		t.Fatalf("patched %v", patched)
+	}
+	for _, args := range [][]string{{"listen", "12"}, {"listen", "12", "-at", "soon"}, {"listen", "12", "-at", "1:75"}, {"listen", "12", "-at", "5", "-done"}} {
+		if _, err := do(args...); err == nil {
+			t.Errorf("%v is accepted", args)
+		}
 	}
 	if out, err := do("edition"); err != nil || !strings.Contains(out, "Rates cut  (2 sources)") || !strings.Contains(out, "And 4 more") {
 		t.Fatalf("edition: %q %v", out, err)

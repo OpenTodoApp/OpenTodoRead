@@ -29,6 +29,12 @@ Molti feed danno solo le prime righe. Apri una fonte qui e scegli **Leggi il tes
 
 I tuoi 5, quello che rimandi e quello che conservi vengono sempre copiati. Apri Read una volta con la rete prima di partire. Le impostazioni, in **Fonti**, dicono quanto c’è su questo dispositivo e permettono di spegnerlo. Le pagine dietro un accesso o un abbonamento restano come le dà il feed.
 
+## Podcast
+
+Un podcast si segue dal suo indirizzo o dal suo feed, come ogni altra fonte. Apri un episodio per ascoltarlo: Read ricorda dove ti sei fermato e riprende da lì, anche sugli altri tuoi dispositivi. Quello ascoltato fino in fondo è segnato come letto.
+
+L’audio passa dal tuo server, così chi ospita il podcast non sa chi ascolta. La demo non ne fa sentire.
+
 ## Quali hanno bisogno di cura
 
 - **Non funzionano**: l’ultimo scaricamento è fallito. La fonte dice perché. Se è `403` e il sito si apre nel tuo browser, forse il sito rifiuta l’indirizzo del tuo server: può aiutare un proxy (vedi sotto).
