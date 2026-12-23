@@ -54,6 +54,8 @@ struct WebShell: UIViewRepresentable {
         web.navigationDelegate = context.coordinator
         web.uiDelegate = context.coordinator
         web.allowsBackForwardNavigationGestures = true
+        // A long press on a link is the app's own (a row's menu), not Safari's preview of the page.
+        web.allowsLinkPreview = false
         web.isOpaque = false
         web.backgroundColor = .clear
         web.scrollView.contentInsetAdjustmentBehavior = .never
@@ -78,13 +80,23 @@ struct WebShell: UIViewRepresentable {
         }
     }
 
-    final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
+    @MainActor final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKScriptMessageHandler {
         static let bridge = "readApp"
         let origin: String
         let originURL: URL
         @Binding var failed: Bool
-        weak var web: WKWebView?
+        weak var web: WKWebView? {
+            didSet { saver = DownloadSaver(presenter: { [weak self] in self?.top() }) }
+        }
         var lastReload = 0
+        private var saver: DownloadSaver?
+
+        /// The view controller a save sheet is shown from: the topmost one over the web view.
+        private func top() -> UIViewController? {
+            var c = web?.window?.rootViewController
+            while let p = c?.presentedViewController { c = p }
+            return c
+        }
 
         init(origin: String, failed: Binding<Bool>) {
             self.origin = origin
@@ -117,6 +129,13 @@ struct WebShell: UIViewRepresentable {
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             guard let url = action.request.url else { return decisionHandler(.cancel) }
+            // A file the page saves (an anchor with `download`), from the server or its own `blob:` data.
+            if action.shouldPerformDownload {
+                return decisionHandler(Downloads.saves(action: url, server: originURL, shouldPerformDownload: true) ? .download : .cancel)
+            }
+            if url.scheme?.lowercased() == "blob" {
+                return decisionHandler(Downloads.fromServer(url, server: originURL) ? .allow : .cancel)
+            }
             // An article's embedded frames (a video, a post) load as they are; only the page itself is held to the server.
             if action.targetFrame?.isMainFrame == false { return decisionHandler(.allow) }
             if Origin.same(url, originURL) || url.scheme == "about" { return decisionHandler(.allow) }
@@ -131,6 +150,23 @@ struct WebShell: UIViewRepresentable {
                 if Origin.same(url, originURL) { webView.load(action.request) } else { UIApplication.shared.open(url) }
             }
             return nil
+        }
+
+        /// An answer of the server that is a file (OPML, the memory's export, a backup) is saved, not shown.
+        func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
+                     decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+            guard let url = response.response.url,
+                  Downloads.saves(response: url, server: originURL, isAttachment: Downloads.isAttachment(response.response),
+                                  canShowMIMEType: response.canShowMIMEType) else { return decisionHandler(.allow) }
+            decisionHandler(.download)
+        }
+
+        func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+            saver?.take(download)
+        }
+
+        func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+            saver?.take(download)
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {

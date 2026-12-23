@@ -65,6 +65,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Read on the iPhone, on the way to the App Store.** An iPhone app that opens your own server, with the demo on its
   first screen, "Share to Read" from Safari or any app, and a widget "Your five" in three sizes. Releases upload it to
   TestFlight once the project's App Store Connect key is set; nothing goes to App Store review without the owner.
+- **The phone apps feel less like a web page.** Exporting your sources or your memory, or saving a backup, now opens the
+  phone's save sheet in the iPhone and Android apps, where it did nothing. A long press no longer opens Safari's preview,
+  a tap no longer flashes grey, and the page no longer bounces past its end.
 
 ## 0.4.0 - 2026-12-22
 

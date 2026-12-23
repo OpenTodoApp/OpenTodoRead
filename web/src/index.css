@@ -570,6 +570,56 @@
       touch-action: manipulation;
     }
   }
+  /* Touch like an app, as in OpenTodo (spec phone-app, "Touch like an app"). The browser's grey flash on a tap is off:
+     a control shows its own pressed state. On a touch screen the page never bounces or glows past its end; lists and
+     sheets keep scrolling in their own scrollers. A held control or the app's bars select no words and open no
+     callout or link preview; an article's text, fields and notes stay selectable. Zero specificity: `select-text`
+     still wins. */
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (pointer: coarse) {
+    html,
+    body {
+      overscroll-behavior: none;
+    }
+    :where(
+      button,
+      [role='button'],
+      [role='tab'],
+      [role='menuitem'],
+      [role='menuitemcheckbox'],
+      [role='menuitemradio'],
+      [role='option'],
+      [role='switch'],
+      summary,
+      nav,
+      a.ui-btn,
+      [data-phone-bar]
+    ) {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+    :where(input, textarea, [contenteditable]:not([contenteditable='false'])) {
+      -webkit-user-select: text;
+      user-select: text;
+      -webkit-touch-callout: default;
+    }
+    /* With the flash gone, a control with no pressed state of its own dims while a finger is on it, after 60 ms so a
+       touch that becomes a scroll never shows it, and only the innermost control. */
+    :where(button, [role='button'], [role='tab'], [role='menuitem'], [role='option'], summary, a[href]):where(
+        :not(.ui-btn):not(:disabled):not([aria-disabled='true']):not(:has(:is(button, [role='button'], a[href]):active))
+      ):active {
+      animation: press-dim 0s 60ms forwards;
+    }
+  }
+}
+@keyframes press-dim {
+  from,
+  to {
+    opacity: 0.6;
+  }
 }
 
 /* The primitives' classes (src/ui), as in OpenTodo. */
