@@ -92,7 +92,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   screen has a large title, and an article keeps three buttons at the top, with the rest under More. The
   computer's layout is unchanged.
   Pull a list down to look for what is new; the phone answers with a short vibration when you keep an article,
-  hold a card or change tab.
+  hold a card or change tab. The settings, the dialogs (now sheets from the bottom), the search and the empty lists
+  have the same look.
 
 ## 0.5.0 - 2026-12-23
 

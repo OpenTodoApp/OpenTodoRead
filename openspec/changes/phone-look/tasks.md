@@ -23,3 +23,7 @@
 ## 5. Offline
 
 - [ ] 5.1 The iPhone app opens without a network from what it last showed: `ReadTests`
+
+## 6. Every other screen
+
+- [x] 6.1 Settings, dialogs as sheets, search with Cancel, empty lists: shots at 390 px, light and dark

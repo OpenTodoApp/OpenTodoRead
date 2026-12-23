@@ -804,6 +804,14 @@ export function Reader({
                               : 'deciding'
                   }
                   phone={{ title: !fiveView, search: searching || !!typed, pills: tab !== 'today' }}
+                  onDone={
+                    searching || typed
+                      ? () => {
+                          setTyped('')
+                          setSearching(false)
+                        }
+                      : undefined
+                  }
                 >
                   <Pills place={place} talked={talked} words={words} onPlace={setPlace} />
                 </ListHeader>
