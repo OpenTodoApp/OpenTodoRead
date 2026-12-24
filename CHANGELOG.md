@@ -9,6 +9,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
   the device, or the `.csv` Readwise exports. Each book becomes one thing in your memory, made of its highlights with your notes,
   to search, ask about and be given back. The same file again adds only what is new. *For scripts and agents:* `otr import`, the
   same route as for Pocket, and the MCP tool `import_highlights`.
+- **Go back over what you highlighted.** A few highlights, one at a time and nothing around: say whether each should come back
+  soon, in a while or not again. Hide words in one, or write a question, and Read asks you before showing it. From Today, from the
+  memory, or for one category. No streaks, and nothing piles up. *For scripts and agents:* `again`, `question` and `hide` on
+  `PATCH /api/v1/marks/{id}`, `category` on `/api/v1/memory/given-back`, `otr highlight` and the new options of `otr highlights`,
+  the MCP tools `highlight` and `change_highlight`.
 - **Today is a page to enjoy.** One article large, with its picture, the others small, something you once highlighted, and then
   "That's all for today." No counts and no progress bar. What you left halfway is one line at the top; why these five is at the
   end, for when you want to know. *For scripts and agents:* `/api/v1/halfway` and `/api/v1/memory/given-back`, `otr halfway` and

@@ -252,13 +252,11 @@ func (s *Server) changeMark(w http.ResponseWriter, r *http.Request, v *visitor) 
 	if err != nil {
 		return err
 	}
-	var in struct {
-		Note string `json:"note"`
-	}
+	var in store.MarkChange
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	if err := s.Store.ChangeMark(r.Context(), id, in.Note); err != nil {
+	if err := s.Store.ChangeMark(r.Context(), id, in, s.Now()); err != nil {
 		return memoryErr(err)
 	}
 	w.WriteHeader(http.StatusNoContent)

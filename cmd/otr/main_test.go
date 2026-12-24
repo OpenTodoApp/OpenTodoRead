@@ -452,7 +452,7 @@ func TestCLI(t *testing.T) {
 	if out, err := do("order"); err != nil || out != "2 placed; 1 not placed yet.\n" {
 		t.Fatalf("order: %q %v", out, err)
 	}
-	if out, err := do("highlights"); err != nil || !strings.Contains(out, "“Small lasts”\n  Why SQLite\n  Your note: Tell Ada") {
+	if out, err := do("highlights"); err != nil || !strings.Contains(out, "“Small lasts”\n  Why SQLite (1)\n  Your note: Tell Ada") {
 		t.Fatalf("highlights: %q %v", out, err)
 	}
 	if out, err := do("explore"); err != nil || !strings.HasPrefix(out, "Out of the ordinary\n  12  The lighthouse · Low Tide\n\nHome\n") || !strings.Contains(out, "In no folder\n  8") {

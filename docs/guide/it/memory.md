@@ -42,6 +42,8 @@ La memoria si apre con alcune delle tue sottolineature, ogni giorno altre, e con
 
 Cerca per parole o [per significato](search.md), nei testi, nelle sottolineature e nelle note. Quello che scrivi si trova subito, e **Cosa so di…** raccoglie tutto su un argomento: prima le tue sottolineature, poi gli articoli, quando li hai conservati, e che cosa c’è di nuovo. Con la AI configurata può anche rispondere, citando gli articoli conservati che ha usato.
 
+**Ripassane qualcuna**, in **Oggi**, nella memoria e in una categoria, ti riporta fino a cinque sottolineature, una alla volta. Di’ per ognuna se deve tornare **Presto** (una settimana), **Tra un po’** (un mese, poi ogni volta di più) o **Non più**; nella memoria resta comunque. **Chiedimela** nasconde le parole che scegli, o mette prima la tua domanda, così puoi provare a ricordare prima di guardare. Non c’è niente da recuperare: i giorni che salti non si accumulano.
+
 Quando apri un articolo vicino a qualcosa che hai conservato, Read ti dice che lo sai già e ti mostra la tua sottolineatura.
 
 ## Collegare le cose
@@ -50,4 +52,4 @@ Una categoria dice dove sta una cosa. Per dire perché una cosa ti ha portato a 
 
 ## Da altre parti
 
-`otr keep` (con l’id di un articolo o un indirizzo qualsiasi), `otr import`, `otr memory` e `otr know`, l’API e un agente via MCP fanno lo stesso. `otr export` ti dà tutta la memoria in JSON, o come file Markdown.
+`otr keep` (con l’id di un articolo o un indirizzo qualsiasi), `otr import`, `otr memory`, `otr highlights` e `otr know`, l’API e un agente via MCP fanno lo stesso. `otr export` ti dà tutta la memoria in JSON, o come file Markdown.

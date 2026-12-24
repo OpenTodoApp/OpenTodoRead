@@ -45,17 +45,18 @@ func (s *Server) halfway(w http.ResponseWriter, r *http.Request, v *visitor) err
 	return nil
 }
 
-// marksOfToday are n of the person's highlights: those older than a week first, shuffled anew every day, so that the
-// same ones come back all day and others tomorrow.
-func (s *Server) marksOfToday(ctx context.Context, n int) ([]store.Mark, error) {
+// marksOfToday are n of the person's highlights, of a category when one is given. Up to half are those they want to be
+// asked and that rested enough; then those older than a week, shuffled anew every day, so that the same ones come back
+// all day and others tomorrow. What rests, by their word, is not among them: there is no pile of what was missed.
+func (s *Server) marksOfToday(ctx context.Context, n int, category string) ([]store.Mark, error) {
 	if n < 1 || n > givenBackMost {
 		return nil, errUnclear
 	}
-	refs, err := s.Store.MarkRefs(ctx)
+	now := s.Now()
+	refs, err := s.Store.MarkRefs(ctx, category, now)
 	if err != nil {
 		return nil, err
 	}
-	now := s.Now()
 	draw := drawOf(now)
 	recent := func(m store.MarkRef) int {
 		if now.Sub(m.When) < givenBackAge {
@@ -66,6 +67,16 @@ func (s *Server) marksOfToday(ctx context.Context, n int) ([]store.Mark, error) 
 	slices.SortFunc(refs, func(a, b store.MarkRef) int {
 		return cmp.Or(cmp.Compare(recent(a), recent(b)), cmp.Compare(draw(strconv.FormatInt(a.ID, 10)), draw(strconv.FormatInt(b.ID, 10))))
 	})
+	asked := []store.MarkRef{}
+	others := refs[:0:0]
+	for _, m := range refs {
+		if m.Asked && m.Due && len(asked) < (n+1)/2 {
+			asked = append(asked, m)
+		} else {
+			others = append(others, m)
+		}
+	}
+	refs = append(asked, others...)
 	ids := []int64{}
 	for _, m := range refs[:min(n, len(refs))] {
 		ids = append(ids, m.ID)
@@ -81,7 +92,7 @@ func (s *Server) givenBack(w http.ResponseWriter, r *http.Request, v *visitor) e
 			return errUnclear
 		}
 	}
-	marks, err := s.marksOfToday(r.Context(), n)
+	marks, err := s.marksOfToday(r.Context(), n, r.URL.Query().Get("category"))
 	if err != nil {
 		return err
 	}

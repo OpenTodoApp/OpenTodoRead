@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import type { Category, Dossier, Kept } from '../api'
+import type { Category, Dossier, Kept, Mark } from '../api'
 import { it as words } from '../i18n/words'
 import { items, NOW } from '../proposals/api-fixtures'
 import { DossierView } from './Dossier'
@@ -8,6 +8,7 @@ import { KeepPage } from './KeepPage'
 import { KeptView } from './KeptView'
 import { MemoryFront } from './MemoryFront'
 import { CategoryTree, KeptRow } from './MemoryList'
+import { Sitting } from './Sitting'
 
 // The memory as "Biblioteca", the design the maintainer chose (Proposals/memory, A), piece by piece.
 const meta: Meta = { title: 'Memory/Biblioteca', parameters: { layout: 'fullscreen' } }
@@ -105,6 +106,7 @@ const front = (total: number) => (
       onShelf={nothing}
       onOpenKept={nothing}
       onKeep={nothing}
+      onGoBackOver={nothing}
       onRoutes={nothing}
       onGalaxy={nothing}
       onMenu={nothing}
@@ -228,6 +230,24 @@ export const Waiting: StoryObj = {
     </article>
   ),
 }
+
+// Going back over a few highlights (Proposals/review, A).
+const again: Mark[] = [
+  { ...kept[0].marks[0], id: 41, title: 'Il Gattopardo', quote: 'Bisogna che tutto cambi.', hide: [2, 3] },
+  { ...kept[0].marks[0], id: 42, title: kept[0].title },
+]
+const sitting = (marks: Mark[]) => (
+  <Sitting words={words} marks={marks} onAnswer={nothing} onAsk={nothing} onRead={nothing} onClose={nothing} />
+)
+
+/** One highlight, and how soon it should come back. */
+export const GoingBack: StoryObj = { render: () => sitting(again.slice(1)) }
+
+/** One with words the person wants to be asked. */
+export const Asked: StoryObj = { render: () => sitting(again) }
+
+/** The end. */
+export const NothingMore: StoryObj = { render: () => sitting([]) }
 
 /** Keeping any web page by its address. */
 export const KeepAPage: StoryObj = {

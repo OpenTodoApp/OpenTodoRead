@@ -34,7 +34,8 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | "What do I know about X?" | `what_do_i_know` (`answer: true` adds a cited answer, with the AI); for an article, `known_of_article` |
 | Something they kept | `search_memory` (by words and meaning, any language: search in the words they use), `read_kept`, `list_categories`, `related_kept` |
 | The routes they carry, and what they think now | `list_routes`, `read_route` (with what could continue it); for where a kept article belongs, `list_routes` with `kept` |
-| Something they highlighted, to go back to | `highlights_of_today` |
+| Something they highlighted, to go back to | `highlights_of_today` (`category` for one subject). One with a `question` or `hide` is to be asked before it is shown |
+| Words to highlight in something kept, or how a highlight comes back | `highlight`; `change_highlight` (its note, a question to be asked, words to hide, `again`: soon, later or never), only when they ask |
 | What they left halfway | `halfway` |
 | Something else to read, to look around | `explore` |
 | The places they keep at hand in the app | `list_pins`, `set_pins` (only when they ask) |

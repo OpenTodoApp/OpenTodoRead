@@ -119,6 +119,10 @@ An article is read with nothing around (same proposal): the window is one `Sheet
 and leave while the page goes down, the rest is in the sheet of the three dots, and what it is about comes after its text.
 A note is beside its highlight (`layBeside` in `web/src/memory/marks.ts`), in the margin where 16rem are free.
 
+Going back over highlights is "Una seduta" (proposal A of `Proposals/review`, built on 2026-12-24 while the maintainer chooses;
+`web/src/memory/Sitting.tsx`): the whole window, one highlight at a time, three answers and an end. It never says how many wait or
+how many days were missed.
+
 Who follows nothing sees "Un indirizzo" (proposal A of `Proposals/first-use`, chosen on 2026-12-22, `FirstSource.tsx`) in
 place of the list and the article: one question in the serif, one address to write, and two ways to bring what is read
 elsewhere, an OPML file and the newsletters. The other empty lists keep their message at the top (`EmptyList`).

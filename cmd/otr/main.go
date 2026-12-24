@@ -136,7 +136,11 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            -markdown a zip of .md files by category (read-memory-DATE.json or .zip by default)
   otr place ID… -category PATH   move kept things to a category
   otr order                order your memory now: place what is not placed, link it, find news about it
-  otr highlights           a few of your highlights to go back to, others every day
+  otr highlights [-category PATH]   a few of your highlights to go back to, others every day
+  otr highlights -soon ID | -later ID | -never ID   how soon one comes back: in a week, in a month and then each time
+                           twice as long, or not again
+  otr highlights -ask ID QUESTION   what to ask you before it is shown ("" asks nothing); -rm ID takes one away
+  otr highlight KEPT-ID WORDS…   highlight words of something kept, as they are in its text
   otr echoes               new articles that follow up something you kept
   otr know [-ai] SUBJECT   what you know of a subject: what you kept, your highlights and notes, when, what is new
                            -ai adds a short answer from what you kept, with its citations (needs the AI set up)
@@ -461,6 +465,10 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	write := fs.Bool("write", false, "")
 	makeIt := fs.Bool("make", false, "")
 	remove := fs.Bool("remove", false, "")
+	soonID := fs.String("soon", "", "")
+	laterID := fs.String("later", "", "")
+	neverID := fs.String("never", "", "")
+	askID := fs.String("ask", "", "")
 	var q routeFlags
 	q.define(fs)
 	otd := map[string]any{}
@@ -2157,13 +2165,40 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		fmt.Fprintf(out, "%d placed; %d not placed yet.\n", r.Placed, r.Unplaced)
 		return nil
+	case "highlight":
+		if len(words) < 2 {
+			return errors.New("otr highlight KEPT-ID WORDS…")
+		}
+		var r struct{ Mark struct{ ID int64 } }
+		if err := c.call(ctx, "POST", "/api/v1/memory/"+url.PathEscape(words[0])+"/marks", map[string]any{"quote": strings.Join(words[1:], " ")}, &r); err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Highlighted (%d).\n", r.Mark.ID)
+		return nil
 	case "highlights":
+		for _, a := range []struct{ id, again string }{{*soonID, "soon"}, {*laterID, "later"}, {*neverID, "never"}} {
+			if a.id != "" {
+				return c.call(ctx, "PATCH", "/api/v1/marks/"+url.PathEscape(a.id), map[string]any{"again": a.again}, nil)
+			}
+		}
+		if *askID != "" {
+			return c.call(ctx, "PATCH", "/api/v1/marks/"+url.PathEscape(*askID), map[string]any{"question": strings.Join(words, " ")}, nil)
+		}
+		if *rm != "" {
+			return c.call(ctx, "DELETE", "/api/v1/marks/"+url.PathEscape(*rm), nil, nil)
+		}
 		path := "/api/v1/memory/given-back?limit=" + strconv.Itoa(min(max(*n, 1), 20))
+		if *category != "" {
+			path += "&category=" + url.QueryEscape(*category)
+		}
 		if *asJSON {
 			return raw("GET", path, nil)
 		}
 		var r struct {
-			Marks []struct{ Quote, Note, Title string }
+			Marks []struct {
+				ID                 int64
+				Quote, Note, Title string
+			}
 		}
 		if err := c.call(ctx, "GET", path, nil, &r); err != nil {
 			return err
@@ -2172,7 +2207,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintln(out, "You have not highlighted anything yet.")
 		}
 		for _, m := range r.Marks {
-			fmt.Fprintf(out, "“%s”\n  %s\n", m.Quote, m.Title)
+			fmt.Fprintf(out, "“%s”\n  %s (%d)\n", m.Quote, m.Title, m.ID)
 			if m.Note != "" {
 				fmt.Fprintf(out, "  Your note: %s\n", m.Note)
 			}

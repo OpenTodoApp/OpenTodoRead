@@ -89,6 +89,9 @@ otr export -o memory.json          # the whole memory to a file (-markdown: a zi
 otr place 7 8 -category Tecnologia -json
 otr order -json                    # place what is not placed, link it, find news about it now
 otr highlights -n 3 -json          # a few of their highlights to go back to, others every day
+                                   # -category PATH for one subject; when they answer or ask: -soon ID, -later ID or
+                                   # -never ID for when it comes back, -ask ID QUESTION, -rm ID
+otr highlight 7 "exact words" -json # highlight words of something kept, when they ask
 otr halfway -json                  # what they started and left before its end
 otr explore -json                  # beyond the five: one from a source they seldom open, two a folder
 otr pins -json                     # the places they keep at hand; -pin folder:Home or -rm watcher:ID when they ask

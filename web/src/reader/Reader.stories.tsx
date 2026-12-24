@@ -885,6 +885,7 @@ const todayPage = (picks: Item[], more: boolean) => (
       onResume={nothing}
       onLetGo={nothing}
       onOpenKept={nothing}
+      onGoBackOver={() => {}}
       onMore={nothing}
       onExplore={nothing}
       onWhy={nothing}

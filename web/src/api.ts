@@ -348,6 +348,8 @@ export type Pin = { kind: 'source' | 'folder' | 'label' | 'watcher'; ref: string
  * that no other source covered. */
 export type EditionStory = { story?: number; lead: Item; also: Item[]; sources: number }
 /** A highlight in something kept, with the note beside it. */
+/** How soon a highlight comes back. */
+export type Again = 'soon' | 'later' | 'never'
 export type Mark = {
   id: number
   quote: string
@@ -356,6 +358,9 @@ export type Mark = {
   createdAt: string
   keptId: number
   title?: string
+  /** What to ask the person before showing it again: a question, or the words of the quote to hide, by their place. */
+  question?: string
+  hide?: number[]
 }
 /** A new article that follows up something kept. */
 export type Echo = { kept: { id: number; title: string }; item: Item; foundAt: string }
@@ -874,7 +879,11 @@ export const api = {
     }),
   halfway: () => call<{ items: Item[] }>('GET', '/api/v1/halfway'),
   /** A few highlights to go back to, others every day. */
-  givenBack: (limit: number) => call<{ marks: Mark[] }>('GET', `/api/v1/memory/given-back?limit=${limit}`),
+  givenBack: (limit: number, category = '') =>
+    call<{ marks: Mark[] }>(
+      'GET',
+      `/api/v1/memory/given-back?limit=${limit}${category && `&category=${encodeURIComponent(category)}`}`,
+    ),
   /** New articles that follow up something kept, newest first. */
   echoes: () => call<{ echoes: Echo[] }>('GET', '/api/v1/memory/echoes'),
   /** The kept things closest to one, and the new articles that follow it up. */
@@ -912,7 +921,8 @@ export const api = {
   forget: (id: number) => call<void>('DELETE', `/api/v1/memory/${id}`),
   mark: (id: number, m: { quote: string; at: number; note?: string }) =>
     call<{ mark: Mark }>('POST', `/api/v1/memory/${id}/marks`, m),
-  changeMark: (id: number, note: string) => call<void>('PATCH', `/api/v1/marks/${id}`, { note }),
+  changeMark: (id: number, change: { note?: string; question?: string; hide?: number[]; again?: Again }) =>
+    call<void>('PATCH', `/api/v1/marks/${id}`, change),
   removeMark: (id: number) => call<void>('DELETE', `/api/v1/marks/${id}`),
   suggestions: () => call<{ suggestions: Suggestion[] }>('GET', '/api/v1/suggestions'),
   dismiss: (key: string) => call<void>('POST', '/api/v1/suggestions/dismiss', { key }),

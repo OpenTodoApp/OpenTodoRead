@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"time"
 )
 
 // Exported is one kept thing as an export gives it: everything about it, its plain text and every highlight.
@@ -64,7 +63,7 @@ func (s *Store) exportPage(ctx context.Context, after int64, limit int) ([]Expor
 	if err := errors.Join(rows.Err(), rows.Close()); err != nil || len(all) == 0 {
 		return all, err
 	}
-	marks, err := s.rd.QueryContext(ctx, `SELECT k.id, k.quote, k.at, k.note, k.created_at, k.memory_id FROM marks k
+	marks, err := s.rd.QueryContext(ctx, "SELECT "+markColumns+` FROM marks k
 		WHERE k.memory_id BETWEEN ? AND ? ORDER BY k.memory_id, k.at, k.id`,
 		all[0].ID, all[len(all)-1].ID)
 	if err != nil {
@@ -72,12 +71,10 @@ func (s *Store) exportPage(ctx context.Context, after int64, limit int) ([]Expor
 	}
 	defer func() { _ = marks.Close() }()
 	for marks.Next() {
-		var mk Mark
-		var at int64
-		if err := marks.Scan(&mk.ID, &mk.Quote, &mk.At, &mk.Note, &at, &mk.Kept); err != nil {
+		mk, err := scanMark(marks)
+		if err != nil {
 			return nil, err
 		}
-		mk.When = time.Unix(at, 0)
 		if i, ok := byID[mk.Kept]; ok {
 			all[i].Marks = append(all[i].Marks, mk)
 		}

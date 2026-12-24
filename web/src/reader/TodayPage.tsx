@@ -26,6 +26,7 @@ export function TodayPage({
   onResume,
   onLetGo,
   onOpenKept,
+  onGoBackOver,
   onMore,
   onExplore,
   onWhy,
@@ -41,7 +42,7 @@ export function TodayPage({
   picks: Item[]
   /** What was left before its end. */
   halfway?: Item
-  /** The highlights of the day, one shown at a time. */
+  /** The highlights of the day, of which the first is shown. */
   marks: Mark[]
   /** Whether there are others to read after these. */
   more: boolean
@@ -54,6 +55,8 @@ export function TodayPage({
   /** Takes what was left halfway off the page: it starts over the next time. */
   onLetGo: (item: Item) => void
   onOpenKept: (id: number) => void
+  /** Goes back over a few highlights, one at a time. */
+  onGoBackOver: () => void
   onMore: () => void
   onExplore: () => void
   /** Absent when these are not the choice of the day. */
@@ -139,7 +142,16 @@ export function TodayPage({
           {others.map((it) => piece(it))}
         </ul>
       )}
-      {marks.length > 0 && <GivenBack words={words} lang={lang} marks={marks} now={at} onOpenKept={onOpenKept} />}
+      {marks.length > 0 && (
+        <GivenBack
+          words={words}
+          lang={lang}
+          marks={marks}
+          now={at}
+          onOpenKept={onOpenKept}
+          onGoBackOver={onGoBackOver}
+        />
+      )}
       {children && <div className="mt-12 empty:hidden">{children}</div>}
       {end}
     </div>
@@ -192,15 +204,16 @@ function GivenBack({
   marks,
   now,
   onOpenKept,
+  onGoBackOver,
 }: {
   words: Words
   lang: string
   marks: Mark[]
   now: Date
   onOpenKept: (id: number) => void
+  onGoBackOver: () => void
 }) {
-  const [at, setAt] = useState(0)
-  const mark = marks[at % marks.length]
+  const mark = marks[0]
   return (
     <section aria-label={words.fromYourMemory} className="mt-14 border-t border-soft pt-12">
       <figure className="flex flex-col gap-5">
@@ -225,11 +238,9 @@ function GivenBack({
             {mark.title}
           </button>
         </figcaption>
-        {marks.length > 1 && (
-          <Button variant="ghost" className="-ms-3 self-start max-lg:min-h-11" onClick={() => setAt(at + 1)}>
-            <Icon name="rotate-cw" /> {words.anotherOne}
-          </Button>
-        )}
+        <Button variant="ghost" className="-ms-3 self-start max-lg:min-h-11" onClick={onGoBackOver}>
+          {words.goBackOver} <Icon name="chevron-right" />
+        </Button>
       </figure>
     </section>
   )

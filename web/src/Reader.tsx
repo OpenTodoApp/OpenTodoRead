@@ -45,6 +45,7 @@ import { ShareFeed } from './reader/ShareFeed'
 import { clearShown } from './notify/device'
 import { MuteDialog } from './reader/MuteDialog'
 import { WatcherDialog } from './reader/WatcherDialog'
+import { GoBackOver } from './memory/GoBackOver'
 import { Memory } from './memory/Memory'
 import { feel, useTodayForApp } from './appShell'
 import { PullToRefresh } from './reader/PullToRefresh'
@@ -768,7 +769,8 @@ export function Reader({
     }
   }
   // On Today and nowhere over it: the page is there to come back to.
-  const back = useComesBack(onToday && !open && !memory && !page && !over)
+  const [goingBack, setGoingBack] = useState(false)
+  const back = useComesBack(onToday && !open && !memory && !page && !over && !goingBack)
   /** Goes on with what was left halfway: an episode is heard from there, an article read. */
   function resume(it: Item) {
     if (isEpisode(it) && plays.episodes) player?.play(it)
@@ -1183,6 +1185,7 @@ export function Reader({
                         onResume={resume}
                         onLetGo={letGo}
                         onOpenKept={(id) => goMemory({ kept: id })}
+                        onGoBackOver={() => setGoingBack(true)}
                         onMore={() => void nextFive()}
                         onExplore={() => openPage('/explore')}
                         onWhy={fiveView ? () => setAsksWhy(true) : undefined}
@@ -1191,6 +1194,16 @@ export function Reader({
                       >
                         {notes}
                       </TodayPage>
+                      {goingBack && (
+                        <GoBackOver
+                          words={words}
+                          onRead={(id) => {
+                            setGoingBack(false)
+                            goMemory({ kept: id })
+                          }}
+                          onClose={() => setGoingBack(false)}
+                        />
+                      )}
                     </div>
                   ) : (
                     <ul
@@ -1281,7 +1294,7 @@ export function Reader({
                         marks={article.marks}
                         onKeep={() => (open.kept ? goMemory({ kept: open.kept }) : keepOpen(open))}
                         onMark={(quote, at, note) => void article.mark(keep, quote, at, note)}
-                        onMarkNote={(id, note) => void article.changeMarks(() => api.changeMark(id, note))}
+                        onMarkNote={(id, note) => void article.changeMarks(() => api.changeMark(id, { note }))}
                         onUnmark={(id) => void article.changeMarks(() => api.removeMark(id))}
                         otd={article.otd}
                         known={article.known}

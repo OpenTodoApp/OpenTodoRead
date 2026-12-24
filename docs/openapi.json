@@ -6234,9 +6234,20 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": false,
                 "properties": {
+                  "again": {
+                    "type": "string"
+                  },
+                  "hide": {
+                    "items": {
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  },
                   "note": {
+                    "type": "string"
+                  },
+                  "question": {
                     "type": "string"
                   }
                 },
@@ -6250,6 +6261,16 @@
           "204": {
             "description": "No Content"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `memory`"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -6261,7 +6282,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "Changes a highlight's note.",
+        "summary": "Changes a highlight: its note, what to ask before it is shown again (question, or hide, the words of the quote to cover by their place), and how soon it comes back (again: soon, later or never). What is left out stays.",
         "tags": [
           "Memory"
         ]
@@ -7615,6 +7636,13 @@
         "parameters": [
           {
             "in": "query",
+            "name": "category",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "limit",
             "schema": {
               "type": "integer"
@@ -7637,13 +7665,29 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "hide": {
+                            "items": {
+                              "type": "integer"
+                            },
+                            "type": "array"
+                          },
                           "id": {
                             "type": "integer"
                           },
                           "keptId": {
                             "type": "integer"
                           },
+                          "note": {
+                            "type": "string"
+                          },
+                          "question": {
+                            "type": "string"
+                          },
                           "quote": {
+                            "type": "string"
+                          },
+                          "restingUntil": {
+                            "format": "date-time",
                             "type": "string"
                           },
                           "title": {
@@ -7693,7 +7737,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "A few of the person's highlights to go back to, others every day.",
+        "summary": "A few of the person's highlights to go back to, others every day, without those that rest; category narrows them to a place in the memory.",
         "tags": [
           "Memory"
         ]
@@ -8073,10 +8117,17 @@
                               "keptId": {
                                 "type": "integer"
                               },
+                              "never": {
+                                "type": "boolean"
+                              },
                               "note": {
                                 "type": "string"
                               },
                               "quote": {
+                                "type": "string"
+                              },
+                              "restingUntil": {
+                                "format": "date-time",
                                 "type": "string"
                               },
                               "title": {

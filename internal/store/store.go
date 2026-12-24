@@ -530,6 +530,11 @@ var migrations = []string{
 	 UPDATE items SET picture = replace('/api/v1/image?' || substr(content, instr(content, 'src="/api/v1/image?') + 19,
 	   instr(substr(content, instr(content, 'src="/api/v1/image?') + 19), '"') - 1), '&amp;', '&')
 	 WHERE url != '' AND instr(content, 'src="/api/v1/image?') > 0;`,
+	// 50: when a highlight comes back to the person, and what they want to be asked before they see it again.
+	`ALTER TABLE marks ADD COLUMN question TEXT NOT NULL DEFAULT '';
+	 ALTER TABLE marks ADD COLUMN hide TEXT NOT NULL DEFAULT '[]'; -- JSON: the words of the quote to cover, by their place
+	 ALTER TABLE marks ADD COLUMN rests_days INTEGER NOT NULL DEFAULT 0; -- how long it rests; -1 for good, 0 never answered
+	 ALTER TABLE marks ADD COLUMN rests_until INTEGER NOT NULL DEFAULT 0;`,
 }
 
 const databaseFile = "read.db"

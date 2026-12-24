@@ -606,14 +606,47 @@ describe('Reader', () => {
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     const memory = within(await screen.findByRole('region', { name: en.fromYourMemory }))
     expect(memory.getByText('small')).toBeTruthy()
-    fireEvent.click(memory.getByRole('button', { name: en.anotherOne }))
-    expect(memory.getByText('fast')).toBeTruthy()
     expect(await screen.findByRole('button', { name: /Half read/ })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.letGo }))
     expect(screen.queryByRole('button', { name: /Half read/ })).toBeNull()
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items/4' && c.body === '{"place":0}')).toBe(true))
     fireEvent.click(memory.getAllByRole('button')[0])
     expect(await screen.findByRole('article', { name: 'Kept Go' })).toBeTruthy()
+  })
+
+  it('goes back over a few highlights to the end, and asks first what one wants to be asked', async () => {
+    const calls = server()
+    const answer = globalThis.fetch
+    const mark = (id: number, quote: string) => ({ id, quote, at: 0, createdAt: '2026-03-01', keptId: 9, title: 'Go' })
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.startsWith('/api/v1/memory/given-back'))
+        return new Response(
+          JSON.stringify({ marks: [mark(1, 'small things last'), { ...mark(2, 'be fast'), question: 'What to be?' }] }),
+        )
+      return answer(url, init)
+    })
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: en.goBackOver }))
+    const sitting = within(await screen.findByRole('dialog', { name: en.goBackOver }))
+    const said = (id: number) => calls.filter((c) => c.url === `/api/v1/marks/${id}`).map((c) => c.body)
+    // Words to hide, chosen here, are kept.
+    fireEvent.click(sitting.getByRole('button', { name: en.askMe }))
+    fireEvent.click(sitting.getByRole('button', { name: 'things' }))
+    fireEvent.click(sitting.getByRole('button', { name: en.save }))
+    await waitFor(() => expect(said(1)).toEqual(['{"question":"","hide":[1]}']))
+    // From then on they are covered until asked for.
+    fireEvent.click(sitting.getByRole('button', { name: en.showAnswer }))
+    fireEvent.click(sitting.getByRole('button', { name: en.laterAgain }))
+    await waitFor(() => expect(said(1)[1]).toBe('{"again":"later"}'))
+    // The question first, and no answer to give before the words are seen.
+    expect(sitting.getByText('What to be?')).toBeTruthy()
+    expect(sitting.queryByText(/fast/)).toBeNull()
+    expect(sitting.queryByRole('button', { name: en.soonAgain })).toBeNull()
+    fireEvent.click(sitting.getByRole('button', { name: en.showAnswer }))
+    expect(sitting.getByText(/fast/)).toBeTruthy()
+    fireEvent.click(sitting.getByRole('button', { name: en.neverAgain }))
+    await waitFor(() => expect(said(2)).toEqual(['{"again":"never"}']))
+    expect(sitting.getByText(en.thatsAll)).toBeTruthy()
   })
 
   it('asks before marking all read, and says how many', async () => {

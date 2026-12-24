@@ -8,6 +8,8 @@ import { startDrag } from '../reader/drag'
 import { memoryAddress, stepBack, type MemoryAt } from '../reader/route'
 import { CategoryTree, KeptRow } from './MemoryList'
 import { DossierView } from './Dossier'
+import { isAsked } from './Asked'
+import { GoBackOver } from './GoBackOver'
 import { KeepPage } from './KeepPage'
 import { MemoryFront } from './MemoryFront'
 import { KeptView } from './KeptView'
@@ -157,13 +159,15 @@ export function Memory({
     // On a phone each of its pages starts at its top.
     window.scrollTo({ top: 0 })
   }, [atFront, onFront])
+  // Going back over a few highlights, of a category or of all.
+  const [sitting, setSitting] = useState<string>()
   useEffect(() => {
-    if (!atFront) return
-    api.givenBack(3).then(
-      (r) => setMarks(r.marks ?? []),
+    if (!atFront || sitting !== undefined) return
+    api.givenBack(6).then(
+      (r) => setMarks((r.marks ?? []).filter((m) => !isAsked(m)).slice(0, 3)),
       () => {}, // the page is whole without them
     )
-  }, [atFront])
+  }, [atFront, sitting])
   const toFront = () => stepBack(() => onAt({}), memoryAddress({}))
   /** From a kept thing or a subject, the way the person came; else the list or the first page under it. */
   const leave = () => stepBack(() => onAt({ category: at.category }, true))
@@ -334,6 +338,17 @@ export function Memory({
       }}
     />
   )
+  const over = sitting !== undefined && (
+    <GoBackOver
+      words={words}
+      category={sitting}
+      onRead={(id) => {
+        setSitting(undefined)
+        show(id)
+      }}
+      onClose={() => setSitting(undefined)}
+    />
+  )
   if (atFront)
     return (
       <>
@@ -350,12 +365,14 @@ export function Memory({
           onShelf={choose}
           onOpenKept={(id) => show(id)}
           onKeep={() => setKeeping(true)}
+          onGoBackOver={() => setSitting('')}
           onRoutes={onRoutes}
           onGalaxy={onGalaxy}
           onMenu={onMenu}
         />
         <Problem>{problem}</Problem>
         {keepDialog}
+        {over}
       </>
     )
 
@@ -430,6 +447,17 @@ export function Memory({
                     >
                       <Icon name="sparkles" size="sm" />
                       <span className="max-lg:sr-only">{words.orderMemory}</span>
+                    </Button>
+                  )}
+                  {category !== '-' && list.some((k) => k.markCount > 0) && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="ui-btn--icon"
+                      aria-label={words.goBackOver}
+                      onClick={() => setSitting(category)}
+                    >
+                      <Icon name="rotate-cw" />
                     </Button>
                   )}
                   <Button
@@ -522,7 +550,7 @@ export function Memory({
                 onForget={() => void forget(open.id)}
                 onRead={() => change(() => api.keepPage(open.url, open.title), open.id)}
                 onMark={(quote, at, note) => void change(() => api.mark(open.id, { quote, at, note }), open.id)}
-                onMarkNote={(id, note) => void change(() => api.changeMark(id, note), open.id)}
+                onMarkNote={(id, note) => void change(() => api.changeMark(id, { note }), open.id)}
                 onUnmark={(id) => void change(() => api.removeMark(id), open.id)}
                 related={links.related}
                 echoes={links.echoes}
@@ -539,6 +567,7 @@ export function Memory({
             )}
           </article>
           {keepDialog}
+          {over}
           {open && continuing && (
             <ContinueRoute
               key={open.id}
