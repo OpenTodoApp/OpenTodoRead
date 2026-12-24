@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+## 0.7.0 - 2026-12-24
+
+- **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no
+  going back without one.** 0.6.0 does not open data that 0.7.0 has opened. The backup is in `/data/backups` (without
+  Docker, `opentodoread backup`). To return, [restore it](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md#restoring-and-a-drill)
+  with 0.6.0. Backups made after the update do not open in 0.6.0.
 - **Today is a page to enjoy.** One article large, with its picture, the others small, something you once highlighted, and then
   "That's all for today." No counts and no progress bar. What you left halfway is one line at the top; why these five is at the
   end, for when you want to know. *For scripts and agents:* `/api/v1/halfway` and `/api/v1/memory/given-back`, `otr halfway` and
@@ -33,8 +39,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **The sidebar has depth and colour.** On a computer the content is a sheet laid on a darker column, which takes a trace of your
   theme's accent. The place you are in stands out in the accent, and what has something unread is brighter than what has not.
 - **Every icon says what it does** when the pointer rests on it or the keyboard reaches it, with its key if it has one.
-- **The settings stay inside Read.** On a computer the sidebar, with the logo and your sources, stays beside them, as in
-  OpenTodo. "Settings" at the top leads to their home, which says what each section is for, and going in and out slides.
+- **The settings stay inside Read.** On a computer the sidebar stays beside them, as in OpenTodo. "Settings" at the top leads to their home, which says what each section is for, and going in and out slides.
   What a save says now shows for a few seconds at the foot of the window, and no longer follows you to another section.
 - **Settings that say what they do.** *Listening* shows what each of its two services gives you and where you then find
   it, and asks for a key alone when you choose a provider it knows. *Tokens* starts from what you want to connect: an
@@ -50,8 +55,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   API and the MCP tool `try_pick_prompt`.
 - **Later holds everything you put off.** An article you had opened and then put off was saved, but never shown in
   **Later**. Those you already put off this way come back there when you update. Opening an article from Later no
-  longer takes it out: it stays until you reach its end, mark it read or skip it. The sidebar says how many are waiting,
-  and after you put one off, **Show** takes you there. *For scripts and agents:* `GET /api/v1/sources` says `later`, how
+  longer takes it out: it stays until you reach its end, mark it read or skip it. After you put one off, **Show** takes
+  you there. *For scripts and agents:* `GET /api/v1/sources` says `later`, how
   many are put off.
 - **Build rules with blocks.** Settings › Rules now starts with your rules, each read as a sentence, and **New rule** opens a
   builder: an article arrives, meets the conditions you put one under the other, then things happen to it. Besides words, a rule
