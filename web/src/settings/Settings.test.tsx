@@ -315,6 +315,25 @@ describe('Settings', () => {
     expect(location.pathname).toBe('/settings/search')
     expect(await screen.findByRole('radio', { name: en.useExternal })).toBeTruthy()
   })
+  it('has no support buttons in About inside the iPhone app, and has them in the Android one', async () => {
+    server()
+    history.replaceState(null, '', '/settings/about')
+    try {
+      window.webkit = { messageHandlers: { readApp: { postMessage: () => {} } } }
+      const iphone = render(<App words={en} load={status} />)
+      expect(await screen.findByRole('link', { name: new RegExp(en.sourceCode) })).toBeTruthy()
+      expect(screen.queryByRole('link', { name: en.coffee })).toBeNull()
+      expect(screen.queryByRole('link', { name: en.sponsor })).toBeNull()
+      iphone.unmount()
+      delete window.webkit
+      window.ReadApp = { postMessage: () => {} }
+      render(<App words={en} load={status} />)
+      expect(await screen.findByRole('link', { name: en.coffee })).toBeTruthy()
+    } finally {
+      delete window.webkit
+      delete window.ReadApp
+    }
+  })
   it('has the support buttons in About, and reports a problem by email or as an issue', async () => {
     server()
     history.replaceState(null, '', '/settings/about')

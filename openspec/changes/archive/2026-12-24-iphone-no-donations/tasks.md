@@ -1,0 +1,3 @@
+- [x] The links, hidden in the iPhone app, with a test
+- [x] The notes for App Review
+- [x] The changelog
