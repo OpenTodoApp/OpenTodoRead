@@ -78,3 +78,4 @@ if (failures.length) {
 console.log(
   `accessibility: ${stories(root).length} stories, light and dark, no serious or critical violation`,
 );
+await import("./fields.mjs");

@@ -10,7 +10,8 @@ import type { ThemeDocument } from '../theme/kit/theme-kit.js'
 import { takeThemeLink } from '../theme/link'
 import { PasteTheme } from '../theme/PasteTheme'
 import { entryOf, ThemeCards } from '../theme/ThemeCards'
-import { Button, Icon, Notice, SegmentedControl, SettingRow, SettingsSection } from '../ui'
+import { setZoom, useZoom } from '../theme/zoom'
+import { Button, Icon, Notice, SegmentedControl, SettingRow, SettingsSection, Switch } from '../ui'
 import type { PageProps } from './page'
 import { useWide } from './route'
 
@@ -21,6 +22,8 @@ const MAX = 20
 export function Appearance({ words, onNote, onFail }: PageProps) {
   const looks = useAppearance()
   const night = useWide('(prefers-color-scheme: dark)')
+  const touch = useWide('(pointer: coarse)')
+  const zoom = useZoom()
   const [picked, setPicked] = useState<Side>()
   if (!looks) return null
   const side = looks.mode === 'system' ? (picked ?? (night ? 'dark' : 'light')) : looks.mode
@@ -69,6 +72,16 @@ export function Appearance({ words, onNote, onFail }: PageProps) {
           <Accents words={words} value={looks.accent} onChange={(accent) => change({ accent })} />
         </div>
       </SettingsSection>
+      {touch && (
+        <SettingsSection title={words.thisDevice}>
+          <SettingRow
+            label={words.pinchZoom}
+            htmlFor="pinch-zoom"
+            control={<Switch id="pinch-zoom" checked={zoom} onChange={setZoom} label={words.pinchZoom} hideLabel />}
+            inline
+          />
+        </SettingsSection>
+      )}
       <MoreThemes
         words={words}
         looks={looks}

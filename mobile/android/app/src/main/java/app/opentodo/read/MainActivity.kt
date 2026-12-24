@@ -53,6 +53,9 @@ class MainActivity : ComponentActivity() {
             settings.allowFileAccess = false
             settings.allowContentAccess = false
             settings.setSupportMultipleWindows(false)
+            // Two fingers zoom only if the page lets them (its viewport, web/src/theme/zoom.ts); no +/- buttons.
+            settings.builtInZoomControls = true
+            settings.displayZoomControls = false
             settings.userAgentString = settings.userAgentString + " OpenTodoRead-Android/" + appVersion()
             webViewClient = Client()
             webChromeClient = Chrome()

@@ -21,6 +21,11 @@ L'app Read per Android e iPhone apre il tuo server, con ciò che solo un'app pu�
 
 - L'app non riceve notifiche. Per sapere quando un [osservatore](watchers.md) trova qualcosa, apri Read nel browser del telefono e permettile lì.
 
+## Zoom
+
+- Nell'app, e con Read nella schermata Home, due dita non ingrandiscono la pagina. Se lo vuoi, attiva **Zoom con due dita** in **Impostazioni › Aspetto**, su quel telefono. In un browser è attivo finché non lo spegni.
+- Per leggere con un testo più grande, scegli **Aa** in un articolo.
+
 ## Cosa tiene l'app
 
 Solo l'indirizzo del server e i cinque del widget, sul telefono. Niente va a nessuno se non al tuo server.

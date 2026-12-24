@@ -4,6 +4,7 @@ import { App } from './App'
 import { wordsFor } from './i18n/words'
 import './index.css'
 import { catchThemeLink } from './theme/link'
+import './theme/zoom'
 import { Tips } from './ui'
 
 catchThemeLink()
