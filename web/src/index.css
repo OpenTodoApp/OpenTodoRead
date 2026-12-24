@@ -712,6 +712,11 @@
   .ui-input {
     @apply w-full min-w-0 rounded-control border border-input bg-surface px-3 py-2 text-body text-default placeholder:text-faint focus:border-focus focus:outline-none focus-visible:ring-2 focus-visible:ring-focus/30;
   }
+  /* A select inside a line of text: only its words and the arrow. */
+  .ui-input--quiet {
+    @apply w-auto cursor-pointer border-transparent bg-transparent px-1.5 py-1 text-muted hover:bg-hover;
+    field-sizing: content;
+  }
   /* A slider in the hue around it, or the accent; the browser's own changes its track with the colour. */
   .ui-range {
     --groove: color-mix(in oklab, var(--hue-solid, var(--ot-accent)) 45%, transparent);

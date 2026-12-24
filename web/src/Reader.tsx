@@ -279,7 +279,13 @@ export function Reader({
   async function adopt(g: Suggestion) {
     setSuggestions((list) => list.filter((x) => x.key !== g.key))
     try {
-      await api.addRule({ sourceId: g.sourceId, field: 'title', words: [g.word], action: 'read' })
+      await api.addRule({
+        when: [
+          { field: 'title', values: [g.word] },
+          { field: 'source', values: [g.sourceId] },
+        ],
+        then: [{ do: 'read' }],
+      })
       await Promise.all([list.reload(), followed.reload()])
     } catch {
       setProblem(words.offline)

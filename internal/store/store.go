@@ -501,6 +501,24 @@ var migrations = []string{
 	 )`,
 	// 45: what was put off after it was opened was still marked read, so Later did not list it. It is still to read.
 	`UPDATE item_states SET read_at = 0 WHERE read_at > 0 AND later_at > read_at`,
+	// 46: a rule is a list of conditions, all to be met, and a list of actions, and can be paused. What a rule said in
+	// columns (its words in a field, those left out, a source, one action) becomes the same lists.
+	`CREATE TABLE new_rules (
+	  id TEXT PRIMARY KEY,
+	  conditions TEXT NOT NULL, -- JSON, a list of Condition
+	  actions TEXT NOT NULL, -- JSON, a list of Action
+	  paused INTEGER NOT NULL DEFAULT 0,
+	  hits INTEGER NOT NULL DEFAULT 0,
+	  created_at INTEGER NOT NULL
+	) STRICT;
+	INSERT INTO new_rules (id, conditions, actions, hits, created_at) SELECT id,
+	  '[' || json_object('field', field, 'values', json(words))
+	    || iif(but_not = '[]', '', ',' || json_object('field', field, 'not', json('true'), 'values', json(but_not)))
+	    || iif(source_id = '', '', ',' || json_object('field', 'source', 'values', json_array(source_id))) || ']',
+	  '[' || iif(action = 'label', json_object('do', action, 'label', label), json_object('do', action)) || ']',
+	  hits, created_at FROM rules ORDER BY created_at, rowid;
+	DROP TABLE rules;
+	ALTER TABLE new_rules RENAME TO rules;`,
 }
 
 const databaseFile = "read.db"

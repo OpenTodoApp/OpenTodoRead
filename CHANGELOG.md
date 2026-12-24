@@ -25,6 +25,14 @@ until 1.0, a new 0.x may need a step, and it is written here.
   longer takes it out: it stays until you reach its end, mark it read or skip it. The sidebar says how many are waiting,
   and after you put one off, **Show** takes you there. *For scripts and agents:* `GET /api/v1/sources` says `later`, how
   many are put off.
+- **Build rules with blocks.** Settings › Rules now starts with your rules, each read as a sentence, and **New rule** opens a
+  builder: an article arrives, meets the conditions you put one under the other, then things happen to it. Besides words, a rule
+  looks at the source (more than one), the folder, the kind (article, podcast, newsletter) and the length, and each can be turned
+  around ("is not"). It can do more than one thing, and put articles off until tomorrow, the weekend or some day. Beside it you see the
+  articles it would have taken, with the words that chose them. A switch pauses a rule without losing it, and four ready-made ones are
+  there to start from. The rules you have stay as they are. *For scripts and agents:* `when`, `then` and `paused` in rules on the
+  API and MCP, `otr rules -if title=sqlite -if longer=10 -do keep -do later=weekend`, `-pause ID` and `-resume ID`. The way
+  with `words`, `field` and `action` still works.
 - **Drag an article to file it.** On a computer, take an article from a list with the mouse: over the sidebar appear when
   to read it, your collections and the categories of your memory. Drop it on one. A ticked collection takes it out, and
   from the list of a collection it moves to the other. In the memory, drag what you kept onto a category. **Now**, among

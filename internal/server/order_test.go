@@ -74,6 +74,18 @@ func TestSearchRulesAndSuggestions(t *testing.T) {
 		t.Fatalf("changed %v", r)
 	}
 	b.must(204, "PATCH", "/api/v1/items/"+fmt.Sprint(b.must(200, "GET", "/api/v1/items?show=all&q=sqlite", nil)["items"].([]any)[0].(map[string]any)["id"]), map[string]bool{"read": false})
+	// Paused alone changes nothing else; the short form does not make a rule forget what it cannot say.
+	if r := b.must(200, "PATCH", at, map[string]any{"paused": true})["rule"].(map[string]any); r["paused"] != true || fmt.Sprint(r["words"]) != "[sqlite]" {
+		t.Fatalf("paused %v", r)
+	}
+	then := []map[string]any{{"do": "keep"}, {"do": "label", "label": "Databases"}}
+	when := []map[string]any{{"field": "title", "values": []string{"sqlite"}}}
+	if r := b.must(200, "PATCH", at, map[string]any{"when": when, "then": then}); r["applied"].(float64) != 0 || r["rule"].(map[string]any)["paused"] != true {
+		t.Fatalf("a paused rule changed %v", r)
+	}
+	b.must(409, "PATCH", at, map[string]any{"field": "title", "words": []string{"x"}, "action": "read"})
+	b.must(400, "PATCH", at, map[string]any{"when": when, "then": []map[string]any{{"do": "read"}, {"do": "later"}}})
+	b.must(404, "PATCH", at, map[string]any{"when": []map[string]any{{"field": "source", "values": []string{"none"}}}, "then": then})
 	b.must(204, "DELETE", at, nil)
 
 	// Skipping six funding items without opening them suggests a rule.
@@ -130,7 +142,7 @@ func TestSearchRulesAndSuggestions(t *testing.T) {
 	}
 	// A preview says what a rule would match, read or not, without keeping it.
 	pv := b.must(200, "POST", "/api/v1/rules/preview", map[string]any{"field": "title", "words": []string{"funding", "nothing"}, "action": "read"})
-	if pv["matches"].(float64) != 8 || len(pv["items"].([]any)) != 5 || pv["days"].(float64) != 30 {
+	if pv["matches"].(float64) != 8 || len(pv["items"].([]any)) != 5 || pv["days"].(float64) != 30 || pv["total"].(float64) != 9 || len(pv["perDay"].([]any)) != 30 {
 		t.Fatalf("preview %v", pv)
 	}
 	b.must(400, "POST", "/api/v1/rules/preview", map[string]any{"field": "title", "words": []string{}, "action": "read"})

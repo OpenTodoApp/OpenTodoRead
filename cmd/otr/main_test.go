@@ -493,7 +493,7 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("show") == "later":
 			_, _ = io.WriteString(w, `{"items":[{"id":7,"source":"News","title":"Why SQLite","later":"someday"}]}`)
 		case r.URL.Path == "/api/v1/rules" && r.Method == "GET":
-			_, _ = io.WriteString(w, `{"rules":[{"id":"r1","field":"title","words":["funding"],"except":["seed"],"action":"label","label":"Money","hits":4}]}`)
+			_, _ = io.WriteString(w, `{"rules":[{"id":"r1","field":"title","words":["funding"],"except":["seed"],"action":"label","label":"Money","hits":4},{"id":"r9","words":[],"when":[{"field":"kind","values":["podcast"]},{"field":"longer","minutes":40},{"field":"source","not":true,"values":["s1"]}],"then":[{"do":"later","until":"weekend"},{"do":"label","label":"Long"}],"paused":true,"hits":2}]}`)
 		case r.URL.Path == "/api/v1/rules" && r.Method == "POST", strings.HasPrefix(r.URL.Path, "/api/v1/rules/r1") && r.Method == "PATCH":
 			_, _ = io.WriteString(w, `{"rule":{"id":"r2","field":"title","words":["crypto"],"action":"read"},"applied":3}`)
 		case r.URL.Path == "/api/v1/rules/preview":
@@ -543,7 +543,7 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 		}
 		return out.String()
 	}
-	if out := do("rules"); !strings.Contains(out, "r1  funding but not seed in title  → label Money  4 caught") {
+	if out := strings.Join(strings.Fields(do("rules")), " "); !strings.Contains(out, "r1 funding but not seed in title → label Money 4 caught") {
 		t.Fatalf("rules: %q", out)
 	}
 	if out := do("rules", "-field", "title", "-action", "read", "crypto"); !strings.Contains(out, "It acted on 3 unread articles now.") || sent[0] != `POST /api/v1/rules {"id":"","sourceId":"","field":"title","words":["crypto"],"action":"read","hits":0}` {
@@ -560,6 +560,21 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 	}
 	if do("rules", "-change", "r1", "-action", "read", "crypto", "-not", ""); !strings.Contains(sent[0], `"except":[""]`) {
 		t.Fatalf("nothing left out any more: %v", sent)
+	}
+	if out := strings.Join(strings.Fields(do("rules")), " "); !strings.Contains(out, "r9 kind podcast and longer than 40 min and no source s1 → later weekend, label Long 2 caught, paused") {
+		t.Fatalf("a rule with conditions: %q", out)
+	}
+	if do("rules", "-if", `title=sqlite,"a, b"`, "-if", "not-kind=podcast", "-if", "longer=10", "-do", "label=Databases", "-do", "keep"); sent[0] !=
+		`POST /api/v1/rules {"then":[{"do":"label","label":"Databases"},{"do":"keep"}],"when":[{"field":"title","values":["sqlite","\"a, b\""]},{"field":"kind","not":true,"values":["podcast"]},{"field":"longer","minutes":10}]}` {
+		t.Fatalf("add a rule with conditions: %v", sent)
+	}
+	if do("rules", "-pause", "r1"); sent[0] != `PATCH /api/v1/rules/r1 {"paused":true}` {
+		t.Fatalf("pause: %v", sent)
+	}
+	for _, wrong := range [][]string{{"-if", "title"}, {"-if", "longer=x", "-do", "read"}, {"-if", "title=x"}, {"-if", "title=x", "-do", "read", "word"}, {"-if", "title=x", "-do", "label"}} {
+		if err := run(t.Context(), append([]string{"rules"}, wrong...), io.Discard); err == nil {
+			t.Fatalf("%v is a rule", wrong)
+		}
 	}
 	if do("rules", "-rm", "r1"); sent[0] != "DELETE /api/v1/rules/r1 " {
 		t.Fatalf("rm: %v", sent)
