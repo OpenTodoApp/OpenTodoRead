@@ -5,8 +5,8 @@ import { secondIn, usePlace } from './usePlace'
 
 const html = '<div><p>One 😀 one.</p><ul><li>Two</li><li>Three</li></ul></div><p>Four</p><p>Five</p>'
 
-function Page({ item }: { item: Item }) {
-  const box = usePlace(item)
+function Page({ item, onEnd }: { item: Item; onEnd?: () => void }) {
+  const box = usePlace(item, false, undefined, onEnd)
   return (
     <div ref={box}>
       <div className="article" dangerouslySetInnerHTML={{ __html: item.content ?? '' }} />
@@ -144,6 +144,16 @@ describe('the place in an article', () => {
     render(<Page item={item({ place: 15 })} />)
     scroll(1400)
     expect(tell.mock.calls).toEqual([[1, 0]])
+  })
+
+  it('says when the end came into view, and not before', () => {
+    vi.spyOn(api, 'setPlace').mockResolvedValue()
+    const end = vi.fn()
+    render(<Page item={item()} onEnd={end} />)
+    scroll(900)
+    expect(end).not.toHaveBeenCalled()
+    scroll(1400)
+    expect(end).toHaveBeenCalledOnce()
   })
 
   it('is told when the person leaves for another article', () => {

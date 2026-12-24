@@ -126,7 +126,7 @@ func checkAda(t *testing.T, s *Store) {
 		"SELECT group_concat(hex(hash)) FROM sessions":                                                    "01",
 		"SELECT group_concat(name) FROM tokens":                                                           "cli of ada",
 		"SELECT group_concat(source_id || title || folder || every || pick_weight || pick_weight_at, ' ') FROM (SELECT * FROM subscriptions ORDER BY source_id)": "bothMineTech90028 hers000 mail-adaMail000",
-		"SELECT group_concat(item_id || '|' || read_at || '|' || opened_at || '|' || later_at || '|' || later_until) FROM item_states":                           "1|11|13|14|15",
+		"SELECT group_concat(item_id || '|' || read_at || '|' || opened_at || '|' || later_at || '|' || later_until) FROM item_states":                           "1|0|13|14|15",
 		"SELECT group_concat(item_id || label) FROM item_labels":                                                                                                 "1label ada",
 		"SELECT group_concat(id) FROM rules":                                                            "r-ada",
 		"SELECT group_concat(key) FROM dismissed":                                                       "d-ada",

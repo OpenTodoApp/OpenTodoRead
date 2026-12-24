@@ -62,7 +62,7 @@ export function useArticle(words: Words, lang: string) {
   }
 
   async function put(full: Item) {
-    setOpen((o) => (o && o.id === full.id ? { ...full, read: true } : o))
+    setOpen((o) => (o && o.id === full.id ? { ...full, read: full.read || o.read } : o))
     if (full.kept) await loadMarks(full.id, full.kept)
   }
 
