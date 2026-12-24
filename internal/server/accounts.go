@@ -65,11 +65,13 @@ func (s *Server) visitor(r *http.Request) (*visitor, error) {
 type person struct {
 	Email string `json:"email"`
 	Name  string `json:"name"`
+	Face  *face  `json:"face,omitempty"`
 	Demo  bool   `json:"demo,omitempty"`
 }
 
-func (s *Server) personOf(o *store.Owner) person {
-	return person{Email: o.Email, Name: o.Name, Demo: s.Demo}
+func (s *Server) personOf(ctx context.Context, o *store.Owner) (person, error) {
+	f, err := s.face(ctx)
+	return person{Email: o.Email, Name: o.Name, Face: f, Demo: s.Demo}, err
 }
 
 func (s *Server) status(w http.ResponseWriter, r *http.Request, v *visitor) error {
@@ -83,7 +85,9 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request, v *visitor) erro
 		if err != nil {
 			return err
 		}
-		body["me"] = s.personOf(owner)
+		if body["me"], err = s.personOf(r.Context(), owner); err != nil {
+			return err
+		}
 		_, ready, err := s.loadAI(r.Context())
 		if err != nil {
 			return err
@@ -109,12 +113,26 @@ type account struct {
 	Password string `json:"password"`
 }
 
+// emailFits trims an email address and says whether it is one.
+func emailFits(email string) (string, bool) {
+	email = strings.TrimSpace(email)
+	m, err := mail.ParseAddress(email)
+	return email, err == nil && m.Address == email && len(email) <= 254
+}
+
+// nameFits trims a person's name and says whether it has 1 to 60 characters.
+func nameFits(name string) (string, bool) {
+	name = strings.TrimSpace(name)
+	n := utf8.RuneCountInString(name)
+	return name, n >= 1 && n <= 60
+}
+
 func (a *account) check() error {
-	a.Email, a.Name = strings.TrimSpace(a.Email), strings.TrimSpace(a.Name)
-	if m, err := mail.ParseAddress(a.Email); err != nil || m.Address != a.Email || len(a.Email) > 254 {
+	var ok bool
+	if a.Email, ok = emailFits(a.Email); !ok {
 		return errEmail
 	}
-	if n := utf8.RuneCountInString(a.Name); n < 1 || n > 60 {
+	if a.Name, ok = nameFits(a.Name); !ok {
 		return errName
 	}
 	if !PasswordFits(a.Password) {
@@ -124,6 +142,10 @@ func (a *account) check() error {
 }
 
 func (s *Server) signedInAs(w http.ResponseWriter, r *http.Request, o *store.Owner, lasts time.Duration) error {
+	me, err := s.personOf(r.Context(), o)
+	if err != nil {
+		return err
+	}
 	secret, err := s.Store.StartSession(r.Context(), device(r), s.Now())
 	if err != nil {
 		return err
@@ -134,7 +156,7 @@ func (s *Server) signedInAs(w http.ResponseWriter, r *http.Request, o *store.Own
 		}
 	}
 	s.setCookie(w, r, secret, lasts)
-	s.answer(w, http.StatusOK, map[string]any{"me": s.personOf(o)})
+	s.answer(w, http.StatusOK, map[string]any{"me": me})
 	return nil
 }
 

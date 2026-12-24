@@ -20,6 +20,7 @@ What each part of Read is for and how to use it. The question mark beside a titl
 - [Statistics](statistics.md)
 - [Themes](themes.md)
 - [Read on your phone](phone.md)
+- [Your account](account.md)
 
 ## Writing a page
 

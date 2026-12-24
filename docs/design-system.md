@@ -189,3 +189,6 @@ CI checks every story that is not a proposal, as OpenTodo does:
 - **Tokens.** `web/src/ui/tokens.test.ts` refuses raw colours and palette classes outside `index.css`.
 
 `make ui-check` runs the first two locally (Docker).
+
+A person is drawn by `Face` (`web/src/ui/Face.tsx`, 2026-12-24): their initials or one of five covers in a palette hue, or their
+photo. It is round; a source's initial (`SourceAvatar`) is square, so the two are never mistaken.

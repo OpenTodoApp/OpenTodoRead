@@ -20,6 +20,7 @@ export const PAGES = [
   'statistics',
   'themes',
   'phone',
+  'account',
 ] as const
 export type GuidePage = (typeof PAGES)[number]
 

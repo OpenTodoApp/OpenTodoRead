@@ -1,10 +1,22 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+} from 'react'
 import { flushSync } from 'react-dom'
-import { api, Refusal, type Item, type Person, type Suggestion, type Watcher } from './api'
+import { api, Refusal, type Category, type Item, type Person, type Suggestion, type Watcher } from './api'
 import type { Words } from './i18n/words'
 import { AnswerPanel } from './reader/AnswerPanel'
 import { ArticleView } from './reader/ArticleView'
+import { startDrag } from './reader/drag'
 import { Drawer } from './reader/Drawer'
+import { DropPanel } from './reader/DropPanel'
+import { NewCollection } from './reader/NewCollection'
 import { ItemRow, type Decide } from './reader/ItemRow'
 import { Keys } from './reader/Keys'
 import { ListHeader } from './reader/ListHeader'
@@ -131,6 +143,10 @@ export function Reader({
   // The collection whose feed is open.
   const [sharing, setSharing] = useState('')
   const [editing, setEditing] = useState<{ watcher?: Watcher } | null>(null)
+  // The article being dragged, with the category it is kept under; and the one a new collection is being named for.
+  const [held, setHeld] = useState<{ item: Item; keptIn?: string } | null>(null)
+  const [categories, setCategories] = useState<Category[]>([])
+  const [naming, setNaming] = useState<Item | null>(null)
   // "Mark all read" waits for a yes, which says how many.
   const [marking, setMarking] = useState(false)
   const [typed, setTyped] = useState('')
@@ -342,30 +358,36 @@ export function Reader({
   }, [wanted])
 
   function later(item: Item, until: string) {
-    const text =
-      until === 'someday'
+    // "" brings it back now.
+    const text = !until
+      ? words.backNow
+      : until === 'someday'
         ? words.laterSomeday
         : words.laterUntil(
             new Date(until).toLocaleString(lang, { weekday: 'long', hour: '2-digit', minute: '2-digit' }),
           )
     const counted = !item.read && !putOff(item)
     const listed = !item.read && !!item.later
+    // It leaves the list to read for Later, or the other way round.
+    const move = (by: number) => {
+      if (!until && !counted && !item.read) countUnread(item.sourceId, -by)
+      if (until && counted) countUnread(item.sourceId, by)
+      if (listed !== !!until) countLater(until ? -by : by)
+    }
     // Put off, it is still to read, also when it was opened before.
     list.decided(
       item,
       text,
-      { later: until, read: false },
+      until ? { later: until, read: false } : { later: undefined },
       () => {
-        if (counted) countUnread(item.sourceId, 1)
-        if (!listed) countLater(-1)
+        move(1)
         api
           .setItem(item.id, { later: item.later ?? '', ...(item.read && { read: true }) })
           .catch(() => setProblem(words.offline))
       },
-      plain(place) && place.show === 'later' ? undefined : () => setPlace({ show: 'later' }),
+      !until || (plain(place) && place.show === 'later') ? undefined : () => setPlace({ show: 'later' }),
     )
-    if (counted) countUnread(item.sourceId, -1)
-    if (!listed) countLater(1)
+    move(-1)
     api.setItem(item.id, { later: until }).then(
       () => refreshCopy(20_000),
       () => setProblem(words.offline),
@@ -389,14 +411,100 @@ export function Reader({
   }
 
   /** Keeps an article, and says so in the list and the page; gives the kept id. */
-  async function keep(item: Item): Promise<number> {
+  async function keep(item: Item, category = ''): Promise<number> {
     if (item.kept) return item.kept
-    const { kept } = await api.keep(item.id)
+    const { kept } = await api.keep(item.id, category)
     const set = (i: Item) => (i.id === item.id ? { ...i, kept: kept.id } : i)
     setItems((list) => list.map(set))
     setOpen((o) => (o ? set(o) : o))
     refreshCopy(20_000) // once the server has read the rest of it
     return kept.id
+  }
+
+  function grab(item: Item, e: PointerEvent<HTMLElement>) {
+    // The targets take the sidebar's place, which a small window does not show.
+    if (!matchMedia('(min-width: 1024px)').matches) return
+    startDrag(e, item.title, {
+      onLift: () => {
+        setPeek(null)
+        list.setUndo(null) // it is about what was done before
+        setHeld({ item })
+        api.categories().then(
+          (r) => setCategories(r.categories),
+          () => {}, // the memory is offered without them
+        )
+        if (item.kept)
+          api.kept(item.kept).then(
+            (r) => setHeld((h) => h && { ...h, keptIn: r.kept.category }),
+            () => {},
+          )
+      },
+      onDrop: (to) => drop(item, to),
+      onEnd: () => setHeld(null),
+    })
+  }
+
+  function drop(item: Item, to: string) {
+    const [kind, value] = [to.split(':', 1)[0], to.slice(to.indexOf(':') + 1)]
+    if (kind === 'later') later(item, value)
+    else if (kind === 'read' && !item.read) skip(item)
+    else if (kind === 'read') patch(item.id, { read: false })
+    else if (kind === 'new-label') setNaming(item)
+    else if (kind === 'label') collect(item, value)
+    else if (kind === 'memory') void remember(item, value)
+  }
+
+  /** Puts an article in a collection, or takes it out of one it is in. From the list of a collection it moves: it
+   * leaves that one. */
+  function collect(item: Item, label: string) {
+    const on = !item.labels.includes(label)
+    const from = on && place.label && item.labels.includes(place.label) ? place.label : undefined
+    const before = items
+    setLabel(item.id, label, on)
+    if (from) setLabel(item.id, from, false)
+    if (from || (!on && place.label === label)) setItems((l) => l.filter((i) => i.id !== item.id))
+    list.setUndo({
+      text: from ? words.movedCollection(from, label) : (on ? words.inCollection : words.outOfCollection)(label),
+      go: on ? () => setPlace({ show: 'all', label }) : undefined,
+      run: () => {
+        setLabel(item.id, label, !on)
+        if (from) setLabel(item.id, from, true)
+        setItems(before)
+        list.setUndo(null)
+      },
+    })
+  }
+
+  /** Keeps an article under a category; one kept already moves there. */
+  async function remember(item: Item, category: string) {
+    try {
+      const was = item.kept ? (await api.kept(item.kept)).kept.category : undefined
+      if (was !== undefined && (!category || was === category)) return // it is there
+      const kept = await keep(item, category)
+      if (was !== undefined) await api.changeKept(kept, { category })
+      list.setUndo({
+        text: words.keptIn(category.split('/').join(' › ')),
+        go: () => {
+          setOpen(null)
+          setMemory({ open: kept })
+        },
+        run: () => {
+          list.setUndo(null)
+          const back = was !== undefined ? api.changeKept(kept, { category: was }) : api.forget(kept)
+          back.then(
+            () => {
+              if (was !== undefined) return
+              const none = (i: Item) => (i.id === item.id ? { ...i, kept: undefined } : i)
+              setItems((l) => l.map(none))
+              setOpen((o) => (o ? none(o) : o))
+            },
+            () => setProblem(words.offline),
+          )
+        },
+      })
+    } catch {
+      setProblem(words.offline)
+    }
   }
 
   /** Keeps the open article, which may then continue a route. */
@@ -559,6 +667,7 @@ export function Reader({
     onLater: later,
     onCollect: (it, c) => setLabel(it.id, c, true),
     onSkip: skip,
+    onGrab: grab,
   })
   const day = (after: boolean) =>
     fiveView &&
@@ -713,6 +822,16 @@ export function Reader({
               {...width.sidebar}
               max={(all) => Math.min(width.sidebar.max, all - width.list - width.article.min)}
               onWidth={(sidebar) => setColumns({ sidebar })}
+            />
+          )}
+          {held && (
+            <DropPanel
+              words={words}
+              lang={lang}
+              item={held.item}
+              keptIn={held.keptIn}
+              labels={labels}
+              categories={categories}
             />
           )}
           <SidebarEdge words={words} strip={!!columns.strip} onToggle={() => setColumns({ strip: !columns.strip })} />
@@ -1040,6 +1159,16 @@ export function Reader({
           keptId={justKept.kept}
           offer
           onClose={() => setJustKept(null)}
+        />
+      )}
+      {naming && (
+        <NewCollection
+          words={words}
+          onClose={() => setNaming(null)}
+          onName={(name) => {
+            setNaming(null)
+            if (!naming.labels.includes(name)) collect(naming, name)
+          }}
         />
       )}
       {list.undo && (

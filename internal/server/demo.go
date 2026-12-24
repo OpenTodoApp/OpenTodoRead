@@ -105,7 +105,11 @@ func (s *Server) demo(w http.ResponseWriter, r *http.Request, _ *visitor) error 
 	s.boxes.all[secret] = b
 	s.boxes.mu.Unlock()
 	s.setCookie(w, r, secret, demoLasts)
-	s.answer(w, http.StatusOK, map[string]any{"me": b.personOf(owner)})
+	me, err := b.personOf(r.Context(), owner)
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]any{"me": me})
 	return nil
 }
 
