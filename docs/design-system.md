@@ -65,9 +65,10 @@ left, however wide its column.
 The sidebar is a step behind the content (proposal B of `Proposals/sidebar-depth`, 2026-12-24, after pixari found it flat
 and all of one colour; picked by Claude, who was asked to build and merge): `bg-sidebar` is the canvas on its way to the
 ground, with a trace of the accent, and the content is one `Sheet` on it, as OpenTodo's inset surface. Rows have three
-tones: the current place on `bg-sidebar-current` with its icon in the accent, names in the default text (places in medium), and
-`text-quiet` for what has nothing unread, icons, counts and headings. Folders, watchers and collections have the hue of
-their name on the icon (`hue`). All of it is worked out from the theme's tokens, so it follows any theme.
+tones under the current place, which is on `bg-sidebar-current` with its icon in the accent: the places in the default
+text and medium, the person's own things in `text-own`, and `text-quiet` for those with nothing unread, icons, counts and
+headings. Icons have no colours of their own: next to the accent they looked current. In the dark the sheet's canvas is
+half way to the surface (`--ot-sheet`), as two near-blacks look the same. All of it is worked out from the theme's tokens, so it follows any theme.
 
 The size and the width of an article's text are the device's too (`web/src/reader/textLook.ts`): four sizes, OpenTodo's
 steps, and three widths, in one small menu above the article (`TextLookMenu`). They are `--read-scale` and `--read-width`

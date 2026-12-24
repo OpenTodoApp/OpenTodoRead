@@ -119,7 +119,7 @@ export function Tips() {
       id="tip"
       role="tooltip"
       popover="manual"
-      className="pointer-events-none fixed inset-auto z-tooltip m-0 flex max-w-64 items-center gap-1.5 rounded-chip border border-strong bg-pop px-2 py-1 text-meta wrap-anywhere text-default shadow-2"
+      className="pointer-events-none fixed inset-auto z-tooltip m-0 flex max-w-64 items-center gap-1.5 rounded-chip border border-strong bg-pop px-2 py-1 text-meta wrap-anywhere text-default shadow-3"
     >
       {tip.text}
       {tip.keys && <Kbd>{tip.keys}</Kbd>}

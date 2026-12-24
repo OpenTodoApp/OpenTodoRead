@@ -87,7 +87,7 @@ export function Sidebar({
       label={s.name}
       data-tip={s.error ? `${words.sourceError}: ${s.error}` : undefined}
       count={s.unread}
-      quiet={!s.unread}
+      tone={s.unread ? 'own' : 'quiet'}
       active={place.source === s.id}
       onClick={() => onPlace({ show: 'unread', source: s.id })}
     />
@@ -98,7 +98,6 @@ export function Sidebar({
     <nav aria-label={words.show} className="space-y-4">
       <div className="space-y-0.5">
         <SidebarItem
-          className="font-medium"
           iconOnly={strip}
           icon="sparkles"
           label={words.tabToday}
@@ -107,7 +106,6 @@ export function Sidebar({
           onClick={() => onPlace({ show: 'unread' })}
         />
         <SidebarItem
-          className="font-medium"
           iconOnly={strip}
           icon="clock"
           label={words.later}
@@ -115,7 +113,6 @@ export function Sidebar({
           onClick={() => onPlace({ show: 'later' })}
         />
         <SidebarItem
-          className="font-medium"
           iconOnly={strip}
           icon="newspaper"
           label={words.everything}
@@ -125,34 +122,12 @@ export function Sidebar({
         />
       </div>
       <div className="space-y-0.5">
-        <SidebarItem
-          className="font-medium"
-          iconOnly={strip}
-          icon="library"
-          label={words.memory}
-          active={memory}
-          onClick={onMemory}
-        />
-        <SidebarItem
-          className="font-medium"
-          iconOnly={strip}
-          icon="route"
-          label={words.routes}
-          active={routesPage}
-          onClick={onRoutesPage}
-        />
+        <SidebarItem iconOnly={strip} icon="library" label={words.memory} active={memory} onClick={onMemory} />
+        <SidebarItem iconOnly={strip} icon="route" label={words.routes} active={routesPage} onClick={onRoutesPage} />
       </div>
       <div className="space-y-0.5">
+        <SidebarItem iconOnly={strip} icon="rss" label={words.sources} active={sourcesPage} onClick={onSourcesPage} />
         <SidebarItem
-          className="font-medium"
-          iconOnly={strip}
-          icon="rss"
-          label={words.sources}
-          active={sourcesPage}
-          onClick={onSourcesPage}
-        />
-        <SidebarItem
-          className="font-medium"
           iconOnly={strip}
           icon="chart-column"
           label={words.stats.title}
@@ -165,7 +140,7 @@ export function Sidebar({
 
   if (strip)
     return (
-      <div className="flex h-full min-h-0 flex-col items-center px-2 pt-3 pb-3">
+      <div className="flex h-full min-h-0 flex-col items-center px-2 pt-5 pb-3">
         <span className="flex h-8 items-center">
           <Logo size={22} />
           <span className="sr-only">{words.name}</span>
@@ -180,7 +155,7 @@ export function Sidebar({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-1 px-3 pt-3">
+      <div className="flex items-center gap-1 px-3 pt-3 lg:pt-5">
         <span className="flex min-w-0 flex-1 items-center gap-2 px-2">
           <Logo size={22} />
           <span className="truncate font-semibold tracking-tight text-strong">{words.name}</span>
@@ -215,10 +190,9 @@ export function Sidebar({
             <SidebarItem
               key={w.id}
               icon="eye"
-              hue={hueOf(w.name)}
               label={w.name}
               count={w.new}
-              quiet={!w.new}
+              tone={w.new ? 'own' : 'quiet'}
               active={place.watcher?.id === w.id}
               onClick={() => onPlace({ show: 'all', watcher: w })}
             />
@@ -231,6 +205,7 @@ export function Sidebar({
                 key={e.id}
                 icon={e.kind === 'place' ? 'map-pin' : 'hash'}
                 label={e.name}
+                tone="own"
                 count={e.count}
                 active={place.entity?.id === e.id}
                 onClick={() => onPlace({ show: 'all', entity: e })}
@@ -252,11 +227,10 @@ export function Sidebar({
               <div key={folder}>
                 <SidebarItem
                   icon="folder"
-                  hue={hueOf(folder)}
                   label={folder}
                   aria-expanded={shown}
                   count={list.reduce((n, s) => n + s.unread, 0)}
-                  quiet={!list.some((s) => s.unread)}
+                  tone={list.some((s) => s.unread) ? 'own' : 'quiet'}
                   active={place.folder === folder && !place.source}
                   onClick={() => {
                     setOpen((o) => ({ ...o, [folder]: !shown }))
@@ -275,12 +249,11 @@ export function Sidebar({
               <SidebarItem
                 key={l.label}
                 icon={l.temporary ? undefined : l.shared ? 'share-2' : 'tag'}
-                hue={hueOf(l.label)}
                 leading={<span className="size-3 rounded-chip border border-dashed border-current" />}
                 data-tip={l.temporary ? words.temporaryLabel : l.shared ? words.sharedFeed : undefined}
                 label={l.label}
                 count={l.unread}
-                quiet={!l.unread}
+                tone={l.unread ? 'own' : 'quiet'}
                 active={place.label === l.label}
                 onClick={() => onPlace({ show: 'all', label: l.label })}
               />
@@ -293,11 +266,11 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => onSettings('account')}
-            className="flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control px-1.5 text-body text-default hover:bg-hover hover:text-default"
+            className="flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control px-1.5 text-body text-default hover:bg-hover max-lg:min-h-11"
           >
             <span
               aria-hidden="true"
-              className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-meta font-semibold text-on-accent-soft"
+              className="flex size-6 shrink-0 items-center justify-center rounded-full bg-sidebar-current text-meta font-semibold text-strong inset-ring inset-ring-current/20"
             >
               {(me.name || me.email).slice(0, 1).toUpperCase()}
             </span>
@@ -330,7 +303,7 @@ export function SidebarEdge({ words, strip, onToggle }: { words: Words; strip: b
       aria-expanded={!strip}
       aria-keyshortcuts="["
       onClick={onToggle}
-      className={`absolute top-4 -right-3 z-sticky flex size-6 cursor-pointer items-center justify-center rounded-full border border-default bg-surface text-muted outline-none before:absolute before:-inset-y-2.5 before:-inset-x-1 hover:text-strong focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-focus ${strip ? '' : 'group-hover/sidebar:opacity-100 pointer-fine:opacity-0'}`}
+      className={`absolute top-6 -right-3 z-sticky flex size-6 cursor-pointer items-center justify-center rounded-full border border-default bg-surface text-muted outline-none before:absolute before:-inset-y-2.5 before:-inset-x-1 hover:text-strong focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-focus ${strip ? '' : 'group-hover/sidebar:opacity-100 pointer-fine:opacity-0'}`}
     >
       <Icon name="chevron-right" size="xs" className={strip ? '' : 'rotate-180'} />
     </button>

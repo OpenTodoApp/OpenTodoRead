@@ -119,12 +119,12 @@ export const COgniLuogoUnColore: StoryObj = {
         </nav>
         <SidebarGroup title={words.watchers}>
           {watchers.map((w) => (
-            <SidebarItem key={w.id} icon="eye" label={w.name} count={w.new} quiet={!w.new} />
+            <SidebarItem key={w.id} icon="eye" label={w.name} count={w.new} tone={w.new ? 'own' : 'quiet'} />
           ))}
         </SidebarGroup>
         <SidebarGroup title={words.labels}>
           {labels.map((l) => (
-            <SidebarItem key={l.label} icon="tag" label={l.label} count={l.unread} quiet={!l.unread} />
+            <SidebarItem key={l.label} icon="tag" label={l.label} count={l.unread} tone={l.unread ? 'own' : 'quiet'} />
           ))}
         </SidebarGroup>
       </div>,

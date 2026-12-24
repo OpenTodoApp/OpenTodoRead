@@ -1,13 +1,13 @@
 // OpenTodo's sidebar building blocks (its web/src/ui/patterns/Sidebar.tsx and app/SidebarBrandLine.tsx): one item for
 // destinations, sources and labels, a group with its heading, and the brand line that ends the sidebar. The tones say
-// what matters: the current place in the theme's accent, then the places, then what has something in it, then
-// the rest. Icons and counts are quieter than names, and the person's own things carry the hue of their name.
+// what matters: the current place in the theme's accent, then the places, then the person's own things with something
+// unread, then the rest. Icons are quieter than names.
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
-import type { Hue } from './Chip'
 import { Icon, type IconName } from './Icon'
 
 const ACTIVE = 'bg-sidebar-current font-medium text-strong inset-ring inset-ring-current/10'
 const IDLE = 'hover:bg-hover hover:text-default focus-visible:text-default'
+const TONES = { place: 'font-medium text-default', own: 'text-own', quiet: 'text-quiet' }
 
 /** A group heading's type. */
 export const SIDEBAR_HEADING = 'text-hint font-semibold tracking-wide text-quiet uppercase'
@@ -15,11 +15,10 @@ export const SIDEBAR_HEADING = 'text-hint font-semibold tracking-wide text-quiet
 export function SidebarItem({
   label,
   icon,
-  hue,
   leading,
   count,
   active = false,
-  quiet = false,
+  tone = 'place',
   iconOnly = false,
   className = '',
   type = 'button',
@@ -28,14 +27,12 @@ export function SidebarItem({
   label: ReactNode
   /** An icon from the set, or `leading` for a colour dot. */
   icon?: IconName
-  /** The icon's own colour, where the row is one of the person's things. */
-  hue?: Hue
   leading?: ReactNode
   /** A live count, shown quietly on the right. */
   count?: number
   active?: boolean
-  /** Nothing waits here: the name steps back. */
-  quiet?: boolean
+  /** How far the name steps back: `own` for the person's own things, `quiet` for those with nothing unread. */
+  tone?: 'place' | 'own' | 'quiet'
   /** In the strip of icons: the label is read out and shown as a tooltip. */
   iconOnly?: boolean
 }) {
@@ -45,13 +42,12 @@ export function SidebarItem({
       aria-current={active ? 'page' : undefined}
       data-tip={iconOnly && typeof label === 'string' ? label : undefined}
       data-tip-side={iconOnly ? 'right' : undefined}
-      className={`flex min-h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-control py-1 text-start text-body ${iconOnly ? 'justify-center px-0' : 'px-2'} ${active ? ACTIVE : `${IDLE} ${quiet ? 'text-quiet' : 'text-default'}`} ${className}`}
+      className={`flex min-h-8 w-full min-w-0 cursor-pointer items-center gap-2 rounded-control py-1 max-lg:min-h-11 text-start text-body ${iconOnly ? 'justify-center px-0' : 'px-2'} ${active ? ACTIVE : `${IDLE} ${TONES[tone]}`} ${className}`}
       {...rest}
     >
       {icon ? (
         <span
-          data-hue={hue}
-          className={`flex w-5 shrink-0 justify-center ${hue ? 'text-hue-solid' : active ? 'text-accent' : 'text-quiet'}`}
+          className={`flex w-5 shrink-0 justify-center ${active ? 'text-accent' : 'text-quiet'}`}
           aria-hidden="true"
         >
           <Icon name={icon} />
@@ -97,7 +93,7 @@ export function SidebarGroup({
         ) : (
           <span className="flex min-h-6 items-center truncate">{title}</span>
         )}
-        {actions && <span className="flex shrink-0 items-center gap-1 normal-case">{actions}</span>}
+        {actions && <span className="-me-2.5 flex shrink-0 items-center gap-1 normal-case">{actions}</span>}
       </div>
       {open && <div className="space-y-0.5">{children}</div>}
     </nav>

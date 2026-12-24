@@ -237,8 +237,7 @@ and a screen reader SHALL still reach that sheet by a button. At 1024 px and wid
 
 From 1024 px the content SHALL be one sheet laid on the sidebar's column, which is a step behind it and takes a trace of
 the theme's accent. In the sidebar the current place SHALL stand on more of the accent, with its icon in the accent, and
-what has nothing unread SHALL be quieter than what has. The icons of folders, watchers and collections SHALL have a hue of
-their own. Every colour SHALL come from the theme in use.
+what has nothing unread SHALL be quieter than what has. Every colour SHALL come from the theme in use.
 
 #### Scenario: A theme
 

@@ -6,8 +6,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 ## Unreleased
 
 - **The sidebar has depth and colour.** On a computer the content is a sheet laid on a darker column, which takes a trace of your
-  theme's accent. The place you are in stands out in the accent, what has something unread is brighter than what has not,
-  and folders, watchers and collections have a colour of their own.
+  theme's accent. The place you are in stands out in the accent, and what has something unread is brighter than what has not.
 - **Every icon says what it does** when the pointer rests on it or the keyboard reaches it, with its key if it has one.
 
 ## 0.6.0 - 2026-12-24
