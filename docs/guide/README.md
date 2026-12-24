@@ -6,6 +6,7 @@ What each part of Read is for and how to use it. The question mark beside a titl
 - [Deciding what to read](deciding.md)
 - [Memory](memory.md)
 - [Routes](routes.md)
+- [Galaxy](galaxy.md)
 - [Collections](collections.md)
 - [Watchers](watchers.md)
 - [Sources](sources.md)

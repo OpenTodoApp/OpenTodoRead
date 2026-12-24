@@ -30,6 +30,7 @@ const real = (
     onStatsPage={nothing}
     onSourcesPage={nothing}
     onRoutesPage={nothing}
+    onGalaxyPage={nothing}
     onSearch={nothing}
     onAdd={nothing}
     onSettings={nothing}

@@ -5,6 +5,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Galaxy: your articles as a map.** Every article is a star, near those that say much the same, whatever their source or
+  language; the groups are themes, named by the words their articles share. Drag, zoom, search it by meaning, look only at what is
+  to read or what you kept, follow an article to its closest ones, or mark a whole theme read at once, with undo. It says which
+  themes are growing. No AI key is needed and nothing leaves your server. *For scripts and agents:* `/api/v1/galaxy`,
+  `otr galaxy` and the MCP tool `article_themes`; `POST /api/v1/items/read` takes `ids`.
+- **Articles from Hacker News are told apart.** Similar articles and search by meaning took the lines its feed writes under every
+  article for their text, and found them all alike. Their vectors are made again after the update.
 - **Choose your accent.** In Settings › Appearance, under the themes, pick the colour of buttons, links and the place you are in.
   It stays yours in every theme, by day and at night, and Read keeps it readable. *For scripts and agents:* `accent` in
   `/api/v1/appearance` and the MCP tool `set_appearance`, and `otr theme '#3263c3'`.
@@ -22,11 +29,23 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Your account is yours to change.** Settings › Account has your picture, with your initials or a drawing in a colour you choose, or a
   photo you crop there, and lets you change your name and the email address you sign in with. A new address asks for your
   password and leaves your devices signed in. `opentodoread reset-password` now says the address to sign in with, too.
+- **Say what you want to read, and see what it does.** Settings › Your five shows how your words are used, and "Try it
+  on today's articles" shows the five the AI would choose by them, why, and which would leave, before you save. "Add
+  what my thumbs say" now writes in the same field, so you can change the result or go back. Also `otr today -try`, the
+  API and the MCP tool `try_pick_prompt`.
 - **Later holds everything you put off.** An article you had opened and then put off was saved, but never shown in
   **Later**. Those you already put off this way come back there when you update. Opening an article from Later no
   longer takes it out: it stays until you reach its end, mark it read or skip it. The sidebar says how many are waiting,
   and after you put one off, **Show** takes you there. *For scripts and agents:* `GET /api/v1/sources` says `later`, how
   many are put off.
+- **Build rules with blocks.** Settings › Rules now starts with your rules, each read as a sentence, and **New rule** opens a
+  builder: an article arrives, meets the conditions you put one under the other, then things happen to it. Besides words, a rule
+  looks at the source (more than one), the folder, the kind (article, podcast, newsletter) and the length, and each can be turned
+  around ("is not"). It can do more than one thing, and put articles off until tomorrow, the weekend or some day. Beside it you see the
+  articles it would have taken, with the words that chose them. A switch pauses a rule without losing it, and four ready-made ones are
+  there to start from. The rules you have stay as they are. *For scripts and agents:* `when`, `then` and `paused` in rules on the
+  API and MCP, `otr rules -if title=sqlite -if longer=10 -do keep -do later=weekend`, `-pause ID` and `-resume ID`. The way
+  with `words`, `field` and `action` still works.
 - **Drag an article to file it.** On a computer, take an article from a list with the mouse: over the sidebar appear when
   to read it, your collections and the categories of your memory. Drop it on one. A ticked collection takes it out, and
   from the list of a collection it moves to the other. In the memory, drag what you kept onto a category. **Now**, among

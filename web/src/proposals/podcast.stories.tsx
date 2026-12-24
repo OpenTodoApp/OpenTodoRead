@@ -52,6 +52,7 @@ function Scene({
               onNewWatcher={nothing}
               onMemory={nothing}
               onStatsPage={nothing}
+              onGalaxyPage={nothing}
               onSourcesPage={nothing}
               onRoutesPage={nothing}
               onSearch={nothing}

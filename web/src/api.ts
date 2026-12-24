@@ -121,6 +121,13 @@ export type How = {
   ai: boolean
 }
 
+/** The five a request would choose now, without choosing them: now is whether an article is among today's already, and
+ * leaving are those of today still to read that would go. */
+export type TriedPicks = {
+  picks: { id: number; title: string; source: string; why: string; now: boolean }[]
+  leaving: { id: number; title: string; source: string }[]
+}
+
 /** What the person's corrections of the five suggest: more or fewer of a source, or a rule for a word they refuse. */
 export type PickProposal = {
   key: string
@@ -221,18 +228,27 @@ export type Show = 'unread' | 'all' | 'later' | 'listening'
 /** Which end of a list comes first, by when the articles were published. */
 export type Order = 'newest' | 'oldest'
 
-export type RuleField = 'title' | 'text' | 'author' | 'any'
-export type RuleAction = 'read' | 'keep' | 'label'
-/** A rule: when one of the words, and none of except, is in the field, of any source or of one, do the action. */
-export type Rule = {
-  id: string
-  sourceId: string
-  field: RuleField
-  words: string[]
-  except: string[]
-  action: RuleAction
-  label?: string
-  hits: number
+export type RuleWordsField = 'title' | 'text' | 'author' | 'any'
+export type RuleKind = 'article' | 'podcast' | 'newsletter'
+/** A condition of a rule: one of values is there, or none with not. Words in the text fields, ids in source, names in
+ * folder, RuleKind in kind; longer and shorter compare minutes. */
+export type RuleCondition =
+  | { field: RuleWordsField | 'source' | 'folder' | 'kind'; not?: boolean; values: string[] }
+  | { field: 'longer' | 'shorter'; minutes: number }
+export type RuleUntil = 'tomorrow' | 'weekend' | 'someday'
+export type RuleAction =
+  { do: 'read' } | { do: 'keep' } | { do: 'label'; label: string } | { do: 'later'; until: RuleUntil }
+/** What a rule says: an article that meets every condition of when gets every action of then. */
+export type RuleBody = { when: RuleCondition[]; then: RuleAction[] }
+export type Rule = RuleBody & { id: string; paused: boolean; hits: number }
+/** What a rule would have taken: perDay counts it by day, today last; items are the newest few. */
+export type RulePreview = {
+  matches: number
+  total: number
+  unread: number
+  perDay: number[]
+  days: number
+  items: Item[]
 }
 /** A rule the reader proposes, from what is skipped: a word of a source that is never opened. */
 export type Suggestion = { key: string; sourceId: string; source: string; word: string; skipped: number }
@@ -608,6 +624,44 @@ export type OTDDone = { sent: number; doneHere: number; doneThere: number; probl
 
 const feedPath = (label: string) => `/api/v1/labels/${encodeURIComponent(label)}/feed`
 
+/** The map of the articles: each near those that say much the same, and the themes they make. */
+export type Galaxy = {
+  /** "making" while the first map is drawn, "few" when there are not yet needs articles. */
+  state: 'ready' | 'making' | 'few'
+  made?: string
+  needs?: number
+  themes: GalaxyTheme[]
+  stars: GalaxyStar[]
+}
+
+export type GalaxyTheme = {
+  id: number
+  /** The larger theme it is part of, or -1. */
+  parent: number
+  names: string[]
+  articles: number
+  unread: number
+  kept: number
+  /** Its articles by week, the oldest first. */
+  weeks: number[]
+}
+
+export type GalaxyStar = {
+  /** The article's id, or minus the id of a kept thing whose article is gone. */
+  id: number
+  kept?: number
+  title: string
+  source: string
+  published: string
+  read?: boolean
+  later?: boolean
+  x: number
+  y: number
+  theme: number
+  part: number
+  near: number[]
+}
+
 export const api = {
   status: () => call<Status>('GET', '/api/v1/status'),
   setup: (code: string, name: string, email: string, password: string) =>
@@ -722,13 +776,12 @@ export const api = {
   labels: () => call<{ labels: LabelCount[] }>('GET', '/api/v1/labels'),
   entities: () => call<{ entities: EntityCount[] }>('GET', '/api/v1/entities'),
   rules: () => call<{ rules: Rule[] }>('GET', '/api/v1/rules'),
-  addRule: (r: Omit<Rule, 'id' | 'hits' | 'except'> & { except?: string[] }) =>
-    call<{ rule: Rule; applied: number }>('POST', '/api/v1/rules', r),
-  changeRule: (id: string, r: Omit<Rule, 'id' | 'hits'>) =>
+  addRule: (r: RuleBody) => call<{ rule: Rule; applied: number }>('POST', '/api/v1/rules', r),
+  /** All that a rule says, or only whether it is paused. */
+  changeRule: (id: string, r: RuleBody | { paused: boolean }) =>
     call<{ rule: Rule; applied: number }>('PATCH', `/api/v1/rules/${encodeURIComponent(id)}`, r),
   /** What a rule would take among the articles of the last days, read or not; nothing is kept. */
-  previewRule: (r: Omit<Rule, 'id' | 'hits'>) =>
-    call<{ matches: number; days: number; items: Item[] }>('POST', '/api/v1/rules/preview', r),
+  previewRule: (r: RuleBody) => call<RulePreview>('POST', '/api/v1/rules/preview', r),
   deleteRule: (id: string) => call<void>('DELETE', `/api/v1/rules/${encodeURIComponent(id)}`),
   watchers: () => call<{ watchers: Watcher[] }>('GET', '/api/v1/watchers'),
   addWatcher: (w: WatcherFields) => call<{ watcher: Watcher }>('POST', '/api/v1/watchers', w),
@@ -781,6 +834,9 @@ export const api = {
       prompt,
       lang: document.documentElement.lang || 'en',
     }),
+  /** What a request would choose today; nothing is saved. Choosing again soon after with the same request takes these. */
+  tryPickPrompt: (prompt: string) =>
+    call<TriedPicks>('POST', '/api/v1/today/prompt/try', { prompt, lang: document.documentElement.lang || 'en' }),
   pickPrompt: () => call<{ prompt: string; ai: boolean }>('GET', '/api/v1/today/prompt'),
   setPickPrompt: (prompt: string) => call<{ prompt: string; ai: boolean }>('PUT', '/api/v1/today/prompt', { prompt }),
   changeKept: (id: number, c: { category?: string; note?: string }) => call<void>('PATCH', `/api/v1/memory/${id}`, c),
@@ -795,6 +851,10 @@ export const api = {
   related: (id: number) => call<{ related: Kept[]; echoes: Echo[] }>('GET', `/api/v1/memory/${id}/related`),
   how: () => call<How>('GET', '/api/v1/today/how'),
   weigh: (signals: Partial<Record<Signal['kind'], number>>) => call<How>('PUT', '/api/v1/today/signals', signals),
+  galaxy: () => call<Galaxy>('GET', '/api/v1/galaxy'),
+  /** The stars a search is about, best first: an article's id, or minus that of a kept thing. */
+  searchGalaxy: (q: string) => call<{ stars: number[] }>('GET', `/api/v1/galaxy/search?q=${encodeURIComponent(q)}`),
+  markItems: (ids: number[], read: boolean) => call<{ marked: number }>('POST', '/api/v1/items/read', { ids, read }),
   stats: (period: StatsPeriod) =>
     call<Stats>(
       'GET',

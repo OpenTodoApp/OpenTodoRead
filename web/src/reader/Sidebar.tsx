@@ -22,12 +22,14 @@ export function Sidebar({
   sourcesPage,
   routesPage,
   statsPage,
+  galaxyPage,
   settings = false,
   onPlace,
   onMemory,
   onSourcesPage,
   onRoutesPage,
   onStatsPage,
+  onGalaxyPage,
   onNewWatcher,
   onSearch,
   onAdd,
@@ -55,6 +57,8 @@ export function Sidebar({
   routesPage?: boolean
   /** Whether the statistics are what is shown. */
   statsPage?: boolean
+  /** Whether the galaxy is what is shown. */
+  galaxyPage?: boolean
   /** Whether the settings are what is shown. */
   settings?: boolean
   onPlace: (p: Place) => void
@@ -62,6 +66,7 @@ export function Sidebar({
   onSourcesPage: () => void
   onRoutesPage: () => void
   onStatsPage: () => void
+  onGalaxyPage: () => void
   onNewWatcher: () => void
   onSearch: () => void
   onAdd: () => void
@@ -79,7 +84,7 @@ export function Sidebar({
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const unread = sources.reduce((n, s) => n + s.unread, 0)
   // Whether the list of a place is what is shown.
-  const onList = !memory && !sourcesPage && !routesPage && !statsPage && !settings
+  const onList = !memory && !sourcesPage && !routesPage && !statsPage && !galaxyPage && !settings
   const at = (show: Place['show']) => onList && plain(place) && place.show === show
   const source = (s: Source) => (
     <SidebarItem
@@ -132,6 +137,13 @@ export function Sidebar({
       <div className="space-y-0.5">
         <SidebarItem iconOnly={strip} icon="library" label={words.memory} active={memory} onClick={onMemory} />
         <SidebarItem iconOnly={strip} icon="route" label={words.routes} active={routesPage} onClick={onRoutesPage} />
+        <SidebarItem
+          iconOnly={strip}
+          icon="orbit"
+          label={words.galaxy.title}
+          active={galaxyPage}
+          onClick={onGalaxyPage}
+        />
       </div>
       <div className="space-y-0.5">
         <SidebarItem iconOnly={strip} icon="rss" label={words.sources} active={sourcesPage} onClick={onSourcesPage} />
