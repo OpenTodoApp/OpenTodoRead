@@ -32,6 +32,7 @@ final class AppModel: ObservableObject {
 
     func changeServer() {
         Prefs.origin = nil
+        Snapshot.clear()
         WidgetCenter.shared.reloadAllTimelines()
         origin = nil
     }

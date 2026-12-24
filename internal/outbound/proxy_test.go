@@ -88,11 +88,13 @@ func httpProxy(t *testing.T, site string) (string, *asked) {
 			return
 		}
 		w.WriteHeader(http.StatusOK)
-		conn, _, err := w.(http.Hijacker).Hijack()
+		conn, early, err := w.(http.Hijacker).Hijack()
 		if err != nil {
 			t.Error(err)
 			return
 		}
+		// What the client said right after the 200 may already be read.
+		_, _ = io.CopyN(to, early, int64(early.Reader.Buffered()))
 		join(conn, to)
 	}))
 	t.Cleanup(srv.Close)

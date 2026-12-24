@@ -20,3 +20,4 @@
 "widget.empty" = "Open Read to see today's five here.";
 "widget.minutes" = "%@ · %d min";
 "share.saved" = "Opening Read…";
+"shell.lastSeen" = "Offline: what Read last showed";

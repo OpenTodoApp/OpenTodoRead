@@ -93,4 +93,14 @@ final class ReadTests: XCTestCase {
         XCTAssertNil(Haptics.parse(["v": 1, "kind": "bars", "color": "#ffffff"]))
         XCTAssertNil(Haptics.parse(["v": 2, "kind": "haptic", "feel": "tick"]))
     }
+
+    func testWhatTheAppLastShowedIsKeptAndForgotten() {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("snapshot-test.webarchive")
+        Snapshot.clear(at: url)
+        XCTAssertNil(Snapshot.load(from: url))
+        Snapshot.store(Data("page".utf8), at: url)
+        XCTAssertEqual(Snapshot.load(from: url), Data("page".utf8))
+        Snapshot.clear(at: url)
+        XCTAssertNil(Snapshot.load(from: url))
+    }
 }
