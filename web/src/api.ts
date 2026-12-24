@@ -1,9 +1,15 @@
+import type { Hue } from './ui'
 import type { ThemeDocument } from './theme/kit/theme-kit.js'
 import type { Words } from './i18n/words'
 
 /** The server's API, as the app uses it. Every call is same-origin; the cookie signs in. */
 
-export type Person = { email: string; name: string; demo?: boolean }
+/** The covers Read draws for a person, beside their initials (ui/Face.tsx). */
+export type Cover = 'sun' | 'arches' | 'tiles' | 'peaks' | 'moon'
+export type Drawn = { kind: 'initials' | Cover; hue: Hue }
+/** How a person is drawn; their photo's version changes with it. */
+export type FaceOf = Drawn | { kind: 'photo'; version: string }
+export type Person = { email: string; name: string; face?: FaceOf; demo?: boolean }
 export type Status = { version: string; demo: boolean; setup: boolean; me?: Person; ai?: boolean }
 /** How the app looks: a theme for each side, `builtin:<id>` or `user:<id>`. */
 export type Mode = 'system' | 'light' | 'dark'
@@ -617,6 +623,11 @@ export const api = {
   signOut: () => call<void>('POST', '/api/v1/signout'),
   demo: () => call<{ me: Person }>('POST', '/api/v1/demo'),
   password: (old: string, next: string) => call<void>('POST', '/api/v1/password', { old, new: next }),
+  rename: (name: string) => call<{ me: Person }>('PATCH', '/api/v1/me', { name }),
+  changeEmail: (email: string, password: string) =>
+    call<{ me: Person }>('PUT', '/api/v1/me/email', { email, password }),
+  setFace: (face: Drawn) => call<{ me: Person }>('PUT', '/api/v1/me/face', face),
+  setPicture: (jpeg: Blob) => call<{ me: Person }>('PUT', '/api/v1/me/picture', undefined, jpeg),
   appearance: () => call<Appearance>('GET', '/api/v1/appearance'),
   setAppearance: (change: Partial<Pick<Appearance, 'mode' | Side>>) =>
     call<Appearance>('PATCH', '/api/v1/appearance', change),

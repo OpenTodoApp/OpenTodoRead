@@ -208,10 +208,12 @@ func resetPassword(ctx context.Context, getenv func(string) string, out io.Write
 		return err
 	}
 	defer func() { _ = st.Close() }()
-	if has, err := st.HasOwner(ctx); err != nil {
-		return err
-	} else if !has {
+	owner, err := st.Owner(ctx)
+	if errors.Is(err, store.ErrNotFound) {
 		return fmt.Errorf("%s has no account yet: open the server's address to make it", set.dataDir)
+	}
+	if err != nil {
+		return err
 	}
 	password := getenv("OTR_NEW_PASSWORD")
 	said := "The password is now the one in OTR_NEW_PASSWORD. Every device is signed out. Sign in with it, then remove the variable.\n"
@@ -224,7 +226,8 @@ func resetPassword(ctx context.Context, getenv func(string) string, out io.Write
 	if err := st.SetPassword(ctx, password, nil); err != nil {
 		return err
 	}
-	_, err = io.WriteString(out, said)
+	// Whoever changed the address may have forgotten it too, or have written it wrong.
+	_, err = io.WriteString(out, "Email address: "+owner.Email+"\n"+said)
 	return err
 }
 
