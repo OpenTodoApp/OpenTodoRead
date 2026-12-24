@@ -29,7 +29,7 @@ export function DropPanel({
     <div
       aria-hidden="true"
       data-drop-scroll
-      className="absolute inset-y-0 start-0 z-panel w-full min-w-60 overflow-y-auto border-e border-default bg-canvas px-3 pb-4 shadow-3"
+      className="absolute inset-y-0 start-0 z-panel w-full min-w-60 overflow-y-auto border-e border-default bg-sidebar px-3 pb-4 shadow-3"
     >
       <Group title={words.dropWhen}>
         {laterChoices(words, lang, now, putOff(item)).map((c) => (

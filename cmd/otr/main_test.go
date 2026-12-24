@@ -133,6 +133,10 @@ func TestCLI(t *testing.T) {
 				return
 			}
 			_, _ = io.WriteString(w, `{"preview":{"url":"https://c.test/feed","title":"Ocean Daily","perDay":2.4,"minutes":3,"articles":[{"title":"Whales sing","published":"2026-12-21T10:00:00Z"}],"folder":"Natura","alike":["Whale Notes"],"cites":[{"site":"example.org","times":6}],"following":false}}`)
+		case r.URL.Path == "/api/v1/galaxy/themes":
+			_, _ = io.WriteString(w, `{"state":"ready","themes":[{"id":4,"parent":-1,"names":["Whales","Ocean"],"articles":12,"unread":5,"kept":1},{"id":9,"parent":4,"names":["Calves"],"articles":8,"unread":2,"kept":0}]}`)
+		case r.URL.Path == "/api/v1/galaxy/themes/4":
+			_, _ = io.WriteString(w, `{"theme":{"id":4,"names":["Whales","Ocean"],"articles":12,"unread":5,"kept":1},"articles":[{"id":31,"title":"Whales sing","source":"Ocean Daily","published":"2026-12-21T10:00:00Z","kept":2}]}`)
 		case r.URL.Path == "/api/v1/stats" && r.URL.Query().Get("period") == "7" && r.URL.Query().Get("timezone") == "Europe/Rome":
 			_, _ = io.WriteString(w, `{"from":"2026-12-15","to":"2026-12-21","since":"2026-12-18","totals":{"arrived":90,"opened":12,"kept":3,"minutes":40},"before":{"opened":7},"insights":[{"text":"3 sources are never opened."}],"sources":{"all":9,"top":[{"name":"News","arrived":30,"opened":8}]},"asked":{"searches":{"app":4,"cli":1}},"ai":{"tokensIn":1000,"tokensOut":50,"cost":0.42}}`)
 		case r.URL.Path == "/api/v1/stats/prices":
@@ -446,6 +450,15 @@ func TestCLI(t *testing.T) {
 		len(patched) != 1 || patched[0] != `PUT /api/v1/search {"use":"words"}` {
 		t.Fatalf("search: %q %v %v", out, err, patched)
 	}
+	if out, err := do("galaxy"); err != nil || !strings.Contains(out, "Whales, Ocean") || !strings.Contains(out, "  Calves") {
+		t.Fatalf("galaxy: %q %v", out, err)
+	}
+	if out, err := do("galaxy", "4"); err != nil || !strings.Contains(out, "12 articles, 5 unread, 1 kept") || !strings.Contains(out, "2026-12-21  Ocean Daily  Whales sing") {
+		t.Fatalf("galaxy 4: %q %v", out, err)
+	}
+	if _, err := do("galaxy", "whales"); err == nil {
+		t.Fatal("galaxy took a word for a theme")
+	}
 	t.Setenv("TZ", "Europe/Rome")
 	if out, err := do("stats", "-period", "7"); err != nil || !strings.Contains(out, "counted since 2026-12-18") || !strings.Contains(out, "• 3 sources are never opened.") ||
 		!strings.Contains(out, "12") || !strings.Contains(out, "(7 before)") || !strings.Contains(out, "about 0.42 at your prices") {
@@ -493,7 +506,7 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("show") == "later":
 			_, _ = io.WriteString(w, `{"items":[{"id":7,"source":"News","title":"Why SQLite","later":"someday"}]}`)
 		case r.URL.Path == "/api/v1/rules" && r.Method == "GET":
-			_, _ = io.WriteString(w, `{"rules":[{"id":"r1","field":"title","words":["funding"],"except":["seed"],"action":"label","label":"Money","hits":4}]}`)
+			_, _ = io.WriteString(w, `{"rules":[{"id":"r1","field":"title","words":["funding"],"except":["seed"],"action":"label","label":"Money","hits":4},{"id":"r9","words":[],"when":[{"field":"kind","values":["podcast"]},{"field":"longer","minutes":40},{"field":"source","not":true,"values":["s1"]}],"then":[{"do":"later","until":"weekend"},{"do":"label","label":"Long"}],"paused":true,"hits":2}]}`)
 		case r.URL.Path == "/api/v1/rules" && r.Method == "POST", strings.HasPrefix(r.URL.Path, "/api/v1/rules/r1") && r.Method == "PATCH":
 			_, _ = io.WriteString(w, `{"rule":{"id":"r2","field":"title","words":["crypto"],"action":"read"},"applied":3}`)
 		case r.URL.Path == "/api/v1/rules/preview":
@@ -543,7 +556,7 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 		}
 		return out.String()
 	}
-	if out := do("rules"); !strings.Contains(out, "r1  funding but not seed in title  → label Money  4 caught") {
+	if out := strings.Join(strings.Fields(do("rules")), " "); !strings.Contains(out, "r1 funding but not seed in title → label Money 4 caught") {
 		t.Fatalf("rules: %q", out)
 	}
 	if out := do("rules", "-field", "title", "-action", "read", "crypto"); !strings.Contains(out, "It acted on 3 unread articles now.") || sent[0] != `POST /api/v1/rules {"id":"","sourceId":"","field":"title","words":["crypto"],"action":"read","hits":0}` {
@@ -560,6 +573,21 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 	}
 	if do("rules", "-change", "r1", "-action", "read", "crypto", "-not", ""); !strings.Contains(sent[0], `"except":[""]`) {
 		t.Fatalf("nothing left out any more: %v", sent)
+	}
+	if out := strings.Join(strings.Fields(do("rules")), " "); !strings.Contains(out, "r9 kind podcast and longer than 40 min and no source s1 → later weekend, label Long 2 caught, paused") {
+		t.Fatalf("a rule with conditions: %q", out)
+	}
+	if do("rules", "-if", `title=sqlite,"a, b"`, "-if", "not-kind=podcast", "-if", "longer=10", "-do", "label=Databases", "-do", "keep"); sent[0] !=
+		`POST /api/v1/rules {"then":[{"do":"label","label":"Databases"},{"do":"keep"}],"when":[{"field":"title","values":["sqlite","\"a, b\""]},{"field":"kind","not":true,"values":["podcast"]},{"field":"longer","minutes":10}]}` {
+		t.Fatalf("add a rule with conditions: %v", sent)
+	}
+	if do("rules", "-pause", "r1"); sent[0] != `PATCH /api/v1/rules/r1 {"paused":true}` {
+		t.Fatalf("pause: %v", sent)
+	}
+	for _, wrong := range [][]string{{"-if", "title"}, {"-if", "longer=x", "-do", "read"}, {"-if", "title=x"}, {"-if", "title=x", "-do", "read", "word"}, {"-if", "title=x", "-do", "label"}} {
+		if err := run(t.Context(), append([]string{"rules"}, wrong...), io.Discard); err == nil {
+			t.Fatalf("%v is a rule", wrong)
+		}
 	}
 	if do("rules", "-rm", "r1"); sent[0] != "DELETE /api/v1/rules/r1 " {
 		t.Fatalf("rm: %v", sent)

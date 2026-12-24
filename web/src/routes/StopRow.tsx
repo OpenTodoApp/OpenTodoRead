@@ -188,7 +188,7 @@ export function StopRow({
 
 function ByAi({ words }: { words: Words }) {
   return (
-    <span role="img" aria-label={words.addedByAi} title={words.addedByAi} className="shrink-0 text-muted not-italic">
+    <span role="img" aria-label={words.addedByAi} data-tip={words.addedByAi} className="shrink-0 text-muted not-italic">
       <Icon name="sparkles" size="xs" />
     </span>
   )

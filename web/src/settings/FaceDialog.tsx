@@ -42,7 +42,7 @@ function Choices<T extends string>({
           role="radio"
           aria-checked={o.id === value}
           aria-label={o.name}
-          title={o.name}
+          data-tip={o.name}
           tabIndex={o.id === value ? 0 : -1}
           onClick={() => onChange(o.id)}
           className="grid min-h-9 min-w-9 cursor-pointer place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus max-lg:min-h-11 max-lg:min-w-11"

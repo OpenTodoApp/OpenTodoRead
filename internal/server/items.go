@@ -136,9 +136,8 @@ func itemOf(it *store.Item) itemView {
 		v.Echo = &echoOf{ID: it.Echo, Title: it.EchoTitle}
 	}
 	if it.Size > 0 {
-		// Reading time at 230 words a minute, about seven characters of HTML a word: from the length alone, so a list
-		// without the text and the article itself say the same.
-		v.Minutes = max(1, it.Size/7/230)
+		// From the length alone, so a list without the text and the article itself say the same.
+		v.Minutes = max(1, store.ReadingMinutes(it.Size))
 	}
 	switch {
 	case it.LaterAt.IsZero():
@@ -434,14 +433,37 @@ func (s *Server) setPlace(ctx context.Context, id int64, place int) error {
 	return err
 }
 
+// markMost is how many articles can be marked by their ids at once.
+const markMost = 5000
+
+var errMark = &failure{http.StatusBadRequest, "ids", "Give up to 5000 ids, with read, or a source or a folder and upTo."}
+
 func (s *Server) markRead(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	var in struct {
 		Source string `json:"source"`
 		Folder string `json:"folder"`
 		UpTo   int64  `json:"upTo"`
+		// IDs are the articles to mark instead, read unless Read is false.
+		IDs  []int64 `json:"ids"`
+		Read *bool   `json:"read"`
 	}
 	if err := read(r, &in); err != nil {
 		return err
+	}
+	if len(in.IDs) > 0 {
+		if in.Source != "" || in.Folder != "" || in.UpTo != 0 || len(in.IDs) > markMost {
+			return errMark
+		}
+		n, err := s.Store.MarkItems(r.Context(), in.IDs, in.Read == nil || *in.Read, s.Now())
+		if err != nil {
+			return err
+		}
+		s.wakeLinker()
+		s.answer(w, http.StatusOK, map[string]int64{"marked": n})
+		return nil
+	}
+	if in.Read != nil {
+		return errMark
 	}
 	n, err := s.Store.MarkAllRead(r.Context(), store.Query{SourceID: in.Source, Folder: in.Folder}, in.UpTo, s.Now())
 	if err != nil {
@@ -549,43 +571,42 @@ func (s *Server) rules(w http.ResponseWriter, r *http.Request, v *visitor) error
 	return nil
 }
 
-var errRule = &failure{http.StatusBadRequest, "rule", "A rule needs a word, where to look for it, and what to do; a label needs a name."}
+var (
+	errRule = &failure{http.StatusBadRequest, "rule", "A rule needs a word, or another condition that says what it takes, and what to do; " +
+		"a label needs a name, and what is marked read cannot also be put off."}
+	errShortRule = &failure{http.StatusConflict, "short_rule", "This rule has more conditions or actions than words, field and action can say: send when and then."}
+)
+
+// ruleChange is a change of a rule: without paused, that stays as it is.
+type ruleChange struct {
+	store.Rule
+	Paused *bool `json:"paused"`
+}
 
 func (s *Server) addRule(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	var in store.Rule
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	in.Hits = 0
 	n, err := s.Store.AddRule(r.Context(), &in, s.Now())
-	switch {
-	case errors.Is(err, store.ErrRule):
-		return errRule
-	case errors.Is(err, store.ErrNotFound):
-		return errNotFound
-	case err != nil:
-		return err
+	if err != nil {
+		return ruleErr(err)
 	}
 	s.answer(w, http.StatusCreated, map[string]any{"rule": in, "applied": n})
 	return nil
 }
 
 func (s *Server) changeRule(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	var in store.Rule
+	var in ruleChange
 	if err := read(r, &in); err != nil {
 		return err
 	}
 	in.ID = r.PathValue("id")
-	n, err := s.Store.ChangeRule(r.Context(), &in, s.Now())
-	switch {
-	case errors.Is(err, store.ErrRule):
-		return errRule
-	case errors.Is(err, store.ErrNotFound):
-		return errNotFound
-	case err != nil:
-		return err
+	n, err := s.Store.ChangeRule(r.Context(), &in.Rule, in.Paused, s.Now())
+	if err != nil {
+		return ruleErr(err)
 	}
-	s.answer(w, http.StatusOK, map[string]any{"rule": in, "applied": n})
+	s.answer(w, http.StatusOK, map[string]any{"rule": in.Rule, "applied": n})
 	return nil
 }
 
@@ -598,20 +619,16 @@ func (s *Server) previewRule(w http.ResponseWriter, r *http.Request, v *visitor)
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	n, sample, err := s.Store.PreviewRule(r.Context(), &in, s.Now().Add(-previewDays*24*time.Hour), 5)
-	switch {
-	case errors.Is(err, store.ErrRule):
-		return errRule
-	case errors.Is(err, store.ErrNotFound):
-		return errNotFound
-	case err != nil:
-		return err
+	seen, err := s.Store.PreviewRule(r.Context(), &in, s.Now(), previewDays, 5)
+	if err != nil {
+		return ruleErr(err)
 	}
-	views := make([]itemView, len(sample))
-	for i := range sample {
-		views[i] = itemOf(&sample[i])
+	views := make([]itemView, len(seen.Sample))
+	for i := range seen.Sample {
+		views[i] = itemOf(&seen.Sample[i])
 	}
-	s.answer(w, http.StatusOK, map[string]any{"matches": n, "days": previewDays, "items": views})
+	s.answer(w, http.StatusOK, map[string]any{"matches": seen.Matches, "total": seen.Total, "unread": seen.Unread,
+		"perDay": seen.PerDay, "days": previewDays, "items": views})
 	return nil
 }
 
@@ -697,6 +714,8 @@ func ruleErr(err error) error {
 	switch {
 	case errors.Is(err, store.ErrRule):
 		return errRule
+	case errors.Is(err, store.ErrShortRule):
+		return errShortRule
 	case errors.Is(err, store.ErrNotFound):
 		return errNotFound
 	}

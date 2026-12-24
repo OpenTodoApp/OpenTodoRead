@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -401,15 +402,18 @@ var mcpTools = []schema{
 	{"name": "reading_stats", "title": "The person's statistics", "annotations": readOnly,
 		"description": "What came in, what the person opened and what they kept over a period (7, 30 or 365 days, or all), with the period before; by day (up to 30 days) and by hour of the week; the five and how many of them were opened; the sources opened most, never opened or broken; what the memory holds and how it grows; searches and questions by where they came from; newsletters, OpenTodo, the AI's tokens and what they cost at the prices the person wrote; and what Read noticed in all of it (insights). Counted only on this server, without titles or searches. Give their time zone, or days are in UTC.",
 		"inputSchema": object(nil, schema{"period": schema{"type": "string", "enum": []string{"7", "30", "365", "all"}}, "timezone": schema{"type": "string", "description": "Such as Europe/Rome."}})},
+	{"name": "article_themes", "title": "The themes of the articles", "annotations": readOnly,
+		"description": "The themes the person's articles make by meaning (the galaxy in the app), with no AI: up to 12000 articles, everything kept and the newest of the last year. Without theme, every theme, the largest first and each followed by the smaller ones inside it (parent): its names (the words its articles share), articles, unread, kept, and weeks, how many came out in each of the last eight weeks, oldest first, to see what grows. With theme, its newest articles, at most 50, with near, the ids of those closest to each; a negative id is a kept thing whose article is gone (minus its id in the memory). The ids of themes change when the map is drawn again (made): list them just before asking for one. state making: ask again in a few seconds; few: not enough articles yet.",
+		"inputSchema": object(nil, schema{"theme": schema{"type": "integer", "minimum": 0, "description": "The id of a theme from this tool."}})},
 	{"name": "set_ai_prices", "title": "Set what the AI costs", "annotations": changes,
 		"description": "Keeps the price of a million tokens in and out of each AI model, by the model's name, replacing all the prices there were: reading_stats counts the cost with them. Only with prices the person gives or confirms.",
 		"inputSchema": object([]string{"prices"}, schema{"prices": schema{"type": "object", "additionalProperties": object([]string{"in", "out"}, schema{"in": schema{"type": "number", "minimum": 0}, "out": schema{"type": "number", "minimum": 0}})}})},
 	{"name": "appearance", "title": "How Read looks", "annotations": readOnly,
-		"description": "The mode (system: light or dark as the device; light; dark), the theme used for light and the one for dark, and every theme there is: OpenTodo's own two, the palettes that come with it, and those the person added (user:…, with their document).",
+		"description": "The mode (system: light or dark as the device; light; dark), the theme used for light and the one for dark, the person's own accent (#rrggbb, empty for the theme's), and every theme there is: OpenTodo's own two, the palettes that come with it, and those the person added (user:…, with their document).",
 		"inputSchema": object(nil, schema{})},
 	{"name": "set_appearance", "title": "Change how Read looks", "annotations": changes,
-		"description": "Changes the mode, the theme for light or the theme for dark; what is left out stays. The app shows it when the person next looks at it. Only when the person asks.",
-		"inputSchema": object(nil, schema{"mode": schema{"type": "string", "enum": store.Modes}, "light": str("The id of a light theme from appearance."), "dark": str("The id of a dark theme from appearance.")})},
+		"description": "Changes the mode, the theme for light, the theme for dark or the accent; what is left out stays. The app shows it when the person next looks at it. Only when the person asks.",
+		"inputSchema": object(nil, schema{"mode": schema{"type": "string", "enum": store.Modes}, "light": str("The id of a light theme from appearance."), "dark": str("The id of a dark theme from appearance."), "accent": str("A colour as #rrggbb for buttons, links and the current place, in every theme; made lighter or darker where it would be hard to read. Empty for the theme's own.")})},
 	{"name": "add_theme", "title": "Add a theme", "annotations": changes,
 		"description": "Adds a theme to the person's own (at most 20), and with use true chooses it for its side. The document is OpenTodo's theme format 1: opentodoTheme 1, id, name, author, licence, kind (light or dark), and seeds with canvas, surface, text and accent as #rrggbb or oklch(L C H); every other colour is derived from them with enough contrast, or set in tokens. Only when the person asks.",
 		"inputSchema": object([]string{"theme"}, schema{"theme": schema{"type": "object"}, "use": schema{"type": "boolean"}})},
@@ -438,6 +442,9 @@ var mcpTools = []schema{
 	{"name": "set_pick_prompt", "title": "Change how the five are chosen", "annotations": changes,
 		"description": "Changes the person's prompt for choosing their five of today; empty chooses by the reader's signals only. Only when the person asks you to.",
 		"inputSchema": object([]string{"prompt"}, schema{"prompt": schema{"type": "string", "maxLength": 2000}})},
+	{"name": "try_pick_prompt", "title": "Try a prompt for the five", "annotations": readOnly,
+		"description": "What the server's AI would choose today by a prompt, or by the saved one when none is given: nothing is saved and today's five stay. Each pick has why, and now true when it is already among today's; leaving are those of today still to read that would go. To take them, save the prompt with set_pick_prompt, then get_today with again true.",
+		"inputSchema": object(nil, schema{"prompt": schema{"type": "string", "maxLength": 2000}, "lang": schema{"type": "string", "enum": []string{"en", "it"}}})},
 	{"name": "correct_pick", "title": "More or less like this", "annotations": changes,
 		"description": "The person's thumb on any article, chosen for them or not: more true for \"more like this\", false for \"less like this\". A \"less\" on one of today's five gives its place to the next best. Corrections weigh on the next choices and become proposals (pick_proposals). Only when the person says so.",
 		"inputSchema": object([]string{"id", "more"}, schema{"id": schema{"type": "integer"}, "more": schema{"type": "boolean"}, "lang": schema{"type": "string", "enum": []string{"en", "it"}}})},
@@ -482,39 +489,20 @@ var mcpTools = []schema{
 		"description": "Ends a mute now: the articles it hid are unread in the lists again; back says how many. Only when the person asks.",
 		"inputSchema": object([]string{"id"}, schema{"id": str("A mute id from list_muted.")})},
 	{"name": "add_rule", "title": "Add a rule", "annotations": schema{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
-		"description": "Adds a rule that acts on new articles and, now, on unread ones: when one of the words, and none of except, is in the field, mark read, save, or label. Tell the person what rule you add.",
-		"inputSchema": object([]string{"words", "field", "action"}, schema{
-			"words":  schema{"type": "array", "items": schema{"type": "string"}, "minItems": 1, "maxItems": 20, "description": "One is enough. A word is also found inside longer ones (sponsor in sponsored); in quotes (\"C++\", \"open source\") only as it is written."},
-			"except": schema{"type": "array", "items": schema{"type": "string"}, "maxItems": 20, "description": "None of these may be there, in the same field; written as words are."},
-			"field":  schema{"type": "string", "enum": []string{"title", "text", "author", "any"}},
-			"action": schema{"type": "string", "enum": []string{"read", "keep", "label"}},
-			"label":  str("The label, when action is label."),
-			"source": str("A source id from list_sources; empty for every source."),
-		})},
+		"description": "Adds a rule that acts on new articles and, now, on unread ones: an article that meets every condition of when gets every action of then. For words in one field and one action, words, except, field, source, action and label are a shorter way. Tell the person what rule you add.",
+		"inputSchema": object(nil, ruleSchema(nil))},
 	{"name": "list_rules", "title": "Rules", "annotations": readOnly,
-		"description": "The person's rules: when one of the words, and none of except, is in the field (title, text, author, any) of a new article, mark it read, save it or label it; with how many articles each caught.",
+		"description": "The person's rules: a new article that meets every condition of when gets every action of then; with how many articles each caught, and whether it is paused. A rule that fits it is said in the short form too (words, except, field, sourceId, action, label).",
 		"inputSchema": object(nil, schema{})},
 	{"name": "preview_rule", "title": "Preview a rule", "annotations": readOnly,
-		"description": "What a rule would have caught in the last 30 days, without saving it: how many articles and the first five. Show it to the person before adding a rule.",
-		"inputSchema": object([]string{"words", "field", "action"}, schema{
-			"words":  schema{"type": "array", "items": schema{"type": "string"}, "minItems": 1, "maxItems": 20, "description": "One is enough. A word is also found inside longer ones (sponsor in sponsored); in quotes (\"C++\", \"open source\") only as it is written."},
-			"except": schema{"type": "array", "items": schema{"type": "string"}, "maxItems": 20, "description": "None of these may be there, in the same field; written as words are."},
-			"field":  schema{"type": "string", "enum": []string{"title", "text", "author", "any"}},
-			"action": schema{"type": "string", "enum": []string{"read", "keep", "label"}},
-			"label":  str("The label, when action is label."),
-			"source": str("A source id from list_sources; empty for every source."),
-		})},
+		"description": "What a rule would have caught in the last 30 days, without saving it: how many articles (matches of total), how many of them are unread, and the first five. Show it to the person before adding a rule.",
+		"inputSchema": object(nil, ruleSchema(nil))},
 	{"name": "change_rule", "title": "Change a rule", "annotations": changes,
-		"description": "Changes a rule (all its fields at once; without except, what it leaves out stays, [] empties it); it acts on unread articles now. Only when the person asks; tell them what changed.",
-		"inputSchema": object([]string{"id", "words", "field", "action"}, schema{
+		"description": "Changes a rule (all of it at once, except paused; in the short form, without except, what it leaves out stays, [] empties it); it acts on unread articles now. Only when the person asks; tell them what changed.",
+		"inputSchema": object([]string{"id"}, ruleSchema(schema{
 			"id":     str("A rule id from list_rules."),
-			"words":  schema{"type": "array", "items": schema{"type": "string"}, "minItems": 1, "maxItems": 20, "description": "One is enough. A word is also found inside longer ones (sponsor in sponsored); in quotes (\"C++\", \"open source\") only as it is written."},
-			"except": schema{"type": "array", "items": schema{"type": "string"}, "maxItems": 20, "description": "None of these may be there, in the same field; written as words are."},
-			"field":  schema{"type": "string", "enum": []string{"title", "text", "author", "any"}},
-			"action": schema{"type": "string", "enum": []string{"read", "keep", "label"}},
-			"label":  str("The label, when action is label."),
-			"source": str("A source id from list_sources; empty for every source."),
-		})},
+			"paused": schema{"type": "boolean", "description": "Alone, stops the rule or starts it again; it then acts on what arrives."},
+		}))},
 	{"name": "remove_rule", "title": "Remove a rule", "annotations": schema{"readOnlyHint": false, "destructiveHint": true, "idempotentHint": true, "openWorldHint": false},
 		"description": "Removes a rule; what it did to articles stays. Only when the person asks.",
 		"inputSchema": object([]string{"id"}, schema{"id": str("A rule id from list_rules.")})},
@@ -1308,6 +1296,15 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			st.Days = []statsDay{}
 		}
 		return st, nil
+	case "article_themes":
+		var in struct{ Theme *int }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if in.Theme == nil {
+			return s.themesOf(ctx)
+		}
+		return s.themeOf(ctx, *in.Theme, galaxyListed)
 	case "set_ai_prices":
 		var in struct{ Prices map[string]cost }
 		if err := decode(&in); err != nil {
@@ -1427,6 +1424,12 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return map[string]any{"prompt": p, "ai": ready}, nil
+	case "try_pick_prompt":
+		var in struct{ Prompt, Lang string }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		return s.tryPrompt(ctx, v, in.Prompt, lang(in.Lang))
 	case "correct_pick":
 		var in struct {
 			ID   int64
@@ -1558,22 +1561,16 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 	case "collection_feed", "share_collection":
 		return s.shareTool(ctx, name, decode)
 	case "add_rule":
-		var in struct {
-			Words, Except                []string
-			Field, Action, Label, Source string
-		}
+		var in ruleInput
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		rule := store.Rule{SourceID: in.Source, Field: in.Field, Words: in.Words, Except: in.Except, Action: in.Action, Label: in.Label}
+		rule := in.rule()
 		n, err := s.Store.AddRule(ctx, &rule, s.Now())
-		switch {
-		case errors.Is(err, store.ErrRule):
-			return nil, errRule
-		case errors.Is(err, store.ErrNotFound):
+		if errors.Is(err, store.ErrNotFound) {
 			return nil, &failure{http.StatusNotFound, "not_found", "This person does not follow that source."}
-		case err != nil:
-			return nil, err
+		} else if err != nil {
+			return nil, ruleErr(err)
 		}
 		return map[string]any{"rule": rule, "applied": n}, nil
 	case "list_rules":
@@ -1588,24 +1585,29 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			list = []store.Rule{}
 		}
 		return map[string]any{"rules": list}, nil
-	case "preview_rule", "change_rule":
+	case "preview_rule":
+		var in ruleInput
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		rule := in.rule()
+		seen, err := s.Store.PreviewRule(ctx, &rule, s.Now(), previewDays, 5)
+		if err != nil {
+			return nil, ruleErr(err)
+		}
+		return map[string]any{"matches": seen.Matches, "total": seen.Total, "unread": seen.Unread, "days": previewDays, "articles": articles(seen.Sample)}, nil
+	case "change_rule":
 		var in struct {
-			ID                           string
-			Words, Except                []string
-			Field, Action, Label, Source string
+			ID     string
+			Paused *bool
+			ruleInput
 		}
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		rule := store.Rule{ID: in.ID, SourceID: in.Source, Field: in.Field, Words: in.Words, Except: in.Except, Action: in.Action, Label: in.Label}
-		if name == "preview_rule" {
-			n, sample, err := s.Store.PreviewRule(ctx, &rule, s.Now().Add(-previewDays*24*time.Hour), 5)
-			if err != nil {
-				return nil, ruleErr(err)
-			}
-			return map[string]any{"matches": n, "days": previewDays, "articles": articles(sample)}, nil
-		}
-		n, err := s.Store.ChangeRule(ctx, &rule, s.Now())
+		rule := in.rule()
+		rule.ID = in.ID
+		n, err := s.Store.ChangeRule(ctx, &rule, in.Paused, s.Now())
 		if err != nil {
 			return nil, ruleErr(err)
 		}
@@ -1878,4 +1880,44 @@ func part(text string, start, most int) (string, int) {
 		}
 	}
 	return string(r[start:end]), end
+}
+
+// ruleInput is a rule as the tools take it: conditions and actions, or the short form.
+type ruleInput struct {
+	When                         []store.Condition
+	Then                         []store.Action
+	Words, Except                []string
+	Field, Action, Label, Source string
+}
+
+func (in ruleInput) rule() store.Rule {
+	return store.Rule{When: in.When, Then: in.Then, SourceID: in.Source, Field: in.Field, Words: in.Words, Except: in.Except, Action: in.Action, Label: in.Label}
+}
+
+// ruleSchema describes ruleInput, with more fields.
+func ruleSchema(more schema) schema {
+	all := schema{
+		"when": schema{"type": "array", "minItems": 1, "maxItems": 12, "description": "Conditions, all to be met; at least one without not.",
+			"items": object([]string{"field"}, schema{
+				"field": schema{"type": "string", "enum": []string{"title", "text", "author", "any", "source", "folder", "kind", "longer", "shorter"},
+					"description": "title, text, author and any (all three) look for words; source for ids from list_sources; folder for folder names; kind for article, podcast or newsletter; longer and shorter compare minutes."},
+				"not":     schema{"type": "boolean", "description": "Met when none of values is there. Not for longer and shorter."},
+				"values":  schema{"type": "array", "items": schema{"type": "string"}, "maxItems": 20, "description": "One is enough. A word is also found inside longer ones; in quotes only as it is written."},
+				"minutes": schema{"type": "integer", "minimum": 1, "maximum": 1440, "description": "For longer and shorter: minutes to read, or to listen to. An article whose length is not known meets neither."},
+			})},
+		"then": schema{"type": "array", "minItems": 1, "maxItems": 8, "description": "Actions, all done. read and later do not go together.",
+			"items": object([]string{"do"}, schema{
+				"do":    schema{"type": "string", "enum": []string{"read", "keep", "label", "later"}},
+				"label": str("The collection, when do is label."),
+				"until": schema{"type": "string", "enum": []string{"tomorrow", "weekend", "someday"}, "description": "When do is later: when it comes back; someday by default."},
+			})},
+		"words":  schema{"type": "array", "items": schema{"type": "string"}, "maxItems": 20, "description": "Short form. One is enough. A word is also found inside longer ones (sponsor in sponsored); in quotes (\"C++\", \"open source\") only as it is written."},
+		"except": schema{"type": "array", "items": schema{"type": "string"}, "maxItems": 20, "description": "Short form. None of these may be there, in the same field; written as words are."},
+		"field":  schema{"type": "string", "enum": []string{"title", "text", "author", "any"}, "description": "Short form: where to look for words."},
+		"action": schema{"type": "string", "enum": []string{"read", "keep", "label"}, "description": "Short form: the one thing to do."},
+		"label":  str("Short form: the label, when action is label."),
+		"source": str("Short form: a source id from list_sources; empty for every source."),
+	}
+	maps.Copy(all, more)
+	return all
 }

@@ -11,47 +11,215 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/words"
 )
 
-// Rule says what happens to a person's new items: when one of Words, and none of Except, is in Field of an item of
-// SourceID (or of any source), mark it read, save it, or give it Label. A word is found inside longer ones too; in
-// quotes, only as it is written. Rules are plain and readable; the AI may propose them, a person keeps them.
+// Rule says what happens to a person's new items: one that meets every condition of When gets every action of Then.
+// Rules are plain and readable; the AI may propose them, a person keeps them.
+//
+// The fields after Hits are the short form, all there was up to 0.6: one of Words, and none of Except, in Field of an
+// item of SourceID (or of any source), then one Action. Who writes it gets the same rule as with When and Then, and a
+// rule that fits it is said in both ways.
 type Rule struct {
-	ID       string   `json:"id"`
+	ID     string      `json:"id"`
+	When   []Condition `json:"when"`
+	Then   []Action    `json:"then"`
+	Paused bool        `json:"paused"`
+	Hits   int         `json:"hits"`
+
 	SourceID string   `json:"sourceId"`
 	Field    string   `json:"field"`
 	Words    []string `json:"words"`
 	Except   []string `json:"except"`
 	Action   string   `json:"action"`
 	Label    string   `json:"label,omitempty"`
-	Hits     int      `json:"hits"`
 }
 
-// ErrRule says that a rule is not complete.
-var ErrRule = errors.New("rule")
+// Condition is met by an item that has one of Values in Field, or, with Not, none of them. In title, text, author and
+// any they are words: a word is found inside longer ones too; in quotes, only as it is written. In source they are ids,
+// in folder names, and in kind article, podcast or newsletter. The fields longer and shorter compare Minutes with how
+// long the item takes to read or to listen to; one whose length is not known meets neither.
+type Condition struct {
+	Field   string   `json:"field"`
+	Not     bool     `json:"not,omitempty"`
+	Values  []string `json:"values,omitempty"`
+	Minutes int      `json:"minutes,omitempty"`
+}
 
-// Check cleans a rule and says whether it can be kept.
+// Action is what a rule does: Do is read, keep, label (put in the collection Label) or later (put off Until tomorrow,
+// weekend, or someday).
+type Action struct {
+	Do    string `json:"do"`
+	Label string `json:"label,omitempty"`
+	Until string `json:"until,omitempty"`
+}
+
+// ErrRule says that a rule is not complete, ErrShortRule that a change in the short form would lose conditions or
+// actions that the short form cannot say.
+var (
+	ErrRule      = errors.New("rule")
+	ErrShortRule = errors.New("the rule says more than the short form")
+)
+
+// Limits of one rule.
+const (
+	maxConditions = 12
+	maxActions    = 8
+	maxValues     = 20
+)
+
+// short says whether the rule is written in the short form.
+func (r *Rule) short() bool { return len(r.When) == 0 && len(r.Then) == 0 }
+
+// Check cleans a rule and says whether it can be kept. After it the rule is in When and Then and, when it fits, in the
+// short form too.
 func (r *Rule) Check() error {
-	r.Words, r.Except, r.Label = cleanWords(r.Words), cleanWords(r.Except), strings.TrimSpace(r.Label)
-	if r.Action == "save" { // what "keep" was called up to 0.3
-		r.Action = "keep"
+	if r.short() {
+		r.expand()
 	}
-	switch {
-	case len(r.Words) == 0 || len(r.Words) > 20 || len(r.Except) > 20:
+	if len(r.When) == 0 || len(r.When) > maxConditions || len(r.Then) == 0 || len(r.Then) > maxActions {
 		return ErrRule
-	case r.Field != "title" && r.Field != "text" && r.Field != "author" && r.Field != "any":
+	}
+	positive := false
+	for i := range r.When {
+		if err := r.When[i].check(); err != nil {
+			return err
+		}
+		positive = positive || !r.When[i].Not
+	}
+	if !positive { // it would take nearly everything
 		return ErrRule
-	case r.Action != "read" && r.Action != "keep" && r.Action != "label":
+	}
+	done := map[string]bool{}
+	for i := range r.Then {
+		if err := r.Then[i].check(); err != nil {
+			return err
+		}
+		what := r.Then[i].Do + "\n" + fold(r.Then[i].Label)
+		if done[what] {
+			return ErrRule
+		}
+		done[what] = true
+	}
+	if done["read\n"] && done["later\n"] { // what is read is not among what waits
 		return ErrRule
-	case r.Action == "label" && (r.Label == "" || len(r.Label) > 40):
+	}
+	r.shorten()
+	return nil
+}
+
+func (c *Condition) check() error {
+	switch c.Field {
+	case "title", "text", "author", "any":
+		c.Values = cleanWords(c.Values)
+	case "source", "folder", "kind":
+		values := []string{}
+		for _, v := range c.Values {
+			if v = strings.TrimSpace(v); v != "" && len(v) <= 200 && !slices.Contains(values, v) {
+				values = append(values, v)
+			}
+		}
+		c.Values = values
+		if c.Field == "kind" && slices.ContainsFunc(values, func(v string) bool { return v != "article" && v != "podcast" && v != "newsletter" }) {
+			return ErrRule
+		}
+	case "longer", "shorter":
+		if c.Not || c.Minutes < 1 || c.Minutes > 24*60 {
+			return ErrRule
+		}
+		c.Values = nil
+		return nil
+	default:
 		return ErrRule
-	case r.Action != "label":
-		r.Label = ""
+	}
+	c.Minutes = 0
+	if len(c.Values) == 0 || len(c.Values) > maxValues {
+		return ErrRule
 	}
 	return nil
+}
+
+func (a *Action) check() error {
+	a.Label = strings.TrimSpace(a.Label)
+	switch a.Do {
+	case "save": // what "keep" was called up to 0.3
+		a.Do = "keep"
+	case "read", "keep":
+	case "label":
+		if a.Label == "" || len(a.Label) > 40 {
+			return ErrRule
+		}
+	case "later":
+		if a.Until == "" {
+			a.Until = "someday"
+		}
+		if a.Until != "someday" && a.Until != "tomorrow" && a.Until != "weekend" {
+			return ErrRule
+		}
+	default:
+		return ErrRule
+	}
+	if a.Do != "label" {
+		a.Label = ""
+	}
+	if a.Do != "later" {
+		a.Until = ""
+	}
+	return nil
+}
+
+// expand writes the short form as conditions and an action.
+func (r *Rule) expand() {
+	r.When = []Condition{{Field: r.Field, Values: r.Words}}
+	switch r.Field {
+	case "title", "text", "author", "any":
+	default: // the short form looks for words only
+		r.When[0].Field = ""
+	}
+	if except := cleanWords(r.Except); len(except) > 0 {
+		r.When = append(r.When, Condition{Field: r.Field, Not: true, Values: except})
+	}
+	if r.SourceID != "" {
+		r.When = append(r.When, Condition{Field: "source", Values: []string{r.SourceID}})
+	}
+	if r.Action == "later" {
+		r.Action = ""
+	}
+	r.Then = []Action{{Do: r.Action, Label: r.Label}}
+}
+
+// shorten fills the short form, or empties it when the rule says more.
+func (r *Rule) shorten() {
+	r.SourceID, r.Field, r.Words, r.Except, r.Action, r.Label = "", "", []string{}, []string{}, "", ""
+	if len(r.Then) != 1 || r.Then[0].Do == "later" {
+		return
+	}
+	var field, source string
+	var words, except []string
+	for _, c := range r.When {
+		switch {
+		case c.Field == "source" && !c.Not && len(c.Values) == 1 && source == "":
+			source = c.Values[0]
+		case c.Field != "title" && c.Field != "text" && c.Field != "author" && c.Field != "any", field != "" && field != c.Field:
+			return
+		case c.Not && except == nil:
+			field, except = c.Field, c.Values
+		case !c.Not && words == nil:
+			field, words = c.Field, c.Values
+		default:
+			return
+		}
+	}
+	if words == nil {
+		return
+	}
+	if except == nil {
+		except = []string{}
+	}
+	r.SourceID, r.Field, r.Words, r.Except, r.Action, r.Label = source, field, words, except, r.Then[0].Do, r.Then[0].Label
 }
 
 // cleanWords drops the words of a rule that are empty or too long, and makes the quotes a phone types straight ones.
@@ -81,47 +249,116 @@ func cutQuotes(w, open, shut string) (string, bool) {
 // fold is text without case or accents, so that "Café" matches "cafe".
 func fold(s string) string { return words.Fold(s) }
 
+// Arrival is what a rule looks at in an item.
+type Arrival struct {
+	SourceID, Folder    string
+	Title, Text, Author string
+	Kind                string // article, podcast or newsletter
+	Minutes             int    // to read or to listen to; 0 is not known
+}
+
 // Matches says whether the rule applies to an item.
-func (r *Rule) Matches(sourceID, title, text, author string) bool {
-	if r.SourceID != "" && r.SourceID != sourceID {
-		return false
+func (r *Rule) Matches(it *Arrival) bool {
+	return !slices.ContainsFunc(r.When, func(c Condition) bool { return !c.met(it) })
+}
+
+func (c *Condition) met(it *Arrival) bool {
+	one := func(v string) bool { return slices.Contains(c.Values, v) }
+	switch c.Field {
+	case "source":
+		return one(it.SourceID) != c.Not
+	case "folder":
+		return one(it.Folder) != c.Not
+	case "kind":
+		return one(it.Kind) != c.Not
+	case "longer":
+		return it.Minutes > c.Minutes
+	case "shorter":
+		return it.Minutes > 0 && it.Minutes < c.Minutes
 	}
 	var hay string
-	switch r.Field {
+	switch c.Field {
 	case "title":
-		hay = title
+		hay = it.Title
 	case "text":
-		hay = text
+		hay = it.Text
 	case "author":
-		hay = author
+		hay = it.Author
 	default:
-		hay = title + "\n" + author + "\n" + text
+		hay = it.Title + "\n" + it.Author + "\n" + it.Text
 	}
 	hay = fold(hay)
-	in := func(w string) bool {
+	return slices.ContainsFunc(c.Values, func(w string) bool {
 		if exact, ok := cutQuotes(w, `"`, `"`); ok {
 			return words.Written(hay, exact)
 		}
 		return strings.Contains(hay, fold(w))
+	}) != c.Not
+}
+
+// kindOf is the kind of an item of the source with this address.
+func kindOf(sourceURL string, audio bool) string {
+	switch {
+	case audio:
+		return "podcast"
+	case strings.HasPrefix(sourceURL, MailSourceURL("")):
+		return "newsletter"
 	}
-	return slices.ContainsFunc(r.Words, in) && !slices.ContainsFunc(r.Except, in)
+	return "article"
+}
+
+// lengthOf is how many minutes an item takes: the length of an episode, or the reading time of a text. A text shorter
+// than a minute is often only the start that a feed gives, so its length is not known.
+func lengthOf(audio bool, seconds, size int) int {
+	if audio {
+		return (seconds + 59) / 60
+	}
+	return ReadingMinutes(size)
+}
+
+// ReadingMinutes is the reading time of size characters of HTML, at 230 words a minute and about seven characters of
+// HTML a word; 0 is less than a minute.
+func ReadingMinutes(size int) int { return size / 7 / 230 }
+
+// arrivalColumns are what scanArrival reads, of items i with their source s, subscription sub and page p. The length of
+// the text is slow to read, so it is read only for a rule that looks at it.
+func (r *Rule) arrivalColumns() string {
+	size := "0"
+	if slices.ContainsFunc(r.When, func(c Condition) bool { return c.Field == "longer" || c.Field == "shorter" }) {
+		size = "length(" + itemContent + ")"
+	}
+	return `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), sub.folder, s.url, i.title, i.summary, i.author,
+	i.published, i.enclosure_url, i.enclosure_type, i.enclosure_seconds, ` + size
+}
+
+func scanArrival(rows *sql.Rows, more ...any) (it Item, sub Arrival, err error) {
+	var address string
+	var published int64
+	err = rows.Scan(append([]any{&it.ID, &it.SourceID, &it.SourceName, &sub.Folder, &address, &it.Title, &it.Summary, &it.Author,
+		&published, &it.EnclosureURL, &it.EnclosureType, &it.Seconds, &it.Size}, more...)...)
+	it.Published = time.Unix(published, 0)
+	audio := it.HasAudio()
+	sub.SourceID, sub.Title, sub.Text, sub.Author = it.SourceID, it.Title, it.Summary, it.Author
+	sub.Kind, sub.Minutes = kindOf(address, audio), lengthOf(audio, it.Seconds, it.Size)
+	return it, sub, err
 }
 
 // ruleColumns are what scanRule reads.
-const ruleColumns = "id, source_id, field, words, but_not, action, label, hits"
+const ruleColumns = "id, conditions, actions, paused, hits"
 
 func scanRule(row interface{ Scan(...any) error }) (*Rule, error) {
 	var r Rule
-	var words, except string
-	if err := row.Scan(&r.ID, &r.SourceID, &r.Field, &words, &except, &r.Action, &r.Label, &r.Hits); err != nil {
+	var when, then string
+	if err := row.Scan(&r.ID, &when, &then, &r.Paused, &r.Hits); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
 		}
 		return nil, err
 	}
-	if err := errors.Join(json.Unmarshal([]byte(words), &r.Words), json.Unmarshal([]byte(except), &r.Except)); err != nil {
+	if err := errors.Join(json.Unmarshal([]byte(when), &r.When), json.Unmarshal([]byte(then), &r.Then)); err != nil {
 		return nil, err
 	}
+	r.shorten()
 	return &r, nil
 }
 
@@ -131,6 +368,10 @@ func (s *Store) Rules(ctx context.Context) ([]Rule, error) {
 	if err != nil {
 		return nil, err
 	}
+	return allRules(rows)
+}
+
+func allRules(rows *sql.Rows) ([]Rule, error) {
 	defer func() { _ = rows.Close() }()
 	var all []Rule
 	for rows.Next() {
@@ -143,59 +384,65 @@ func (s *Store) Rules(ctx context.Context) ([]Rule, error) {
 	return all, rows.Err()
 }
 
-// AddRule keeps a new rule and applies it to the person's unread items, so that it shows what it does at once. It
-// returns how many items it changed.
+// AddRule keeps a new rule and, unless it is paused, applies it to the person's unread items, so that it shows what it
+// does at once. It returns how many items it changed.
 func (s *Store) AddRule(ctx context.Context, r *Rule, now time.Time) (int, error) {
 	if err := s.checkRule(ctx, r); err != nil {
 		return 0, err
 	}
 	r.ID = NewID()
-	words, except := asJSON(r.Words), asJSON(r.Except)
 	n := 0
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
-		if _, err := tx.ExecContext(ctx, "INSERT INTO rules (id, source_id, field, words, but_not, action, label, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-			r.ID, r.SourceID, r.Field, words, except, r.Action, r.Label, now.Unix()); err != nil {
-			return err
-		}
-		if err := ownLabel(ctx, tx, r.Label, now); err != nil {
+		if _, err := tx.ExecContext(ctx, "INSERT INTO rules (id, conditions, actions, paused, created_at) VALUES (?, ?, ?, ?, ?)",
+			r.ID, asJSON(r.When), asJSON(r.Then), r.Paused, now.Unix()); err != nil {
 			return err
 		}
 		var err error
-		n, err = applyToUnread(ctx, tx, r, now)
+		n, err = settleRule(ctx, tx, r, now)
 		return err
 	})
 	r.Hits = n
 	return n, err
 }
 
-// ChangeRule keeps a rule's new words, field, source and action, and applies it to the person's unread items. What
-// it did before stays. Without Except (nil) those it had stay: who does not know of them does not make a rule take
-// more. It returns how many items it changed now.
-func (s *Store) ChangeRule(ctx context.Context, r *Rule, now time.Time) (int, error) {
-	if r.Except == nil {
-		old, err := scanRule(s.rd.QueryRowContext(ctx, "SELECT "+ruleColumns+" FROM rules WHERE id = ?", r.ID))
-		if err != nil && !errors.Is(err, ErrNotFound) {
+// ChangeRule keeps a rule's new conditions and actions, and applies it to the person's unread items unless it is
+// paused. What it did before stays. In the short form, without Except (nil), the words left out stay: who does not know
+// of them does not make a rule take more. A nil paused keeps that as it is; a change that names only paused changes
+// nothing else and acts on what arrives from then on. It returns how many items it changed now.
+func (s *Store) ChangeRule(ctx context.Context, r *Rule, paused *bool, now time.Time) (int, error) {
+	old, err := scanRule(s.rd.QueryRowContext(ctx, "SELECT "+ruleColumns+" FROM rules WHERE id = ?", r.ID))
+	if err != nil {
+		return 0, err
+	}
+	r.Paused = old.Paused
+	if paused != nil {
+		r.Paused = *paused
+	}
+	if r.short() {
+		if paused != nil && r.Field == "" && len(r.Words) == 0 && r.Action == "" {
+			old.Paused = r.Paused
+			*r = *old
+			_, err := s.db.ExecContext(ctx, "UPDATE rules SET paused = ? WHERE id = ?", r.Paused, r.ID)
 			return 0, err
-		} else if err == nil {
+		}
+		if len(old.Words) == 0 {
+			return 0, ErrShortRule
+		}
+		if r.Except == nil {
 			r.Except = old.Except
 		}
 	}
 	if err := s.checkRule(ctx, r); err != nil {
 		return 0, err
 	}
-	words, except := asJSON(r.Words), asJSON(r.Except)
 	n := 0
-	err := s.inTx(ctx, func(tx *sql.Tx) error {
-		res, err := tx.ExecContext(ctx, "UPDATE rules SET source_id = ?, field = ?, words = ?, but_not = ?, action = ?, label = ? WHERE id = ?",
-			r.SourceID, r.Field, words, except, r.Action, r.Label, r.ID)
+	err = s.inTx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, "UPDATE rules SET conditions = ?, actions = ?, paused = ? WHERE id = ?",
+			asJSON(r.When), asJSON(r.Then), r.Paused, r.ID)
 		if err := affected(res, err); err != nil {
 			return err
 		}
-		if err := ownLabel(ctx, tx, r.Label, now); err != nil {
-			return err
-		}
-		n, err = applyToUnread(ctx, tx, r, now)
-		if err != nil {
+		if n, err = settleRule(ctx, tx, r, now); err != nil {
 			return err
 		}
 		return tx.QueryRowContext(ctx, "SELECT hits FROM rules WHERE id = ?", r.ID).Scan(&r.Hits)
@@ -203,7 +450,7 @@ func (s *Store) ChangeRule(ctx context.Context, r *Rule, now time.Time) (int, er
 	return n, err
 }
 
-func asJSON(list []string) string {
+func asJSON(list any) string {
 	raw, _ := json.Marshal(list)
 	return string(raw)
 }
@@ -212,18 +459,40 @@ func (s *Store) checkRule(ctx context.Context, r *Rule) error {
 	if err := r.Check(); err != nil {
 		return err
 	}
-	if r.SourceID != "" {
-		if ok, err := s.Follows(ctx, r.SourceID); err != nil || !ok {
-			return errors.Join(ErrNotFound, err)
+	for _, c := range r.When {
+		if c.Field != "source" {
+			continue
+		}
+		for _, id := range c.Values {
+			if ok, err := s.Follows(ctx, id); err != nil || !ok {
+				return errors.Join(ErrNotFound, err)
+			}
 		}
 	}
 	return nil
 }
 
+// settleRule makes the collections of a rule just kept the person's own and, unless it is paused, applies it to what
+// is unread.
+func settleRule(ctx context.Context, tx *sql.Tx, r *Rule, now time.Time) (int, error) {
+	for _, a := range r.Then {
+		if a.Do == "label" {
+			if err := ownLabel(ctx, tx, a.Label, now); err != nil {
+				return 0, err
+			}
+		}
+	}
+	if r.Paused {
+		return 0, nil
+	}
+	return applyToUnread(ctx, tx, r, now)
+}
+
 // applyToUnread applies a kept rule to the person's unread items, counts them among its hits, and says how many.
 func applyToUnread(ctx context.Context, tx *sql.Tx, r *Rule, now time.Time) (int, error) {
-	rows, err := tx.QueryContext(ctx, `SELECT i.id, i.source_id, i.title, i.summary, i.author FROM items i
-		JOIN subscriptions sub ON sub.source_id = i.source_id
+	// #nosec G202 -- the columns and joins are fixed SQL
+	rows, err := tx.QueryContext(ctx, "SELECT "+r.arrivalColumns()+` FROM items i JOIN sources s ON s.id = i.source_id
+		JOIN subscriptions sub ON sub.source_id = i.source_id `+itemPage+`
 		LEFT JOIN item_states st ON st.item_id = i.id
 		WHERE coalesce(st.read_at, 0) = 0`)
 	if err != nil {
@@ -231,14 +500,13 @@ func applyToUnread(ctx context.Context, tx *sql.Tx, r *Rule, now time.Time) (int
 	}
 	var hits []int64
 	for rows.Next() {
-		var id int64
-		var src, title, text, author string
-		if err := rows.Scan(&id, &src, &title, &text, &author); err != nil {
+		it, sub, err := scanArrival(rows)
+		if err != nil {
 			_ = rows.Close()
 			return 0, err
 		}
-		if r.Matches(src, title, text, author) {
-			hits = append(hits, id)
+		if r.Matches(&sub) {
+			hits = append(hits, it.ID)
 		}
 	}
 	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
@@ -256,75 +524,99 @@ func applyToUnread(ctx context.Context, tx *sql.Tx, r *Rule, now time.Time) (int
 	return len(hits), err
 }
 
-// spare leaves out the items whose whole text has a word of Except: what is stored beside an item is only the start
-// of it, and a rule that says "but not these" must not act because the word comes later.
+// spare leaves out the items whose whole text has a word the rule leaves out: what is stored beside an item is only the
+// start of it, and a rule that says "but not these" must not act because the word comes later.
 func (r *Rule) spare(ctx context.Context, db interface {
 	QueryRowContext(context.Context, string, ...any) *sql.Row
 }, ids []int64) ([]int64, error) {
-	if len(r.Except) == 0 || (r.Field != "text" && r.Field != "any") {
+	var except Rule
+	for _, c := range r.When {
+		if c.Not && (c.Field == "text" || c.Field == "any") {
+			except.When = append(except.When, c)
+		}
+	}
+	if len(except.When) == 0 {
 		return ids, nil
 	}
-	except := Rule{Field: r.Field, Words: r.Except}
 	var left []int64
 	for _, id := range ids {
-		var title, author, html string
-		err := db.QueryRowContext(ctx, "SELECT i.title, i.author, "+itemContent+" FROM items i "+itemPage+" WHERE i.id = ?", id).Scan(&title, &author, &html)
+		var whole Arrival
+		var html string
+		err := db.QueryRowContext(ctx, "SELECT i.title, i.author, "+itemContent+" FROM items i "+itemPage+" WHERE i.id = ?", id).Scan(&whole.Title, &whole.Author, &html)
 		if errors.Is(err, sql.ErrNoRows) {
 			continue
 		} else if err != nil {
 			return nil, err
 		}
-		if !except.Matches("", title, content.Text(html, content.MaxText), author) {
+		whole.Text = content.Text(html, content.MaxText)
+		if except.Matches(&whole) {
 			left = append(left, id)
 		}
 	}
 	return left, nil
 }
 
-// PreviewRule says what a rule would match among the articles of the person's sources fetched since then, read or not:
-// how many, and the newest few. Nothing is kept.
-func (s *Store) PreviewRule(ctx context.Context, r *Rule, since time.Time, most int) (int, []Item, error) {
+// RulePreview is what a rule would match among the articles fetched since a day, read or not.
+type RulePreview struct {
+	// Matches is how many, of Total; Unread how many of them it would act on at once.
+	Matches, Total, Unread int
+	// PerDay counts the matches by the day they were published, the last one ending now.
+	PerDay []int
+	// Sample is the newest few.
+	Sample []Item
+}
+
+// PreviewRule says what a rule would match among the articles of the person's sources fetched in the last days, read or
+// not. Nothing is kept.
+func (s *Store) PreviewRule(ctx context.Context, r *Rule, now time.Time, days, most int) (*RulePreview, error) {
 	if err := s.checkRule(ctx, r); err != nil {
-		return 0, nil, err
+		return nil, err
 	}
-	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), i.title, i.summary, i.author, i.published
-		FROM items i JOIN sources s ON s.id = i.source_id JOIN subscriptions sub ON sub.source_id = i.source_id
-		WHERE i.fetched_at >= ? ORDER BY i.published DESC, i.id DESC`, since.Unix())
+	// #nosec G202 -- the columns and joins are fixed SQL
+	rows, err := s.rd.QueryContext(ctx, "SELECT "+r.arrivalColumns()+`, coalesce(st.read_at, 0) = 0
+		FROM items i JOIN sources s ON s.id = i.source_id JOIN subscriptions sub ON sub.source_id = i.source_id `+itemPage+`
+		LEFT JOIN item_states st ON st.item_id = i.id
+		WHERE i.fetched_at >= ? ORDER BY i.published DESC, i.id DESC`, now.AddDate(0, 0, -days).Unix())
 	if err != nil {
-		return 0, nil, err
+		return nil, err
 	}
 	defer func() { _ = rows.Close() }()
-	var found []Item
+	seen := &RulePreview{PerDay: make([]int, days)}
+	found := map[int64]Item{}
+	unread := map[int64]bool{}
 	var ids []int64
 	for rows.Next() {
-		var it Item
-		var published int64
-		if err := rows.Scan(&it.ID, &it.SourceID, &it.SourceName, &it.Title, &it.Summary, &it.Author, &published); err != nil {
-			return 0, nil, err
+		var waits bool
+		it, sub, err := scanArrival(rows, &waits)
+		if err != nil {
+			return nil, err
 		}
-		if r.Matches(it.SourceID, it.Title, it.Summary, it.Author) {
-			it.Published = time.Unix(published, 0)
-			found, ids = append(found, it), append(ids, it.ID)
+		seen.Total++
+		if r.Matches(&sub) {
+			found[it.ID], unread[it.ID], ids = it, waits, append(ids, it.ID)
 		}
 	}
 	// Closed first: spare needs a connection too, and there are few.
 	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
-		return 0, nil, err
+		return nil, err
 	}
-	left, err := r.spare(ctx, s.rd, ids)
-	if err != nil {
-		return 0, nil, err
+	if ids, err = r.spare(ctx, s.rd, ids); err != nil {
+		return nil, err
 	}
-	var sample []Item
-	for _, it := range found {
-		if len(sample) == most {
-			break
+	seen.Matches = len(ids)
+	for i, id := range ids {
+		it := found[id]
+		if i < most {
+			seen.Sample = append(seen.Sample, it)
 		}
-		if slices.Contains(left[:min(most, len(left))], it.ID) {
-			sample = append(sample, it)
+		if unread[id] {
+			seen.Unread++
+		}
+		if ago := int(now.Sub(it.Published) / (24 * time.Hour)); ago >= 0 && ago < days {
+			seen.PerDay[days-1-ago]++
 		}
 	}
-	return len(left), sample, nil
+	return seen, nil
 }
 
 // DeleteRule removes a rule. What it did stays: a person can undo each item.
@@ -340,21 +632,51 @@ func (s *Store) DeleteRule(ctx context.Context, id string) error {
 }
 
 func applyRule(ctx context.Context, tx *sql.Tx, r *Rule, itemID int64, now time.Time) error {
-	var err error
-	switch r.Action {
-	case "read":
-		_, err = tx.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at) VALUES (?, ?)
-			ON CONFLICT DO UPDATE SET read_at = CASE WHEN read_at = 0 THEN excluded.read_at ELSE read_at END`, itemID, now.Unix())
-	case "keep":
-		var it *Item
-		if it, err = scanItem(tx.QueryRowContext(ctx, "SELECT "+itemColumns+" FROM items i "+itemJoins+" WHERE i.id = ?", itemID)); err == nil {
-			_, err = keep(ctx, tx, it, "", "", now)
+	for _, a := range r.Then {
+		var err error
+		switch a.Do {
+		case "read":
+			_, err = tx.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at) VALUES (?, ?)
+				ON CONFLICT DO UPDATE SET read_at = CASE WHEN read_at = 0 THEN excluded.read_at ELSE read_at END`, itemID, now.Unix())
+		case "keep":
+			var it *Item
+			if it, err = scanItem(tx.QueryRowContext(ctx, "SELECT "+itemColumns+" FROM items i "+itemJoins+" WHERE i.id = ?", itemID)); err == nil {
+				_, err = keep(ctx, tx, it, "", "", now)
+			}
+		case "label":
+			_, err = tx.ExecContext(ctx, "INSERT INTO item_labels (item_id, label, rule_id, added_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
+				itemID, a.Label, r.ID, now.Unix())
+		case "later":
+			// What the person, or another rule, put off already stays as it is.
+			_, err = tx.ExecContext(ctx, `INSERT INTO item_states (item_id, later_at, later_until) VALUES (?, ?, ?)
+				ON CONFLICT DO UPDATE SET later_at = excluded.later_at, later_until = excluded.later_until WHERE later_at = 0`,
+				itemID, now.Unix(), laterUntil(a.Until, now))
 		}
-	case "label":
-		_, err = tx.ExecContext(ctx, "INSERT INTO item_labels (item_id, label, rule_id, added_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
-			itemID, r.Label, r.ID, now.Unix())
+		if err != nil {
+			return err
+		}
 	}
-	return err
+	return nil
+}
+
+// laterUntil is when an article a rule put off comes back, in the server's time zone and at the hours the app offers:
+// tomorrow at 8, Saturday at 9, or 0 for when there is time.
+func laterUntil(until string, now time.Time) int64 {
+	now = now.In(time.Local)
+	at := func(days, hour int) int64 {
+		return time.Date(now.Year(), now.Month(), now.Day()+days, hour, 0, 0, 0, now.Location()).Unix()
+	}
+	switch until {
+	case "tomorrow":
+		return at(1, 8)
+	case "weekend":
+		days := (int(time.Saturday) - int(now.Weekday()) + 7) % 7
+		if days == 0 && now.Hour() >= 9 {
+			days = 7
+		}
+		return at(days, 9)
+	}
+	return 0
 }
 
 // applyRules runs the rules on the new items of a source, inside the fetch's transaction. A source no longer followed
@@ -363,27 +685,27 @@ func applyRules(ctx context.Context, tx *sql.Tx, sourceID string, items []stored
 	if len(items) == 0 {
 		return nil
 	}
-	rows, err := tx.QueryContext(ctx, "SELECT "+ruleColumns+` FROM rules
-		WHERE source_id IN ('', ?) AND EXISTS (SELECT 1 FROM subscriptions WHERE source_id = ?)`, sourceID, sourceID)
+	var folder, address string
+	err := tx.QueryRowContext(ctx, "SELECT sub.folder, s.url FROM subscriptions sub JOIN sources s ON s.id = sub.source_id WHERE s.id = ?", sourceID).Scan(&folder, &address)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	rows, err := tx.QueryContext(ctx, "SELECT "+ruleColumns+" FROM rules WHERE paused = 0 ORDER BY created_at, rowid")
 	if err != nil {
 		return err
 	}
-	var rules []*Rule
-	for rows.Next() {
-		r, err := scanRule(rows)
-		if err != nil {
-			_ = rows.Close()
-			return err
-		}
-		rules = append(rules, r)
-	}
-	if err := errors.Join(rows.Err(), rows.Close()); err != nil {
+	rules, err := allRules(rows)
+	if err != nil {
 		return err
 	}
-	for _, r := range rules {
-		hits := 0
+	for i := range rules {
+		r, hits := &rules[i], 0
 		for _, it := range items {
-			if r.Matches(sourceID, it.Title, it.Text, it.Author) {
+			audio := (&Item{EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType}).HasAudio()
+			if r.Matches(&Arrival{SourceID: sourceID, Folder: folder, Title: it.Title, Text: it.Text, Author: it.Author,
+				Kind: kindOf(address, audio), Minutes: lengthOf(audio, it.Seconds, utf8.RuneCountInString(it.Content))}) {
 				if err := applyRule(ctx, tx, r, it.id, now); err != nil {
 					return err
 				}
@@ -478,8 +800,21 @@ func (s *Store) Suggestions(ctx context.Context, now time.Time) ([]Suggestion, e
 		return nil, err
 	}
 	for _, r := range rules {
-		for _, w := range r.Words {
-			known[r.SourceID+"|"+fold(strings.Trim(w, `"`))] = true
+		from := []string{""}
+		var looked []string
+		for _, c := range r.When {
+			switch {
+			case c.Not:
+			case c.Field == "source":
+				from = c.Values
+			case c.Field == "title" || c.Field == "text" || c.Field == "any":
+				looked = append(looked, c.Values...)
+			}
+		}
+		for _, id := range from {
+			for _, w := range looked {
+				known[id+"|"+fold(strings.Trim(w, `"`))] = true
+			}
 		}
 	}
 	var out []Suggestion

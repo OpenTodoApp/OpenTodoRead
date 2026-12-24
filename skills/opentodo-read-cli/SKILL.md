@@ -64,6 +64,7 @@ otr today -how -json               # how the five are chosen: the weight of each
 otr today -pick 42:"covers the release" -pick 51:"from Anna" -json   # choose them, best first
 otr today -more 42 -json           # "more like this"; -less 42 gives its place to the next
 otr today -proposals -json         # what corrections suggest; -accept KEY or -refuse KEY
+otr today -try "…" -json           # the five it would choose today by that prompt, saving nothing (needs the AI)
 otr today -draft                   # the prompt rewritten with the corrections (a draft, needs the AI)
 otr today -prompt "…" -json        # change how they are chosen; -prompt "" uses the signals only
 otr today -weigh covered=1.5,recent=0 -json   # signals from 0 (off) to 2: covered, echo, taste, rule, recent
@@ -126,6 +127,8 @@ otr rules -json
 otr rules -field title -action read -preview sponsored -json   # what it would have caught
 otr rules -field title -action read sponsored -json            # add it; -change ID changes one, -rm ID removes
 otr rules -field any -action keep apple -not recipe -not '"Apple Store"' -json   # but none of these; quotes: only as written
+otr rules -if title=sqlite,database -if kind=article -if not-source=ID -if longer=10 -do label=Databases -do later=weekend -json   # every -if must be met; every -do is done
+otr rules -pause ID                # stop a rule without removing it; -resume ID
 otr rules -suggestions -json       # suggested from what is skipped; -dismiss KEY
 otr mute -json                     # muted subjects, until when, how many articles each hides
 otr mute -preview election -json   # what would leave the lists
@@ -153,6 +156,8 @@ otr opentodo -sync -json
 ## Statistics
 
 ```bash
+otr galaxy -json                   # the themes the articles make by meaning: names, unread, kept, by week
+otr galaxy 3 -json                 # the articles of theme 3 (numbers change: list the themes just before)
 otr stats -json                    # 30 days: arrived, opened, kept, sources, memory, AI use, and what stands out (insights)
 otr stats -period 365 -json        # 7, 30, 365 or all
 otr stats -prices claude-opus-5-6=5:25 -json   # what a million tokens in and out cost, only with the user's own prices
@@ -165,6 +170,7 @@ Start from `insights`; `totals` against `before` is this period against the one 
 ```bash
 otr theme -json                    # the mode, the theme of each side, every theme
 otr theme nord dark -json          # use Nord for its side, and always dark; system goes back to the device's mode
+otr theme '#3263c3' -json         # an accent of your own in every theme; the word accent goes back to the theme's
 otr theme -file mine.opentodo-theme.json -json   # add a theme exported from OpenTodo and use it; -rm ID removes it
 ```
 

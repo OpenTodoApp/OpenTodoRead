@@ -319,7 +319,13 @@ describe('Reader', () => {
     fireEvent.click(screen.getByRole('button', { name: en.makeRule }))
     await waitFor(() => expect(calls.some((c) => c.method === 'POST' && c.url === '/api/v1/rules')).toBe(true))
     const rule = JSON.parse(calls.find((c) => c.url === '/api/v1/rules')!.body!)
-    expect(rule).toEqual({ sourceId: 's1', field: 'title', words: ['sponsor'], action: 'read' })
+    expect(rule).toEqual({
+      when: [
+        { field: 'title', values: ['sponsor'] },
+        { field: 'source', values: ['s1'] },
+      ],
+      then: [{ do: 'read' }],
+    })
     expect(screen.queryByText(en.suggestion('sponsor', 'Go', 6))).toBeNull()
   })
 

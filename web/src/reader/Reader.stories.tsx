@@ -388,6 +388,7 @@ export const CollectedList: StoryObj = {
           onNewWatcher={nothing}
           onMemory={nothing}
           onStatsPage={nothing}
+          onGalaxyPage={nothing}
           onSourcesPage={nothing}
           onRoutesPage={nothing}
           onSearch={nothing}
@@ -647,7 +648,7 @@ export const ArticleKnown: StoryObj = {
 // The sidebar, as OpenTodo's (Proposals/shell, A): on a computer it is always there; on a phone it is the drawer.
 export const Sidebar: StoryObj = {
   render: () => (
-    <div className="h-dvh w-60 border-r border-default bg-canvas">
+    <div className="h-dvh w-60 bg-sidebar">
       <AppSidebar
         words={words}
         me={{ email: 'ada@example.com', name: 'Ada' }}
@@ -661,6 +662,7 @@ export const Sidebar: StoryObj = {
         onNewWatcher={nothing}
         onMemory={nothing}
         onStatsPage={nothing}
+        onGalaxyPage={nothing}
         onSourcesPage={nothing}
         onRoutesPage={nothing}
         onSearch={nothing}
@@ -674,7 +676,7 @@ export const Sidebar: StoryObj = {
 // The sidebar folded to icons, with the button on its edge that opens it.
 export const SidebarStrip: StoryObj = {
   render: () => (
-    <div className="relative h-dvh w-14 border-r border-default bg-canvas">
+    <div className="relative h-dvh w-14 bg-sidebar">
       <AppSidebar
         strip
         words={words}
@@ -689,6 +691,7 @@ export const SidebarStrip: StoryObj = {
         onNewWatcher={nothing}
         onMemory={nothing}
         onStatsPage={nothing}
+        onGalaxyPage={nothing}
         onSourcesPage={nothing}
         onRoutesPage={nothing}
         onSearch={nothing}

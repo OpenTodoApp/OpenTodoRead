@@ -152,7 +152,7 @@ function Path({ k }: { k: Kept }) {
       <Icon name="folder" size="xs" />
       {k.path.join(' › ')}
       {k.by === 'ai' && (
-        <span title="Messo qui dall’AI" className="text-faint">
+        <span data-tip="Messo qui dall’AI" className="text-faint">
           <Icon name="sparkles" size="xs" />
         </span>
       )}

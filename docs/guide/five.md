@@ -15,7 +15,14 @@ Read looks at the unread articles of the last three days and adds up signals, wi
 
 When little is new, older articles fill the five and say **From before**. When you follow a new source, those you have not read yet are chosen again, so its articles have their chance the same day.
 
-With [the AI](ai.md) set up you can also write what you want to read, in your own words. The AI then chooses among the best by the signals.
+## In your words
+
+With [the AI](ai.md) set up, write what you want to read in **Settings › Your five**: what matters to you, and what to leave out. Each day the AI reads your request together with the 40 best articles by the signals, chooses five and says why for each.
+
+- **Try it on today’s articles** shows the five it would choose now, which are new and which would leave. Nothing changes until you choose **Use from today**, or **Only from tomorrow**.
+- **Add what my thumbs say** rewrites your request with what you asked more or less of. The new text is in the same field: change it as you like, or go back to yours. A thumb counts for 30 days; what is written in the request stays.
+
+Leave it empty and the signals choose alone.
 
 ## The day beside them
 

@@ -13,8 +13,8 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/themes"
 )
 
-// How the app looks (OpenSpec capability themes): the mode, a theme for light and one for dark, and the person's own
-// themes. The themes are OpenTodo's documents; the app turns them into colours, the server only checks them.
+// How the app looks (OpenSpec capability themes): the mode, a theme for light and one for dark, the accent, and the
+// person's own themes. The themes are OpenTodo's documents; the app turns them into colours, the server only checks them.
 func (s *Server) appearanceRoutes() {
 	s.handle("GET /api/v1/appearance", signedIn, s.appearance)
 	s.handle("PATCH /api/v1/appearance", signedIn, s.setAppearance)
@@ -32,9 +32,11 @@ type themeView struct {
 }
 
 type appearanceView struct {
-	Mode   string      `json:"mode"`
-	Light  string      `json:"light"`
-	Dark   string      `json:"dark"`
+	Mode  string `json:"mode"`
+	Light string `json:"light"`
+	Dark  string `json:"dark"`
+	// Accent is the person's own, #rrggbb; empty is each theme's.
+	Accent string      `json:"accent"`
 	Themes []themeView `json:"themes"`
 }
 
@@ -43,7 +45,7 @@ func (s *Server) appearanceOf(ctx context.Context) (appearanceView, error) {
 	if err != nil {
 		return appearanceView{}, err
 	}
-	out := appearanceView{Mode: a.Mode, Light: cmp.Or(a.Light, "builtin:opentodo-light"), Dark: cmp.Or(a.Dark, "builtin:opentodo-dark")}
+	out := appearanceView{Mode: a.Mode, Light: cmp.Or(a.Light, "builtin:opentodo-light"), Dark: cmp.Or(a.Dark, "builtin:opentodo-dark"), Accent: a.Accent}
 	for _, t := range themes.Builtin {
 		out.Themes = append(out.Themes, themeView{"builtin:" + t.ID, t.Name, t.Author, t.Kind, nil})
 	}
@@ -64,14 +66,16 @@ func (s *Server) appearance(w http.ResponseWriter, r *http.Request, _ *visitor) 
 
 var (
 	errThemeChoice = &failure{http.StatusBadRequest, "theme", "The mode is system, light or dark; light and dark are each the id of a theme of that side."}
+	errAccent      = &failure{http.StatusBadRequest, "accent", "The accent is a colour as #rrggbb, or empty for the theme's own."}
 	errThemes      = &failure{http.StatusConflict, "themes", fmt.Sprintf("You have %d themes. Remove one to add another.", store.MaxThemes)}
 )
 
 // look changes what is given and leaves the rest.
 type look struct {
-	Mode  *string `json:"mode"`
-	Light *string `json:"light"`
-	Dark  *string `json:"dark"`
+	Mode   *string `json:"mode"`
+	Light  *string `json:"light"`
+	Dark   *string `json:"dark"`
+	Accent *string `json:"accent"`
 }
 
 func (s *Server) change(ctx context.Context, in look) (appearanceView, error) {
@@ -79,13 +83,15 @@ func (s *Server) change(ctx context.Context, in look) (appearanceView, error) {
 	if err != nil {
 		return appearanceView{}, err
 	}
-	for to, v := range map[*string]*string{&a.Mode: in.Mode, &a.Light: in.Light, &a.Dark: in.Dark} {
+	for to, v := range map[*string]*string{&a.Mode: in.Mode, &a.Light: in.Light, &a.Dark: in.Dark, &a.Accent: in.Accent} {
 		if v != nil {
 			*to = *v
 		}
 	}
 	if err := s.Store.SetAppearance(ctx, a); errors.Is(err, store.ErrTheme) {
 		return appearanceView{}, errThemeChoice
+	} else if errors.Is(err, store.ErrAccent) {
+		return appearanceView{}, errAccent
 	} else if err != nil {
 		return appearanceView{}, err
 	}

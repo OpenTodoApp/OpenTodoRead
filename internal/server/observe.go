@@ -29,6 +29,7 @@ const (
 	jobCollect  = "collect"
 	jobVectors  = "vectors"
 	jobMemory   = "memory"
+	jobGalaxy   = "galaxy"
 	jobWatchers = "watchers"
 	jobOpenTodo = "opentodo"
 	jobMail     = "mail"

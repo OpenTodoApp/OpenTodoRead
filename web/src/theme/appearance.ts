@@ -20,6 +20,15 @@ export const isDefault = (choice: string) => choice.startsWith('builtin:opentodo
 
 const documents = import.meta.glob<ThemeDocument>('./builtin/*.json', { import: 'default' })
 
+/** A theme with the person's accent in place of its own: the kit works out the whole family from it, readable on the
+ * theme's surfaces. */
+export function withAccent(doc: ThemeDocument, accent: string): ThemeDocument {
+  const tokens = Object.fromEntries(
+    Object.entries(doc.tokens ?? {}).filter(([name]) => !/^(accent|on-accent$|focus$|chart-)/.test(name)),
+  )
+  return { ...doc, seeds: { ...doc.seeds, accent }, tokens }
+}
+
 /** The document of a theme: the person's own come with the appearance, the others with the app. */
 export async function documentOf(choice: string, themes: Appearance['themes']): Promise<ThemeDocument | undefined> {
   if (choice.startsWith('user:')) return themes.find((t) => t.id === choice)?.theme
@@ -62,14 +71,14 @@ async function show(a: Appearance, mine: number) {
   tell(a)
   const next: Kept = { mode: a.mode }
   for (const side of SIDES) {
-    if (isDefault(a[side])) continue
+    if (isDefault(a[side]) && !a.accent) continue
     // A theme never changes under its id, but another version of the app may derive it otherwise.
-    const key = `${a[side]}@${__APP_VERSION__}`
+    const key = `${a[side]}${a.accent}@${__APP_VERSION__}`
     if (kept?.[side]?.key === key) next[side] = kept[side]
     else {
       const doc = await documentOf(a[side], a.themes)
       if (!doc) continue
-      const { props, bar } = await measure(doc)
+      const { props, bar } = await measure(a.accent ? withAccent(doc, a.accent) : doc)
       next[side] = { key, props, bar }
     }
   }
@@ -84,7 +93,7 @@ export async function refreshAppearance(): Promise<void> {
 }
 
 /** Changes the appearance on the screen first and then on the server; a refusal puts back what the server has. */
-export async function changeAppearance(change: Partial<Pick<Appearance, 'mode' | Side>>): Promise<void> {
+export async function changeAppearance(change: Partial<Pick<Appearance, 'mode' | 'accent' | Side>>): Promise<void> {
   if (!now) return
   const mine = ++turn
   const shown = show({ ...now, ...change }, mine)

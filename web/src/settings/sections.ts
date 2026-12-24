@@ -43,7 +43,6 @@ export function groups(words: Words, demo: boolean): Group[] {
           icon: 'list-checks',
           label: words.rules,
           line: words.rulesLine,
-          lead: words.rulesBody,
           help: 'rules',
         },
         {

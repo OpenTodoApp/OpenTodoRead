@@ -42,6 +42,9 @@ for (const f of readdirSync(join(theirs, 'builtin')).filter((f) => f.endsWith('.
 const index = readFileSync(join(theirs, 'builtin/index.ts'), 'utf8')
 const catalogue = JSON.parse(/CATALOGUE[^=]*= (\[[\s\S]*?\n\])/.exec(index)[1])
 writeFileSync(join(app, 'catalogue.json'), JSON.stringify(catalogue, null, 2) + '\n')
+// The accents to choose from: the first row of OpenTodo's swatches.
+const swatches = readFileSync(join(from, 'web/src/ui/tokens/accentSwatches.ts'), 'utf8').match(/#[0-9a-f]{6}/g)
+writeFileSync(join(app, 'accents.json'), JSON.stringify(swatches.slice(0, 9), null, 2) + '\n')
 cpSync(join(theirs, 'builtin/CREDITS.md'), join(root, 'web/public/theme-credits.txt'))
 
 // The server's validator, and what it knows of the themes the app has.

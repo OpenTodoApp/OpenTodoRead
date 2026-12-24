@@ -25,6 +25,7 @@ func (s *Server) todayRoutes() {
 	s.handle("PUT /api/v1/today", signedIn, s.setToday)
 	s.handle("GET /api/v1/today/prompt", signedIn, s.todayPrompt)
 	s.handle("PUT /api/v1/today/prompt", signedIn, s.setTodayPrompt)
+	s.handle("POST /api/v1/today/prompt/try", signedIn, s.tryTodayPrompt)
 }
 
 const (
@@ -480,7 +481,10 @@ func (s *Server) choose(ctx context.Context, v *visitor, l string) ([]store.Pick
 	}
 	picks, by, note := byRules(all), "rules", ""
 	if prompt != "" && len(all) > 0 {
-		chosen, err := s.chooseByAI(ctx, v, l, prompt, all[:min(len(all), pickPool)])
+		chosen, err := s.tried.take(prompt, l, all, s.Now()), error(nil)
+		if chosen == nil {
+			chosen, err = s.chooseByAI(ctx, v, l, prompt, all[:min(len(all), pickPool)])
+		}
 		var f *failure
 		switch {
 		case err == nil && len(chosen) > 0:

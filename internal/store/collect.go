@@ -51,7 +51,7 @@ func (s *Store) Shelf(ctx context.Context, since time.Time) (*Shelf, error) {
 	rows, err := s.rd.QueryContext(ctx, `SELECT n.label, coalesce((SELECT json_group_array(title) FROM (
 			SELECT i.title FROM item_labels l JOIN items i ON i.id = l.item_id
 			WHERE l.label = n.label AND l.by_ai = 0 ORDER BY i.id DESC LIMIT 3)), '[]')
-		FROM (SELECT label FROM item_labels UNION SELECT label FROM rules WHERE action = 'label') n
+		FROM (SELECT label FROM item_labels UNION SELECT a.value ->> 'label' FROM rules, json_each(rules.actions) a WHERE a.value ->> 'do' = 'label') n
 		ORDER BY n.label COLLATE NOCASE, n.label`)
 	if err != nil {
 		return nil, err
