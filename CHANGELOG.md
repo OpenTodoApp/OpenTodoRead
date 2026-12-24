@@ -8,6 +8,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **The settings stay inside Read.** On a computer the sidebar, with the logo and your sources, stays beside them, as in
   OpenTodo. "Settings" at the top leads to their home, which says what each section is for, and going in and out slides.
   What a save says now shows for a few seconds at the foot of the window, and no longer follows you to another section.
+- **Later holds everything you put off.** An article you had opened and then put off was saved, but never shown in
+  **Later**. Those you already put off this way come back there when you update. Opening an article from Later no
+  longer takes it out: it stays until you reach its end, mark it read or skip it. The sidebar says how many are waiting,
+  and after you put one off, **Show** takes you there. *For scripts and agents:* `GET /api/v1/sources` says `later`, how
+  many are put off.
 
 ## 0.6.0 - 2026-12-24
 

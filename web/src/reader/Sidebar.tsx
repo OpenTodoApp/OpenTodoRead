@@ -13,6 +13,7 @@ export function Sidebar({
   version,
   place,
   five = 0,
+  later = 0,
   sources,
   labels,
   talked,
@@ -40,6 +41,8 @@ export function Sidebar({
   place: Place
   /** How many of the five of today are still to decide. */
   five?: number
+  /** How many articles are put off. */
+  later?: number
   sources: Source[]
   labels: LabelCount[]
   talked: EntityCount[]
@@ -112,6 +115,7 @@ export function Sidebar({
           iconOnly={strip}
           icon="clock"
           label={words.later}
+          count={later}
           active={at('later')}
           onClick={() => onPlace({ show: 'later' })}
         />

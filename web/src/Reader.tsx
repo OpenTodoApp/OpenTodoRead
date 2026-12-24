@@ -323,6 +323,8 @@ export function Reader({
     setSources((list) => list.map((s) => (s.id === source ? { ...s, unread: Math.max(0, s.unread + by) } : s)))
   }
 
+  const countLater = (by: number) => followed.setLater((n) => Math.max(0, n + by))
+
   function patch(id: number, state: Pick<Item, 'read'>) {
     setItems((list) => list.map((i) => (i.id === id ? { ...i, ...state } : i)))
     setOpen((o) => (o && o.id === id ? { ...o, ...state } : o))
@@ -330,6 +332,7 @@ export function Reader({
     if (item && item.read !== state.read) {
       // What is put off is not in the count.
       if (!putOff(item)) countUnread(item.sourceId, state.read ? -1 : 1)
+      if (item.later) countLater(state.read ? -1 : 1)
     }
     api.setItem(id, state).catch((err) => readOffline(id, state.read, err) || setProblem(words.offline))
   }
@@ -368,11 +371,23 @@ export function Reader({
             new Date(until).toLocaleString(lang, { weekday: 'long', hour: '2-digit', minute: '2-digit' }),
           )
     const counted = !item.read && !putOff(item)
-    list.decided(item, text, { later: until }, () => {
-      if (counted) countUnread(item.sourceId, 1)
-      api.setItem(item.id, { later: item.later ?? '' }).catch(() => setProblem(words.offline))
-    })
+    const listed = !item.read && !!item.later
+    // Put off, it is still to read, also when it was opened before.
+    list.decided(
+      item,
+      text,
+      { later: until, read: false },
+      () => {
+        if (counted) countUnread(item.sourceId, 1)
+        if (!listed) countLater(-1)
+        api
+          .setItem(item.id, { later: item.later ?? '', ...(item.read && { read: true }) })
+          .catch(() => setProblem(words.offline))
+      },
+      plain(place) && place.show === 'later' ? undefined : () => setPlace({ show: 'later' }),
+    )
     if (counted) countUnread(item.sourceId, -1)
+    if (!listed) countLater(1)
     api.setItem(item.id, { later: until }).then(
       () => refreshCopy(20_000),
       () => setProblem(words.offline),
@@ -422,7 +437,8 @@ export function Reader({
     article.show(item)
     window.scrollTo({ top: 0 }) // on a phone the article replaces the list
     // An episode is read once it is heard; where nothing plays (the demo), opening it is all there is.
-    if (!item.read && !(plays.episodes && isEpisode(item))) patch(item.id, { read: true })
+    // What was put off stays under Later until its end is reached, or the person says it is read.
+    if (!item.read && !putOff(item) && !(plays.episodes && isEpisode(item))) patch(item.id, { read: true })
     try {
       await article.fill(item.id)
     } catch {
@@ -553,7 +569,7 @@ export function Reader({
 
   // Next after the open article: the next of those in view (the five first) not yet read nor put off, then any.
   function nextAfter(it: Item): Item | undefined {
-    const left = (i: Item) => i.id !== it.id && !i.read && !putOff(i)
+    const left = (i: Item) => i.id !== it.id && !i.read && (place.show === 'later' || !putOff(i))
     const at = shown.findIndex((i) => i.id === it.id)
     return shown.slice(at + 1).find(left) ?? shown.find(left) ?? items.find(left)
   }
@@ -659,6 +675,7 @@ export function Reader({
       version={version}
       place={place}
       five={five}
+      later={followed.later}
       sources={sources}
       labels={labels}
       talked={talked}
@@ -1055,6 +1072,18 @@ export function Reader({
           <p role="status" className="min-w-0 flex-1">
             {list.undo.text}
           </p>
+          {list.undo.go && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                list.undo?.go?.()
+                list.setUndo(null)
+              }}
+            >
+              {words.show}
+            </Button>
+          )}
           <Button variant="ghost" size="sm" onClick={list.undo.run}>
             {words.undo}
           </Button>

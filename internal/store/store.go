@@ -499,6 +499,8 @@ var migrations = []string{
 	   marks TEXT NOT NULL, -- JSON: the place and the second each paragraph starts at
 	   made_at INTEGER NOT NULL
 	 )`,
+	// 45: what was put off after it was opened was still marked read, so Later did not list it. It is still to read.
+	`UPDATE item_states SET read_at = 0 WHERE read_at > 0 AND later_at > read_at`,
 }
 
 const databaseFile = "read.db"

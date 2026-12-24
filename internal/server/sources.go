@@ -83,7 +83,11 @@ func (s *Server) sources(w http.ResponseWriter, r *http.Request, v *visitor) err
 	if err != nil {
 		return err
 	}
-	s.answer(w, http.StatusOK, map[string]any{"sources": list, "care": care})
+	later, err := s.Store.CountLater(r.Context())
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]any{"sources": list, "care": care, "later": later})
 	return nil
 }
 
