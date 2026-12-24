@@ -17,6 +17,7 @@ import { AnswerPanel } from './AnswerPanel'
 import { ArticleView } from './ArticleView'
 import { CardSheet } from './CardSheet'
 import { Day } from './Day'
+import { DropPanel } from './DropPanel'
 import { EditionView } from './EditionView'
 import { FirstSource } from './FirstSource'
 import { Five as FivePage } from './Five'
@@ -849,5 +850,26 @@ export const CardReasons: StoryObj = {
       onCorrect={nothing}
       onClose={nothing}
     />
+  ),
+}
+
+// While an article is dragged from a list, over the sidebar: what it already has is ticked.
+export const Dragging: StoryObj = {
+  render: () => (
+    <div className="relative h-[760px] w-72 bg-canvas">
+      <DropPanel
+        words={words}
+        lang="it"
+        now={new Date(2026, 11, 22, 10)}
+        item={{ ...items[0], labels: [labels[0].label], later: 'someday', kept: 1 }}
+        keptIn="Tecnica/Basi di dati"
+        labels={labels}
+        categories={[
+          { path: 'Cucina', n: 3 },
+          { path: 'Tecnica', n: 5 },
+          { path: 'Tecnica/Basi di dati', n: 2 },
+        ]}
+      />
+    </div>
   ),
 }

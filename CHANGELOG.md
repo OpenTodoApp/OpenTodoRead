@@ -13,6 +13,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   longer takes it out: it stays until you reach its end, mark it read or skip it. The sidebar says how many are waiting,
   and after you put one off, **Show** takes you there. *For scripts and agents:* `GET /api/v1/sources` says `later`, how
   many are put off.
+- **Drag an article to file it.** On a computer, take an article from a list with the mouse: over the sidebar appear when
+  to read it, your collections and the categories of your memory. Drop it on one. A ticked collection takes it out, and
+  from the list of a collection it moves to the other. In the memory, drag what you kept onto a category. **Now**, among
+  the times of Later, brings back at once what you put off.
 
 ## 0.6.0 - 2026-12-24
 

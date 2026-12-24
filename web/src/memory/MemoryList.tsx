@@ -1,3 +1,4 @@
+import type { PointerEvent } from 'react'
 import type { Category, Kept } from '../api'
 import type { Words } from '../i18n/words'
 import { hueOf, Icon } from '../ui'
@@ -27,9 +28,10 @@ export function CategoryTree({
       <button
         type="button"
         aria-current={category === key ? 'page' : undefined}
+        data-drop={key && key !== '-' ? key : undefined}
         onClick={() => onCategory(key)}
         style={{ paddingInlineStart: `${0.5 + depth * 1.25}rem` }}
-        className={`flex w-full cursor-pointer items-center gap-1.5 rounded-control py-1.5 pr-2 text-left text-body ${
+        className={`flex w-full cursor-pointer items-center gap-1.5 rounded-control py-1.5 pr-2 text-left text-body data-drop-over:bg-accent-soft data-drop-over:text-on-accent-soft data-drop-over:ring-1 data-drop-over:ring-accent data-drop-over:ring-inset ${
           category === key ? 'bg-selected text-strong' : 'text-default hover:bg-hover'
         }`}
       >
@@ -62,6 +64,7 @@ export function KeptRow({
   now,
   active,
   onOpen,
+  onGrab,
 }: {
   words: Words
   kept: Kept
@@ -69,10 +72,12 @@ export function KeptRow({
   now?: number
   active: boolean
   onOpen: () => void
+  /** A press on it, which may become a drag to a category. */
+  onGrab?: (e: PointerEvent<HTMLElement>) => void
 }) {
   const first = k.marks[0]
   return (
-    <li>
+    <li onPointerDown={onGrab} className="data-dragging:opacity-50">
       <button
         type="button"
         onClick={onOpen}
