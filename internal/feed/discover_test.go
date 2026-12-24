@@ -94,7 +94,7 @@ func TestPodcastsThatDoNotNameTheirFeed(t *testing.T) {
 	for page, want := range map[string]string{
 		`<script>{"rss":"https:\/\/feeds.transistor.fm\/acquired"}</script> https://feeds.transistor.fm/acquired`: "https://feeds.transistor.fm/acquired",
 		`https://feeds.a.test/one https://feeds.a.test/two`:                                                       "", // not known which
-		`https://feedback.a.test/one`: "",
+		`https://feedback.a.test/one`:                                                                             "",
 	} {
 		if got := InPage([]byte(page), at(t, "https://harbour.test/")); got != want {
 			t.Errorf("%s: %q", page, got)
