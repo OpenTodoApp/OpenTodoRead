@@ -1058,6 +1058,7 @@ export function Reader({
             <Memory
               words={words}
               lang={lang}
+              ai={aiReady}
               key={memoryTimes}
               at={memory}
               onAt={goMemory}
@@ -1303,6 +1304,9 @@ export function Reader({
                         onWritten={demo ? undefined : () => void article.fill(open.id).catch(() => {})}
                         similar={article.similar}
                         onSummarise={() => void article.summarise()}
+                        translation={article.translation}
+                        onTranslate={() => void article.translate()}
+                        onAsk={async (ask) => (await api.passage({ item: open.id }, ask, lang)).text}
                         onAbout={(e) => setPlace({ show: 'all', entity: e })}
                         onOpen={(it) => void show(it)}
                         onBack={article.close}

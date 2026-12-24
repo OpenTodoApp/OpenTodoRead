@@ -1,0 +1,4 @@
+- [x] 1.1 Words of a text are asked about (`TestPassage`), on the API, over MCP and with `otr explain`
+- [x] 1.2 An article is translated and kept (`TestTranslation`, `TestSegments`), over MCP and with `otr translate`
+- [x] 1.3 The bar of a selection (`Prose.test.tsx`) and the translated article (`Reader.test.tsx`)
+- [x] 1.4 The guide, in English and Italian, and the threat model

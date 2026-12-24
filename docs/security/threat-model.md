@@ -46,7 +46,7 @@ for people who run Read and the disclosure policy.
 | Server → AI provider | `internal/ai`, `internal/embed` through `outbound.ForModel` | The provider the owner configured; the external search model, only when the owner chose one (the built-in model makes no request) |
 | Server → speech services | `internal/sound` through `outbound.ForSound` | The services the owner configured, only for an episode someone asked to have written or an article to have said |
 | Fetched text → browser | Article HTML, letters, titles, summaries | Whoever wrote the feed or the newsletter |
-| Fetched text → AI | Questions, summaries, tags, collections, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
+| Fetched text → AI | Questions, summaries, passages, translations, tags, collections, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
 | Host → data | `/data` volume | The operator, a backup, a stolen disk |
 | Page → phone app | The bridge (`web/src/appShell.ts`): today's five, sign-out | The saved server's own page only: Android's web message listener and iOS's message handler accept the saved origin's main frame; an article's embedded page of another origin is not heard |
 
@@ -266,6 +266,9 @@ A feed, a site, or whoever controls its DNS.
   two a day, 40 bytes, temporary, taken off with one button; `placeIn` in `internal/server/collect.go`, `TestPlaceIn`),
   the five of today or where a kept article goes. Those
   are all things the person sees and can change; no AI action reaches accounts, tokens, settings or the network.
+  An answer about words of a text (`internal/server/passages.go`) is shown as plain text. A translation goes back in the article's own
+  HTML: the model gets its runs of words with numbers in the place of attributes, and only what the original has comes back with an
+  address (`internal/content/segments.go`, `TestSegments`), so an article that steers it can change words and nothing else.
   The person's own instructions for summaries (`internal/server/summaryprompt.go`, `TestSummaryPrompt`) replace Read's
   wording only: the guard and the rule against links and images are added after them, and the app draws neither. An agent
   the person connected over MCP can change them, as it can the prompt for the five: Settings › AI shows what they say.

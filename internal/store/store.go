@@ -549,6 +549,16 @@ var migrations = []string{
 	   data BLOB NOT NULL,
 	   PRIMARY KEY (item_id, n)
 	 );`,
+	// 52: articles translated by the AI, as far as it got: what was paid for once is not asked for again.
+	`CREATE TABLE translations (
+	   item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+	   lang TEXT NOT NULL,
+	   text_hash TEXT NOT NULL, -- of the title and the text translated: another text is translated anew
+	   parts TEXT NOT NULL, -- JSON: each run of words, by its place (content.Split)
+	   model TEXT NOT NULL,
+	   made_at INTEGER NOT NULL,
+	   PRIMARY KEY (item_id, lang)
+	 );`,
 }
 
 const databaseFile = "read.db"

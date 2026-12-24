@@ -164,6 +164,12 @@ export type Mail = {
   senders: MailSender[]
 }
 export type MailInput = { address: string; host?: string; login?: string; password?: string; folder?: string }
+/** What is asked of the AI about words selected in a text. */
+export type PassageAsk = { quote: string; do: 'explain' | 'translate' | 'ask'; question?: string }
+
+/** An article in another language, whole when translated is total; by is the model. */
+export type Translation = { title: string; content: string; translated: number; total: number; by: string }
+
 export type Item = {
   id: number
   /** The sound made of an article: who says it, for how long, and at which second (at) each paragraph starts, by its place. */
@@ -959,6 +965,12 @@ export const api = {
   testAI: () => call<{ answer: string; model: string }>('POST', '/api/v1/ai/test'),
   ask: (question: string, lang: string) =>
     call<{ answer: string; sources: Cited[] }>('POST', '/api/v1/ask', { question, lang }),
+  /** Words of an article or of something kept, explained, translated or asked about by the person's AI. */
+  passage: (of: { item: number } | { kept: number }, ask: PassageAsk, lang: string) =>
+    call<{ text: string }>('POST', '/api/v1/passage', { ...of, ...ask, lang }),
+  /** Goes on translating an article: again until translated is total. */
+  translation: (id: number, lang: string) =>
+    call<{ translation: Translation }>('POST', `/api/v1/items/${id}/translation`, { lang }),
   summary: (id: number, lang: string) => call<{ summary: string }>('POST', `/api/v1/items/${id}/summary`, { lang }),
   summaryPrompt: () => call<SummaryPrompt>('GET', '/api/v1/summary/prompt'),
   /** Empty goes back to Read's own instructions. */

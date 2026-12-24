@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent, type ReactNode } from 'react'
-import type { Entity, Item, Kept, Mark, OTDItem } from '../api'
+import type { Entity, Item, Kept, Mark, OTDItem, Translation } from '../api'
 import type { Words } from '../i18n/words'
 import { usePlayer, useShown } from '../player/usePlayer'
 import { Button, Chip, hueOf, Icon, Problem, type IconName } from '../ui'
 import { Episode } from './Episode'
 import { imagesWait } from '../offline/copy'
 import { holdSound } from '../offline/sounds'
+import type { AskAbout } from '../memory/AskPassage'
 import { EpisodeText } from './EpisodeText'
 import { isEpisode, minutesOf } from './episodes'
 import { Dialog } from './Dialog'
@@ -36,6 +37,9 @@ export function ArticleView({
   onWritten,
   similar,
   onSummarise,
+  translation,
+  onTranslate,
+  onAsk,
   onAbout,
   onOpen,
   onBack,
@@ -75,6 +79,11 @@ export function ArticleView({
   onWritten?: () => void
   similar: Item[]
   onSummarise: () => void
+  /** The article in the person's language, null while its first words are awaited; and showing it, or the original again. */
+  translation?: Translation | null
+  onTranslate?: () => void
+  /** Asks the AI about words selected in the text. */
+  onAsk?: AskAbout
   onAbout: (e: Entity) => void
   onOpen: (it: Item) => void
   onBack: () => void
@@ -120,7 +129,8 @@ export function ArticleView({
   const at = mine ? now.at : (item.position ?? 0)
   const text = usePlace(
     item,
-    playing && (timed || !isEpisode(item)),
+    // A translation has places of its own.
+    (playing && (timed || !isEpisode(item))) || !!translation,
     player && timed ? { at, onRead: (second, over) => player.readTo(item, second, over) } : undefined,
     // Opening what was put off does not mark it read: reading it to its end does.
     item.read || !putOff(item) || isEpisode(item) ? undefined : () => onPatch(item.id, { read: true }),
@@ -181,15 +191,18 @@ export function ArticleView({
           </Tool>
         )}
         <div className="ml-auto flex items-center gap-1">
-          {player && item.content && (isEpisode(item) ? timed : plays.articles || (item.spoken && plays.episodes)) && (
-            <Tool
-              label={playing ? words.pause : words.listen}
-              pressed={mine}
-              onClick={() => (playing ? player.pause() : mine ? player.play(item) : hear())}
-            >
-              <Icon name="headphones" />
-            </Tool>
-          )}
+          {player &&
+            item.content &&
+            !translation &&
+            (isEpisode(item) ? timed : plays.articles || (item.spoken && plays.episodes)) && (
+              <Tool
+                label={playing ? words.pause : words.listen}
+                pressed={mine}
+                onClick={() => (playing ? player.pause() : mine ? player.play(item) : hear())}
+              >
+                <Icon name="headphones" />
+              </Tool>
+            )}
           <Tool
             label={item.kept ? words.kept : words.keep}
             pressed={!!item.kept}
@@ -212,6 +225,8 @@ export function ArticleView({
           ai={ai}
           summary={summary}
           summing={summing}
+          translated={translation !== undefined}
+          onTranslate={onTranslate}
           otd={otd}
           onSummarise={onSummarise}
           onOpenTodo={onOpenTodo}
@@ -242,7 +257,10 @@ export function ArticleView({
             {minutes ? ` · ${(item.position ? words.minutesLeft : words.minutes)(minutes)}` : ''}
           </span>
         </p>
-        <h1 className="article-title mt-4 text-strong">{item.title}</h1>
+        <h1 className="article-title mt-4 text-strong">{translation?.title ?? item.title}</h1>
+        {translation !== undefined && onTranslate && (
+          <Translated words={words} at={translation} onOriginal={onTranslate} />
+        )}
         {otd?.sent && otd.task && (
           <a
             href={otd.task}
@@ -263,15 +281,16 @@ export function ArticleView({
           <EpisodeText
             item={item}
             words={words}
-            html={item.content ?? `<p>${item.summary}</p>`}
-            marks={marks}
+            html={translation?.content ?? item.content ?? `<p>${item.summary}</p>`}
+            marks={translation ? undefined : marks}
             cite={[item.title, item.file ? item.author : item.source, item.url].filter(Boolean).join(', ')}
-            onMark={onMark}
+            onMark={translation ? undefined : onMark}
+            onAsk={ai ? onAsk : undefined}
             onNote={onMarkNote}
             onUnmark={onUnmark}
           />
         </div>
-        <WholeText words={words} item={item} work={page} onPage={onPage} onFeed={onFeed} />
+        <WholeText words={words} item={item} work={page} onPage={translation ? undefined : onPage} onFeed={onFeed} />
         {onWritten && isEpisode(item) && !item.transcript && item.page !== 'said' && (
           <WriteSaid key={item.id} words={words} item={item} onWritten={onWritten} />
         )}
@@ -594,6 +613,22 @@ function Known({
   )
 }
 
+/** Says that the text is a translation, whose, and how far it is. */
+function Translated({ words, at, onOriginal }: { words: Words; at: Translation | null; onOriginal: () => void }) {
+  const whole = !!at && at.translated >= at.total
+  return (
+    <p className="mt-3 flex flex-wrap items-center gap-x-3 text-meta text-muted">
+      <span role="status" className="flex items-center gap-1.5">
+        <Icon name="languages" size="xs" />
+        {whole ? words.translatedBy(at.by) : words.translating(at ? Math.floor((100 * at.translated) / at.total) : 0)}
+      </span>
+      <Button variant="link" size="sm" className="min-h-11 md:min-h-8" onClick={onOriginal}>
+        {words.showOriginal}
+      </Button>
+    </p>
+  )
+}
+
 /** The article's other actions on a phone, by name, from the bottom where the thumb is: what the bar above the article
  * holds on a computer. An action closes it. */
 function MoreSheet({
@@ -602,6 +637,8 @@ function MoreSheet({
   ai,
   summary,
   summing,
+  translated,
+  onTranslate,
   otd,
   onSummarise,
   onOpenTodo,
@@ -615,6 +652,8 @@ function MoreSheet({
   ai: boolean
   summary?: string
   summing?: boolean
+  translated: boolean
+  onTranslate?: () => void
   otd?: OTDItem
   onSummarise: () => void
   onOpenTodo?: () => void
@@ -638,6 +677,15 @@ function MoreSheet({
             on: summary !== undefined,
             off: summing,
             run: after(onSummarise),
+          },
+        ]
+      : []),
+    ...(ai && onTranslate && item.content
+      ? [
+          {
+            icon: 'languages' as const,
+            label: translated ? words.showOriginal : words.translate,
+            run: after(onTranslate),
           },
         ]
       : []),

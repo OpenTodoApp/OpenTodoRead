@@ -4,6 +4,7 @@ import type { Words } from '../i18n/words'
 import { TextLookMenu } from '../reader/TextLookMenu'
 import { hueOfRoute } from '../routes/line'
 import { Button, Icon } from '../ui'
+import type { AskAbout } from './AskPassage'
 import { Prose } from './Prose'
 
 /** Something kept, on a quiet page like an article: its place in the memory, a note on the whole, the kept text with
@@ -21,6 +22,7 @@ export function KeptView({
   onMark,
   onMarkNote,
   onUnmark,
+  onAsk,
   related = [],
   echoes = [],
   onOpenKept,
@@ -42,6 +44,7 @@ export function KeptView({
   onMark: (quote: string, at: number, note: string) => void
   onMarkNote: (id: number, note: string) => void
   onUnmark: (id: number) => void
+  onAsk?: AskAbout
   /** The kept things closest to this one, and the new articles that follow it up. */
   related?: Kept[]
   echoes?: Echo[]
@@ -230,6 +233,7 @@ export function KeptView({
               onMark={onMark}
               onNote={onMarkNote}
               onUnmark={onUnmark}
+              onAsk={onAsk}
             />
           )}
         </div>

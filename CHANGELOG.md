@@ -23,6 +23,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   your screen; its figures and formulas are in the original, one press away. Books locked by their shop cannot be read. *For scripts
   and agents:* `POST /api/v1/files`, `GET /api/v1/items/{id}/file`, `otr later FILE`, `otr read ID -o FILE`, the MCP tool
   `save_document`.
+- **Understand what you read, in your language.** Select words and ask your AI to explain or translate them, or ask it a question;
+  the answer can become your note. Or have the whole article translated in its place, with its images and links: once, and kept.
+  Without an AI of yours none of this is there. *For scripts and agents:* `POST /api/v1/passage`,
+  `POST /api/v1/items/{id}/translation`, `otr explain`, `otr translate`, the MCP tools `explain_passage` and `translate_article`.
 - **Today is a page to enjoy.** One article large, with its picture, the others small, something you once highlighted, and then
   "That's all for today." No counts and no progress bar. What you left halfway is one line at the top; why these five is at the
   end, for when you want to know. *For scripts and agents:* `/api/v1/halfway` and `/api/v1/memory/given-back`, `otr halfway` and

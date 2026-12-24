@@ -9,6 +9,8 @@ In **Settings › AI** choose a provider, a model and your key. **Try it** check
 ## What it does
 
 - **Summary**, on an article: its heart, then the main points.
+- **Explain**, **Translate** or a question of yours, about words you select in a text: the stars in the bar of the selection. Keep the answer as a note, or let it go.
+- **Translate**, among an article’s actions (the three dots): the whole article in the language of the app, in its place, with its images and links. It is made once and kept; your highlights stay on the original, one press away. Of a very long text, select a passage.
 - **Ask**, beside the search: an answer from the articles you follow, with those it used.
 - Your [five](five.md), chosen by what you say you want to read.
 - Your [memory](memory.md): an answer from what you kept, and a place for what has none.

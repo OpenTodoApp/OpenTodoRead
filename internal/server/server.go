@@ -79,6 +79,8 @@ type Server struct {
 	images *imageCache
 	// documents is held while a file is read.
 	documents sync.Mutex
+	// translating is held while an article is translated.
+	translating sync.Mutex
 	// kept are the vectors of everything kept, to search the memory by meaning.
 	kept keptVectors
 	// graphSaved is when the article index's graphs were last saved or loaded, in seconds.
@@ -184,6 +186,7 @@ func New(c Config) *Server {
 	s.pageRoutes()
 	s.saveRoutes()
 	s.documentRoutes()
+	s.passageRoutes()
 	s.writingRoutes()
 	s.speakingRoutes()
 	s.offlineRoutes()

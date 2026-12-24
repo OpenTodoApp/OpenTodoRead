@@ -541,6 +541,12 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 		switch {
 		case r.URL.Path == "/api/v1/status":
 			_, _ = io.WriteString(w, `{"me":{"name":"Ada"}}`)
+		case r.URL.Path == "/api/v1/passage":
+			_, _ = io.WriteString(w, `{"text":"A quay is where boats stop."}`)
+		case r.URL.Path == "/api/v1/items/7/translation":
+			_, _ = io.WriteString(w, `{"translation":{"title":"Perché SQLite","content":"<p>Un file.</p>","translated":2,"total":2,"by":"m"}}`)
+		case r.URL.Path == "/api/v1/files":
+			_, _ = io.WriteString(w, `{"item":{"id":32,"title":"`+r.URL.Query().Get("name")+`"}}`)
 		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("show") == "later":
 			_, _ = io.WriteString(w, `{"items":[{"id":7,"source":"News","title":"Why SQLite","later":"someday"}]}`)
 		case r.URL.Path == "/api/v1/rules" && r.Method == "GET":
@@ -644,6 +650,20 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 	if out := do("later", "example.org/post", "-until", "someday"); !strings.Contains(out, "31\tThe harbour") || !slices.Contains(sent, `POST /api/v1/saved {"url":"example.org/post"}`) ||
 		!slices.Contains(sent, `PATCH /api/v1/items/31 {"later":"someday"}`) {
 		t.Fatalf("a page for later: %q %v", out, sent)
+	}
+	book := filepath.Join(t.TempDir(), "harbour.epub")
+	if err := os.WriteFile(book, []byte("PK"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out := do("later", book); !strings.Contains(out, "32\tharbour.epub") {
+		t.Errorf("later FILE: %q %v", out, sent)
+	}
+	if out := do("explain", "7", "the", "quay", "-question", "Why?"); out != "A quay is where boats stop.\n" || !strings.Contains(sent[0], `"do":"ask"`) ||
+		!strings.Contains(sent[0], `"item":7`) || !strings.Contains(sent[0], `"quote":"the quay"`) {
+		t.Errorf("explain: %q %v", out, sent)
+	}
+	if out := do("translate", "7"); out != "Perché SQLite\nm\n\nUn file.\n" {
+		t.Errorf("translate: %q", out)
 	}
 	if out := do("later"); !strings.Contains(out, "7  someday  News  Why SQLite") {
 		t.Fatalf("later: %q", out)

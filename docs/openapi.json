@@ -5319,6 +5319,106 @@
         ]
       }
     },
+    "/api/v1/items/{id}/translation": {
+      "post": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "postItemsIdTranslation",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "lang": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "translation": {
+                      "properties": {
+                        "by": {
+                          "type": "string"
+                        },
+                        "content": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "translated": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "by",
+                        "content",
+                        "title",
+                        "total",
+                        "translated"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "translation"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity: `too_long`"
+          }
+        },
+        "summary": "Translates an article into lang (en or it) with the AI the person set up, some paragraphs at a time: translated of total says how far it is, and the same request again goes on until they are equal. What is translated is kept, so nothing is asked of the AI twice. content is the article with its images and links, up to 60,000 characters of text.",
+        "tags": [
+          "AI"
+        ]
+      }
+    },
     "/api/v1/labels": {
       "get": {
         "description": "Signed in, with a session or a token.",
@@ -10225,6 +10325,106 @@
         "summary": "Imports sources from OPML (up to 2 MB), with their folders.",
         "tags": [
           "Sources"
+        ]
+      }
+    },
+    "/api/v1/passage": {
+      "post": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "postPassage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "do": {
+                    "type": "string"
+                  },
+                  "item": {
+                    "type": "integer"
+                  },
+                  "kept": {
+                    "type": "integer"
+                  },
+                  "lang": {
+                    "type": "string"
+                  },
+                  "question": {
+                    "type": "string"
+                  },
+                  "quote": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "text"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `passage`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `no_ai`"
+          }
+        },
+        "summary": "Asks the AI the person set up about words (quote) of an article (item) or of something kept (kept): do is explain, translate or ask, with a question. The answer is not kept.",
+        "tags": [
+          "AI"
         ]
       }
     },

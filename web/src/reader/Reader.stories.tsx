@@ -30,12 +30,13 @@ import { Pause } from './pace'
 import { reasonsOf } from './reasons'
 import { Pills } from './Pills'
 import { Sidebar as AppSidebar, SidebarEdge } from './Sidebar'
+import { AskPassage } from '../memory/AskPassage'
 import { SavePage } from './SavePage'
 import { ShareSheet } from './ShareSheet'
 import { TabBar } from './TabBar'
 import { TodayPage } from './TodayPage'
 import { WhyThese } from './WhyThese'
-import { api, type Item, type LabelFeed, type Mark, type Pin, type SoundWork } from '../api'
+import { api, type Item, type LabelFeed, type Mark, type Pin, type SoundWork, type Translation } from '../api'
 import { still } from '../player/still'
 import { PlayerContext } from '../player/usePlayer'
 import { ShareFeed } from './ShareFeed'
@@ -844,6 +845,31 @@ export const Share: StoryObj = {
   ),
 }
 
+/** The article in the person's language, half way: what is not translated yet is as it was. */
+export const Translated: StoryObj = {
+  render: () => (
+    <Brought
+      content={article.content}
+      translation={{ title: article.title, content: article.content!, translated: 6, total: 10, by: 'claude-opus-5-5' }}
+    />
+  ),
+}
+
+/** What the AI can be asked of the words selected. */
+export const AskWords: StoryObj = {
+  render: () => (
+    <div className="m-6 w-[18rem] rounded-control border border-default bg-surface p-1 shadow-2">
+      <AskPassage
+        words={words}
+        quote="una verifica umana"
+        onAsk={() => Promise.resolve('')}
+        onKeep={nothing}
+        onClose={nothing}
+      />
+    </div>
+  ),
+}
+
 /** A chapter of a book brought as a file: no page, no source worth naming, and the file one press away. */
 export const Book: StoryObj = {
   render: () => <Brought content={article.content} />,
@@ -854,7 +880,7 @@ export const PicturesOfPages: StoryObj = {
   render: () => <Brought content="" />,
 }
 
-function Brought({ content }: { content?: string }) {
+function Brought({ content, translation }: { content?: string; translation?: Translation }) {
   return (
     <article className="bg-surface">
       <ArticleView
@@ -871,6 +897,8 @@ function Brought({ content }: { content?: string }) {
           labels: [],
         }}
         lang="it"
+        translation={translation}
+        onTranslate={nothing}
         labels={[]}
         ai={false}
         similar={[]}

@@ -41,6 +41,8 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | The places they keep at hand in the app | `list_pins`, `set_pins` (only when they ask) |
 | What moved on subjects they kept | `memory_echoes` |
 | A question answered from what they follow | `ask_articles` (needs the AI); for what they kept, `what_do_i_know` |
+| Words of a text explained or translated by their AI | `explain_passage` (needs the AI; you can also do it yourself) |
+| An article translated and shown so in Read | `translate_article` (needs the AI, and may cost them) |
 | A short summary of an article | `summarize_article` (needs the AI) |
 | How summaries are written | `get_summary_prompt`; `set_summary_prompt` only when they ask |
 | Which sources are broken, quiet or never opened | `source_care` |

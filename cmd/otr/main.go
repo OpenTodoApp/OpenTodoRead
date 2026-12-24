@@ -87,6 +87,9 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            address: whoever has it reads the feed. It has excerpts and links; -whole has whole articles,
                            for your own use. -renew makes a new address and ends the old one; -stop ends the feed
   otr summary ID           a short summary of an article (needs the AI set up)
+  otr translate ID         an article in your language, by your AI; made once and kept
+  otr explain ID WORDS…    what these words of an article mean there (needs the AI set up); -translate translates them,
+                           -question TEXT asks something about them; -kept ID WORDS… for something kept
   otr summary [-prompt TEXT]   the instructions the AI gets for a summary; -prompt changes them, -prompt "" goes back
                            to Read's own
   otr fetch [SOURCE_ID]    fetch your sources now, or one
@@ -468,6 +471,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	write := fs.Bool("write", false, "")
 	makeIt := fs.Bool("make", false, "")
 	remove := fs.Bool("remove", false, "")
+	translate := fs.Bool("translate", false, "")
+	question := fs.String("question", "", "")
 	soonID := fs.String("soon", "", "")
 	laterID := fs.String("later", "", "")
 	neverID := fs.String("never", "", "")
@@ -1245,6 +1250,70 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 			fmt.Fprintf(out, "%d  %s\n", id, cmp.Or(strings.Join(names, ", "), "no label fits"))
 		}
+		return nil
+	case "translate":
+		list, err := ids()
+		if err != nil {
+			return err
+		}
+		path, body := fmt.Sprintf("/api/v1/items/%d/translation", list[0]), map[string]string{"lang": language()}
+		for {
+			var r struct {
+				Translation struct {
+					Title, Content, By string
+					Translated, Total  int
+				}
+			}
+			var answer json.RawMessage
+			if err := c.call(ctx, "POST", path, body, &answer); err != nil {
+				return err
+			}
+			if err := json.Unmarshal(answer, &r); err != nil {
+				return err
+			}
+			t := r.Translation
+			if t.Translated < t.Total {
+				fmt.Fprintf(os.Stderr, "%d%%\n", 100*t.Translated/t.Total)
+				continue
+			}
+			if *asJSON {
+				fmt.Fprintln(out, string(answer))
+				return nil
+			}
+			fmt.Fprintf(out, "%s\n%s\n\n%s\n", t.Title, t.By, content.Text(t.Content, content.MaxText))
+			return nil
+		}
+	case "explain":
+		const how = "otr explain ID WORDS… [-translate | -question TEXT] (or -kept ID WORDS…)"
+		body := map[string]any{"lang": language(), "do": "explain"}
+		if q.kept != 0 {
+			body["kept"] = q.kept
+		} else {
+			if len(words) < 2 {
+				return errors.New(how)
+			}
+			id, err := strconv.ParseInt(words[0], 10, 64)
+			if err != nil {
+				return errors.New(how)
+			}
+			body["item"], words = id, words[1:]
+		}
+		if body["quote"] = strings.Join(words, " "); body["quote"] == "" {
+			return errors.New(how)
+		}
+		if *translate {
+			body["do"] = "translate"
+		} else if *question != "" {
+			body["do"], body["question"] = "ask", *question
+		}
+		if *asJSON {
+			return raw("POST", "/api/v1/passage", body)
+		}
+		var r struct{ Text string }
+		if err := c.call(ctx, "POST", "/api/v1/passage", body, &r); err != nil {
+			return err
+		}
+		fmt.Fprintln(out, r.Text)
 		return nil
 	case "summary":
 		if len(words) == 0 || prompt != nil {

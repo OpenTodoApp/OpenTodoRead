@@ -18,6 +18,7 @@ window.scrollTo = () => {}
 
 /** A server that answers the reader's calls and remembers the ones it was sent. */
 function server(many = 1, picked = false, picks = 1, skipped = false, byAI = false, later?: string) {
+  let translated = 0
   const calls: { method: string; url: string; body?: string }[] = []
   let pinned: { kind: string; ref: string; name?: string }[] = [
     { kind: 'source', ref: 's1', name: 'Go' },
@@ -245,6 +246,12 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
           },
         ].slice(0, picks),
       })
+    if (url === '/api/v1/items/1/translation') {
+      translated += 5
+      return json({
+        translation: { title: 'Vai 2', content: `<p>Fatto ${translated}</p>`, translated, total: 10, by: 'llama3.2' },
+      })
+    }
     if (url === '/api/v1/items/1')
       return json({
         item: {
@@ -254,6 +261,7 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
           url: '',
           title: 'Go 2',
           summary: '',
+          content: '<p>Go is two.</p>',
           published: '2026-12-20T10:00:00Z',
           read: true,
           labels: byAI ? ['later', 'Space'] : [],
@@ -1390,6 +1398,22 @@ describe('the order of a list', () => {
     expect(lists(calls).at(-1)!.url).toBe('/api/v1/items?show=all&source=s1&order=chosen')
     fireEvent.click(screen.getByRole('button', { name: en.oldestFirst }))
     await waitFor(() => expect(turned()).toBe('false'))
+  })
+})
+
+describe('an article in another language', () => {
+  it('is translated until it is whole, in its place, and goes back', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: /^Go 2/ }))
+    fireEvent.click(await screen.findByRole('button', { name: en.moreActions }))
+    fireEvent.click(await screen.findByRole('button', { name: en.translate }))
+    await screen.findByText(en.translatedBy('llama3.2'))
+    expect(screen.getByRole('heading', { name: 'Vai 2' })).toBeTruthy()
+    expect(screen.getByText('Fatto 10')).toBeTruthy()
+    expect(calls.filter((c) => c.url === '/api/v1/items/1/translation')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: en.showOriginal }))
+    expect(screen.queryByText('Fatto 10')).toBeNull()
   })
 })
 

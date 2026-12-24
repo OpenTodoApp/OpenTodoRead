@@ -20,6 +20,7 @@ import { KeptView } from './KeptView'
 export function Memory({
   words,
   lang,
+  ai = false,
   at,
   onAt,
   onMenu,
@@ -32,6 +33,8 @@ export function Memory({
 }: {
   words: Words
   lang: string
+  /** The person set up an AI, which can be asked about the words they select. */
+  ai?: boolean
   /** What it shows, which its address says. */
   at: MemoryAt
   /** Goes elsewhere in it, a step in the history, or instead of the step the person is on. */
@@ -552,6 +555,7 @@ export function Memory({
                 onMark={(quote, at, note) => void change(() => api.mark(open.id, { quote, at, note }), open.id)}
                 onMarkNote={(id, note) => void change(() => api.changeMark(id, { note }), open.id)}
                 onUnmark={(id) => void change(() => api.removeMark(id), open.id)}
+                onAsk={ai ? async (ask) => (await api.passage({ kept: open.id }, ask, lang)).text : undefined}
                 related={links.related}
                 echoes={links.echoes}
                 routes={its}
