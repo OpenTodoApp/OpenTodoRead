@@ -2,7 +2,7 @@ module github.com/OpenTodoApp/OpenTodoRead
 
 go 1.26.0
 
-toolchain go1.26.12
+toolchain go1.27.5
 
 ignore ./web/node_modules
 
