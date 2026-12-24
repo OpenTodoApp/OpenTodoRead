@@ -910,6 +910,10 @@
   &::view-transition-group(player) {
     z-index: 1;
   }
+  /* The page that leaves goes under it, not through it. */
+  &::view-transition-group(sidebar) {
+    background: var(--ot-canvas);
+  }
   &::view-transition-old(page),
   &::view-transition-new(page) {
     animation: nav-from-end var(--duration-emphasis) var(--ease-spring) both;
