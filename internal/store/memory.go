@@ -55,6 +55,9 @@ type Mark struct {
 type Category struct {
 	Path string `json:"path"`
 	N    int    `json:"n"`
+	// Last is the title of what came last in a category at the top, below it too, and Picture its picture.
+	Last    string `json:"last,omitempty"`
+	Picture string `json:"picture,omitempty"`
 }
 
 // ErrMemory says that what was asked of the memory is not well formed.
@@ -370,16 +373,19 @@ func (s *Store) Memory(ctx context.Context, q MemoryQuery) ([]Kept, error) {
 // Categories lists the places in a person's memory, each with what it holds, its own and below it, by path; the
 // parents of a path are listed even when they hold nothing of their own.
 func (s *Store) Categories(ctx context.Context) (all []Category, unplaced int, err error) {
-	rows, err := s.rd.QueryContext(ctx, "SELECT category, count(*) FROM memory GROUP BY category")
+	rows, err := s.rd.QueryContext(ctx, "SELECT category, count(*), id, max(kept_at) FROM memory GROUP BY category")
 	if err != nil {
 		return nil, 0, err
 	}
 	defer func() { _ = rows.Close() }()
 	n := map[string]int{}
+	type kept struct{ id, at int64 }
+	last := map[string]kept{}
 	for rows.Next() {
 		var path string
 		var c int
-		if err := rows.Scan(&path, &c); err != nil {
+		var k kept
+		if err := rows.Scan(&path, &c, &k.id, &k.at); err != nil {
 			return nil, 0, err
 		}
 		if path == "" {
@@ -390,13 +396,24 @@ func (s *Store) Categories(ctx context.Context) (all []Category, unplaced int, e
 		for i := range parts {
 			n[strings.Join(parts[:i+1], "/")] += c
 		}
+		if k.at >= last[parts[0]].at {
+			last[parts[0]] = k
+		}
 	}
 	if err := rows.Err(); err != nil {
 		return nil, 0, err
 	}
 	all = []Category{}
 	for p, c := range n {
-		all = append(all, Category{p, c})
+		one := Category{Path: p, N: c}
+		if k, top := last[p]; top {
+			var text string
+			if err := s.rd.QueryRowContext(ctx, "SELECT title, content FROM memory WHERE id = ?", k.id).Scan(&one.Last, &text); err != nil && !errors.Is(err, sql.ErrNoRows) {
+				return nil, 0, err
+			}
+			one.Picture = content.Picture(text)
+		}
+		all = append(all, one)
 	}
 	sortCategories(all)
 	return all, unplaced, nil

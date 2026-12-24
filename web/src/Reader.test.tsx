@@ -843,12 +843,13 @@ describe('Reader', () => {
     expect(calls.filter((c) => c.url === '/api/v1/memory' && c.method === 'POST').length).toBe(1)
   })
 
-  it('has four places without a count, and what is pinned', async () => {
+  it('has five places without a count, and what is pinned', async () => {
     const calls = server(12, true, 2)
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     const places = within(await sidebar().findByRole('navigation', { name: en.show }))
     expect(places.getAllByRole('button').map((b) => b.textContent)).toEqual([
       en.tabToday,
+      en.listen,
       en.later,
       en.memory,
       en.explore,
@@ -883,6 +884,54 @@ describe('Reader', () => {
     fireEvent.click(again.getByRole('button', { name: 'Tech' }))
     await waitFor(() => expect(calls.some((c) => c.url.includes('folder=Tech'))).toBe(true))
     expect(location.pathname).toBe('/')
+  })
+
+  it('hears from its own place: the episode left halfway first, and the new ones', async () => {
+    const calls = server()
+    const answer = globalThis.fetch
+    const episode = (id: number, title: string, position?: number) => ({
+      id,
+      sourceId: 's1',
+      source: 'Low Tide',
+      title,
+      url: '',
+      summary: '',
+      published: '2026-12-20T10:00:00Z',
+      read: false,
+      enclosureUrl: '/sound.mp3',
+      enclosureType: 'audio/mpeg',
+      duration: 3600,
+      position,
+    })
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
+      const items = url.startsWith('/api/v1/halfway')
+        ? [episode(71, 'The lighthouse', 1800)]
+        : url.startsWith('/api/v1/items?show=listening')
+          ? [episode(71, 'The lighthouse', 1800), episode(72, 'The harbour', 60)]
+          : url.startsWith('/api/v1/items?show=episodes')
+            ? [episode(73, 'The storm')]
+            : undefined
+      return items ? Promise.resolve(new Response(JSON.stringify({ items }))) : answer(url, init)
+    })
+    const play = vi.fn()
+    render(
+      <PlayerContext value={still(null, { play })}>
+        <Reader words={en} me={ada} demo={false} onOut={() => {}} />
+      </PlayerContext>,
+    )
+    fireEvent.click(await sidebar().findByRole('button', { name: en.listen }))
+    const page = within(await screen.findByRole('main', { name: en.listen }))
+    expect(location.pathname).toBe('/listen')
+    const on = within(await page.findByRole('region', { name: en.pickUp }))
+    fireEvent.click(on.getByRole('button', { name: en.pickUp }))
+    expect(play.mock.lastCall![0].id).toBe(71)
+    fireEvent.click(page.getByRole('button', { name: `${en.listen}: The storm` }))
+    expect(play.mock.lastCall![0].id).toBe(73)
+    expect(page.getAllByText('The lighthouse')).toHaveLength(1)
+    // Let go, it starts over the next time.
+    fireEvent.click(on.getByRole('button', { name: en.letGo }))
+    expect(page.queryByText('The lighthouse')).toBeNull()
+    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.body === '{"position":0}')).toBe(true))
   })
 
   it('Back closes the article through the history, as a phone or the Android app goes back', async () => {
@@ -930,6 +979,9 @@ describe('Reader', () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
+    // It opens on its shelves, and the list is behind one of them, or behind everything.
+    expect(await screen.findByRole('heading', { name: 'Tech' })).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: en.memoryAll }))
     const row = await screen.findByRole('button', { name: /Kept Go/ })
     expect(within(row).getByText('small and fast')).toBeTruthy()
     expect(screen.getAllByRole('button', { name: /Tech/ }).length).toBeGreaterThan(0)
@@ -1087,6 +1139,7 @@ describe('Reader', () => {
     server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
+    fireEvent.click(await screen.findByRole('button', { name: en.memoryAll }))
     fireEvent.click(await screen.findByRole('button', { name: /Kept Go/ }))
     const echoes = await screen.findByRole('region', { name: en.echoesOfKept })
     fireEvent.click(within(echoes).getByRole('button', { name: /^Go 2/ }))

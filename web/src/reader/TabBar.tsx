@@ -5,6 +5,7 @@ import type { Home } from './Sidebar'
 
 const tabs: { id: Home; icon: IconName; label: (w: Words) => string }[] = [
   { id: 'today', icon: 'sparkles', label: (w) => w.tabToday },
+  { id: 'listen', icon: 'headphones', label: (w) => w.listen },
   { id: 'later', icon: 'clock', label: (w) => w.later },
   { id: 'memory', icon: 'library', label: (w) => w.memory },
   { id: 'explore', icon: 'compass', label: (w) => w.explore },
@@ -14,7 +15,7 @@ const tabs: { id: Home; icon: IconName; label: (w: Words) => string }[] = [
 export const tabBarRoom = 'max-lg:pb-[calc(6.5rem+var(--player-room,0px)+env(safe-area-inset-bottom))]'
 
 /** The phone's places (proposal A, "Come OpenTodo", as OpenTodo's TabBar): a floating bar at the bottom with Today,
- * Later, Memory and Explore as icons (their names are read out, not shown: pixari found the words too many for the
+ * Listen, Later, Memory and Explore as icons (their names are read out, not shown: pixari found the words too many for the
  * room), the current one marked in the accent on a raised pill, and beside it a round button
  * that asks or searches. The rest is in the drawer. The content fades under
  * the bar so no text shows through it. Only below 1024 px; on a computer the sidebar holds the same places. */

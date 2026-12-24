@@ -77,8 +77,8 @@ on the root. What is read (the text, its title, the summary, the quotes) multipl
 app does not. A wider text widens the article's column, unless its edge is dragged after.
 
 The sidebar's places have no counts (`Proposals/calm`, A, chosen on 2026-12-24; before, three groups of eight with numbers):
-Today, Later, Memory and Explore, then what the person pinned (`pins.ts`; the pin is above each list). What cannot wait is a
-dot: a watcher that found something, a source that cannot be read. Routes and the galaxy are reached from the memory,
+Today, Listen, Later, Memory and Explore, then what the person pinned (`pins.ts`; the pin is above each list). What cannot wait is a
+dot: a watcher that found something, a source that cannot be read. Listen (`ListenPage.tsx`) and the memory's first page (`MemoryFront.tsx`) have the look of Today too. Routes and the galaxy are reached from the memory,
 everything else from Explore (`ExplorePage.tsx`), which has the look of Today: the serif, `Piece` for an article, chips for names.
 There is one way to put an article aside for good, Keep, with the bookmark: no star, no second place.
 

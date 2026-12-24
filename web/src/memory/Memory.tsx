@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, Refusal, type Category, type Dossier, type Echo, type Kept, type Route } from '../api'
+import { api, Refusal, type Category, type Dossier, type Echo, type Kept, type Mark, type Route } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { ContinueRoute } from '../routes/ContinueRoute'
@@ -8,6 +8,7 @@ import { startDrag } from '../reader/drag'
 import { CategoryTree, KeptRow } from './MemoryList'
 import { DossierView } from './Dossier'
 import { KeepPage } from './KeepPage'
+import { MemoryFront } from './MemoryFront'
 import { KeptView } from './KeptView'
 
 /** The memory as a library (design A, "Biblioteca", chosen by the maintainer): on a computer the categories as a tree
@@ -23,6 +24,7 @@ export function Memory({
   onRoute,
   onRoutes,
   onGalaxy,
+  onFront,
   about,
 }: {
   words: Words
@@ -40,7 +42,12 @@ export function Memory({
   /** The other ways through the memory. */
   onRoutes: () => void
   onGalaxy: () => void
+  /** Says whether its first page is what shows. */
+  onFront: (shown: boolean) => void
 }) {
+  // It opens on its first page, unless something led to one thing or one subject.
+  const [front, setFront] = useState(!opened && !about)
+  const [marks, setMarks] = useState<Mark[]>([])
   const [category, setCategory] = useState('')
   const [typed, setTyped] = useState('')
   const [q, setQ] = useState('')
@@ -133,6 +140,28 @@ export function Memory({
     const t = setTimeout(() => setQ(typed.trim()), 250)
     return () => clearTimeout(t)
   }, [typed])
+
+  const atFront = front && !open && asking === null
+  useEffect(() => {
+    onFront(atFront)
+    // On a phone each of its pages starts at its top.
+    window.scrollTo({ top: 0 })
+  }, [atFront, onFront])
+  useEffect(() => {
+    if (!front) return
+    api.givenBack(3).then(
+      (r) => setMarks(r.marks ?? []),
+      () => {}, // the page is whole without them
+    )
+  }, [front])
+  function toFront() {
+    setFront(true)
+    setAsking(null)
+    setOpen(null)
+    setTyped('')
+    setQ('')
+    setCategory('')
+  }
 
   async function show(id: number) {
     try {
@@ -238,12 +267,63 @@ export function Memory({
     </button>
   )
 
+  const keepDialog = keeping && (
+    <KeepPage
+      words={words}
+      onClose={() => setKeeping(false)}
+      onImported={(r) => {
+        setKeeping(false)
+        setWaiting(r.waiting)
+        setCategory(r.from)
+        setFront(false)
+        void Promise.all([load(), loadCategories()])
+      }}
+      onKept={(k) => {
+        setKeeping(false)
+        void Promise.all([show(k.id), load(), loadCategories()])
+      }}
+    />
+  )
+  if (atFront)
+    return (
+      <>
+        <MemoryFront
+          words={words}
+          lang={lang}
+          marks={marks}
+          categories={categories}
+          unplaced={unplaced > 0}
+          total={total}
+          onSearch={(to) => {
+            setTyped(to)
+            setQ(to)
+            setFront(false)
+          }}
+          onAsk={(subject) => void ask(subject)}
+          onShelf={(to) => {
+            setCategory(to)
+            setFront(false)
+          }}
+          onOpenKept={(id) => void show(id)}
+          onKeep={() => setKeeping(true)}
+          onRoutes={onRoutes}
+          onGalaxy={onGalaxy}
+          onMenu={onMenu}
+        />
+        <Problem>{problem}</Problem>
+        {keepDialog}
+      </>
+    )
+
   return (
     <>
       <nav
         aria-label={words.memory}
         className="hidden w-56 shrink-0 overflow-y-auto border-r border-default px-3 pt-6 lg:block lg:min-h-0"
       >
+        <Button variant="ghost" size="sm" className="-ms-1" onClick={toFront}>
+          <Icon name="arrow-left" size="sm" /> {words.memory}
+        </Button>
         <h2 className={`px-2 pt-4 pb-1 ${SIDEBAR_HEADING}`}>{words.category}</h2>
         <CategoryTree
           words={words}
@@ -294,10 +374,10 @@ export function Memory({
                 <Button
                   variant="ghost"
                   className="ui-btn--icon -ml-2 size-11 lg:hidden"
-                  aria-label={words.menu}
-                  onClick={onMenu}
+                  aria-label={words.back}
+                  onClick={toFront}
                 >
-                  <Icon name="menu" />
+                  <Icon name="arrow-left" />
                 </Button>
                 <h1 className="text-h1 text-strong max-lg:order-10 max-lg:mt-1 max-lg:basis-full max-lg:text-display">
                   {words.memory}
@@ -307,14 +387,6 @@ export function Memory({
                 )}
                 <HelpLink words={words} page="memory" topic={words.memory} className="max-lg:order-2 max-lg:-me-2" />
                 <span className="ml-auto flex items-center gap-1 max-lg:order-1">
-                  <Button variant="ghost" size="sm" data-tip={words.routes} onClick={onRoutes}>
-                    <Icon name="route" size="sm" />
-                    <span className="sr-only">{words.routes}</span>
-                  </Button>
-                  <Button variant="ghost" size="sm" data-tip={words.galaxy.title} onClick={onGalaxy}>
-                    <Icon name="orbit" size="sm" />
-                    <span className="sr-only">{words.galaxy.title}</span>
-                  </Button>
                   {total !== undefined && total > 0 && (
                     <Button
                       variant="ghost"
@@ -445,22 +517,7 @@ export function Memory({
               </p>
             )}
           </article>
-          {keeping && (
-            <KeepPage
-              words={words}
-              onClose={() => setKeeping(false)}
-              onImported={(r) => {
-                setKeeping(false)
-                setWaiting(r.waiting)
-                setCategory(r.from)
-                void Promise.all([load(), loadCategories()])
-              }}
-              onKept={(k) => {
-                setKeeping(false)
-                void Promise.all([show(k.id), load(), loadCategories()])
-              }}
-            />
-          )}
+          {keepDialog}
           {open && continuing && (
             <ContinueRoute
               key={open.id}

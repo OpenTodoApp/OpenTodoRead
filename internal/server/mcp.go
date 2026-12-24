@@ -171,7 +171,7 @@ var mcpTools = []schema{
 	{"name": "list_articles", "title": "Articles", "annotations": readOnly,
 		"description": "Articles, newest first unless order says otherwise, with their summary but not their text. Filter by what is unread, put off or all, a source, a folder, a label, who or what they are about, or words to search. Articles on a subject the person muted (list_muted) are only found by query or about.",
 		"inputSchema": object(nil, schema{
-			"show":   schema{"type": "string", "enum": []string{"unread", "all", "later", "listening"}, "description": "Default unread: what is unread and not put off until later. later: what was put off. listening: podcast episodes half heard, with position (where they continue) and duration, in seconds."},
+			"show":   schema{"type": "string", "enum": []string{"unread", "all", "later", "listening", "episodes"}, "description": "Default unread: what is unread and not put off until later. later: what was put off. listening: podcast episodes half heard, with position (where they continue) and duration, in seconds. episodes: unread podcast episodes nobody started."},
 			"source": str("A source id from list_sources."),
 			"folder": str("A folder name."),
 			"label":  str("A label."),
@@ -617,9 +617,11 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			q.Later = true
 		case "listening":
 			q.Heard = true
+		case "episodes":
+			q.Unread, q.Episodes = true, true
 		case "all":
 		default:
-			return nil, &failure{http.StatusBadRequest, "show", "show is unread, all, later or listening; what is kept is in search_memory."}
+			return nil, &failure{http.StatusBadRequest, "show", "show is unread, all, later, listening or episodes; what is kept is in search_memory."}
 		}
 		if q.Limit <= 0 || q.Limit > 50 {
 			q.Limit = 20

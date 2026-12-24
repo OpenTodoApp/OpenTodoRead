@@ -4,6 +4,7 @@ What each part of Read is for and how to use it. The question mark beside a titl
 
 - [Your five](five.md)
 - [Deciding what to read](deciding.md)
+- [Listen](listen.md)
 - [Explore](explore.md)
 - [Memory](memory.md)
 - [Routes](routes.md)

@@ -26,6 +26,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | The rest of a long text | `read_article` or `read_kept` again, with `from` set to the `next` of the last answer |
 | A blog or a series from its first article | `list_articles` with `source` and `order: "oldest"`; `set_list_order` when they want the app to list it so from now on |
 | Podcast episodes they left half heard, and where | `list_articles` with `show: "listening"` (`position` and `duration` in seconds) |
+| New podcast episodes | `list_articles` with `show: "episodes"` |
 | The same news elsewhere | `similar_articles` |
 | What is unread since they last caught up, as stories | `get_edition` |
 | Their sources, folders and labels | `list_sources`, `list_labels` |
@@ -50,7 +51,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | Their link to OpenTodo, their newsletters | `opentodo_link`, `mail_newsletters` |
 | What makes search understand meaning, and whether its vectors are ready | `search_model`; `set_search_model` (built in or words) only when they ask |
 
-`list_articles` returns 20 by default and 50 at most (`limit`); narrow it with `show` (`unread`, `all`, `later`, `listening`), `source`, `folder`, `label`, `about` or `query` rather than paging. `query`, `search_memory`, `watch` and `mute_subject` are written the same way: every word must be there, `"exact words"` in quotes, `-word` to leave out what has it, and `title:`, `author:` or `source:` before a word or a quote to look only there (`apple -recipe source:verge`). `search_memory` returns 50 at most; pass the last id as `before` for the next ones.
+`list_articles` returns 20 by default and 50 at most (`limit`); narrow it with `show` (`unread`, `all`, `later`, `listening`, `episodes`), `source`, `folder`, `label`, `about` or `query` rather than paging. `query`, `search_memory`, `watch` and `mute_subject` are written the same way: every word must be there, `"exact words"` in quotes, `-word` to leave out what has it, and `title:`, `author:` or `source:` before a word or a quote to look only there (`apple -recipe source:verge`). `search_memory` returns 50 at most; pass the last id as `before` for the next ones.
 
 ## Rules
 

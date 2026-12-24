@@ -23,6 +23,7 @@ export function Piece({
   onOpen,
   onListen,
   onCorrect,
+  action,
 }: {
   item: Item
   words: Words
@@ -33,6 +34,8 @@ export function Piece({
   /** Hears it at once; absent where it cannot be heard. */
   onListen?: (item: Item) => void
   onCorrect?: (item: Item, more: boolean) => void
+  /** One thing to press at its end, while small. */
+  action?: ReactNode
 }) {
   const [sheet, setSheet] = useState(false)
   // The address of a picture that did not come: the card is then one of words alone.
@@ -138,6 +141,11 @@ export function Piece({
                 </h3>
               </div>
               {image}
+              {action && (
+                <span data-act className="relative z-raised self-center">
+                  {action}
+                </span>
+              )}
             </article>
           )}
         </Swipe>

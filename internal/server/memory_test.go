@@ -56,7 +56,7 @@ func TestMemory(t *testing.T) {
 
 	// Categories: a tree with what is below; a place lists itself and below; "-" what is not placed.
 	cats := b.must(200, "GET", "/api/v1/memory/categories", nil)
-	if fmt.Sprint(cats["categories"]) != "[map[n:1 path:Tecnologia] map[n:1 path:Tecnologia/Database]]" || cats["unplaced"] != 1.0 {
+	if fmt.Sprint(cats["categories"]) != fmt.Sprintf("[map[last:%v n:1 path:Tecnologia] map[n:1 path:Tecnologia/Database]]", one["title"]) || cats["unplaced"] != 1.0 {
 		t.Fatalf("categories %v", cats)
 	}
 	if l := b.must(200, "GET", "/api/v1/memory?category=Tecnologia", nil)["kept"].([]any); len(l) != 1 {
@@ -95,7 +95,7 @@ func TestMemory(t *testing.T) {
 	if out, _ = tool(t, agent, "read_kept", map[string]any{"id": id}); out["text"] == "" {
 		t.Fatalf("read_kept %v", out)
 	}
-	if out, _ = tool(t, agent, "list_categories", map[string]any{}); fmt.Sprint(out["categories"]) != "[map[n:1 path:Scienza] map[n:1 path:Scienza/Animali]]" {
+	if out, _ = tool(t, agent, "list_categories", map[string]any{}); strings.ReplaceAll(fmt.Sprint(out["categories"]), "last:Startup 5 raises funding round ", "") != "[map[n:1 path:Scienza] map[n:1 path:Scienza/Animali]]" {
 		t.Fatalf("list_categories %v", out)
 	}
 

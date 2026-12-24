@@ -3214,7 +3214,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Articles, newest first: unread by default, or all, later, listening (episodes half heard), of a source, a folder, a label or with words; by pages. `order` is newest, oldest, or chosen: the one remembered for the source or folder. The answer says the order, and `upTo` for marking all of them read.",
+        "summary": "Articles, newest first: unread by default, or all, later, listening (episodes half heard), episodes (unread and not started), of a source, a folder, a label or with words; by pages. `order` is newest, oldest, or chosen: the one remembered for the source or folder. The answer says the order, and `upTo` for marking all of them read.",
         "tags": [
           "Articles"
         ]
@@ -7370,6 +7370,9 @@
                     "categories": {
                       "items": {
                         "properties": {
+                          "last": {
+                            "type": "string"
+                          },
                           "n": {
                             "type": "integer"
                           },
@@ -7410,7 +7413,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "The places of the memory, with what each holds, and how much is not placed yet.",
+        "summary": "The places of the memory, with what each holds, and how much is not placed yet. A place at the top also says what came there `last`, with its `picture` when it has one.",
         "tags": [
           "Memory"
         ]
@@ -7894,6 +7897,9 @@
                     "categories": {
                       "items": {
                         "properties": {
+                          "last": {
+                            "type": "string"
+                          },
                           "n": {
                             "type": "integer"
                           },

@@ -22,6 +22,7 @@ import { ExplorePage } from './ExplorePage'
 import { FirstSource } from './FirstSource'
 import { ItemRow, type Decide } from './ItemRow'
 import { Keys } from './Keys'
+import { ListenPage } from './ListenPage'
 import { ListHeader } from './ListHeader'
 import { EmptyList } from './ListNotes'
 import { MarkAllDialog } from './MarkAllDialog'
@@ -690,6 +691,47 @@ const explorePage = (explore: ComponentProps<typeof ExplorePage>['explore']) => 
     />
   </div>
 )
+
+const episode = (n: number, over: Partial<Item> = {}): Item => ({
+  ...items[n],
+  id: 700 + n,
+  enclosureUrl: '/sound.mp3',
+  enclosureType: 'audio/mpeg',
+  duration: 1500 + n * 640,
+  read: false,
+  ...over,
+})
+const listenPage = (toHear: ComponentProps<typeof ListenPage>['toHear']) => (
+  <PlayerContext value={still(null)}>
+    <div className="min-h-dvh bg-surface">
+      <ListenPage
+        toHear={toHear}
+        words={words}
+        lang="it"
+        decide={() => deciding(false)}
+        onOpen={nothing}
+        onListen={() => nothing}
+        onLetGo={nothing}
+        onAdd={nothing}
+        onMenu={nothing}
+      />
+    </div>
+  </PlayerContext>
+)
+
+// What can be heard, in its own place: the episode left halfway first (Proposals/calm, A).
+export const Listen: StoryObj = {
+  render: () =>
+    listenPage({
+      goOn: episode(0, { position: 780 }),
+      started: [episode(1, { position: 1200 })],
+      episodes: [episode(2), episode(3), episode(4)],
+      articles: items.slice(5, 7).map((i) => ({ ...i, read: false })),
+    }),
+}
+export const ListenNothing: StoryObj = {
+  render: () => listenPage({ started: [], episodes: [], articles: [] }),
+}
 
 // Everything beyond the five, to look around in: nothing is counted (Proposals/calm, A).
 export const Explore: StoryObj = {

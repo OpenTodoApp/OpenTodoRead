@@ -69,7 +69,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr explore              something beyond your five: one article from a source you seldom open, and two a folder
   otr pins                 the places at hand in the app's sidebar, in their order
   otr pins -pin | -rm KIND:NAME   pin one, or take it off; KIND is source or watcher (with its ID), folder or label
-  otr listen               podcast episodes half heard, with where each continues
+  otr listen               podcast episodes half heard, with where each continues; -unread for the new ones
   otr transcript ID        whether what is said in an episode is written, or what would write it
   otr transcript ID -write | -stop  has your speech-to-text model write it (the sound goes there), or stops
   otr sound ID             whether an article has a sound made by the voice you set up, or what it would take
@@ -1065,6 +1065,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	case "listen":
 		if len(words) == 0 {
 			path := "/api/v1/items?show=listening"
+			if *unread {
+				path = "/api/v1/items?show=episodes"
+			}
 			if *asJSON {
 				return raw("GET", path, nil)
 			}

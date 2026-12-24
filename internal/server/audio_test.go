@@ -139,9 +139,23 @@ func TestEpisodePosition(t *testing.T) {
 	if it := item("long"); it["duration"] != 3600.0 || it["position"] != nil || half() != 0 {
 		t.Fatalf("before listening: %v", it)
 	}
+	fresh := func() string {
+		names := ""
+		for _, it := range b.must(200, "GET", "/api/v1/items?show=episodes", nil)["items"].([]any) {
+			names += it.(map[string]any)["title"].(string) + " "
+		}
+		return names
+	}
+	before := fresh()
+	if !strings.Contains(before, "long") {
+		t.Fatalf("not among the new episodes: %q", before)
+	}
 	b.must(204, "PATCH", at["long"], map[string]any{"position": 1880.7, "duration": 3601.2})
 	if it := item("long"); it["position"] != 1880.0 || it["duration"] != 3601.0 || it["listenedAt"] == nil || it["read"] != false || half() != 1 {
 		t.Fatalf("half heard: %v", it)
+	}
+	if now := fresh(); strings.Contains(now, "long") || len(now) >= len(before) {
+		t.Fatalf("one started is still among the new episodes: %q", now)
 	}
 	refresh() // the feed says an hour: what was measured stays
 	if it := item("long"); it["duration"] != 3601.0 || it["position"] != 1880.0 {

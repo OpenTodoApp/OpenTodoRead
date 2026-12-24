@@ -225,7 +225,7 @@ export type EntityCount = Entity & { count: number }
 export type Heard = { position: number; duration?: number; finished?: boolean }
 /** Something the device keeps a copy of; the version changes with what is read. */
 export type Copy = { id: number; version: string }
-export type Show = 'unread' | 'all' | 'later' | 'listening'
+export type Show = 'unread' | 'all' | 'later' | 'listening' | 'episodes'
 
 /** Which end of a list comes first, by when the articles were published. */
 export type Order = 'newest' | 'oldest'
@@ -395,7 +395,13 @@ export type Imported = {
   /** All the kept things whose text is still to be read. */
   waiting: number
 }
-export type Category = { path: string; n: number }
+export type Category = {
+  path: string
+  n: number
+  /** The title of what came last in a category at the top, and its picture. */
+  last?: string
+  picture?: string
+}
 /** A question or a subject the person carries, with what they think now (the last thought among its steps). */
 export type Route = {
   id: number

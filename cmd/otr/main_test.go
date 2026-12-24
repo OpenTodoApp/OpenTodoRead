@@ -38,6 +38,8 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"item":{"id":11,"title":"Cut","page":"read","content":"<p>All of it.</p>"}}`)
 		case r.URL.Path == "/api/v1/items/11/page" && r.Method == "DELETE":
 			_, _ = io.WriteString(w, `{"item":{"id":11,"title":"Cut","content":"<p>From the feed.</p>"}}`)
+		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("show") == "episodes":
+			_, _ = io.WriteString(w, `{"items":[{"id":13,"source":"Pod","title":"The new one","duration":1500}]}`)
 		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("show") == "listening":
 			_, _ = io.WriteString(w, `{"items":[{"id":12,"source":"Pod","title":"The long one","position":3723,"duration":5000}]}`)
 		case r.URL.Path == "/api/v1/items/12/transcript" && r.Method == "GET":
@@ -239,6 +241,9 @@ func TestCLI(t *testing.T) {
 	}
 	if strings.Join(patched, ";") != `/api/v1/items/7 {"read":false};/api/v1/items/8 {"read":false}` {
 		t.Fatalf("patched %v", patched)
+	}
+	if out, err := do("listen", "-unread"); err != nil || !strings.Contains(out, "25 min") || !strings.Contains(out, "The new one") {
+		t.Fatalf("listen -unread: %q %v", out, err)
 	}
 	if out, err := do("listen"); err != nil || !strings.Contains(out, "1:02:03") || !strings.Contains(out, "22 min left") {
 		t.Fatalf("listen: %q %v", out, err)

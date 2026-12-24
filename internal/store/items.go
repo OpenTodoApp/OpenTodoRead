@@ -213,6 +213,7 @@ type Query struct {
 	Untouched bool
 	Later     bool      // put off to read later, and unread
 	Heard     bool      // episodes half heard
+	Episodes  bool      // episodes nobody started
 	Now       time.Time // for what was put off until a time
 	Label     string    // only items with this label
 	Entity    int64     // only items about this entity
@@ -333,6 +334,9 @@ func (q Query) where() (string, []any) {
 	}
 	if q.Heard {
 		where = append(where, "coalesce(st.heard, 0) > 0")
+	}
+	if q.Episodes { // as HasAudio
+		where = append(where, "i.enclosure_url != '' AND lower(i.enclosure_type) LIKE 'audio/%' AND coalesce(st.heard, 0) = 0")
 	}
 	if q.Label != "" {
 		where = append(where, "EXISTS (SELECT 1 FROM item_labels l WHERE l.item_id = i.id AND l.label = ?)")

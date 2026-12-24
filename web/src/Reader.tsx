@@ -31,6 +31,7 @@ import { usePlayer, useShown } from './player/usePlayer'
 import { Sidebar, type Home, SidebarEdge } from './reader/Sidebar'
 import { ShareSheet, sharedFrom, type Shared } from './reader/ShareSheet'
 import { TabBar, tabBarRoom } from './reader/TabBar'
+import { ListenPage, useListen, withoutHeard } from './reader/ListenPage'
 import { ExplorePage, inExplore, useExplore } from './reader/ExplorePage'
 import { pinOf, samePin, togglePin } from './reader/pins'
 import { isEpisode } from './reader/episodes'
@@ -137,7 +138,8 @@ export function Reader({
   const asker = useAsk(words, lang, setProblem)
   const [enough, stop] = useEnough()
   // The memory, in place of the list and the article; open is a kept thing to show first.
-  const [memory, setMemory] = useState<{ open?: number; about?: string } | null>(null)
+  const [memoryFront, setMemoryFront] = useState(false)
+  const [memory, setMemory] = useState<{ open?: number; about?: string; at?: number } | null>(null)
   // The article just kept from its page: it may continue a route.
   const [justKept, setJustKept] = useState<{ item: number; kept: number } | null>(null)
   // A page shared to Read from the phone's share menu, until the person chooses what to do with it.
@@ -148,15 +150,17 @@ export function Reader({
   // A page in place of the list and the article: the sources at /sources, the statistics at /statistics, the
   // galaxy at /galaxy, the routes at /routes and one of them at /routes/ID.
   const [under, setPage, route] = usePage()
-  // An article opened from Explore lies over it, and Back gives it back as it was.
-  const page = under === '/explore' && open ? null : under
+  // An article opened from Explore or Listen lies over the page, and Back gives it back as it was.
+  const laid = under === '/explore' || under === '/listen'
+  const page = laid && open ? null : under
   const sourcesPage = page === '/sources'
   const statsPage = page === '/statistics'
   const routesPage = page === '/routes'
   const galaxyPage = page === '/galaxy'
-  const explorePage = page === '/explore'
+  const laidPage = laid && !!page
   // Read again once an article put off or skipped there cannot be had back, for the one that takes its place.
   const [explore, setExplore] = useExplore(under === '/explore' && !list.undo)
+  const [toHear, setToHear] = useListen(under === '/listen' && !list.undo)
   // Which sources to show first, when something led to them.
   const [careGroup, setCareGroup] = useState<'never' | 'quiet' | 'broken' | undefined>()
   const [menu, setMenu] = useState(false)
@@ -713,6 +717,7 @@ export function Reader({
 
   // Next after the open article: the next of those in view (the five first) not yet read nor put off, then any.
   function nextAfter(it: Item): Item | undefined {
+    if (under === '/listen') return undefined
     if (under === '/explore') return explore?.shelves.flatMap((s) => s.items).find((i) => i.id !== it.id && !i.read)
     const left = (i: Item) => i.id !== it.id && !i.read && (place.show === 'later' || !putOff(i))
     const at = shown.findIndex((i) => i.id === it.id)
@@ -721,7 +726,7 @@ export function Reader({
   // Today's own page, unless a search is being written or there is nothing at all to show.
   const todayPage = onToday && items.length > 0 && !searching && !typed && !asker.asking && !asker.answer
   // From Today an article always has the whole window; from a list, unless the person wants the two side by side.
-  const whole = columns.one || onToday || under === '/explore'
+  const whole = columns.one || onToday || laid
   /** What a card of the list can decide. */
   const deciding = (item: Item): Decide => ({
     selected: peek === item.id && !open,
@@ -732,9 +737,12 @@ export function Reader({
     onSkip: skip,
     onGrab: grab,
   })
-  /** What a card of Explore can decide: gone at once, as it is nowhere else on the page. */
+  /** What a card of Explore or Listen can decide: gone at once, as it is nowhere else on the page. */
   const exploring = (item: Item): Decide => {
-    const gone = (it: Item) => setExplore((e) => e && inExplore(e, (list) => list.filter((i) => i.id !== it.id)))
+    const gone = (it: Item) => {
+      setExplore((e) => e && inExplore(e, (list) => list.filter((i) => i.id !== it.id)))
+      setToHear((t) => t && withoutHeard(t, it.id))
+    }
     return {
       ...deciding(item),
       onLater: (it, until) => {
@@ -756,6 +764,7 @@ export function Reader({
   }
   function letGo(it: Item) {
     back.setHalfway((list) => list.filter((x) => x.id !== it.id))
+    setToHear((t) => t && withoutHeard(t, it.id))
     const start = isEpisode(it) ? api.hear(it.id, { position: 0 }) : tellPlace(it.id, 0)
     start.catch(() => setProblem(words.offline))
   }
@@ -789,16 +798,19 @@ export function Reader({
     ? undefined
     : routesPage || galaxyPage || (memory && !page)
       ? 'memory'
-      : page
-        ? 'explore'
-        : isToday(place) || (plain(place) && place.q)
-          ? 'today'
-          : plain(place) && place.show === 'later'
-            ? 'later'
-            : 'explore'
+      : page === '/listen'
+        ? 'listen'
+        : page
+          ? 'explore'
+          : isToday(place) || (plain(place) && place.q)
+            ? 'today'
+            : plain(place) && place.show === 'later'
+              ? 'later'
+              : 'explore'
   function goHome(to: Home) {
     if (to === 'memory') openMemory()
     else if (to === 'explore') openPage('/explore')
+    else if (to === 'listen') openPage('/listen')
     else setPlace({ show: to === 'today' ? 'unread' : 'later' })
     window.scrollTo({ top: 0 })
   }
@@ -820,7 +832,8 @@ export function Reader({
     setMenu(false)
     setOpen(null)
     setPage(null)
-    setMemory({})
+    // Chosen again, it opens again at its first page.
+    setMemory({ at: Date.now() })
   }
   function openPage(to: Page, group?: 'never' | 'quiet' | 'broken') {
     setMenu(false)
@@ -897,7 +910,7 @@ export function Reader({
 
   return (
     <div
-      className={`flex min-h-dvh flex-col lg:bg-sidebar ${explorePage || ((open || todayPage) && !over && !memory && !page) ? 'max-lg:bg-surface' : 'max-lg:bg-ground'} lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 ${open || route || over ? '' : tabBarRoom}`}
+      className={`flex min-h-dvh flex-col lg:bg-sidebar ${laidPage || (memory && memoryFront && !page && !over) || ((open || todayPage) && !over && !memory && !page) ? 'max-lg:bg-surface' : 'max-lg:bg-ground'} lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 ${open || route || over ? '' : tabBarRoom}`}
     >
       {!online && (
         <p role="status" className="bg-info-soft px-4 py-1.5 text-center text-meta text-on-info-soft">
@@ -939,6 +952,21 @@ export function Reader({
           <SidebarEdge words={words} strip={!!columns.strip} onToggle={() => setColumns({ strip: !columns.strip })} />
         </aside>
         <Sheet whole={reading}>
+          {under === '/listen' && !over && (
+            <div className={open ? 'hidden' : 'contents'}>
+              <ListenPage
+                toHear={toHear}
+                words={words}
+                lang={lang}
+                decide={exploring}
+                onOpen={(it) => void show(it)}
+                onListen={listenTo}
+                onLetGo={letGo}
+                onAdd={() => setAdding('site')}
+                onMenu={() => setMenu(true)}
+              />
+            </div>
+          )}
           {under === '/explore' && !over && (
             <div className={open ? 'hidden' : 'contents'}>
               <ExplorePage
@@ -973,7 +1001,7 @@ export function Reader({
             />
           ) : statsPage ? (
             <StatsPage words={words} lang={lang} demo={demo} onMenu={() => setMenu(true)} onGo={goFromStats} />
-          ) : explorePage ? null : sourcesPage ? (
+          ) : laidPage ? null : sourcesPage ? (
             <SourcesPage
               group={careGroup}
               words={words}
@@ -1014,6 +1042,7 @@ export function Reader({
             <Memory
               words={words}
               lang={lang}
+              key={memory.at}
               open={memory.open}
               about={memory.about}
               onMenu={() => setMenu(true)}
@@ -1021,6 +1050,7 @@ export function Reader({
               onRoute={openRoute}
               onRoutes={() => openPage('/routes')}
               onGalaxy={() => openPage('/galaxy')}
+              onFront={setMemoryFront}
               onOpenItem={(id) => {
                 setMemory(null)
                 void openById(id)
@@ -1225,7 +1255,7 @@ export function Reader({
                     {open ? (
                       <ArticleView
                         words={words}
-                        columns={onToday || under === '/explore' ? undefined : room}
+                        columns={onToday || laid ? undefined : room}
                         whole={whole}
                         onTextWidth={() => setColumns({ article: undefined })}
                         item={open}
@@ -1277,7 +1307,7 @@ export function Reader({
         <TabBar
           words={words}
           current={home}
-          page={explorePage || (home === 'today' && todayPage)}
+          page={laidPage || (!!memory && memoryFront && !page) || (home === 'today' && todayPage)}
           onTab={goHome}
           onAsk={askOrSearch}
         />

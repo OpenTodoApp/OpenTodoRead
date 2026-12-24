@@ -6,7 +6,7 @@ import { plain, type Place } from './place'
 
 /** The places always in the sidebar and in the phone's bar ("La soglia", Proposals/calm), without counts: Read is not a
  * list to empty. */
-export type Home = 'today' | 'later' | 'memory' | 'explore'
+export type Home = 'today' | 'listen' | 'later' | 'memory' | 'explore'
 
 /** The app's sidebar, as OpenTodo's (design A, chosen by the maintainer): the logo and name at the top, the places, what
  * the person pinned, and the account with the brand line at the foot. Every source, collection and watcher is in Explore.
@@ -54,6 +54,7 @@ export function Sidebar({
   const pinned = pins.some((p) => samePin(p, at))
   const homes: { id: Home; icon: IconName; label: string }[] = [
     { id: 'today', icon: 'sparkles', label: words.tabToday },
+    { id: 'listen', icon: 'headphones', label: words.listen },
     { id: 'later', icon: 'clock', label: words.later },
     { id: 'memory', icon: 'library', label: words.memory },
     { id: 'explore', icon: 'compass', label: words.explore },
