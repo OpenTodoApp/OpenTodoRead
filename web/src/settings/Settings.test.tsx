@@ -146,10 +146,12 @@ describe('Settings', () => {
     fireEvent.click(list.querySelector('a[href="/settings/rules"]')!)
     expect(location.pathname).toBe('/settings/rules')
     expect(await screen.findByText('sponsor')).toBeTruthy()
-    fireEvent.click(screen.getByRole('switch', { name: en.ruleOn }))
+    fireEvent.click(screen.getByRole('switch', { name: en.ruleOn(en.ruleActions.read) }))
     await waitFor(() => expect(calls).toContain('PATCH /api/v1/rules/r1 {"paused":true}'))
-    expect((await screen.findByRole('switch', { name: en.ruleOn, checked: false })) !== null).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: en.ruleOpen(en.ruleActions.read) }))
+    expect((await screen.findByRole('switch', { name: en.ruleOn(en.ruleActions.read), checked: false })) !== null).toBe(
+      true,
+    )
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(en.editRule) }))
     fireEvent.click(await screen.findByRole('button', { name: en.remove }))
     fireEvent.click(screen.getByRole('button', { name: en.removeSure }))
     await waitFor(() => expect(calls).toContain('DELETE /api/v1/rules/r1'))

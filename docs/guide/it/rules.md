@@ -9,12 +9,10 @@ Scegli **Nuova regola** in **Impostazioni › Regole**, o una delle quattro da c
 1. **Quando arriva un articolo con…** Ogni blocco è una condizione, e devono valere tutte. Dentro un blocco ne basta una: una delle parole, una delle fonti.
 2. **Allora** scegli che cosa fare, una cosa o più: metterlo in una [raccolta](collections.md), conservarlo nella [memoria](memory.md), rimandarlo a più tardi o segnarlo come letto. Quello che segni letto non si può anche rimandare.
 
-| Blocco | Che cosa guarda |
-| --- | --- |
-| Titolo, Testo, Autore, Ovunque | Le parole. Ovunque è i tre insieme |
-| Fonte, Cartella | Da dove arriva |
-| Tipo | Articolo, podcast o newsletter |
-| Durata | I minuti di lettura o di ascolto |
+- **Titolo, Testo, Autore, Ovunque**: le parole. Ovunque è i tre insieme.
+- **Fonte, Cartella**: da dove arriva.
+- **Tipo**: articolo, podcast o newsletter.
+- **Durata**: i minuti di lettura o di ascolto.
 
 Accanto a ogni nome puoi rovesciarlo: **non contiene**, **non è**. Almeno un blocco deve dire che cosa prendere.
 

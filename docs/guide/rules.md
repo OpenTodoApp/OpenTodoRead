@@ -9,12 +9,10 @@ Choose **New rule** in **Settings › Rules**, or one of the four to start from.
 1. **When an article arrives with…** Each block is a condition, and all of them must be met. Inside a block one is enough: one of the words, one of the sources.
 2. **Then** choose what to do, one thing or more: put it in a [collection](collections.md), keep it in your [memory](memory.md), put it off until later, or mark it as read. What is marked read cannot also be put off.
 
-| Block | What it looks at |
-| --- | --- |
-| Title, Text, Author, Anywhere | Words. Anywhere is the three together |
-| Source, Folder | Where it comes from |
-| Kind | Article, podcast or newsletter |
-| Length | Minutes to read or to listen to |
+- **Title, Text, Author, Anywhere**: words. Anywhere is the three together.
+- **Source, Folder**: where it comes from.
+- **Kind**: article, podcast or newsletter.
+- **Length**: minutes to read or to listen to.
 
 Beside each name you can turn it around: **does not contain**, **is not**. At least one block must say what to take.
 

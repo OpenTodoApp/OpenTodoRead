@@ -307,8 +307,7 @@ export const en = {
       : n === 1
         ? 'Rule saved. It acted on 1 unread article.'
         : `Rule saved. It acted on ${n} unread articles.`,
-  ruleOn: 'On',
-  ruleOpen: (what: string) => `Edit the rule: ${what}`,
+  ruleOn: (what: string) => `On: ${what}`,
   ruleReady: 'Start from one of these',
   ruleStarters: {
     ads: ['Skip the advertising', '“sponsor” in the title, marked as read'],
@@ -1544,8 +1543,7 @@ export const it: Words = {
       : n === 1
         ? 'Regola salvata. Ha agito su 1 articolo da leggere.'
         : `Regola salvata. Ha agito su ${n} articoli da leggere.`,
-  ruleOn: 'Attiva',
-  ruleOpen: (what: string) => `Modifica la regola: ${what}`,
+  ruleOn: (what: string) => `Attiva: ${what}`,
   ruleReady: 'Parti da una di queste',
   ruleStarters: {
     ads: ['Togli la pubblicità', '“sponsor” nel titolo, segnato come letto'],

@@ -34,12 +34,12 @@ export function RuleList({
         <li key={r.id} className="flex items-center gap-4 pe-4 has-[button:first-child:hover]:bg-hover">
           <button
             type="button"
-            aria-label={words.ruleOpen(r.then.map((a) => said(words, a)).join(', '))}
             onClick={() => onOpen(r)}
             className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 p-4 pe-0 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
           >
             <Tile hue={r.paused ? 'slate' : actionHue(r.then[0])} icon={actionIcon[r.then[0].do]} />
             <span className="min-w-0 flex-1">
+              <span className="sr-only">{words.editRule}: </span>
               <span
                 className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 text-body font-medium ${r.paused ? 'text-muted' : 'text-strong'}`}
               >
@@ -67,7 +67,12 @@ export function RuleList({
             </span>
             <span className="shrink-0 text-meta text-muted tabular-nums max-sm:hidden">{words.hits(r.hits)}</span>
           </button>
-          <Switch checked={!r.paused} onChange={(on) => onPause(r, !on)} label={words.ruleOn} hideLabel />
+          <Switch
+            checked={!r.paused}
+            onChange={(on) => onPause(r, !on)}
+            label={words.ruleOn(r.then.map((a) => said(words, a)).join(', '))}
+            hideLabel
+          />
         </li>
       ))}
     </ul>
