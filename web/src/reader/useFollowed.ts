@@ -1,14 +1,22 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, Refusal, type EntityCount, type LabelCount, type Source, type Suggestion, type Watcher } from '../api'
+import {
+  api,
+  Refusal,
+  type EntityCount,
+  type LabelCount,
+  type Pin,
+  type Source,
+  type Suggestion,
+  type Watcher,
+} from '../api'
 
 /** What the sidebar lists, read together and again every minute while the app is in view: the sources with their
- * unread counts, the collections, the rules proposed from skipped articles, what is talked about and the watchers. */
+ * unread counts, the places pinned, the collections, the rules proposed from skipped articles, what is talked about and the watchers. */
 export function useFollowed(onOut: () => void) {
   const [sources, setSources] = useState<Source[]>([])
   // Whether the sources were read at least once: before that, none is not an answer.
   const [known, setKnown] = useState(false)
-  // How many articles are put off and still to read.
-  const [later, setLater] = useState(0)
+  const [pins, setPins] = useState<Pin[]>([])
   const [labels, setLabels] = useState<LabelCount[]>([])
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [talked, setTalked] = useState<EntityCount[]>([])
@@ -16,18 +24,19 @@ export function useFollowed(onOut: () => void) {
 
   const reload = useCallback(async () => {
     try {
-      const [s, l, g, e, w] = await Promise.all([
+      const [s, l, g, e, w, p] = await Promise.all([
         api.sources(),
         api.labels(),
         api.suggestions().catch(() => ({ suggestions: [] })), // they need the server: without a network, none
         api.entities(),
         api.watchers(),
+        api.pins(),
       ])
       setSources(s.sources)
-      setLater(s.later ?? 0)
       setKnown(true)
       setWatchers(w.watchers)
       setLabels(l.labels)
+      setPins(p.pins)
       setSuggestions(g.suggestions)
       setTalked(e.entities.slice(0, 8))
     } catch (e) {
@@ -48,8 +57,8 @@ export function useFollowed(onOut: () => void) {
     sources,
     setSources,
     known,
-    later,
-    setLater,
+    pins,
+    setPins,
     labels,
     setLabels,
     suggestions,

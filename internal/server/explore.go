@@ -27,6 +27,8 @@ const (
 	// unusualDays is how old an article out of the ordinary may be, tasteDays over how long a source is seldom opened.
 	unusualDays = 14
 	tasteDays   = 60
+	// seldomOpened is the share of a source's articles somebody opens at most, when they seldom open it.
+	seldomOpened = 1.0 / 3
 	// fewestSources is how many sources somebody follows before one of them can be out of the ordinary.
 	fewestSources = 4
 	// shelfItems is how many articles a shelf shows, from as many sources when it can; shelfLook among how many.
@@ -120,8 +122,8 @@ func fromDifferent(list []store.Item, n int) []itemView {
 	return out
 }
 
-// unusual is the newest unread article of a source the person seldom opens: drawn among the third they open least, the
-// same source all day and another tomorrow.
+// unusual is the newest unread article of a source the person seldom opens: drawn among those, the same source all day and
+// another tomorrow.
 func (s *Server) unusual(ctx context.Context, subs []store.Subscription, shown map[int64]bool) (*store.Item, error) {
 	if len(subs) < fewestSources {
 		return nil, nil
@@ -131,12 +133,8 @@ func (s *Server) unusual(ctx context.Context, subs []store.Subscription, shown m
 	if err != nil {
 		return nil, err
 	}
-	subs = slices.Clone(subs)
+	seldom := slices.DeleteFunc(slices.Clone(subs), func(sub store.Subscription) bool { return taste[sub.ID] > seldomOpened })
 	draw := drawOf(now)
-	slices.SortFunc(subs, func(a, b store.Subscription) int {
-		return cmp.Or(cmp.Compare(taste[a.ID], taste[b.ID]), cmp.Compare(draw(a.ID), draw(b.ID)))
-	})
-	seldom := subs[:(len(subs)+2)/3]
 	slices.SortFunc(seldom, func(a, b store.Subscription) int { return cmp.Compare(draw(a.ID), draw(b.ID)) })
 	for _, sub := range seldom {
 		list, err := s.Store.Items(ctx, store.Query{SourceID: sub.ID, Unread: true, Now: now, Limit: 5})

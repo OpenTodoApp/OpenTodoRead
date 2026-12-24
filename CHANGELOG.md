@@ -9,6 +9,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   "That's all for today." No counts and no progress bar. What you left halfway is one line at the top; why these five is at the
   end, for when you want to know. *For scripts and agents:* `/api/v1/halfway` and `/api/v1/memory/given-back`, `otr halfway` and
   `otr highlights`, the MCP tools `halfway` and `highlights_of_today`, and `picture` on every article.
+- **A quieter sidebar, and Explore.** The sidebar has four places without numbers, and what you pin: a source, a folder, a
+  collection or a watcher, with the pin above its list. Everything else is in Explore: an article from a source you seldom
+  open, two from each folder, what is talked about, all your collections and watchers, and your sources. *For scripts and
+  agents:* `/api/v1/explore` and `/api/v1/pins`, `otr explore` and `otr pins`, the MCP tools `explore`, `list_pins` and `set_pins`.
 - **An article has the whole window.** The sidebar and the list step aside, and the few tools leave while you read on. Your
   notes lie beside the words you highlighted, and the end offers one more article. To have the list beside it as before, press `]`.
 - **Galaxy: your articles as a map.** Every article is a star, near those that say much the same, whatever their source or

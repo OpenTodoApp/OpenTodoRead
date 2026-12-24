@@ -171,14 +171,14 @@ describe('Settings', () => {
     const places = within(await screen.findByRole('navigation', { name: en.show }))
     expect(places.queryByRole('button', { current: 'page' })).toBeNull()
     expect(screen.getByRole('button', { name: en.settings }).getAttribute('aria-current')).toBe('page')
-    fireEvent.click(places.getByRole('button', { name: en.sources }))
-    expect(location.pathname).toBe('/sources')
+    fireEvent.click(places.getByRole('button', { name: en.explore }))
+    expect(location.pathname).toBe('/explore')
     expect(screen.queryByRole('navigation', { name: en.settingsSections })).toBeNull()
     // The settings lie over the page they were opened from.
     fireEvent.click(screen.getByRole('button', { name: en.settings }))
     expect(await screen.findByRole('navigation', { name: en.settingsSections })).toBeTruthy()
     history.back()
-    await waitFor(() => expect(location.pathname).toBe('/sources'))
+    await waitFor(() => expect(location.pathname).toBe('/explore'))
     await waitFor(() => expect(screen.queryByRole('navigation', { name: en.settingsSections })).toBeNull())
     // From the settings, the search is the list's, with the keyboard on it.
     fireEvent.click(screen.getByRole('button', { name: en.settings }))

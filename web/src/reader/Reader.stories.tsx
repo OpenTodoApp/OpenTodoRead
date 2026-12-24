@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import type { CSSProperties } from 'react'
+import type { ComponentProps, CSSProperties } from 'react'
 import { it as words } from '../i18n/words'
 import {
   article,
@@ -18,6 +18,7 @@ import { ArticleView } from './ArticleView'
 import { CardSheet } from './CardSheet'
 import { DropPanel } from './DropPanel'
 import { EditionView } from './EditionView'
+import { ExplorePage } from './ExplorePage'
 import { FirstSource } from './FirstSource'
 import { ItemRow, type Decide } from './ItemRow'
 import { Keys } from './Keys'
@@ -32,7 +33,7 @@ import { ShareSheet } from './ShareSheet'
 import { TabBar } from './TabBar'
 import { TodayPage } from './TodayPage'
 import { WhyThese } from './WhyThese'
-import { api, type Item, type LabelFeed, type Mark, type SoundWork } from '../api'
+import { api, type Item, type LabelFeed, type Mark, type Pin, type SoundWork } from '../api'
 import { still } from '../player/still'
 import { PlayerContext } from '../player/usePlayer'
 import { ShareFeed } from './ShareFeed'
@@ -122,7 +123,7 @@ export const PhoneEverything: StoryObj = {
           ))}
         </ul>
       </section>
-      <TabBar words={words} current="all" onTab={nothing} onAsk={nothing} />
+      <TabBar words={words} current="explore" onTab={nothing} onAsk={nothing} />
     </div>
   ),
 }
@@ -380,19 +381,13 @@ export const CollectedList: StoryObj = {
           me={{ email: 'ada@example.com', name: 'Ada' }}
           version="0.4.0"
           place={{ show: 'all', label: 'Europa' }}
+          home="explore"
+          pins={pins}
           sources={sources.slice(0, 2)}
-          labels={[...labels, { label: 'Europa', unread: 2, temporary: true }]}
-          talked={[]}
-          watchers={[]}
+          watchers={watchers}
           onPlace={nothing}
-          onNewWatcher={nothing}
-          onMemory={nothing}
-          onStatsPage={nothing}
-          onGalaxyPage={nothing}
-          onSourcesPage={nothing}
-          onRoutesPage={nothing}
+          onHome={nothing}
           onSearch={nothing}
-          onAdd={nothing}
           onSettings={nothing}
         />
       </div>
@@ -645,6 +640,13 @@ export const ArticleKnown: StoryObj = {
   ),
 }
 
+const pins: Pin[] = [
+  { kind: 'watcher', ref: 'w1', name: 'SQLite' },
+  { kind: 'source', ref: sources[0].id, name: sources[0].name },
+  { kind: 'folder', ref: 'Scienza', name: 'Scienza' },
+  { kind: 'label', ref: 'Europa', name: 'Europa' },
+]
+
 // The sidebar, as OpenTodo's (Proposals/shell, A): on a computer it is always there; on a phone it is the drawer.
 export const Sidebar: StoryObj = {
   render: () => (
@@ -654,24 +656,55 @@ export const Sidebar: StoryObj = {
         me={{ email: 'ada@example.com', name: 'Ada' }}
         version="0.4.0"
         place={{ show: 'unread', source: sources[0].id }}
+        home="explore"
+        pins={pins}
         sources={sources}
-        labels={labels}
-        talked={talked.slice(0, 4)}
         watchers={watchers}
         onPlace={nothing}
-        onNewWatcher={nothing}
-        onMemory={nothing}
-        onStatsPage={nothing}
-        onGalaxyPage={nothing}
-        onSourcesPage={nothing}
-        onRoutesPage={nothing}
+        onHome={nothing}
         onSearch={nothing}
-        onAdd={nothing}
         onSettings={nothing}
       />
     </div>
   ),
 }
+
+const explorePage = (explore: ComponentProps<typeof ExplorePage>['explore']) => (
+  <div className="min-h-dvh bg-surface">
+    <ExplorePage
+      explore={explore}
+      words={words}
+      lang="it"
+      talked={explore?.shelves.length ? talked.slice(0, 5) : []}
+      labels={explore?.shelves.length ? labels : []}
+      watchers={watchers}
+      broken
+      decide={() => deciding(false)}
+      onOpen={nothing}
+      onListen={() => undefined}
+      onPlace={nothing}
+      onSources={nothing}
+      onStats={nothing}
+      onNewWatcher={nothing}
+    />
+  </div>
+)
+
+// Everything beyond the five, to look around in: nothing is counted (Proposals/calm, A).
+export const Explore: StoryObj = {
+  render: () =>
+    explorePage({
+      unusual: { ...items[4], picture: picture('burlywood', 'sienna') },
+      shelves: [
+        { folder: 'Notizie', items: items.slice(0, 2) },
+        { folder: 'Scienza', items: [{ ...items[2], picture: picture('lightsteelblue', 'steelblue') }, items[3]] },
+        { folder: '', items: [items[5]] },
+      ],
+    }),
+}
+
+// Nothing unread: the ways in stay.
+export const ExploreSeen: StoryObj = { render: () => explorePage({ shelves: [] }) }
 
 // The sidebar folded to icons, with the button on its edge that opens it.
 export const SidebarStrip: StoryObj = {
@@ -683,19 +716,13 @@ export const SidebarStrip: StoryObj = {
         me={{ email: 'ada@example.com', name: 'Ada' }}
         version="0.4.0"
         place={{ show: 'unread', source: sources[0].id }}
+        home="explore"
+        pins={pins}
         sources={sources}
-        labels={labels}
-        talked={talked.slice(0, 4)}
         watchers={watchers}
         onPlace={nothing}
-        onNewWatcher={nothing}
-        onMemory={nothing}
-        onStatsPage={nothing}
-        onGalaxyPage={nothing}
-        onSourcesPage={nothing}
-        onRoutesPage={nothing}
+        onHome={nothing}
         onSearch={nothing}
-        onAdd={nothing}
         onSettings={nothing}
       />
       <SidebarEdge words={words} strip onToggle={nothing} />

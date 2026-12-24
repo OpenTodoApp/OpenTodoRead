@@ -23,7 +23,7 @@ SHALL be kept only when its name is written in the article. With tagging off or 
 
 ### Requirement: What is talked about
 
-A person SHALL see what an article is about and list the articles about one entity. The sidebar SHALL list the entities
+A person SHALL see what an article is about and list the articles about one entity. Explore SHALL list the entities
 most articles they follow of the last seven days are about, leaving out those of one article only.
 
 #### Scenario: From an article to the others

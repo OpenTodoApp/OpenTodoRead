@@ -1,10 +1,10 @@
 # Osservatori
 
-Un osservatore è una ricerca che continua a cercare. Dagli delle parole, come un prodotto, una legge o una persona, e trova ogni nuovo articolo delle tue fonti che le contiene. La barra laterale conta quelli che non hai ancora visto.
+Un osservatore è una ricerca che continua a cercare. Dagli delle parole, come un prodotto, una legge o una persona, e trova ogni nuovo articolo delle tue fonti che le contiene. Un punto accanto al suo nome dice che c’è qualcosa che non hai ancora visto.
 
 ## Crearne uno
 
-Cerca qualcosa e scegli **Osserva**, l’occhio accanto al campo, o scegli **Nuovo osservatore** nella barra laterale. Si scrive come una [ricerca](search.md): nell’articolo devono esserci tutte le parole, le `"parole esatte"` vanno tra virgolette, `-parola` esclude e `fonte:` cerca in una fonte sola. Per esempio, `apple -ricetta fonte:verge`. Aprire l’osservatore mostra che cosa ha trovato e fa ripartire il conto.
+Cerca qualcosa e scegli **Osserva**, l’occhio accanto al campo, o scegli **Nuovo osservatore** in [Esplora](explore.md). Si scrive come una [ricerca](search.md): nell’articolo devono esserci tutte le parole, le `"parole esatte"` vanno tra virgolette, `-parola` esclude e `fonte:` cerca in una fonte sola. Per esempio, `apple -ricetta fonte:verge`. Aprire l’osservatore mostra che cosa ha trovato e toglie il punto.
 
 ## Notifiche
 

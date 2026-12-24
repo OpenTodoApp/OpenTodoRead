@@ -76,10 +76,11 @@ steps, and three widths, in one small menu above the article (`TextLookMenu`). T
 on the root. What is read (the text, its title, the summary, the quotes) multiplies its size by the first; the frame of the
 app does not. A wider text widens the article's column, unless its edge is dragged after.
 
-The sidebar's places are in three groups (`Proposals/first-use`, chosen on 2026-12-22): Today, Later, Everything; Memory,
-Routes, Galaxy; Sources, Statistics. Today counts the five still to decide and Everything all that is unread, with the names and
-icons of the phone's tab bar. There is one way to put an article aside for good, Keep, with the bookmark: no star, no
-second place.
+The sidebar's places have no counts (`Proposals/calm`, A, chosen on 2026-12-24; before, three groups of eight with numbers):
+Today, Later, Memory and Explore, then what the person pinned (`pins.ts`; the pin is above each list). What cannot wait is a
+dot: a watcher that found something, a source that cannot be read. Routes and the galaxy are reached from the memory,
+everything else from Explore (`ExplorePage.tsx`), which has the look of Today: the serif, `Piece` for an article, chips for names.
+There is one way to put an article aside for good, Keep, with the bookmark: no star, no second place.
 
 The galaxy (`web/src/galaxy`, built on 2026-12-24 without a proposal, as the maintainer asked) is one canvas behind a list. A
 theme has one of the accent hues; what is read is faint and what is kept has a ring, so that no meaning is in a hue alone.

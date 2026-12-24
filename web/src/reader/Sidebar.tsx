@@ -1,38 +1,29 @@
-import { useState } from 'react'
-import type { EntityCount, LabelCount, Person, Source, Watcher } from '../api'
+import type { Person, Pin, Source, Watcher } from '../api'
 import type { Words } from '../i18n/words'
-import { BrandLine, Button, Face, hueOf, Icon, Logo, SidebarGroup, SidebarItem } from '../ui'
+import { BrandLine, Button, Face, Icon, Logo, SidebarGroup, SidebarItem, type IconName } from '../ui'
+import { pinOf, samePin } from './pins'
 import { plain, type Place } from './place'
 
-/** The app's sidebar, as OpenTodo's (design A, chosen by the maintainer): the logo and name at the top, the
- * destinations, the watchers with their new articles (design A of the watchers), what is talked about, the sources in their folders, the labels, and the account with the brand line at
- * the foot. Always there on a computer; on a phone the logo opens it as a drawer. */
+/** The places always in the sidebar and in the phone's bar ("La soglia", Proposals/calm), without counts: Read is not a
+ * list to empty. */
+export type Home = 'today' | 'later' | 'memory' | 'explore'
+
+/** The app's sidebar, as OpenTodo's (design A, chosen by the maintainer): the logo and name at the top, the places, what
+ * the person pinned, and the account with the brand line at the foot. Every source, collection and watcher is in Explore.
+ * Always there on a computer; on a phone the person's picture opens it as a drawer. */
 export function Sidebar({
   words,
   me,
   version,
   place,
-  five = 0,
-  later = 0,
+  home,
+  pins,
   sources,
-  labels,
-  talked,
   watchers,
-  memory,
-  sourcesPage,
-  routesPage,
-  statsPage,
-  galaxyPage,
   settings = false,
   onPlace,
-  onMemory,
-  onSourcesPage,
-  onRoutesPage,
-  onStatsPage,
-  onGalaxyPage,
-  onNewWatcher,
+  onHome,
   onSearch,
-  onAdd,
   onSettings,
   onClose,
   strip = false,
@@ -40,123 +31,80 @@ export function Sidebar({
   words: Words
   me: Person
   version?: string
-  place: Place
-  /** How many of the five of today are still to decide. */
-  five?: number
-  /** How many articles are put off. */
-  later?: number
+  /** What the list shows, while it is what is shown. */
+  place?: Place
+  /** Which of the places what is shown belongs to; none in the settings. */
+  home?: Home
+  pins: Pin[]
   sources: Source[]
-  labels: LabelCount[]
-  talked: EntityCount[]
   watchers: Watcher[]
-  /** Whether the memory is what is shown. */
-  memory?: boolean
-  /** Whether the sources page is what is shown. */
-  sourcesPage?: boolean
-  /** Whether the routes are what is shown. */
-  routesPage?: boolean
-  /** Whether the statistics are what is shown. */
-  statsPage?: boolean
-  /** Whether the galaxy is what is shown. */
-  galaxyPage?: boolean
   /** Whether the settings are what is shown. */
   settings?: boolean
   onPlace: (p: Place) => void
-  onMemory: () => void
-  onSourcesPage: () => void
-  onRoutesPage: () => void
-  onStatsPage: () => void
-  onGalaxyPage: () => void
-  onNewWatcher: () => void
+  onHome: (to: Home) => void
   onSearch: () => void
-  onAdd: () => void
   /** Opens a section of the settings, or their list. */
   onSettings: (section?: string) => void
   /** In the drawer, a button to close it takes the search's place. */
   onClose?: () => void
-  /** Only icons: the logo, the search, the destinations and the settings. */
+  /** Only icons: the logo, the search, the places and the settings. */
   strip?: boolean
 }) {
-  const folders = new Map<string, Source[]>()
-  for (const s of sources) folders.set(s.folder, [...(folders.get(s.folder) ?? []), s])
-  const loose = folders.get('') ?? []
-  folders.delete('')
-  const [open, setOpen] = useState<Record<string, boolean>>({})
-  const unread = sources.reduce((n, s) => n + s.unread, 0)
-  // Whether the list of a place is what is shown.
-  const onList = !memory && !sourcesPage && !routesPage && !statsPage && !galaxyPage && !settings
-  const at = (show: Place['show']) => onList && plain(place) && place.show === show
-  const source = (s: Source) => (
-    <SidebarItem
-      key={s.id}
-      leading={
-        s.error ? (
-          <span role="img" aria-label={words.sourceError} className="size-2 rounded-full bg-danger" />
-        ) : (
-          <span data-hue={hueOf(s.name)} className="size-2 rounded-full bg-hue-solid" />
-        )
-      }
-      label={s.name}
-      data-tip={s.error ? `${words.sourceError}: ${s.error}` : undefined}
-      count={s.unread}
-      tone={s.unread ? 'own' : 'quiet'}
-      active={onList && place.source === s.id}
-      onClick={() => onPlace({ show: 'unread', source: s.id })}
-    />
-  )
-
-  // Three groups: what there is to read, what stays, and where it comes from.
+  const at = place && !plain(place) ? pinOf(place) : undefined
+  const pinned = pins.some((p) => samePin(p, at))
+  const homes: { id: Home; icon: IconName; label: string }[] = [
+    { id: 'today', icon: 'sparkles', label: words.tabToday },
+    { id: 'later', icon: 'clock', label: words.later },
+    { id: 'memory', icon: 'library', label: words.memory },
+    { id: 'explore', icon: 'compass', label: words.explore },
+  ]
   const destinations = (
-    <nav aria-label={words.show} className="space-y-4">
-      <div className="space-y-0.5">
+    <nav aria-label={words.show} className="space-y-0.5">
+      {homes.map((h) => (
         <SidebarItem
+          key={h.id}
           iconOnly={strip}
-          icon="sparkles"
-          label={words.tabToday}
-          count={five}
-          active={at('unread')}
-          onClick={() => onPlace({ show: 'unread' })}
+          icon={h.icon}
+          label={h.label}
+          active={home === h.id && !pinned}
+          onClick={() => onHome(h.id)}
         />
-        <SidebarItem
-          iconOnly={strip}
-          icon="clock"
-          label={words.later}
-          count={later}
-          active={at('later')}
-          onClick={() => onPlace({ show: 'later' })}
-        />
-        <SidebarItem
-          iconOnly={strip}
-          icon="newspaper"
-          label={words.everything}
-          count={unread}
-          active={at('all')}
-          onClick={() => onPlace({ show: 'all' })}
-        />
-      </div>
-      <div className="space-y-0.5">
-        <SidebarItem iconOnly={strip} icon="library" label={words.memory} active={memory} onClick={onMemory} />
-        <SidebarItem iconOnly={strip} icon="route" label={words.routes} active={routesPage} onClick={onRoutesPage} />
-        <SidebarItem
-          iconOnly={strip}
-          icon="orbit"
-          label={words.galaxy.title}
-          active={galaxyPage}
-          onClick={onGalaxyPage}
-        />
-      </div>
-      <div className="space-y-0.5">
-        <SidebarItem iconOnly={strip} icon="rss" label={words.sources} active={sourcesPage} onClick={onSourcesPage} />
-        <SidebarItem
-          iconOnly={strip}
-          icon="chart-column"
-          label={words.stats.title}
-          active={statsPage}
-          onClick={onStatsPage}
-        />
-      </div>
+      ))}
     </nav>
   )
+  function pin(p: Pin) {
+    const watcher = p.kind === 'watcher' ? watchers.find((w) => w.id === p.ref) : undefined
+    const broken = p.kind === 'source' && sources.find((s) => s.id === p.ref)?.error
+    const to: Place | undefined =
+      p.kind === 'watcher'
+        ? watcher && { show: 'all', watcher }
+        : p.kind === 'label'
+          ? { show: 'all', label: p.ref }
+          : { show: 'unread', [p.kind]: p.ref }
+    if (!to) return
+    return (
+      <SidebarItem
+        key={`${p.kind} ${p.ref}`}
+        icon={pinIcon[p.kind]}
+        label={
+          <span className="flex items-center gap-2">
+            <span className="min-w-0 truncate">{p.name}</span>
+            {/* A dot, not a number: a watcher found something, or a source cannot be read. */}
+            {!!watcher?.new && (
+              <span role="img" aria-label={words.newHere} className="size-1.5 shrink-0 rounded-full bg-accent" />
+            )}
+            {broken && (
+              <span role="img" aria-label={words.sourceError} className="size-1.5 shrink-0 rounded-full bg-danger" />
+            )}
+          </span>
+        }
+        data-tip={broken ? `${words.sourceError}: ${broken}` : undefined}
+        tone="own"
+        active={samePin(p, at)}
+        onClick={() => onPlace(to)}
+      />
+    )
+  }
 
   if (strip)
     return (
@@ -192,94 +140,7 @@ export function Sidebar({
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-2 [scrollbar-gutter:stable]">
         {destinations}
-        <SidebarGroup
-          title={words.watchers}
-          actions={
-            <Button
-              variant="ghost"
-              size="sm"
-              className="ui-btn--icon"
-              aria-label={words.newWatcher}
-              onClick={onNewWatcher}
-            >
-              <Icon name="plus" size="xs" />
-            </Button>
-          }
-        >
-          {watchers.map((w) => (
-            <SidebarItem
-              key={w.id}
-              icon="eye"
-              label={w.name}
-              count={w.new}
-              tone={w.new ? 'own' : 'quiet'}
-              active={onList && place.watcher?.id === w.id}
-              onClick={() => onPlace({ show: 'all', watcher: w })}
-            />
-          ))}
-        </SidebarGroup>
-        {talked.length > 0 && (
-          <SidebarGroup title={words.talkedAbout}>
-            {talked.map((e) => (
-              <SidebarItem
-                key={e.id}
-                icon={e.kind === 'place' ? 'map-pin' : 'hash'}
-                label={e.name}
-                tone="own"
-                count={e.count}
-                active={onList && place.entity?.id === e.id}
-                onClick={() => onPlace({ show: 'all', entity: e })}
-              />
-            ))}
-          </SidebarGroup>
-        )}
-        <SidebarGroup
-          title={words.sources}
-          actions={
-            <Button variant="ghost" size="sm" className="ui-btn--icon" aria-label={words.addSource} onClick={onAdd}>
-              <Icon name="plus" size="xs" />
-            </Button>
-          }
-        >
-          {[...folders.entries()].map(([folder, list]) => {
-            const shown = open[folder] ?? list.some((s) => s.id === place.source)
-            return (
-              <div key={folder}>
-                <SidebarItem
-                  icon="folder"
-                  label={folder}
-                  aria-expanded={shown}
-                  count={list.reduce((n, s) => n + s.unread, 0)}
-                  tone={list.some((s) => s.unread) ? 'own' : 'quiet'}
-                  active={onList && place.folder === folder && !place.source}
-                  onClick={() => {
-                    setOpen((o) => ({ ...o, [folder]: !shown }))
-                    onPlace({ show: 'unread', folder })
-                  }}
-                />
-                {shown && <div className="ms-4 space-y-0.5">{list.map(source)}</div>}
-              </div>
-            )
-          })}
-          {loose.map(source)}
-        </SidebarGroup>
-        {labels.length > 0 && (
-          <SidebarGroup title={words.labels}>
-            {labels.map((l) => (
-              <SidebarItem
-                key={l.label}
-                icon={l.temporary ? undefined : l.shared ? 'share-2' : 'tag'}
-                leading={<span className="size-3 rounded-chip border border-dashed border-current" />}
-                data-tip={l.temporary ? words.temporaryLabel : l.shared ? words.sharedFeed : undefined}
-                label={l.label}
-                count={l.unread}
-                tone={l.unread ? 'own' : 'quiet'}
-                active={onList && place.label === l.label}
-                onClick={() => onPlace({ show: 'all', label: l.label })}
-              />
-            ))}
-          </SidebarGroup>
-        )}
+        {pins.length > 0 && <SidebarGroup title={words.pinned}>{pins.map(pin)}</SidebarGroup>}
       </div>
       <div className="shrink-0 px-3 pt-2 pb-3">
         <div className="flex items-center gap-0.5">
@@ -307,6 +168,8 @@ export function Sidebar({
     </div>
   )
 }
+
+const pinIcon: Record<Pin['kind'], IconName> = { watcher: 'eye', folder: 'folder', source: 'rss', label: 'tag' }
 
 /** The button on the sidebar's edge that folds it to icons and back, as OpenTodo's (its app/SidebarEdgeToggle.tsx): with
  * a mouse it shows while the pointer is over the sidebar (`group/sidebar`), and always beside the strip or on touch. */

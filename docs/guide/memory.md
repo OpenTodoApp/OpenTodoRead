@@ -27,6 +27,8 @@ Each kept article has a category, with levels such as `Technology/Databases`. Yo
 
 ## Finding it again
 
+**Routes** and **Galaxy**, beside the title, are the other ways through it: [paths](routes.md) you draw and a [map](galaxy.md) that draws itself.
+
 Search by words or [by meaning](search.md), in texts, highlights and notes. While you type, **What do I know about…** gathers everything on a subject: your highlights first, then the articles, when you kept them, and what is new about it. With the AI set up it can also answer, naming the kept articles it used.
 
 When you open an article close to something you kept, Read says that you know it already and shows your highlight.

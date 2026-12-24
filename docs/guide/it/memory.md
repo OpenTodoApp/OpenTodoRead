@@ -27,6 +27,8 @@ Ogni articolo conservato ha una categoria, a livelli, come `Tecnologia/Database`
 
 ## Ritrovare
 
+**Rotte** e **Galassia**, accanto al titolo, sono gli altri modi di attraversarla: [percorsi](routes.md) che disegni tu e una [mappa](galaxy.md) che si disegna da sola.
+
 Cerca per parole o [per significato](search.md), nei testi, nelle sottolineature e nelle note. Mentre scrivi, **Cosa so di…** raccoglie tutto su un argomento: prima le tue sottolineature, poi gli articoli, quando li hai conservati, e che cosa c’è di nuovo. Con la AI configurata può anche rispondere, citando gli articoli conservati che ha usato.
 
 Quando apri un articolo vicino a qualcosa che hai conservato, Read ti dice che lo sai già e ti mostra la tua sottolineatura.

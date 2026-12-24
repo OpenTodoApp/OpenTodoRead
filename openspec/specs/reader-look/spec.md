@@ -9,12 +9,12 @@ How the reader looks: the list and the article in large type, as the maintainer 
 
 The reader SHALL show the list beside the sidebar on a wide screen, and an open article in its place, or beside it when
 the person chose so.
-Sources, folders, labels, adding a source and the settings SHALL be in the sidebar (see `shell`). On a narrow screen the
+The places, what is pinned and the settings SHALL be in the sidebar, and all the others in Explore (see `shell`). On a narrow screen the
 list SHALL fill it, and an open article SHALL replace the list until the person goes back.
 
 #### Scenario: Choosing a source
 
-- **WHEN** a person chooses a source in the sidebar
+- **WHEN** a person chooses a source pinned in the sidebar
 - **THEN** the list shows that source's unread articles
 
 #### Scenario: Reading on a phone

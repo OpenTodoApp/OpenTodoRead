@@ -26,6 +26,7 @@ export function ListHeader({
   columns,
   onKeep,
   onShare,
+  pin,
   help,
   phone = {},
   onDone,
@@ -60,6 +61,8 @@ export function ListHeader({
   onKeep?: () => void
   /** Opens the feed of the collection shown, and whether it is shared; absent for any other place. */
   onShare?: { on: boolean; run: () => void }
+  /** Whether what is shown is in the sidebar, and changing it; absent for what cannot be. */
+  pin?: { on: boolean; run: () => void }
   /** The page of the guide about what is shown. */
   help: GuidePage
   /** On a phone (below 1024 px) at most two rows come before the first article: the five bring their own title, the
@@ -114,6 +117,17 @@ export function ListHeader({
               onClick={onShare.run}
             >
               <Icon name="share-2" />
+            </Button>
+          )}
+          {pin && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className={`ui-btn--icon ${pin.on ? 'text-accent' : ''}`}
+              aria-label={pin.on ? words.unpinIt : words.pinIt}
+              onClick={pin.run}
+            >
+              <Icon name="pin" className={pin.on ? 'fill-current' : ''} />
             </Button>
           )}
           {onEdit && (

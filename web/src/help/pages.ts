@@ -4,6 +4,7 @@ import { LINKS } from '../links'
 export const PAGES = [
   'five',
   'deciding',
+  'explore',
   'memory',
   'routes',
   'galaxy',

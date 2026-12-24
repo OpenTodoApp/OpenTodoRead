@@ -21,6 +21,8 @@ export function Memory({
   onOut,
   onOpenItem,
   onRoute,
+  onRoutes,
+  onGalaxy,
   about,
 }: {
   words: Words
@@ -35,6 +37,9 @@ export function Memory({
   onOpenItem?: (id: number) => void
   /** Opens a route. */
   onRoute: (id: number) => void
+  /** The other ways through the memory. */
+  onRoutes: () => void
+  onGalaxy: () => void
 }) {
   const [category, setCategory] = useState('')
   const [typed, setTyped] = useState('')
@@ -302,6 +307,14 @@ export function Memory({
                 )}
                 <HelpLink words={words} page="memory" topic={words.memory} className="max-lg:order-2 max-lg:-me-2" />
                 <span className="ml-auto flex items-center gap-1 max-lg:order-1">
+                  <Button variant="ghost" size="sm" data-tip={words.routes} onClick={onRoutes}>
+                    <Icon name="route" size="sm" />
+                    <span className="sr-only">{words.routes}</span>
+                  </Button>
+                  <Button variant="ghost" size="sm" data-tip={words.galaxy.title} onClick={onGalaxy}>
+                    <Icon name="orbit" size="sm" />
+                    <span className="sr-only">{words.galaxy.title}</span>
+                  </Button>
                   {total !== undefined && total > 0 && (
                     <Button
                       variant="ghost"

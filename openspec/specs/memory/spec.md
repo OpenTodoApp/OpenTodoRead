@@ -267,7 +267,7 @@ in. Both SHALL work without an AI, and SHALL change nothing.
 
 ### Requirement: Routes in the app
 
-The app SHALL have a page of routes at `/routes`, reachable from the sidebar, where one field finds a route or opens one
+The app SHALL have a page of routes at `/routes`, reachable from the memory, where one field finds a route or opens one
 under the words typed, and each route is a line that changes side at an article that contradicts it. In a route a person
 SHALL be able to change its title, move a stop, say how it bears on the route and why, and take it out, all in place,
 with a pointer, a finger or the keyboard. On the route's own line it SHALL

@@ -1,10 +1,10 @@
 # Watchers
 
-A watcher is a search that keeps looking. Give it words, such as a product, a law or a person, and it finds every new article of your sources that has them. The sidebar counts those you have not seen yet.
+A watcher is a search that keeps looking. Give it words, such as a product, a law or a person, and it finds every new article of your sources that has them. A dot beside its name says that there is something you have not seen yet.
 
 ## Making one
 
-Search for something and choose **Watch**, the eye beside the field, or choose **New watcher** in the sidebar. It is written as a [search](search.md): every word must be in the article, `"exact words"` go in quotes, `-word` leaves out and `source:` looks in one source. For example, `apple -recipe source:verge`. Opening the watcher shows what it found and starts the count again.
+Search for something and choose **Watch**, the eye beside the field, or choose **New watcher** in [Explore](explore.md). It is written as a [search](search.md): every word must be in the article, `"exact words"` go in quotes, `-word` leaves out and `source:` looks in one source. For example, `apple -recipe source:verge`. Opening the watcher shows what it found and clears the dot.
 
 ## Notifications
 

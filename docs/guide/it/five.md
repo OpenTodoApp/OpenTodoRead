@@ -1,6 +1,6 @@
 # I tuoi 5
 
-Ogni giorno arrivano tanti articoli e pochi meritano il tuo tempo. Una volta al giorno Read ne sceglie cinque, e per ognuno dice perché. Quando li hai passati tutti puoi fermarti: il resto rimane in **Tutto**, e non si perde niente.
+Ogni giorno arrivano tanti articoli e pochi meritano il tuo tempo. Una volta al giorno Read ne sceglie cinque, e per ognuno dice perché. Quando li hai passati tutti puoi fermarti: il resto rimane in [Esplora](explore.md), e non si perde niente.
 
 ## Come vengono scelti
 

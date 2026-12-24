@@ -1,6 +1,6 @@
 # Your five
 
-Many articles arrive every day and few deserve your time. Once a day Read chooses five of them and says why for each. When you have gone through the five you can stop: the rest stays in **Everything**, and nothing is lost.
+Many articles arrive every day and few deserve your time. Once a day Read chooses five of them and says why for each. When you have gone through the five you can stop: the rest stays in [Explore](explore.md), and nothing is lost.
 
 ## How they are chosen
 
