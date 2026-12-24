@@ -97,8 +97,9 @@ export function Sidebar({
         )
       }
       label={s.name}
-      title={s.error ? `${words.sourceError}: ${s.error}` : undefined}
+      data-tip={s.error ? `${words.sourceError}: ${s.error}` : undefined}
       count={s.unread}
+      tone={s.unread ? 'own' : 'quiet'}
       active={onList && place.source === s.id}
       onClick={() => onPlace({ show: 'unread', source: s.id })}
     />
@@ -159,7 +160,7 @@ export function Sidebar({
 
   if (strip)
     return (
-      <div className="flex h-full min-h-0 flex-col items-center px-2 pt-3 pb-3">
+      <div className="flex h-full min-h-0 flex-col items-center px-2 pt-5 pb-3">
         <span className="flex h-8 items-center">
           <Logo size={22} />
           <span className="sr-only">{words.name}</span>
@@ -174,7 +175,7 @@ export function Sidebar({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <div className="flex items-center gap-1 px-3 pt-3">
+      <div className="flex items-center gap-1 px-3 pt-3 lg:pt-5">
         <span className="flex min-w-0 flex-1 items-center gap-2 px-2">
           <Logo size={22} />
           <span className="truncate font-semibold tracking-tight text-strong">{words.name}</span>
@@ -211,6 +212,7 @@ export function Sidebar({
               icon="eye"
               label={w.name}
               count={w.new}
+              tone={w.new ? 'own' : 'quiet'}
               active={onList && place.watcher?.id === w.id}
               onClick={() => onPlace({ show: 'all', watcher: w })}
             />
@@ -223,6 +225,7 @@ export function Sidebar({
                 key={e.id}
                 icon={e.kind === 'place' ? 'map-pin' : 'hash'}
                 label={e.name}
+                tone="own"
                 count={e.count}
                 active={onList && place.entity?.id === e.id}
                 onClick={() => onPlace({ show: 'all', entity: e })}
@@ -247,6 +250,7 @@ export function Sidebar({
                   label={folder}
                   aria-expanded={shown}
                   count={list.reduce((n, s) => n + s.unread, 0)}
+                  tone={list.some((s) => s.unread) ? 'own' : 'quiet'}
                   active={onList && place.folder === folder && !place.source}
                   onClick={() => {
                     setOpen((o) => ({ ...o, [folder]: !shown }))
@@ -266,9 +270,10 @@ export function Sidebar({
                 key={l.label}
                 icon={l.temporary ? undefined : l.shared ? 'share-2' : 'tag'}
                 leading={<span className="size-3 rounded-chip border border-dashed border-current" />}
-                title={l.temporary ? words.temporaryLabel : l.shared ? words.sharedFeed : undefined}
+                data-tip={l.temporary ? words.temporaryLabel : l.shared ? words.sharedFeed : undefined}
                 label={l.label}
                 count={l.unread}
+                tone={l.unread ? 'own' : 'quiet'}
                 active={onList && place.label === l.label}
                 onClick={() => onPlace({ show: 'all', label: l.label })}
               />
@@ -281,7 +286,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => onSettings('account')}
-            className="flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control px-1.5 text-body text-muted hover:bg-hover hover:text-default"
+            className="flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control px-1.5 text-body text-default hover:bg-hover max-lg:min-h-11"
           >
             <Face of={me} />
             <span className="truncate">{me.name || me.email}</span>
@@ -313,9 +318,8 @@ export function SidebarEdge({ words, strip, onToggle }: { words: Words; strip: b
       aria-label={label}
       aria-expanded={!strip}
       aria-keyshortcuts="["
-      title={`${label} [`}
       onClick={onToggle}
-      className={`absolute top-4 -right-3 z-sticky flex size-6 cursor-pointer items-center justify-center rounded-full border border-default bg-surface text-muted outline-none before:absolute before:-inset-y-2.5 before:-inset-x-1 hover:text-strong focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-focus ${strip ? '' : 'group-hover/sidebar:opacity-100 pointer-fine:opacity-0'}`}
+      className={`absolute top-6 -right-3 z-sticky flex size-6 cursor-pointer items-center justify-center rounded-full border border-default bg-surface text-muted outline-none before:absolute before:-inset-y-2.5 before:-inset-x-1 hover:text-strong focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-focus ${strip ? '' : 'group-hover/sidebar:opacity-100 pointer-fine:opacity-0'}`}
     >
       <Icon name="chevron-right" size="xs" className={strip ? '' : 'rotate-180'} />
     </button>

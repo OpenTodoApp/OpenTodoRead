@@ -12,6 +12,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
   `otr galaxy` and the MCP tool `article_themes`; `POST /api/v1/items/read` takes `ids`.
 - **Articles from Hacker News are told apart.** Similar articles and search by meaning took the lines its feed writes under every
   article for their text, and found them all alike. Their vectors are made again after the update.
+- **Choose your accent.** In Settings › Appearance, under the themes, pick the colour of buttons, links and the place you are in.
+  It stays yours in every theme, by day and at night, and Read keeps it readable. *For scripts and agents:* `accent` in
+  `/api/v1/appearance` and the MCP tool `set_appearance`, and `otr theme '#3263c3'`.
+- **The sidebar has depth and colour.** On a computer the content is a sheet laid on a darker column, which takes a trace of your
+  theme's accent. The place you are in stands out in the accent, and what has something unread is brighter than what has not.
+- **Every icon says what it does** when the pointer rests on it or the keyboard reaches it, with its key if it has one.
 - **The settings stay inside Read.** On a computer the sidebar, with the logo and your sources, stays beside them, as in
   OpenTodo. "Settings" at the top leads to their home, which says what each section is for, and going in and out slides.
   What a save says now shows for a few seconds at the foot of the window, and no longer follows you to another section.

@@ -75,6 +75,16 @@
   /* The ground of a phone screen (phone-look): a step under the canvas, so the groups of rows on it read as cards, as
      in OpenTodo's phone app and the system's grouped lists. */
   --color-ground: var(--ot-ground);
+  /* The frame (sidebar-depth): the column a step under the canvas with a trace of the theme's accent, and the current
+     place in it, more of the accent; `text-own` and `text-quiet` are the two tones under the text, readable on the column in every theme. */
+  --color-sidebar: color-mix(
+    in oklab,
+    var(--ot-accent-text) 3%,
+    color-mix(in oklab, var(--ot-ground) var(--ot-mix-frame), var(--ot-canvas))
+  );
+  --color-sidebar-current: color-mix(in oklab, var(--ot-accent-text) 12%, var(--ot-surface));
+  --text-color-own: color-mix(in oklab, var(--ot-muted) 40%, var(--ot-text));
+  --text-color-quiet: color-mix(in oklab, var(--ot-muted) 80%, var(--ot-text));
   /* Charts: what only arrived, what was opened, what stays (the accent as text, which dark mode lifts), an empty track. */
   --color-stat-rest: color-mix(in oklab, var(--ot-muted) 38%, var(--ot-surface));
   --color-stat-mid: color-mix(in oklab, var(--ot-accent-text) 58%, var(--ot-surface));
@@ -261,6 +271,10 @@
      mixes, so a theme or a hue is declared once. The contrast check reads them back.
      Soft steps mix into the surface in OKLab (a tinted dark surface would turn the
      hue in OKLCH); steps toward black or white mix in OKLCH, which keeps the hue. */
+  /* How far the sidebar's column steps from the canvas to the ground; dark themes have the room for all of it. */
+  --ot-mix-frame: 20%;
+  /* The sheet the content is laid on: where the canvas is almost black, half way to the surface. */
+  --ot-sheet: var(--ot-canvas);
   --ot-mix-accent-hover: 86%;
   --ot-mix-accent-soft-light: 10%;
   --ot-mix-accent-soft-text-light: 80%;
@@ -276,6 +290,8 @@
   :root:not([data-theme='light']) {
     --ot-canvas: oklch(0.1635 0.034 269.55);
     --ot-ground: color-mix(in oklab, var(--ot-canvas) 72%, oklch(0 0 0));
+    --ot-mix-frame: 100%;
+    --ot-sheet: color-mix(in oklab, var(--ot-surface) 60%, var(--ot-canvas));
     --ot-surface: oklch(0.1959 0.036 269.55);
     --ot-raised: oklch(0.2184 0.038 269.55);
     --ot-sunken: oklch(0.1824 0.035 269.55);
@@ -373,6 +389,8 @@
   /* Calma "Notte" (calm-mobile D7): night blue surfaces, cool grey text, a brighter emerald. */
   --ot-canvas: oklch(0.1635 0.034 269.55);
   --ot-ground: color-mix(in oklab, var(--ot-canvas) 72%, oklch(0 0 0));
+  --ot-mix-frame: 100%;
+  --ot-sheet: color-mix(in oklab, var(--ot-surface) 60%, var(--ot-canvas));
   --ot-surface: oklch(0.1959 0.036 269.55);
   --ot-raised: oklch(0.2184 0.038 269.55);
   --ot-sunken: oklch(0.1824 0.035 269.55);
@@ -917,7 +935,7 @@
   }
   /* The page that leaves goes under it, not through it. */
   &::view-transition-group(sidebar) {
-    background: var(--ot-canvas);
+    background: var(--color-sidebar);
   }
   &::view-transition-old(page),
   &::view-transition-new(page) {

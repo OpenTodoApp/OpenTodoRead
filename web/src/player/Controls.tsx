@@ -21,7 +21,7 @@ export function Key({
     <button
       type="button"
       aria-label={label}
-      title={label}
+      data-tip={label}
       onClick={onClick}
       className={`grid h-9 min-w-9 shrink-0 cursor-pointer place-items-center rounded-full px-1.5 text-meta text-default tabular-nums hover:bg-hover max-lg:h-11 max-lg:min-w-11 ${className}`}
     >
@@ -48,7 +48,7 @@ export function PlayKey({
     <button
       type="button"
       aria-label={on ? words.pause : words.listen}
-      title={on ? words.pause : words.listen}
+
       onClick={on ? onPause : onPlay}
       className={`grid shrink-0 cursor-pointer place-items-center rounded-full bg-accent text-on-accent hover:bg-accent-hover ${big ? 'size-14' : 'size-9 max-lg:size-11'}`}
     >
@@ -67,7 +67,7 @@ export function Speed({ words, speed, onSpeed }: { words: Words; speed: number; 
   return (
     <select
       aria-label={words.speed}
-      title={words.speed}
+      data-tip={words.speed}
       value={speed}
       onChange={(e) => onSpeed(Number(e.target.value))}
       className="h-9 w-14 shrink-0 cursor-pointer appearance-none rounded-full bg-transparent text-center text-meta text-default tabular-nums [text-align-last:center] hover:bg-hover max-lg:h-11"
@@ -88,7 +88,7 @@ export function Voices({ words, voice, onVoice }: { words: Words; voice: Voice; 
     <span className="relative -ms-3 flex max-w-[calc(100%+1.25rem)] min-w-0 items-center justify-self-start">
       <select
         aria-label={words.voice}
-        title={words.voice}
+        data-tip={words.voice}
         value={voice.uri}
         onChange={(e) => onVoice(e.target.value)}
         className="field-sizing-content h-9 max-w-full min-w-0 cursor-pointer appearance-none truncate rounded-full bg-transparent ps-3 pe-5 text-meta text-default hover:bg-hover max-lg:h-11"

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -12,8 +13,8 @@ import (
 )
 
 type look struct {
-	Mode, Light, Dark string
-	Themes            []struct{ ID, Name, Author, Kind string }
+	Mode, Light, Dark, Accent string
+	Themes                    []struct{ ID, Name, Author, Kind string }
 }
 
 // find gives the full id of a theme named with or without where it comes from: nord, builtin:nord.
@@ -26,7 +27,8 @@ func (l look) find(id string) (full, side string, err error) {
 	return "", "", fmt.Errorf("no theme %q: otr theme lists them", id)
 }
 
-// theme shows how Read looks, or changes it: each word is a mode or a theme.
+// theme shows how Read looks, or changes it: each word is a mode, a theme, or an
+// accent: #rrggbb, or "accent" for the theme's own.
 func theme(ctx context.Context, c *client, words []string, file, rm string, asJSON bool, out io.Writer) error {
 	const path = "/api/v1/appearance"
 	var raw json.RawMessage
@@ -60,6 +62,10 @@ func theme(ctx context.Context, c *client, words []string, file, rm string, asJS
 				change["mode"] = w
 				continue
 			}
+			if w == "accent" || strings.HasPrefix(w, "#") {
+				change["accent"] = strings.TrimPrefix(w, "accent")
+				continue
+			}
 			id, side, err := l.find(w)
 			if err != nil {
 				return err
@@ -77,7 +83,7 @@ func theme(ctx context.Context, c *client, words []string, file, rm string, asJS
 		_, err := fmt.Fprintf(out, "%s\n", raw)
 		return err
 	}
-	fmt.Fprintf(out, "Mode: %s\n\n", l.Mode)
+	fmt.Fprintf(out, "Mode: %s\nAccent: %s\n\n", l.Mode, cmp.Or(l.Accent, "the theme's"))
 	w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
 	for _, t := range l.Themes {
 		used := ""

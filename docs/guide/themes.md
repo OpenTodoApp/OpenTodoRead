@@ -12,6 +12,12 @@ Open **Settings › Appearance**.
 
 A choice shows at once, and is the same on all your devices.
 
+## The accent
+
+The accent is the colour of buttons, links and the place you are in. **From the theme** leaves each theme its own; or
+choose one of the nine, and it stays yours in every theme, by day and at night. Read makes it lighter or darker where it
+would be hard to read.
+
 ## Bringing one from elsewhere
 
 - **Browse the library** opens the themes people have made for OpenTodo, on [its website](https://open-todo.app/themes/). A theme there opens in your Read.
@@ -24,4 +30,4 @@ To make a theme, use the editor in OpenTodo and bring the theme here. **Export**
 
 ## From elsewhere
 
-`otr theme` lists the themes and `otr theme nord` chooses one. The API and an [agent](agents.md) over MCP can do the same, and add a theme too.
+`otr theme` lists the themes and `otr theme nord` chooses one; `otr theme '#3263c3'` sets any colour as the accent, and `otr theme accent` goes back to the theme's. The API and an [agent](agents.md) over MCP can do the same, and add a theme too.

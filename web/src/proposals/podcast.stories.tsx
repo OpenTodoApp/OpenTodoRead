@@ -124,7 +124,7 @@ function Key({ label, children, className = '' }: { label: string; children: Rea
     <button
       type="button"
       aria-label={label}
-      title={label}
+      data-tip={label}
       className={`grid h-9 min-w-9 cursor-pointer place-items-center rounded-full px-1.5 text-meta tabular-nums text-default hover:bg-hover max-lg:h-11 max-lg:min-w-11 ${className}`}
     >
       {children}

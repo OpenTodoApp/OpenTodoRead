@@ -232,3 +232,19 @@ and a screen reader SHALL still reach that sheet by a button. At 1024 px and wid
 - **THEN** the settings sit in rounded groups on the grey ground under a large title, with a back button a finger can
   hit; every dialog comes from the bottom as a sheet with a handle; the search has "Cancel" beside it; and an empty list
   says why, centred under an icon
+
+### Requirement: Depth and tones of the sidebar
+
+From 1024 px the content SHALL be one sheet laid on the sidebar's column, which is a step behind it and takes a trace of
+the theme's accent. In the sidebar the current place SHALL stand on more of the accent, with its icon in the accent, and
+what has nothing unread SHALL be quieter than what has. Every colour SHALL come from the theme in use.
+
+#### Scenario: A theme
+
+- **WHEN** a person chooses Dracula
+- **THEN** the sidebar is darker than the content and the current place is marked in Dracula's purple
+
+#### Scenario: Nothing new
+
+- **WHEN** a source has no unread article and the one after it has three
+- **THEN** the name of the first is quieter than the name of the second

@@ -522,6 +522,8 @@ var migrations = []string{
 	// 47: the vectors of Hacker News articles were made of the lines its feed writes under each, so they all looked
 	// alike: they are made again, without them.
 	`DELETE FROM vectors WHERE item_id IN (SELECT id FROM items WHERE content LIKE '%Comments URL: %# Comments: %')`,
+	// 48: the person's own accent, #rrggbb, in place of the theme's.
+	`ALTER TABLE owner ADD COLUMN theme_accent TEXT NOT NULL DEFAULT ''`,
 }
 
 const databaseFile = "read.db"

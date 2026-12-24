@@ -212,7 +212,7 @@ export function ItemRow({
                     >
                       <span className="max-w-24 truncate">{chips[0]}</span>
                     </Chip>
-                    {chips.length > 1 && <span title={chips.slice(1).join(', ')}>+{chips.length - 1}</span>}
+                    {chips.length > 1 && <span data-tip={chips.slice(1).join(', ')}>+{chips.length - 1}</span>}
                   </span>
                 )}
                 <span className={`ms-auto flex shrink-0 items-center gap-2 ${atRest}`}>
@@ -411,7 +411,7 @@ function Act({
       size="sm"
       className={`ui-btn--icon ${expanded ? 'bg-selected' : ''} ${pressed ? (icon === 'thumbs-up' ? 'text-accent' : 'text-strong') : ''}`}
       aria-label={label}
-      title={label}
+
       aria-pressed={pressed}
       aria-expanded={expanded}
       onClick={onClick}

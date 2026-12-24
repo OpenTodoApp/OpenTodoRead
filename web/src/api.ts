@@ -15,7 +15,7 @@ export type Status = { version: string; demo: boolean; setup: boolean; me?: Pers
 export type Mode = 'system' | 'light' | 'dark'
 export type Side = 'light' | 'dark'
 export type Theme = { id: string; name: string; author: string; kind: Side; theme?: ThemeDocument }
-export type Appearance = { mode: Mode; light: string; dark: string; themes: Theme[] }
+export type Appearance = { mode: Mode; light: string; dark: string; accent: string; themes: Theme[] }
 export type Source = {
   id: string
   url: string
@@ -676,7 +676,7 @@ export const api = {
   setFace: (face: Drawn) => call<{ me: Person }>('PUT', '/api/v1/me/face', face),
   setPicture: (jpeg: Blob) => call<{ me: Person }>('PUT', '/api/v1/me/picture', undefined, jpeg),
   appearance: () => call<Appearance>('GET', '/api/v1/appearance'),
-  setAppearance: (change: Partial<Pick<Appearance, 'mode' | Side>>) =>
+  setAppearance: (change: Partial<Pick<Appearance, 'mode' | 'accent' | Side>>) =>
     call<Appearance>('PATCH', '/api/v1/appearance', change),
   addTheme: (theme: ThemeDocument, use: boolean) =>
     call<Appearance & { id: string }>('POST', '/api/v1/appearance/themes', { theme, use }),

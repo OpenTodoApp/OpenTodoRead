@@ -161,7 +161,7 @@ export function RouteView({
             size="sm"
             className="ui-btn--icon max-lg:min-h-11 max-lg:min-w-11"
             aria-label={words.removeRoute}
-            title={words.removeRoute}
+
             onClick={onRemove}
           >
             <Icon name="trash-2" />

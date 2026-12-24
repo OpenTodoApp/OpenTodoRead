@@ -189,7 +189,7 @@ export function GalaxyView({
                 />
                 <span className="min-w-0 flex-1 truncate text-strong">{nameOf(t) || w.unnamed}</span>
                 {grown.has(t.id) && (
-                  <span title={w.growing} className="flex text-accent">
+                  <span data-tip={w.growing} className="flex text-accent">
                     <Icon name="trending-up" label={w.growing} />
                   </span>
                 )}
@@ -306,7 +306,6 @@ function Head({
         size="sm"
         className="ui-btn--icon shrink-0 max-lg:-my-2 max-lg:size-11"
         aria-label={words.galaxy.back}
-        title={words.galaxy.back}
         onClick={onBack}
       >
         <Icon name="arrow-left" />
@@ -342,7 +341,6 @@ function Tool({
   return (
     <button
       type="button"
-      title={label}
       aria-label={label}
       onClick={onClick}
       className={`flex size-9 cursor-pointer items-center justify-center text-muted hover:bg-hover hover:text-strong max-lg:size-11 ${className}`}
@@ -389,9 +387,9 @@ function Weeks({
 }) {
   const top = Math.max(1, ...weeks)
   return (
-    <ol aria-label={label} title={label} data-hue={hue} className="flex h-12 items-end gap-0.5">
+    <ol aria-label={label} data-tip={label} data-hue={hue} className="flex h-12 items-end gap-0.5">
       {weeks.map((n, i) => (
-        <li key={i} title={articles(n)} className="flex h-full flex-1 items-end">
+        <li key={i} data-tip={articles(n)} className="flex h-full flex-1 items-end">
           <span className="sr-only">{n.toLocaleString(lang)}</span>
           <span
             aria-hidden="true"

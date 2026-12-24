@@ -60,7 +60,7 @@ import { StatsPage } from './stats/StatsPage'
 import { atOnce } from './settings/motion'
 import { go } from './settings/route'
 import { SettingsView } from './settings/SettingsView'
-import { Button, Problem, Resizer } from './ui'
+import { Button, Problem, Resizer, Sheet } from './ui'
 
 /** The reader: OpenTodo's sidebar (design A), then the list as "Quiete" (search and, on a phone, pills on the canvas),
  * then the article on a quiet page in large type. On a phone the sidebar is a drawer that the logo opens.
@@ -834,7 +834,7 @@ export function Reader({
 
   return (
     <div
-      className={`flex min-h-dvh flex-col bg-canvas ${open && !over ? '' : 'max-lg:bg-ground'} lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 ${open || route || over ? '' : tabBarRoom}`}
+      className={`flex min-h-dvh flex-col lg:bg-sidebar ${open && !over ? 'max-lg:bg-canvas' : 'max-lg:bg-ground'} lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 ${open || route || over ? '' : tabBarRoom}`}
     >
       {!online && (
         <p role="status" className="bg-info-soft px-4 py-1.5 text-center text-meta text-on-info-soft">
@@ -850,7 +850,7 @@ export function Reader({
         {/* As wide as chosen, while the list and the article keep their least. */}
         <aside
           data-sidebar
-          className={`group/sidebar relative hidden shrink-0 border-r border-default lg:block lg:min-h-0 ${columns.strip ? 'w-14' : 'w-[min(var(--col-w,15rem),100%-44rem)]'}`}
+          className={`group/sidebar relative hidden shrink-0 lg:block lg:min-h-0 ${columns.strip ? 'w-14' : 'w-[min(var(--col-w,15rem),100%-44.75rem)]'}`}
           style={wide(columns.sidebar)}
         >
           {sidebar()}
@@ -859,7 +859,7 @@ export function Reader({
               label={words.resizeSidebar}
               edge="right"
               {...width.sidebar}
-              max={(all) => Math.min(width.sidebar.max, all - width.list - width.article.min)}
+              max={(all) => Math.min(width.sidebar.max, all - width.list - width.article.min - 0.75)}
               onWidth={(sidebar) => setColumns({ sidebar })}
             />
           )}
@@ -875,7 +875,7 @@ export function Reader({
           )}
           <SidebarEdge words={words} strip={!!columns.strip} onToggle={() => setColumns({ strip: !columns.strip })} />
         </aside>
-        <div data-page className="flex min-w-0 flex-1 lg:min-h-0">
+        <Sheet>
           {settings ? (
             <SettingsView
               words={words}
@@ -1193,7 +1193,7 @@ export function Reader({
               </div>
             </>
           )}
-        </div>
+        </Sheet>
       </div>
       {!open && !route && !over && (
         <TabBar

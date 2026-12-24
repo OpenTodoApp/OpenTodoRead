@@ -501,6 +501,9 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "accent": {
+                      "type": "string"
+                    },
                     "dark": {
                       "type": "string"
                     },
@@ -538,6 +541,7 @@
                     }
                   },
                   "required": [
+                    "accent",
                     "dark",
                     "light",
                     "mode",
@@ -560,7 +564,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "The mode, the theme used for light and the one for dark, and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document).",
+        "summary": "The mode, the theme used for light and the one for dark, the person's own accent (`#rrggbb`, empty for the theme's), and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document).",
         "tags": [
           "Appearance"
         ]
@@ -573,6 +577,9 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "accent": {
+                    "type": "string"
+                  },
                   "dark": {
                     "type": "string"
                   },
@@ -592,6 +599,9 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "accent": {
+                      "type": "string"
+                    },
                     "dark": {
                       "type": "string"
                     },
@@ -629,6 +639,7 @@
                     }
                   },
                   "required": [
+                    "accent",
                     "dark",
                     "light",
                     "mode",
@@ -648,7 +659,7 @@
                 }
               }
             },
-            "description": "Bad Request: `theme`"
+            "description": "Bad Request: `accent`, `theme`"
           },
           "401": {
             "content": {
@@ -661,7 +672,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "Changes the mode (system, light, dark) or the theme of a side; what is left out stays.",
+        "summary": "Changes the mode (system, light, dark) the theme of a side or the accent (`#rrggbb`, or empty for the theme's own); what is left out stays.",
         "tags": [
           "Appearance"
         ]
@@ -733,6 +744,9 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "accent": {
+                      "type": "string"
+                    },
                     "dark": {
                       "type": "string"
                     },
@@ -828,6 +842,7 @@
                     }
                   },
                   "required": [
+                    "accent",
                     "dark",
                     "id",
                     "light",
@@ -897,6 +912,9 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "accent": {
+                      "type": "string"
+                    },
                     "dark": {
                       "type": "string"
                     },
@@ -989,6 +1007,7 @@
                     }
                   },
                   "required": [
+                    "accent",
                     "dark",
                     "light",
                     "mode",

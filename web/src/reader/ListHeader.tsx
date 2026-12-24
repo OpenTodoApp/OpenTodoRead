@@ -100,7 +100,7 @@ export function ListHeader({
         <HelpLink words={words} page={help} topic={title} className="max-lg:order-2 max-lg:-me-2" />
         <span className="ml-auto flex shrink-0 items-center gap-1 max-lg:order-1">
           {onKeep && (
-            <Button variant="ghost" size="sm" className="shrink-0" title={words.temporaryLabel} onClick={onKeep}>
+            <Button variant="ghost" size="sm" className="shrink-0" data-tip={words.temporaryLabel} onClick={onKeep}>
               {words.keepLabel}
             </Button>
           )}
@@ -110,7 +110,7 @@ export function ListHeader({
               size="sm"
               className={`ui-btn--icon ${onShare.on ? 'text-accent' : ''}`}
               aria-label={onShare.on ? words.sharedFeed : words.shareFeed}
-              title={onShare.on ? words.sharedFeed : words.shareFeed}
+
               onClick={onShare.run}
             >
               <Icon name="share-2" />
@@ -122,7 +122,7 @@ export function ListHeader({
               size="sm"
               className="ui-btn--icon"
               aria-label={onEdit.label}
-              title={onEdit.label}
+
               onClick={onEdit.run}
             >
               <Icon name="settings" />
@@ -135,7 +135,7 @@ export function ListHeader({
               className={`ui-btn--icon ${order.oldest ? 'text-accent' : ''}`}
               aria-label={words.oldestFirst}
               aria-pressed={order.oldest}
-              title={words.oldestFirst}
+
               onClick={order.onTurn}
             >
               <Icon name="arrow-up-down" />
@@ -147,7 +147,7 @@ export function ListHeader({
               size="sm"
               className="ui-btn--icon"
               aria-label={words.markAllRead}
-              title={words.markAllRead}
+
               onClick={onMarkAll}
             >
               <Icon name="list-checks" />
@@ -160,7 +160,6 @@ export function ListHeader({
               className="ui-btn--icon max-lg:hidden"
               aria-label={columns.one ? words.showArticleColumn : words.hideArticleColumn}
               aria-keyshortcuts="]"
-              title={`${columns.one ? words.showArticleColumn : words.hideArticleColumn} ]`}
               onClick={columns.onToggle}
             >
               <Icon name={columns.one ? 'panel-right-open' : 'panel-right-close'} />
@@ -195,7 +194,7 @@ export function ListHeader({
             size="sm"
             className="max-lg:size-11 max-lg:px-0"
             aria-label={words.watch}
-            title={words.watchHint}
+            data-tip={words.watchHint}
             onClick={onWatch}
           >
             <Icon name="eye" /> <span className="max-lg:hidden">{words.watch}</span>
@@ -206,14 +205,14 @@ export function ListHeader({
             size="sm"
             className="ui-btn--icon max-lg:size-11"
             aria-label={words.mute}
-            title={words.muteSubject}
+            data-tip={words.muteSubject}
             onClick={onMute}
           >
             <Icon name="volume-x" />
           </Button>
         )}
         {canAsk && typed.trim() && (
-          <Button variant="primary" size="sm" type="submit" title={words.askHint} disabled={asking}>
+          <Button variant="primary" size="sm" type="submit" data-tip={words.askHint} disabled={asking}>
             <Icon name="sparkles" /> {words.ask}
           </Button>
         )}

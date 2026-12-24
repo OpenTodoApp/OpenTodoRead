@@ -6,6 +6,7 @@ import type { Appearance, Theme } from '../api'
 import { emptyReader } from '../reader/emptyReader'
 import { App } from '../App'
 import { en } from '../i18n/words'
+import accents from '../theme/accents.json'
 import { forgetAppearance } from '../theme/appearance'
 import { catchThemeLink } from '../theme/link'
 
@@ -25,6 +26,7 @@ function server(start: Partial<Appearance> = {}) {
     mode: 'system',
     light: 'builtin:opentodo-light',
     dark: 'builtin:opentodo-dark',
+    accent: '',
     themes: builtin.map((t) => ({ ...t, id: `builtin:${t.id}` })),
     ...start,
   }
@@ -79,6 +81,18 @@ afterEach(() => {
 })
 
 describe('Appearance', () => {
+  it("puts the person's accent in the theme's place, in OpenTodo's look too, and gives it back", async () => {
+    history.replaceState(null, '', '/settings/appearance')
+    server()
+    app()
+    fireEvent.click(await screen.findByRole('radio', { name: 'Blue' }))
+    await waitFor(() => expect(stored()?.light?.key).toContain(accents[6]))
+    expect(kept.accent).toBe(accents[6])
+    expect(stored().dark.props['--ot-accent']).toMatch(/^oklch\([\d.]+ [\d.]+ 26\d/)
+    fireEvent.click(screen.getByRole('radio', { name: 'From the theme' }))
+    await waitFor(() => expect(stored()?.light).toBeUndefined())
+  })
+
   it('chooses a theme for the night, keeps its colours for the next start and offers its pair', async () => {
     server()
     history.replaceState(null, '', '/settings/appearance')
