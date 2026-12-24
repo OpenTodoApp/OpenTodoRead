@@ -25,6 +25,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   to read it, your collections and the categories of your memory. Drop it on one. A ticked collection takes it out, and
   from the list of a collection it moves to the other. In the memory, drag what you kept onto a category. **Now**, among
   the times of Later, brings back at once what you put off.
+- **The iPhone app no longer shows the links to support the project**, because of Apple's rules on payments. They stay in
+  the browser and in the Android app.
 
 ## 0.6.0 - 2026-12-24
 
