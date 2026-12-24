@@ -5,6 +5,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Galaxy: your articles as a map.** Every article is a star, near those that say much the same, whatever their source or
+  language; the groups are themes, named by the words their articles share. Drag, zoom, search it by meaning, look only at what is
+  to read or what you kept, follow an article to its closest ones, or mark a whole theme read at once, with undo. It says which
+  themes are growing. No AI key is needed and nothing leaves your server. *For scripts and agents:* `/api/v1/galaxy`,
+  `otr galaxy` and the MCP tool `article_themes`; `POST /api/v1/items/read` takes `ids`.
+- **Articles from Hacker News are told apart.** Similar articles and search by meaning took the lines its feed writes under every
+  article for their text, and found them all alike. Their vectors are made again after the update.
 - **The settings stay inside Read.** On a computer the sidebar, with the logo and your sources, stays beside them, as in
   OpenTodo. "Settings" at the top leads to their home, which says what each section is for, and going in and out slides.
   What a save says now shows for a few seconds at the foot of the window, and no longer follows you to another section.

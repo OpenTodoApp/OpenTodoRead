@@ -121,7 +121,7 @@ func (s *Server) vectorPass(ctx context.Context) (int, error) {
 		waiting = waiting[len(batch):]
 		texts := make([]articleText, len(batch))
 		for i, it := range batch {
-			texts[i] = articleText{it.Title, content.Text(it.Content, vecRead)}
+			texts[i] = articleText{it.Title, content.Bare(content.Text(it.Content, vecRead))}
 		}
 		docs, passages, err := embedArticles(ctx, e, texts, passagesMost)
 		if err != nil {

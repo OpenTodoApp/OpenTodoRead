@@ -156,6 +156,8 @@ otr opentodo -sync -json
 ## Statistics
 
 ```bash
+otr galaxy -json                   # the themes the articles make by meaning: names, unread, kept, by week
+otr galaxy 3 -json                 # the articles of theme 3 (numbers change: list the themes just before)
 otr stats -json                    # 30 days: arrived, opened, kept, sources, memory, AI use, and what stands out (insights)
 otr stats -period 365 -json        # 7, 30, 365 or all
 otr stats -prices claude-opus-5-6=5:25 -json   # what a million tokens in and out cost, only with the user's own prices

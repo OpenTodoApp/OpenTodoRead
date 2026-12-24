@@ -519,6 +519,9 @@ var migrations = []string{
 	  hits, created_at FROM rules ORDER BY created_at, rowid;
 	DROP TABLE rules;
 	ALTER TABLE new_rules RENAME TO rules;`,
+	// 47: the vectors of Hacker News articles were made of the lines its feed writes under each, so they all looked
+	// alike: they are made again, without them.
+	`DELETE FROM vectors WHERE item_id IN (SELECT id FROM items WHERE content LIKE '%Comments URL: %# Comments: %')`,
 }
 
 const databaseFile = "read.db"

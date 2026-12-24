@@ -206,6 +206,10 @@ var ways = map[string]way{
 	"GET /api/v1/backups":              {mcp: "list_backups", cli: "backups"},
 	"POST /api/v1/backups":             {mcp: "make_backup", cli: "backup"},
 	"GET /api/v1/health":               {mcp: "server_health", cli: "health"},
+	"GET /api/v1/galaxy":               {only: "every article's place, for the app to draw; article_themes and otr galaxy give the themes and their articles"},
+	"GET /api/v1/galaxy/search":        {only: "which stars the app lights; list_articles, ask_articles and search_memory search"},
+	"GET /api/v1/galaxy/themes":        {mcp: "article_themes", cli: "galaxy"},
+	"GET /api/v1/galaxy/themes/{id}":   {mcp: "article_themes", cli: "galaxy"},
 	"GET /api/v1/stats":                {mcp: "reading_stats", cli: "stats"},
 	"PUT /api/v1/stats/prices":         {mcp: "set_ai_prices", cli: "stats"},
 }

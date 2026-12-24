@@ -69,6 +69,9 @@ type Server struct {
 	tagWake chan struct{}
 	// vecWake starts a pass of the vectorizer now; vecs are the vectors of the last days.
 	vecWake chan struct{}
+	// sky is the map of the galaxy; skyWake has it drawn (galaxy.go).
+	sky     sky
+	skyWake chan struct{}
 	vecs    vectors
 	// images are the images the image route fetched, kept on disk.
 	images *imageCache
@@ -159,7 +162,7 @@ func New(c Config) *Server {
 	}
 	s := &Server{Config: c, mux: http.NewServeMux(), limit: limiter{every: time.Minute, most: 10},
 		aiLimit: limiter{every: time.Minute, most: 20}, feedLimit: limiter{every: time.Minute, most: 60}, tagWake: make(chan struct{}, 1),
-		vecWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1),
+		vecWake: make(chan struct{}, 1), skyWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1),
 		pageWake: make(chan struct{}, 1), waitingWake: make(chan struct{}, 1), pageBusy: map[int64]chan struct{}{}, writing: newSoundWork[writtenSoFar](), speaking: newSoundWork[saidSoFar]()}
 	if c.Store != nil {
 		s.images = newImageCache(c.Store.Dir(), imageCacheMax)
@@ -201,6 +204,7 @@ func New(c Config) *Server {
 	s.careRoutes()
 	s.backupRoutes()
 	s.statsRoutes()
+	s.galaxyRoutes()
 	s.mcpRoutes()
 	s.appRoutes()
 	return s
@@ -416,10 +420,10 @@ func (s *Server) app(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 		return errNotFound
 	}
 	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-	// The app's own addresses (the reader, the sources page, the routes, the settings and their sections) are its page.
+	// The app's own addresses (the reader, the sources page, the routes, the galaxy, the settings and their sections) are its page.
 	// /share is where the phone's share menu sends a page (the manifest's share target); /theme is where a theme link opens.
 	switch top, _, below := strings.Cut(name, "/"); {
-	case name == "", name == "sources", name == "statistics", name == "share", name == "settings", name == "routes", name == "theme",
+	case name == "", name == "sources", name == "statistics", name == "share", name == "settings", name == "routes", name == "galaxy", name == "theme",
 		below && (top == "settings" || top == "routes"):
 		name = "index.html"
 	}

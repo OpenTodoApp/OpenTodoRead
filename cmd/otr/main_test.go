@@ -133,6 +133,10 @@ func TestCLI(t *testing.T) {
 				return
 			}
 			_, _ = io.WriteString(w, `{"preview":{"url":"https://c.test/feed","title":"Ocean Daily","perDay":2.4,"minutes":3,"articles":[{"title":"Whales sing","published":"2026-12-21T10:00:00Z"}],"folder":"Natura","alike":["Whale Notes"],"cites":[{"site":"example.org","times":6}],"following":false}}`)
+		case r.URL.Path == "/api/v1/galaxy/themes":
+			_, _ = io.WriteString(w, `{"state":"ready","themes":[{"id":4,"parent":-1,"names":["Whales","Ocean"],"articles":12,"unread":5,"kept":1},{"id":9,"parent":4,"names":["Calves"],"articles":8,"unread":2,"kept":0}]}`)
+		case r.URL.Path == "/api/v1/galaxy/themes/4":
+			_, _ = io.WriteString(w, `{"theme":{"id":4,"names":["Whales","Ocean"],"articles":12,"unread":5,"kept":1},"articles":[{"id":31,"title":"Whales sing","source":"Ocean Daily","published":"2026-12-21T10:00:00Z","kept":2}]}`)
 		case r.URL.Path == "/api/v1/stats" && r.URL.Query().Get("period") == "7" && r.URL.Query().Get("timezone") == "Europe/Rome":
 			_, _ = io.WriteString(w, `{"from":"2026-12-15","to":"2026-12-21","since":"2026-12-18","totals":{"arrived":90,"opened":12,"kept":3,"minutes":40},"before":{"opened":7},"insights":[{"text":"3 sources are never opened."}],"sources":{"all":9,"top":[{"name":"News","arrived":30,"opened":8}]},"asked":{"searches":{"app":4,"cli":1}},"ai":{"tokensIn":1000,"tokensOut":50,"cost":0.42}}`)
 		case r.URL.Path == "/api/v1/stats/prices":
@@ -445,6 +449,15 @@ func TestCLI(t *testing.T) {
 	if out, err := do("search", "-use", "words"); err != nil || !strings.Contains(out, "built into Read") || !strings.Contains(out, "90 of 120") ||
 		len(patched) != 1 || patched[0] != `PUT /api/v1/search {"use":"words"}` {
 		t.Fatalf("search: %q %v %v", out, err, patched)
+	}
+	if out, err := do("galaxy"); err != nil || !strings.Contains(out, "Whales, Ocean") || !strings.Contains(out, "  Calves") {
+		t.Fatalf("galaxy: %q %v", out, err)
+	}
+	if out, err := do("galaxy", "4"); err != nil || !strings.Contains(out, "12 articles, 5 unread, 1 kept") || !strings.Contains(out, "2026-12-21  Ocean Daily  Whales sing") {
+		t.Fatalf("galaxy 4: %q %v", out, err)
+	}
+	if _, err := do("galaxy", "whales"); err == nil {
+		t.Fatal("galaxy took a word for a theme")
 	}
 	t.Setenv("TZ", "Europe/Rome")
 	if out, err := do("stats", "-period", "7"); err != nil || !strings.Contains(out, "counted since 2026-12-18") || !strings.Contains(out, "• 3 sources are never opened.") ||
