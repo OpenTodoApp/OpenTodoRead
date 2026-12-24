@@ -200,6 +200,7 @@ func New(c Config) *Server {
 	s.muteRoutes()
 	s.memoryRoutes()
 	s.exportRoutes()
+	s.sharedPageRoutes()
 	s.importRoutes()
 	s.carriedRoutes()
 	s.askRoutes()

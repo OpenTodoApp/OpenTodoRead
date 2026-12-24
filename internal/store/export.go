@@ -13,14 +13,15 @@ type Exported struct {
 }
 
 // ExportMemory gives each kept thing, oldest first, with its content, text and every highlight, to each. It
-// reads in pages, so that years of memory are never all in memory at once; after is the id to start after.
-func (s *Store) ExportMemory(ctx context.Context, after int64, limit int, each func(Exported) error) (last int64, err error) {
+// reads in pages, so that years of memory are never all in memory at once; after is the id to start after, and since a
+// MemoryCursor: only what changed after it, 0 for everything.
+func (s *Store) ExportMemory(ctx context.Context, since, after int64, limit int, each func(Exported) error) (last int64, err error) {
 	if limit <= 0 {
 		limit = 1 << 30
 	}
 	for limit > 0 {
 		page := min(limit, 100)
-		got, err := s.exportPage(ctx, after, page)
+		got, err := s.exportPage(ctx, since, after, page)
 		if err != nil {
 			return after, err
 		}
@@ -38,9 +39,34 @@ func (s *Store) ExportMemory(ctx context.Context, after int64, limit int, each f
 	return after, nil
 }
 
-func (s *Store) exportPage(ctx context.Context, after int64, limit int) ([]Exported, error) {
+// MemoryCursor is where the changes of the memory are now. Read before an export, so that what changes meanwhile is in
+// the next one.
+func (s *Store) MemoryCursor(ctx context.Context) (n int64, err error) {
+	err = s.rd.QueryRowContext(ctx, "SELECT n FROM memory_clock").Scan(&n)
+	return n, err
+}
+
+// MemoryGone lists what is no longer kept since a cursor.
+func (s *Store) MemoryGone(ctx context.Context, since int64) ([]int64, error) {
+	gone := []int64{}
+	rows, err := s.rd.QueryContext(ctx, "SELECT id FROM memory_gone WHERE changed > ? ORDER BY id", since)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		gone = append(gone, id)
+	}
+	return gone, rows.Err()
+}
+
+func (s *Store) exportPage(ctx context.Context, since, after int64, limit int) ([]Exported, error) {
 	rows, err := s.rd.QueryContext(ctx, "SELECT "+keptColumns+`, m.content, m.text FROM memory m
-		WHERE m.id > ? ORDER BY m.id LIMIT ?`, after, limit)
+		WHERE m.id > ? AND m.changed > ? ORDER BY m.id LIMIT ?`, after, since, limit)
 	if err != nil {
 		return nil, err
 	}

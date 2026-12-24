@@ -6,6 +6,8 @@ import { DossierView } from './Dossier'
 import { ImportSaved } from './ImportSaved'
 import { KeepPage } from './KeepPage'
 import { KeptView } from './KeptView'
+import { SharePage } from './SharePage'
+import { QuotePicture } from './QuotePicture'
 import { MemoryFront } from './MemoryFront'
 import { CategoryTree, KeptRow } from './MemoryList'
 import { Sitting } from './Sitting'
@@ -170,6 +172,33 @@ export const Page: StoryObj = {
         onUnmark={nothing}
       />
     </article>
+  ),
+}
+
+/** The ways out of something kept, its page shared. */
+export const Out: StoryObj = {
+  render: () => (
+    <SharePage
+      words={words}
+      kept={{
+        ...kept[0],
+        page: { url: 'https://read.example.org/shared/Zk3vQ8sT1nB6yW4cR9pL2mHx7uJ5dF0aG3eK8oV1iC6t', since: ago(1) },
+      }}
+      onShare={async () => {}}
+      onClose={nothing}
+    />
+  ),
+}
+
+/** A highlight as a picture. */
+export const Picture: StoryObj = {
+  render: () => (
+    <QuotePicture
+      words={words}
+      quote={kept[0].marks[0].quote}
+      from={{ title: kept[0].title, source: kept[0].source }}
+      onClose={nothing}
+    />
   ),
 }
 

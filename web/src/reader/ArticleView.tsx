@@ -284,6 +284,7 @@ export function ArticleView({
             html={translation?.content ?? item.content ?? `<p>${item.summary}</p>`}
             marks={translation ? undefined : marks}
             cite={[item.title, item.file ? item.author : item.source, item.url].filter(Boolean).join(', ')}
+            from={{ title: item.title, source: item.file ? item.author : item.source }}
             onMark={translation ? undefined : onMark}
             onAsk={ai ? onAsk : undefined}
             onNote={onMarkNote}

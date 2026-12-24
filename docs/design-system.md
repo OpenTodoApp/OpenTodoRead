@@ -94,6 +94,10 @@ what they are given, each with a story in `Reader/Quiete` on the fixed data of `
 The filters of a search (`SearchFilters.tsx`, 2026-12-24) are a panel under the field, one line for each thing asked. Pressing one writes
 it in the field: the text is the only state, so that the panel teaches how a filter is written and nothing is hidden in it.
 
+What leaves the memory (`SharePage.tsx`, 2026-12-24) is behind one button of a kept thing, which has the accent while its page is shared.
+The page itself is written by the server, in the type of an article and the colours of the default theme, light or dark as the reader's
+device: no logo to press, nothing to sign up for. An address to give is always `AddressField`.
+
 The edition ("Rassegna", proposal B of `Proposals/edition`) is out of the app since 2026-12-21: the maintainer no longer
 wants the concept for now. `EditionView` and its stories stay in the workbench; the edition stays in the API, MCP and
 `otr edition`.

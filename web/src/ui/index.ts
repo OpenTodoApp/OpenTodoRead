@@ -1,3 +1,4 @@
+export { AddressField, CopyButton } from './AddressField'
 export { Button, type ButtonSize, type ButtonVariant } from './Button'
 export { Chip, hueOf, HUES, type Hue } from './Chip'
 export { Face } from './Face'

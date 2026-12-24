@@ -123,9 +123,17 @@ func keep(ctx context.Context, tx *sql.Tx, it *Item, category, placedBy string, 
 	if id, err = adoptPage(ctx, tx, it); id > 0 || err != nil {
 		return id, err
 	}
+	from := it.SourceName
+	if site := Site(it.URL); site != "" {
+		// A page saved by hand is from its site, not from "Saved".
+		if err := tx.QueryRowContext(ctx, "SELECT iif(url = ?, ?, ?) FROM sources WHERE id = ?", SavedSourceURL,
+			site, from, it.SourceID).Scan(&from); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return 0, err
+		}
+	}
 	res, err := tx.ExecContext(ctx, `INSERT INTO memory (item_id, url, title, author, source, published, content,
 		text, category, placed_by, kept_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, it.ID, it.URL, it.Title,
-		it.Author, it.SourceName, it.Published.Unix(), it.Content, keptText(it.Content, it.Summary), category, placedBy, now.Unix())
+		it.Author, from, it.Published.Unix(), it.Content, keptText(it.Content, it.Summary), category, placedBy, now.Unix())
 	if err != nil {
 		return 0, err
 	}

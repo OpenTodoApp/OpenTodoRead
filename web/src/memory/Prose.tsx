@@ -3,6 +3,8 @@ import type { Mark } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, copyText, Icon } from '../ui'
 import { AskPassage, type AskAbout } from './AskPassage'
+import type { From } from './out'
+import { QuotePicture } from './QuotePicture'
 import { layBeside, paint, selected, unpaint, writeBeside } from './marks'
 
 type Bar = { quote: string; at: number; x: number; y: number; mode?: 'note' | 'ask' }
@@ -16,6 +18,7 @@ export function Prose({
   marks = [],
   quotes = false,
   cite,
+  from,
   onMark,
   onNote,
   onUnmark,
@@ -28,6 +31,8 @@ export function Prose({
   quotes?: boolean
   /** How a copied quote names where it is from. */
   cite: string
+  /** What a picture of a highlight says under it; absent, there are no pictures. */
+  from?: From
   onMark?: (quote: string, at: number, note: string) => void
   onNote?: (id: number, note: string) => void
   onUnmark?: (id: number) => void
@@ -39,6 +44,7 @@ export function Prose({
   const [bar, setBar] = useState<Bar | null>(null)
   const [note, setNote] = useState('')
   const [open, setOpen] = useState<{ mark: Mark; x: number; y: number } | null>(null)
+  const [picture, setPicture] = useState('')
   const [copied, setCopied] = useState(false)
 
   useLayoutEffect(() => {
@@ -219,6 +225,20 @@ export function Prose({
             >
               {words.unhighlight}
             </Button>
+            {from && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="ui-btn--icon"
+                aria-label={words.quotePicture}
+                onClick={() => {
+                  setPicture(open.mark.quote)
+                  setOpen(null)
+                }}
+              >
+                <Icon name="image" />
+              </Button>
+            )}
             <span className="flex-1" />
             <Button size="sm" variant="ghost" onClick={() => setOpen(null)}>
               {words.cancel}
@@ -229,6 +249,7 @@ export function Prose({
           </div>
         </form>
       )}
+      {from && picture && <QuotePicture words={words} quote={picture} from={from} onClose={() => setPicture('')} />}
     </div>
   )
 }

@@ -38,6 +38,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
   going back without one.** 0.6.0 does not open data that 0.7.0 has opened. The backup is in `/data/backups` (without
   Docker, `opentodoread backup`). To return, [restore it](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md#restoring-and-a-drill)
   with 0.6.0. Backups made after the update do not open in 0.6.0.
+- **Take your notes with you.** From something kept: copy its highlights as Markdown, or share a page with the title, your highlights
+  and your notes, never the text, at an address you can change or end. Any highlight becomes a picture. The whole memory can be
+  exported in Settings, and `otr export -into FOLDER` keeps a folder of Markdown files, such as one of Obsidian, up to date: only what
+  changed, never over your edits. *For scripts and agents:* `since` on `/api/v1/memory/export`, with `cursor` and `gone` in the
+  answer, `PUT` and `DELETE /api/v1/memory/{id}/page`, `otr share -kept`, the MCP tool `share_kept`.
 - **Today is a page to enjoy.** One article large, with its picture, the others small, something you once highlighted, and then
   "That's all for today." No counts and no progress bar. What you left halfway is one line at the top; why these five is at the
   end, for when you want to know. *For scripts and agents:* `/api/v1/halfway` and `/api/v1/memory/given-back`, `otr halfway` and

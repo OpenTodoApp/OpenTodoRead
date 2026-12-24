@@ -285,6 +285,28 @@ A feed, a site, or whoever controls its DNS.
 - **Verified by:** `TestSharedExamples` (`internal/themes`), `web/src/theme/theme.test.ts`, `internal/server/appearance_test.go`.
 - **Not defended:** a theme can be ugly or hard to read; the app says how many of its colours have low contrast.
 
+### Whoever has, or looks for, the address of a shared page
+
+`GET /shared/{secret}` gives the highlights and notes of one kept thing without a sign-in (`internal/server/sharedpage.go`).
+
+- **Defended:** as for a shared collection below: reading what is not shared, or no longer; guessing an address; learning who the
+  person is; search engines listing it. Also the text of the article, which is not on the page, and a title, quote or note that tries
+  to run in the browser of who reads it.
+- **Mechanism:** the same secret, the same limit of requests and the same 404 as a shared collection, in a table of its own: the
+  secret of one opens nothing of the other. The page is written by `html/template` from the title, source, author, link, note and
+  highlights alone. Its policy is `default-src 'none'` with its own style: no script, image, form or request. A link that is not
+  http or https is left out.
+- **Verified by:** `TestShareAPage`, `TestTheDemoSharesNoPage`
+- **Not defended:** whoever has the address passes it on, and reads what the person adds until it is ended: the app says so beside the
+  switch. The address of the article is on the page as it was kept, with whatever is in it. A token can share a page, as it can
+  read it.
+
+### A file in the folder of `otr export -into`
+
+- **Defended:** a title or category that would write outside the folder, by the names the server gives (`markdownPath`) and by
+  `os.Root` on the device, whatever the server says; losing what the person changed there, known by the sum of each file.
+- **Verified by:** `TestExportInto`, `TestMarkdownPathsStayInTheirFolder`
+
 ### Whoever has, or looks for, the address of a shared collection
 
 `GET /feed/{secret}` is the one route that gives articles without a sign-in (`internal/server/share.go`).

@@ -50,6 +50,13 @@ When you open an article close to something you kept, Read says that you know it
 
 A category says where something goes. To say why one thing led to another, open a [route](routes.md).
 
+## Taking it elsewhere
+
+- **One thing.** Open it and choose **Share**. **Copy highlights as Markdown** is for a notes app. **Share a page of it** gives you an address for a friend: whoever has it reads the title, your highlights and your notes, also those you add later, and never the text. **New address** ends the old one, and turning it off ends the page. For it to reach people outside your home, the server must be reachable from there.
+- **A highlight.** Press it, then the picture: it becomes an image with where it is from, to save or send. It is made on your device.
+- **Everything.** **Settings › Sources** exports the whole memory, as Markdown files or as one JSON file.
+- **A folder that stays up to date**, such as one of Obsidian: `otr export -into FOLDER`. Run it again and it writes only what changed. A file you changed there is left as it is.
+
 ## From elsewhere
 
 `otr keep` (with an article’s id or any address), `otr import`, `otr memory`, `otr highlights` and `otr know`, the API and an agent over MCP do the same. `otr export` gives you the whole memory as JSON, or as Markdown files.

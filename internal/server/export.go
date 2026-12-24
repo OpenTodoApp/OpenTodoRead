@@ -28,16 +28,23 @@ func (s *Server) exportRoutes() {
 }
 
 func (s *Server) exportMemory(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	var since int64
+	if q := r.URL.Query().Get("since"); q != "" {
+		var err error
+		if since, err = strconv.ParseInt(q, 10, 64); err != nil || since < 0 {
+			return errUnclear
+		}
+	}
 	day := s.Now().UTC().Format("2006-01-02")
 	switch r.URL.Query().Get("format") {
 	case "", "json":
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.Header().Set("Content-Disposition", `attachment; filename="read-memory-`+day+`.json"`)
-		return s.exportJSON(r.Context(), w)
+		return s.exportJSON(r.Context(), w, since)
 	case "markdown":
 		w.Header().Set("Content-Type", "application/zip")
 		w.Header().Set("Content-Disposition", `attachment; filename="read-memory-`+day+`.zip"`)
-		return s.exportMarkdown(r.Context(), w)
+		return s.exportMarkdown(r.Context(), w, since)
 	default:
 		return errExportFormat
 	}
@@ -93,9 +100,31 @@ func routeMarkdown(q exportedRoute) string {
 	return b.String()
 }
 
-// exportJSON writes {"format", "version", "exportedAt", "kept": [...], "routes": [...]}, one thing at a time.
-func (s *Server) exportJSON(ctx context.Context, w http.ResponseWriter) error {
-	head, err := json.Marshal(map[string]any{"format": exportFormat, "version": 1, "exportedAt": s.Now().UTC().Format(time.RFC3339)})
+// exportState says where an export stops, so that the next one, asked with cursor as since, has only what changed, and
+// what is no longer kept since the cursor this one was asked with.
+type exportState struct {
+	Cursor int64   `json:"cursor"`
+	Gone   []int64 `json:"gone"`
+}
+
+func (s *Server) exportState(ctx context.Context, since int64) (st exportState, err error) {
+	if st.Cursor, err = s.Store.MemoryCursor(ctx); err != nil || since == 0 {
+		st.Gone = []int64{}
+		return st, err
+	}
+	st.Gone, err = s.Store.MemoryGone(ctx, since)
+	return st, err
+}
+
+// exportJSON writes {"format", "version", "exportedAt", "cursor", "gone", "kept": [...], "routes": [...]}, one thing at a
+// time. The routes are always all there.
+func (s *Server) exportJSON(ctx context.Context, w http.ResponseWriter, since int64) error {
+	st, err := s.exportState(ctx, since)
+	if err != nil {
+		return err
+	}
+	head, err := json.Marshal(map[string]any{"format": exportFormat, "version": 1, "exportedAt": s.Now().UTC().Format(time.RFC3339),
+		"cursor": st.Cursor, "gone": st.Gone})
 	if err != nil {
 		return err
 	}
@@ -103,7 +132,7 @@ func (s *Server) exportJSON(ctx context.Context, w http.ResponseWriter) error {
 		return nil // the reader went away; nothing can be said to them
 	}
 	first := true
-	_, err = s.Store.ExportMemory(ctx, 0, 0, func(e store.Exported) error {
+	_, err = s.Store.ExportMemory(ctx, since, 0, 0, func(e store.Exported) error {
 		raw, err := json.Marshal(e)
 		if err != nil {
 			return err
@@ -134,10 +163,15 @@ func (s *Server) exportJSON(ctx context.Context, w http.ResponseWriter) error {
 	return nil
 }
 
-// exportMarkdown writes a zip: memory/<category>/<date> <title>.md for each thing, front matter first.
-func (s *Server) exportMarkdown(ctx context.Context, w http.ResponseWriter) error {
+// exportMarkdown writes a zip: memory/<category>/<date> <title>.md for each thing, front matter first; then every
+// route, and changes.json with the exportState.
+func (s *Server) exportMarkdown(ctx context.Context, w http.ResponseWriter, since int64) error {
+	st, err := s.exportState(ctx, since)
+	if err != nil {
+		return err
+	}
 	z := zip.NewWriter(w)
-	_, err := s.Store.ExportMemory(ctx, 0, 0, func(e store.Exported) error {
+	_, err = s.Store.ExportMemory(ctx, since, 0, 0, func(e store.Exported) error {
 		f, err := z.CreateHeader(&zip.FileHeader{Name: markdownPath(e), Method: zip.Deflate, Modified: e.KeptAt})
 		if err != nil {
 			return err
@@ -164,6 +198,9 @@ func (s *Server) exportMarkdown(ctx context.Context, w http.ResponseWriter) erro
 			s.Log.Debug("export not sent", "error", err)
 			return nil
 		}
+	}
+	if f, err := z.Create("changes.json"); err == nil {
+		_ = json.NewEncoder(f).Encode(st) // a zip cut short says so when it is closed
 	}
 	if err := z.Close(); err != nil {
 		s.Log.Debug("export not sent", "error", err)

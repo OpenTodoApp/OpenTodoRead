@@ -54,6 +54,8 @@ otr labels -json                   # their labels; "temporary" ones the AI made.
 otr collect 42 43 -json            # the AI puts articles in the labels they belong in; -undo takes off all it put
 otr share Weekend -json            # share a label as a feed anyone with its address reads: only when they ask, and give the address
                                    # only to them. -whole, -renew (ends the old address), -stop; otr share alone lists them
+otr share -kept 7                  # a page with the title, link, highlights and notes of something kept (never its text) at an
+                                   # address anyone who has it reads: only when they ask for that page. -renew, -stop
 otr summary 42                     # three to five points (needs the AI)
 otr explain 42 herd immunity       # words of an article, by their AI; -translate, or -question TEXT
 otr translate 42                   # the whole article in their language, by their AI, kept in Read; it may cost them
@@ -91,6 +93,7 @@ otr search -json                   # what makes search understand meaning, and h
 otr kept 7                         # something kept, with highlights and notes
 otr categories -json
 otr export -o memory.json          # the whole memory to a file (-markdown: a zip of .md by category), when asked
+otr export -into ~/Notes/Read      # the .md files in a folder (Obsidian); again, only what changed, and never over their edits
 otr place 7 8 -category Tecnologia -json
 otr order -json                    # place what is not placed, link it, find news about it now
 otr highlights -n 3 -json          # a few of their highlights to go back to, others every day

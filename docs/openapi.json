@@ -7887,6 +7887,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -7909,7 +7916,7 @@
                 }
               }
             },
-            "description": "Bad Request: `format`"
+            "description": "Bad Request: `format`, `unclear`"
           },
           "401": {
             "content": {
@@ -7922,7 +7929,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "Everything the person kept, with text, highlights and notes: format json (one file) or markdown (a zip of .md files by category).",
+        "summary": "Everything the person kept, with text, highlights and notes: format json (one file) or markdown (a zip of .md files by category). `cursor`, in the file or in the zip's `changes.json`, sent as `since` the next time gives only what changed, and in `gone` the ids no longer kept. The routes are always all there.",
         "tags": [
           "Memory"
         ]
@@ -8486,10 +8493,30 @@
                         "url"
                       ],
                       "type": "object"
+                    },
+                    "page": {
+                      "properties": {
+                        "since": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "since",
+                        "url"
+                      ],
+                      "type": [
+                        "null",
+                        "object"
+                      ]
                     }
                   },
                   "required": [
-                    "kept"
+                    "kept",
+                    "page"
                   ],
                   "type": "object"
                 }
@@ -8685,6 +8712,158 @@
           }
         },
         "summary": "Highlights words of a kept text, with an optional note.",
+        "tags": [
+          "Memory"
+        ]
+      }
+    },
+    "/api/v1/memory/{id}/page": {
+      "delete": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "deleteMemoryIdPage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_shared`"
+          }
+        },
+        "summary": "Stops sharing the page of something kept; its address ends at once.",
+        "tags": [
+          "Memory"
+        ]
+      },
+      "put": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "putMemoryIdPage",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "renew": {
+                    "type": "boolean"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "page": {
+                      "properties": {
+                        "since": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "since",
+                        "url"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "page"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "Shares a page of something kept, with its title, link, highlights and notes and never its text, at a secret address anyone who has it can read. `renew` gives it another address and ends the old one.",
         "tags": [
           "Memory"
         ]

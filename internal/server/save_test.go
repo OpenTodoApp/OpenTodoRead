@@ -57,6 +57,13 @@ func TestSaveForLater(t *testing.T) {
 		t.Fatalf("again: %v", again["id"])
 	}
 
+	// Kept, it is from its site.
+	if k := b.must(201, "POST", "/api/v1/memory", map[string]any{"itemId": it["id"]})["kept"].(map[string]any); k["source"] != "127.0.0.1" {
+		t.Fatalf("kept from %v", k["source"])
+	} else {
+		b.must(204, "DELETE", fmt.Sprintf("/api/v1/memory/%v", k["id"]), nil)
+	}
+
 	// As a browser sees it: its site is not asked, and what is behind a sign-in is there.
 	long := strings.Replace(webPage, "</article>", "<p>"+strings.Repeat("Only for those who signed in. ", 20)+"</p></article>", 1)
 	now = now.Add(time.Minute)

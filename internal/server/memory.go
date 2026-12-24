@@ -191,7 +191,11 @@ func (s *Server) keptOne(w http.ResponseWriter, r *http.Request, v *visitor) err
 	if err != nil {
 		return memoryErr(err)
 	}
-	s.answer(w, http.StatusOK, map[string]any{"kept": k})
+	page, err := s.pageOf(r.Context(), id)
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]any{"kept": k, "page": page})
 	return nil
 }
 

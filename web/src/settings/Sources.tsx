@@ -137,6 +137,31 @@ export function Sources({ words, demo, onNote, onFail }: PageProps) {
           inline
         />
       </SettingsSection>
+      <SettingsSection title={words.memoryOut} description={words.memoryOutBody}>
+        {(
+          [
+            ['markdown', words.memoryMarkdown, words.memoryMarkdownLine],
+            ['json', words.memoryJson, words.memoryJsonLine],
+          ] as const
+        ).map(([format, label, line]) => (
+          <SettingRow
+            key={format}
+            label={label}
+            description={line}
+            control={
+              <a
+                href={`/api/v1/memory/export?format=${format}`}
+                download
+                className={button}
+                aria-label={`${words.exportIt}: ${label}`}
+              >
+                {words.exportIt}
+              </a>
+            }
+            inline
+          />
+        ))}
+      </SettingsSection>
     </>
   )
 }

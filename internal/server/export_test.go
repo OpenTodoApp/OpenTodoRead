@@ -48,7 +48,7 @@ func TestExportMemory(t *testing.T) {
 	// Markdown: a zip of files by category, each with front matter, the note, the highlights and the text.
 	w, _ = b.call("GET", "/api/v1/memory/export?format=markdown", nil)
 	z, err := zip.NewReader(bytes.NewReader(w.Body.Bytes()), int64(w.Body.Len()))
-	if err != nil || len(z.File) != 2 {
+	if err != nil || len(z.File) != 3 { // and changes.json
 		t.Fatalf("zip: %v %d", err, len(z.File))
 	}
 	names := map[string]string{}
@@ -56,6 +56,9 @@ func TestExportMemory(t *testing.T) {
 		r, _ := f.Open()
 		body, _ := io.ReadAll(r)
 		names[f.Name] = string(body)
+		if f.Name == "changes.json" {
+			continue
+		}
 		if strings.Contains(f.Name, "..") || !strings.HasPrefix(f.Name, "memory/") || !strings.HasSuffix(f.Name, ".md") {
 			t.Fatalf("a name out of place: %q", f.Name)
 		}

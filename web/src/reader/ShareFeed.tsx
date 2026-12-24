@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { api, Refusal, type LabelFeed } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
-import { Button, copyText, Icon, Problem, SegmentedControl, Switch } from '../ui'
+import { AddressField, Button, Problem, SegmentedControl, Switch } from '../ui'
 import { Dialog } from './Dialog'
 
 /** Shares a collection as a feed: one switch and, while it is on, the address, what each article has in it, and a new address
@@ -23,7 +23,6 @@ export function ShareFeed({
   const [feed, setFeed] = useState<LabelFeed | null>()
   const [busy, setBusy] = useState(false)
   const [sure, setSure] = useState(false)
-  const [copied, setCopied] = useState<boolean>()
   const [problem, setProblem] = useState('')
 
   useEffect(() => {
@@ -36,7 +35,6 @@ export function ShareFeed({
   async function run(work: () => Promise<LabelFeed | null>) {
     setBusy(true)
     setProblem('')
-    setCopied(undefined)
     setSure(false)
     try {
       setFeed(await work())
@@ -66,28 +64,7 @@ export function ShareFeed({
       />
       {feed && (
         <>
-          <div className="flex items-center gap-2 max-sm:flex-col max-sm:items-stretch">
-            <input
-              readOnly
-              value={feed.url}
-              aria-label={words.feedAddress}
-              className="ui-input min-w-0 flex-1 text-ellipsis font-mono text-meta max-sm:flex-none"
-              onFocus={(e) => e.target.select()}
-            />
-            <Button variant="primary" onClick={() => void copyText(feed.url).then(setCopied)}>
-              <Icon name={copied ? 'check' : 'copy'} />
-              {/* Both labels hold their place, so that nothing moves when one takes the other's. */}
-              <span className="grid text-left *:col-start-1 *:row-start-1">
-                <span className={copied ? 'invisible' : ''}>{words.copy}</span>
-                <span aria-hidden className={copied ? '' : 'invisible'}>
-                  {words.copied}
-                </span>
-              </span>
-            </Button>
-            <span role="status" className="sr-only">
-              {copied && words.copied}
-            </span>
-          </div>
+          <AddressField words={words} label={words.feedAddress} url={feed.url} />
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <span className="text-body text-default">{words.feedHas}</span>
             <SegmentedControl
@@ -112,7 +89,7 @@ export function ShareFeed({
           </Button>
         </>
       )}
-      <Problem>{problem || (copied === false && words.copyFailed)}</Problem>
+      <Problem>{problem}</Problem>
     </Dialog>
   )
 }

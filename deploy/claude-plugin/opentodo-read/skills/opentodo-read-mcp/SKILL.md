@@ -105,7 +105,9 @@ A route is a question or a subject the person carries ("Do simple things last lo
 
 ## Taking the memory elsewhere
 
-`export_memory` gives everything kept, 20 at a time with `next`, with full text, notes and highlights: only when the person asks to move or copy their memory. For one file, they use the app or `otr export`.
+`export_memory` gives everything kept, 20 at a time with `next`, with full text, notes and highlights: only when the person asks to move or copy their memory. For one file, they use the app or `otr export`. To bring a copy up to date, pass the `cursor` of the last export as `since`: only what changed comes, and `gone` has the ids no longer kept.
+
+`share_kept` puts the title, link, highlights and notes of something kept on a page anyone with its address reads: only when the person asks for that very page. Say that their notes are on it, and give the address to them alone. `read_kept` says in `page` whether it is shared.
 
 ## OpenTodo
 

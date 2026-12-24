@@ -559,6 +559,49 @@ var migrations = []string{
 	   made_at INTEGER NOT NULL,
 	   PRIMARY KEY (item_id, lang)
 	 );`,
+	// 53: what changed in the memory, in order, so that a copy elsewhere takes only that. The order is a count and not a
+	// moment: two changes in a second have an order, and no clock is asked. And the pages of kept things a person shares.
+	`CREATE TABLE memory_clock (n INTEGER NOT NULL);
+	 INSERT INTO memory_clock VALUES (1);
+	 ALTER TABLE memory ADD COLUMN changed INTEGER NOT NULL DEFAULT 1; -- the count when it, or a highlight in it, last changed
+	 CREATE INDEX memory_changed ON memory(changed);
+	 CREATE TABLE memory_gone ( -- what was kept and is no longer
+	   id INTEGER PRIMARY KEY,
+	   changed INTEGER NOT NULL
+	 );
+	 CREATE TRIGGER memory_added AFTER INSERT ON memory BEGIN
+	   UPDATE memory_clock SET n = n + 1;
+	   DELETE FROM memory_gone WHERE id = new.id;
+	   UPDATE memory SET changed = (SELECT n FROM memory_clock) WHERE id = new.id;
+	 END;
+	 CREATE TRIGGER memory_edited AFTER UPDATE OF url, title, author, source, published, content, category, note ON memory
+	 WHEN (old.url, old.title, old.author, old.source, old.published, old.content, old.category, old.note)
+	   IS NOT (new.url, new.title, new.author, new.source, new.published, new.content, new.category, new.note) BEGIN
+	   UPDATE memory_clock SET n = n + 1;
+	   UPDATE memory SET changed = (SELECT n FROM memory_clock) WHERE id = new.id;
+	 END;
+	 CREATE TRIGGER memory_removed AFTER DELETE ON memory BEGIN
+	   UPDATE memory_clock SET n = n + 1;
+	   INSERT INTO memory_gone SELECT old.id, n FROM memory_clock;
+	 END;
+	 CREATE TRIGGER marks_added AFTER INSERT ON marks BEGIN
+	   UPDATE memory_clock SET n = n + 1;
+	   UPDATE memory SET changed = (SELECT n FROM memory_clock) WHERE id = new.memory_id;
+	 END;
+	 CREATE TRIGGER marks_edited AFTER UPDATE OF quote, note, question, hide ON marks
+	 WHEN (old.quote, old.note, old.question, old.hide) IS NOT (new.quote, new.note, new.question, new.hide) BEGIN
+	   UPDATE memory_clock SET n = n + 1;
+	   UPDATE memory SET changed = (SELECT n FROM memory_clock) WHERE id = new.memory_id;
+	 END;
+	 CREATE TRIGGER marks_removed AFTER DELETE ON marks BEGIN
+	   UPDATE memory_clock SET n = n + 1;
+	   UPDATE memory SET changed = (SELECT n FROM memory_clock) WHERE id = old.memory_id;
+	 END;
+	 CREATE TABLE shared_memory (
+	   memory_id INTEGER PRIMARY KEY REFERENCES memory(id) ON DELETE CASCADE,
+	   id TEXT NOT NULL UNIQUE, -- the half of the address that finds it (share.go)
+	   shared_at INTEGER NOT NULL
+	 );`,
 }
 
 const databaseFile = "read.db"

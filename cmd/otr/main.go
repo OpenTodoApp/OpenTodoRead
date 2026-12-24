@@ -88,6 +88,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr share NAME [-whole=true|false] [-renew] [-stop]   share a label (a collection) as an Atom feed, and print its
                            address: whoever has it reads the feed. It has excerpts and links; -whole has whole articles,
                            for your own use. -renew makes a new address and ends the old one; -stop ends the feed
+  otr share -kept ID [-renew] [-stop]   share a page with the title, the link, your highlights and your notes of
+                           something kept, never its text, and print its address: whoever has it reads the page
   otr summary ID           a short summary of an article (needs the AI set up)
   otr translate ID         an article in your language, by your AI; made once and kept
   otr explain ID WORDS…    what these words of an article mean there (needs the AI set up); -translate translates them,
@@ -142,6 +144,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr categories           the places of your memory, with how much each holds
   otr export [-markdown] [-o FILE]   your whole memory, with text, highlights and notes, to a file: JSON, or with
                            -markdown a zip of .md files by category (read-memory-DATE.json or .zip by default)
+  otr export -into FOLDER  the same .md files in a folder, such as one of Obsidian; run it again and only what changed
+                           is written. A file you changed there is left as it is
   otr place ID… -category PATH   move kept things to a category
   otr order                order your memory now: place what is not placed, link it, find news about it
   otr highlights [-category PATH]   a few of your highlights to go back to, others every day
@@ -461,6 +465,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	use := fs.String("use", "", "")
 	markdown := fs.Bool("markdown", false, "")
 	outFile := fs.String("o", "", "")
+	into := fs.String("into", "", "")
 	check := fs.Bool("check", false, "")
 	themeFile := fs.String("file", "", "")
 	mcp := fs.Bool("mcp", false, "")
@@ -1211,6 +1216,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		return t.Flush()
 	case "share":
+		if q.kept != 0 {
+			if len(words) > 0 {
+				return errors.New("otr share -kept ID [-renew] [-stop]")
+			}
+			return sharePage(ctx, c, q.kept, *renew, *stop, *asJSON, out)
+		}
 		return share(ctx, c, words, whole, *renew, *stop, *asJSON, out)
 	case "collect":
 		list, err := ids()
@@ -2451,7 +2462,10 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return nil
 	case "export":
 		if len(words) > 0 {
-			return errors.New("otr export [-markdown] [-o FILE]")
+			return errors.New("otr export [-markdown] [-o FILE], or otr export -into FOLDER")
+		}
+		if *into != "" {
+			return exportInto(ctx, c, *into, out)
 		}
 		format, ext := "json", ".json"
 		if *markdown {

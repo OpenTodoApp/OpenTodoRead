@@ -75,18 +75,26 @@ func (s *Store) Shared(ctx context.Context, label string) (*Share, error) {
 	return s.scanShare(ctx, s.rd.QueryRowContext(ctx, shareColumns+"label = ?", label))
 }
 
-// SharedAt is the collection whose feed's address holds this secret; ErrNotFound when none does, or no longer.
-func (s *Store) SharedAt(ctx context.Context, secret string) (*Share, error) {
+// idOf is the half of a secret that finds what is shared; ErrNotFound when this server did not make the secret.
+func (s *Store) idOf(ctx context.Context, secret string) (string, error) {
 	if len(secret) != shareID+shareSign {
-		return nil, ErrNotFound
+		return "", ErrNotFound
 	}
-	id := secret[:shareID]
-	want, err := s.shareSecret(ctx, id)
+	want, err := s.shareSecret(ctx, secret[:shareID])
 	if err != nil {
-		return nil, err
+		return "", err
 	}
 	if subtle.ConstantTimeCompare([]byte(want), []byte(secret)) != 1 {
-		return nil, ErrNotFound
+		return "", ErrNotFound
+	}
+	return secret[:shareID], nil
+}
+
+// SharedAt is the collection whose feed's address holds this secret; ErrNotFound when none does, or no longer.
+func (s *Store) SharedAt(ctx context.Context, secret string) (*Share, error) {
+	id, err := s.idOf(ctx, secret)
+	if err != nil {
+		return nil, err
 	}
 	return s.scanShare(ctx, s.rd.QueryRowContext(ctx, shareColumns+"id = ?", id))
 }
@@ -148,4 +156,43 @@ func (s *Store) SharedItems(ctx context.Context, sh *Share) ([]SharedItem, error
 		all = append(all, it)
 	}
 	return all, rows.Err()
+}
+
+// SharedPage is the secret of the page of something kept that the person shares, and since when; ErrNotFound when it
+// is not shared.
+func (s *Store) SharedPage(ctx context.Context, keptID int64) (secret string, since time.Time, err error) {
+	var id string
+	var at int64
+	err = s.rd.QueryRowContext(ctx, "SELECT id, shared_at FROM shared_memory WHERE memory_id = ?", keptID).Scan(&id, &at)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", since, ErrNotFound
+	} else if err != nil {
+		return "", since, err
+	}
+	secret, err = s.shareSecret(ctx, id)
+	return secret, time.Unix(at, 0).UTC(), err
+}
+
+// PageAt is the kept thing whose page has this secret; ErrNotFound when none does, or no longer.
+func (s *Store) PageAt(ctx context.Context, secret string) (keptID int64, err error) {
+	id, err := s.idOf(ctx, secret)
+	if err != nil {
+		return 0, err
+	}
+	err = s.rd.QueryRowContext(ctx, "SELECT memory_id FROM shared_memory WHERE id = ?", id).Scan(&keptID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return 0, ErrNotFound
+	}
+	return keptID, err
+}
+
+// SharePage shares the page of something kept. One shared already keeps its address, unless another is asked for.
+func (s *Store) SharePage(ctx context.Context, keptID int64, renew bool, now time.Time) error {
+	return affected(s.db.ExecContext(ctx, `INSERT INTO shared_memory (memory_id, id, shared_at) SELECT id, ?2, ?3 FROM memory WHERE id = ?1
+		ON CONFLICT (memory_id) DO UPDATE SET id = iif(?4, excluded.id, id)`, keptID, NewID(), now.Unix(), renew))
+}
+
+// UnsharePage ends the page of something kept.
+func (s *Store) UnsharePage(ctx context.Context, keptID int64) error {
+	return affected(s.db.ExecContext(ctx, "DELETE FROM shared_memory WHERE memory_id = ?", keptID))
 }

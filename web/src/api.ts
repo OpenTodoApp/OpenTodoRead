@@ -374,6 +374,8 @@ export type Mark = {
 export type Echo = { kept: { id: number; title: string }; item: Item; foundAt: string }
 
 /** Something kept for good: a copy of an article, its category and note, and the person's highlights. */
+/** The page of something kept that the person shares. */
+export type SharedPage = { url: string; since: string }
 export type Kept = {
   id: number
   itemId?: number
@@ -399,6 +401,8 @@ export type Kept = {
   marks: Mark[]
   markCount: number
   noteCount: number
+  /** Where its highlights and notes are shared; only on something read on its own. */
+  page?: SharedPage
 }
 /** What a file of Pocket or Omnivore holds, and how much of it is new. */
 export type Imported = {
@@ -855,7 +859,12 @@ export const api = {
   importSaved: (file: Blob, preview: boolean) =>
     call<Imported>('POST', `/api/v1/memory/import${preview ? '/preview' : ''}`, undefined, file),
   importing: () => call<{ waiting: number }>('GET', '/api/v1/memory/import'),
-  kept: (id: number) => call<{ kept: Kept }>('GET', `/api/v1/memory/${id}`),
+  kept: async (id: number) => {
+    const { kept, page } = await call<{ kept: Kept; page?: SharedPage | null }>('GET', `/api/v1/memory/${id}`)
+    return { kept: { ...kept, page: page ?? undefined } }
+  },
+  sharePage: (id: number, renew = false) => call<{ page: SharedPage }>('PUT', `/api/v1/memory/${id}/page`, { renew }),
+  unsharePage: (id: number) => call<void>('DELETE', `/api/v1/memory/${id}/page`),
   categories: () => call<{ categories: Category[]; unplaced: number }>('GET', '/api/v1/memory/categories'),
   today: (again = false) =>
     call<Today>(

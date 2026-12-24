@@ -26,7 +26,8 @@ const excerptMost = 200
 
 var (
 	errNoCollection = &failure{http.StatusNotFound, "not_found", "There is no collection with that name."}
-	errNotShared    = &failure{http.StatusNotFound, "not_shared", "This collection is not shared."}
+	errNotShared    = &failure{http.StatusNotFound, "not_shared", "This is not shared."}
+	errShareDo      = &failure{http.StatusBadRequest, "do", "do is share, renew or stop."}
 )
 
 func (s *Server) shareRoutes() {
@@ -157,7 +158,7 @@ func (s *Server) shareTool(ctx context.Context, name string, decode func(any) er
 		case "stop":
 			err = shareFailed(s.Store.UnshareLabel(ctx, in.Label), errNotShared)
 		default:
-			err = &failure{http.StatusBadRequest, "do", "do is share, renew or stop."}
+			err = errShareDo
 		}
 		if err != nil {
 			return nil, err

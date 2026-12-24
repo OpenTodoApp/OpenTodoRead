@@ -1060,6 +1060,7 @@ export function Reader({
               words={words}
               lang={lang}
               ai={aiReady}
+              demo={demo}
               key={memoryTimes}
               at={memory}
               onAt={goMemory}
