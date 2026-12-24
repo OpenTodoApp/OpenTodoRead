@@ -23,7 +23,7 @@ export function About({ words, version }: { words: Words; version: string }) {
           </h2>
           <p className="mt-1 text-meta text-muted">
             {words.familyLine}. {words.licenceLine}{' '}
-            <a className="text-accent hover:underline" {...out(LINKS.website)}>
+            <a className="text-accent underline" {...out(LINKS.website)}>
               read.open-todo.app
             </a>
           </p>
@@ -122,11 +122,11 @@ function Row({
   return (
     <li>
       {href ? (
-        <a className={className} aria-label={label} {...out(href)}>
+        <a className={className} {...out(href)}>
           {inside}
         </a>
       ) : (
-        <button type="button" className={className} aria-label={label} onClick={onClick}>
+        <button type="button" className={className} onClick={onClick}>
           {inside}
         </button>
       )}

@@ -342,7 +342,7 @@ export function Analysis({
       <div className="min-w-0 flex-1">
         <p className="text-body font-medium text-strong">{label}</p>
         <p className="mt-1 text-meta text-muted">{line}</p>
-        <p aria-hidden="true" className={`mt-2 flex flex-wrap gap-1.5 ${checked ? '' : 'opacity-60 grayscale'}`}>
+        <p aria-hidden="true" className={`mt-2 flex flex-wrap gap-1.5 ${checked ? '' : 'grayscale'}`}>
           {samples.map((s, i) => (
             <Chip key={s} hue={hueOf(s)} temporary={icon === 'tag' && i === samples.length - 1}>
               {s}

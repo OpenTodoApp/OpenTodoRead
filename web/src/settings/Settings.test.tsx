@@ -297,7 +297,7 @@ describe('Settings', () => {
     expect(screen.getByRole('link', { name: en.sponsor }).getAttribute('href')).toBe(
       'https://github.com/sponsors/pixari',
     )
-    fireEvent.click(screen.getByRole('button', { name: en.feedback }))
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(en.feedback) }))
     const box = (await screen.findByLabelText(en.feedbackText)) as HTMLTextAreaElement
     expect(box.value).toContain('OpenTodo Read 0.4.0')
     fireEvent.change(box, { target: { value: 'The list jumps' } })
