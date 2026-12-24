@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, type Device } from '../api'
+import { api, Refusal, type Device } from '../api'
 import { inApp } from '../appShell'
 
 // Notifications of watchers on this device, with the browser's own Web Push (OpenSpec: watchers, "Allowing a device").
@@ -63,6 +63,47 @@ export async function allowHere(): Promise<Device> {
   return device
 }
 
+/** What became of a test: this browser showed it, its service took it and nothing came, or the service refused it. */
+export type Tried = 'arrived' | 'lost' | 'refused'
+
+/** How long a test may take to arrive: usually it is a second. */
+const ARRIVES = 10_000
+
+/** Sends this browser a test and waits for it: a service that takes a notification has not delivered it. When it does not
+ * come, the address may be an old one the browser no longer listens at, so it is tried once more with a new one. */
+export async function tryHere(): Promise<Tried> {
+  const registration = await navigator.serviceWorker.ready
+  await registration.update().catch(() => {}) // an older worker does not say that it came
+  let tried = await tryOnce()
+  if (tried !== 'arrived') {
+    await (await registration.pushManager.getSubscription())?.unsubscribe()
+    await allowHere()
+    tried = await tryOnce()
+  }
+  return tried
+}
+
+async function tryOnce(): Promise<Tried> {
+  const worker = navigator.serviceWorker
+  let came = () => {}
+  const arrived = new Promise<void>((done) => (came = done))
+  const on = (e: MessageEvent) => {
+    if (e.data === 'tried') came()
+  }
+  worker.addEventListener('message', on)
+  try {
+    await api.testDevice()
+    let timer = 0
+    const late = new Promise<Tried>((done) => (timer = window.setTimeout(() => done('lost'), ARRIVES)))
+    return await Promise.race([arrived.then((): Tried => 'arrived'), late]).finally(() => clearTimeout(timer))
+  } catch (e) {
+    if (e instanceof Refusal && (e.code === 'not_sent' || e.code === 'no_device')) return 'refused'
+    throw e
+  } finally {
+    worker.removeEventListener('message', on)
+  }
+}
+
 /** Ends this browser's own side; the server's goes with the device or the sign-in. */
 export async function forgetHere() {
   remember('')
@@ -95,7 +136,8 @@ export function useDevices() {
       () => {},
     )
   }, [])
-  const here = devices?.find((d) => d.here)
+  // Forbidden in the browser's own settings since: the server cannot know.
+  const here = stop || Notification.permission === 'denied' ? undefined : devices?.find((d) => d.here)
 
   const allow = useCallback(async () => {
     const d = await allowHere()
