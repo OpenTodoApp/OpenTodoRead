@@ -51,8 +51,9 @@ export const BUNDLE_IDS = [
 /** What the entitlements of every target need (the .entitlements files in mobile/ios). */
 export const CAPABILITIES = ['APP_GROUPS']
 export const WHAT_TO_TEST_LIMIT = 4000
-// Apple's guideline 2.3.10: no other mobile platform in an app's metadata. What the changelog says of them is left out.
-export const OTHER_PLATFORMS = /\b(android|google play|play store|f-droid)\b/i
+// Apple's guideline 2.3.10: no other mobile platform in an app's metadata. What the changelog says of them is left out,
+// and so is what it says of Docker, which is for who runs the server.
+export const OTHER_PLATFORMS = /\b(android|google play|play store|f-droid|docker)\b/i
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 export class AscError extends Error {
@@ -362,8 +363,9 @@ export const SIBLING_REST_MS = 24 * 60 * 60 * 1000
 /**
  * Revokes the oldest distribution certificate an earlier CI run made, and deletes its profiles.
  * A run's certificate is the one its CI profiles name ("Read CI", or a sibling app's on the same
- * team, such as "OpenTodo CI"); the oldest is the one whose first profile is the oldest. A
- * sibling's is only taken once its newest profile is a day old. Builds signed with it can no
+ * team, such as "OpenTodo CI"); the oldest is the one whose first profile is the oldest. Read's
+ * own go first, the oldest of them; a sibling's is only taken when Read has none, and once its
+ * newest profile is a day old. Builds signed with it can no
  * longer be submitted for review, so it is only done when Apple refuses a new certificate.
  * Returns the revoked id, or null when there is none to take; a certificate made by hand is
  * never touched.
@@ -385,7 +387,9 @@ export async function retireOldestCertificate(call, { log = defaultLog, now = Da
     }
   }
   const takeable = [...runs.values()].filter((r) => r.own || now - r.newest >= SIBLING_REST_MS)
-  const oldest = takeable.sort((a, b) => a.created - b.created || a.id.localeCompare(b.id))[0]
+  // Read's own first, whatever its age: a sibling's may sign a version of that app that is still on its way, and is
+  // only taken when Read has none left to give back.
+  const oldest = takeable.sort((a, b) => Number(b.own) - Number(a.own) || a.created - b.created || a.id.localeCompare(b.id))[0]
   if (!oldest) return null
   const gone = (err) => {
     if (err.status !== 404) throw err

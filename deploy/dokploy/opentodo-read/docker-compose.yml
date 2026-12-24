@@ -1,6 +1,6 @@
 services:
   opentodo-read:
-    image: ghcr.io/opentodoapp/opentodoread:0.5.0
+    image: ghcr.io/opentodoapp/opentodoread:0.6.0
     restart: unless-stopped
     expose:
       - 8080
