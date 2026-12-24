@@ -77,7 +77,12 @@ for people who run Read and the disclosure policy.
   (`cmd/opentodoread/main.go`): no route, no link and no mail does it. It makes a password of 99 random bits, prints it
   once and ends every sign-in. It takes none as an argument, so none is left in a shell's history; one chosen in
   `OTR_NEW_PASSWORD` is never printed. Verified by `TestResetPassword`.
-- **Not defended:** whoever reads the output of that command, such as a log that keeps it, has the password until the owner
+- **A new email address** (`internal/server/profile.go`) needs the password, 10 tries a minute, from a session and never a token, so
+  a browser left open does not give the server away. It ends no sign-in, and `reset-password` prints the address: one
+  written wrong locks nobody out. A photo must be a JPEG of 256 by 256 pixels, checked before it is decoded, and is encoded
+  again, so its metadata is not kept; it is served signed in, sandboxed. Verified by `TestNameAndEmail`, `TestFace`,
+  `TestDemoKeepsItsFace`, `TestResetPassword`.
+- **Not defended:** a new address is not checked with a message, because Read sends none; whoever reads the output of that command, such as a log that keeps it, has the password until the owner
   changes it, and so does whoever reads the server's variables while `OTR_NEW_PASSWORD` is there; many networks can still try many passwords; there is no per-account lockout, no second factor and no passkeys yet. Behind a
   proxy on a private network, the last `X-Forwarded-For` hop is believed from any private address, so a client that can
   reach the server directly from a private network can choose its address for the limit.

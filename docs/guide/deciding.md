@@ -9,7 +9,7 @@ Most articles can be decided from their title, without opening them. Each row in
 - **In a collection**: it is filed under a name of [yours](collections.md).
 - **Skip**: it is marked read without being opened.
 
-The buttons show when you point at a row. On a phone its three dots open them by name; or swipe the row right for later and left to skip. Each choice can be undone for a few seconds.
+The buttons show when you point at a row. On a phone its three dots open them by name; or swipe the row right for later and left to skip. Each choice can be undone for a few seconds. What you put off comes back at once with **Later › Now**.
 
 ## Oldest first
 
@@ -30,6 +30,10 @@ The voice is your device's own, in the article's language: choose another under 
 A phone may stop the voice when its screen locks. The Android app cannot use the device's voices yet: open Read in the phone's browser.
 
 For a better voice, one that goes on with the screen locked and also in the Android app, set one up in **Settings › Listening**: a provider, or a server at home such as Kokoro-FastAPI, speaches or LocalAI. Then **Hear it in a better voice**, under an article, tells you how much text goes where and starts only when you say so. The sound is made once: the headphones play it from then on, and a device that has played it does so without a network too.
+
+## Dragging an article
+
+On a computer, take a row with the mouse and drag it: in place of the sidebar you find when to read it, your [collections](collections.md) and the categories of your [memory](memory.md). Drop it where you want it, or press `Esc` to let it go. A tick says where it is already: dropped on a ticked collection, it leaves it. From the list of a collection it moves to the other one. In the memory, drag what you kept onto a category.
 
 ## Finding what you put off
 

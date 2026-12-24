@@ -131,6 +131,16 @@ func (s *Store) SignIn(ctx context.Context, email, password string) (*Owner, err
 	return s.Owner(ctx)
 }
 
+// SetName changes the owner's name.
+func (s *Store) SetName(ctx context.Context, name string) error {
+	return one(s.db.ExecContext(ctx, "UPDATE owner SET name = ?", name))
+}
+
+// SetEmail changes the address the owner signs in with. Every sign-in stays.
+func (s *Store) SetEmail(ctx context.Context, email string) error {
+	return one(s.db.ExecContext(ctx, "UPDATE owner SET email = ?", email))
+}
+
 // SetPassword changes the password and ends every sign-in but the one to keep; nil keeps none.
 func (s *Store) SetPassword(ctx context.Context, password string, keep []byte) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {

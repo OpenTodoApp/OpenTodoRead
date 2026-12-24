@@ -90,6 +90,7 @@ export function App({ words, load = api.status }: { words: Words; load?: () => P
           demo={status.demo}
           version={status.version}
           section={route.section}
+          onMe={signedIn}
           onOut={signedOut}
         />
       ) : (
