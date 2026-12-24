@@ -43,9 +43,9 @@ func (w *Watcher) Check() error {
 	return nil
 }
 
-// Query is what the watcher looks for.
-func (w *Watcher) Query() Query {
-	return Query{Search: w.Words, Entity: w.EntityID}
+// Query is what the watcher looks for at now.
+func (w *Watcher) Query(now time.Time) Query {
+	return Query{Search: w.Words, Entity: w.EntityID, Now: now}
 }
 
 const watcherColumns = "id, name, words, entity_id, hook, notify, seen_id, told_id, told_at"
@@ -62,13 +62,17 @@ func scanWatcher(row interface{ Scan(...any) error }) (*Watcher, error) {
 }
 
 // Watchers lists a person's watchers, oldest first, each with how many matches are new.
-func (s *Store) Watchers(ctx context.Context) ([]Watcher, error) {
+// One of filters alone, such as the unread under 10 minutes, is a view and looks for nothing: none is new there.
+func (s *Store) Watchers(ctx context.Context, now time.Time) ([]Watcher, error) {
 	all, err := s.watchers(ctx, "ORDER BY created_at, rowid")
 	if err != nil {
 		return nil, err
 	}
 	for i := range all {
-		if all[i].New, err = s.CountItems(ctx, all[i].NewQuery()); err != nil {
+		if all[i].EntityID == 0 && !words.Parse(all[i].Words).Names() {
+			continue
+		}
+		if all[i].New, err = s.CountItems(ctx, all[i].NewQuery(now)); err != nil {
 			return nil, err
 		}
 	}
@@ -76,15 +80,15 @@ func (s *Store) Watchers(ctx context.Context) ([]Watcher, error) {
 }
 
 // NewQuery is what the watcher found since the person last looked.
-func (w *Watcher) NewQuery() Query {
-	q := w.Query()
+func (w *Watcher) NewQuery(now time.Time) Query {
+	q := w.Query(now)
 	q.After = w.SeenID
 	return q
 }
 
 // UntoldQuery is what the watcher found since it last told someone.
-func (w *Watcher) UntoldQuery() Query {
-	q := w.Query()
+func (w *Watcher) UntoldQuery(now time.Time) Query {
+	q := w.Query(now)
 	q.After = w.ToldID
 	return q
 }

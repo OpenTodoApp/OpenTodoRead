@@ -27,6 +27,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   the answer can become your note. Or have the whole article translated in its place, with its images and links: once, and kept.
   Without an AI of yours none of this is there. *For scripts and agents:* `POST /api/v1/passage`,
   `POST /api/v1/items/{id}/translation`, `otr explain`, `otr translate`, the MCP tools `explain_passage` and `translate_article`.
+- **Lists made your way.** The search now has filters: podcasts, newsletters or articles, how many minutes, unread, for later or in
+  the memory, the last days. Save a search of filters as a view, such as the unread under 5 minutes, find it in Explore and pin it.
+  You can write them too, everywhere a search is read: `is:unread minutes:<5 -kind:newsletter after:7d`. A mute now needs at least
+  one word. *For scripts and agents:* the same in `q` and `query`, `otr list`, `otr memory` and `otr watch`.
 - **Today is a page to enjoy.** One article large, with its picture, the others small, something you once highlighted, and then
   "That's all for today." No counts and no progress bar. What you left halfway is one line at the top; why these five is at the
   end, for when you want to know. *For scripts and agents:* `/api/v1/halfway` and `/api/v1/memory/given-back`, `otr halfway` and

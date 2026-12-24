@@ -195,7 +195,7 @@ var errPin = &failure{http.StatusBadRequest, "pin", "A pin has a kind (source, f
 // places are all that can be pinned, by kind and ref, in the order of the first pins.
 func (s *Server) places(ctx context.Context) ([]pin, error) {
 	var all []pin
-	watchers, err := s.Store.Watchers(ctx)
+	watchers, err := s.Store.Watchers(ctx, s.Now())
 	if err != nil {
 		return nil, err
 	}

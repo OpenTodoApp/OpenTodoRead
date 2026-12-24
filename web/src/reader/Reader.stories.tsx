@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import type { ComponentProps, CSSProperties } from 'react'
+import { useState, type ComponentProps, type CSSProperties } from 'react'
 import { it as words } from '../i18n/words'
 import {
   article,
@@ -87,6 +87,35 @@ export const List: StoryObj = {
       </ul>
     </section>
   ),
+}
+
+// The filters of a search: pressing one writes it in the field. A search of filters alone is a view to keep.
+export const Filters: StoryObj = {
+  render: function Filters() {
+    const [typed, setTyped] = useState(`${words.filterGroups[0].options[1][0]} ${words.filterGroups[1].options[1][0]}`)
+    return (
+      <section className="w-full max-w-[640px] max-lg:bg-canvas">
+        <ListHeader
+          help="search"
+          words={words}
+          title={words.everything}
+          count={0}
+          typed={typed}
+          canAsk
+          asking={false}
+          onTyped={setTyped}
+          onAsk={nothing}
+          onMenu={nothing}
+          onWatch={nothing}
+          onMute={nothing}
+          onDone={nothing}
+          filtersOpen
+        >
+          {null}
+        </ListHeader>
+      </section>
+    )
+  },
 }
 
 // On a phone (Proposals/mobile, A · Come OpenTodo): Everything with its pills, two rows of chrome at most, and the tab

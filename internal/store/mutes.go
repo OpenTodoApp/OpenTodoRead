@@ -34,8 +34,8 @@ const hidden = `(EXISTS (SELECT 1 FROM muted h WHERE h.item_id = i.id)
 	AND coalesce(st.read_at, 0) = 0 AND NOT ` + chosenByHand + `)`
 
 // toMute is the condition, with its arguments, that item i of itemJoins is unread and on the subject.
-func toMute(typed string) (string, []any) {
-	conds, args := itemSearch.where(words.Parse(typed))
+func toMute(typed string, now time.Time) (string, []any) {
+	conds, args := itemSearch.where(words.Parse(typed), now)
 	return "coalesce(st.read_at, 0) = 0 AND " + strings.Join(conds, " AND "), args
 }
 
@@ -43,7 +43,7 @@ func toMute(typed string) (string, []any) {
 // everything else.
 func checkMute(typed string) (string, error) {
 	typed = strings.Join(strings.Fields(typed), " ")
-	if len(typed) > 200 || !words.Parse(typed).Asks() {
+	if len(typed) > 200 || !words.Parse(typed).Names() {
 		return "", ErrMute
 	}
 	return typed, nil
@@ -108,7 +108,7 @@ func (s *Store) AddMute(ctx context.Context, typed string, until, now time.Time)
 		if err != nil {
 			return err
 		}
-		if err := hide(ctx, tx, id, typed, 0, math.MaxInt64); err != nil {
+		if err := hide(ctx, tx, id, typed, 0, math.MaxInt64, now); err != nil {
 			return err
 		}
 		res, err := tx.ExecContext(ctx, `DELETE FROM picks WHERE item_id IN (SELECT i.id FROM picks p JOIN items i ON i.id = p.item_id
@@ -132,8 +132,8 @@ func (s *Store) AddMute(ctx context.Context, typed string, until, now time.Time)
 }
 
 // hide notes the unread items, from an id to another, that are on the subject of a mute.
-func hide(ctx context.Context, tx *sql.Tx, muteID, typed string, from, to int64) error {
-	cond, args := toMute(typed)
+func hide(ctx context.Context, tx *sql.Tx, muteID, typed string, from, to int64, now time.Time) error {
+	cond, args := toMute(typed, now)
 	// #nosec G202 -- cond is fixed fragments of itemSearch; the words typed are parameters
 	_, err := tx.ExecContext(ctx, `INSERT INTO muted (item_id, mute_id) SELECT i.id, ? FROM items i `+itemJoins+`
 		WHERE i.id BETWEEN ? AND ? AND `+cond+" ON CONFLICT DO NOTHING", append([]any{muteID, from, to}, args...)...)
@@ -148,7 +148,7 @@ func applyMutes(ctx context.Context, tx *sql.Tx, from, to int64, now time.Time) 
 		return err
 	}
 	for _, m := range all {
-		if err := hide(ctx, tx, m.ID, m.Words, from, to); err != nil {
+		if err := hide(ctx, tx, m.ID, m.Words, from, to, now); err != nil {
 			return err
 		}
 	}

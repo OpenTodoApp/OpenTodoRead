@@ -19,6 +19,7 @@ import { DropPanel } from './reader/DropPanel'
 import { NewCollection } from './reader/NewCollection'
 import { ItemRow, type Decide } from './reader/ItemRow'
 import { Keys } from './reader/Keys'
+import { viewName } from './reader/filters'
 import { ListHeader } from './reader/ListHeader'
 import { EmptyList, placeTitle, ProposalNote, SourceErrorNote, SuggestionNote } from './reader/ListNotes'
 import { MarkAllDialog } from './reader/MarkAllDialog'
@@ -304,7 +305,7 @@ export function Reader({
   // A watcher is born from a search: it keeps the words searched.
   async function watch() {
     try {
-      const { watcher } = await api.addWatcher({ name: '', words: typed.trim() })
+      const { watcher } = await api.addWatcher({ name: viewName(words, typed), words: typed.trim() })
       setWatchers((list) => [...list, watcher])
       setPlace({ show: 'all', watcher })
     } catch (err) {

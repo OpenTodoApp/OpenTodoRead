@@ -1,6 +1,7 @@
 import type { PickProposal, Source, Suggestion } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Icon } from '../ui'
+import { readFilters } from './filters'
 import type { Place } from './place'
 
 /** A small card above the list that asks one thing. */
@@ -106,7 +107,9 @@ export function EmptyList({
   const [title, body] = noSources
     ? [words.noSources, words.noSourcesBody]
     : place.watcher
-      ? [words.watcherNothing, words.watcherNothingBody]
+      ? place.watcher.entityId || readFilters(words, place.watcher.words).words
+        ? [words.watcherNothing, words.watcherNothingBody]
+        : [words.viewNothing, words.viewNothingBody]
       : place.q
         ? [words.noResults, place.show === 'all' ? words.noResultsBody : words.noResultsElsewhere]
         : place.show === 'later'

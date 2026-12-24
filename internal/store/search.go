@@ -4,6 +4,7 @@ import (
 	"database/sql/driver"
 	"errors"
 	"strings"
+	"time"
 
 	"modernc.org/sqlite"
 
@@ -27,20 +28,76 @@ func init() {
 
 // searched is where a search looks in one kind of thing. author and source are conditions on a phrase and whether it
 // may end with the start of a word.
-type searched struct{ id, index, author, source string }
+type searched struct {
+	id, index, author, source string
+	filter                    func(f *words.Filter, now time.Time) (string, []any)
+}
 
 var (
 	itemSearch = searched{"i.id", "items_fts", hasWords + "(i.author, ?, ?)",
 		// A few hundred sources, looked at once for a whole list.
 		`i.source_id IN (SELECT n.id FROM sources n LEFT JOIN subscriptions t ON t.source_id = n.id
-		 WHERE ` + hasWords + `(coalesce(nullif(t.title, ''), n.title, ''), ?, ?))`}
-	memorySearch = searched{"m.id", "memory_fts", hasWords + "(m.author, ?, ?)", hasWords + "(m.source, ?, ?)"}
+		 WHERE ` + hasWords + `(coalesce(nullif(t.title, ''), n.title, ''), ?, ?))`, itemFilter}
+	memorySearch = searched{"m.id", "memory_fts", hasWords + "(m.author, ?, ?)", hasWords + "(m.source, ?, ?)", memoryFilter}
 )
 
-// where is the conditions that every term of q makes, with their arguments.
-func (in searched) where(q words.Query) (where []string, args []any) {
+// itemFilter is the condition of a filter on item i of itemJoins. A length nobody knows (lengthOf) is neither short nor
+// long.
+func itemFilter(f *words.Filter, now time.Time) (string, []any) {
+	switch f.Field {
+	case "kind":
+		switch f.Value {
+		case "podcast":
+			return isAudio, nil
+		case "newsletter":
+			return "(NOT " + isAudio + " AND " + isMail + ")", nil
+		}
+		return "(NOT " + isAudio + " AND NOT " + isMail + ")", nil
+	case "is":
+		switch f.Value {
+		case "unread":
+			return "(" + unreadNow + ")", []any{now.Unix()}
+		case "read":
+			return "coalesce(st.read_at, 0) > 0", nil
+		case "later":
+			return isLater, nil
+		}
+		return isKept, nil
+	case "minutes":
+		return "iif(" + isAudio + ", (i.enclosure_seconds + 59) / 60, length(" + itemContent + ") / 7 / 230) BETWEEN max(1, ?) AND ?",
+			[]any{f.Min, f.Max}
+	case "before":
+		return "i.published < ?", []any{f.When(now).Unix()}
+	}
+	return "i.published >= ?", []any{f.When(now).Unix()}
+}
+
+// memoryFilter is the condition of a filter on what is kept, whose day is the one it was kept. What is only of an
+// article in the lists, its kind and its state, nothing kept has.
+func memoryFilter(f *words.Filter, now time.Time) (string, []any) {
+	switch f.Field {
+	case "minutes":
+		return "length(m.content) / 7 / 230 BETWEEN max(1, ?) AND ?", []any{f.Min, f.Max}
+	case "before":
+		return "m.kept_at < ?", []any{f.When(now).Unix()}
+	case "after":
+		return "m.kept_at >= ?", []any{f.When(now).Unix()}
+	}
+	return "0", nil
+}
+
+// where is the conditions that every term of q makes at now, with their arguments.
+func (in searched) where(q words.Query, now time.Time) (where []string, args []any) {
 	var wanted, unwanted []string
 	for _, t := range q {
+		if t.Filter != nil {
+			cond, values := in.filter(t.Filter, now)
+			if t.Not {
+				cond = "NOT (" + cond + ")"
+			}
+			where, args = append(where, cond), append(args, values...)
+			continue
+		}
 		if t.Field == "author" || t.Field == "source" {
 			cond := in.author
 			if t.Field == "source" {

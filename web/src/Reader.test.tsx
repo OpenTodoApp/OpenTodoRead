@@ -515,6 +515,23 @@ describe('Reader', () => {
     await waitFor(() => expect(asked()).toBe(2))
   })
 
+  it('keeps a search of filters as a view, by the names of its filters', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await inList()
+    fireEvent.click(await screen.findByRole('button', { name: en.filters }))
+    fireEvent.click(screen.getByRole('button', { name: 'Podcasts' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Under 15 min' }))
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: en.search }).value).toBe('kind:podcast minutes:<15')
+    expect(screen.queryByRole('button', { name: en.mute })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.saveView }))
+    await waitFor(() =>
+      expect(calls.find((c) => c.url === '/api/v1/watchers' && c.method === 'POST')?.body).toBe(
+        JSON.stringify({ name: 'Podcasts · Under 15 min', words: 'kind:podcast minutes:<15' }),
+      ),
+    )
+  })
+
   it('keeps a search as a watcher', async () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)

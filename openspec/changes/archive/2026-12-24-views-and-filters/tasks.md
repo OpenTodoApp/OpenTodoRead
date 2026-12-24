@@ -1,0 +1,3 @@
+- [x] 1.1 Filters are read (`internal/words.TestFilters`) and hold in lists, views and the memory (`internal/store.TestFilters`)
+- [x] 1.2 The panel (`filters.test.ts`, story `Filters`) and saving a view (`Reader.test.tsx`)
+- [x] 1.3 The guide, in English and Italian, the skills and the descriptions of the tools

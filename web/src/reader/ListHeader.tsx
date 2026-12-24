@@ -1,8 +1,10 @@
-import type { ReactNode, RefObject } from 'react'
+import { useId, useState, type ReactNode, type RefObject } from 'react'
 import { HelpLink } from '../help/HelpLink'
 import type { GuidePage } from '../help/pages'
 import type { Words } from '../i18n/words'
 import { Button, Icon } from '../ui'
+import { readFilters } from './filters'
+import { SearchFilters } from './SearchFilters'
 
 /** The top of the list: the logo that opens the sidebar on a phone, what is shown and how much is unread, the search that also asks the AI, and the
  * pills (children). */
@@ -28,6 +30,7 @@ export function ListHeader({
   onKeep,
   onShare,
   pin,
+  filtersOpen = false,
   help,
   phone = {},
   onDone,
@@ -66,6 +69,8 @@ export function ListHeader({
   onShare?: { on: boolean; run: () => void }
   /** Whether what is shown is in the sidebar, and changing it; absent for what cannot be. */
   pin?: { on: boolean; run: () => void }
+  /** Whether the filters of the search are open at first. */
+  filtersOpen?: boolean
   /** The page of the guide about what is shown. */
   help: GuidePage
   /** On a phone (below 1024 px) at most two rows come before the first article: the five bring their own title, the
@@ -76,6 +81,10 @@ export function ListHeader({
   children: ReactNode
 }) {
   const { title: phoneTitle = true, search: phoneSearch = true, pills: phonePills = true } = phone
+  const [filtering, setFiltering] = useState(filtersOpen)
+  const filters = useId()
+  // A search of filters alone is a view: there is no subject to watch or mute.
+  const view = typed.trim() !== '' && !readFilters(words, typed).words
   const none = !phoneTitle && !phoneSearch && !phonePills
   return (
     <header
@@ -194,7 +203,7 @@ export function ListHeader({
         className={`flex items-center gap-2 ${phoneSearch ? '' : 'max-lg:hidden'}`}
         onSubmit={(e) => {
           e.preventDefault()
-          if (canAsk) onAsk()
+          if (canAsk && !view) onAsk()
         }}
       >
         <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-control bg-sunken px-3 text-faint focus-within:ring-2 focus-within:ring-focus/30 max-lg:h-11 max-lg:rounded-xl max-lg:bg-surface">
@@ -214,19 +223,30 @@ export function ListHeader({
             maxLength={200}
             className="min-w-0 flex-1 bg-transparent text-body text-default outline-none placeholder:text-faint"
           />
+          <Button
+            variant="ghost"
+            size="sm"
+            className={`ui-btn--icon -me-2 max-lg:-me-3 max-lg:size-11 ${filtering ? 'text-accent' : ''}`}
+            aria-label={words.filters}
+            aria-expanded={filtering}
+            aria-controls={filters}
+            onClick={() => setFiltering(!filtering)}
+          >
+            <Icon name="sliders-horizontal" />
+          </Button>
         </label>
         {onWatch && typed.trim() && (
           <Button
             size="sm"
             className="max-lg:size-11 max-lg:px-0"
-            aria-label={words.watch}
-            data-tip={words.watchHint}
+            aria-label={view ? words.saveView : words.watch}
+            data-tip={view ? words.saveViewHint : words.watchHint}
             onClick={onWatch}
           >
-            <Icon name="eye" /> <span className="max-lg:hidden">{words.watch}</span>
+            <Icon name="eye" /> <span className="max-lg:hidden">{view ? words.saveView : words.watch}</span>
           </Button>
         )}
-        {onMute && typed.trim() && (
+        {onMute && typed.trim() && !view && (
           <Button
             size="sm"
             className="ui-btn--icon max-lg:size-11"
@@ -237,7 +257,7 @@ export function ListHeader({
             <Icon name="volume-x" />
           </Button>
         )}
-        {canAsk && typed.trim() && (
+        {canAsk && typed.trim() && !view && (
           <Button variant="primary" size="sm" type="submit" data-tip={words.askHint} disabled={asking}>
             <Icon name="sparkles" /> {words.ask}
           </Button>
@@ -248,6 +268,7 @@ export function ListHeader({
           </Button>
         )}
       </form>
+      {filtering && <SearchFilters id={filters} words={words} typed={typed} onTyped={onTyped} />}
       {/* The pills are for phones only: the sidebar holds the same places on a computer. */}
       {phonePills && children}
     </header>

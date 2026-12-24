@@ -91,6 +91,9 @@ The reader is "Quiete" (proposal C, chosen on 2026-12-20): the list beside the s
 on phones, the article in large type. `web/src/Reader.tsx` holds the state; the pieces in `web/src/reader/` only draw
 what they are given, each with a story in `Reader/Quiete` on the fixed data of `web/src/proposals/api-fixtures.ts`.
 
+The filters of a search (`SearchFilters.tsx`, 2026-12-24) are a panel under the field, one line for each thing asked. Pressing one writes
+it in the field: the text is the only state, so that the panel teaches how a filter is written and nothing is hidden in it.
+
 The edition ("Rassegna", proposal B of `Proposals/edition`) is out of the app since 2026-12-21: the maintainer no longer
 wants the concept for now. `EditionView` and its stories stay in the workbench; the edition stays in the API, MCP and
 `otr edition`.
@@ -119,7 +122,7 @@ An article is read with nothing around (same proposal): the window is one `Sheet
 and leave while the page goes down, the rest is in the sheet of the three dots, and what it is about comes after its text.
 A note is beside its highlight (`layBeside` in `web/src/memory/marks.ts`), in the margin where 16rem are free.
 
-Going back over highlights is "Una seduta" (proposal A of `Proposals/review`, built on 2026-12-24 while the maintainer chooses;
+Going back over highlights is "Una seduta" (proposal A of `Proposals/review`, chosen on 2026-12-24;
 `web/src/memory/Sitting.tsx`): the whole window, one highlight at a time, three answers and an end. It never says how many wait or
 how many days were missed.
 

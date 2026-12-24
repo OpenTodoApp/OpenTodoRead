@@ -152,7 +152,7 @@ otr watch -news 3 -json            # what a watcher found (marks it seen)
 otr watch 3 -notify on             # it notifies the devices they allowed (otr watch -devices): only when asked
 ```
 
-A search in `otr list`, `otr memory`, `otr watch` and `otr mute` asks for every word. `"exact words"` in quotes, `-word` leaves out what has it, `title:`, `author:` or `source:` before a word or a quote looks only there. Put all of it in single quotes, or the shell takes the double ones away; when it begins with a dash, write `--` before it.
+A search in `otr list`, `otr memory`, `otr watch` and `otr mute` asks for every word. `"exact words"` in quotes, `-word` leaves out what has it, `title:`, `author:` or `source:` before a word or a quote looks only there. Filters go with words or alone: `kind:article|podcast|newsletter`, `is:unread|read|later|kept`, `minutes:<10`, `minutes:>20`, `minutes:5-15`, `before:2026-12-01`, `after:7d` (the last 7 days); a dash before one turns it around. A watcher of filters alone is a view: a list to come back to, where nothing is ever new. `otr memory` takes `minutes:`, `before:` and `after:`, which count from the day it was kept; `otr mute` needs a word. Put all of it in single quotes, or the shell takes the double ones away; when it begins with a dash, write `--` before it.
 
 ## Newsletters and OpenTodo
 

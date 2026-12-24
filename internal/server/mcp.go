@@ -176,7 +176,7 @@ var mcpTools = []schema{
 			"folder": str("A folder name."),
 			"label":  str("A label."),
 			"about":  str("A person, organisation, place or topic, by its name in list_entities: only articles about it."),
-			"query":  str("Words to find in titles and texts, all of them; the last one may be the start of a word. \"exact words\" in quotes; -word leaves out what has it; title:, author: and source: before a word or a quote look only there (author:doctorow -\"press release\")."),
+			"query":  str("Words to find in titles and texts, all of them; the last one may be the start of a word. \"exact words\" in quotes; -word leaves out what has it; title:, author: and source: before a word or a quote look only there (author:doctorow -\"press release\"). Filters go with words or alone: kind:article|podcast|newsletter, is:unread|read|later|kept, minutes:<10, minutes:>20 or minutes:5-15, before:2026-12-01, after:2026-12-01 or after:7d (the last 7 days); a dash before one turns it around."),
 			"order":  schema{"type": "string", "enum": []string{orderNewest, orderOldest, orderChosen}, "description": "Default newest. oldest: from the first one, to read a blog or a series as it was written. chosen: the one the person chose for the source or folder. The answer says which it is."},
 			"limit":  schema{"type": "integer", "minimum": 1, "maximum": 50, "description": "Default 20."},
 		})},
@@ -281,7 +281,7 @@ var mcpTools = []schema{
 			"limit": schema{"type": "integer", "minimum": 1, "maximum": 20}})},
 	{"name": "search_memory", "title": "Search the memory", "annotations": readOnly,
 		"description": "Searches what the person kept: titles, full texts, their highlights and notes, by words and by meaning, in any language (a question in Italian finds what was kept in English). With q, what speaks of it best first, 50 at most; without, newest first, 50 at a time, before being the last id of the previous page. category narrows to a place and what is below it; \"-\" lists what is not placed yet.",
-		"inputSchema": object(nil, schema{"q": str("Words, and as in list_articles's query \"exact words\", -word to leave out, title:, author:, source:."), "category": str("A path from list_categories, or -."),
+		"inputSchema": object(nil, schema{"q": str("Words, and as in list_articles's query \"exact words\", -word to leave out, title:, author:, source:, minutes:, before: and after: (when it was kept)."), "category": str("A path from list_categories, or -."),
 			"before": schema{"type": "integer"}})},
 	{"name": "read_kept", "title": "Read something kept", "annotations": readOnly,
 		"description": "One thing the person kept, with its plain text, its category, their note and every highlight with its note. A long text comes in parts: next is the from of the next one.",
@@ -505,7 +505,7 @@ var mcpTools = []schema{
 		"inputSchema": object([]string{"id"}, schema{"id": str("A watcher id from list_watchers."), "all": schema{"type": "boolean"}})},
 	{"name": "watch", "title": "Watch", "annotations": schema{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
 		"description": "Adds a watcher: from now on, articles with all these words (as search finds them) are counted as new for the person. Tell the person what you watch. notify true also sends the devices the person allowed a notification when it finds something: only when they ask. An address to tell can only be set by the person in the app.",
-		"inputSchema": object([]string{"words"}, schema{"words": str("Words to look for, as in list_articles's query: \"exact words\", -word to leave out, title:, author:, source:. Something to look for is needed, not only what to leave out."), "name": str("Default the words."), "notify": schema{"type": "boolean"}})},
+		"inputSchema": object([]string{"words"}, schema{"words": str("Words to look for, as in list_articles's query: \"exact words\", -word to leave out, title:, author:, source:, filters. Something to look for is needed, not only what to leave out. Of filters alone (kind:podcast minutes:<15) it is a view: a list to come back to, where nothing is ever new."), "name": str("Default the words."), "notify": schema{"type": "boolean"}})},
 	{"name": "change_watcher", "title": "Change a watcher", "annotations": changes,
 		"description": "Changes a watcher's words or name, or turns its notifications on the person's devices on or off (notify). What is not named stays as it is, and so does its address. If list_watchers names no device, tell the person to allow one in Settings › Notifications.",
 		"inputSchema": object([]string{"id"}, schema{"id": str("A watcher id from list_watchers."), "words": str("Written as for watch."), "name": schema{"type": "string"}, "notify": schema{"type": "boolean"}})},
@@ -1052,7 +1052,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		list, err := s.searchMemory(ctx, store.MemoryQuery{Search: in.Q, Category: in.Category, Before: in.Before, Limit: 50})
+		list, err := s.searchMemory(ctx, store.MemoryQuery{Now: s.Now(), Search: in.Q, Category: in.Category, Before: in.Before, Limit: 50})
 		if err != nil {
 			return nil, err
 		}
@@ -1897,7 +1897,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		if err := decode(&struct{}{}); err != nil {
 			return nil, err
 		}
-		list, err := s.Store.Watchers(ctx)
+		list, err := s.Store.Watchers(ctx, s.Now())
 		if err != nil {
 			return nil, err
 		}
@@ -1967,9 +1967,9 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		} else if err != nil {
 			return nil, err
 		}
-		q := w.NewQuery()
+		q := w.NewQuery(s.Now())
 		if in.All {
-			q = w.Query()
+			q = w.Query(s.Now())
 		}
 		q.Limit = 50
 		list, err := s.Store.Items(ctx, q)

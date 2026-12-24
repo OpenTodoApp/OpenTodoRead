@@ -947,6 +947,45 @@ export const en = {
   watcherKey: 'Signing key',
   watcherNewKey: 'New key',
   watcherNew: (n: number) => (n === 1 ? '1 new' : `${n} new`),
+  filters: 'Filters',
+  /** What the panel of filters offers: what a person would write in the search (words.Filter), and its name. */
+  filterGroups: [
+    {
+      name: 'Kind',
+      options: [
+        ['kind:article', 'Articles'],
+        ['kind:podcast', 'Podcasts'],
+        ['kind:newsletter', 'Newsletters'],
+      ],
+    },
+    {
+      name: 'Length',
+      options: [
+        ['minutes:<5', 'Under 5 min'],
+        ['minutes:<15', 'Under 15 min'],
+        ['minutes:>20', 'Over 20 min'],
+      ],
+    },
+    {
+      name: 'State',
+      options: [
+        ['is:unread', 'Unread'],
+        ['is:later', 'Later'],
+        ['is:kept', 'In the memory'],
+      ],
+    },
+    {
+      name: 'Published',
+      options: [
+        ['after:7d', 'Last 7 days'],
+        ['after:30d', 'Last 30 days'],
+      ],
+    },
+  ] as { name: string; options: [filter: string, name: string][] }[],
+  saveView: 'Save view',
+  saveViewHint: 'Find this list again in Explore',
+  viewNothing: 'Nothing here now',
+  viewNothingBody: 'What matches these filters will show here.',
   watcherNothing: 'Nothing found yet',
   watcherNothingBody: 'New articles with these words will show here, and a dot will say so.',
   // Notifications of watchers
@@ -2371,6 +2410,44 @@ export const it: Words = {
   watcherKey: 'Chiave di firma',
   watcherNewKey: 'Nuova chiave',
   watcherNew: (n: number) => (n === 1 ? '1 nuovo' : `${n} nuovi`),
+  filters: 'Filtri',
+  filterGroups: [
+    {
+      name: 'Tipo',
+      options: [
+        ['tipo:articolo', 'Articoli'],
+        ['tipo:podcast', 'Podcast'],
+        ['tipo:newsletter', 'Newsletter'],
+      ],
+    },
+    {
+      name: 'Durata',
+      options: [
+        ['minuti:<5', 'Meno di 5 min'],
+        ['minuti:<15', 'Meno di 15 min'],
+        ['minuti:>20', 'Più di 20 min'],
+      ],
+    },
+    {
+      name: 'Stato',
+      options: [
+        ['stato:nuovo', 'Da leggere'],
+        ['stato:dopo', 'Più tardi'],
+        ['stato:tenuto', 'In memoria'],
+      ],
+    },
+    {
+      name: 'Uscito',
+      options: [
+        ['dal:7g', 'Ultimi 7 giorni'],
+        ['dal:30g', 'Ultimi 30 giorni'],
+      ],
+    },
+  ],
+  saveView: 'Salva vista',
+  saveViewHint: 'Ritrova questa lista in Esplora',
+  viewNothing: 'Qui ora non c’è niente',
+  viewNothingBody: 'Quello che passa questi filtri comparirà qui.',
   watcherNothing: 'Ancora niente',
   watcherNothingBody: 'I nuovi articoli con queste parole compaiono qui, e un punto te lo dice.',
   // Notifications of watchers

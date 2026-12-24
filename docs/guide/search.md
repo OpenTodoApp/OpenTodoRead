@@ -14,6 +14,19 @@ In every search, and in a [watcher](watchers.md), you can say more than words:
 
 They go together: `apple -recipe -"press release" source:verge`. The last word can be only the start of one, so the list follows you as you type; in closed quotes it is whole. In the memory, meaning still helps with the plain words, and the rest must be as you wrote it.
 
+## Filters
+
+The sliders in the search field open the filters. Pressing one writes it in the field, and you can write them yourself, with words or alone:
+
+- `kind:podcast`, `kind:newsletter` or `kind:article`.
+- `minutes:<15`, `minutes:>20` or `minutes:5-15`: how long it takes to read or to hear. What has no known length is not found.
+- `is:unread`, `is:read`, `is:later` or `is:kept`.
+- `after:7d` for the last 7 days, or a date: `after:2026-06`, `before:2026-12-01`.
+
+A dash turns one around: `-kind:newsletter`. For a short read, try `is:unread minutes:<5`. **Save view** keeps such a list in [Explore](explore.md), and you can pin it.
+
+In the memory, `minutes:`, `before:` and `after:` work, and the days count from when you kept it.
+
 ## Which model
 
 An embedding model turns a text into numbers that can be compared. **Settings › Search and embeddings** says which one to use:

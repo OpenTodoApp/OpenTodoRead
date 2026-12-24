@@ -140,7 +140,7 @@ func (s *Server) notify(ctx context.Context, w *store.Watcher, found []store.Ite
 	if err != nil || len(devices) == 0 {
 		return err
 	}
-	fresh, err := s.Store.CountItems(ctx, w.NewQuery())
+	fresh, err := s.Store.CountItems(ctx, w.NewQuery(now))
 	if err != nil {
 		return err
 	}

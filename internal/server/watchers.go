@@ -75,7 +75,7 @@ var (
 )
 
 func (s *Server) watchers(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	list, err := s.Store.Watchers(r.Context())
+	list, err := s.Store.Watchers(r.Context(), s.Now())
 	if err != nil {
 		return err
 	}
@@ -205,7 +205,7 @@ func (s *Server) tellPass(ctx context.Context) error {
 	}
 	for i := range list {
 		w := &list[i]
-		q := w.UntoldQuery()
+		q := w.UntoldQuery(now)
 		q.Limit = tellMost
 		found, err := s.Store.Items(ctx, q)
 		if err != nil {

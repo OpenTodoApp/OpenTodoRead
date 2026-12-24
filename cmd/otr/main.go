@@ -58,6 +58,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
       a search, here and in otr watch and otr memory, goes in single quotes when it says more than words:
       otr list 'apple -recipe "vision pro" title:review author:gruber source:verge'
       ("exact words", -word to leave out, title: author: source: to look only there)
+      otr list 'kind:podcast minutes:<30 is:unread after:7d'
+      (also before:2026-12-01, minutes:>20, minutes:5-15, is:read, is:later, is:kept, and a dash before any)
   otr read ID              an article as plain text, whole: from its own page when its feed cuts it
       -page reads the page anyway, or an episode's transcript; -feed goes back to the feed's text
       -continue starts where you stopped, in the app or as -stopped N says, a character of the text (0 starts over)

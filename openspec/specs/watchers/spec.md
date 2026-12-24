@@ -9,7 +9,7 @@ Standing questions over what arrives: words or an entity, new until looked at, s
 
 A signed-in person SHALL be able to add, change and remove watchers. A watcher SHALL have a name and at
 least one of: words to look for, written as a search is, and an entity. Words that only leave something out SHALL NOT be
-enough.
+enough. A watcher of filters alone is a view: it SHALL list what matches, and SHALL NOT say that anything is new.
 
 #### Scenario: Adding one
 
@@ -40,6 +40,11 @@ enough.
 
 - **WHEN** a server is updated and has a watcher made before with quotes, dashes or colons in its words
 - **THEN** it finds what it found
+
+#### Scenario: A view
+
+- **WHEN** a person keeps the search `kind:podcast minutes:<15`
+- **THEN** it is in Explore as "Podcasts · Under 15 min" and never has a dot
 
 ### Requirement: What is new
 

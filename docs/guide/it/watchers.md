@@ -6,6 +6,10 @@ Un osservatore è una ricerca che continua a cercare. Dagli delle parole, come u
 
 Cerca qualcosa e scegli **Osserva**, l’occhio accanto al campo, o scegli **Nuovo osservatore** in [Esplora](explore.md). Si scrive come una [ricerca](search.md): nell’articolo devono esserci tutte le parole, le `"parole esatte"` vanno tra virgolette, `-parola` esclude e `fonte:` cerca in una fonte sola. Per esempio, `apple -ricetta fonte:verge`. Aprire l’osservatore mostra che cosa ha trovato e toglie il punto.
 
+## Una vista
+
+Una ricerca di soli [filtri](search.md), come i podcast sotto i 15 minuti, è una vista: una lista a cui tornare. Non ha il punto, perché non cerca niente di preciso. Cerca con i filtri, poi scegli **Salva vista**; è in Esplora con gli osservatori, e la puoi fissare.
+
 ## Notifiche
 
 Spunta **Avvisa i miei dispositivi** su un osservatore e, quando trova qualcosa, il telefono o il computer te lo dice, anche con Read chiuso. È spento finché non lo accendi, e nient’altro in Read ti avvisa.

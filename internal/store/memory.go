@@ -319,6 +319,7 @@ type MemoryQuery struct {
 	Terms    words.Query
 	Category string
 	Before   int64
+	Now      time.Time // for what Terms ask of the last days
 	Limit    int
 	// AnyWord finds what has any of the words, not all of them.
 	AnyWord bool
@@ -359,7 +360,7 @@ func (s *Store) Memory(ctx context.Context, q MemoryQuery) ([]Kept, error) {
 		where = append(where, "m.id IN (SELECT rowid FROM memory_fts WHERE memory_fts MATCH ?)")
 		args = append(args, m)
 	}
-	found, foundArgs := memorySearch.where(q.Terms)
+	found, foundArgs := memorySearch.where(q.Terms, q.Now)
 	where, args = append(where, found...), append(args, foundArgs...)
 	switch q.Category {
 	case "":
