@@ -4,7 +4,7 @@ If you like reading in an RSS app you already have, keep it. It can connect to y
 
 ## Connecting one
 
-In **Settings › Tokens**, under **Read in another RSS app**, write which app it is for and choose **Make a password**. Then, in the app, add an account of the kind **FreshRSS** and copy the three values Read shows: the address, the user name and the password. If the app has no FreshRSS, look for **Google Reader** or **Google Reader API**.
+In **Settings › Tokens**, choose **Another RSS app**, write which one and choose **Make a password**. Then, in the app, add an account of the kind **FreshRSS** and copy the three values Read shows: the address, the user name and the password. If the app has no FreshRSS, look for **Google Reader** or **Google Reader API**.
 
 Each app has its own password. It opens only this: not your account, the AI, your tokens or your settings. To sign an app out, choose **Remove** beside its name.
 
