@@ -90,6 +90,8 @@ otr place 7 8 -category Tecnologia -json
 otr order -json                    # place what is not placed, link it, find news about it now
 otr highlights -n 3 -json          # a few of their highlights to go back to, others every day
 otr halfway -json                  # what they started and left before its end
+otr explore -json                  # beyond the five: one from a source they seldom open, two a folder
+otr pins -json                     # the places they keep at hand; -pin folder:Home or -rm watcher:ID when they ask
 otr echoes -json                   # new articles that follow up something kept
 otr know "local-first sync" -json  # what the user already knows; -ai adds a cited answer
 ```

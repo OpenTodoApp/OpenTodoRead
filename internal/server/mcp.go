@@ -299,6 +299,18 @@ var mcpTools = []schema{
 	{"name": "halfway", "title": "What was left halfway", "annotations": readOnly,
 		"description": "What the person started in the last two weeks and left before its end, the last one first (at most 10): podcast episodes half heard, with position and duration in seconds, and articles half read. What they put off until later is not here. Good for asking whether they want to go on.",
 		"inputSchema": object(nil, schema{})},
+	{"name": "explore", "title": "Look around", "annotations": readOnly,
+		"description": "Something to read beyond today's five, for a person who wants to look around: unusual, one unread article from a source they seldom open (the same all day, absent with few sources), and shelves, two unread articles for each folder of theirs, from different sources. For everything of a folder, or a search, use list_articles.",
+		"inputSchema": object(nil, schema{})},
+	{"name": "list_pins", "title": "Pinned places", "annotations": readOnly,
+		"description": "The places the person keeps at hand in the app: sources, folders, collections (label) and watchers, in their order. With chosen false they have pinned nothing yet, and their watchers and folders stand in.",
+		"inputSchema": object(nil, schema{})},
+	{"name": "set_pins", "title": "Pin places", "annotations": changes,
+		"description": "Makes these the person's pinned places, in this order; those left out are pinned no more, so start from list_pins. Only when the person asks.",
+		"inputSchema": object([]string{"pins"}, schema{"pins": schema{"type": "array", "maxItems": mostPins, "items": object([]string{"kind", "ref"}, schema{
+			"kind": schema{"type": "string", "enum": []string{"source", "folder", "label", "watcher"}},
+			"ref":  str("The id of a source or a watcher; the name of a folder or a label."),
+		})}})},
 	{"name": "highlights_of_today", "title": "Highlights to go back to", "annotations": readOnly,
 		"description": "A few of the person's own highlights to give back to them, each with its note, the title of what it is in and its keptId: older than a week first, the same all day and others tomorrow. Good for bringing back something they cared about without being asked for it; search_memory looks for a subject.",
 		"inputSchema": object(nil, schema{"limit": schema{"type": "integer", "description": "1 to 20. Default 5."}})},
@@ -1076,6 +1088,23 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return map[string]any{"articles": articles(list)}, nil
+	case "explore":
+		v, err := s.exploreOf(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return v, nil
+	case "list_pins":
+		return s.pinsNow(ctx)
+	case "set_pins":
+		var in struct{ Pins []pin }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if err := s.keepPins(ctx, in.Pins); err != nil {
+			return nil, err
+		}
+		return s.pinsNow(ctx)
 	case "highlights_of_today":
 		in := struct{ Limit int }{5}
 		if err := decode(&in); err != nil {

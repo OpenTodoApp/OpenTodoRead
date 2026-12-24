@@ -848,5 +848,8 @@ func (s *Server) appChangeFolder(w http.ResponseWriter, r *http.Request, label, 
 	} else if err != nil {
 		return err
 	}
+	if err := s.movePin(r.Context(), "folder", from, to); err != nil {
+		return err
+	}
 	return plain(w, "OK")
 }

@@ -35,6 +35,8 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | The routes they carry, and what they think now | `list_routes`, `read_route` (with what could continue it); for where a kept article belongs, `list_routes` with `kept` |
 | Something they highlighted, to go back to | `highlights_of_today` |
 | What they left halfway | `halfway` |
+| Something else to read, to look around | `explore` |
+| The places they keep at hand in the app | `list_pins`, `set_pins` (only when they ask) |
 | What moved on subjects they kept | `memory_echoes` |
 | A question answered from what they follow | `ask_articles` (needs the AI); for what they kept, `what_do_i_know` |
 | A short summary of an article | `summarize_article` (needs the AI) |

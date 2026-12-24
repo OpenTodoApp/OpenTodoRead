@@ -198,6 +198,7 @@ func New(c Config) *Server {
 	s.correctRoutes()
 	s.orderRoutes()
 	s.backRoutes()
+	s.exploreRoutes()
 	s.howRoutes()
 	s.appearanceRoutes()
 	s.opentodoRoutes()

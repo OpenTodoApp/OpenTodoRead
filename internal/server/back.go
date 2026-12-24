@@ -3,8 +3,6 @@ package server
 import (
 	"cmp"
 	"context"
-	"encoding/binary"
-	"hash/fnv"
 	"net/http"
 	"slices"
 	"strconv"
@@ -58,12 +56,7 @@ func (s *Server) marksOfToday(ctx context.Context, n int) ([]store.Mark, error) 
 		return nil, err
 	}
 	now := s.Now()
-	day := now.UTC().Format(time.DateOnly)
-	draw := func(id int64) uint64 {
-		h := fnv.New64a()
-		_, _ = h.Write(binary.BigEndian.AppendUint64([]byte(day), uint64(id))) // #nosec G115 -- an id is positive
-		return h.Sum64()
-	}
+	draw := drawOf(now)
 	recent := func(m store.MarkRef) int {
 		if now.Sub(m.When) < givenBackAge {
 			return 1
@@ -71,7 +64,7 @@ func (s *Server) marksOfToday(ctx context.Context, n int) ([]store.Mark, error) 
 		return 0
 	}
 	slices.SortFunc(refs, func(a, b store.MarkRef) int {
-		return cmp.Or(cmp.Compare(recent(a), recent(b)), cmp.Compare(draw(a.ID), draw(b.ID)))
+		return cmp.Or(cmp.Compare(recent(a), recent(b)), cmp.Compare(draw(strconv.FormatInt(a.ID, 10)), draw(strconv.FormatInt(b.ID, 10))))
 	})
 	ids := []int64{}
 	for _, m := range refs[:min(n, len(refs))] {
