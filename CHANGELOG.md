@@ -61,6 +61,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   address and tries again, then says whether it was refused, lost on the way or hidden by your computer.
 - **A watcher's notification is no longer hidden by an old one.** When the last one had been in the list for an hour or
   more, the next replaced it without showing. Now it shows as a new one, in Chrome, Edge and browsers like them.
+- **The iPhone app no longer shows the links to support the project**, because of Apple's rules on payments. They stay in
+  the browser and in the Android app.
 
 ## 0.6.0 - 2026-12-24
 

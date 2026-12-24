@@ -31,6 +31,9 @@ declare global {
 /** True inside one of the phone apps. */
 export const inApp = () => !!(window.ReadApp || window.webkit?.messageHandlers?.readApp)
 
+/** True inside the iPhone and iPad app, whose store has rules of its own. */
+export const inIPhoneApp = () => !window.ReadApp && !!window.webkit?.messageHandlers?.readApp
+
 export function tellApp(message: ShellMessage) {
   try {
     if (window.ReadApp) window.ReadApp.postMessage(JSON.stringify(message))
