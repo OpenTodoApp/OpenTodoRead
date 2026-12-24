@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
+import { inSettings, push } from '../settings/route'
 import type { Place } from './place'
 
 // The reader's addresses, in one place: the pages beside the list (/sources, /statistics, /routes), the place it opens on
 // (/?source=ID or /?watcher=ID), an article to open (/?item=ID) and an open article as a step in the history, so Back closes it.
-// Settings have their own (settings/route.ts).
+// Settings have their own (settings/route.ts) and lie over the reader: what is under them stays until they are left.
 
 /** A page in place of the list and the article. */
 export type Page = '/sources' | '/statistics' | '/routes'
@@ -22,13 +23,14 @@ const routeAt = () => Number(location.pathname.match(/^\/routes\/(\d+)$/)?.[1]) 
 export function usePage(): [Page | null, (to: Page | null, route?: number) => void, number | undefined] {
   const [{ page, route }, setAt] = useState(() => ({ page: pageAt(), route: routeAt() }))
   useEffect(() => {
-    const back = () => setAt({ page: pageAt(), route: routeAt() })
+    const back = () => inSettings() || setAt({ page: pageAt(), route: routeAt() })
     addEventListener('popstate', back)
     return () => removeEventListener('popstate', back)
   }, [])
   function go(to: Page | null, route?: number) {
     setAt({ page: to, route })
     const address = route ? `${to}/${route}` : to
+    if (inSettings()) return push(address ?? '/')
     if (address && location.pathname !== address) history.pushState(null, '', address)
     if (!to && pageAt()) history.replaceState(null, '', '/')
   }
@@ -74,7 +76,7 @@ export function closeArticle(close: () => void) {
 export function useArticleBack(close: () => void) {
   useEffect(() => {
     const back = () => {
-      if (!history.state?.article) close()
+      if (!history.state?.article && !inSettings()) close()
     }
     addEventListener('popstate', back)
     return () => removeEventListener('popstate', back)

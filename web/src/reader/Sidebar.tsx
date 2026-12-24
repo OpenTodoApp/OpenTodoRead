@@ -22,6 +22,7 @@ export function Sidebar({
   sourcesPage,
   routesPage,
   statsPage,
+  settings = false,
   onPlace,
   onMemory,
   onSourcesPage,
@@ -54,6 +55,8 @@ export function Sidebar({
   routesPage?: boolean
   /** Whether the statistics are what is shown. */
   statsPage?: boolean
+  /** Whether the settings are what is shown. */
+  settings?: boolean
   onPlace: (p: Place) => void
   onMemory: () => void
   onSourcesPage: () => void
@@ -75,8 +78,9 @@ export function Sidebar({
   folders.delete('')
   const [open, setOpen] = useState<Record<string, boolean>>({})
   const unread = sources.reduce((n, s) => n + s.unread, 0)
-  const at = (show: Place['show']) =>
-    !memory && !sourcesPage && !routesPage && !statsPage && plain(place) && place.show === show
+  // Whether the list of a place is what is shown.
+  const onList = !memory && !sourcesPage && !routesPage && !statsPage && !settings
+  const at = (show: Place['show']) => onList && plain(place) && place.show === show
   const source = (s: Source) => (
     <SidebarItem
       key={s.id}
@@ -91,7 +95,7 @@ export function Sidebar({
       data-tip={s.error ? `${words.sourceError}: ${s.error}` : undefined}
       count={s.unread}
       tone={s.unread ? 'own' : 'quiet'}
-      active={place.source === s.id}
+      active={onList && place.source === s.id}
       onClick={() => onPlace({ show: 'unread', source: s.id })}
     />
   )
@@ -153,7 +157,7 @@ export function Sidebar({
           <SidebarItem iconOnly icon="search" label={words.search} onClick={onSearch} />
           <div className="mt-2">{destinations}</div>
         </div>
-        <SidebarItem iconOnly icon="settings" label={words.settings} onClick={() => onSettings()} />
+        <SidebarItem iconOnly icon="settings" label={words.settings} active={settings} onClick={() => onSettings()} />
       </div>
     )
 
@@ -197,7 +201,7 @@ export function Sidebar({
               label={w.name}
               count={w.new}
               tone={w.new ? 'own' : 'quiet'}
-              active={place.watcher?.id === w.id}
+              active={onList && place.watcher?.id === w.id}
               onClick={() => onPlace({ show: 'all', watcher: w })}
             />
           ))}
@@ -211,7 +215,7 @@ export function Sidebar({
                 label={e.name}
                 tone="own"
                 count={e.count}
-                active={place.entity?.id === e.id}
+                active={onList && place.entity?.id === e.id}
                 onClick={() => onPlace({ show: 'all', entity: e })}
               />
             ))}
@@ -235,7 +239,7 @@ export function Sidebar({
                   aria-expanded={shown}
                   count={list.reduce((n, s) => n + s.unread, 0)}
                   tone={list.some((s) => s.unread) ? 'own' : 'quiet'}
-                  active={place.folder === folder && !place.source}
+                  active={onList && place.folder === folder && !place.source}
                   onClick={() => {
                     setOpen((o) => ({ ...o, [folder]: !shown }))
                     onPlace({ show: 'unread', folder })
@@ -258,7 +262,7 @@ export function Sidebar({
                 label={l.label}
                 count={l.unread}
                 tone={l.unread ? 'own' : 'quiet'}
-                active={place.label === l.label}
+                active={onList && place.label === l.label}
                 onClick={() => onPlace({ show: 'all', label: l.label })}
               />
             ))}
@@ -278,8 +282,9 @@ export function Sidebar({
           <Button
             variant="ghost"
             size="sm"
-            className="ui-btn--icon"
+            className={`ui-btn--icon ${settings ? 'bg-selected text-strong' : ''}`}
             aria-label={words.settings}
+            aria-current={settings ? 'page' : undefined}
             onClick={() => onSettings()}
           >
             <Icon name="settings" />

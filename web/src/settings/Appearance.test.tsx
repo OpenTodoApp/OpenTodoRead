@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Appearance, Theme } from '../api'
+import { emptyReader } from '../reader/emptyReader'
 import { App } from '../App'
 import { en } from '../i18n/words'
 import accents from '../theme/accents.json'
@@ -30,8 +31,9 @@ function server(start: Partial<Appearance> = {}) {
     ...start,
   }
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
-    if (url.includes('show=listening')) return new Response('{"items":[]}')
     const method = init.method ?? 'GET'
+    const read = emptyReader(url, method)
+    if (read) return read
     const body = init.body ? JSON.parse(String(init.body)) : undefined
     if (method !== 'GET') calls.push(`${method} ${url}${body?.theme ? ` ${body.theme.name} ${body.use}` : ''}`)
     if (refuse && method !== 'GET')
