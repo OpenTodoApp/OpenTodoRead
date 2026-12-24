@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Your account is yours to change.** Settings › Account has your picture, with your initials or a drawing in a colour you choose, or a
+  photo you crop there, and lets you change your name and the email address you sign in with. A new address asks for your
+  password and leaves your devices signed in. `opentodoread reset-password` now says the address to sign in with, too.
+
 ## 0.6.0 - 2026-12-24
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no

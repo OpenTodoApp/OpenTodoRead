@@ -169,6 +169,7 @@ func New(c Config) *Server {
 	s.handle("/api/", signedIn, func(http.ResponseWriter, *http.Request, *visitor) error { return errNotFound })
 	s.handle("/", public("the app's files hold no data"), s.app)
 	s.accountRoutes()
+	s.profileRoutes()
 	s.sourceRoutes()
 	s.itemRoutes()
 	s.pageRoutes()
@@ -282,6 +283,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		limit := int64(maxBody)
 		switch {
+		case r.URL.Path == "/api/v1/me/picture":
+			limit = maxPicture
 		case r.URL.Path == "/api/v1/opml":
 			limit = maxOPML
 		case strings.HasPrefix(r.URL.Path, "/api/v1/memory/import"):
