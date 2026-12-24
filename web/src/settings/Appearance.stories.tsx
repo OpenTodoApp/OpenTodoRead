@@ -6,6 +6,7 @@ import catalogue from '../theme/catalogue.json'
 import nord from '../theme/builtin/nord.json'
 import solarized from '../theme/builtin/solarized-light.json'
 import type { ThemeDocument } from '../theme/kit/theme-kit.js'
+import accents from '../theme/accents.json'
 import { Accents } from '../theme/Accents'
 import { AddTheme } from '../theme/AddTheme'
 import { ThemeCards } from '../theme/ThemeCards'
@@ -33,7 +34,7 @@ export const Themes: StoryObj = {
       <h1 className="text-h1 text-strong">{words.appearance}</h1>
       <Side kind="light" first="builtin:opentodo-light" />
       <Side kind="dark" first="builtin:nord" />
-      <Accents words={words} value="#3263c3" onChange={() => {}} />
+      <Accents words={words} value={accents[6]} onChange={() => {}} />
     </main>
   ),
 }

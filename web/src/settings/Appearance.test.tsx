@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import type { Appearance, Theme } from '../api'
 import { App } from '../App'
 import { en } from '../i18n/words'
+import accents from '../theme/accents.json'
 import { forgetAppearance } from '../theme/appearance'
 import { catchThemeLink } from '../theme/link'
 
@@ -83,8 +84,8 @@ describe('Appearance', () => {
     server()
     app()
     fireEvent.click(await screen.findByRole('radio', { name: 'Blue' }))
-    await waitFor(() => expect(stored()?.light?.key).toContain('#3263c3'))
-    expect(kept.accent).toBe('#3263c3')
+    await waitFor(() => expect(stored()?.light?.key).toContain(accents[6]))
+    expect(kept.accent).toBe(accents[6])
     expect(stored().dark.props['--ot-accent']).toMatch(/^oklch\([\d.]+ [\d.]+ 26\d/)
     fireEvent.click(screen.getByRole('radio', { name: 'From the theme' }))
     await waitFor(() => expect(stored()?.light).toBeUndefined())
