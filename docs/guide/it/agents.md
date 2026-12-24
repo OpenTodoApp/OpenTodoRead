@@ -4,10 +4,13 @@ Un token è una chiave che dai a un programma perché possa usare il tuo Read: i
 
 ## Crearne uno
 
-In **Impostazioni › Token** scrivi a che cosa serve e scegli **Crea un token**. Copialo subito: non viene mostrato di nuovo.
+In **Impostazioni › Token** scegli che cosa collegare, dagli un nome e scegli **Crea un token**. Read mostra che cosa copiare, ogni cosa con il suo pulsante. Copialo subito: non viene mostrato di nuovo.
 
-- Per un assistente, collegalo via MCP all’indirizzo mostrato lì, con il token. Poi chiedigli i tuoi 5 di oggi, o che cosa sai di un argomento.
-- Per il terminale: `otr login`, con l’indirizzo e il token.
+- **Un assistente**: un comando per Claude Code, o l’indirizzo e il token per un altro client, via MCP. Poi chiedigli i tuoi 5 di oggi, o che cosa sai di un argomento.
+- **La riga di comando**: `otr login`, con l’indirizzo e il token.
+- **Uno script**: il token, e una prima richiesta da provare.
+
+Sotto **Collegati** c’è chi usa il tuo Read, quando l’hai aggiunto e quando è stato usato l’ultima volta.
 
 ## Che cosa può fare un token
 

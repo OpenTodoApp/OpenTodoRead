@@ -5,6 +5,14 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The settings stay inside Read.** On a computer the sidebar, with the logo and your sources, stays beside them, as in
+  OpenTodo. "Settings" at the top leads to their home, which says what each section is for, and going in and out slides.
+  What a save says now shows for a few seconds at the foot of the window, and no longer follows you to another section.
+- **Settings that say what they do.** *Listening* shows what each of its two services gives you and where you then find
+  it, and asks for a key alone when you choose a provider it knows. *Tokens* starts from what you want to connect: an
+  assistant, the command line, another RSS app or a script, and gives each value its copy button; removing one asks once
+  more. In *AI*, the two analyses of new articles say in a line what you get, and their switches work at once; turning
+  the AI off is beside its model. *About* is new, and *OpenTodo* shows its latest passages as a list.
 - **Your account is yours to change.** Settings › Account has your picture, with your initials or a drawing in a colour you choose, or a
   photo you crop there, and lets you change your name and the email address you sign in with. A new address asks for your
   password and leaves your devices signed in. `opentodoread reset-password` now says the address to sign in with, too.

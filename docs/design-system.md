@@ -158,12 +158,16 @@ first thing may say what the thing is and draw one, as the routes do (`RouteExam
 ## Settings
 
 As OpenTodo's (its `SettingsView`, `SettingsSection` and `SettingRow`): a page per section at `/settings/<section>`,
-the list as a pane on the left from 1024 px, sections flat with their rows between hairlines. A setting that applies at
+beside the app's sidebar, with the list of sections as a pane from 1024 px and their home at `/settings`. The settings lie
+over the reader (`Reader` draws them in place of what is beside the sidebar), so leaving them finds it as it was. Going in
+and out slides (`settings/motion.ts`). What an action did (`onNote`) shows for six seconds at the foot of the window and
+goes with its section. Sections are flat with their rows between hairlines. A setting that applies at
 once is a `Switch`; a choice in a form is a `Select` or an input in a row. Fields that belong together keep a draft
 (`useDraft`) and save from the `SaveBar`, which shows only while something changed. A saved secret is never shown: its
 field says it is saved, typing replaces it, a button removes it. Something that can be checked (a model, an address) has
 a button beside it that tries the values on screen and answers in a `Notice` right there, not after a reload. One file
-per section in `web/src/settings/`.
+per section in `web/src/settings/`. A section starts from what it gives the person, then asks: Listening draws what each
+service does and opens its form on request, Tokens starts from what to connect.
 
 ## Workbench
 
