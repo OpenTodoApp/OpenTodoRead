@@ -64,6 +64,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr later                what you put off, with when it comes back
   otr later ID… [-until tonight|tomorrow|weekend|someday|TIME]   put off for later (someday by default);
                            -until "" takes them back
+  otr halfway              what you started and left before its end, to hear or to read
   otr listen               podcast episodes half heard, with where each continues
   otr transcript ID        whether what is said in an episode is written, or what would write it
   otr transcript ID -write | -stop  has your speech-to-text model write it (the sound goes there), or stops
@@ -130,6 +131,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            -markdown a zip of .md files by category (read-memory-DATE.json or .zip by default)
   otr place ID… -category PATH   move kept things to a category
   otr order                order your memory now: place what is not placed, link it, find news about it
+  otr highlights           a few of your highlights to go back to, others every day
   otr echoes               new articles that follow up something you kept
   otr know [-ai] SUBJECT   what you know of a subject: what you kept, your highlights and notes, when, what is new
                            -ai adds a short answer from what you kept, with its citations (needs the AI set up)
@@ -962,6 +964,32 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			return raw(method, path, nil)
 		}
 		return written(ctx, c, out, method, path, list[0])
+	case "halfway":
+		if *asJSON {
+			return raw("GET", "/api/v1/halfway", nil)
+		}
+		var r struct {
+			Items []struct {
+				article
+				Position, Duration int
+			}
+		}
+		if err := c.call(ctx, "GET", "/api/v1/halfway", nil, &r); err != nil {
+			return err
+		}
+		if len(r.Items) == 0 {
+			fmt.Fprintln(out, "Nothing left halfway.")
+			return nil
+		}
+		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		for _, a := range r.Items {
+			how := "half read"
+			if a.Position > 0 {
+				how = "heard to " + clock(a.Position)
+			}
+			fmt.Fprintf(t, "%d\t%s\t%s\t%s\n", a.ID, how, a.Source, a.Title)
+		}
+		return t.Flush()
 	case "listen":
 		if len(words) == 0 {
 			path := "/api/v1/items?show=listening"
@@ -2043,6 +2071,28 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 		fmt.Fprintf(out, "%d placed; %d not placed yet.\n", r.Placed, r.Unplaced)
+		return nil
+	case "highlights":
+		path := "/api/v1/memory/given-back?limit=" + strconv.Itoa(min(max(*n, 1), 20))
+		if *asJSON {
+			return raw("GET", path, nil)
+		}
+		var r struct {
+			Marks []struct{ Quote, Note, Title string }
+		}
+		if err := c.call(ctx, "GET", path, nil, &r); err != nil {
+			return err
+		}
+		if len(r.Marks) == 0 {
+			fmt.Fprintln(out, "You have not highlighted anything yet.")
+		}
+		for _, m := range r.Marks {
+			fmt.Fprintf(out, "“%s”\n  %s\n", m.Quote, m.Title)
+			if m.Note != "" {
+				fmt.Fprintf(out, "  Your note: %s\n", m.Note)
+			}
+			fmt.Fprintln(out)
+		}
 		return nil
 	case "echoes":
 		if *asJSON {
