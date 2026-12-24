@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { useId, useMemo, useState, type PointerEvent } from 'react'
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Chip, hueOf, Icon, type IconName } from '../ui'
@@ -6,10 +6,11 @@ import { CardSheet } from './CardSheet'
 import { CollectMenu, LaterMenu, Popover } from './DecideMenus'
 import { isEpisode, minutesOf } from './episodes'
 import { putOff, when } from './place'
+import { plain } from './plain'
 import { Reasons } from './Reasons'
 import { reasonsOf } from './reasons'
 import { Swipe } from './Swipe'
-import { feel } from '../appShell'
+import { useHold } from './useHold'
 
 /** What a card can decide without opening the article (the triage the maintainer chose: A, in the list). */
 export type Decide = {
@@ -77,47 +78,7 @@ export function ItemRow({
     : onCorrect
       ? 'pointer-fine:group-hover/card:pe-18 pointer-fine:group-has-focus-visible/card:pe-18'
       : ''
-  // A finger held on a card opens its sheet, as the dots do with a pointer (phone-look).
-  const press = useRef<{ x: number; y: number; timer: number } | null>(null)
-  const held = useRef(false)
-  const letGo = () => {
-    if (press.current) window.clearTimeout(press.current.timer)
-    press.current = null
-  }
-  const hold = acts
-    ? {
-        onPointerDown: (e: PointerEvent) => {
-          if (e.pointerType !== 'touch') return
-          held.current = false
-          letGo()
-          press.current = {
-            x: e.clientX,
-            y: e.clientY,
-            timer: window.setTimeout(() => {
-              held.current = true
-              press.current = null
-              feel('tick')
-              setSheet(true)
-            }, 450),
-          }
-        },
-        onPointerMove: (e: PointerEvent) => {
-          const p = press.current
-          if (p && Math.hypot(e.clientX - p.x, e.clientY - p.y) > 8) letGo()
-        },
-        onPointerUp: letGo,
-        onPointerCancel: letGo,
-        onContextMenu: (e: { preventDefault: () => void }) => {
-          if (press.current || held.current) e.preventDefault()
-        },
-        onClickCapture: (e: { preventDefault: () => void; stopPropagation: () => void }) => {
-          if (!held.current) return
-          held.current = false
-          e.preventDefault()
-          e.stopPropagation()
-        },
-      }
-    : {}
+  const hold = useHold(acts ? () => setSheet(true) : undefined)
   // What is pressed inside the actions is not the card.
   const onGrab = decide?.onGrab
   const grab =
@@ -419,12 +380,4 @@ function Act({
       <Icon name={icon} size="sm" className={pressed ? 'fill-current' : ''} />
     </Button>
   )
-}
-
-/** The words of a feed's summary, without the markup and entities some feeds leave in it. The parsed document is inert:
- * nothing in it runs or loads. */
-function plain(html: string | undefined): string {
-  if (!html) return ''
-  const text = /[<&]/.test(html) ? (new DOMParser().parseFromString(html, 'text/html').body.textContent ?? '') : html
-  return text.replace(/\s+/g, ' ').trim()
 }

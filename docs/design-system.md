@@ -58,8 +58,9 @@ From 1024 px the person arranges the columns, kept on the device (`web/src/reade
 is OpenTodo's drag edge: a focusable separator on a column's edge that sets its `--col-w`; arrows, Home, End and a click
 do what a drag does. The style of each column holds its width between limits, so the list and the article never get less
 than 22rem and a chosen width comes back when the window has room. The round button on the sidebar's edge (`SidebarEdge`,
-key `[`) folds it to a 3.5rem strip of icons. Key `]`, or the button at the top of the list and of the article, shows one
-column at a time: the list, and an open article in its place. The list's rows take at most 56rem from the
+key `[`) folds it to a 3.5rem strip of icons. One column at a time is the
+start: the list, and an open article in its place with the whole window. Key `]`, or the button at the top of the list and
+of the article, puts them side by side. The list's rows take at most 56rem from the
 left, however wide its column.
 
 The sidebar is a step behind the content (proposal B of `Proposals/sidebar-depth`, 2026-12-24, after pixari found it flat
@@ -97,16 +98,25 @@ Where an article's text ends, one quiet line (`WholeText.tsx`) says where the te
 being read, or why not, with the one other choice beside it. Where the text may not be all of it, the way to the
 original follows. The line is as high in every state, so nothing moves when the page arrives.
 
-An article has one card everywhere (`ItemRow`, chosen on 2026-12-22 with `Proposals/five-page`): one line with the source,
+An article has one card in every list (`ItemRow`, chosen on 2026-12-22 with `Proposals/five-page`): one line with the source,
 the minutes and the reason as a badge of a word or two, then the title on at most two lines. It never shows the article's text and
 never grows. The actions take the end of the line under the pointer, on focus and on the card the keys are on, where the time was;
 nothing lies over the text. The whole reason is a tooltip on the badge. Without a pointer the dots open `CardSheet`, a
 `Dialog` with `sheet`, which comes from the bottom. A new list of articles uses this card; a kept thing has its own, because it shows
 its highlight.
 
-The five of today are "La giornata accanto" (proposal C, chosen on 2026-12-22): the page holds the progress and the five
-cards, and the article's column, until one opens, holds the day (`Day.tsx`): from how many articles, what counted, the next
-three, what is still to read by folder. With one column, or on a phone, the day follows the five.
+Today is "La soglia" (proposal A of `Proposals/calm`, chosen on 2026-12-24 over two columns with the first article open and
+over a choice by the time one has; it replaces "La giornata accanto"): a page that begins and ends (`TodayPage.tsx`), on the
+surface and in the serif of the articles. It holds one article large and the others small (`Piece.tsx`), one highlight on the
+highlighter's colour, and an end. It counts nothing. The article is the only large thing: the greeting is
+a quiet line. What explains the choice is in a dialog behind "Why these?" (`Day.tsx`): each of the five with one reason, never
+what waits beyond them.
+A `Piece` shows a source, the minutes, a title and the article's own picture; its actions are in `CardSheet`, behind dots that
+show under the pointer. An article without a picture has only words: nothing is drawn in its place.
+
+An article is read with nothing around (same proposal): the window is one `Sheet` with `whole`, the tools are five at most
+and leave while the page goes down, the rest is in the sheet of the three dots, and what it is about comes after its text.
+A note is beside its highlight (`layBeside` in `web/src/memory/marks.ts`), in the margin where 16rem are free.
 
 Who follows nothing sees "Un indirizzo" (proposal A of `Proposals/first-use`, chosen on 2026-12-22, `FirstSource.tsx`) in
 place of the list and the article: one question in the serif, one address to write, and two ways to bring what is read

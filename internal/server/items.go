@@ -45,7 +45,9 @@ type itemView struct {
 	Title      string `json:"title"`
 	Author     string `json:"author,omitempty"`
 	Summary    string `json:"summary"`
-	Content    string `json:"content,omitempty"`
+	// Picture is where this server gives the picture that stands for the article, when it has one.
+	Picture string `json:"picture,omitempty"`
+	Content string `json:"content,omitempty"`
 	// Page is "read" when the content is from the article's page, "wanted" when its feed cut it and the page is to be
 	// read (POST …/page), "demo" when the public demo leaves it cut, as it reads no page; empty when the content is the feed's and nothing is to be done.
 	// Of an episode with a transcript, "said" when the content has what is said in it; "wanted" as above.
@@ -116,7 +118,7 @@ func itemOf(it *store.Item) itemView {
 	v := itemView{ID: it.ID, SourceID: it.SourceID, SourceName: it.SourceName, URL: it.URL, Title: it.Title, Author: it.Author,
 		Summary: it.Summary, Content: it.Content, Published: it.Published.UTC().Format(time.RFC3339), Read: it.Read,
 		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, AILabels: it.AILabels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept, Said: it.Said,
-		Transcript: it.TranscriptURL != "", SaidBy: it.Page.SaidBy, Place: placeOf(it)}
+		Transcript: it.TranscriptURL != "", SaidBy: it.Page.SaidBy, Place: placeOf(it), Picture: it.Picture}
 	if it.HasAudio() {
 		v.Duration, v.Position = it.Seconds, it.Heard
 		if !it.HeardAt.IsZero() {

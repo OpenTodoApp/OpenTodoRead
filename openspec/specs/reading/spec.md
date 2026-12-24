@@ -23,10 +23,10 @@ many articles it marks, that it reaches beyond those in view, and that it cannot
 
 ### Requirement: One layout for a phone and a computer
 
-At 1280 px sources, list and article SHALL be side by side; below 1024 px the list SHALL be shown with the places in
+At 1280 px the sidebar and the list SHALL be side by side, with the article when the person chose so; below 1024 px the list SHALL be shown with the places in
 the tab bar and the rest in a drawer the logo opens, and an article SHALL replace the list with a Back button. On a
 phone at most two rows of chrome SHALL come before the first article. The article's actions SHALL sit in a bar at the
-bottom with their words (Keep, Highlight, Later, Next), a line at the top SHALL say how far the article is read, and
+bottom with their words (Keep, Highlight, Later), a line at the top SHALL say how far the article is read, and
 a swipe from the left edge SHALL go back.
 
 #### Scenario: A phone
@@ -41,8 +41,8 @@ a swipe from the left edge SHALL go back.
 
 #### Scenario: Next
 
-- **WHEN** a person reading one of the five taps Next
-- **THEN** the next of the five that is not read opens
+- **WHEN** a person reaches the end of one of the five
+- **THEN** the next one still to read is offered there
 
 ### Requirement: Deciding before reading
 
@@ -197,10 +197,9 @@ draft SHALL be available through the API, MCP and the CLI.
 ### Requirement: The five explain themselves
 
 Each of the five of today SHALL list the signals that chose it, each with a sentence a person can read and its weight, and
-SHALL keep them once it is read. Its card SHALL say the strongest in a word or two, and the rest when asked. The day SHALL
-be told beside the five, in the article's column until one opens, and after them where there is one column: how many
-articles, read or not, and sources came in during the last day, what weighed in the choice, the next three in line, and how many are
-still to read by folder, each a way to them. A person SHALL weigh each signal from off (0) to much more (2), and the weights SHALL change the next choice. "How
+SHALL keep them once it is read. Its card on Today SHALL say them when asked, and elsewhere the strongest in a word or two. The day SHALL
+be told to who asks why these: each of them with the strongest of its reasons, and out of how many articles, read or not,
+and sources of the last day they were chosen; what waits beyond them SHALL not be there. A person SHALL weigh each signal from off (0) to much more (2), and the weights SHALL change the next choice. "How
 I choose" SHALL show the weights, what the thumbs taught per source, and the AI prompt. All of it SHALL be on the API,
 the MCP server and the CLI.
 
@@ -214,10 +213,11 @@ the MCP server and the CLI.
 - **WHEN** a person has read one of the five
 - **THEN** the API still says the signals that chose it, and what weighed in the choice does not change
 
-#### Scenario: From the five to the rest
+#### Scenario: Why these five
 
-- **WHEN** a person chooses a folder under "Still to read"
-- **THEN** the list shows the unread articles of that folder
+- **WHEN** a person asks why these
+- **THEN** they see the five with a reason each and out of how many they were chosen, and can change what counts or have
+  them chosen again
 
 #### Scenario: Turning a signal off
 
@@ -232,8 +232,7 @@ the MCP server and the CLI.
 #### Scenario: The end of the day
 
 - **WHEN** the five are read, put off or skipped
-- **THEN** the page shows how many were read, the minutes, what was kept and what was learned, and asks whether to stop
-  or take five more
+- **THEN** the page says that this is all for today, and offers five more when there are any
 
 ### Requirement: What a person chose is kept
 
@@ -286,14 +285,13 @@ items they kept.
 ### Requirement: Deciding on the five
 
 One of the five of today that is skipped or put off SHALL leave the page, and SHALL still be out of it when the page is
-loaded again; undo SHALL bring it back. One that was read SHALL stay, quieter, and open again. Progress SHALL count
-all of them; the end of the day SHALL count as read only those read. The choice of today SHALL say which articles were
+loaded again; undo SHALL bring it back. One that was read SHALL stay, quieter, and open again. The choice of today SHALL say which articles were
 skipped, on the API, the MCP server and the CLI.
 
 #### Scenario: Skipping one of the five
 
 - **WHEN** a person skips the second of the five
-- **THEN** it folds away, four are left and progress says 1 of 5
+- **THEN** it folds away and four are left
 
 #### Scenario: Opened again later
 
@@ -362,7 +360,7 @@ Read SHALL NOT take the page again by itself. All of it SHALL be on the API, the
 
 ### Requirement: One card for an article
 
-An article SHALL have the same card in the five, in every list and among similar articles: its source, how long it takes to
+An article SHALL have the same card in every list and among similar articles; Today has its own: its source, how long it takes to
 read, why it is here in a word or two when there is a reason, and its title; no text of the article. With a pointer or
 the keyboard the card SHALL show its actions (later, a collection, skip, the thumbs) without covering its text, and resting on
 the reason SHALL tell the whole of it. Without a pointer a button SHALL open a sheet with every reason and the same
@@ -384,7 +382,7 @@ A list with nothing in it SHALL say so at its top and SHALL offer what fills it:
 importing an OPML file. The list to read of a person who follows nothing SHALL instead ask, in place of the list and the
 article, for the address of one site, and SHALL offer an OPML file and the newsletters of the mailbox; the address SHALL
 be previewed before it is followed. While no article is open the article's column SHALL be empty when the list is, and SHALL show
-the keys otherwise. When the five are gone through the page SHALL keep its title, its help and, on a phone, the way to the sidebar; when
+the keys otherwise. When the five are gone through the page SHALL keep its greeting and, on a phone, the way to the sidebar; when
 nothing else is unread and the person follows fewer than five sources, it SHALL offer to add one. Nothing SHALL promise
 what depends on an AI that is not set up.
 
@@ -397,7 +395,7 @@ what depends on an AI that is not set up.
 #### Scenario: Done, on a phone
 
 - **WHEN** a person has gone through the five on a phone
-- **THEN** the logo beside the title still opens the sidebar
+- **THEN** the picture beside the greeting still opens the sidebar
 
 #### Scenario: The first address
 
@@ -548,3 +546,97 @@ does SHALL also be possible without dragging.
 
 - **WHEN** a person drags an article that is put off onto "Now", or chooses it in the menu of Later
 - **THEN** it is among the unread again
+
+### Requirement: The picture of an article
+
+An article in a list SHALL say where its picture is when it has one: the picture its feed gives with it, else the first
+in its text large enough to stand for it, else the first of its page once that is read. The address SHALL be this
+server's own, so that the source does not learn who reads. An article without a picture SHALL say none, and a letter
+SHALL have none.
+
+#### Scenario: The feed gives a picture
+
+- **WHEN** a feed gives an article a picture beside its text
+- **THEN** the article in the list has that picture, at an address of this server
+
+#### Scenario: A picture in the text
+
+- **WHEN** a feed gives no picture, and the article's text starts with a dot of one pixel that counts readers and goes on with a photograph
+- **THEN** the article in the list has the photograph
+
+#### Scenario: No picture
+
+- **WHEN** neither the feed nor the text has a picture
+- **THEN** the article says none, and its list is whole
+
+#### Scenario: Read from its page
+
+- **WHEN** an article without a picture is read whole from its page, which has one
+- **THEN** the article has the page's picture from then on
+
+#### Scenario: Signed out
+
+- **WHEN** someone who is not signed in asks for the address of a picture
+- **THEN** the server refuses
+
+### Requirement: Today begins and ends
+
+Today SHALL be a page and not a list: the date and a greeting, the first article still to read large, with its picture
+when it has one, its first words and the way in, the others of the five small, and an end that says so. It SHALL show no
+count of what is unread and no progress. At its end it SHALL offer five more when there are any, the rest, and why
+these. An article that was read SHALL stay, quieter, and the next one SHALL be the large one; the end SHALL
+always come last.
+
+#### Scenario: Opening Read
+
+- **WHEN** a person opens Read with five articles chosen
+- **THEN** they see a greeting, one article large and four small, and "That's all for today." after them
+
+#### Scenario: Back from an article
+
+- **WHEN** a person reads the large article and goes back
+- **THEN** the next one still to read is the large one, and the one read is among the others, marked read
+
+#### Scenario: A picture that does not come
+
+- **WHEN** the picture of an article cannot be loaded
+- **THEN** the article is shown with its words alone
+
+### Requirement: What was left halfway
+
+Today SHALL offer, in one line, the last thing a person started in the last two weeks and left before its end, an
+episode or an article, and SHALL let it go when told to. What was put off SHALL not be there. The API, MCP and `otr` SHALL
+list what was left halfway.
+
+#### Scenario: Going on
+
+- **WHEN** a person stopped an episode halfway yesterday and chooses its line on Today
+- **THEN** it is heard from where it was left
+
+#### Scenario: Letting go
+
+- **WHEN** a person lets go of an article left halfway
+- **THEN** its line leaves, and the article starts from its top the next time
+
+#### Scenario: Signed out
+
+- **WHEN** someone who is not signed in asks for what was left halfway
+- **THEN** the answer is 401
+
+### Requirement: Reading with nothing around
+
+On a wide screen an open article SHALL have the whole window, without the sidebar and the list: always from Today, and
+from a list unless the person chose to have them side by side. Above it SHALL be the way back, listening, keeping, the
+text's look and the other actions in one sheet; they SHALL leave while the person reads on, with the phone's bar of actions, and be
+back when they move up or reach them with the keyboard. What the article is about and its collections SHALL be after its text. Its end SHALL
+offer one next article, and the similar ones to who opens them.
+
+#### Scenario: Reading on
+
+- **WHEN** a person scrolls down an article, and then a little up
+- **THEN** the tools leave, only a thin line says how far they are, and then the tools are back
+
+#### Scenario: The next one
+
+- **WHEN** a person reaches the end of one of the five with others still to read
+- **THEN** one of those is offered there

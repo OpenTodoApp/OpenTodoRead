@@ -179,3 +179,34 @@ func TestTranscriptOfAnEpisode(t *testing.T) {
 		}
 	}
 }
+
+func TestPictureOfAnItem(t *testing.T) {
+	const rss = `<rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>T</title><item><title>A</title>%s</item></channel></rss>`
+	const atom = `<feed xmlns="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/"><title>T</title><entry><id>1</id><title>A</title><content type="html">Words</content>%s</entry></feed>`
+	for name, c := range map[string]struct{ feed, in, want string }{
+		"none":                 {rss, "", ""},
+		"a thumbnail":          {rss, `<media:thumbnail url="/a.jpg"/>`, "https://example.com/a.jpg"},
+		"a content":            {rss, `<media:content url="https://example.com/a.jpg" medium="image"/>`, "https://example.com/a.jpg"},
+		"not a film":           {rss, `<media:content url="https://example.com/a.mp4" medium="video"/>`, ""},
+		"a film's thumbnail":   {rss, `<media:content url="https://example.com/a.mp4" type="video/mp4"><media:thumbnail url="https://example.com/a.jpg"/></media:content>`, "https://example.com/a.jpg"},
+		"an enclosed picture":  {rss, `<enclosure url="https://example.com/a.jpg" type="image/jpeg"/>`, "https://example.com/a.jpg"},
+		"an episode's":         {rss, `<itunes:image href="https://example.com/a.jpg"/>`, "https://example.com/a.jpg"},
+		"a group, as YouTube":  {atom, `<media:group><media:thumbnail url="https://example.com/a.jpg"/></media:group>`, "https://example.com/a.jpg"},
+		"Atom's words are not": {atom, `<media:content url="https://example.com/a.jpg" type="image/jpeg"/>`, "https://example.com/a.jpg"},
+	} {
+		f, err := Parse([]byte(strings.Replace(c.feed, "%s", c.in, 1)), base)
+		if err != nil || len(f.Items) != 1 {
+			t.Fatalf("%s: %v", name, err)
+		}
+		if got := f.Items[0].Picture; got != c.want {
+			t.Errorf("%s: got %q, want %q", name, got, c.want)
+		}
+		if c.feed == atom && f.Items[0].Content != "Words" {
+			t.Errorf("%s: the text became %q", name, f.Items[0].Content)
+		}
+	}
+	f, err := Parse([]byte(`{"version":"https://jsonfeed.org/version/1.1","title":"T","items":[{"id":"1","image":"/a.jpg"}]}`), base)
+	if err != nil || f.Items[0].Picture != "https://example.com/a.jpg" {
+		t.Errorf("JSON Feed: %v %+v", err, f)
+	}
+}

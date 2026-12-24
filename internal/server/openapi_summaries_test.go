@@ -164,6 +164,8 @@ var apiDocs = map[string]apiDoc{
 	"POST /api/v1/memory/ask":            {"Memory", "What the person knows of a subject: kept articles, highlights and notes, categories, when, what is new; with answer, a cited answer by the AI."},
 	"GET /api/v1/items/{id}/known":       {"Memory", "What the person already kept close to an article, with their highlights."},
 	"POST /api/v1/memory/order":          {"Memory", "Orders the memory now: vectors, places for what is not placed, echoes."},
+	"GET /api/v1/memory/given-back":      {"Memory", "A few of the person's highlights to go back to, others every day."},
+	"GET /api/v1/halfway":                {"Articles", "What the person started in the last two weeks and left before its end, the last one first."},
 	"GET /api/v1/memory/echoes":          {"Memory", "New articles that follow up something kept."},
 	"GET /api/v1/memory/{id}/related":    {"Memory", "The kept things closest to one, and the new articles that echo it."},
 

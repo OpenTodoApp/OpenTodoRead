@@ -9,6 +9,7 @@ import { holdSound } from '../offline/sounds'
 import { EpisodeText } from './EpisodeText'
 import { isEpisode, minutesOf } from './episodes'
 import { Dialog } from './Dialog'
+import { Piece } from './Piece'
 import { Similar } from './Similar'
 import { Summary } from './Summary'
 import { TextLookMenu } from './TextLookMenu'
@@ -51,8 +52,9 @@ export function ArticleView({
   known = [],
   onOpenKept,
   onLater,
-  onNext,
   columns,
+  whole = false,
+  next,
   onTextWidth,
 }: {
   words: Words
@@ -98,15 +100,17 @@ export function ArticleView({
   onOpenKept?: (id: number) => void
   /** Puts the article off for later and goes back. */
   onLater?: () => void
-  /** Opens the next article to read (of the five first); absent when there is none. */
-  onNext?: () => void
   /** On a computer: whether the article is alone, without the list beside it, and changing it. */
   columns?: { one: boolean; onToggle: () => void }
+  /** Nothing is beside the article: the way back shows on a computer too. */
+  whole?: boolean
+  /** The next article to read, offered once at the end. */
+  next?: Item
   /** The person chose how wide the text is: its column makes room for it. */
   onTextWidth?: () => void
 }) {
   const [label, setLabel] = useState('')
-  const read = useReadSoFar(item.id)
+  const { read, on } = useReadSoFar(item.id)
   const player = usePlayer()
   const { now, plays } = useShown(player)
   const mine = now?.item.id === item.id
@@ -145,21 +149,24 @@ export function ArticleView({
   const date = new Date(item.published).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' })
   return (
     <div {...edge} className="flex min-h-full touch-pan-y touch-pinch-zoom flex-col max-lg:min-h-dvh">
-      <div className="sticky top-0 z-10 flex h-12 items-center gap-1 bg-surface/95 px-3 backdrop-blur max-lg:box-content max-lg:pt-[env(safe-area-inset-top)]">
+      <div
+        role="progressbar"
+        aria-label={words.readSoFar(read)}
+        aria-valuenow={read}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        className="pointer-events-none sticky top-0 z-20 h-0.5"
+      >
         <div
-          role="progressbar"
-          aria-label={words.readSoFar(read)}
-          aria-valuenow={read}
-          aria-valuemin={0}
-          aria-valuemax={100}
-          className="absolute inset-x-0 bottom-0 h-0.5"
-        >
-          <div
-            className="h-full bg-accent transition-[width] duration-(--duration-ui) ease-calm motion-reduce:transition-none"
-            style={{ width: `${read}%` }}
-          />
-        </div>
-        <Tool label={words.back} className={columns?.one ? '' : 'lg:hidden'} onClick={onBack}>
+          className="h-full bg-accent transition-[width] duration-(--duration-ui) ease-calm motion-reduce:transition-none"
+          style={{ width: `${read}%` }}
+        />
+      </div>
+      {/* The few tools of reading leave while one reads on, and are back with the first move up, or the keys on them. */}
+      <div
+        className={`sticky top-0 z-10 flex h-12 items-center gap-1 bg-surface/95 px-3 backdrop-blur transition-[translate,opacity] duration-(--duration-emphasis) ease-calm focus-within:translate-y-0 focus-within:opacity-100 max-lg:box-content max-lg:pt-[env(safe-area-inset-top)] motion-reduce:transition-none ${on ? '-translate-y-full opacity-0' : ''}`}
+      >
+        <Tool label={words.back} className={whole ? '' : 'lg:hidden'} onClick={onBack}>
           <Icon name="arrow-left" />
         </Tool>
         {columns && (
@@ -173,17 +180,6 @@ export function ArticleView({
           </Tool>
         )}
         <div className="ml-auto flex items-center gap-1">
-          {ai && (
-            <Tool
-              label={words.summarise}
-              pressed={summary !== undefined}
-              disabled={summing}
-              className="max-lg:hidden"
-              onClick={onSummarise}
-            >
-              <Icon name="sparkles" />
-            </Tool>
-          )}
           {player && item.content && (isEpisode(item) ? timed : plays.articles || (item.spoken && plays.episodes)) && (
             <Tool
               label={playing ? words.pause : words.listen}
@@ -193,40 +189,6 @@ export function ArticleView({
               <Icon name="headphones" />
             </Tool>
           )}
-          {otd?.linked &&
-            (otd.sent && otd.task ? (
-              <a
-                href={otd.task}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={words.otdSent}
-
-                className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon text-accent max-lg:hidden"
-              >
-                <Icon name="list-checks" />
-              </a>
-            ) : (
-              <Tool label={words.otdSend} className="max-lg:hidden" onClick={() => onOpenTodo?.()}>
-                <Icon name="list-checks" />
-              </Tool>
-            ))}
-          {onCorrect && (
-            <div className="me-2 flex items-center gap-1 max-lg:hidden pointer-coarse:gap-3">
-              <Tool label={words.moreLikeThis} pressed={item.said === true} onClick={() => onCorrect(true)}>
-                <Icon name="thumbs-up" className={item.said === true ? 'fill-current text-accent' : ''} />
-              </Tool>
-              <Tool label={words.lessLikeThis} pressed={item.said === false} onClick={() => onCorrect(false)}>
-                <Icon name="thumbs-down" className={item.said === false ? 'fill-current text-strong' : ''} />
-              </Tool>
-            </div>
-          )}
-          <Tool
-            label={item.read ? words.markUnread : words.markRead}
-            className="max-lg:hidden"
-            onClick={() => onPatch(item.id, { read: !item.read })}
-          >
-            <Icon name={item.read ? 'circle' : 'check'} />
-          </Tool>
           <Tool
             label={item.kept ? words.kept : words.keep}
             pressed={!!item.kept}
@@ -235,21 +197,9 @@ export function ArticleView({
           >
             <Icon name="bookmark" className={item.kept ? 'fill-current text-accent' : ''} />
           </Tool>
-          {item.url && (
-            <a
-              href={item.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={words.openOriginal}
-
-              className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon max-lg:hidden"
-            >
-              <Icon name="external-link" />
-            </a>
-          )}
           <TextLookMenu words={words} onWidth={onTextWidth} />
-          {/* On a phone the bar keeps back, listening and the text's look; the rest is in one sheet, by name (phone-look). */}
-          <Tool label={words.moreActions} className="lg:hidden" onClick={() => setMore(true)}>
+          {/* The rest is in one sheet, by name. */}
+          <Tool label={words.moreActions} onClick={() => setMore(true)}>
             <Icon name="ellipsis" />
           </Tool>
         </div>
@@ -265,6 +215,7 @@ export function ArticleView({
           onSummarise={onSummarise}
           onOpenTodo={onOpenTodo}
           onCorrect={onCorrect}
+          onLater={onLater}
           onPatch={onPatch}
           onClose={() => setMore(false)}
         />
@@ -281,6 +232,7 @@ export function ArticleView({
           <span>
             {item.source} — <time dateTime={item.published}>{date}</time>
             {item.author ? ` · ${item.author}` : ''}
+            {minutes ? ` · ${(item.position ? words.minutesLeft : words.minutes)(minutes)}` : ''}
           </span>
         </p>
         <h1 className="article-title mt-4 text-strong">{item.title}</h1>
@@ -296,7 +248,39 @@ export function ArticleView({
             <Icon name="external-link" size="xs" />
           </a>
         )}
-        <div className="mt-4 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-meta text-muted">
+        <Problem>{failed}</Problem>
+        {known.length > 0 && <Known words={words} lang={lang} known={known} onOpen={onOpenKept} />}
+        {summary !== undefined && <Summary key={item.id} words={words} source={summary} item={item} />}
+        <Episode words={words} item={item} />
+        <div ref={text} className="mt-10">
+          <EpisodeText
+            item={item}
+            words={words}
+            html={item.content ?? `<p>${item.summary}</p>`}
+            marks={marks}
+            cite={`${item.title}, ${item.source}, ${item.url}`}
+            onMark={onMark}
+            onNote={onMarkNote}
+            onUnmark={onUnmark}
+          />
+        </div>
+        <WholeText words={words} item={item} work={page} onPage={onPage} onFeed={onFeed} />
+        {onWritten && isEpisode(item) && !item.transcript && item.page !== 'said' && (
+          <WriteSaid key={item.id} words={words} item={item} onWritten={onWritten} />
+        )}
+        {onWritten && !isEpisode(item) && item.content && (
+          <MakeSpeech
+            key={`${item.id} ${!!item.spoken}`}
+            words={words}
+            item={item}
+            playing={playing}
+            onListen={() => (playing ? player?.pause() : mine ? player?.play(item) : player?.say(item, 0))}
+            onChange={onWritten}
+            onRemove={() => mine && player?.close()}
+          />
+        )}
+        {/* What it is about and its collections are for who has read it. */}
+        <div className="-ms-1 mt-10 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-meta text-muted">
           {item.entities && item.entities.length > 0 && (
             <ul aria-label={words.about} className="contents">
               {item.entities.map((e) => (
@@ -313,7 +297,6 @@ export function ArticleView({
               ))}
             </ul>
           )}
-          {minutes ? <span>{(item.position ? words.minutesLeft : words.minutes)(minutes)}</span> : null}
           <form className="contents" onSubmit={addLabel}>
             {item.labels.length > 0 && <span className="basis-full" />}
             {item.labels.map((l) => {
@@ -359,36 +342,15 @@ export function ArticleView({
             )}
           </form>
         </div>
-        <Problem>{failed}</Problem>
-        {known.length > 0 && <Known words={words} lang={lang} known={known} onOpen={onOpenKept} />}
-        {summary !== undefined && <Summary key={item.id} words={words} source={summary} item={item} />}
-        <Episode words={words} item={item} />
-        <div ref={text} className="mt-10">
-          <EpisodeText
-            item={item}
-            words={words}
-            html={item.content ?? `<p>${item.summary}</p>`}
-            marks={marks}
-            cite={`${item.title}, ${item.source}, ${item.url}`}
-            onMark={onMark}
-            onNote={onMarkNote}
-            onUnmark={onUnmark}
-          />
-        </div>
-        <WholeText words={words} item={item} work={page} onPage={onPage} onFeed={onFeed} />
-        {onWritten && isEpisode(item) && !item.transcript && item.page !== 'said' && (
-          <WriteSaid key={item.id} words={words} item={item} onWritten={onWritten} />
-        )}
-        {onWritten && !isEpisode(item) && item.content && (
-          <MakeSpeech
-            key={`${item.id} ${!!item.spoken}`}
-            words={words}
-            item={item}
-            playing={playing}
-            onListen={() => (playing ? player?.pause() : mine ? player?.play(item) : player?.say(item, 0))}
-            onChange={onWritten}
-            onRemove={() => mine && player?.close()}
-          />
+        {next && (
+          <section aria-labelledby="then" className="mt-12 border-t border-soft pt-8">
+            <h2 id="then" className="text-meta text-muted">
+              {words.thenIfYouLike}
+            </h2>
+            <ul className="mt-5">
+              <Piece item={next} words={words} lang={lang} onOpen={onOpen} />
+            </ul>
+          </section>
         )}
       </div>
       {similar.length > 0 && <Similar words={words} lang={lang} items={similar} onOpen={onOpen} />}
@@ -399,14 +361,14 @@ export function ArticleView({
         onKeep={onKeep}
         onHighlight={() => setHow(true)}
         onLater={onLater}
-        onNext={onNext}
+        away={on}
       />
     </div>
   )
 }
 
 /** On a phone the article's actions sit under the thumb, with their words (proposal A, "Come OpenTodo"): Keep,
- * Highlight (which says how: select a sentence), Later and Next. */
+ * Highlight (which says how: select a sentence) and Later. */
 function PhoneActions({
   words,
   kept,
@@ -414,7 +376,7 @@ function PhoneActions({
   onKeep,
   onHighlight,
   onLater,
-  onNext,
+  away,
 }: {
   words: Words
   kept: boolean
@@ -422,16 +384,20 @@ function PhoneActions({
   onKeep: () => void
   onHighlight: () => void
   onLater?: () => void
-  onNext?: () => void
+  /** The person reads on: the bar leaves with the tools above, and is back with them. */
+  away: boolean
 }) {
   const actions: { label: string; icon: IconName; on?: boolean; run?: () => void }[] = [
     { label: kept ? words.kept : words.keep, icon: 'bookmark', on: kept, run: onKeep },
     { label: words.highlight, icon: 'highlighter', run: onHighlight },
     { label: words.readLater, icon: 'clock', run: onLater },
-    { label: words.nextArticle, icon: 'arrow-right', run: onNext },
   ]
   return (
-    <div data-phone-bar data-reading className="pointer-events-none fixed inset-x-0 bottom-0 z-bar lg:hidden">
+    <div
+      data-phone-bar
+      data-reading
+      className={`pointer-events-none fixed inset-x-0 bottom-0 z-bar transition-[translate,opacity] duration-(--duration-emphasis) ease-calm focus-within:translate-y-0 focus-within:opacity-100 motion-reduce:transition-none lg:hidden ${away && !how ? 'translate-y-full opacity-0' : ''}`}
+    >
       <div
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-[calc(7rem+env(safe-area-inset-bottom))] bg-linear-to-t from-surface via-surface/80 to-transparent"
@@ -468,23 +434,32 @@ function PhoneActions({
   )
 }
 
-/** How much of the article has gone by, 0 to 100: the page scrolls on a phone, the article's own pane on a computer. */
-function useReadSoFar(id: number): number {
-  const [read, setRead] = useState(0)
+/** How much of the article has gone by, 0 to 100, and whether the person is reading on, down the page, rather than looking
+ * for a tool: the page scrolls on a phone, the article's own pane on a computer. */
+function useReadSoFar(id: number): { read: number; on: boolean } {
+  const [at, setAt] = useState({ read: 0, on: false })
   useEffect(() => {
     // A new article starts at its top.
     // oxlint-disable-next-line react/set-state-in-effect
-    setRead(0)
-    const on = (e: Event) => {
+    setAt({ read: 0, on: false })
+    let last = 0
+    const scrolled = (e: Event) => {
       const el = e.target instanceof HTMLElement ? e.target : document.scrollingElement
       if (!el || (e.target instanceof HTMLElement && !el.matches('article'))) return
       const room = el.scrollHeight - el.clientHeight
-      setRead(room > 0 ? Math.min(100, Math.round((el.scrollTop / room) * 100)) : 0)
+      const read = room > 0 ? Math.min(100, Math.round((el.scrollTop / room) * 100)) : 0
+      const by = el.scrollTop - last
+      last = el.scrollTop
+      // Small moves say nothing; near the top and at the end the tools are there.
+      setAt((was) => {
+        const on = el.scrollTop < 96 || read > 98 ? false : Math.abs(by) < 4 ? was.on : by > 0
+        return was.read === read && was.on === on ? was : { read, on }
+      })
     }
-    document.addEventListener('scroll', on, { capture: true, passive: true })
-    return () => document.removeEventListener('scroll', on, { capture: true })
+    document.addEventListener('scroll', scrolled, { capture: true, passive: true })
+    return () => document.removeEventListener('scroll', scrolled, { capture: true })
   }, [id])
-  return read
+  return at
 }
 
 /** A swipe from the left edge goes back, as a phone's own back gesture does: from the first 24 px, mostly sideways,
@@ -547,8 +522,8 @@ function Tool({
   )
 }
 
-/** «Lo sai già»: the memory speaks up under the article's facts, before reading starts. The closest kept thing's first
- * highlight and note, then every close kept article, each opening in the memory. */
+/** «Lo sai già»: the memory speaks up under the article's facts, in one line that opens: reading starts
+ * at once for who wants to. In it the closest kept thing's first highlight and note, then every close kept article. */
 function Known({
   words,
   lang,
@@ -564,44 +539,51 @@ function Known({
   const mark = first.marks.find((m) => m.note) ?? first.marks[0]
   const last = known.reduce((a, k) => (k.keptAt > a ? k.keptAt : a), first.keptAt)
   return (
-    <aside className="mt-6 flex flex-col gap-3 rounded-card bg-sunken p-4">
-      <p className="flex items-center gap-2 text-meta font-medium text-default">
-        <Icon name="library" size="xs" className="text-muted" />
+    <details className="group mt-5 rounded-card open:bg-sunken open:p-4">
+      <summary className="flex cursor-pointer list-none items-center gap-2 text-meta text-muted hover:text-strong max-lg:min-h-11 [&::-webkit-details-marker]:hidden">
+        <Icon name="library" size="xs" />
         {words.knownAlready(known.length, new Date(last).toLocaleDateString(lang, { month: 'long', year: 'numeric' }))}
-      </p>
-      {mark ? (
-        <>
-          <blockquote className="border-l-2 border-accent pl-3 font-serif text-[calc(1.0625rem*var(--read-scale,1))] leading-[1.6] text-strong">
-            {mark.quote}
-          </blockquote>
-          {mark.note && (
-            <p className="flex items-start gap-1.5 text-meta text-muted">
-              <Icon name="pencil" size="xs" className="mt-0.5 shrink-0" />
-              {mark.note}
-            </p>
-          )}
-        </>
-      ) : (
-        first.note && <p className="text-meta text-muted">{first.note}</p>
-      )}
-      {onOpen && (
-        <ul aria-label={words.knownOpen} className="flex flex-col">
-          {known.map((k) => (
-            <li key={k.id}>
-              <button
-                type="button"
-                onClick={() => onOpen(k.id)}
-                className="flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-control text-left text-meta text-default hover:bg-hover hover:text-strong"
-              >
-                <span className="min-w-0 flex-1 truncate">{k.title}</span>
-                <span className="shrink-0 text-faint">{k.source}</span>
-                <Icon name="arrow-right" size="xs" className="shrink-0 text-muted" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </aside>
+        <Icon
+          name="chevron-right"
+          size="xs"
+          className="transition-transform group-open:rotate-90 motion-reduce:transition-none"
+        />
+      </summary>
+      <div className="mt-3 flex flex-col gap-3">
+        {mark ? (
+          <>
+            <blockquote className="border-l-2 border-accent pl-3 font-serif text-[calc(1.0625rem*var(--read-scale,1))] leading-[1.6] text-strong">
+              {mark.quote}
+            </blockquote>
+            {mark.note && (
+              <p className="flex items-start gap-1.5 text-meta text-muted">
+                <Icon name="pencil" size="xs" className="mt-0.5 shrink-0" />
+                {mark.note}
+              </p>
+            )}
+          </>
+        ) : (
+          first.note && <p className="text-meta text-muted">{first.note}</p>
+        )}
+        {onOpen && (
+          <ul aria-label={words.knownOpen} className="flex flex-col">
+            {known.map((k) => (
+              <li key={k.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(k.id)}
+                  className="flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-control text-left text-meta text-default hover:bg-hover hover:text-strong"
+                >
+                  <span className="min-w-0 flex-1 truncate">{k.title}</span>
+                  <span className="shrink-0 text-faint">{k.source}</span>
+                  <Icon name="arrow-right" size="xs" className="shrink-0 text-muted" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </details>
   )
 }
 
@@ -617,6 +599,7 @@ function MoreSheet({
   onSummarise,
   onOpenTodo,
   onCorrect,
+  onLater,
   onPatch,
   onClose,
 }: {
@@ -629,6 +612,7 @@ function MoreSheet({
   onSummarise: () => void
   onOpenTodo?: () => void
   onCorrect?: (more: boolean) => void
+  onLater?: () => void
   onPatch: (id: number, s: Pick<Item, 'read'>) => void
   onClose: () => void
 }) {
@@ -650,6 +634,7 @@ function MoreSheet({
           },
         ]
       : []),
+    ...(onLater ? [{ icon: 'clock' as const, label: words.readLater, run: after(onLater) }] : []),
     ...(otd?.linked && !(otd.sent && otd.task)
       ? [{ icon: 'list-checks' as const, label: words.otdSend, run: after(() => onOpenTodo?.()) }]
       : []),

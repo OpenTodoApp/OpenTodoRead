@@ -181,6 +181,8 @@ export type Item = {
   title: string
   author?: string
   summary: string
+  /** Where the server gives the picture that stands for the article, when it has one. */
+  picture?: string
   content?: string
   /** The content is from the article's own page, or has what is said in the episode; or its feed cut it and the page, or
    * the transcript, is to be read; the demo reads none. */
@@ -842,6 +844,10 @@ export const api = {
   changeKept: (id: number, c: { category?: string; note?: string }) => call<void>('PATCH', `/api/v1/memory/${id}`, c),
   /** Orders the memory now: places what has no place, links it, finds what is new about it. */
   orderMemory: () => call<{ placed: number; categories: Category[]; unplaced: number }>('POST', '/api/v1/memory/order'),
+  /** What was started and left before its end, the last one first. */
+  halfway: () => call<{ items: Item[] }>('GET', '/api/v1/halfway'),
+  /** A few highlights to go back to, others every day. */
+  givenBack: (limit: number) => call<{ marks: Mark[] }>('GET', `/api/v1/memory/given-back?limit=${limit}`),
   /** New articles that follow up something kept, newest first. */
   echoes: () => call<{ echoes: Echo[] }>('GET', '/api/v1/memory/echoes'),
   /** The kept things closest to one, and the new articles that follow it up. */

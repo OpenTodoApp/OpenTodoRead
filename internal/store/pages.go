@@ -1,6 +1,8 @@
 package store
 
 import (
+	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
+
 	"context"
 	"database/sql"
 	"errors"
@@ -92,6 +94,9 @@ func (s *Store) PageTried(ctx context.Context, id int64, settled bool, now time.
 	return err
 }
 
+// pictureOf is the picture that stands for a text, where its feed gave none.
+var pictureOf = content.Picture
+
 // SetPage keeps the whole text of an article, read from its page: what is read, searched and compared from now on. said
 // says that it is the transcript of an episode, and by the model that wrote it when the podcast did not.
 func (s *Store) SetPage(ctx context.Context, id int64, content, text string, said bool, by string, now time.Time) error {
@@ -102,6 +107,9 @@ func (s *Store) SetPage(ctx context.Context, id int64, content, text string, sai
 			return err
 		}
 		if err := textChanged(ctx, tx, id, content, text); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "UPDATE items SET picture = ? WHERE id = ? AND picture = ''", pictureOf(content), id); err != nil {
 			return err
 		}
 		// The page may name a muted subject that the feed did not. One among today's five was shown already, and stays.

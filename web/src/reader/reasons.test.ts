@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { Item, Source, Today } from '../api'
+import type { Item } from '../api'
 import { en } from '../i18n/words'
-import { stillToRead, whatCounted } from './Day'
 import { reasonsOf } from './reasons'
 
 const item: Item = {
@@ -40,49 +39,5 @@ describe('reasonsOf', () => {
       'Databases',
     ])
     expect(reasonsOf(item, en, 'en')).toEqual([])
-  })
-})
-
-describe('the day around the five', () => {
-  const pick = (id: number, sourceId: string, read = false) => ({
-    ...item,
-    id,
-    sourceId,
-    read,
-    why: 'x',
-    signals: [
-      { kind: 'covered' as const, text: '', weight: 3 },
-      { kind: 'source' as const, text: '', weight: -1 },
-      { kind: 'recent' as const, text: '', weight: 1.5 },
-    ],
-  })
-  const today: Today = {
-    by: 'rules',
-    pickedAt: '',
-    fresh: { articles: 1, sources: 1 },
-    upcoming: [],
-    picks: [pick(1, 'a'), pick(2, 'b', true)],
-  }
-
-  it('sums what the signals weighed, without those that pushed down', () => {
-    expect(whatCounted(today)).toEqual([
-      { kind: 'covered', share: 1 },
-      { kind: 'recent', share: 0.5 },
-    ])
-    expect(whatCounted({ ...today, picks: [] })).toEqual([])
-  })
-
-  it('counts the unread beyond the five by folder, and by source where there is none', () => {
-    const source = (id: string, folder: string, unread: number) => ({ id, name: id, folder, unread }) as Source
-    const rows = stillToRead(today, [
-      source('a', 'News', 4),
-      source('b', 'News', 2),
-      source('c', '', 9),
-      source('d', '', 0),
-    ])
-    expect(rows).toEqual([
-      { name: 'c', n: 9, place: { show: 'unread', source: 'c' } },
-      { name: 'News', n: 5, place: { show: 'unread', folder: 'News' } },
-    ])
   })
 })

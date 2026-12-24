@@ -16,11 +16,9 @@ import {
 import { AnswerPanel } from './AnswerPanel'
 import { ArticleView } from './ArticleView'
 import { CardSheet } from './CardSheet'
-import { Day } from './Day'
 import { DropPanel } from './DropPanel'
 import { EditionView } from './EditionView'
 import { FirstSource } from './FirstSource'
-import { Five as FivePage } from './Five'
 import { ItemRow, type Decide } from './ItemRow'
 import { Keys } from './Keys'
 import { ListHeader } from './ListHeader'
@@ -32,7 +30,9 @@ import { Pills } from './Pills'
 import { Sidebar as AppSidebar, SidebarEdge } from './Sidebar'
 import { ShareSheet } from './ShareSheet'
 import { TabBar } from './TabBar'
-import { api, type Item, type LabelFeed, type SoundWork } from '../api'
+import { TodayPage } from './TodayPage'
+import { WhyThese } from './WhyThese'
+import { api, type Item, type LabelFeed, type Mark, type SoundWork } from '../api'
 import { still } from '../player/still'
 import { PlayerContext } from '../player/usePlayer'
 import { ShareFeed } from './ShareFeed'
@@ -780,65 +780,126 @@ const deciding = (selected: boolean): Decide => ({
   onSkip: nothing,
 })
 
-// The five of today with the day beside them (Proposals/five-page, C · La giornata accanto): one read, the second with
-// its actions, as under the pointer or the keys; on a phone the day follows the five.
-export const Five: StoryObj = {
-  render: function Render() {
-    const day = (after: boolean) => (
-      <Day
-        words={words}
-        lang="it"
-        today={today}
-        sources={sources}
-        now={NOW}
-        onOpen={nothing}
-        onCorrect={nothing}
-        onAgain={nothing}
-        onHow={nothing}
-        onPlace={nothing}
-        after={after}
-      />
-    )
-    return (
-      <div className="flex min-h-dvh bg-canvas">
-        <main className="min-w-0 flex-1 border-default lg:max-w-[28.75rem] lg:border-r">
-          <div className="max-lg:hidden">
-            <ListHeader
-              help="five"
-              words={words}
-              title={words.yourPicks(5)}
-              count={0}
-              typed=""
-              canAsk
-              asking={false}
-              onTyped={nothing}
-              onAsk={nothing}
-              onMenu={nothing}
-            >
-              {null}
-            </ListHeader>
-          </div>
-          <FivePage
-            words={words}
-            lang="it"
-            today={today}
-            items={today.picks}
-            rest={25}
-            now={NOW}
-            decide={(it) => deciding(it.id === today.picks[1].id)}
-            onOpen={nothing}
-            onCorrect={nothing}
-            onMore={nothing}
-            onStop={nothing}
-            onMenu={nothing}
-          >
-            <div className="mt-4 border-t border-default lg:hidden">{day(true)}</div>
-          </FivePage>
-        </main>
-        <div className="flex-1 bg-surface max-lg:hidden">{day(true)}</div>
-      </div>
-    )
+/** Stands for an article's own picture. */
+const picture = (from: string, to: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><circle cx="290" cy="105" r="46" fill="white" opacity=".55"/></svg>`)}`
+
+const marks: Mark[] = [
+  {
+    id: 1,
+    quote: 'Sono una lettera alla persona che lo aprirà fra dieci anni, che di solito sei tu.',
+    at: 0,
+    note: 'Vale anche per i commenti nel codice.',
+    createdAt: '2026-03-14T10:00:00Z',
+    keptId: 4,
+    title: 'Elogio delle note a margine',
   },
+  { id: 2, quote: 'Un ripristino è la prova.', at: 0, createdAt: '2026-08-02T10:00:00Z', keptId: 5, title: 'Le copie' },
+]
+
+const todayPage = (picks: Item[], more: boolean) => (
+  <main className="min-h-dvh bg-surface">
+    <TodayPage
+      words={words}
+      lang="it"
+      me={{ email: 'ada@example.com', name: 'Ada' }}
+      now={NOW}
+      picks={picks}
+      halfway={picks.some((p) => !p.read) ? { ...items[1], title: 'Le case in cui siamo cresciuti' } : undefined}
+      marks={marks}
+      more={more}
+      decide={(it) => deciding(it.id === picks[2].id && !it.read)}
+      onOpen={nothing}
+      onListen={() => nothing}
+      onCorrect={nothing}
+      onResume={nothing}
+      onLetGo={nothing}
+      onOpenKept={nothing}
+      onMore={nothing}
+      onExplore={nothing}
+      onWhy={nothing}
+      onAdd={nothing}
+      onMenu={nothing}
+    />
+  </main>
+)
+
+// Today as a page that begins and ends (Proposals/calm, A · La soglia): one article large, the keys on another, one read.
+export const Today: StoryObj = {
+  render: () =>
+    todayPage(
+      today.picks.map((p, i) => ({
+        ...p,
+        read: i === 1,
+        picture: [picture('burlywood', 'sienna'), undefined, picture('lightsteelblue', 'steelblue')][i],
+      })),
+      true,
+    ),
+}
+
+// Without a picture an article has only its words.
+export const TodayWords: StoryObj = { render: () => todayPage(today.picks.slice(0, 3), true) }
+
+// All read, and nothing else to read: the page ends all the same.
+export const TodayOver: StoryObj = {
+  render: () =>
+    todayPage(
+      today.picks.map((p) => ({ ...p, read: true })),
+      false,
+    ),
+}
+
+// Why these, for who asks: each with its reason, and from how many.
+export const WhyTheseFive: StoryObj = {
+  render: () => (
+    <WhyThese
+      words={words}
+      lang="it"
+      today={today}
+      onOpen={nothing}
+      onAgain={nothing}
+      onHow={nothing}
+      onClose={nothing}
+    />
+  ),
+}
+
+// Reading with nothing around: the note beside its words, or under them on a phone; at the end one article more.
+export const ArticleNoted: StoryObj = {
+  render: () => (
+    <article className="h-dvh overflow-y-auto bg-surface">
+      <ArticleView
+        words={words}
+        item={{
+          ...article,
+          kept: 4,
+          content:
+            '<p>I corvi di un incrocio lasciano cadere le noci quando è rosso, e le raccolgono al rosso dopo. Quest’autunno una classe di dodicenni si è seduta lì con i quaderni, e ha contato.</p><p>In nove giorni l’hanno visto 214 volte. Hanno visto anche che i giovani guardano i vecchi per settimane, prima di provare.</p><p>La maestra dice che il difficile non è stato contare.</p>',
+        }}
+        lang="it"
+        labels={[]}
+        ai
+        whole
+        next={today.picks[2]}
+        marks={[
+          { ...marks[0], quote: 'i giovani guardano i vecchi per settimane', note: 'Come noi con il pane.' },
+          { ...marks[1], quote: 'prima di provare', note: 'Farlo vedere ad Anna.' },
+        ]}
+        similar={similar}
+        onSummarise={nothing}
+        onAbout={nothing}
+        onOpen={nothing}
+        onBack={nothing}
+        onPatch={nothing}
+        onLabel={nothing}
+        onRemoveAILabels={nothing}
+        onKeep={nothing}
+        onMark={nothing}
+        onMarkNote={nothing}
+        onUnmark={nothing}
+      />
+    </article>
+  ),
 }
 
 // What a card has no room for, from its reason or, without a pointer, from its dots.

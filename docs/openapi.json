@@ -2398,6 +2398,110 @@
         ]
       }
     },
+    "/api/v1/halfway": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getHalfway",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "duration": {
+                            "type": "integer"
+                          },
+                          "enclosureType": {
+                            "type": "string"
+                          },
+                          "enclosureUrl": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "labels": {
+                            "items": {},
+                            "type": "array"
+                          },
+                          "listenedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "place": {
+                            "type": "integer"
+                          },
+                          "position": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "read": {
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "labels",
+                          "published",
+                          "read",
+                          "source",
+                          "sourceId",
+                          "summary",
+                          "title",
+                          "url"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "What the person started in the last two weeks and left before its end, the last one first.",
+        "tags": [
+          "Articles"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "description": "Signed in, with a session or a token. Closed on the public demo.",
@@ -2860,6 +2964,9 @@
                           "page": {
                             "type": "string"
                           },
+                          "picture": {
+                            "type": "string"
+                          },
                           "position": {
                             "type": "integer"
                           },
@@ -3227,6 +3334,9 @@
                           "type": "integer"
                         },
                         "page": {
+                          "type": "string"
+                        },
+                        "picture": {
                           "type": "string"
                         },
                         "place": {
@@ -4018,6 +4128,9 @@
                         "minutes": {
                           "type": "integer"
                         },
+                        "picture": {
+                          "type": "string"
+                        },
                         "published": {
                           "format": "date-time",
                           "type": "string"
@@ -4149,6 +4262,9 @@
                           "type": "integer"
                         },
                         "page": {
+                          "type": "string"
+                        },
+                        "picture": {
                           "type": "string"
                         },
                         "published": {
@@ -7336,6 +7452,97 @@
           }
         },
         "summary": "Everything the person kept, with text, highlights and notes: format json (one file) or markdown (a zip of .md files by category).",
+        "tags": [
+          "Memory"
+        ]
+      }
+    },
+    "/api/v1/memory/given-back": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getMemoryGivenBack",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "marks": {
+                      "items": {
+                        "properties": {
+                          "at": {
+                            "type": "integer"
+                          },
+                          "createdAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "keptId": {
+                            "type": "integer"
+                          },
+                          "quote": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "createdAt",
+                          "id",
+                          "keptId",
+                          "quote",
+                          "title"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "marks"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `unclear`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "A few of the person's highlights to go back to, others every day.",
         "tags": [
           "Memory"
         ]

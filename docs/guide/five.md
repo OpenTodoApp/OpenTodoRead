@@ -24,17 +24,17 @@ With [the AI](ai.md) set up, write what you want to read in **Settings › Your 
 
 Leave it empty and the signals choose alone.
 
-## The day beside them
+## The page of today
 
-Each card says why it is there in a word or two; rest on it for the whole reason. Beside the five, or after them on a phone:
+One article is large and the others are small: read what you like, in any order. The next one takes the large place when you have read the first. After them comes something you highlighted in your [memory](memory.md), another every day, and then the page is over: **Five more** if you want them, or **Explore the rest**.
 
-- **How I chose**: how many articles they come from, and what counted most;
-- **Next in line**: the next three;
-- **Still to read**: how many others wait in each folder. Touch one to go there.
+What you left halfway in the last two weeks, an article or an episode, is one line at the top. The cross lets it go.
+
+**Why these?** at the end gives the reason for each, and out of how many articles they were chosen. From there you can change what counts, or have them chosen again.
 
 ## Correcting them
 
-**More like this** and **Less like this** show when you point at an article; on a phone they are under its three dots. On one of the five, less gives its place to the next. After a few corrections Read may propose a rule, or more or less of a source, and does it only if you say yes.
+**More like this** and **Less like this** are behind the three dots that show when you point at an article, with why it is here, **Later** and **Skip**; on a phone hold the article, or swipe it. Less gives its place to the next. After a few corrections Read may propose a rule, or more or less of a source, and does it only if you say yes.
 
 ## Changing what counts
 
@@ -42,4 +42,4 @@ Each card says why it is there in a word or two; rest on it for the whole reason
 
 ## From elsewhere
 
-`otr today`, the API and an agent over MCP show the five, choose again and correct them.
+`otr today`, the API and an agent over MCP show the five, choose again and correct them. `otr halfway` lists what you left halfway, and `otr highlights` a few of your highlights.

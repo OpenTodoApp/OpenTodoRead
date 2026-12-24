@@ -25,6 +25,8 @@ for (const story of stories(root))
   for (const theme of ["light", "dark"]) {
     const page = await browser.newPage({
       viewport: { width: 1280, height: 800 },
+      // The page as it settles: halfway through a fade its colours are not the ones people read.
+      reducedMotion: "reduce",
     });
     await page.goto(storyURL(base, story.id, theme));
     await page.locator("#storybook-root > *").first().waitFor();

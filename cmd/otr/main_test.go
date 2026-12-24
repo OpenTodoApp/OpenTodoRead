@@ -113,6 +113,10 @@ func TestCLI(t *testing.T) {
 			raw, _ := io.ReadAll(r.Body)
 			patched = append(patched, r.Method+" "+r.URL.Path+" "+string(raw))
 			_, _ = io.WriteString(w, `{"subject":"sqlite","kept":[{"id":4,"title":"Why SQLite","source":"News","category":"Tech","keptAt":"2026-12-01T10:00:00Z"}],"quotes":[{"quote":"One file","note":"cite","title":"Why SQLite","keptId":4}],"counts":{"kept":1,"quotes":1,"notes":1},"first":"2026-12-01T10:00:00Z","last":"2026-12-01T10:00:00Z","fresh":[{"id":9,"title":"SQLite 4","source":"News"}],"answer":"One file [1].","cited":[{"n":1,"id":4,"title":"Why SQLite","source":"News"}]}`)
+		case r.URL.Path == "/api/v1/memory/given-back":
+			_, _ = io.WriteString(w, `{"marks":[{"id":1,"quote":"Small lasts","note":"Tell Ada","title":"Why SQLite"}]}`)
+		case r.URL.Path == "/api/v1/halfway":
+			_, _ = io.WriteString(w, `{"items":[{"id":12,"title":"The lighthouse","source":"Low Tide","position":3723,"duration":5000},{"id":7,"title":"Bread","source":"Kitchen"}]}`)
 		case r.URL.Path == "/api/v1/memory/echoes":
 			_, _ = io.WriteString(w, `{"echoes":[{"kept":{"id":4,"title":"Why SQLite"},"item":{"id":9,"title":"SQLite 4","source":"News"}}]}`)
 		case r.URL.Path == "/api/v1/today/how" || r.URL.Path == "/api/v1/today/signals":
@@ -434,6 +438,12 @@ func TestCLI(t *testing.T) {
 	}
 	if out, err := do("order"); err != nil || out != "2 placed; 1 not placed yet.\n" {
 		t.Fatalf("order: %q %v", out, err)
+	}
+	if out, err := do("highlights"); err != nil || !strings.Contains(out, "“Small lasts”\n  Why SQLite\n  Your note: Tell Ada") {
+		t.Fatalf("highlights: %q %v", out, err)
+	}
+	if out, err := do("halfway"); err != nil || !strings.Contains(out, "heard to 1:02:03") || !strings.Contains(out, "half read") {
+		t.Fatalf("halfway: %q %v", out, err)
 	}
 	if out, err := do("echoes"); err != nil || !strings.Contains(out, `follows up 4 "Why SQLite"`) {
 		t.Fatalf("echoes: %q %v", out, err)

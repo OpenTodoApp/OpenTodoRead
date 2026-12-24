@@ -24,17 +24,17 @@ Con [la AI](ai.md) configurata, scrivi che cosa vuoi leggere in **Impostazioni �
 
 Se la lasci vuota, scelgono solo i segnali.
 
-## La giornata accanto
+## La pagina di oggi
 
-Ogni scheda dice perché è lì in una parola o due; fermati sopra per leggere il motivo intero. Accanto ai cinque, o sotto di loro sul telefono:
+Un articolo è grande e gli altri sono piccoli: leggi quello che vuoi, nell’ordine che vuoi. Letto il primo, il prossimo prende il posto grande. Dopo di loro c’è qualcosa che hai sottolineato nella tua [memoria](memory.md), ogni giorno un’altra, e poi la pagina finisce: **Altri 5** se ti va, oppure **Esplora il resto**.
 
-- **Come ho scelto**: da quanti articoli vengono, e che cosa ha contato di più;
-- **I prossimi**: i tre che seguono;
-- **Ancora da leggere**: quanti altri aspettano in ogni cartella. Toccane una per andarci.
+Quello che hai lasciato a metà nelle ultime due settimane, un articolo o un episodio, è una riga in cima. La croce lo lascia andare.
+
+**Perché queste?**, in fondo, dice il motivo di ognuna e fra quanti articoli sono state scelte. Da lì puoi cambiare che cosa conta, o farle scegliere di nuovo.
 
 ## Correggerli
 
-**Di più così** e **Meno così** compaiono quando passi sopra un articolo; sul telefono sono sotto i suoi tre puntini. Su uno dei cinque, «Meno così» lascia il posto al prossimo. Dopo qualche correzione Read può proporti una regola, o più o meno spazio a una fonte, e lo fa solo se dici di sì.
+**Di più così** e **Meno così** sono dietro i tre puntini che compaiono quando passi sopra un articolo, insieme al perché è lì, a **Più tardi** e a **Salta**; sul telefono tieni premuto l’articolo, o scorrilo di lato. «Meno così» lascia il posto al prossimo. Dopo qualche correzione Read può proporti una regola, o più o meno spazio a una fonte, e lo fa solo se dici di sì.
 
 ## Cambiare cosa conta
 
@@ -42,4 +42,4 @@ Ogni scheda dice perché è lì in una parola o due; fermati sopra per leggere i
 
 ## Da altre parti
 
-`otr today`, l’API e un agente via MCP mostrano i cinque, li scelgono di nuovo e li correggono.
+`otr today`, l’API e un agente via MCP mostrano i cinque, li scelgono di nuovo e li correggono. `otr halfway` elenca quello che hai lasciato a metà, e `otr highlights` qualche tua sottolineatura.

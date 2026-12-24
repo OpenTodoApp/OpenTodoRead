@@ -60,3 +60,25 @@ func TestDirect(t *testing.T) {
 		t.Errorf("an address nobody signed: %s", got)
 	}
 }
+
+func TestPicture(t *testing.T) {
+	signer := Signer{Key: []byte("k")}
+	big := `<img src="https://example.com/a.jpg?w=1&amp;h=2" alt="">`
+	for name, c := range map[string]struct{ html, want string }{
+		"none":                 {"<p>Words</p>", ""},
+		"the first":            {"<p>Words</p>" + big + `<img src="https://example.com/b.jpg">`, "https://example.com/a.jpg?w=1&h=2"},
+		"not a counter's dot":  {`<img src="https://t.example/p.gif" width="1" height="1">` + big, "https://example.com/a.jpg?w=1&h=2"},
+		"nor a badge":          {`<img src="https://t.example/share.png" width="96">`, ""},
+		"nor one in the page":  {`<img src="data:image/gif;base64,R0lGOD">`, ""},
+		"a large one is taken": {`<img src="https://example.com/a.jpg" width="800" height="600">`, "https://example.com/a.jpg"},
+	} {
+		want := c.want
+		if want != "" {
+			want = signer.ImagePath(want)
+		}
+		safe, _ := Clean(c.html, nil, signer)
+		if got := Picture(safe); got != want {
+			t.Errorf("%s: got %q, want %q", name, got, want)
+		}
+	}
+}

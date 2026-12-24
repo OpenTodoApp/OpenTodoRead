@@ -6,6 +6,8 @@ Quello che leggi si dimentica presto, e i link smettono di funzionare. La memori
 
 Scegli **Conserva** su un articolo, o sottolinea delle parole: anche questo lo conserva. La copia resta quando il sito toglie l’articolo, e quando smetti di seguire la fonte.
 
+Una nota resta accanto alle parole che hai sottolineato: a margine sul computer, sotto il paragrafo sul telefono. **Oggi** ti restituisce una tua sottolineatura, ogni giorno un’altra.
+
 Per una pagina trovata altrove, premi **+** accanto al titolo e incolla il suo indirizzo, oppure condividila con Read dal telefono. Read ne conserva tutto il testo, e il sito non diventa una fonte. Quando il testo non si può leggere, per esempio dietro un accesso, conserva il titolo e il link e te lo dice; puoi riprovare più tardi.
 
 ## Da Pocket o Omnivore
