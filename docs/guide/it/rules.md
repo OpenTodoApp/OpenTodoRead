@@ -1,15 +1,30 @@
 # Regole
 
-Una regola fa per te la parte noiosa: quando un articolo ha una certa parola, fai questo. Per esempio, segna letto tutto ciò che ha «sponsorizzato» nel titolo, o metti tutto quello che parla di «SQLite» nella raccolta Database.
+Una regola fa per te la parte noiosa: quando arriva un articolo così, fai questo. Per esempio, segna come letto tutto ciò che ha «sponsorizzato» nel titolo, o metti i podcast lunghi in [Più tardi](deciding.md) per il weekend.
 
 ## Crearne una
 
-1. Scrivi una o più parole. Ne basta una; maiuscole e accenti non contano.
-2. Se vuoi, scrivi sotto **Ma nessuna di queste** le parole che la fermano: «apple», ma non «ricetta».
-3. Di’ dove guardare: nel titolo, nel testo, nell’autore o ovunque, di una fonte o di tutte.
-4. Di’ che cosa fare: segnarlo letto, conservarlo nella [memoria](memory.md) o metterlo in una [raccolta](collections.md).
+Scegli **Nuova regola** in **Impostazioni › Regole**, o una delle quattro da cui partire. Una regola si legge dall’alto in basso:
 
-Prima di salvare, la pagina mostra gli articoli degli ultimi 30 giorni che la regola avrebbe preso, così vedi subito se una parola prende troppo. Una regola salvata agisce sui nuovi articoli quando arrivano, e su quelli ancora da leggere.
+1. **Quando arriva un articolo con…** Ogni blocco è una condizione, e devono valere tutte. Dentro un blocco ne basta una: una delle parole, una delle fonti.
+2. **Allora** scegli che cosa fare, una cosa o più: metterlo in una [raccolta](collections.md), conservarlo nella [memoria](memory.md), rimandarlo a più tardi o segnarlo come letto. Quello che segni letto non si può anche rimandare.
+
+| Blocco | Che cosa guarda |
+| --- | --- |
+| Titolo, Testo, Autore, Ovunque | Le parole. Ovunque è i tre insieme |
+| Fonte, Cartella | Da dove arriva |
+| Tipo | Articolo, podcast o newsletter |
+| Durata | I minuti di lettura o di ascolto |
+
+Accanto a ogni nome puoi rovesciarlo: **non contiene**, **non è**. Almeno un blocco deve dire che cosa prendere.
+
+La durata è quella del testo che dà il feed, o dell’episodio. Quando non si sa, come con un feed che dà solo le prime righe, la regola lascia stare l’articolo.
+
+Mentre la costruisci, la pagina mostra gli articoli degli ultimi 30 giorni che avrebbe preso, con le parole che li hanno scelti. Una regola salvata agisce sui nuovi articoli quando arrivano, e su quelli ancora da leggere.
+
+## Cambiarla e sospenderla
+
+Scegli una regola per cambiarla o rimuoverla. Il suo interruttore la sospende: non si perde niente, e quando la riaccendi agisce su quello che arriva da lì in poi. Ciò che una regola ha già fatto resta.
 
 ## Parole e parole esatte
 
@@ -19,7 +34,7 @@ Una parola si trova anche dentro quelle più lunghe: «sponsor» prende anche «
 - `"open source"` prende le due parole insieme, in quest’ordine.
 - `"C++"` prende «C++» e non «vitamina C».
 
-Vale allo stesso modo nei due campi. Un trattino davanti a una parola, come in una [ricerca](search.md), la mette tra quelle da escludere.
+Un trattino davanti a una parola, come in una [ricerca](search.md), la mette in un blocco di parole da escludere.
 
 ## Regole suggerite
 

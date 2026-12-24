@@ -1,4 +1,4 @@
-import { useId, useState, type KeyboardEvent } from 'react'
+import { Fragment, useId, useState, type KeyboardEvent } from 'react'
 import type { Words } from '../../i18n/words'
 import { Icon } from '../../ui'
 
@@ -9,6 +9,7 @@ export function WordsField({
   placeholder,
   hint,
   list,
+  or,
   out = false,
   max = 20,
   length = 100,
@@ -19,9 +20,11 @@ export function WordsField({
   words: Words
   label: string
   placeholder: string
-  /** Said while the field is in use. */
+  /** How to write them, under the field. It does not come and go: what is under it would move as it is pressed. */
   hint?: string
   list: string[]
+  /** Said between two words. */
+  or?: string
   /** Words to leave out: they do not look like those looked for. */
   out?: boolean
   max?: number
@@ -58,17 +61,19 @@ export function WordsField({
   }
 
   return (
-    <div className="group">
+    <div>
       <div className="flex min-h-10 flex-wrap items-center gap-1.5 rounded-control border border-input bg-surface px-2 py-1.5 focus-within:border-focus focus-within:ring-2 focus-within:ring-focus/30 max-md:min-h-11">
-        {list.map((w) => (
-          <Removable
-            key={w}
-            className={out ? 'bg-sunken text-default' : 'bg-accent-soft text-on-accent-soft'}
-            label={words.removeWord(w)}
-            onRemove={() => onChange(list.filter((x) => x !== w))}
-          >
-            {w}
-          </Removable>
+        {list.map((w, i) => (
+          <Fragment key={w}>
+            {or && i > 0 && <span className="text-meta text-muted">{or}</span>}
+            <Removable
+              className={out ? 'bg-sunken text-default' : 'bg-accent-soft text-on-accent-soft'}
+              label={words.removeWord(w)}
+              onRemove={() => onChange(list.filter((x) => x !== w))}
+            >
+              {w}
+            </Removable>
+          </Fragment>
         ))}
         <input
           aria-label={label}
@@ -92,7 +97,7 @@ export function WordsField({
         )}
       </div>
       {hint && (
-        <p id={id + 'h'} className="mt-1.5 hidden text-meta text-muted group-focus-within:block">
+        <p id={id + 'h'} className="mt-1.5 text-meta text-muted">
           {hint}
         </p>
       )}

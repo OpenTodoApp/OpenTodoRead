@@ -159,6 +159,13 @@ field says it is saved, typing replaces it, a button removes it. Something that 
 a button beside it that tries the values on screen and answers in a `Notice` right there, not after a reload. One file
 per section in `web/src/settings/`.
 
+A rule is built as "Il percorso" (proposal A of `Proposals/rule-builder`, picked on 2026-12-24 while the maintainer was
+away, over a rule written as one large sentence and one made by touching words in real articles;
+`web/src/settings/rules/`, stories in `Settings/Rules`): the article arrives, then one block for each condition, joined by a
+line with the word that joins them, then what is done as rows to turn on. What it would take is beside it, or at the end on a phone,
+where the count stays under the title. The page lists what exists first, with the way to make another at the top; without
+any, it offers four to start from. The builder has an address of its own, so Back returns to the list.
+
 ## Workbench
 
 `make storybook` opens it on http://localhost:6006: foundations, primitives and proposals, light, dark or side by side,

@@ -40,6 +40,8 @@ export function Builder({
   const set = (key: number, c: RuleCondition) =>
     onChange({ ...draft, when: draft.when.map((x) => (x.key === key ? { ...c, key } : x)) })
 
+  const firstWords = draft.when.find((c) => isWords(blockOf(c)))
+
   function add(id: BlockId) {
     const block = newBlock(id)
     setAdded(block.key)
@@ -162,8 +164,9 @@ export function Builder({
                   words={words}
                   label={`${name}: ${words.ruleAddWord}`}
                   placeholder={words.ruleAddMore}
-                  hint={words.ruleWordsHint}
+                  hint={c === firstWords ? words.ruleWordsHint : undefined}
                   list={c.values}
+                  or={words.ruleOr}
                   out={c.not}
                   autoFocus={added === c.key && !c.values.length}
                   onChange={(values) => setWords(c, values)}
@@ -175,7 +178,9 @@ export function Builder({
       })}
       {draft.when.length < 12 && (
         <>
-          <Joint>{words.ruleJoin.and}</Joint>
+          <Joint>
+            <Icon name="plus" size="xs" />
+          </Joint>
           <div
             role="group"
             aria-label={words.ruleAddCondition}
@@ -205,7 +210,7 @@ function Joint({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-9 items-center ps-7">
       <span aria-hidden="true" className="h-full border-s border-strong" />
-      <span className="-ms-3 rounded-full border border-default bg-canvas px-2 text-hint text-muted max-lg:bg-ground">
+      <span className="-ms-3 rounded-full border border-default bg-canvas px-2 py-px text-hint text-muted max-lg:bg-ground">
         {children}
       </span>
     </div>
@@ -345,19 +350,16 @@ function Actions({
     onChange([...rest, d === 'label' ? { do: d, label: '' } : d === 'later' ? { do: d, until: 'someday' } : { do: d }])
   }
   return (
-    <div className="grid items-start gap-2 sm:grid-cols-2">
+    <div className={`${card} divide-y divide-soft overflow-hidden`}>
       {ACTIONS.map((d) => {
         const on = has(d)
         return (
-          <div
-            key={d}
-            className={`rounded-card border transition-colors max-lg:rounded-phone-card ${on ? 'border-focus bg-surface' : 'border-soft bg-surface max-lg:border-transparent'}`}
-          >
+          <div key={d}>
             <button
               type="button"
               aria-pressed={on}
               onClick={() => toggle(d)}
-              className={`flex min-h-13 w-full cursor-pointer items-center gap-3 rounded-[inherit] px-3 text-start text-body font-medium ${on ? 'text-strong' : 'text-default hover:bg-hover'}`}
+              className={`flex min-h-13 w-full cursor-pointer items-center gap-3 px-4 focus-visible:-outline-offset-2 text-start text-body font-medium ${on ? 'text-strong' : 'text-default hover:bg-hover'}`}
             >
               <span className={on ? 'text-accent' : 'text-muted'}>
                 <Icon name={actionIcon[d]} size="md" />
@@ -371,7 +373,7 @@ function Actions({
               </span>
             </button>
             {on && d === 'label' && (
-              <div className="px-3 pb-3">
+              <div className="px-4 pb-4 sm:ps-13">
                 <WordsField
                   words={words}
                   label={words.labelName}
@@ -390,9 +392,9 @@ function Actions({
               </div>
             )}
             {later && d === 'later' && (
-              <div className="px-3 pb-3">
+              <div className="px-4 pb-4 sm:ps-13">
                 <SegmentedControl<RuleUntil>
-                  className="w-full"
+                  className="w-full sm:w-80"
                   label={words.ruleActions.later}
                   value={later.until}
                   onChange={(until) => onChange(then.map((a) => (a.do === 'later' ? { ...a, until } : a)))}

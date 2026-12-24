@@ -1,5 +1,4 @@
-import { useEffect, useState } from 'react'
-import { api, type RuleBody, type RulePreview } from '../../api'
+import type { RuleBody, RulePreview } from '../../api'
 import type { Words } from '../../i18n/words'
 import { shortDay } from '../../reader/place'
 import { Chip, hueOf } from '../../ui'
@@ -7,8 +6,15 @@ import { around, parts, wordsIn } from './model'
 
 /** What the rule would have taken in the last days, while it is made: how many, on which days, and the newest few with
  * the words that chose them. */
-export function Trial({ words, body }: { words: Words; body: RuleBody | undefined }) {
-  const seen = usePreview(body)
+export function Trial({
+  words,
+  body,
+  seen,
+}: {
+  words: Words
+  body: RuleBody | undefined
+  seen: RulePreview | undefined
+}) {
   const lang = document.documentElement.lang || 'en'
   const title = body ? wordsIn(body.when, 'title', 'any') : []
   const text = body ? wordsIn(body.when, 'text', 'any') : []
@@ -16,8 +22,9 @@ export function Trial({ words, body }: { words: Words; body: RuleBody | undefine
   const top = Math.max(1, ...(seen?.perDay ?? []))
   return (
     <section
+      id="rule-trial"
       aria-label={words.ruleTrial}
-      className="rounded-card border border-soft bg-surface p-4 max-lg:rounded-phone-card max-lg:border-0 lg:sticky lg:top-6"
+      className="scroll-mt-28 rounded-card border border-soft bg-surface p-4 max-lg:rounded-phone-card max-lg:border-0 lg:sticky lg:top-6"
     >
       {!body || !seen ? (
         <p className="text-body text-muted">{body ? '…' : words.ruleTrialEmpty}</p>
@@ -27,7 +34,7 @@ export function Trial({ words, body }: { words: Words; body: RuleBody | undefine
             <span className="text-display text-strong tabular-nums">{seen.matches}</span>
             <span className="text-meta text-muted">{words.ruleOf(seen.total, seen.days)}</span>
           </p>
-          {seen.perDay.some((n) => n > 0) && (
+          {seen.perDay.filter((n) => n > 0).length > 1 && (
             <div aria-hidden="true" className="mt-3 flex h-10 items-end gap-[3px]">
               {seen.perDay.map((n, i) => (
                 <span
@@ -83,26 +90,4 @@ function Marked({ parts }: { parts: string[] }) {
       p
     ),
   )
-}
-
-/** Asked a moment after the conditions stop changing; what was seen stays until the new answer comes. */
-function usePreview(body: RuleBody | undefined): RulePreview | undefined {
-  const [seen, setSeen] = useState<RulePreview>()
-  const sig = body && JSON.stringify(body.when)
-  useEffect(() => {
-    if (!sig) return
-    let live = true
-    const t = setTimeout(() => {
-      // Only what it takes counts here; an action not finished yet does not matter.
-      api.previewRule({ when: JSON.parse(sig), then: [{ do: 'read' }] }).then(
-        (got) => live && setSeen(got),
-        () => {},
-      )
-    }, 250)
-    return () => {
-      live = false
-      clearTimeout(t)
-    }
-  }, [sig])
-  return seen
 }

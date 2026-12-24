@@ -126,6 +126,8 @@ otr rules -json
 otr rules -field title -action read -preview sponsored -json   # what it would have caught
 otr rules -field title -action read sponsored -json            # add it; -change ID changes one, -rm ID removes
 otr rules -field any -action keep apple -not recipe -not '"Apple Store"' -json   # but none of these; quotes: only as written
+otr rules -if title=sqlite,database -if kind=article -if not-source=ID -if longer=10 -do label=Databases -do later=weekend -json   # every -if must be met; every -do is done
+otr rules -pause ID                # stop a rule without removing it; -resume ID
 otr rules -suggestions -json       # suggested from what is skipped; -dismiss KEY
 otr mute -json                     # muted subjects, until when, how many articles each hides
 otr mute -preview election -json   # what would leave the lists

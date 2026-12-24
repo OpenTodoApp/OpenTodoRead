@@ -277,8 +277,8 @@ export const en = {
     length: 'Length',
   },
   ruleOps: {
-    has: 'has one of',
-    hasNot: 'has none of',
+    has: 'contains',
+    hasNot: 'does not contain',
     is: 'is',
     isNot: 'is not',
     longer: 'more than',
@@ -294,10 +294,12 @@ export const en = {
   ruleWordsHint: 'Enter ends a word. In quotes, it is found only as you write it.',
   ruleGone: 'No longer followed',
   ruleActions: { read: 'Mark as read', keep: 'Keep', label: 'In a collection', later: 'Later' },
-  ruleUntil: { tomorrow: 'Tomorrow', weekend: 'Weekend', someday: 'When I have time' },
+  ruleUntil: { tomorrow: 'Tomorrow', weekend: 'Weekend', someday: 'Some day' },
   ruleTrial: 'What it would take',
   ruleOf: (total: number, days: number) => `of ${total} articles in the last ${days} days`,
-  ruleNow: (n: number) => (n === 1 ? '1 is unread: it acts on it at once' : `${n} are unread: it acts on them at once`),
+  ruleNow: (n: number) =>
+    n === 1 ? 'Saved, it acts at once on the 1 still unread' : `Saved, it acts at once on the ${n} still unread`,
+  ruleSeen: (n: number, total: number) => `${n} of ${total} articles`,
   ruleTrialEmpty: 'Say what to look for, and here are the articles it would have taken.',
   ruleKept: (n: number) =>
     n === 0
@@ -321,11 +323,11 @@ export const en = {
     any: ['anywhere', 'nowhere'],
     source: ['from', 'not from'],
     folder: ['in the folder', 'not in the folder'],
+    kind: ['kind', 'not of kind'],
     longer: ['more than'],
     shorter: ['less than'],
   },
   ruleOr: 'or',
-  ruleNot: 'not',
   ruleSaidMinutes: (n: number) => (n === 1 ? '1 minute' : `${n} minutes`),
   ruleIn: 'In',
   addRule: 'Create the rule',
@@ -1510,8 +1512,8 @@ export const it: Words = {
     length: 'Durata',
   },
   ruleOps: {
-    has: 'ha una di',
-    hasNot: 'non ha nessuna di',
+    has: 'contiene',
+    hasNot: 'non contiene',
     is: 'è',
     isNot: 'non è',
     longer: 'più di',
@@ -1524,14 +1526,17 @@ export const it: Words = {
   ruleRemoveCondition: (field: string) => `Togli la condizione ${field}`,
   ruleAddWord: 'Aggiungi una parola',
   ruleAddMore: 'Aggiungi…',
-  ruleWordsHint: 'Invio chiude una parola. Tra virgolette, solo se è scritta così.',
+  ruleWordsHint: 'Invio chiude una parola. Tra virgolette, vale solo scritta così.',
   ruleGone: 'Non più seguita',
   ruleActions: { read: 'Segna come letto', keep: 'Conserva', label: 'In una raccolta', later: 'Più tardi' },
-  ruleUntil: { tomorrow: 'Domani', weekend: 'Weekend', someday: 'Quando ho tempo' },
+  ruleUntil: { tomorrow: 'Domani', weekend: 'Weekend', someday: 'Un giorno' },
   ruleTrial: 'Cosa prenderebbe',
   ruleOf: (total: number, days: number) => `di ${total} articoli negli ultimi ${days} giorni`,
   ruleNow: (n: number) =>
-    n === 1 ? '1 è ancora da leggere: agisce subito' : `${n} sono ancora da leggere: agisce subito`,
+    n === 1
+      ? 'Salvata, agisce subito su quello ancora da leggere'
+      : `Salvata, agisce subito sui ${n} ancora da leggere`,
+  ruleSeen: (n: number, total: number) => `${n} di ${total} articoli`,
   ruleTrialEmpty: 'Di’ che cosa cercare, e qui vedi gli articoli che avrebbe preso.',
   ruleKept: (n: number) =>
     n === 0
@@ -1555,11 +1560,11 @@ export const it: Words = {
     any: ['ovunque', 'da nessuna parte'],
     source: ['da', 'non da'],
     folder: ['nella cartella', 'non nella cartella'],
+    kind: ['tipo', 'non di tipo'],
     longer: ['più di'],
     shorter: ['meno di'],
   },
   ruleOr: 'o',
-  ruleNot: 'non',
   ruleSaidMinutes: (n: number) => (n === 1 ? '1 minuto' : `${n} minuti`),
   ruleIn: 'In',
   addRule: 'Crea la regola',

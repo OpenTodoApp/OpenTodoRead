@@ -8,6 +8,7 @@ import { Builder } from './rules/Builder'
 import { bodyOf, draftOf, starters, type Draft } from './rules/model'
 import { Proposed, RuleList, Starters } from './rules/RuleList'
 import { Trial } from './rules/Trial'
+import { usePreview } from './rules/usePreview'
 
 const blank: RuleBody = { when: [{ field: 'title', values: [] }], then: [] }
 
@@ -118,18 +119,23 @@ function Head({
   help,
   back,
   action,
+  below,
 }: {
   title: string
   help?: React.ReactNode
   back?: React.ReactNode
   action: React.ReactNode
+  below?: React.ReactNode
 }) {
   return (
-    <div className="flex min-h-10 flex-wrap items-center gap-x-1 gap-y-3">
+    <div
+      className={`flex min-h-10 flex-wrap items-center gap-x-1 gap-y-3 ${back ? 'max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:-mx-4 max-lg:bg-ground max-lg:px-4 max-lg:py-2 max-lg:pt-[max(0.5rem,env(safe-area-inset-top))]' : ''}`}
+    >
       {back}
       <h1 className="text-h1 text-strong max-lg:text-display">{title}</h1>
       {help}
       <div className="ms-auto flex items-center gap-2">{action}</div>
+      {below}
     </div>
   )
 }
@@ -161,6 +167,7 @@ function Making({
   const [sure, setSure] = useState(false)
   const [problem, setProblem] = useState('')
   const body = bodyOf(draft)
+  const seen = usePreview(body)
   const ready = body && draft.then.length > 0 && draft.then.every((a) => a.do !== 'label' || a.label)
 
   async function keep() {
@@ -180,6 +187,7 @@ function Making({
     <div data-holds-notice className="space-y-6">
       <Head
         title={rule ? words.editRule : words.newRule}
+        help={<HelpLink words={words} page="rules" topic={words.rules} />}
         back={
           <Button
             variant="ghost"
@@ -207,12 +215,25 @@ function Making({
             </Button>
           </>
         }
+        below={
+          // On a phone what the rule takes is at the end of the page: how many it takes stays in sight.
+          seen && (
+            <button
+              type="button"
+              className="flex min-h-8 basis-full cursor-pointer items-center gap-1.5 text-meta font-medium text-accent lg:hidden"
+              onClick={() => document.getElementById('rule-trial')?.scrollIntoView({ behavior: 'smooth' })}
+            >
+              {words.ruleSeen(seen.matches, seen.total)}
+              <Icon name="chevron-right" size="xs" className="rotate-90" />
+            </button>
+          )
+        }
       />
       {problem && <Notice tone="danger">{problem}</Notice>}
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
         <Builder words={words} draft={draft} sources={sources} labels={labels} onChange={setDraft} />
         <div>
-          <Trial words={words} body={body} />
+          <Trial words={words} body={body} seen={seen} />
         </div>
       </div>
     </div>

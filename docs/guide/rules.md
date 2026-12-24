@@ -1,15 +1,30 @@
 # Rules
 
-A rule does the boring part for you: when an article has a certain word, do this. For example, mark read whatever has “sponsored” in the title, or put everything on “SQLite” in the collection Databases.
+A rule does the boring part for you: when an article like this arrives, do that. For example, mark read whatever has “sponsored” in the title, or put long podcasts in [Later](deciding.md) for the weekend.
 
 ## Making one
 
-1. Write one or more words. One of them is enough; case and accents do not matter.
-2. If you like, write under **But none of these** the words that stop it: “apple”, but not “recipe”.
-3. Say where to look: the title, the text, the author or anywhere, from one source or from any.
-4. Say what to do: mark it read, keep it in your [memory](memory.md) or put it in a [collection](collections.md).
+Choose **New rule** in **Settings › Rules**, or one of the four to start from. A rule reads from top to bottom:
 
-Before you save, the page shows the articles of the last 30 days the rule would have taken, so you see at once if a word catches too much. A saved rule acts on new articles as they arrive, and on those still unread.
+1. **When an article arrives with…** Each block is a condition, and all of them must be met. Inside a block one is enough: one of the words, one of the sources.
+2. **Then** choose what to do, one thing or more: put it in a [collection](collections.md), keep it in your [memory](memory.md), put it off until later, or mark it as read. What is marked read cannot also be put off.
+
+| Block | What it looks at |
+| --- | --- |
+| Title, Text, Author, Anywhere | Words. Anywhere is the three together |
+| Source, Folder | Where it comes from |
+| Kind | Article, podcast or newsletter |
+| Length | Minutes to read or to listen to |
+
+Beside each name you can turn it around: **does not contain**, **is not**. At least one block must say what to take.
+
+The length is that of the text the feed gives, or of the episode. When it is not known, as with a feed that gives only the first lines, the rule leaves the article alone.
+
+While you build it, the page shows the articles of the last 30 days it would have taken, with the words that chose them. A saved rule acts on new articles as they arrive, and on those still unread.
+
+## Changing and pausing
+
+Choose a rule to change it or remove it. Its switch pauses it: nothing is lost, and when you turn it on again it acts on what arrives from then on. What a rule already did stays.
 
 ## Words and exact words
 
@@ -19,7 +34,7 @@ A word is also found inside longer ones: “sponsor” takes “sponsored” too
 - `"open source"` takes the two words together, in that order.
 - `"C++"` takes “C++” and not “vitamin C”.
 
-It works the same in both fields. A dash before a word, as in a [search](search.md), puts it among those to leave out.
+A dash before a word, as in a [search](search.md), puts it in a block of words to leave out.
 
 ## Suggested rules
 

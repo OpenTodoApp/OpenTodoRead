@@ -29,14 +29,14 @@ export function RuleList({
   onPause: (r: Rule, paused: boolean) => void
 }) {
   return (
-    <ul className="space-y-2">
+    <ul className={`${card} divide-y divide-soft overflow-hidden`}>
       {rules.map((r) => (
-        <li key={r.id} className={`${card} flex items-center gap-4 pe-4 has-[button:first-child:hover]:bg-hover`}>
+        <li key={r.id} className="flex items-center gap-4 pe-4 has-[button:first-child:hover]:bg-hover">
           <button
             type="button"
             aria-label={words.ruleOpen(r.then.map((a) => said(words, a)).join(', '))}
             onClick={() => onOpen(r)}
-            className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 rounded-card p-4 pe-0 text-start focus-visible:outline-2 focus-visible:outline-focus"
+            className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 p-4 pe-0 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus"
           >
             <Tile hue={r.paused ? 'slate' : actionHue(r.then[0])} icon={actionIcon[r.then[0].do]} />
             <span className="min-w-0 flex-1">
@@ -44,7 +44,7 @@ export function RuleList({
                 className={`flex flex-wrap items-center gap-x-1.5 gap-y-1 text-body font-medium ${r.paused ? 'text-muted' : 'text-strong'}`}
               >
                 {r.then.map((a, i) => (
-                  <Fragment key={i}>
+                  <span key={i} className="inline-flex items-center gap-1.5">
                     {i > 0 && <span className="text-muted">·</span>}
                     {a.do === 'label' ? (
                       <>
@@ -53,13 +53,13 @@ export function RuleList({
                     ) : (
                       said(words, a)
                     )}
-                  </Fragment>
+                  </span>
                 ))}
               </span>
               <span className="mt-1 block text-meta text-muted first-letter:uppercase">
                 {r.when.map((c, i) => (
                   <Fragment key={i}>
-                    {i > 0 && ', '}
+                    {i > 0 && ` ${words.ruleJoin.and} `}
                     <Said words={words} c={c} sources={sources} />
                   </Fragment>
                 ))}
@@ -95,10 +95,10 @@ function Said({ words, c, sources }: { words: Words; c: RuleCondition; sources: 
       : c.field === 'kind'
         ? words.ruleKinds[v as RuleKind].toLowerCase()
         : v
-  const how = c.field === 'kind' ? c.not && words.ruleNot : words.ruleSay[c.field][c.not ? 1 : 0]
+  const how = words.ruleSay[c.field][c.not ? 1 : 0]
   return (
     <>
-      {how && `${how} `}
+      {how}{' '}
       {c.values.map((v, i) => (
         <Fragment key={v}>
           {i > 0 && ` ${words.ruleOr} `}

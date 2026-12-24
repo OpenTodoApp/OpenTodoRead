@@ -715,6 +715,7 @@
   /* A select inside a line of text: only its words and the arrow. */
   .ui-input--quiet {
     @apply w-auto cursor-pointer border-transparent bg-transparent px-1.5 py-1 text-muted hover:bg-hover;
+    field-sizing: content;
   }
   /* A slider in the hue around it, or the accent; the browser's own changes its track with the colour. */
   .ui-range {

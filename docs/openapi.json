@@ -9786,8 +9786,49 @@
                           "label": {
                             "type": "string"
                           },
+                          "paused": {
+                            "type": "boolean"
+                          },
                           "sourceId": {
                             "type": "string"
+                          },
+                          "then": {
+                            "items": {
+                              "properties": {
+                                "do": {
+                                  "type": "string"
+                                },
+                                "label": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "do"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "when": {
+                            "items": {
+                              "properties": {
+                                "field": {
+                                  "type": "string"
+                                },
+                                "values": {
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "type": "array"
+                                }
+                              },
+                              "required": [
+                                "field",
+                                "values"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
                           },
                           "words": {
                             "items": {
@@ -9802,7 +9843,10 @@
                           "field",
                           "hits",
                           "id",
+                          "paused",
                           "sourceId",
+                          "then",
+                          "when",
                           "words"
                         ],
                         "type": "object"
@@ -9906,8 +9950,52 @@
                         "label": {
                           "type": "string"
                         },
+                        "paused": {
+                          "type": "boolean"
+                        },
                         "sourceId": {
                           "type": "string"
+                        },
+                        "then": {
+                          "items": {
+                            "properties": {
+                              "do": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "do"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "when": {
+                          "items": {
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "not": {
+                                "type": "boolean"
+                              },
+                              "values": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "field",
+                              "values"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "words": {
                           "items": {
@@ -9922,7 +10010,10 @@
                         "field",
                         "hits",
                         "id",
+                        "paused",
                         "sourceId",
+                        "then",
+                        "when",
                         "words"
                       ],
                       "type": "object"
@@ -10009,8 +10100,46 @@
                         "id": {
                           "type": "string"
                         },
+                        "paused": {
+                          "type": "boolean"
+                        },
                         "sourceId": {
                           "type": "string"
+                        },
+                        "then": {
+                          "items": {
+                            "properties": {
+                              "do": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "do"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "when": {
+                          "items": {
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "values": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "field",
+                              "values"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "words": {
                           "items": {
@@ -10025,7 +10154,10 @@
                         "field",
                         "hits",
                         "id",
+                        "paused",
                         "sourceId",
+                        "then",
+                        "when",
                         "words"
                       ],
                       "type": "object"
@@ -10150,12 +10282,27 @@
                     },
                     "matches": {
                       "type": "integer"
+                    },
+                    "perDay": {
+                      "items": {
+                        "type": "integer"
+                      },
+                      "type": "array"
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "unread": {
+                      "type": "integer"
                     }
                   },
                   "required": [
                     "days",
                     "items",
-                    "matches"
+                    "matches",
+                    "perDay",
+                    "total",
+                    "unread"
                   ],
                   "type": "object"
                 }
@@ -10262,6 +10409,40 @@
                   "field": {
                     "type": "string"
                   },
+                  "paused": {
+                    "type": "boolean"
+                  },
+                  "then": {
+                    "items": {
+                      "properties": {
+                        "do": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "when": {
+                    "items": {
+                      "properties": {
+                        "field": {
+                          "type": "string"
+                        },
+                        "values": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
                   "words": {
                     "items": {
                       "type": "string"
@@ -10304,8 +10485,52 @@
                         "id": {
                           "type": "string"
                         },
+                        "paused": {
+                          "type": "boolean"
+                        },
                         "sourceId": {
                           "type": "string"
+                        },
+                        "then": {
+                          "items": {
+                            "properties": {
+                              "do": {
+                                "type": "string"
+                              },
+                              "label": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "do"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
+                        "when": {
+                          "items": {
+                            "properties": {
+                              "field": {
+                                "type": "string"
+                              },
+                              "not": {
+                                "type": "boolean"
+                              },
+                              "values": {
+                                "items": {
+                                  "type": "string"
+                                },
+                                "type": "array"
+                              }
+                            },
+                            "required": [
+                              "field",
+                              "values"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "words": {
                           "items": {
@@ -10320,7 +10545,10 @@
                         "field",
                         "hits",
                         "id",
+                        "paused",
                         "sourceId",
+                        "then",
+                        "when",
                         "words"
                       ],
                       "type": "object"
@@ -10335,6 +10563,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `rule`"
           },
           "401": {
             "content": {
@@ -10355,6 +10593,16 @@
               }
             },
             "description": "Not Found: `not_found`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `short_rule`"
           }
         },
         "summary": "Changes a rule.",
