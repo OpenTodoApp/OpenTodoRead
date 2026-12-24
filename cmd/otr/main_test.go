@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -452,7 +453,7 @@ func TestCLI(t *testing.T) {
 	if out, err := do("order"); err != nil || out != "2 placed; 1 not placed yet.\n" {
 		t.Fatalf("order: %q %v", out, err)
 	}
-	if out, err := do("highlights"); err != nil || !strings.Contains(out, "“Small lasts”\n  Why SQLite\n  Your note: Tell Ada") {
+	if out, err := do("highlights"); err != nil || !strings.Contains(out, "“Small lasts”\n  Why SQLite (1)\n  Your note: Tell Ada") {
 		t.Fatalf("highlights: %q %v", out, err)
 	}
 	if out, err := do("explore"); err != nil || !strings.HasPrefix(out, "Out of the ordinary\n  12  The lighthouse · Low Tide\n\nHome\n") || !strings.Contains(out, "In no folder\n  8") {
@@ -540,6 +541,12 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 		switch {
 		case r.URL.Path == "/api/v1/status":
 			_, _ = io.WriteString(w, `{"me":{"name":"Ada"}}`)
+		case r.URL.Path == "/api/v1/passage":
+			_, _ = io.WriteString(w, `{"text":"A quay is where boats stop."}`)
+		case r.URL.Path == "/api/v1/items/7/translation":
+			_, _ = io.WriteString(w, `{"translation":{"title":"Perché SQLite","content":"<p>Un file.</p>","translated":2,"total":2,"by":"m"}}`)
+		case r.URL.Path == "/api/v1/files":
+			_, _ = io.WriteString(w, `{"item":{"id":32,"title":"`+r.URL.Query().Get("name")+`"}}`)
 		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("show") == "later":
 			_, _ = io.WriteString(w, `{"items":[{"id":7,"source":"News","title":"Why SQLite","later":"someday"}]}`)
 		case r.URL.Path == "/api/v1/rules" && r.Method == "GET":
@@ -574,6 +581,8 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 			_, _ = io.WriteString(w, `{"backup":{"name":"read-20270102-030000.tar.gz","size":1048576,"createdAt":"2027-01-02T03:00:00Z"}}`)
 		case r.URL.Path == "/api/v1/memory/export":
 			_, _ = io.WriteString(w, `{"format":"opentodoread-memory","kept":[]}`+r.URL.Query().Get("format"))
+		case r.URL.Path == "/api/v1/saved":
+			_, _ = io.WriteString(w, `{"item":{"id":31,"title":"The harbour"}}`)
 		default:
 			w.WriteHeader(http.StatusNoContent)
 		}
@@ -637,6 +646,31 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 	}
 	if err := run(t.Context(), []string{"rules", "crypto"}, io.Discard); err == nil {
 		t.Fatal("a rule without an action")
+	}
+	words := filepath.Join(t.TempDir(), "said.vtt")
+	if err := os.WriteFile(words, []byte("WEBVTT"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if do("later", "youtu.be/x", "-transcript", words); !slices.Contains(sent, `POST /api/v1/saved {"transcript":"WEBVTT","url":"youtu.be/x"}`) {
+		t.Fatalf("a video with its words: %v", sent)
+	}
+	if out := do("later", "example.org/post", "-until", "someday"); !strings.Contains(out, "31\tThe harbour") || !slices.Contains(sent, `POST /api/v1/saved {"url":"example.org/post"}`) ||
+		!slices.Contains(sent, `PATCH /api/v1/items/31 {"later":"someday"}`) {
+		t.Fatalf("a page for later: %q %v", out, sent)
+	}
+	book := filepath.Join(t.TempDir(), "harbour.epub")
+	if err := os.WriteFile(book, []byte("PK"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out := do("later", book); !strings.Contains(out, "32\tharbour.epub") {
+		t.Errorf("later FILE: %q %v", out, sent)
+	}
+	if out := do("explain", "7", "the", "quay", "-question", "Why?"); out != "A quay is where boats stop.\n" || !strings.Contains(sent[0], `"do":"ask"`) ||
+		!strings.Contains(sent[0], `"item":7`) || !strings.Contains(sent[0], `"quote":"the quay"`) {
+		t.Errorf("explain: %q %v", out, sent)
+	}
+	if out := do("translate", "7"); out != "Perché SQLite\nm\n\nUn file.\n" {
+		t.Errorf("translate: %q", out)
 	}
 	if out := do("later"); !strings.Contains(out, "7  someday  News  Why SQLite") {
 		t.Fatalf("later: %q", out)

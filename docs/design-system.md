@@ -91,6 +91,13 @@ The reader is "Quiete" (proposal C, chosen on 2026-12-20): the list beside the s
 on phones, the article in large type. `web/src/Reader.tsx` holds the state; the pieces in `web/src/reader/` only draw
 what they are given, each with a story in `Reader/Quiete` on the fixed data of `web/src/proposals/api-fixtures.ts`.
 
+The filters of a search (`SearchFilters.tsx`, 2026-12-24) are a panel under the field, one line for each thing asked. Pressing one writes
+it in the field: the text is the only state, so that the panel teaches how a filter is written and nothing is hidden in it.
+
+What leaves the memory (`SharePage.tsx`, 2026-12-24) is behind one button of a kept thing, which has the accent while its page is shared.
+The page itself is written by the server, in the type of an article and the colours of the default theme, light or dark as the reader's
+device: no logo to press, nothing to sign up for. An address to give is always `AddressField`.
+
 The edition ("Rassegna", proposal B of `Proposals/edition`) is out of the app since 2026-12-21: the maintainer no longer
 wants the concept for now. `EditionView` and its stories stay in the workbench; the edition stays in the API, MCP and
 `otr edition`.
@@ -118,6 +125,10 @@ show under the pointer. An article without a picture has only words: nothing is 
 An article is read with nothing around (same proposal): the window is one `Sheet` with `whole`, the tools are five at most
 and leave while the page goes down, the rest is in the sheet of the three dots, and what it is about comes after its text.
 A note is beside its highlight (`layBeside` in `web/src/memory/marks.ts`), in the margin where 16rem are free.
+
+Going back over highlights is "Una seduta" (proposal A of `Proposals/review`, chosen on 2026-12-24;
+`web/src/memory/Sitting.tsx`): the whole window, one highlight at a time, three answers and an end. It never says how many wait or
+how many days were missed.
 
 Who follows nothing sees "Un indirizzo" (proposal A of `Proposals/first-use`, chosen on 2026-12-22, `FirstSource.tsx`) in
 place of the list and the article: one question in the serif, one address to write, and two ways to bring what is read
@@ -175,6 +186,10 @@ by Claude on 2026-12-24 while the maintainer was away; the others were two lists
 `web/src/settings/OwnWords.tsx`, first in Settings › Your five. Three small steps draw where the request is used; one
 field holds it, and a version the AI rewrites lands in that field with a way back, never beside it to only accept; what
 it would choose today is shown before anything is saved. An AI's text that a person will keep follows the same rule.
+
+A video is its still picture until it is pressed (`Video`). While it plays it stays at the top, no taller than about a third of the window,
+so that what is said can be read under it; the tools of the article come back in the room above it. It says neither how to use the times nor
+that a video has no transcript: the guide does.
 
 ## Help
 

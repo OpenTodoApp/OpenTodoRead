@@ -1,0 +1,4 @@
+- [x] 1.1 The export says what changed (`TestExportOnlyWhatChanged`) and `otr export -into` takes only that (`TestExportInto`)
+- [x] 1.2 A page is shared, renewed and ended (`TestShareAPage`, `TestTheDemoSharesNoPage`), over MCP and with `otr share -kept`
+- [x] 1.3 The dialogs of a kept thing and of a highlight (`out.test.ts`, stories `Out` and `Picture`), the export in Settings
+- [x] 1.4 The guide, in English and Italian, and the threat model

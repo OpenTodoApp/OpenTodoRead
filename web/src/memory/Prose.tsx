@@ -2,36 +2,49 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Mark } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, copyText, Icon } from '../ui'
+import { AskPassage, type AskAbout } from './AskPassage'
+import type { From } from './out'
+import { QuotePicture } from './QuotePicture'
 import { layBeside, paint, selected, unpaint, writeBeside } from './marks'
 
-type Bar = { quote: string; at: number; x: number; y: number; writing: boolean }
+type Bar = { quote: string; at: number; x: number; y: number; mode?: 'note' | 'ask' }
 
 /** The text of an article, sanitised by the server, with the person's highlights painted in it. Selecting words shows
- * a small bar: highlight, highlight with a note, copy as a quote. A highlight, clicked, shows its note to change or the
+ * a small bar: highlight, highlight with a note, copy as a quote, ask the AI. A highlight, clicked, shows its note to change or the
  * way to take it away. Without onMark the text is only shown. */
 export function Prose({
   words,
   html,
   marks = [],
+  quotes = false,
   cite,
+  from,
   onMark,
   onNote,
   onUnmark,
+  onAsk,
 }: {
   words: Words
   html: string
   marks?: Mark[]
+  /** The text is only quotes, a paragraph each: they are shown as such, not painted over. */
+  quotes?: boolean
   /** How a copied quote names where it is from. */
   cite: string
+  /** What a picture of a highlight says under it; absent, there are no pictures. */
+  from?: From
   onMark?: (quote: string, at: number, note: string) => void
   onNote?: (id: number, note: string) => void
   onUnmark?: (id: number) => void
+  /** Asks the person's AI about the words selected; absent without one. */
+  onAsk?: AskAbout
 }) {
   const text = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLDivElement>(null)
   const [bar, setBar] = useState<Bar | null>(null)
   const [note, setNote] = useState('')
   const [open, setOpen] = useState<{ mark: Mark; x: number; y: number } | null>(null)
+  const [picture, setPicture] = useState('')
   const [copied, setCopied] = useState(false)
 
   useLayoutEffect(() => {
@@ -58,12 +71,12 @@ export function Prose({
       const root = text.current
       const at = root && selected(root)
       if (!at || !box.current) {
-        setBar((b) => (b?.writing ? b : null))
+        setBar((b) => (b?.mode ? b : null))
         return
       }
       const r = window.getSelection()!.getRangeAt(0).getBoundingClientRect()
       const o = box.current.getBoundingClientRect()
-      setBar({ ...at, x: r.left - o.left + r.width / 2, y: r.top - o.top, writing: false })
+      setBar({ ...at, x: r.left - o.left + r.width / 2, y: r.top - o.top })
       setNote('')
       setCopied(false)
     }
@@ -100,7 +113,7 @@ export function Prose({
       {/* Sanitised by the server (internal/content); the content policy blocks any script besides. */}
       <div
         ref={text}
-        className="article relative text-default"
+        className={`article relative text-default ${quotes ? 'article--quotes' : ''}`}
         onClick={clickMark}
         dangerouslySetInnerHTML={{ __html: html }}
       />
@@ -111,7 +124,16 @@ export function Prose({
           style={{ '--x': `${bar.x}px`, '--y': `${bar.y}px` } as React.CSSProperties}
           className="fixed inset-x-4 bottom-6 z-overlay flex flex-col gap-2 rounded-control border border-default bg-surface p-1 shadow-2 lg:absolute lg:right-auto lg:bottom-[calc(100%_-_var(--y)_+_6px)] lg:left-[clamp(0px,calc(var(--x)_-_9rem),calc(100%_-_18rem))] lg:w-[18rem]"
         >
-          {bar.writing ? (
+          {bar.mode === 'ask' && onAsk ? (
+            <AskPassage
+              key={`${bar.at} ${bar.quote}`}
+              words={words}
+              quote={bar.quote}
+              onAsk={onAsk}
+              onKeep={(answer) => mark(answer.slice(0, 4000))}
+              onClose={() => setBar(null)}
+            />
+          ) : bar.mode === 'note' ? (
             <form
               className="flex flex-col gap-2 p-1"
               onSubmit={(e) => {
@@ -143,7 +165,7 @@ export function Prose({
               <Button size="sm" variant="ghost" onClick={() => mark('')}>
                 <Icon name="highlighter" size="sm" /> {words.highlight}
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => setBar({ ...bar, writing: true })}>
+              <Button size="sm" variant="ghost" onClick={() => setBar({ ...bar, mode: 'note' })}>
                 <Icon name="pencil" size="sm" /> {words.note}
               </Button>
               <Button
@@ -156,6 +178,17 @@ export function Prose({
               >
                 <Icon name={copied ? 'check' : 'text-quote'} />
               </Button>
+              {onAsk && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="ui-btn--icon"
+                  aria-label={words.askSelection}
+                  onClick={() => setBar({ ...bar, mode: 'ask' })}
+                >
+                  <Icon name="sparkles" />
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -192,6 +225,20 @@ export function Prose({
             >
               {words.unhighlight}
             </Button>
+            {from && (
+              <Button
+                size="sm"
+                variant="ghost"
+                className="ui-btn--icon"
+                aria-label={words.quotePicture}
+                onClick={() => {
+                  setPicture(open.mark.quote)
+                  setOpen(null)
+                }}
+              >
+                <Icon name="image" />
+              </Button>
+            )}
             <span className="flex-1" />
             <Button size="sm" variant="ghost" onClick={() => setOpen(null)}>
               {words.cancel}
@@ -202,6 +249,7 @@ export function Prose({
           </div>
         </form>
       )}
+      {from && picture && <QuotePicture words={words} quote={picture} from={from} onClose={() => setPicture('')} />}
     </div>
   )
 }

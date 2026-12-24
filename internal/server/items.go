@@ -1,6 +1,7 @@
 package server
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"net/http"
@@ -47,6 +48,9 @@ type itemView struct {
 	Summary    string `json:"summary"`
 	// Picture is where this server gives the picture that stands for the article, when it has one.
 	Picture string `json:"picture,omitempty"`
+	// Video is the player of the video the article is the page of, at YouTube: nothing asks for it until the person
+	// presses play.
+	Video   string `json:"video,omitempty"`
 	Content string `json:"content,omitempty"`
 	// Page is "read" when the content is from the article's page, "wanted" when its feed cut it and the page is to be
 	// read (POST …/page), "demo" when the public demo leaves it cut, as it reads no page; empty when the content is the feed's and nothing is to be done.
@@ -55,9 +59,11 @@ type itemView struct {
 	// Transcript is whether the podcast publishes what is said in the episode.
 	Transcript bool `json:"transcript,omitempty"`
 	// SaidBy is the model that wrote what is said, when the podcast did not publish it.
-	SaidBy        string `json:"saidBy,omitempty"`
-	Published     string `json:"published"`
-	Read          bool   `json:"read"`
+	SaidBy    string `json:"saidBy,omitempty"`
+	Published string `json:"published"`
+	Read      bool   `json:"read"`
+	// File is the type of the file it came from, such as application/pdf, which GET …/file gives back.
+	File          string `json:"file,omitempty"`
 	EnclosureURL  string `json:"enclosureUrl,omitempty"`
 	EnclosureType string `json:"enclosureType,omitempty"`
 	// Duration is how many seconds an episode lasts, when known; Position where the person stopped in it, to go on from;
@@ -105,7 +111,7 @@ type echoOf struct {
 // placeOf is where the person goes on reading: of an episode whose text has times, where they stopped listening. A list,
 // which has no text, says the place only of what is read.
 func placeOf(it *store.Item) int {
-	if it.Page.Said && transcript.Timed(it.Content) {
+	if it.HasAudio() && it.Page.Said && transcript.Timed(it.Content) {
 		if it.Heard == 0 {
 			return 0
 		}
@@ -119,6 +125,12 @@ func itemOf(it *store.Item) itemView {
 		Summary: it.Summary, Content: it.Content, Published: it.Published.UTC().Format(time.RFC3339), Read: it.Read,
 		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, AILabels: it.AILabels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept, Said: it.Said,
 		Transcript: it.TranscriptURL != "", SaidBy: it.Page.SaidBy, Place: placeOf(it), Picture: it.Picture}
+	if f := it.File(); f != "" {
+		v.File, v.EnclosureType = f, ""
+	}
+	if video := content.VideoID(it.URL); video != "" && !it.HasAudio() {
+		v.Video = content.VideoPlayer(video)
+	}
 	if it.HasAudio() {
 		v.Duration, v.Position = it.Seconds, it.Heard
 		if !it.HeardAt.IsZero() {
@@ -490,6 +502,13 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request, _ *visitor) error
 	if ct, body, ok := s.images.get(u); ok {
 		return serveImage(w, ct, body)
 	}
+	if content.InFile.MatchString(u) {
+		body, err := s.fileImage(r.Context(), u)
+		if err != nil {
+			return err
+		}
+		return s.keepImage(w, u, imageType("", body), body)
+	}
 	login, err := s.Store.SourceLogin(source)
 	if err != nil {
 		return err
@@ -504,17 +523,32 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request, _ *visitor) error
 	if err != nil || a.Status != 200 {
 		return errImage
 	}
-	ct := strings.ToLower(strings.TrimSpace(strings.Split(a.ContentType, ";")[0]))
+	return s.keepImage(w, u, imageType(a.ContentType, a.Body), a.Body)
+}
+
+// imageType is the type of an image, as said or else as it begins; empty when it is none.
+func imageType(said string, body []byte) string {
+	ct := strings.ToLower(strings.TrimSpace(strings.Split(said, ";")[0]))
 	if !strings.HasPrefix(ct, "image/") {
-		ct = http.DetectContentType(a.Body)
-		if !strings.HasPrefix(ct, "image/") {
-			return errImage
-		}
+		ct = http.DetectContentType(body)
 	}
-	if err := s.images.put(u, ct, a.Body); err != nil {
+	if start := body[:min(len(body), 1024)]; !strings.HasPrefix(ct, "image/") && bytes.Contains(start, []byte("<svg")) {
+		return "image/svg+xml"
+	}
+	if !strings.HasPrefix(ct, "image/") {
+		return ""
+	}
+	return ct
+}
+
+func (s *Server) keepImage(w http.ResponseWriter, u, ct string, body []byte) error {
+	if ct == "" {
+		return errImage
+	}
+	if err := s.images.put(u, ct, body); err != nil {
 		s.Log.Warn("keeping an image", "error", err)
 	}
-	return serveImage(w, ct, a.Body)
+	return serveImage(w, ct, body)
 }
 
 func serveImage(w http.ResponseWriter, ct string, body []byte) error {

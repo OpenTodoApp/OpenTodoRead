@@ -18,7 +18,7 @@ type way struct {
 }
 
 // maxGaps only goes down: close a gap, then lower it.
-const maxGaps = 12
+const maxGaps = 10
 
 // ways is every /api/v1 route, by its pattern (finding M9 of docs/review/2026-12-21-architecture-review.md).
 var ways = map[string]way{
@@ -94,6 +94,8 @@ var ways = map[string]way{
 	"POST /api/v1/items/read":                  {mcp: "mark_read", cli: "mark"},
 	"GET /api/v1/items/{id}/similar":           {mcp: "similar_articles", gap: "similar articles on the CLI"},
 	"POST /api/v1/items/{id}/summary":          {mcp: "summarize_article", cli: "summary"},
+	"POST /api/v1/items/{id}/translation":      {mcp: "translate_article", cli: "translate"},
+	"POST /api/v1/passage":                     {mcp: "explain_passage", cli: "explain"},
 	"GET /api/v1/summary/prompt":               {mcp: "get_summary_prompt", cli: "summary"},
 	"PUT /api/v1/summary/prompt":               {mcp: "set_summary_prompt", cli: "summary -prompt"},
 	"PUT /api/v1/items/{id}/labels/{label}":    {mcp: "label_articles", cli: "label"},
@@ -140,14 +142,19 @@ var ways = map[string]way{
 
 	// The memory.
 	"GET /api/v1/memory":                 {mcp: "search_memory", cli: "memory"},
+	"POST /api/v1/files":                 {mcp: "save_document", cli: "later"},
+	"GET /api/v1/items/{id}/file":        {mcp: "read_article", cli: "read -o"},
+	"POST /api/v1/saved":                 {mcp: "save_for_later", cli: "later"},
 	"POST /api/v1/memory":                {mcp: "keep_articles keep_page", cli: "keep"},
 	"GET /api/v1/memory/{id}":            {mcp: "read_kept", cli: "kept"},
 	"PATCH /api/v1/memory/{id}":          {mcp: "place_kept", cli: "place"},
 	"DELETE /api/v1/memory/{id}":         {gap: "forgetting a kept article on MCP and the CLI"},
 	"GET /api/v1/memory/categories":      {mcp: "list_categories", cli: "categories"},
 	"GET /api/v1/memory/import":          {mcp: "import_links", cli: "import"},
-	"POST /api/v1/memory/import":         {mcp: "import_links", cli: "import"},
-	"POST /api/v1/memory/import/preview": {mcp: "import_links", cli: "import -preview"},
+	"POST /api/v1/memory/import":         {mcp: "import_links import_highlights", cli: "import"},
+	"POST /api/v1/memory/import/preview": {mcp: "import_links import_highlights", cli: "import -preview"},
+	"PUT /api/v1/memory/{id}/page":       {mcp: "share_kept", cli: "share -kept"},
+	"DELETE /api/v1/memory/{id}/page":    {mcp: "share_kept", cli: "share -kept"},
 	"GET /api/v1/memory/export":          {mcp: "export_memory", cli: "export"},
 	"POST /api/v1/memory/order":          {mcp: "order_memory", cli: "order"},
 	"GET /api/v1/memory/echoes":          {mcp: "memory_echoes", cli: "echoes"},
@@ -159,9 +166,9 @@ var ways = map[string]way{
 	"GET /api/v1/memory/{id}/related":    {mcp: "related_kept", cli: "kept"},
 	"POST /api/v1/memory/ask":            {mcp: "what_do_i_know", cli: "know"},
 	"GET /api/v1/items/{id}/known":       {mcp: "known_of_article", cli: "know"},
-	"POST /api/v1/memory/{id}/marks":     {gap: "highlights and notes on MCP and the CLI"},
-	"PATCH /api/v1/marks/{id}":           {gap: "highlights and notes on MCP and the CLI"},
-	"DELETE /api/v1/marks/{id}":          {gap: "highlights and notes on MCP and the CLI"},
+	"POST /api/v1/memory/{id}/marks":     {mcp: "highlight", cli: "highlight"},
+	"PATCH /api/v1/marks/{id}":           {mcp: "change_highlight", cli: "highlights -soon"},
+	"DELETE /api/v1/marks/{id}":          {mcp: "change_highlight", cli: "highlights -rm"},
 
 	// Routes.
 	"GET /api/v1/routes":             {mcp: "list_routes", cli: "routes"},

@@ -1,4 +1,5 @@
 import type { Item } from '../api'
+import { originalOf } from './original'
 import { isTimed } from './usePlace'
 import type { Words } from '../i18n/words'
 import { useState } from 'react'
@@ -26,9 +27,12 @@ export function WholeText({
   // One a model wrote is not taken away at the first press: writing it again takes minutes, and perhaps money.
   const [asked, setAsked] = useState(0)
   const asking = asked === item.id && item.page === 'said'
-  if (!item.url && !item.transcript && item.page !== 'said') return null
-  const said =
-    work === 'reading'
+  if (!originalOf(item) && !item.transcript && item.page !== 'said') return null
+  const said = item.file
+    ? item.content
+      ? ''
+      : words.fileNoText
+    : work === 'reading'
       ? item.transcript
         ? words.saidReading
         : words.pageReading
@@ -41,23 +45,27 @@ export function WholeText({
           : item.page === 'read'
             ? words.pageRead
             : item.page === 'said'
-              ? item.saidBy
+              ? item.video
                 ? asking
-                  ? words.saidForgetAsk
-                  : words.saidByModel(item.saidBy)
-                : words.saidRead
+                  ? words.videoForgetAsk
+                  : words.videoSaid
+                : item.saidBy
+                  ? asking
+                    ? words.saidForgetAsk
+                    : words.saidByModel(item.saidBy)
+                  : words.saidRead
               : item.page === 'demo'
                 ? item.transcript
                   ? words.saidDemo
                   : words.pageDemo
                 : ''
   const act =
-    work === 'reading' || work === 'no-more' || !onPage
+    work === 'reading' || work === 'no-more' || !onPage || item.file || (item.video && item.page !== 'said')
       ? null
       : item.page === 'read'
         ? { label: words.pageBack, run: onFeed }
         : item.page === 'said'
-          ? item.saidBy
+          ? item.saidBy || item.video
             ? { label: words.saidForget, run: asking ? onFeed : () => setAsked(item.id) }
             : { label: words.saidBack, run: onFeed }
           : {
@@ -65,13 +73,19 @@ export function WholeText({
               run: onPage,
             }
   // Its way to the original is in the actions above the text: here only where the text may not be all of it.
-  const original = !!item.url && work !== 'reading' && item.page !== 'read' && item.page !== 'said'
+  const original = !!originalOf(item) && work !== 'reading' && item.page !== 'read' && item.page !== 'said'
   return (
     <div className="mt-8 flex flex-wrap items-center text-meta text-muted">
       <span className="flex min-h-11 items-center md:min-h-8">
         <span role="status" className="not-empty:mr-4">
           {said}
-          {item.page === 'said' && !work && !asking && !!item.content && !isTimed(item) && `. ${words.saidNoTimes}`}
+          {item.page === 'said' &&
+            !work &&
+            !asking &&
+            !!item.content &&
+            !item.video &&
+            !isTimed(item) &&
+            `. ${words.saidNoTimes}`}
         </span>
         {act && (
           <Button variant="link" size="sm" className="mr-4 min-h-11 shrink-0 md:min-h-8" onClick={act.run}>
@@ -86,7 +100,7 @@ export function WholeText({
       </span>
       {original && (
         <a
-          href={item.url}
+          href={originalOf(item)}
           target="_blank"
           rel="noopener noreferrer"
           className="ui-btn ui-btn--link ui-btn--sm min-h-11 md:min-h-8"

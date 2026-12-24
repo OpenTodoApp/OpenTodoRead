@@ -37,7 +37,7 @@ test('a page is the same in both languages, uses only what the app draws, and it
     const [one, two] = ['en', 'it'].map((lang) => {
       const { title, body } = guidePage(page, lang)
       expect(title, page).not.toBe('')
-      expect(body, page).not.toMatch(/^```|^\||^#\s|^#{3}|!\[|<\w/m)
+      expect(body, page).not.toMatch(/^```|^\||^#\s|^#{3}|!\[|<[a-z]/im)
       const blocks = readMarkdown(body, true)
       for (const href of blocks.flatMap(linksOf)) expect(guideLink(href), `${lang}/${page}: ${href}`).toBeDefined()
       return blocks.map((b) => [b.kind, b.kind === 'list' && b.items.length, linksOf(b)])

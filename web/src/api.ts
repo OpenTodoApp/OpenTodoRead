@@ -164,6 +164,12 @@ export type Mail = {
   senders: MailSender[]
 }
 export type MailInput = { address: string; host?: string; login?: string; password?: string; folder?: string }
+/** What is asked of the AI about words selected in a text. */
+export type PassageAsk = { quote: string; do: 'explain' | 'translate' | 'ask'; question?: string }
+
+/** An article in another language, whole when translated is total; by is the model. */
+export type Translation = { title: string; content: string; translated: number; total: number; by: string }
+
 export type Item = {
   id: number
   /** The sound made of an article: who says it, for how long, and at which second (at) each paragraph starts, by its place. */
@@ -183,6 +189,8 @@ export type Item = {
   summary: string
   /** Where the server gives the picture that stands for the article, when it has one. */
   picture?: string
+  /** The player of the video the article is the page of. It is at YouTube: nothing asks for it before a press. */
+  video?: string
   content?: string
   /** The content is from the article's own page, or has what is said in the episode; or its feed cut it and the page, or
    * the transcript, is to be read; the demo reads none. */
@@ -195,6 +203,8 @@ export type Item = {
   place?: number
   published: string
   read: boolean
+  /** The type of the file it came from, such as application/pdf: the file itself is at …/file. */
+  file?: string
   enclosureUrl?: string
   enclosureType?: string
   /** How many seconds an episode lasts, when known; where the person stopped in it, to go on from; when they listened. */
@@ -348,6 +358,8 @@ export type Pin = { kind: 'source' | 'folder' | 'label' | 'watcher'; ref: string
  * that no other source covered. */
 export type EditionStory = { story?: number; lead: Item; also: Item[]; sources: number }
 /** A highlight in something kept, with the note beside it. */
+/** How soon a highlight comes back. */
+export type Again = 'soon' | 'later' | 'never'
 export type Mark = {
   id: number
   quote: string
@@ -356,11 +368,16 @@ export type Mark = {
   createdAt: string
   keptId: number
   title?: string
+  /** What to ask the person before showing it again: a question, or the words of the quote to hide, by their place. */
+  question?: string
+  hide?: number[]
 }
 /** A new article that follows up something kept. */
 export type Echo = { kept: { id: number; title: string }; item: Item; foundAt: string }
 
 /** Something kept for good: a copy of an article, its category and note, and the person's highlights. */
+/** The page of something kept that the person shares. */
+export type SharedPage = { url: string; since: string }
 export type Kept = {
   id: number
   itemId?: number
@@ -372,6 +389,8 @@ export type Kept = {
   published?: string
   /** A web page whose text could not be read: its title and address alone. */
   linkOnly?: boolean
+  /** A book, or another thing without an address, brought in: its text is what was highlighted in it. */
+  onlyHighlights?: boolean
   /** Its text has not been read from its page yet, and will be. */
   waiting?: boolean
   /** Only on something read on its own. */
@@ -384,6 +403,8 @@ export type Kept = {
   marks: Mark[]
   markCount: number
   noteCount: number
+  /** Where its highlights and notes are shared; only on something read on its own. */
+  page?: SharedPage
 }
 /** What a file of Pocket or Omnivore holds, and how much of it is new. */
 export type Imported = {
@@ -394,6 +415,10 @@ export type Imported = {
   skipped: number
   /** All the kept things whose text is still to be read. */
   waiting: number
+  /** Things without an address, such as books, with what was highlighted in them. */
+  books: number
+  booksAdded: number
+  highlightsAdded: number
 }
 export type Category = {
   path: string
@@ -825,13 +850,23 @@ export const api = {
     return call<{ kept: Kept[]; next?: string }>('GET', `/api/v1/memory?${q}`)
   },
   keep: (itemId: number, category = '') => call<{ kept: Kept }>('POST', '/api/v1/memory', { itemId, category }),
+  /** Any web page, put in Later by its address: an article of the source of saved pages. */
+  saveForLater: (url: string, title = '') => call<{ item: Item }>('POST', '/api/v1/saved', { url, title }),
+  /** A book or a document, put in Later as an article, with the file beside it. */
+  saveFile: (file: File) =>
+    call<{ item: Item }>('POST', `/api/v1/files?name=${encodeURIComponent(file.name)}`, undefined, file),
   /** Any web page, by its address; again for one without its text, tries to read it again. */
   keepPage: (url: string, title = '') => call<{ kept: Kept }>('POST', '/api/v1/memory', { url, title }),
   /** Brings in the links of a file Pocket or Omnivore gave; with preview, only says what is in it. */
   importSaved: (file: Blob, preview: boolean) =>
     call<Imported>('POST', `/api/v1/memory/import${preview ? '/preview' : ''}`, undefined, file),
   importing: () => call<{ waiting: number }>('GET', '/api/v1/memory/import'),
-  kept: (id: number) => call<{ kept: Kept }>('GET', `/api/v1/memory/${id}`),
+  kept: async (id: number) => {
+    const { kept, page } = await call<{ kept: Kept; page?: SharedPage | null }>('GET', `/api/v1/memory/${id}`)
+    return { kept: { ...kept, page: page ?? undefined } }
+  },
+  sharePage: (id: number, renew = false) => call<{ page: SharedPage }>('PUT', `/api/v1/memory/${id}/page`, { renew }),
+  unsharePage: (id: number) => call<void>('DELETE', `/api/v1/memory/${id}/page`),
   categories: () => call<{ categories: Category[]; unplaced: number }>('GET', '/api/v1/memory/categories'),
   today: (again = false) =>
     call<Today>(
@@ -868,7 +903,11 @@ export const api = {
     }),
   halfway: () => call<{ items: Item[] }>('GET', '/api/v1/halfway'),
   /** A few highlights to go back to, others every day. */
-  givenBack: (limit: number) => call<{ marks: Mark[] }>('GET', `/api/v1/memory/given-back?limit=${limit}`),
+  givenBack: (limit: number, category = '') =>
+    call<{ marks: Mark[] }>(
+      'GET',
+      `/api/v1/memory/given-back?limit=${limit}${category && `&category=${encodeURIComponent(category)}`}`,
+    ),
   /** New articles that follow up something kept, newest first. */
   echoes: () => call<{ echoes: Echo[] }>('GET', '/api/v1/memory/echoes'),
   /** The kept things closest to one, and the new articles that follow it up. */
@@ -906,7 +945,8 @@ export const api = {
   forget: (id: number) => call<void>('DELETE', `/api/v1/memory/${id}`),
   mark: (id: number, m: { quote: string; at: number; note?: string }) =>
     call<{ mark: Mark }>('POST', `/api/v1/memory/${id}/marks`, m),
-  changeMark: (id: number, note: string) => call<void>('PATCH', `/api/v1/marks/${id}`, { note }),
+  changeMark: (id: number, change: { note?: string; question?: string; hide?: number[]; again?: Again }) =>
+    call<void>('PATCH', `/api/v1/marks/${id}`, change),
   removeMark: (id: number) => call<void>('DELETE', `/api/v1/marks/${id}`),
   suggestions: () => call<{ suggestions: Suggestion[] }>('GET', '/api/v1/suggestions'),
   dismiss: (key: string) => call<void>('POST', '/api/v1/suggestions/dismiss', { key }),
@@ -936,6 +976,12 @@ export const api = {
   testAI: () => call<{ answer: string; model: string }>('POST', '/api/v1/ai/test'),
   ask: (question: string, lang: string) =>
     call<{ answer: string; sources: Cited[] }>('POST', '/api/v1/ask', { question, lang }),
+  /** Words of an article or of something kept, explained, translated or asked about by the person's AI. */
+  passage: (of: { item: number } | { kept: number }, ask: PassageAsk, lang: string) =>
+    call<{ text: string }>('POST', '/api/v1/passage', { ...of, ...ask, lang }),
+  /** Goes on translating an article: again until translated is total. */
+  translation: (id: number, lang: string) =>
+    call<{ translation: Translation }>('POST', `/api/v1/items/${id}/translation`, { lang }),
   summary: (id: number, lang: string) => call<{ summary: string }>('POST', `/api/v1/items/${id}/summary`, { lang }),
   summaryPrompt: () => call<SummaryPrompt>('GET', '/api/v1/summary/prompt'),
   /** Empty goes back to Read's own instructions. */

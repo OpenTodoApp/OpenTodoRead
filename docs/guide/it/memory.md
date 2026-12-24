@@ -12,7 +12,7 @@ Per una pagina trovata altrove, scegli **Conserva una pagina web** e incolla il 
 
 ## Da Pocket o Omnivore
 
-Tutti e due hanno chiuso. Se hai il file che ti hanno dato, scegli **Conserva una pagina web** e prendilo sotto **Link da Pocket o Omnivore**: lo `.zip` così com’era, fino a 500 MB, oppure un `.csv` di quello di Pocket. Read ti dice prima quanti link contiene e quanti sono nuovi.
+Tutti e due hanno chiuso. Se hai il file che ti hanno dato, scegli **Conserva una pagina web** e prendilo sotto **Da Pocket, Omnivore, Readwise o un Kindle**: lo `.zip` così com’era, fino a 500 MB, oppure un `.csv` di quello di Pocket. Read ti dice prima quanti link contiene e quanti sono nuovi.
 
 - I titoli e il giorno in cui hai salvato ogni link restano. I link vanno in una categoria chiamata Pocket o Omnivore, e sotto, secondo la loro prima etichetta; quando sono di più, le etichette sono tutte nella nota.
 - Il file di Omnivore contiene gli articoli, che quindi tornano anche se il sito non c’è più. Quello di Pocket ha solo i link: Read apre le loro pagine poche alla volta, e per migliaia di link possono volerci ore. La memoria dice quante ne mancano.
@@ -20,6 +20,17 @@ Tutti e due hanno chiuso. Se hai il file che ti hanno dato, scegli **Conserva un
 - Di una pagina che non c’è più restano il titolo e il link.
 
 Non resta scritto se avevi letto o archiviato un link: la memoria non fa questa differenza. Lo stesso file due volte non aggiunge niente due volte.
+
+## Da un Kindle o da Readwise
+
+Anche quello che hai sottolineato nei libri può stare qui. In **Conserva una pagina web**, sotto **Da Pocket, Omnivore, Readwise o un Kindle**, scegli uno di questi:
+
+- **Kindle**: il file `My Clippings.txt`, nella cartella `documents` del dispositivo collegato al computer con un cavo.
+- **Readwise**: il `.csv` con tutte le tue sottolineature, dalla sua pagina di esportazione. Va bene anche il `.csv` di una libreria di Reader: i suoi link vengono conservati come quelli di Pocket.
+
+Ogni libro diventa una cosa sola nella memoria, fatta delle sue sottolineature con accanto le tue note. Si cercano, rispondono alle domande e tornano da te come quelle di un articolo. Read ti dice prima quante sono nuove. Scegli di nuovo lo stesso file dopo il prossimo libro: entra solo quello che è nuovo, e quello che hai tolto non torna.
+
+Va bene anche un `.csv` fatto da te, con le colonne `Highlight`, `Title`, `Author`, `URL`, `Note` e `Date`; servono solo le prime due. Per un libro di carta, dai a un assistente [collegato a Read](agents.md) la foto di una pagina sottolineata e chiedigli di portare qui le parole.
 
 ## Il suo posto
 
@@ -31,12 +42,21 @@ La memoria si apre con alcune delle tue sottolineature, ogni giorno altre, e con
 
 Cerca per parole o [per significato](search.md), nei testi, nelle sottolineature e nelle note. Quello che scrivi si trova subito, e **Cosa so di…** raccoglie tutto su un argomento: prima le tue sottolineature, poi gli articoli, quando li hai conservati, e che cosa c’è di nuovo. Con la AI configurata può anche rispondere, citando gli articoli conservati che ha usato.
 
+**Ripassane qualcuna**, in **Oggi**, nella memoria e in una categoria, ti riporta fino a cinque sottolineature, una alla volta. Di’ per ognuna se deve tornare **Presto** (una settimana), **Tra un po’** (un mese, poi ogni volta di più) o **Non più**; nella memoria resta comunque. **Chiedimela** nasconde le parole che scegli, o mette prima la tua domanda, così puoi provare a ricordare prima di guardare. Non c’è niente da recuperare: i giorni che salti non si accumulano.
+
 Quando apri un articolo vicino a qualcosa che hai conservato, Read ti dice che lo sai già e ti mostra la tua sottolineatura.
 
 ## Collegare le cose
 
 Una categoria dice dove sta una cosa. Per dire perché una cosa ti ha portato a un’altra, apri una [rotta](routes.md).
 
+## Portarla altrove
+
+- **Una cosa.** Aprila e scegli **Condividi**. **Copia le sottolineature in Markdown** è per un’app di note. **Condividine una pagina** ti dà un indirizzo per un amico: chi lo ha legge il titolo, le tue sottolineature e le tue note, anche quelle che aggiungerai, e mai il testo. **Nuovo indirizzo** chiude il vecchio, e spegnere l’interruttore chiude la pagina. Perché arrivi a chi è fuori casa, il server deve essere raggiungibile da lì.
+- **Una sottolineatura.** Premila, poi l’immagine: diventa una figura con la sua origine, da salvare o mandare. Si fa sul tuo dispositivo.
+- **Tutto.** **Impostazioni › Fonti** esporta la memoria intera, come file Markdown o in un solo file JSON.
+- **Una cartella sempre aggiornata**, per esempio di Obsidian: `otr export -into CARTELLA`. Rifallo e scrive solo quello che è cambiato. Un file che hai modificato lì resta com’è.
+
 ## Da altre parti
 
-`otr keep` (con l’id di un articolo o un indirizzo qualsiasi), `otr import`, `otr memory` e `otr know`, l’API e un agente via MCP fanno lo stesso. `otr export` ti dà tutta la memoria in JSON, o come file Markdown.
+`otr keep` (con l’id di un articolo o un indirizzo qualsiasi), `otr import`, `otr memory`, `otr highlights` e `otr know`, l’API e un agente via MCP fanno lo stesso. `otr export` ti dà tutta la memoria in JSON, o come file Markdown.

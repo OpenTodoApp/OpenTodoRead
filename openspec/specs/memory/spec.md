@@ -32,7 +32,7 @@ say whether the person, a rule or an AI placed it.
 The memory SHALL list newest first, a page at a time, each kept thing with its first highlight and how many highlights
 and notes it has. A search SHALL list what speaks of it best first, found by words in titles, texts, highlights and
 notes and by meaning, in any language the search model knows, and SHALL list nothing when nothing stands out. Exact
-words in quotes, words left out with a dash, and `title:`, `author:` and `source:` SHALL work as in the lists and always
+words in quotes, words left out with a dash, `title:`, `author:` and `source:`, and the filters `minutes:`, `before:` and `after:`, by the day it was kept, SHALL work as in the lists and always
 hold; meaning SHALL stand in only for the other words. A category SHALL list itself and what is below it; "-" SHALL list what is not placed.
 
 #### Scenario: Found by a note
@@ -186,7 +186,10 @@ thing. A kept thing MAY be in a category and MAY have a note.
 
 A person SHALL export everything they kept, with its text, note, category, dates and every highlight with its note: as
 one JSON file, or as Markdown files in a zip, one per thing, in folders by category, with front matter. The export
-SHALL hold only their own memory, and SHALL be on the API, the MCP server (in pages) and the CLI.
+SHALL hold only their own memory, and SHALL be on the API, the MCP server (in pages), the CLI and
+in the app's settings. An export SHALL give a cursor; one asked with it SHALL hold only what was kept, changed, placed, noted or
+highlighted after it, and say what is no longer kept. The CLI SHALL keep a folder of Markdown files up to date that way, and SHALL
+NOT write over nor remove a file the person changed there.
 
 #### Scenario: Markdown
 
@@ -213,6 +216,16 @@ SHALL hold only their own memory, and SHALL be on the API, the MCP server (in pa
 
 - **WHEN** a person who kept nothing exports
 - **THEN** the export is empty
+
+#### Scenario: Only what changed
+
+- **WHEN** a person exports with the cursor of the last export, after highlighting words in one thing and forgetting another
+- **THEN** only the first is in the export, and the id of the second is among those gone
+
+#### Scenario: A file changed by hand
+
+- **WHEN** a person changed a file in the folder and what it holds changed in Read too
+- **THEN** the file is left as it is and named
 
 ### Requirement: Routes
 
@@ -479,8 +492,8 @@ The demo SHALL bring in nothing.
 ### Requirement: Highlights given back
 
 Today SHALL show one of the person's highlights, with its note, when it was made and what it is from, a way to read that
-again and a way to another. The highlights offered SHALL be the same all day and others the next, those older than a week
-first. The API, MCP and `otr` SHALL give them too. With no highlight Today SHALL show nothing in their place.
+again and a way to go back over a few. The highlights offered SHALL be the same all day and others the next, those older than a week
+first. The API, MCP and `otr` SHALL give them too, of one category when asked. With no highlight Today SHALL show nothing in their place.
 
 #### Scenario: An old highlight
 
@@ -557,3 +570,102 @@ step. What was searched on the first page SHALL still be there after opening som
 
 - **WHEN** a person reloads the page on a category
 - **THEN** the same category is shown
+
+### Requirement: Bringing in highlights
+
+A signed-in person SHALL be able to bring into the memory what they highlighted on a Kindle, from the file it keeps, or in
+Readwise, from the CSV it gives, and SHALL first see how many books it holds and how many highlights are new. What has no
+address, such as a book, SHALL be one kept thing with its title and author, in a category named after where it comes from,
+whose text is its highlights, each with its note and the day it was made. It SHALL be searched, asked about, put in routes and
+given back as any other. A highlight made longer on a Kindle SHALL be there once, as it was last. An address in the file SHALL
+be brought in as a saved link, with its highlights.
+
+Bringing in the same file again SHALL add only what is new, and SHALL NOT bring back a highlight the person took away. It
+SHALL be possible in the app, on the API and the CLI; an agent SHALL be able to bring in highlights it gives. The demo SHALL
+bring in nothing.
+
+#### Scenario: Seen first
+
+- **WHEN** a person chooses the `My Clippings.txt` of their Kindle
+- **THEN** they see how many books it has and how many highlights are new, and nothing is kept until they say so
+
+#### Scenario: After another book
+
+- **WHEN** the file is brought in again with highlights made since
+- **THEN** only those are added, each to its book
+
+#### Scenario: Another file
+
+- **WHEN** the file is of no app Read knows
+- **THEN** the server answers 400 and nothing is kept
+
+#### Scenario: Signed out
+
+- **WHEN** someone signed out sends a file
+- **THEN** the server answers 401
+
+### Requirement: Going back over highlights
+
+From Today, the memory and a category a person SHALL be able to go back over up to five highlights, one at a time, and say of
+each whether it comes back soon, in a while or never. Soon SHALL be a week; in a while a month, then twice as long each time up
+to a year; never SHALL keep the highlight in the memory. A sitting SHALL have an end and SHALL NOT say how many wait, how many days
+were missed or in how many it was done. The API, MCP and `otr` SHALL do the same.
+
+#### Scenario: In a while, twice
+
+- **WHEN** a person answers "In a while" to a highlight, and again when it comes back
+- **THEN** it rests thirty days the first time and sixty the second
+
+#### Scenario: Not again
+
+- **WHEN** a person answers "Not again"
+- **THEN** the highlight is never given back, and is still in its article, in search and in the export
+
+#### Scenario: Weeks away
+
+- **WHEN** a person comes back after a month
+- **THEN** they are offered a few highlights as on any day, and nothing says that others are late
+
+### Requirement: Being asked before a highlight is shown
+
+A person SHALL be able to hide words of a highlight, or write a question for it, and Read SHALL then show it covered, or the
+question alone, until they ask to see it. A screen reader SHALL hear that words are hidden and SHALL NOT be told them. Those due
+SHALL come first, up to half of what is given back. Today and the first page of the memory SHALL NOT show them uncovered.
+
+#### Scenario: Hidden words
+
+- **WHEN** a person hides "change" in a highlight and it comes back in a sitting
+- **THEN** its place is seen, the word is not, and one press shows it
+
+#### Scenario: A word that is not there
+
+- **WHEN** a script hides the ninetieth word of a highlight of ten
+- **THEN** the answer is 400 and nothing changes
+
+### Requirement: Sharing a page
+
+A person SHALL share a page of something kept, at an address that cannot be guessed, that whoever has it reads without signing in.
+The page SHALL have the title, the source, the author, the link, the note, and the highlights with their notes, as they are when it is
+read, and SHALL NOT have the text, the category, the person's name, or anything that runs or loads. It SHALL ask search engines not
+to list it. The person SHALL see that it is shared, give it another address, which ends the old one, and end it at once. Forgetting
+the thing SHALL end its page. The public demo SHALL NOT share pages.
+
+#### Scenario: Sharing
+
+- **WHEN** a person shares a page of an article with a highlight and a note
+- **THEN** whoever opens the address reads the title, the highlight and the note, and no other word of the article
+
+#### Scenario: Ending
+
+- **WHEN** the person ends the page, or asks for a new address
+- **THEN** the old address answers 404, as one that never was
+
+### Requirement: A highlight elsewhere
+
+A person SHALL copy the highlights and notes of something kept as Markdown, and make a picture of a highlight with where it is
+from, in the colours of their theme. The picture SHALL be made on the device.
+
+#### Scenario: A picture
+
+- **WHEN** a person chooses a picture of a highlight
+- **THEN** they see it, with the title and the source, and can save it

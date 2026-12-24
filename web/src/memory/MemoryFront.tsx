@@ -19,6 +19,7 @@ export function MemoryFront({
   onShelf,
   onOpenKept,
   onKeep,
+  onGoBackOver,
   onRoutes,
   onGalaxy,
   onMenu,
@@ -40,6 +41,8 @@ export function MemoryFront({
   onShelf: (path: string) => void
   onOpenKept: (id: number) => void
   onKeep: () => void
+  /** Goes back over a few highlights, one at a time. */
+  onGoBackOver: () => void
   onRoutes: () => void
   onGalaxy: () => void
   onMenu: () => void
@@ -94,26 +97,31 @@ export function MemoryFront({
             {found ?? (
               <>
                 {marks.length > 0 && (
-                  <section aria-label={words.fromYourMemory} className="mt-12 grid gap-10 lg:grid-cols-3 lg:gap-8">
-                    {marks.map((m, i) => (
-                      <figure
-                        key={m.id}
-                        className={`relative flex min-w-0 flex-col gap-3 border-s-2 border-accent ps-4 ${i > 0 ? 'max-lg:hidden' : ''}`}
-                      >
-                        <blockquote className="line-clamp-6 font-serif text-[1.25rem] leading-[1.4] text-strong">
-                          {m.quote}
-                        </blockquote>
-                        <figcaption className="text-meta text-muted">
-                          <button
-                            type="button"
-                            onClick={() => onOpenKept(m.keptId)}
-                            className="block max-w-full cursor-pointer truncate text-left outline-none after:absolute after:inset-0 after:rounded-chip hover:text-strong focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-focus"
-                          >
-                            {m.title}
-                          </button>
-                        </figcaption>
-                      </figure>
-                    ))}
+                  <section aria-label={words.fromYourMemory} className="mt-12">
+                    <div className="grid gap-10 lg:grid-cols-3 lg:gap-8">
+                      {marks.map((m, i) => (
+                        <figure
+                          key={m.id}
+                          className={`relative flex min-w-0 flex-col gap-3 border-s-2 border-accent ps-4 ${i > 0 ? 'max-lg:hidden' : ''}`}
+                        >
+                          <blockquote className="line-clamp-6 font-serif text-[1.25rem] leading-[1.4] text-strong">
+                            {m.quote}
+                          </blockquote>
+                          <figcaption className="text-meta text-muted">
+                            <button
+                              type="button"
+                              onClick={() => onOpenKept(m.keptId)}
+                              className="block max-w-full cursor-pointer truncate text-left outline-none after:absolute after:inset-0 after:rounded-chip hover:text-strong focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-focus"
+                            >
+                              {m.title}
+                            </button>
+                          </figcaption>
+                        </figure>
+                      ))}
+                    </div>
+                    <Button variant="ghost" className="mt-6 -ms-3 max-lg:min-h-11" onClick={onGoBackOver}>
+                      {words.goBackOver} <Icon name="chevron-right" />
+                    </Button>
                   </section>
                 )}
                 {tops.length > 0 && (

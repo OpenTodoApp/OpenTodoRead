@@ -140,7 +140,7 @@ func (s *Server) changeLogin(ctx context.Context, id string, in *login) error {
 		return errDemo
 	}
 	src, err := s.Store.Source(ctx, id)
-	if errors.Is(err, store.ErrNotFound) || err == nil && strings.HasPrefix(src.URL, store.MailSourcePrefix) {
+	if errors.Is(err, store.ErrNotFound) || err == nil && !strings.HasPrefix(src.URL, "http") {
 		return errNotFound
 	} else if err != nil {
 		return err

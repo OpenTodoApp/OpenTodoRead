@@ -6,6 +6,10 @@ A watcher is a search that keeps looking. Give it words, such as a product, a la
 
 Search for something and choose **Watch**, the eye beside the field, or choose **New watcher** in [Explore](explore.md). It is written as a [search](search.md): every word must be in the article, `"exact words"` go in quotes, `-word` leaves out and `source:` looks in one source. For example, `apple -recipe source:verge`. Opening the watcher shows what it found and clears the dot.
 
+## A view
+
+A search of [filters](search.md) alone, such as the podcasts under 15 minutes, is a view: a list to come back to. It has no dot, because there is nothing it looks for. Search with the filters, then choose **Save view**; it is in Explore with the watchers, and you can pin it.
+
 ## Notifications
 
 Tick **Notify my devices** on a watcher and, when it finds something, your phone or computer says so, also with Read closed. It is off until you turn it on, and nothing else in Read notifies you.

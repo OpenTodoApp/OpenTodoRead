@@ -18,6 +18,7 @@ window.scrollTo = () => {}
 
 /** A server that answers the reader's calls and remembers the ones it was sent. */
 function server(many = 1, picked = false, picks = 1, skipped = false, byAI = false, later?: string) {
+  let translated = 0
   const calls: { method: string; url: string; body?: string }[] = []
   let pinned: { kind: string; ref: string; name?: string }[] = [
     { kind: 'source', ref: 's1', name: 'Go' },
@@ -61,6 +62,8 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
       return json({ pins: pinned.map((p) => ({ name: p.kind === 'source' ? 'Go' : p.ref, ...p })), chosen: true })
     }
     if (url.startsWith('/api/v1/memory/given-back')) return json({ marks: [] })
+    if (url.startsWith('/api/v1/files')) return json({ item: { id: 1 } })
+    if (url === '/api/v1/saved') return json({ item: { id: 1 } })
     if (url === '/api/v1/push') return json({ key: '', devices: [] })
     if (url === '/api/v1/watchers') return json({ watchers: [{ id: 'w1', name: 'SQLite', words: 'sqlite', new: 2 }] })
     const kept = {
@@ -148,9 +151,9 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
         ],
       })
     if (url === '/api/v1/memory/import/preview')
-      return json({ from: 'Pocket', found: 3, added: 2, withText: 0, skipped: 0, waiting: 0 })
+      return json({ from: 'Pocket', found: 3, added: 2, withText: 0, skipped: 0, waiting: 0, books: 0 })
     if (url === '/api/v1/memory/import' && init.method === 'POST')
-      return json({ from: 'Pocket', found: 3, added: 2, withText: 0, skipped: 0, waiting: 2 })
+      return json({ from: 'Pocket', found: 3, added: 2, withText: 0, skipped: 0, waiting: 2, books: 0 })
     if (url === '/api/v1/memory/import') return json({ waiting: 0 })
     if (url === '/api/v1/memory/order') return json({ placed: 2, categories: [], unplaced: 0 })
     if (url === '/api/v1/memory/8') return json({ kept: { ...kept, id: 8, title: 'Kept Rust', marks: [] } })
@@ -243,6 +246,12 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
           },
         ].slice(0, picks),
       })
+    if (url === '/api/v1/items/1/translation') {
+      translated += 5
+      return json({
+        translation: { title: 'Vai 2', content: `<p>Fatto ${translated}</p>`, translated, total: 10, by: 'llama3.2' },
+      })
+    }
     if (url === '/api/v1/items/1')
       return json({
         item: {
@@ -252,6 +261,7 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
           url: '',
           title: 'Go 2',
           summary: '',
+          content: '<p>Go is two.</p>',
           published: '2026-12-20T10:00:00Z',
           read: true,
           labels: byAI ? ['later', 'Space'] : [],
@@ -505,6 +515,23 @@ describe('Reader', () => {
     await waitFor(() => expect(asked()).toBe(2))
   })
 
+  it('keeps a search of filters as a view, by the names of its filters', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await inList()
+    fireEvent.click(await screen.findByRole('button', { name: en.filters }))
+    fireEvent.click(screen.getByRole('button', { name: 'Podcasts' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Under 15 min' }))
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: en.search }).value).toBe('kind:podcast minutes:<15')
+    expect(screen.queryByRole('button', { name: en.mute })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.saveView }))
+    await waitFor(() =>
+      expect(calls.find((c) => c.url === '/api/v1/watchers' && c.method === 'POST')?.body).toBe(
+        JSON.stringify({ name: 'Podcasts · Under 15 min', words: 'kind:podcast minutes:<15' }),
+      ),
+    )
+  })
+
   it('keeps a search as a watcher', async () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
@@ -606,14 +633,47 @@ describe('Reader', () => {
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     const memory = within(await screen.findByRole('region', { name: en.fromYourMemory }))
     expect(memory.getByText('small')).toBeTruthy()
-    fireEvent.click(memory.getByRole('button', { name: en.anotherOne }))
-    expect(memory.getByText('fast')).toBeTruthy()
     expect(await screen.findByRole('button', { name: /Half read/ })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.letGo }))
     expect(screen.queryByRole('button', { name: /Half read/ })).toBeNull()
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items/4' && c.body === '{"place":0}')).toBe(true))
     fireEvent.click(memory.getAllByRole('button')[0])
     expect(await screen.findByRole('article', { name: 'Kept Go' })).toBeTruthy()
+  })
+
+  it('goes back over a few highlights to the end, and asks first what one wants to be asked', async () => {
+    const calls = server()
+    const answer = globalThis.fetch
+    const mark = (id: number, quote: string) => ({ id, quote, at: 0, createdAt: '2026-03-01', keptId: 9, title: 'Go' })
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url.startsWith('/api/v1/memory/given-back'))
+        return new Response(
+          JSON.stringify({ marks: [mark(1, 'small things last'), { ...mark(2, 'be fast'), question: 'What to be?' }] }),
+        )
+      return answer(url, init)
+    })
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: en.goBackOver }))
+    const sitting = within(await screen.findByRole('dialog', { name: en.goBackOver }))
+    const said = (id: number) => calls.filter((c) => c.url === `/api/v1/marks/${id}`).map((c) => c.body)
+    // Words to hide, chosen here, are kept.
+    fireEvent.click(sitting.getByRole('button', { name: en.askMe }))
+    fireEvent.click(sitting.getByRole('button', { name: 'things' }))
+    fireEvent.click(sitting.getByRole('button', { name: en.save }))
+    await waitFor(() => expect(said(1)).toEqual(['{"question":"","hide":[1]}']))
+    // From then on they are covered until asked for.
+    fireEvent.click(sitting.getByRole('button', { name: en.showAnswer }))
+    fireEvent.click(sitting.getByRole('button', { name: en.laterAgain }))
+    await waitFor(() => expect(said(1)[1]).toBe('{"again":"later"}'))
+    // The question first, and no answer to give before the words are seen.
+    expect(sitting.getByText('What to be?')).toBeTruthy()
+    expect(sitting.queryByText(/fast/)).toBeNull()
+    expect(sitting.queryByRole('button', { name: en.soonAgain })).toBeNull()
+    fireEvent.click(sitting.getByRole('button', { name: en.showAnswer }))
+    expect(sitting.getByText(/fast/)).toBeTruthy()
+    fireEvent.click(sitting.getByRole('button', { name: en.neverAgain }))
+    await waitFor(() => expect(said(2)).toEqual(['{"again":"never"}']))
+    expect(sitting.getByText(en.thatsAll)).toBeTruthy()
   })
 
   it('asks before marking all read, and says how many', async () => {
@@ -798,6 +858,32 @@ describe('Reader', () => {
       ).toBe(true),
     )
     expect((await screen.findAllByRole('button', { name: en.kept })).length).toBe(2)
+  })
+
+  it('puts a page in Later, shared from the phone or by its address', async () => {
+    const calls = server()
+    const saved = () => calls.filter((c) => c.url === '/api/v1/saved').map((c) => c.body)
+    history.replaceState(null, '', '/share?title=A+post&url=https%3A%2F%2Fexample.org%2Fpost')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(en.shareLater) }))
+    fireEvent.click(await screen.findByRole('button', { name: en.savePage }))
+    expect(saved()).toEqual(['{"url":"https://example.org/post","title":"A post"}'])
+    fireEvent.change(screen.getByLabelText(en.address), { target: { value: 'example.org/other' } })
+    fireEvent.click(screen.getByRole('button', { name: en.save }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(saved()[1]).toBe('{"url":"example.org/other","title":""}')
+  })
+
+  it('brings a book to read later', async () => {
+    const calls = server()
+    history.replaceState(null, '', '/share?title=A+post&url=https%3A%2F%2Fexample.org%2Fpost')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(en.shareLater) }))
+    fireEvent.click(await screen.findByRole('button', { name: en.savePage }))
+    const file = new File(['PK'], 'The harbour.epub')
+    fireEvent.change(screen.getByLabelText(new RegExp(en.saveFile)), { target: { files: [file] } })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls.some((c) => c.url === '/api/v1/files?name=The%20harbour.epub')).toBe(true)
   })
 
   it('keeps a page shared from the phone, and opens it in the memory', async () => {
@@ -1329,6 +1415,22 @@ describe('the order of a list', () => {
     expect(lists(calls).at(-1)!.url).toBe('/api/v1/items?show=all&source=s1&order=chosen')
     fireEvent.click(screen.getByRole('button', { name: en.oldestFirst }))
     await waitFor(() => expect(turned()).toBe('false'))
+  })
+})
+
+describe('an article in another language', () => {
+  it('is translated until it is whole, in its place, and goes back', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: /^Go 2/ }))
+    fireEvent.click(await screen.findByRole('button', { name: en.moreActions }))
+    fireEvent.click(await screen.findByRole('button', { name: en.translate }))
+    await screen.findByText(en.translatedBy('llama3.2'))
+    expect(screen.getByRole('heading', { name: 'Vai 2' })).toBeTruthy()
+    expect(screen.getByText('Fatto 10')).toBeTruthy()
+    expect(calls.filter((c) => c.url === '/api/v1/items/1/translation')).toHaveLength(2)
+    fireEvent.click(screen.getByRole('button', { name: en.showOriginal }))
+    expect(screen.queryByText('Fatto 10')).toBeNull()
   })
 })
 

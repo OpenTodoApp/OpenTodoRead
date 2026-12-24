@@ -4,7 +4,9 @@ import type { Words } from '../i18n/words'
 import { TextLookMenu } from '../reader/TextLookMenu'
 import { hueOfRoute } from '../routes/line'
 import { Button, Icon } from '../ui'
+import type { AskAbout } from './AskPassage'
 import { Prose } from './Prose'
+import { SharePage } from './SharePage'
 
 /** Something kept, on a quiet page like an article: its place in the memory, a note on the whole, the kept text with
  * the highlights in it, and the highlights with their notes after it. */
@@ -21,6 +23,8 @@ export function KeptView({
   onMark,
   onMarkNote,
   onUnmark,
+  onAsk,
+  onShare,
   related = [],
   echoes = [],
   onOpenKept,
@@ -42,6 +46,9 @@ export function KeptView({
   onMark: (quote: string, at: number, note: string) => void
   onMarkNote: (id: number, note: string) => void
   onUnmark: (id: number) => void
+  onAsk?: AskAbout
+  /** Shares the page of its highlights and notes, gives it another address or ends it; absent on the demo. */
+  onShare?: (how: 'share' | 'renew' | 'stop') => Promise<unknown>
   /** The kept things closest to this one, and the new articles that follow it up. */
   related?: Kept[]
   echoes?: Echo[]
@@ -58,6 +65,7 @@ export function KeptView({
   const [note, setNote] = useState(k.note ?? '')
   const [sure, setSure] = useState(false)
   const [reading, setReading] = useState(false)
+  const [sharing, setSharing] = useState(false)
 
   function place(e: FormEvent) {
     e.preventDefault()
@@ -73,6 +81,15 @@ export function KeptView({
         </Button>
         <div className="ml-auto flex items-center gap-1">
           <Button
+            variant="ghost"
+            size="sm"
+            className={`ui-btn--icon ${k.page ? 'text-accent' : ''}`}
+            aria-label={k.page ? words.outShared : words.outOf}
+            onClick={() => setSharing(true)}
+          >
+            <Icon name="share-2" />
+          </Button>
+          <Button
             variant={sure ? 'danger' : 'ghost'}
             size="sm"
             className={sure ? '' : 'ui-btn--icon'}
@@ -83,16 +100,17 @@ export function KeptView({
           >
             {sure ? words.forgetSure : <Icon name="x" />}
           </Button>
-          <a
-            href={k.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={words.openOriginal}
-
-            className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon"
-          >
-            <Icon name="external-link" />
-          </a>
+          {k.url && (
+            <a
+              href={k.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={words.openOriginal}
+              className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon"
+            >
+              <Icon name="external-link" />
+            </a>
+          )}
           <TextLookMenu words={words} />
         </div>
       </div>
@@ -222,14 +240,19 @@ export function KeptView({
               words={words}
               html={k.content ?? ''}
               marks={k.marks}
-              cite={`${k.title}, ${k.source}, ${k.url}`}
+              quotes={k.onlyHighlights}
+              cite={
+                k.onlyHighlights ? [k.author, k.title].filter(Boolean).join(', ') : `${k.title}, ${k.source}, ${k.url}`
+              }
+              from={{ title: k.title, source: k.onlyHighlights ? k.author : k.source }}
               onMark={onMark}
               onNote={onMarkNote}
               onUnmark={onUnmark}
+              onAsk={onAsk}
             />
           )}
         </div>
-        {k.marks.length > 0 && (
+        {k.marks.length > 0 && !k.onlyHighlights && (
           <section aria-labelledby="marks" className="mt-12">
             <h2 id="marks" className="text-hint font-semibold tracking-wide text-muted uppercase">
               {words.marks}
@@ -282,6 +305,7 @@ export function KeptView({
           </Linked>
         )}
       </div>
+      {sharing && <SharePage words={words} kept={k} onShare={onShare} onClose={() => setSharing(false)} />}
     </>
   )
 }

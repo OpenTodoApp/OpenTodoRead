@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
@@ -89,6 +90,9 @@ func (s *Server) webPage(ctx context.Context, address, title string) store.Page 
 func (s *Server) readWebPage(ctx context.Context, address, title string) (p store.Page, settled bool, err error) {
 	u, _ := url.Parse(address) // CleanAddress made it
 	p = store.Page{URL: address, Title: content.Line(title, 300), Source: store.Site(address)}
+	if video := content.VideoID(address); video != "" {
+		return s.videoPage(ctx, p, video)
+	}
 	a, settled, err := s.getPage(ctx, address, nil, false)
 	if err != nil && s.Client.HasProxy() && !errors.Is(err, outbound.ErrRefused) && s.Client.Check(u) == nil && ctx.Err() == nil {
 		a, settled, err = s.getPage(ctx, address, nil, true)
@@ -120,6 +124,33 @@ func (s *Server) readWebPage(ctx context.Context, address, title string) (p stor
 	}
 	if p.Title == "" {
 		p.Title = store.AddressTitle(address)
+	}
+	return p, settled, err
+}
+
+// videoNames is where YouTube says the title of a video and whose it is, to anyone who embeds it. A variable for the tests.
+var videoNames = "https://www.youtube.com/oembed"
+
+// videoPage is the page of a video: its title and its channel. The page itself has no article, and what is said in it
+// YouTube gives only to a browser: the person's own sends it (extension/video.js).
+func (s *Server) videoPage(ctx context.Context, p store.Page, video string) (store.Page, bool, error) {
+	p.URL, p.Source = content.VideoAddress(video), "YouTube"
+	a, settled, err := s.getFile(ctx, outbound.Request{URL: videoNames + "?format=json&url=" + url.QueryEscape(p.URL), Accept: "application/json", Limit: 1 << 16})
+	var said struct {
+		Title  string `json:"title"`
+		Author string `json:"author_name"`
+	}
+	if err == nil {
+		settled, err = true, errPage // as a page without an article
+		if json.Unmarshal(a.Body, &said) == nil {
+			p.Author = content.Line(said.Author, 200)
+			if t := content.Line(said.Title, 300); t != "" {
+				p.Title = t
+			}
+		}
+	}
+	if p.Title == "" {
+		p.Title = store.AddressTitle(p.URL)
 	}
 	return p, settled, err
 }

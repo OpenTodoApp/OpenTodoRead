@@ -138,7 +138,14 @@ export function ItemRow({
                     className={`shrink-0 ${item.position ? 'text-accent' : ''}`}
                   />
                 ) : (
-                  !item.url && <Icon name="mail" size="xs" label={words.newsletter} className="shrink-0" />
+                  !item.url && (
+                    <Icon
+                      name={item.file ? 'file-text' : 'mail'}
+                      size="xs"
+                      label={item.file ? words.document : words.newsletter}
+                      className="shrink-0"
+                    />
+                  )
                 )}
                 <span className="truncate">{item.source}</span>
                 {minutes ? (

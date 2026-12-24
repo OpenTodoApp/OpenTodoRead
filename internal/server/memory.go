@@ -89,7 +89,7 @@ func (s *Server) keep(w http.ResponseWriter, r *http.Request, v *visitor) error 
 }
 
 func (s *Server) memory(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	q := store.MemoryQuery{Search: r.URL.Query().Get("q"), Category: r.URL.Query().Get("category")}
+	q := store.MemoryQuery{Now: s.Now(), Search: r.URL.Query().Get("q"), Category: r.URL.Query().Get("category")}
 	if len(q.Search) > 200 || len(q.Category) > 120 {
 		return errUnclear
 	}
@@ -145,7 +145,7 @@ func (s *Server) searchKept(ctx context.Context, typed string, limit int) ([]int
 	if len(exact) == 0 {
 		return s.findKept(ctx, typed, limit)
 	}
-	list, err := s.Store.Memory(ctx, store.MemoryQuery{Terms: terms, Limit: limit})
+	list, err := s.Store.Memory(ctx, store.MemoryQuery{Now: s.Now(), Terms: terms, Limit: limit})
 	if err != nil {
 		return nil, err
 	}
@@ -157,7 +157,7 @@ func (s *Server) searchKept(ctx context.Context, typed string, limit int) ([]int
 	if err != nil {
 		return nil, err
 	}
-	if list, err = s.Store.Memory(ctx, store.MemoryQuery{Terms: exact, IDs: append([]int64{}, near...), Limit: limit}); err != nil {
+	if list, err = s.Store.Memory(ctx, store.MemoryQuery{Now: s.Now(), Terms: exact, IDs: append([]int64{}, near...), Limit: limit}); err != nil {
 		return nil, err
 	}
 	hold := keptIDs(list)
@@ -191,7 +191,11 @@ func (s *Server) keptOne(w http.ResponseWriter, r *http.Request, v *visitor) err
 	if err != nil {
 		return memoryErr(err)
 	}
-	s.answer(w, http.StatusOK, map[string]any{"kept": k})
+	page, err := s.pageOf(r.Context(), id)
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]any{"kept": k, "page": page})
 	return nil
 }
 
@@ -252,13 +256,11 @@ func (s *Server) changeMark(w http.ResponseWriter, r *http.Request, v *visitor) 
 	if err != nil {
 		return err
 	}
-	var in struct {
-		Note string `json:"note"`
-	}
+	var in store.MarkChange
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	if err := s.Store.ChangeMark(r.Context(), id, in.Note); err != nil {
+	if err := s.Store.ChangeMark(r.Context(), id, in, s.Now()); err != nil {
 		return memoryErr(err)
 	}
 	w.WriteHeader(http.StatusNoContent)

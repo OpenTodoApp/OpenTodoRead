@@ -130,8 +130,10 @@ const (
 	TaskDraftPrompt = "draft-prompt"
 	TaskPlace       = "place"
 	TaskCollect     = "collect"
-	TaskWrite       = "write" // what is said in an episode (internal/sound)
-	TaskSpeak       = "speak" // an article, said (internal/sound)
+	TaskPassage     = "passage"   // words selected in a text: explained, translated or asked about
+	TaskTranslate   = "translate" // a whole article
+	TaskWrite       = "write"     // what is said in an episode (internal/sound)
+	TaskSpeak       = "speak"     // an article, said (internal/sound)
 )
 
 // Model answers prompts.

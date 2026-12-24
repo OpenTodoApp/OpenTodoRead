@@ -323,9 +323,9 @@ func (s *Store) Follows(ctx context.Context, sourceID string) (bool, error) {
 }
 
 // DueSources lists the sources whose time to be fetched has come, the most overdue first. Newsletters (mail:) come
-// with their mailbox instead.
+// with their mailbox instead, and saved pages (saved:) one by one.
 func (s *Store) DueSources(ctx context.Context, now time.Time, limit int) ([]Source, error) {
-	rows, err := s.rd.QueryContext(ctx, "SELECT "+sourceColumns+` FROM sources s WHERE s.next_fetch <= ? AND s.url NOT LIKE 'mail:%'
+	rows, err := s.rd.QueryContext(ctx, "SELECT "+sourceColumns+` FROM sources s WHERE s.next_fetch <= ? AND s.url LIKE 'http%'
 		AND EXISTS (SELECT 1 FROM subscriptions sub WHERE sub.source_id = s.id) ORDER BY s.next_fetch LIMIT ?`, now.Unix(), limit)
 	if err != nil {
 		return nil, err

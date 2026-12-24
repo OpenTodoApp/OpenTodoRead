@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import type { ComponentProps, CSSProperties } from 'react'
+import { useState, type ComponentProps, type CSSProperties } from 'react'
 import { it as words } from '../i18n/words'
 import {
   article,
@@ -30,11 +30,13 @@ import { Pause } from './pace'
 import { reasonsOf } from './reasons'
 import { Pills } from './Pills'
 import { Sidebar as AppSidebar, SidebarEdge } from './Sidebar'
+import { AskPassage } from '../memory/AskPassage'
+import { SavePage } from './SavePage'
 import { ShareSheet } from './ShareSheet'
 import { TabBar } from './TabBar'
 import { TodayPage } from './TodayPage'
 import { WhyThese } from './WhyThese'
-import { api, type Item, type LabelFeed, type Mark, type Pin, type SoundWork } from '../api'
+import { api, type Item, type LabelFeed, type Mark, type Pin, type SoundWork, type Translation } from '../api'
 import { still } from '../player/still'
 import { PlayerContext } from '../player/usePlayer'
 import { ShareFeed } from './ShareFeed'
@@ -85,6 +87,35 @@ export const List: StoryObj = {
       </ul>
     </section>
   ),
+}
+
+// The filters of a search: pressing one writes it in the field. A search of filters alone is a view to keep.
+export const Filters: StoryObj = {
+  render: function Filters() {
+    const [typed, setTyped] = useState(`${words.filterGroups[0].options[1][0]} ${words.filterGroups[1].options[1][0]}`)
+    return (
+      <section className="w-full max-w-[640px] max-lg:bg-canvas">
+        <ListHeader
+          help="search"
+          words={words}
+          title={words.everything}
+          count={0}
+          typed={typed}
+          canAsk
+          asking={false}
+          onTyped={setTyped}
+          onAsk={nothing}
+          onMenu={nothing}
+          onWatch={nothing}
+          onMute={nothing}
+          onDone={nothing}
+          filtersOpen
+        >
+          {null}
+        </ListHeader>
+      </section>
+    )
+  },
 }
 
 // On a phone (Proposals/mobile, A · Come OpenTodo): Everything with its pills, two rows of chrome at most, and the tab
@@ -316,6 +347,54 @@ export const Article: StoryObj = {
         onMark={nothing}
         onMarkNote={nothing}
         onUnmark={nothing}
+      />
+    </article>
+  ),
+}
+
+/** Stands for an article's own picture. */
+const picture = (from: string, to: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><circle cx="290" cy="105" r="46" fill="white" opacity=".55"/></svg>`)}`
+
+const videoArticle: Item = {
+  ...saidEpisode,
+  id: 77,
+  title: 'Perché le città tornano a piantare alberi',
+  source: 'Quartiere Aperto',
+  enclosureUrl: undefined,
+  enclosureType: undefined,
+  duration: undefined,
+  position: undefined,
+  transcript: undefined,
+  minutes: 12,
+  picture: picture('seagreen', 'darkslategray'),
+  video: 'https://www.youtube-nocookie.com/embed/abcdefghijk',
+}
+
+// The page of a video: its still picture, YouTube's player only once pressed, and what is said, whose times play it.
+export const VideoArticle: StoryObj = {
+  render: () => (
+    <article className="bg-surface">
+      <ArticleView
+        words={words}
+        item={videoArticle}
+        lang="it"
+        labels={[]}
+        ai
+        similar={[]}
+        onSummarise={nothing}
+        onAbout={nothing}
+        onOpen={nothing}
+        onBack={nothing}
+        onPatch={nothing}
+        onLabel={nothing}
+        onRemoveAILabels={nothing}
+        onKeep={nothing}
+        onMark={nothing}
+        onMarkNote={nothing}
+        onUnmark={nothing}
+        onPage={nothing}
+        onFeed={nothing}
       />
     </article>
   ),
@@ -833,6 +912,7 @@ export const Share: StoryObj = {
     <ShareSheet
       words={words}
       shared={{ title: 'Come funziona il nuovo sistema elettorale, spiegato bene', url: 'https://www.ilpost.it/legge' }}
+      onSaved={nothing}
       onKept={nothing}
       onFollow={nothing}
       onKnow={nothing}
@@ -842,6 +922,85 @@ export const Share: StoryObj = {
   ),
 }
 
+/** The article in the person's language, half way: what is not translated yet is as it was. */
+export const Translated: StoryObj = {
+  render: () => (
+    <Brought
+      content={article.content}
+      translation={{ title: article.title, content: article.content!, translated: 6, total: 10, by: 'claude-opus-5-5' }}
+    />
+  ),
+}
+
+/** What the AI can be asked of the words selected. */
+export const AskWords: StoryObj = {
+  render: () => (
+    <div className="m-6 w-[18rem] rounded-control border border-default bg-surface p-1 shadow-2">
+      <AskPassage
+        words={words}
+        quote="una verifica umana"
+        onAsk={() => Promise.resolve('')}
+        onKeep={nothing}
+        onClose={nothing}
+      />
+    </div>
+  ),
+}
+
+/** A chapter of a book brought as a file: no page, no source worth naming, and the file one press away. */
+export const Book: StoryObj = {
+  render: () => <Brought content={article.content} />,
+}
+
+/** A PDF made of pictures of its pages: there is only the file. */
+export const PicturesOfPages: StoryObj = {
+  render: () => <Brought content="" />,
+}
+
+function Brought({ content, translation }: { content?: string; translation?: Translation }) {
+  return (
+    <article className="bg-surface">
+      <ArticleView
+        words={words}
+        item={{
+          ...article,
+          url: '',
+          title: 'Alice nel paese delle meraviglie',
+          author: 'Lewis Carroll',
+          source: 'Salvati',
+          file: content ? 'application/epub+zip' : 'application/pdf',
+          content,
+          summary: '',
+          labels: [],
+        }}
+        lang="it"
+        translation={translation}
+        onTranslate={nothing}
+        labels={[]}
+        ai={false}
+        similar={[]}
+        onSummarise={nothing}
+        onAbout={nothing}
+        onOpen={nothing}
+        onBack={nothing}
+        onPatch={nothing}
+        onLabel={nothing}
+        onLater={nothing}
+        onMark={nothing}
+        onMarkNote={nothing}
+        onUnmark={nothing}
+        onRemoveAILabels={nothing}
+        onKeep={nothing}
+      />
+    </article>
+  )
+}
+
+/** A page from anywhere, by its address, put in Later. */
+export const SaveAPage: StoryObj = {
+  render: () => <SavePage words={words} onSaved={nothing} onClose={nothing} />,
+}
+
 const deciding = (selected: boolean): Decide => ({
   selected,
   collections: labels.map((l) => l.label),
@@ -849,10 +1008,6 @@ const deciding = (selected: boolean): Decide => ({
   onCollect: nothing,
   onSkip: nothing,
 })
-
-/** Stands for an article's own picture. */
-const picture = (from: string, to: string) =>
-  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><circle cx="290" cy="105" r="46" fill="white" opacity=".55"/></svg>`)}`
 
 const marks: Mark[] = [
   {
@@ -885,6 +1040,7 @@ const todayPage = (picks: Item[], more: boolean) => (
       onResume={nothing}
       onLetGo={nothing}
       onOpenKept={nothing}
+      onGoBackOver={() => {}}
       onMore={nothing}
       onExplore={nothing}
       onWhy={nothing}

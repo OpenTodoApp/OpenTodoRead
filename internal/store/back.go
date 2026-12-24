@@ -45,11 +45,21 @@ const halfwayJoins = `JOIN sources s ON s.id = i.source_id
 type MarkRef struct {
 	ID   int64
 	When time.Time
+	// Due says that it rested as long as the person said, and Asked that they want to be asked before they see it.
+	Due, Asked bool
 }
 
-// MarkRefs are all the person's highlights, by id.
-func (s *Store) MarkRefs(ctx context.Context) ([]MarkRef, error) {
-	rows, err := s.rd.QueryContext(ctx, "SELECT id, created_at FROM marks ORDER BY id")
+// MarkRefs are the person's highlights that may come back at now, by id: not those resting, nor those they do not want
+// again. category narrows them to a place in the memory and what is below it.
+func (s *Store) MarkRefs(ctx context.Context, category string, now time.Time) ([]MarkRef, error) {
+	where, args := "", []any{now.Unix()}
+	if category != "" {
+		where = " AND k.memory_id IN (SELECT m.id FROM memory m WHERE " + inCategory + ")"
+		args = append(args, categoryArgs(category)...)
+	}
+	// #nosec G202 -- where is a constant; values are parameters
+	rows, err := s.rd.QueryContext(ctx, `SELECT k.id, k.created_at, k.rests_days > 0, k.question != '' OR k.hide != '[]'
+		FROM marks k WHERE k.rests_days >= 0 AND k.rests_until <= ?`+where+" ORDER BY k.id", args...)
 	if err != nil {
 		return nil, err
 	}
@@ -58,7 +68,7 @@ func (s *Store) MarkRefs(ctx context.Context) ([]MarkRef, error) {
 	for rows.Next() {
 		var m MarkRef
 		var at int64
-		if err := rows.Scan(&m.ID, &at); err != nil {
+		if err := rows.Scan(&m.ID, &at, &m.Due, &m.Asked); err != nil {
 			return nil, err
 		}
 		m.When = time.Unix(at, 0)

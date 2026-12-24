@@ -85,6 +85,13 @@ func (demo) ask(_ context.Context, p Prompt) (string, Tokens, error) {
 			lines = append(lines, "- "+s)
 		}
 		return strings.Join(lines, "\n"), Tokens{}, nil
+	case TaskPassage:
+		if it {
+			return "(Demo) L'AI è finta: qui il tuo modello spiegherebbe, tradurrebbe o risponderebbe su queste parole.", Tokens{}, nil
+		}
+		return "(Demo) The AI is pretend: here your model would explain, translate or answer about these words.", Tokens{}, nil
+	case TaskTranslate:
+		return p.Data, Tokens{}, nil // the text as it is: a pretend model speaks no language
 	case TaskRule:
 		return demoRule(strings.TrimPrefix(p.Ask, "Sentence: ")), Tokens{}, nil
 	case TaskPick:

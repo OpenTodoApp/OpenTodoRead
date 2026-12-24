@@ -51,6 +51,8 @@ type Config struct {
 	Observe *observe.Observer
 	// MetricsToken, when set, reads /metrics and nothing else.
 	MetricsToken string
+	// Program is the server's own executable, which reads each PDF in a process apart; empty reads them in this one (tests).
+	Program string
 	// Now is the clock; nothing else here asks for the time.
 	Now func() time.Time
 }
@@ -75,6 +77,10 @@ type Server struct {
 	vecs    vectors
 	// images are the images the image route fetched, kept on disk.
 	images *imageCache
+	// documents is held while a file is read.
+	documents sync.Mutex
+	// translating is held while an article is translated.
+	translating sync.Mutex
 	// kept are the vectors of everything kept, to search the memory by meaning.
 	kept keptVectors
 	// graphSaved is when the article index's graphs were last saved or loaded, in seconds.
@@ -178,6 +184,9 @@ func New(c Config) *Server {
 	s.sourceRoutes()
 	s.itemRoutes()
 	s.pageRoutes()
+	s.saveRoutes()
+	s.documentRoutes()
+	s.passageRoutes()
 	s.writingRoutes()
 	s.speakingRoutes()
 	s.offlineRoutes()
@@ -191,6 +200,7 @@ func New(c Config) *Server {
 	s.muteRoutes()
 	s.memoryRoutes()
 	s.exportRoutes()
+	s.sharedPageRoutes()
 	s.importRoutes()
 	s.carriedRoutes()
 	s.askRoutes()
@@ -247,8 +257,9 @@ func (s *Server) handle(pattern string, p policy, h handler) {
 	})
 }
 
+// policyCSP lets the app load only what is its own, and the player of a video once the person presses play.
 const policyCSP = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; media-src 'self' blob:; " +
-	"connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+	"connect-src 'self'; frame-src https://www.youtube-nocookie.com; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
 
 // ServeHTTP puts what every answer has in common around the routes.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -293,6 +304,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.URL.Path == "/api/v1/me/picture":
 			limit = maxPicture
+		case r.URL.Path == "/api/v1/saved":
+			limit = maxSaved
+		case r.URL.Path == "/api/v1/files":
+			limit = maxDocument
 		case r.URL.Path == "/api/v1/opml":
 			limit = maxOPML
 		case strings.HasPrefix(r.URL.Path, "/api/v1/memory/import"):

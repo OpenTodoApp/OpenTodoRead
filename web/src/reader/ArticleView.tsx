@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent, type PointerEvent, type ReactNode } from 'react'
-import type { Entity, Item, Kept, Mark, OTDItem } from '../api'
+import type { Entity, Item, Kept, Mark, OTDItem, Translation } from '../api'
 import type { Words } from '../i18n/words'
 import { usePlayer, useShown } from '../player/usePlayer'
 import { Button, Chip, hueOf, Icon, Problem, type IconName } from '../ui'
 import { Episode } from './Episode'
 import { imagesWait } from '../offline/copy'
 import { holdSound } from '../offline/sounds'
+import type { AskAbout } from '../memory/AskPassage'
 import { EpisodeText } from './EpisodeText'
 import { isEpisode, minutesOf } from './episodes'
 import { Dialog } from './Dialog'
@@ -14,6 +15,8 @@ import { Similar } from './Similar'
 import { Summary } from './Summary'
 import { TextLookMenu } from './TextLookMenu'
 import { putOff } from './place'
+import { originalOf } from './original'
+import { Video } from './Video'
 import { isTimed, placeIn, secondIn, usePlace } from './usePlace'
 import { WholeText, type PageWork } from './WholeText'
 import { MakeSpeech, WriteSaid } from './SoundWork'
@@ -35,6 +38,9 @@ export function ArticleView({
   onWritten,
   similar,
   onSummarise,
+  translation,
+  onTranslate,
+  onAsk,
   onAbout,
   onOpen,
   onBack,
@@ -74,6 +80,11 @@ export function ArticleView({
   onWritten?: () => void
   similar: Item[]
   onSummarise: () => void
+  /** The article in the person's language, null while its first words are awaited; and showing it, or the original again. */
+  translation?: Translation | null
+  onTranslate?: () => void
+  /** Asks the AI about words selected in the text. */
+  onAsk?: AskAbout
   onAbout: (e: Entity) => void
   onOpen: (it: Item) => void
   onBack: () => void
@@ -110,6 +121,8 @@ export function ArticleView({
   onTextWidth?: () => void
 }) {
   const [label, setLabel] = useState('')
+  /** The second the video plays from, of the article it was pressed in. */
+  const [video, setVideo] = useState<{ id: number; from: number }>()
   const { read, on } = useReadSoFar(item.id)
   const player = usePlayer()
   const { now, plays } = useShown(player)
@@ -119,7 +132,8 @@ export function ArticleView({
   const at = mine ? now.at : (item.position ?? 0)
   const text = usePlace(
     item,
-    playing && (timed || !isEpisode(item)),
+    // A translation has places of its own.
+    (playing && (timed || !isEpisode(item))) || !!translation,
     player && timed ? { at, onRead: (second, over) => player.readTo(item, second, over) } : undefined,
     // Opening what was put off does not mark it read: reading it to its end does.
     item.read || !putOff(item) || isEpisode(item) ? undefined : () => onPatch(item.id, { read: true }),
@@ -180,15 +194,19 @@ export function ArticleView({
           </Tool>
         )}
         <div className="ml-auto flex items-center gap-1">
-          {player && item.content && (isEpisode(item) ? timed : plays.articles || (item.spoken && plays.episodes)) && (
-            <Tool
-              label={playing ? words.pause : words.listen}
-              pressed={mine}
-              onClick={() => (playing ? player.pause() : mine ? player.play(item) : hear())}
-            >
-              <Icon name="headphones" />
-            </Tool>
-          )}
+          {player &&
+            item.content &&
+            !item.video &&
+            !translation &&
+            (isEpisode(item) ? timed : plays.articles || (item.spoken && plays.episodes)) && (
+              <Tool
+                label={playing ? words.pause : words.listen}
+                pressed={mine}
+                onClick={() => (playing ? player.pause() : mine ? player.play(item) : hear())}
+              >
+                <Icon name="headphones" />
+              </Tool>
+            )}
           <Tool
             label={item.kept ? words.kept : words.keep}
             pressed={!!item.kept}
@@ -211,6 +229,8 @@ export function ArticleView({
           ai={ai}
           summary={summary}
           summing={summing}
+          translated={translation !== undefined}
+          onTranslate={onTranslate}
           otd={otd}
           onSummarise={onSummarise}
           onOpenTodo={onOpenTodo}
@@ -227,7 +247,13 @@ export function ArticleView({
           {isEpisode(item) ? (
             <Icon name="headphones" size="xs" label={words.episode} />
           ) : (
-            !item.url && <Icon name="mail" size="xs" label={words.newsletter} />
+            !item.url && (
+              <Icon
+                name={item.file ? 'file-text' : 'mail'}
+                size="xs"
+                label={item.file ? words.document : words.newsletter}
+              />
+            )
           )}
           <span>
             {item.source} — <time dateTime={item.published}>{date}</time>
@@ -235,7 +261,10 @@ export function ArticleView({
             {minutes ? ` · ${(item.position ? words.minutesLeft : words.minutes)(minutes)}` : ''}
           </span>
         </p>
-        <h1 className="article-title mt-4 text-strong">{item.title}</h1>
+        <h1 className="article-title mt-4 text-strong">{translation?.title ?? item.title}</h1>
+        {translation !== undefined && onTranslate && (
+          <Translated words={words} at={translation} onOriginal={onTranslate} />
+        )}
         {otd?.sent && otd.task && (
           <a
             href={otd.task}
@@ -252,23 +281,34 @@ export function ArticleView({
         {known.length > 0 && <Known words={words} lang={lang} known={known} onOpen={onOpenKept} />}
         {summary !== undefined && <Summary key={item.id} words={words} source={summary} item={item} />}
         <Episode words={words} item={item} />
+        {item.video && (
+          <Video
+            words={words}
+            item={item}
+            from={video?.id === item.id ? video.from : undefined}
+            onPlay={(from) => setVideo(from === undefined ? undefined : { id: item.id, from })}
+          />
+        )}
         <div ref={text} className="mt-10">
           <EpisodeText
             item={item}
+            onSecond={item.video ? (from) => setVideo({ id: item.id, from }) : undefined}
             words={words}
-            html={item.content ?? `<p>${item.summary}</p>`}
-            marks={marks}
-            cite={`${item.title}, ${item.source}, ${item.url}`}
-            onMark={onMark}
+            html={translation?.content ?? item.content ?? `<p>${item.summary}</p>`}
+            marks={translation ? undefined : marks}
+            cite={[item.title, item.file ? item.author : item.source, item.url].filter(Boolean).join(', ')}
+            from={{ title: item.title, source: item.file ? item.author : item.source }}
+            onMark={translation ? undefined : onMark}
+            onAsk={ai ? onAsk : undefined}
             onNote={onMarkNote}
             onUnmark={onUnmark}
           />
         </div>
-        <WholeText words={words} item={item} work={page} onPage={onPage} onFeed={onFeed} />
+        <WholeText words={words} item={item} work={page} onPage={translation ? undefined : onPage} onFeed={onFeed} />
         {onWritten && isEpisode(item) && !item.transcript && item.page !== 'said' && (
           <WriteSaid key={item.id} words={words} item={item} onWritten={onWritten} />
         )}
-        {onWritten && !isEpisode(item) && item.content && (
+        {onWritten && !isEpisode(item) && !item.video && item.content && (
           <MakeSpeech
             key={`${item.id} ${!!item.spoken}`}
             words={words}
@@ -587,6 +627,22 @@ function Known({
   )
 }
 
+/** Says that the text is a translation, whose, and how far it is. */
+function Translated({ words, at, onOriginal }: { words: Words; at: Translation | null; onOriginal: () => void }) {
+  const whole = !!at && at.translated >= at.total
+  return (
+    <p className="mt-3 flex flex-wrap items-center gap-x-3 text-meta text-muted">
+      <span role="status" className="flex items-center gap-1.5">
+        <Icon name="languages" size="xs" />
+        {whole ? words.translatedBy(at.by) : words.translating(at ? Math.floor((100 * at.translated) / at.total) : 0)}
+      </span>
+      <Button variant="link" size="sm" className="min-h-11 md:min-h-8" onClick={onOriginal}>
+        {words.showOriginal}
+      </Button>
+    </p>
+  )
+}
+
 /** The article's other actions on a phone, by name, from the bottom where the thumb is: what the bar above the article
  * holds on a computer. An action closes it. */
 function MoreSheet({
@@ -595,6 +651,8 @@ function MoreSheet({
   ai,
   summary,
   summing,
+  translated,
+  onTranslate,
   otd,
   onSummarise,
   onOpenTodo,
@@ -608,6 +666,8 @@ function MoreSheet({
   ai: boolean
   summary?: string
   summing?: boolean
+  translated: boolean
+  onTranslate?: () => void
   otd?: OTDItem
   onSummarise: () => void
   onOpenTodo?: () => void
@@ -631,6 +691,15 @@ function MoreSheet({
             on: summary !== undefined,
             off: summing,
             run: after(onSummarise),
+          },
+        ]
+      : []),
+    ...(ai && onTranslate && item.content
+      ? [
+          {
+            icon: 'languages' as const,
+            label: translated ? words.showOriginal : words.translate,
+            run: after(onTranslate),
           },
         ]
       : []),
@@ -679,9 +748,9 @@ function MoreSheet({
             </a>
           </li>
         )}
-        {item.url && (
+        {originalOf(item) && (
           <li>
-            <a href={item.url} target="_blank" rel="noopener noreferrer" onClick={onClose} className={row}>
+            <a href={originalOf(item)} target="_blank" rel="noopener noreferrer" onClick={onClose} className={row}>
               <Icon name="external-link" size="sm" className="text-muted" />
               {words.openOriginal}
             </a>

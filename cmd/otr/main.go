@@ -58,13 +58,19 @@ const usage = `otr reads OpenTodo Read from a terminal.
       a search, here and in otr watch and otr memory, goes in single quotes when it says more than words:
       otr list 'apple -recipe "vision pro" title:review author:gruber source:verge'
       ("exact words", -word to leave out, title: author: source: to look only there)
+      otr list 'kind:podcast minutes:<30 is:unread after:7d'
+      (also before:2026-12-01, minutes:>20, minutes:5-15, is:read, is:later, is:kept, and a dash before any)
   otr read ID              an article as plain text, whole: from its own page when its feed cuts it
       -page reads the page anyway, or an episode's transcript; -feed goes back to the feed's text
       -continue starts where you stopped, in the app or as -stopped N says, a character of the text (0 starts over)
+  otr read ID -o FILE      the original of what came from a file: a book, a PDF
   otr mark ID…  [-unread]  mark read, or unread
   otr later                what you put off, with when it comes back
   otr later ID… [-until tonight|tomorrow|weekend|someday|TIME]   put off for later (someday by default);
                            -until "" takes them back
+  otr later ADDRESS…       put any web page in what you read later (-file PAGE.html: as you have it, without asking its site;
+                           -transcript FILE: what is said in its video, as WebVTT, SubRip or text)
+  otr later FILE…          a book or a document to read later: EPUB, PDF, Markdown, text or HTML, up to 50 MB
   otr halfway              what you started and left before its end, to hear or to read
   otr explore              something beyond your five: one article from a source you seldom open, and two a folder
   otr pins                 the places at hand in the app's sidebar, in their order
@@ -83,7 +89,12 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr share NAME [-whole=true|false] [-renew] [-stop]   share a label (a collection) as an Atom feed, and print its
                            address: whoever has it reads the feed. It has excerpts and links; -whole has whole articles,
                            for your own use. -renew makes a new address and ends the old one; -stop ends the feed
+  otr share -kept ID [-renew] [-stop]   share a page with the title, the link, your highlights and your notes of
+                           something kept, never its text, and print its address: whoever has it reads the page
   otr summary ID           a short summary of an article (needs the AI set up)
+  otr translate ID         an article in your language, by your AI; made once and kept
+  otr explain ID WORDS…    what these words of an article mean there (needs the AI set up); -translate translates them,
+                           -question TEXT asks something about them; -kept ID WORDS… for something kept
   otr summary [-prompt TEXT]   the instructions the AI gets for a summary; -prompt changes them, -prompt "" goes back
                            to Read's own
   otr fetch [SOURCE_ID]    fetch your sources now, or one
@@ -123,8 +134,9 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr today -weigh covered=1.5,recent=0   weigh signals from 0 (off) to 2 (twice): covered, echo, taste, rule, recent
   otr keep ID|ADDRESS… [-category PATH]   keep articles, or any web page by its address, for good in your memory, in a
                            category like Tecnologia/Database
-  otr import FILE [-preview]   bring in what you saved in Pocket or Omnivore: the .zip it gave you, or a .csv from
-                           Pocket's; -preview only says what is in it. Texts that are not in the file are read from
+  otr import FILE [-preview]   bring in what you saved in Pocket or Omnivore (the .zip it gave you, or a .csv from
+                           Pocket's), or highlighted on a Kindle (My Clippings.txt) or in Readwise (its .csv);
+                           -preview only says what is in it. Texts that are not in the file are read from
                            their pages later, slowly
   otr import               how many of them still wait for their text
   otr memory [words] [-category PATH]   what you kept: newest first, or with words what speaks of them best first,
@@ -133,9 +145,15 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr categories           the places of your memory, with how much each holds
   otr export [-markdown] [-o FILE]   your whole memory, with text, highlights and notes, to a file: JSON, or with
                            -markdown a zip of .md files by category (read-memory-DATE.json or .zip by default)
+  otr export -into FOLDER  the same .md files in a folder, such as one of Obsidian; run it again and only what changed
+                           is written. A file you changed there is left as it is
   otr place ID… -category PATH   move kept things to a category
   otr order                order your memory now: place what is not placed, link it, find news about it
-  otr highlights           a few of your highlights to go back to, others every day
+  otr highlights [-category PATH]   a few of your highlights to go back to, others every day
+  otr highlights -soon ID | -later ID | -never ID   how soon one comes back: in a week, in a month and then each time
+                           twice as long, or not again
+  otr highlights -ask ID QUESTION   what to ask you before it is shown ("" asks nothing); -rm ID takes one away
+  otr highlight KEPT-ID WORDS…   highlight words of something kept, as they are in its text
   otr echoes               new articles that follow up something you kept
   otr know [-ai] SUBJECT   what you know of a subject: what you kept, your highlights and notes, when, what is new
                            -ai adds a short answer from what you kept, with its citations (needs the AI set up)
@@ -448,8 +466,10 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	use := fs.String("use", "", "")
 	markdown := fs.Bool("markdown", false, "")
 	outFile := fs.String("o", "", "")
+	into := fs.String("into", "", "")
 	check := fs.Bool("check", false, "")
 	themeFile := fs.String("file", "", "")
+	saidFile := fs.String("transcript", "", "")
 	mcp := fs.Bool("mcp", false, "")
 	period := fs.String("period", "30", "")
 	prices := fs.Bool("prices", false, "")
@@ -460,6 +480,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	write := fs.Bool("write", false, "")
 	makeIt := fs.Bool("make", false, "")
 	remove := fs.Bool("remove", false, "")
+	translate := fs.Bool("translate", false, "")
+	question := fs.String("question", "", "")
+	soonID := fs.String("soon", "", "")
+	laterID := fs.String("later", "", "")
+	neverID := fs.String("never", "", "")
+	askID := fs.String("ask", "", "")
 	var q routeFlags
 	q.define(fs)
 	otd := map[string]any{}
@@ -806,6 +832,14 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 		path, method := fmt.Sprintf("/api/v1/items/%d", list[0]), "GET"
+		if *outFile != "" {
+			n, err := c.download(ctx, path+"/file", *outFile)
+			if err != nil {
+				return err
+			}
+			fmt.Fprintf(out, "%s (%d bytes)\n", *outFile, n)
+			return nil
+		}
 		if *placeAt >= 0 {
 			if err := c.call(ctx, "PATCH", path, map[string]int{"place": *placeAt}, nil); err != nil {
 				return err
@@ -901,6 +935,42 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 				fmt.Fprintf(t, "%d\t%s\t%s\t%s\n", a.ID, when, a.Source, a.Title)
 			}
 			return t.Flush()
+		}
+		for i, w := range words {
+			if !strings.Contains(w, ".") {
+				continue
+			}
+			var r struct {
+				Item article `json:"item"`
+			}
+			if at, err := os.Stat(w); err == nil && at.Mode().IsRegular() { // #nosec G703 -- the person names the file on their own command line
+				if err := c.upload(ctx, "/api/v1/files?name="+url.QueryEscape(filepath.Base(w)), w, &r); err != nil {
+					return fmt.Errorf("%s: %w", w, err)
+				}
+				fmt.Fprintf(out, "%d\t%s\n", r.Item.ID, r.Item.Title)
+				words[i] = strconv.FormatInt(r.Item.ID, 10)
+				continue
+			}
+			in := map[string]string{"url": w}
+			if *themeFile != "" {
+				page, err := os.ReadFile(*themeFile) // #nosec G304 G703 -- the person names the file on their own command line
+				if err != nil {
+					return err
+				}
+				in["html"] = string(page)
+			}
+			if *saidFile != "" {
+				said, err := os.ReadFile(*saidFile) // #nosec G304 G703 -- the person names the file on their own command line
+				if err != nil {
+					return err
+				}
+				in["transcript"] = string(said)
+			}
+			if err := c.call(ctx, "POST", "/api/v1/saved", in, &r); err != nil {
+				return fmt.Errorf("%s: %w", w, err)
+			}
+			fmt.Fprintf(out, "%d\t%s\n", r.Item.ID, r.Item.Title)
+			words[i] = strconv.FormatInt(r.Item.ID, 10)
 		}
 		list, err := ids()
 		if err != nil {
@@ -1155,6 +1225,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		return t.Flush()
 	case "share":
+		if q.kept != 0 {
+			if len(words) > 0 {
+				return errors.New("otr share -kept ID [-renew] [-stop]")
+			}
+			return sharePage(ctx, c, q.kept, *renew, *stop, *asJSON, out)
+		}
 		return share(ctx, c, words, whole, *renew, *stop, *asJSON, out)
 	case "collect":
 		list, err := ids()
@@ -1196,6 +1272,70 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 			fmt.Fprintf(out, "%d  %s\n", id, cmp.Or(strings.Join(names, ", "), "no label fits"))
 		}
+		return nil
+	case "translate":
+		list, err := ids()
+		if err != nil {
+			return err
+		}
+		path, body := fmt.Sprintf("/api/v1/items/%d/translation", list[0]), map[string]string{"lang": language()}
+		for {
+			var r struct {
+				Translation struct {
+					Title, Content, By string
+					Translated, Total  int
+				}
+			}
+			var answer json.RawMessage
+			if err := c.call(ctx, "POST", path, body, &answer); err != nil {
+				return err
+			}
+			if err := json.Unmarshal(answer, &r); err != nil {
+				return err
+			}
+			t := r.Translation
+			if t.Translated < t.Total {
+				fmt.Fprintf(os.Stderr, "%d%%\n", 100*t.Translated/t.Total)
+				continue
+			}
+			if *asJSON {
+				fmt.Fprintln(out, string(answer))
+				return nil
+			}
+			fmt.Fprintf(out, "%s\n%s\n\n%s\n", t.Title, t.By, content.Text(t.Content, content.MaxText))
+			return nil
+		}
+	case "explain":
+		const how = "otr explain ID WORDS… [-translate | -question TEXT] (or -kept ID WORDS…)"
+		body := map[string]any{"lang": language(), "do": "explain"}
+		if q.kept != 0 {
+			body["kept"] = q.kept
+		} else {
+			if len(words) < 2 {
+				return errors.New(how)
+			}
+			id, err := strconv.ParseInt(words[0], 10, 64)
+			if err != nil {
+				return errors.New(how)
+			}
+			body["item"], words = id, words[1:]
+		}
+		if body["quote"] = strings.Join(words, " "); body["quote"] == "" {
+			return errors.New(how)
+		}
+		if *translate {
+			body["do"] = "translate"
+		} else if *question != "" {
+			body["do"], body["question"] = "ask", *question
+		}
+		if *asJSON {
+			return raw("POST", "/api/v1/passage", body)
+		}
+		var r struct{ Text string }
+		if err := c.call(ctx, "POST", "/api/v1/passage", body, &r); err != nil {
+			return err
+		}
+		fmt.Fprintln(out, r.Text)
 		return nil
 	case "summary":
 		if len(words) == 0 || prompt != nil {
@@ -2025,14 +2165,23 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		var r struct {
 			From                                     string
 			Found, Added, WithText, Skipped, Waiting int
+			Books, BooksAdded, HighlightsAdded       int
 		}
 		if err := json.Unmarshal(answer, &r); err != nil {
 			return err
 		}
-		fmt.Fprintf(out, "%s: %d links, %d with their text.\n", r.From, r.Found, r.WithText)
-		if *preview {
+		if r.Books > 0 {
+			fmt.Fprintf(out, "%s: %d books, %d of them new, with %d new highlights.\n", r.From, r.Books, r.BooksAdded, r.HighlightsAdded)
+		}
+		if r.Found > 0 || r.Books == 0 {
+			fmt.Fprintf(out, "%s: %d links, %d with their text.\n", r.From, r.Found, r.WithText)
+		}
+		switch {
+		case *preview && r.Found > 0:
 			fmt.Fprintf(out, "%d are new. Nothing changed: the same command without -preview brings them in.\n", r.Added)
-		} else {
+		case *preview:
+			fmt.Fprintln(out, "Nothing changed: the same command without -preview brings them in.")
+		case r.Found > 0:
 			fmt.Fprintf(out, "%d brought in; %d wait for their text, read from their pages little by little.\n", r.Added, r.Waiting)
 		}
 		if r.Skipped > 0 {
@@ -2147,13 +2296,40 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		fmt.Fprintf(out, "%d placed; %d not placed yet.\n", r.Placed, r.Unplaced)
 		return nil
+	case "highlight":
+		if len(words) < 2 {
+			return errors.New("otr highlight KEPT-ID WORDS…")
+		}
+		var r struct{ Mark struct{ ID int64 } }
+		if err := c.call(ctx, "POST", "/api/v1/memory/"+url.PathEscape(words[0])+"/marks", map[string]any{"quote": strings.Join(words[1:], " ")}, &r); err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Highlighted (%d).\n", r.Mark.ID)
+		return nil
 	case "highlights":
+		for _, a := range []struct{ id, again string }{{*soonID, "soon"}, {*laterID, "later"}, {*neverID, "never"}} {
+			if a.id != "" {
+				return c.call(ctx, "PATCH", "/api/v1/marks/"+url.PathEscape(a.id), map[string]any{"again": a.again}, nil)
+			}
+		}
+		if *askID != "" {
+			return c.call(ctx, "PATCH", "/api/v1/marks/"+url.PathEscape(*askID), map[string]any{"question": strings.Join(words, " ")}, nil)
+		}
+		if *rm != "" {
+			return c.call(ctx, "DELETE", "/api/v1/marks/"+url.PathEscape(*rm), nil, nil)
+		}
 		path := "/api/v1/memory/given-back?limit=" + strconv.Itoa(min(max(*n, 1), 20))
+		if *category != "" {
+			path += "&category=" + url.QueryEscape(*category)
+		}
 		if *asJSON {
 			return raw("GET", path, nil)
 		}
 		var r struct {
-			Marks []struct{ Quote, Note, Title string }
+			Marks []struct {
+				ID                 int64
+				Quote, Note, Title string
+			}
 		}
 		if err := c.call(ctx, "GET", path, nil, &r); err != nil {
 			return err
@@ -2162,7 +2338,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintln(out, "You have not highlighted anything yet.")
 		}
 		for _, m := range r.Marks {
-			fmt.Fprintf(out, "“%s”\n  %s\n", m.Quote, m.Title)
+			fmt.Fprintf(out, "“%s”\n  %s (%d)\n", m.Quote, m.Title, m.ID)
 			if m.Note != "" {
 				fmt.Fprintf(out, "  Your note: %s\n", m.Note)
 			}
@@ -2295,7 +2471,10 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return nil
 	case "export":
 		if len(words) > 0 {
-			return errors.New("otr export [-markdown] [-o FILE]")
+			return errors.New("otr export [-markdown] [-o FILE], or otr export -into FOLDER")
+		}
+		if *into != "" {
+			return exportInto(ctx, c, *into, out)
 		}
 		format, ext := "json", ".json"
 		if *markdown {

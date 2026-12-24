@@ -39,6 +39,20 @@ Sul computer, prendi una riga con il mouse e trascinala: al posto della barra la
 
 Tutto ciò che rimandi è in **Più tardi**, nella barra laterale; sul telefono è l’orologio nella barra in basso. Dopo aver rimandato un articolo, **Mostra** ti porta lì. Aprirne uno non lo toglie da Più tardi: esce quando arrivi in fondo, lo segni come letto o lo salti.
 
+## Una pagina qualsiasi, per dopo
+
+**+** in **Più tardi** aggiunge una pagina web dal suo indirizzo, che tu segua il sito oppure no. Dal telefono, condividi la pagina con Read e scegli **Leggi più tardi**. È un articolo come gli altri, in una fonte chiamata **Salvati** che puoi rinominare o mettere in una cartella, e resta finché non la togli.
+
+L’estensione per il browser salva la pagina come la vedi, anche dietro un accesso, senza chiederla di nuovo al sito. Un clic la mette in Più tardi; poi puoi conservarla, o sottolineare le parole che avevi selezionato. È nel file `opentodo-read-browser-extension.zip` di ogni [versione](https://github.com/OpenTodoApp/OpenTodoRead/releases): scompattalo, apri la pagina delle estensioni del browser, attiva la modalità sviluppatore e carica la cartella. Funziona in Chrome, Edge, Brave e simili. Chiede l’indirizzo del tuo Read e un [token](agents.md), e parla solo con il tuo Read.
+
+## Video
+
+La pagina di un video di YouTube, di un canale che segui o salvata in **Più tardi**, è un articolo con il suo lettore video. YouTube non sa nulla finché non lo premi. Salva il video con l’estensione per il browser e arriva anche la trascrizione: leggila, sottolineala, ritrovane le parole più avanti. Premi un paragrafo per guardare da lì. YouTube mostra la trascrizione solo a chi è sulla pagina, quindi un video aggiunto dal suo indirizzo non ce l’ha, e alcuni video non ne hanno affatto. Spesso le parole le scrive una macchina, e possono essere sbagliate.
+
+## Libri e documenti
+
+**+** in **Più tardi** prende anche un file: un libro (EPUB), un PDF, Markdown, testo o una pagina web salvata, fino a 50 MB. Si legge come ogni articolo: Read ricorda dove sei, ne trova le parole e tiene le tue sottolineature. Un PDF diventa testo che si adatta allo schermo, quindi figure e formule non ci sono: apri l’originale con `v` o dalla fine del testo. Il file resta come l’hai dato, anche nei tuoi backup. Un libro bloccato dal negozio, o un PDF con una password, non si può leggere; un PDF fatto di immagini di pagine è salvato senza testo.
+
 ## Più tardi o conserva?
 
 **Più tardi** è per ciò che non hai ancora letto. **Conserva** è per ciò che vuoi ritrovare: ne mette una copia nella tua [memoria](memory.md) per sempre, con le tue sottolineature e note, anche se il sito lo toglie.

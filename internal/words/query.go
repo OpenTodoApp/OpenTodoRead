@@ -14,6 +14,8 @@ type Term struct {
 	Start bool     // the last word may be only the start of one
 	// Plain is a word typed as it is, which meaning may stand in for: no quotes, no field, not left out.
 	Plain bool
+	// Filter, when not nil, is what the term asks instead of words: Field, Words, Start and Plain are empty.
+	Filter *Filter
 }
 
 // Phrase is the term's words as one text.
@@ -34,8 +36,8 @@ func isWord(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
 
 func isQuote(r rune) bool { return strings.ContainsRune(quotes, r) }
 
-// Parse reads a search: words, "exact words", -word for what must not be there, and title:, author: or source: before
-// any of them. Everything else a person types is only text: a colon after another word, a dash alone or inside a word.
+// Parse reads a search: words, "exact words", -word for what must not be there, title:, author: or source: before any
+// of them, and filters (filter.go), such as kind:podcast. Everything else a person types is only text: a colon after another word, a dash alone or inside a word.
 // The last word asked for may be the start of one, unless it is in closed quotes, so that a list follows the typing.
 func Parse(typed string) Query {
 	var q Query
@@ -56,7 +58,22 @@ func Parse(typed string) Query {
 			n++
 		}
 		if n < len(rest) && rest[n] == ':' {
-			if f := fields[strings.ToLower(string(rest[:n]))]; f != "" {
+			name := strings.ToLower(string(rest[:n]))
+			if of := filters[Fold(name)]; of != "" {
+				end := n + 1
+				for end < len(rest) && !unicode.IsSpace(rest[end]) {
+					end++
+				}
+				f, begun := readFilter(of, Fold(string(rest[n+1:end])))
+				if f != nil {
+					q, rest = append(q, Term{Not: t.Not, Filter: f}), rest[end:]
+					continue
+				}
+				if begun && end == len(rest) {
+					break // still typing it
+				}
+			}
+			if f := fields[name]; f != "" {
 				t.Field, rest = f, rest[n+1:]
 				if space(); len(rest) == 0 {
 					break // still typing what to look for there
@@ -100,6 +117,16 @@ func Parse(typed string) Query {
 func (q Query) Asks() bool {
 	for _, t := range q {
 		if !t.Not {
+			return true
+		}
+	}
+	return false
+}
+
+// Names says whether the query asks for something by name, with words and not only with filters.
+func (q Query) Names() bool {
+	for _, t := range q {
+		if !t.Not && t.Filter == nil {
 			return true
 		}
 	}

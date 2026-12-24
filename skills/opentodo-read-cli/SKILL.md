@@ -39,6 +39,10 @@ otr read 42                        # one article as plain text, whole when its f
 otr read 42 -continue              # from where the user stopped; -stopped N sets it (a character of the text, 0 starts over)
 otr mark 42 43 -json               # read; -unread undoes it
 otr later 42 -until tomorrow -json # tonight, tomorrow, weekend, someday or an RFC 3339 time; -until "" takes back
+otr later https://example.org/post  # any web page, to read later: an article, not yet in the memory
+otr later https://youtu.be/ID -transcript said.vtt  # a video with what is said in it: Read cannot ask YouTube for it
+otr later book.epub               # a file to read later: EPUB, PDF, Markdown, text or HTML
+otr read 42 -o book.epub          # the original of what came from a file
 otr later -json                    # what was put off, and when it comes back
 otr listen -json                   # podcast episodes half heard: position and duration in seconds; -unread for the new ones
 otr listen 42 -at 31:20 -json      # where to go on from (0 starts over); -done when heard to the end, which marks it read
@@ -51,7 +55,11 @@ otr labels -json                   # their labels; "temporary" ones the AI made.
 otr collect 42 43 -json            # the AI puts articles in the labels they belong in; -undo takes off all it put
 otr share Weekend -json            # share a label as a feed anyone with its address reads: only when they ask, and give the address
                                    # only to them. -whole, -renew (ends the old address), -stop; otr share alone lists them
+otr share -kept 7                  # a page with the title, link, highlights and notes of something kept (never its text) at an
+                                   # address anyone who has it reads: only when they ask for that page. -renew, -stop
 otr summary 42                     # three to five points (needs the AI)
+otr explain 42 herd immunity       # words of an article, by their AI; -translate, or -question TEXT
+otr translate 42                   # the whole article in their language, by their AI, kept in Read; it may cost them
 otr summary -json                  # the instructions for summaries; -prompt TEXT changes them, only when they ask
 otr ask "what was said about SQLite this week?"   # an answer with its sources (needs the AI)
 otr edition -json                  # what is unread since the last catch-up, as stories
@@ -78,7 +86,7 @@ Choose with `-pick` only when the user asks you to; change the prompt, weights a
 ```bash
 otr keep 42 -category Tecnologia/Database -json   # keep for good; the category is optional
 otr keep https://example.org/post -json            # keep any web page, whether or not its site is followed
-otr import pocket.zip -preview -json               # what a Pocket or Omnivore file holds; without -preview, brings it into the memory
+otr import pocket.zip -preview -json               # what a Pocket, Omnivore, Readwise or Kindle (My Clippings.txt) file holds; without -preview, brings it into the memory
 otr memory sqlite -json            # what was kept, best first, by words and meaning in any language;
                                    # -category PATH, -category - for what is not placed
 otr search -json                   # what makes search understand meaning, and how many vectors are ready;
@@ -86,9 +94,13 @@ otr search -json                   # what makes search understand meaning, and h
 otr kept 7                         # something kept, with highlights and notes
 otr categories -json
 otr export -o memory.json          # the whole memory to a file (-markdown: a zip of .md by category), when asked
+otr export -into ~/Notes/Read      # the .md files in a folder (Obsidian); again, only what changed, and never over their edits
 otr place 7 8 -category Tecnologia -json
 otr order -json                    # place what is not placed, link it, find news about it now
 otr highlights -n 3 -json          # a few of their highlights to go back to, others every day
+                                   # -category PATH for one subject; when they answer or ask: -soon ID, -later ID or
+                                   # -never ID for when it comes back, -ask ID QUESTION, -rm ID
+otr highlight 7 "exact words" -json # highlight words of something kept, when they ask
 otr halfway -json                  # what they started and left before its end
 otr explore -json                  # beyond the five: one from a source they seldom open, two a folder
 otr pins -json                     # the places they keep at hand; -pin folder:Home or -rm watcher:ID when they ask
@@ -144,7 +156,7 @@ otr watch -news 3 -json            # what a watcher found (marks it seen)
 otr watch 3 -notify on             # it notifies the devices they allowed (otr watch -devices): only when asked
 ```
 
-A search in `otr list`, `otr memory`, `otr watch` and `otr mute` asks for every word. `"exact words"` in quotes, `-word` leaves out what has it, `title:`, `author:` or `source:` before a word or a quote looks only there. Put all of it in single quotes, or the shell takes the double ones away; when it begins with a dash, write `--` before it.
+A search in `otr list`, `otr memory`, `otr watch` and `otr mute` asks for every word. `"exact words"` in quotes, `-word` leaves out what has it, `title:`, `author:` or `source:` before a word or a quote looks only there. Filters go with words or alone: `kind:article|podcast|newsletter`, `is:unread|read|later|kept`, `minutes:<10`, `minutes:>20`, `minutes:5-15`, `before:2026-12-01`, `after:7d` (the last 7 days); a dash before one turns it around. A watcher of filters alone is a view: a list to come back to, where nothing is ever new. `otr memory` takes `minutes:`, `before:` and `after:`, which count from the day it was kept; `otr mute` needs a word. Put all of it in single quotes, or the shell takes the double ones away; when it begins with a dash, write `--` before it.
 
 ## Newsletters and OpenTodo
 

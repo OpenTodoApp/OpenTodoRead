@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"time"
 )
 
 // Exported is one kept thing as an export gives it: everything about it, its plain text and every highlight.
@@ -14,14 +13,15 @@ type Exported struct {
 }
 
 // ExportMemory gives each kept thing, oldest first, with its content, text and every highlight, to each. It
-// reads in pages, so that years of memory are never all in memory at once; after is the id to start after.
-func (s *Store) ExportMemory(ctx context.Context, after int64, limit int, each func(Exported) error) (last int64, err error) {
+// reads in pages, so that years of memory are never all in memory at once; after is the id to start after, and since a
+// MemoryCursor: only what changed after it, 0 for everything.
+func (s *Store) ExportMemory(ctx context.Context, since, after int64, limit int, each func(Exported) error) (last int64, err error) {
 	if limit <= 0 {
 		limit = 1 << 30
 	}
 	for limit > 0 {
 		page := min(limit, 100)
-		got, err := s.exportPage(ctx, after, page)
+		got, err := s.exportPage(ctx, since, after, page)
 		if err != nil {
 			return after, err
 		}
@@ -39,9 +39,34 @@ func (s *Store) ExportMemory(ctx context.Context, after int64, limit int, each f
 	return after, nil
 }
 
-func (s *Store) exportPage(ctx context.Context, after int64, limit int) ([]Exported, error) {
+// MemoryCursor is where the changes of the memory are now. Read before an export, so that what changes meanwhile is in
+// the next one.
+func (s *Store) MemoryCursor(ctx context.Context) (n int64, err error) {
+	err = s.rd.QueryRowContext(ctx, "SELECT n FROM memory_clock").Scan(&n)
+	return n, err
+}
+
+// MemoryGone lists what is no longer kept since a cursor.
+func (s *Store) MemoryGone(ctx context.Context, since int64) ([]int64, error) {
+	gone := []int64{}
+	rows, err := s.rd.QueryContext(ctx, "SELECT id FROM memory_gone WHERE changed > ? ORDER BY id", since)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		gone = append(gone, id)
+	}
+	return gone, rows.Err()
+}
+
+func (s *Store) exportPage(ctx context.Context, since, after int64, limit int) ([]Exported, error) {
 	rows, err := s.rd.QueryContext(ctx, "SELECT "+keptColumns+`, m.content, m.text FROM memory m
-		WHERE m.id > ? ORDER BY m.id LIMIT ?`, after, limit)
+		WHERE m.id > ? AND m.changed > ? ORDER BY m.id LIMIT ?`, after, since, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -64,7 +89,7 @@ func (s *Store) exportPage(ctx context.Context, after int64, limit int) ([]Expor
 	if err := errors.Join(rows.Err(), rows.Close()); err != nil || len(all) == 0 {
 		return all, err
 	}
-	marks, err := s.rd.QueryContext(ctx, `SELECT k.id, k.quote, k.at, k.note, k.created_at, k.memory_id FROM marks k
+	marks, err := s.rd.QueryContext(ctx, "SELECT "+markColumns+` FROM marks k
 		WHERE k.memory_id BETWEEN ? AND ? ORDER BY k.memory_id, k.at, k.id`,
 		all[0].ID, all[len(all)-1].ID)
 	if err != nil {
@@ -72,12 +97,10 @@ func (s *Store) exportPage(ctx context.Context, after int64, limit int) ([]Expor
 	}
 	defer func() { _ = marks.Close() }()
 	for marks.Next() {
-		var mk Mark
-		var at int64
-		if err := marks.Scan(&mk.ID, &mk.Quote, &mk.At, &mk.Note, &at, &mk.Kept); err != nil {
+		mk, err := scanMark(marks)
+		if err != nil {
 			return nil, err
 		}
-		mk.When = time.Unix(at, 0)
 		if i, ok := byID[mk.Kept]; ok {
 			all[i].Marks = append(all[i].Marks, mk)
 		}

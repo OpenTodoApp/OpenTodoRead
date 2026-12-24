@@ -5,6 +5,43 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Bring in what you highlighted on a Kindle or in Readwise.** In the memory, choose + and then the file: `My Clippings.txt` from
+  the device, or the `.csv` Readwise exports. Each book becomes one thing in your memory, made of its highlights with your notes,
+  to search, ask about and be given back. The same file again adds only what is new. *For scripts and agents:* `otr import`, the
+  same route as for Pocket, and the MCP tool `import_highlights`.
+- **Go back over what you highlighted.** A few highlights, one at a time and nothing around: say whether each should come back
+  soon, in a while or not again. Hide words in one, or write a question, and Read asks you before showing it. From Today, from the
+  memory, or for one category. No streaks, and nothing piles up. *For scripts and agents:* `again`, `question` and `hide` on
+  `PATCH /api/v1/marks/{id}`, `category` on `/api/v1/memory/given-back`, `otr highlight` and the new options of `otr highlights`,
+  the MCP tools `highlight` and `change_highlight`.
+- **Save any page for later.** With + in Later, or by sharing it from your phone, a web page becomes an article to read like the
+  others, whether or not you follow its site. A browser extension saves the page as you see it, also behind a sign-in, and highlights
+  the words you selected; it talks only to your Read. It is a file of the release, to load by hand for now. *For scripts and
+  agents:* `POST /api/v1/saved`, `otr later ADDRESS`, the MCP tool `save_for_later`.
+- **Books and documents.** With + in Later, bring an EPUB, a PDF, a Markdown, text or HTML file, up to 50 MB: it becomes an
+  article to read, search, highlight and keep, and its original stays beside it, also in your backups. A PDF becomes text that fits
+  your screen; its figures and formulas are in the original, one press away. Books locked by their shop cannot be read. *For scripts
+  and agents:* `POST /api/v1/files`, `GET /api/v1/items/{id}/file`, `otr later FILE`, `otr read ID -o FILE`, the MCP tool
+  `save_document`.
+- **Understand what you read, in your language.** Select words and ask your AI to explain or translate them, or ask it a question;
+  the answer can become your note. Or have the whole article translated in its place, with its images and links: once, and kept.
+  Without an AI of yours none of this is there. *For scripts and agents:* `POST /api/v1/passage`,
+  `POST /api/v1/items/{id}/translation`, `otr explain`, `otr translate`, the MCP tools `explain_passage` and `translate_article`.
+- **Lists made your way.** The search now has filters: podcasts, newsletters or articles, how many minutes, unread, for later or in
+  the memory, the last days. Save a search of filters as a view, such as the unread under 5 minutes, find it in Explore and pin it.
+  You can write them too, everywhere a search is read: `is:unread minutes:<5 -kind:newsletter after:7d`. A mute now needs at least
+  one word. *For scripts and agents:* the same in `q` and `query`, `otr list`, `otr memory` and `otr watch`.
+- **Take your notes with you.** From something kept: copy its highlights as Markdown, or share a page with the title, your highlights
+  and your notes, never the text, at an address you can change or end. Any highlight becomes a picture. The whole memory can be
+  exported in Settings, and `otr export -into FOLDER` keeps a folder of Markdown files, such as one of Obsidian, up to date: only what
+  changed, never over your edits. *For scripts and agents:* `since` on `/api/v1/memory/export`, with `cursor` and `gone` in the
+  answer, `PUT` and `DELETE /api/v1/memory/{id}/page`, `otr share -kept`, the MCP tool `share_kept`.
+- **Videos you can read.** The browser extension saves a YouTube video with what is said in it: read it, search it, highlight it, and
+  press a paragraph to watch from there. The player is loaded only when you press it: until then YouTube is told nothing. The videos of
+  the channels you follow, and one added by its address, play in the article too; their words come only from your browser, as YouTube
+  gives them to nobody else. *For scripts and agents:* `transcript` in `POST /api/v1/saved` and in `save_for_later`, `otr later
+  ADDRESS -transcript FILE`, `video` in an article.
+
 ## 0.7.0 - 2026-12-24
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no

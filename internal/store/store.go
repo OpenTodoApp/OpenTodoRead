@@ -530,6 +530,78 @@ var migrations = []string{
 	 UPDATE items SET picture = replace('/api/v1/image?' || substr(content, instr(content, 'src="/api/v1/image?') + 19,
 	   instr(substr(content, instr(content, 'src="/api/v1/image?') + 19), '"') - 1), '&amp;', '&')
 	 WHERE url != '' AND instr(content, 'src="/api/v1/image?') > 0;`,
+	// 50: when a highlight comes back to the person, and what they want to be asked before they see it again.
+	`ALTER TABLE marks ADD COLUMN question TEXT NOT NULL DEFAULT '';
+	 ALTER TABLE marks ADD COLUMN hide TEXT NOT NULL DEFAULT '[]'; -- JSON: the words of the quote to cover, by their place
+	 ALTER TABLE marks ADD COLUMN rests_days INTEGER NOT NULL DEFAULT 0; -- how long it rests; -1 for good, 0 never answered
+	 ALTER TABLE marks ADD COLUMN rests_until INTEGER NOT NULL DEFAULT 0;`,
+	// 51: the originals of what came from a file, in parts of 256 KB.
+	`CREATE TABLE item_files (
+	   item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+	   name TEXT NOT NULL,
+	   type TEXT NOT NULL,
+	   hash TEXT NOT NULL UNIQUE, -- SHA-256
+	   size INTEGER NOT NULL
+	 );
+	 CREATE TABLE item_file_parts (
+	   item_id INTEGER NOT NULL REFERENCES item_files(item_id) ON DELETE CASCADE,
+	   n INTEGER NOT NULL,
+	   data BLOB NOT NULL,
+	   PRIMARY KEY (item_id, n)
+	 );`,
+	// 52: articles translated by the AI, as far as it got: what was paid for once is not asked for again.
+	`CREATE TABLE translations (
+	   item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+	   lang TEXT NOT NULL,
+	   text_hash TEXT NOT NULL, -- of the title and the text translated: another text is translated anew
+	   parts TEXT NOT NULL, -- JSON: each run of words, by its place (content.Split)
+	   model TEXT NOT NULL,
+	   made_at INTEGER NOT NULL,
+	   PRIMARY KEY (item_id, lang)
+	 );`,
+	// 53: what changed in the memory, in order, so that a copy elsewhere takes only that. The order is a count and not a
+	// moment: two changes in a second have an order, and no clock is asked. And the pages of kept things a person shares.
+	`CREATE TABLE memory_clock (n INTEGER NOT NULL);
+	 INSERT INTO memory_clock VALUES (1);
+	 ALTER TABLE memory ADD COLUMN changed INTEGER NOT NULL DEFAULT 1; -- the count when it, or a highlight in it, last changed
+	 CREATE INDEX memory_changed ON memory(changed);
+	 CREATE TABLE memory_gone ( -- what was kept and is no longer
+	   id INTEGER PRIMARY KEY,
+	   changed INTEGER NOT NULL
+	 );
+	 CREATE TRIGGER memory_added AFTER INSERT ON memory BEGIN
+	   UPDATE memory_clock SET n = n + 1;
+	   DELETE FROM memory_gone WHERE id = new.id;
+	   UPDATE memory SET changed = (SELECT n FROM memory_clock) WHERE id = new.id;
+	 END;
+	 CREATE TRIGGER memory_edited AFTER UPDATE OF url, title, author, source, published, content, category, note ON memory
+	 WHEN (old.url, old.title, old.author, old.source, old.published, old.content, old.category, old.note)
+	   IS NOT (new.url, new.title, new.author, new.source, new.published, new.content, new.category, new.note) BEGIN
+	   UPDATE memory_clock SET n = n + 1;
+	   UPDATE memory SET changed = (SELECT n FROM memory_clock) WHERE id = new.id;
+	 END;
+	 CREATE TRIGGER memory_removed AFTER DELETE ON memory BEGIN
+	   UPDATE memory_clock SET n = n + 1;
+	   INSERT INTO memory_gone SELECT old.id, n FROM memory_clock;
+	 END;
+	 CREATE TRIGGER marks_added AFTER INSERT ON marks BEGIN
+	   UPDATE memory_clock SET n = n + 1;
+	   UPDATE memory SET changed = (SELECT n FROM memory_clock) WHERE id = new.memory_id;
+	 END;
+	 CREATE TRIGGER marks_edited AFTER UPDATE OF quote, note, question, hide ON marks
+	 WHEN (old.quote, old.note, old.question, old.hide) IS NOT (new.quote, new.note, new.question, new.hide) BEGIN
+	   UPDATE memory_clock SET n = n + 1;
+	   UPDATE memory SET changed = (SELECT n FROM memory_clock) WHERE id = new.memory_id;
+	 END;
+	 CREATE TRIGGER marks_removed AFTER DELETE ON marks BEGIN
+	   UPDATE memory_clock SET n = n + 1;
+	   UPDATE memory SET changed = (SELECT n FROM memory_clock) WHERE id = old.memory_id;
+	 END;
+	 CREATE TABLE shared_memory (
+	   memory_id INTEGER PRIMARY KEY REFERENCES memory(id) ON DELETE CASCADE,
+	   id TEXT NOT NULL UNIQUE, -- the half of the address that finds it (share.go)
+	   shared_at INTEGER NOT NULL
+	 );`,
 }
 
 const databaseFile = "read.db"

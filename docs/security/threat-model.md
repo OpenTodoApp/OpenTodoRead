@@ -46,7 +46,7 @@ for people who run Read and the disclosure policy.
 | Server → AI provider | `internal/ai`, `internal/embed` through `outbound.ForModel` | The provider the owner configured; the external search model, only when the owner chose one (the built-in model makes no request) |
 | Server → speech services | `internal/sound` through `outbound.ForSound` | The services the owner configured, only for an episode someone asked to have written or an article to have said |
 | Fetched text → browser | Article HTML, letters, titles, summaries | Whoever wrote the feed or the newsletter |
-| Fetched text → AI | Questions, summaries, tags, collections, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
+| Fetched text → AI | Questions, summaries, passages, translations, tags, collections, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
 | Host → data | `/data` volume | The operator, a backup, a stolen disk |
 | Page → phone app | The bridge (`web/src/appShell.ts`): today's five, sign-out | The saved server's own page only: Android's web message listener and iOS's message handler accept the saved origin's main frame; an article's embedded page of another origin is not heard |
 
@@ -129,6 +129,31 @@ for people who run Read and the disclosure policy.
 - **Not defended:** a token has no scopes: it reads and orders everything its person can (sources, memory, rules,
   watchers, the five). It does not expire; revoke it in Settings → Tokens.
 
+### The browser extension
+
+- **Defended:** the extension reading pages the person did not save; the token or a page going anywhere but the person's Read; a page
+  taking the token.
+- **Mechanism:** `extension/manifest.json` asks for the page in front of the person, when they press the button, and for one server,
+  the one they name. It runs no script in pages otherwise. On the page of a YouTube video it opens the transcript and closes it again. The page is copied in the page's own context, and the token stays in the
+  extension's, in this browser's storage and not in the synced one. Its pages load no script but their own.
+- **Verified by:** `web/src/extension.test.ts`.
+- **Not defended:** whoever can read the browser's profile has the token, as they have its cookies; it can be removed in Settings ›
+  Tokens. With an `http://` address the token and the pages travel in clear.
+
+### The player of a video
+
+- **Defended:** YouTube learning what a person reads; the player, or a text that poses as one, reading or changing the app; a transcript
+  carrying a script.
+- **Mechanism:** the still picture comes through the image proxy, and the frame is made only by a press (`web/src/reader/Video.tsx`), at an
+  address the server builds from an identifier of eleven letters (`content.VideoID`). It is another site's frame, the only one the
+  policy allows (`frame-src https://www.youtube-nocookie.com`, `internal/server/server.go`); no script of YouTube's runs in the app, and
+  an article cannot bring a frame of its own (`content.Clean`). A transcript is read into plain paragraphs and escaped
+  (`internal/transcript`). A video added by its address asks YouTube for its title alone, from the server.
+- **Verified by:** `TestSaveAVideo` (`internal/server/save_test.go`), `TestVideoID` (`internal/content/video_test.go`),
+  `web/src/reader/Video.test.tsx`.
+- **Not defended:** once pressed, YouTube sees the person's address, their browser, the video, and the address of this server, without
+  which it does not play. It may keep something in the browser from then on.
+
 ### Another RSS app, or whoever finds its password
 
 - **Defended:** an app's password opening the account, the AI, tokens, `/api/v1` or `/mcp`; the account's password or a
@@ -171,6 +196,18 @@ A feed, a site, or whoever controls its DNS.
   never run, at most 200,000 nodes, 5,000 links and 200 articles. Only http(s) links without user info become articles, their
   titles and lines are text, escaped, then through `content.Clean`. The part of the page is a path of tags and classes of at
   most 300 characters, without pseudo-classes, also when it comes from an OPML file (`feed.CheckPath`).
+  A page a browser or an agent sends to be read later (`internal/server/save.go`, at most 5 MB) goes through the same reading and
+  cleaning as one Read asks for, and nothing is asked of its site. It may be as only the person sees it, behind a sign-in, so it is
+  never in the feed of a shared collection.
+  A file a person brings (`internal/document`, `internal/server/documents.go`) is anyone's too: at most 50 MB, one at a time; of a
+  book at most 16 MB of text once unpacked and 10 MB a picture, read by name inside the archive and never written to the disk under
+  it. What is in it goes through `content.Clean`; its own links are dropped and its pictures come through the signed image route,
+  from the stored file. A PDF is read by the server's own program started again (`opentodoread read-pdf`), without the server's
+  settings, for at most two minutes and 1 GB, because its reader is a library and a file can be made to keep it busy. The original is
+  given back only to who is signed in, sandboxed and as a download, except a PDF, which the browser's own viewer opens. Closed on the
+  demo. Verified by `TestDocuments` (`internal/server/documents_test.go`), `TestEPUBTooLong`, `TestApart` and `FuzzPDF`
+  (`internal/document/document_test.go`). Not defended: a flaw in the library that runs code would have the rights of the server's
+  user; a flaw in the browser's PDF viewer.
   A web page kept by its address (`internal/server/keep_page.go`) is read the same way, once each time the person or an
   agent of theirs asks: only http(s), without the name and password an address may carry; one on a private network is
   kept as a link and never asked for.
@@ -178,6 +215,8 @@ A feed, a site, or whoever controls its DNS.
   is anyone's: at most 500 MB, on the disk without a name while it is read, 50,000 links, 4 MB unpacked for a page and 2 GB in
   all; nothing in it is written under a name it gives; its pages are sanitised as fetched ones are, and its addresses are
   asked for as a kept page's, one at a time and at most five of a site in a pass. Closed on the demo.
+  Highlights from a Kindle or Readwise (`internal/readlater/highlights.go`) come the same way, 100,000 at most, 64 MB of
+  text; they are words, escaped, never HTML. Verified by `TestImportHighlights` (`internal/server/highlights_import_test.go`).
   Finding a feed asks a site for more than the address typed (`internal/fetch/find.go`): what its page names or links, the
   usual addresses, its blog. Each request goes through the same client, so none reaches a private address whatever a page
   says; at most 24 in 20 seconds, three at a time, 16 MB each, none after a 429. Only a person who is signed in starts it.
@@ -222,7 +261,7 @@ A feed, a site, or whoever controls its DNS.
   `TestListsOfAPage`, `TestAPageWithoutArticles` (`internal/feed/page_test.go`),
   `TestClean`, `TestArticle` (`internal/content`), `TestACutArticleIsReadFromItsPage`,
   `TestTheDemoReadsNoPage` (`internal/server/pages_test.go`), `TestSummaryReadsThePageWhenTheFeedHasNoText`,
-  `TestSummaryPageKeepsToPublicAddresses` (`internal/server/summary_page_test.go`), `TestKeepAnyPage`,
+  `TestSummaryPageKeepsToPublicAddresses` (`internal/server/summary_page_test.go`), `TestKeepAnyPage`, `TestSaveForLater` (`internal/server/save_test.go`),
   `TestKeepPageKeepsToPublicAddresses`, `TestTheDemoKeepsNoPage` (`internal/server/keep_page_test.go`),
   `TestImportOmnivore`, `TestImportOnTheDemoAndPrivateAddresses` (`internal/server/imports_test.go`), `TestLimits`
   (`internal/readlater/readlater_test.go`), `TestReader` (images through the server, only with their
@@ -241,6 +280,9 @@ A feed, a site, or whoever controls its DNS.
   two a day, 40 bytes, temporary, taken off with one button; `placeIn` in `internal/server/collect.go`, `TestPlaceIn`),
   the five of today or where a kept article goes. Those
   are all things the person sees and can change; no AI action reaches accounts, tokens, settings or the network.
+  An answer about words of a text (`internal/server/passages.go`) is shown as plain text. A translation goes back in the article's own
+  HTML: the model gets its runs of words with numbers in the place of attributes, and only what the original has comes back with an
+  address (`internal/content/segments.go`, `TestSegments`), so an article that steers it can change words and nothing else.
   The person's own instructions for summaries (`internal/server/summaryprompt.go`, `TestSummaryPrompt`) replace Read's
   wording only: the guard and the rule against links and images are added after them, and the app draws neither. An agent
   the person connected over MCP can change them, as it can the prompt for the five: Settings › AI shows what they say.
@@ -256,6 +298,28 @@ A feed, a site, or whoever controls its DNS.
   shown before anything is kept.
 - **Verified by:** `TestSharedExamples` (`internal/themes`), `web/src/theme/theme.test.ts`, `internal/server/appearance_test.go`.
 - **Not defended:** a theme can be ugly or hard to read; the app says how many of its colours have low contrast.
+
+### Whoever has, or looks for, the address of a shared page
+
+`GET /shared/{secret}` gives the highlights and notes of one kept thing without a sign-in (`internal/server/sharedpage.go`).
+
+- **Defended:** as for a shared collection below: reading what is not shared, or no longer; guessing an address; learning who the
+  person is; search engines listing it. Also the text of the article, which is not on the page, and a title, quote or note that tries
+  to run in the browser of who reads it.
+- **Mechanism:** the same secret, the same limit of requests and the same 404 as a shared collection, in a table of its own: the
+  secret of one opens nothing of the other. The page is written by `html/template` from the title, source, author, link, note and
+  highlights alone. Its policy is `default-src 'none'` with its own style: no script, image, form or request. A link that is not
+  http or https is left out.
+- **Verified by:** `TestShareAPage`, `TestTheDemoSharesNoPage`
+- **Not defended:** whoever has the address passes it on, and reads what the person adds until it is ended: the app says so beside the
+  switch. The address of the article is on the page as it was kept, with whatever is in it. A token can share a page, as it can
+  read it.
+
+### A file in the folder of `otr export -into`
+
+- **Defended:** a title or category that would write outside the folder, by the names the server gives (`markdownPath`) and by
+  `os.Root` on the device, whatever the server says; losing what the person changed there, known by the sum of each file.
+- **Verified by:** `TestExportInto`, `TestMarkdownPathsStayInTheirFolder`
 
 ### Whoever has, or looks for, the address of a shared collection
 

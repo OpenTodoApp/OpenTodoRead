@@ -1,13 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import type { Category, Dossier, Kept } from '../api'
+import type { Category, Dossier, Kept, Mark } from '../api'
 import { it as words } from '../i18n/words'
 import { items, NOW } from '../proposals/api-fixtures'
 import { DossierView } from './Dossier'
 import { ImportSaved } from './ImportSaved'
 import { KeepPage } from './KeepPage'
 import { KeptView } from './KeptView'
+import { SharePage } from './SharePage'
+import { QuotePicture } from './QuotePicture'
 import { MemoryFront } from './MemoryFront'
 import { CategoryTree, KeptRow } from './MemoryList'
+import { Sitting } from './Sitting'
 
 // The memory as "Biblioteca", the design the maintainer chose (Proposals/memory, A), piece by piece.
 const meta: Meta = { title: 'Memory/Biblioteca', parameters: { layout: 'fullscreen' } }
@@ -105,6 +108,7 @@ const front = (total: number) => (
       onShelf={nothing}
       onOpenKept={nothing}
       onKeep={nothing}
+      onGoBackOver={nothing}
       onRoutes={nothing}
       onGalaxy={nothing}
       onMenu={nothing}
@@ -171,6 +175,33 @@ export const Page: StoryObj = {
   ),
 }
 
+/** The ways out of something kept, its page shared. */
+export const Out: StoryObj = {
+  render: () => (
+    <SharePage
+      words={words}
+      kept={{
+        ...kept[0],
+        page: { url: 'https://read.example.org/shared/Zk3vQ8sT1nB6yW4cR9pL2mHx7uJ5dF0aG3eK8oV1iC6t', since: ago(1) },
+      }}
+      onShare={async () => {}}
+      onClose={nothing}
+    />
+  ),
+}
+
+/** A highlight as a picture. */
+export const Picture: StoryObj = {
+  render: () => (
+    <QuotePicture
+      words={words}
+      quote={kept[0].marks[0].quote}
+      from={{ title: kept[0].title, source: kept[0].source }}
+      onClose={nothing}
+    />
+  ),
+}
+
 /** A web page whose text could not be read: its title and link, and a way to try again. */
 export const LinkOnly: StoryObj = {
   render: () => (
@@ -229,6 +260,24 @@ export const Waiting: StoryObj = {
   ),
 }
 
+// Going back over a few highlights (Proposals/review, A).
+const again: Mark[] = [
+  { ...kept[0].marks[0], id: 41, title: 'Il Gattopardo', quote: 'Bisogna che tutto cambi.', hide: [2, 3] },
+  { ...kept[0].marks[0], id: 42, title: kept[0].title },
+]
+const sitting = (marks: Mark[]) => (
+  <Sitting words={words} marks={marks} onAnswer={nothing} onAsk={nothing} onRead={nothing} onClose={nothing} />
+)
+
+/** One highlight, and how soon it should come back. */
+export const GoingBack: StoryObj = { render: () => sitting(again.slice(1)) }
+
+/** One with words the person wants to be asked. */
+export const Asked: StoryObj = { render: () => sitting(again) }
+
+/** The end. */
+export const NothingMore: StoryObj = { render: () => sitting([]) }
+
 /** Keeping any web page by its address. */
 export const KeepAPage: StoryObj = {
   render: () => <KeepPage words={words} onKept={nothing} onImported={nothing} onClose={nothing} />,
@@ -240,11 +289,93 @@ export const ImportAFile: StoryObj = {
     <ImportSaved
       words={words}
       file={new File([], 'pocket.zip')}
-      found={{ from: 'Pocket', found: 3012, added: 2990, withText: 0, skipped: 0, waiting: 0 }}
+      found={{
+        from: 'Pocket',
+        found: 3012,
+        added: 2990,
+        withText: 0,
+        skipped: 0,
+        waiting: 0,
+        books: 0,
+        booksAdded: 0,
+        highlightsAdded: 0,
+      }}
       onImported={nothing}
       onClose={nothing}
     />
   ),
+}
+
+/** What the clippings of a Kindle hold. */
+export const ImportClippings: StoryObj = {
+  render: () => (
+    <ImportSaved
+      words={words}
+      file={new File([], 'My Clippings.txt')}
+      found={{
+        from: 'Kindle',
+        found: 0,
+        added: 0,
+        withText: 0,
+        skipped: 0,
+        waiting: 0,
+        books: 41,
+        booksAdded: 38,
+        highlightsAdded: 1204,
+      }}
+      onImported={nothing}
+      onClose={nothing}
+    />
+  ),
+}
+
+/** A book whose highlights came from a Kindle: they are all its text. */
+export const ABook: StoryObj = {
+  render: () => {
+    const quotes = [
+      'Se vogliamo che tutto rimanga come è, bisogna che tutto cambi.',
+      'Noi fummo i Gattopardi, i Leoni; quelli che ci sostituiranno saranno gli sciacalletti, le iene.',
+      'Finché c’è morte c’è speranza.',
+    ]
+    return (
+      <article className="min-h-screen bg-surface">
+        <KeptView
+          words={words}
+          lang="it"
+          categories={categories}
+          kept={{
+            ...kept[0],
+            id: 30,
+            itemId: undefined,
+            url: '',
+            title: 'Il Gattopardo',
+            author: 'Giuseppe Tomasi di Lampedusa',
+            source: 'Kindle',
+            category: 'Kindle',
+            published: undefined,
+            note: '',
+            onlyHighlights: true,
+            content: quotes.map((q) => `<p>${q}</p>`).join('\n'),
+            marks: quotes.map((quote, i) => ({
+              id: 300 + i,
+              quote,
+              at: quotes.slice(0, i).join(' ').length + (i ? 1 : 0),
+              note: i === 0 ? 'Tancredi, non il Principe.' : undefined,
+              createdAt: kept[0].keptAt,
+              keptId: 30,
+            })),
+          }}
+          onBack={nothing}
+          onPlace={nothing}
+          onNote={nothing}
+          onForget={nothing}
+          onMark={nothing}
+          onMarkNote={nothing}
+          onUnmark={nothing}
+        />
+      </article>
+    )
+  },
 }
 
 // Asking the memory what you know of a subject (Proposals/ask-memory, A · Il dossier).

@@ -55,6 +55,15 @@ func fakeModel(t *testing.T) (*httptest.Server, *atomic.Int32, *atomic.Value) {
 			answer = "You noted that one file is enough [1]; funding is elsewhere [7]."
 		case strings.Contains(system, "answer questions"):
 			answer = "SQLite is enough for most apps [1]."
+		case strings.Contains(system, "selected some words"):
+			answer = "A quay is where boats stop."
+		case strings.Contains(system, "careful translator"):
+			// Each piece in capitals, but the second of each request, which it forgets.
+			for i, m := range oneOf.FindAllStringSubmatch(in.Messages[1].Content, -1) {
+				if i != 1 {
+					answer += "<t n=\"" + m[1] + "\">IT " + m[2] + "</t>\n"
+				}
+			}
 		case strings.Contains(system, "summarise"):
 			answer = "SQLite is enough.\n\n- **One file.**\n- Transactions."
 		case strings.Contains(system, "index articles"):

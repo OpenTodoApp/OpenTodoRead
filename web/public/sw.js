@@ -41,7 +41,7 @@ self.addEventListener('fetch', (e) => {
   // Asked past every copy: what the server has now (web/src/update/useNewer.ts).
   if (req.cache === 'no-store') return
   // A shared collection's feed opened in a tab, or a download, is not the app's page.
-  if (req.mode === 'navigate' && /^\/(feed|api)\//.test(url.pathname)) return
+  if (req.mode === 'navigate' && /^\/(feed|api|shared)\//.test(url.pathname)) return
   // An episode's sound is read in parts, for hours: the browser's own to load, and never kept.
   if (url.pathname.startsWith('/api/v1/items/') && url.pathname.endsWith('/audio')) return
   if (req.mode === 'navigate') e.respondWith(networkFirst(req, SHELL, '/'))

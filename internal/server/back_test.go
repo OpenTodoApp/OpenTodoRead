@@ -3,6 +3,7 @@ package server
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -116,10 +117,78 @@ func TestGivenBack(t *testing.T) {
 	if next := quotes(20); slices.Equal(first, next) {
 		t.Errorf("the same the next day: %v", next)
 	}
+	// What the person says of one is when it comes back; the others go on.
+	id := func(quote string) string {
+		t.Helper()
+		for _, m := range b.must(200, "GET", fmt.Sprintf("/api/v1/memory/%v", kept), nil)["kept"].(map[string]any)["marks"].([]any) {
+			if m := m.(map[string]any); m["quote"] == quote {
+				return fmt.Sprintf("/api/v1/marks/%v", m["id"])
+			}
+		}
+		t.Fatalf("no %q", quote)
+		return ""
+	}
+	soon, later, never := id(words[0]), id(words[1]), id(words[2])
+	has := func(quote string) bool { return slices.Contains(quotes(20), quote) }
+	b.must(204, "PATCH", soon, map[string]any{"again": "soon"})
+	b.must(204, "PATCH", later, map[string]any{"again": "later"})
+	b.must(204, "PATCH", never, map[string]any{"again": "never"})
+	if has(words[0]) || has(words[1]) || has(words[2]) || len(quotes(20)) != 6 {
+		t.Errorf("they rest: %v", quotes(20))
+	}
+	now = now.AddDate(0, 0, 8)
+	if !has(words[0]) || has(words[1]) {
+		t.Errorf("after a week: %v", quotes(20))
+	}
+	now = now.AddDate(0, 0, 23)
+	if !has(words[1]) || has(words[2]) {
+		t.Errorf("after a month: %v", quotes(20))
+	}
+	b.must(204, "PATCH", later, map[string]any{"again": "later"})
+	now = now.AddDate(0, 0, 31)
+	if has(words[1]) {
+		t.Error("the second time it rests twice as long")
+	}
+	// One to be asked comes first once it rested, and asking leaves its note alone.
+	b.must(204, "PATCH", soon, map[string]any{"note": "mine", "question": " Which  one? ", "hide": []int{0, 0}})
+	if got := quotes(1); got[0] != words[0] {
+		t.Errorf("asked first: %v", got)
+	}
+	m := b.must(200, "GET", "/api/v1/memory/given-back?limit=1", nil)["marks"].([]any)[0].(map[string]any)
+	if m["note"] != "mine" || m["question"] != "Which one?" || len(m["hide"].([]any)) != 1 {
+		t.Errorf("asked: %v", m)
+	}
+	b.must(204, "PATCH", soon, map[string]any{"question": "", "hide": []int{}})
+	if m = b.must(200, "GET", fmt.Sprintf("/api/v1/memory/%v", kept), nil)["kept"].(map[string]any)["marks"].([]any)[0].(map[string]any); m["question"] != nil || m["hide"] != nil {
+		t.Errorf("not asked any more: %v", m)
+	}
+	for _, bad := range []map[string]any{{"again": "tomorrow"}, {"hide": []int{-1}}, {"hide": []int{99}}, {"question": strings.Repeat("a", 301)}} {
+		b.must(400, "PATCH", soon, bad)
+	}
+	b.must(204, "PATCH", fmt.Sprintf("/api/v1/memory/%v", kept), map[string]any{"category": "Sea/Ports"})
+	for place, n := range map[string]int{"Sea": 7, "Sea%2FPorts": 7, "Se": 0} {
+		if got := b.must(200, "GET", "/api/v1/memory/given-back?limit=20&category="+place, nil)["marks"].([]any); len(got) != n {
+			t.Errorf("of %s: %d", place, len(got))
+		}
+	}
 	b.must(400, "GET", "/api/v1/memory/given-back?limit=0", nil)
 	b.must(400, "GET", "/api/v1/memory/given-back?limit=many", nil)
 	agent := &browser{t: t, s: s, token: b.must(201, "POST", "/api/v1/tokens", map[string]string{"name": "x"})["secret"].(string)}
 	if out, failed := tool(t, agent, "highlights_of_today", map[string]any{"limit": 2}); failed || len(out["highlights"].([]any)) != 2 {
 		t.Errorf("highlights_of_today: %v", out)
+	}
+	out, failed := tool(t, agent, "highlight", map[string]any{"keptId": kept, "quote": words[8], "note": "seen"})
+	if failed || out["highlight"].(map[string]any)["note"] != "seen" {
+		t.Fatalf("highlight: %v", out)
+	}
+	made := out["highlight"].(map[string]any)["id"]
+	if out, failed = tool(t, agent, "change_highlight", map[string]any{"id": made, "again": "never"}); failed || out["highlight"].(map[string]any)["never"] != true || out["highlight"].(map[string]any)["note"] != "seen" {
+		t.Errorf("change_highlight: %v", out)
+	}
+	if out, failed = tool(t, agent, "change_highlight", map[string]any{"id": made, "remove": true}); failed {
+		t.Errorf("remove: %v", out)
+	}
+	if _, failed = tool(t, agent, "change_highlight", map[string]any{"id": made, "remove": true}); !failed {
+		t.Error("removed twice")
 	}
 }

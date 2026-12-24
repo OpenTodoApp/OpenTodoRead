@@ -1,6 +1,7 @@
 import type { Words } from '../i18n/words'
-import type { Kept } from '../api'
-import { useKeepPage } from '../memory/KeepPage'
+import { useState } from 'react'
+import { api, type Item, type Kept } from '../api'
+import { useWebPage } from '../memory/useWebPage'
 import { Icon, Problem, type IconName } from '../ui'
 import { Dialog } from './Dialog'
 
@@ -23,6 +24,7 @@ export function sharedFrom(path: string, search: string): Shared | null {
 export function ShareSheet({
   words,
   shared,
+  onSaved,
   onKept,
   onFollow,
   onKnow,
@@ -31,6 +33,8 @@ export function ShareSheet({
 }: {
   words: Words
   shared: Shared
+  /** The page is under Later. */
+  onSaved: (it: Item) => void
   /** The page is in the memory. */
   onKept: (k: Kept) => void
   onFollow: () => void
@@ -39,14 +43,30 @@ export function ShareSheet({
   onClose: () => void
 }) {
   const site = shared.url ? new URL(shared.url).hostname.replace(/^www\./, '') : ''
-  const { keep, busy, problem } = useKeepPage(words, onKept)
+  const { take, busy, problem } = useWebPage(words)
+  const [chosen, setChosen] = useState<IconName>()
   const subject = shared.title || site
   const choices: { icon: IconName; title: string; line: string; run: () => void; show: boolean }[] = [
     {
+      icon: 'clock',
+      title: words.shareLater,
+      line: words.shareLaterLine,
+      run: () =>
+        void take(
+          () => api.saveForLater(shared.url, shared.title),
+          (r) => onSaved(r.item),
+        ),
+      show: !!site,
+    },
+    {
       icon: 'bookmark',
       title: words.shareKeep,
-      line: busy ? words.keeping : words.shareKeepLine,
-      run: () => void keep(shared.url, shared.title),
+      line: words.shareKeepLine,
+      run: () =>
+        void take(
+          () => api.keepPage(shared.url, shared.title),
+          (r) => onKept(r.kept),
+        ),
       show: !!site,
     },
     { icon: 'rss', title: words.shareFollow(site), line: words.shareFollowLine, run: onFollow, show: !!site },
@@ -67,7 +87,10 @@ export function ShareSheet({
             <li key={c.icon}>
               <button
                 type="button"
-                onClick={c.run}
+                onClick={() => {
+                  setChosen(c.icon)
+                  c.run()
+                }}
                 disabled={busy}
                 data-focus={i === 0 || undefined}
                 className="flex w-full cursor-pointer items-center gap-3 rounded-surface border border-soft bg-surface p-3 text-left enabled:hover:bg-hover disabled:cursor-default"
@@ -77,7 +100,7 @@ export function ShareSheet({
                 </span>
                 <span className="flex min-w-0 flex-col">
                   <span className="text-body font-medium text-strong">{c.title}</span>
-                  <span className="text-meta text-muted">{c.line}</span>
+                  <span className="text-meta text-muted">{busy && chosen === c.icon ? words.keeping : c.line}</span>
                 </span>
               </button>
             </li>

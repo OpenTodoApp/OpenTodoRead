@@ -39,6 +39,20 @@ On a computer, take a row with the mouse and drag it: in place of the sidebar yo
 
 Everything you put off is in **Later**, in the sidebar; on a phone it is the clock in the bar at the bottom. After you put an article off, **Show** takes you there. Opening one does not take it out of Later: it goes once you reach its end, mark it read or skip it.
 
+## Any page, for later
+
+**+** in **Later** adds a web page by its address, whether or not you follow its site. From a phone, share the page to Read and choose **Read later**. It is an article like the others, in a source called **Saved** that you can rename or put in a folder, and it stays until you remove it.
+
+The browser extension saves the page as you see it, also behind a sign-in, and the site is not asked again. One press puts it in Later; then you can keep it, or highlight the words you had selected. It is in the file `opentodo-read-browser-extension.zip` of each [release](https://github.com/OpenTodoApp/OpenTodoRead/releases): unpack it, open your browser’s extensions page, turn on the developer mode and load the folder. It works in Chrome, Edge, Brave and the like. It asks for the address of your Read and a [token](agents.md), and talks only to your Read.
+
+## Videos
+
+The page of a YouTube video, from a channel you follow or saved in **Later**, is an article with its player. YouTube is told nothing until you press it. Save the video with the browser extension and its transcript comes too: read it, highlight it, find its words later. Press a paragraph to watch from there. YouTube shows a transcript only to who is on the page, so a video added by its address has none, and some videos have none at all. The words are often written by a machine, and can be wrong.
+
+## Books and documents
+
+**+** in **Later** also takes a file: a book (EPUB), a PDF, Markdown, text or a saved web page, up to 50 MB. It is read like any article: Read remembers where you are, finds its words and keeps your highlights. A PDF becomes text that fits your screen, so its figures and formulas are not there: open the original with `v` or from the end of the text. The file is kept as you gave it, also in your backups. A book locked by its shop, or a PDF with a password, cannot be read; a PDF made of pictures of pages is saved without text.
+
 ## Later or keep?
 
 **Later** is for what you have not read yet. **Keep** is for what you want to find again: it puts a copy in your [memory](memory.md) for good, with your highlights and notes, even if the site takes it down.

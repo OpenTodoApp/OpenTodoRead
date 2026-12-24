@@ -37,7 +37,7 @@ func TestOldRulesAndWatchersKeepTheirMeaning(t *testing.T) {
 		{GUID: "1", Title: "Java, a source for the open"}, {GUID: "2", Title: "The title goes here"}, {GUID: "3", Title: "First: an app that is local"}}, time.Unix(100, 0)); err != nil {
 		t.Fatal(err)
 	}
-	all, err := s.Watchers(t.Context())
+	all, err := s.Watchers(t.Context(), time.Unix(100, 0))
 	if err != nil {
 		t.Fatal(err)
 	}

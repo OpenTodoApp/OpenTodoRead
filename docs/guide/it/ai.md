@@ -9,6 +9,8 @@ In **Impostazioni › AI** scegli un fornitore, un modello e la tua chiave. **Pr
 ## Che cosa fa
 
 - **Riassunto**, su un articolo: il succo, poi i punti principali.
+- **Spiega**, **Traduci** o una tua domanda, sulle parole che selezioni in un testo: le stelle nella barra della selezione. Tieni la risposta come nota, o lasciala andare.
+- **Traduci**, tra le azioni di un articolo (i tre puntini): tutto l’articolo nella lingua dell’app, al suo posto, con le sue immagini e i suoi link. È fatto una volta e resta; le tue sottolineature stanno sull’originale, a un tocco. Di un testo molto lungo, seleziona un brano.
 - **Chiedi**, accanto alla ricerca: una risposta dagli articoli che segui, con quelli che ha usato.
 - I tuoi [5](five.md), scelti in base a quello che dici di voler leggere.
 - La tua [memoria](memory.md): una risposta da ciò che hai conservato, e un posto per ciò che non ne ha.

@@ -548,15 +548,17 @@ function Card({
         <SourceAvatar name={s.name} size="lg" />
         <div className="flex min-w-0 flex-1 flex-col">
           <h2 className="truncate text-h2 text-strong">{s.name}</h2>
-          <a
-            href={s.siteUrl || s.url}
-            target="_blank"
-            rel="noreferrer noopener"
-            className="flex items-center gap-1 truncate text-meta text-muted hover:text-default"
-          >
-            {siteOf(s.siteUrl || s.url)}
-            <Icon name="external-link" size="xs" />
-          </a>
+          {s.url !== 'saved:' && (
+            <a
+              href={s.siteUrl || s.url}
+              target="_blank"
+              rel="noreferrer noopener"
+              className="flex items-center gap-1 truncate text-meta text-muted hover:text-default"
+            >
+              {siteOf(s.siteUrl || s.url)}
+              <Icon name="external-link" size="xs" />
+            </a>
+          )}
         </div>
         <Button variant="ghost" size="sm" className="ui-btn--icon" aria-label={words.close} onClick={onClose}>
           <Icon name="x" />
@@ -599,7 +601,7 @@ function Card({
           </Select>
           <span className="text-hint text-muted">{words.roomHint}</span>
         </label>
-        {!demo && !s.url.startsWith('mail:') && (
+        {!demo && s.url.startsWith('http') && (
           <label className={row}>
             <span className={label}>{words.wholeText}</span>
             <Select
@@ -616,7 +618,7 @@ function Card({
             </Select>
           </label>
         )}
-        {fetching && !demo && (
+        {fetching && !demo && s.url !== 'saved:' && (
           <label className={row}>
             <span className={label}>{words.checkEvery}</span>
             <Select
@@ -638,7 +640,7 @@ function Card({
             </Select>
           </label>
         )}
-        {fetching?.proxy && !demo && !s.url.startsWith('mail:') && (
+        {fetching?.proxy && !demo && s.url.startsWith('http') && (
           <label className={row}>
             <span className={label}>{words.connection}</span>
             <Select

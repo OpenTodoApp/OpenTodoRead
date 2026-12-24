@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { api, Refusal, type Item, type Kept, type Mark, type OTDItem } from '../api'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { api, Refusal, type Item, type Kept, type Mark, type OTDItem, type Translation } from '../api'
 import type { Words } from '../i18n/words'
 import type { PageWork } from './WholeText'
 import { articleOpened, closeArticle, useArticleBack } from './route'
@@ -17,6 +17,8 @@ export function useArticle(words: Words, lang: string) {
   const [known, setKnown] = useState<Of<Kept[]> | null>(null)
   const [marks, setMarks] = useState<Of<Mark[]> | null>(null)
   const [summary, setSummary] = useState<Of<string> | null>(null)
+  const [translation, setTranslation] = useState<Of<Translation | null> | null>(null)
+  const translating = useRef(0)
   const [similar, setSimilar] = useState<Of<Item[]> | null>(null)
   const [summing, setSumming] = useState(false)
   const [page, setPage] = useState<Of<PageWork> | null>(null)
@@ -111,6 +113,29 @@ export function useArticle(words: Words, lang: string) {
     }
   }
 
+  /** Shows the open article in the person's language, as far as the AI is, until it is whole; again, the original. */
+  async function translate() {
+    if (!open) return
+    const itemId = open.id
+    const turn = ++translating.current // another press, or another article, stops it
+    if (translation?.id === itemId) return setTranslation(null)
+    setTranslation({ id: itemId, value: null })
+    setProblem('')
+    try {
+      for (let whole = false; !whole;) {
+        const t = (await api.translation(itemId, lang)).translation
+        if (translating.current !== turn) return
+        setTranslation({ id: itemId, value: t })
+        whole = t.translated >= t.total
+      }
+    } catch (err) {
+      if (translating.current !== turn) return
+      setTranslation(null) // what is translated is kept: another press goes on from there
+      const code = err instanceof Refusal ? err.code : ''
+      setProblem(code === 'too_long' ? words.translateLong : (err instanceof Refusal && err.message) || words.offline)
+    }
+  }
+
   /** Highlights words of the open article, keeping it first. */
   async function mark(keep: (item: Item) => Promise<number>, quote: string, offset: number, note: string) {
     if (!open) return
@@ -155,6 +180,8 @@ export function useArticle(words: Words, lang: string) {
     summary: at(summary, id),
     similar: at(similar, id) ?? [],
     summing,
+    translation: at(translation, id),
+    translate,
     page: at(page, id),
     takePage,
     leavePage,

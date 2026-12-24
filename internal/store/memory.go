@@ -3,7 +3,9 @@ package store
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -27,6 +29,9 @@ type Kept struct {
 	LinkOnly bool `json:"linkOnly,omitempty"`
 	// Waiting says that Read has yet to read its text from its page, and will.
 	Waiting bool `json:"waiting,omitempty"`
+	// OnlyHighlights says that this is a book, or another thing without an address, brought in from another app: its text
+	// is what was highlighted in it.
+	OnlyHighlights bool `json:"onlyHighlights,omitempty"`
 	// Content is the safe HTML; only a thing read on its own has it.
 	Content  string    `json:"content,omitempty"`
 	Category string    `json:"category"`
@@ -49,6 +54,13 @@ type Mark struct {
 	When  time.Time `json:"createdAt"`
 	Kept  int64     `json:"keptId"`
 	Title string    `json:"title,omitempty"` // of what it is in, in a list of marks
+	// Question and Hide are what the person is asked before they see it again: a question, or the quote without some of its
+	// words, by their place in it.
+	Question string `json:"question,omitempty"`
+	Hide     []int  `json:"hide,omitempty"`
+	// Resting is until when it does not come back by itself; Never says that it does not at all.
+	Resting time.Time `json:"restingUntil,omitzero"`
+	Never   bool      `json:"never,omitempty"`
 }
 
 // Category is a place in the memory and how many things it holds, its own and those below it.
@@ -111,9 +123,17 @@ func keep(ctx context.Context, tx *sql.Tx, it *Item, category, placedBy string, 
 	if id, err = adoptPage(ctx, tx, it); id > 0 || err != nil {
 		return id, err
 	}
+	from := it.SourceName
+	if site := Site(it.URL); site != "" {
+		// A page saved by hand is from its site, not from "Saved".
+		if err := tx.QueryRowContext(ctx, "SELECT iif(url = ?, ?, ?) FROM sources WHERE id = ?", SavedSourceURL,
+			site, from, it.SourceID).Scan(&from); err != nil && !errors.Is(err, sql.ErrNoRows) {
+			return 0, err
+		}
+	}
 	res, err := tx.ExecContext(ctx, `INSERT INTO memory (item_id, url, title, author, source, published, content,
 		text, category, placed_by, kept_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, it.ID, it.URL, it.Title,
-		it.Author, it.SourceName, it.Published.Unix(), it.Content, keptText(it.Content, it.Summary), category, placedBy, now.Unix())
+		it.Author, from, it.Published.Unix(), it.Content, keptText(it.Content, it.Summary), category, placedBy, now.Unix())
 	if err != nil {
 		return 0, err
 	}
@@ -227,13 +247,14 @@ func reindexKept(ctx context.Context, tx *sql.Tx, id int64) error {
 const keptColumns = `m.id, m.item_id, m.url, m.title, m.author, m.source, m.published, m.category, m.placed_by, m.note, m.kept_at,
 	(SELECT count(*) FROM marks k WHERE k.memory_id = m.id),
 	(SELECT count(*) FROM marks k WHERE k.memory_id = m.id AND k.note != '') + (m.note != ''),
-	m.item_id = 0 AND m.text = '', m.text = '' AND EXISTS (SELECT 1 FROM kept_waiting w WHERE w.memory_id = m.id)`
+	m.item_id = 0 AND m.text = '', m.text = '' AND EXISTS (SELECT 1 FROM kept_waiting w WHERE w.memory_id = m.id),
+	m.item_id = 0 AND m.url = ''`
 
 func scanKept(row interface{ Scan(...any) error }, content *string) (*Kept, error) {
 	var k Kept
 	var published, keptAt int64
 	dest := []any{&k.ID, &k.ItemID, &k.URL, &k.Title, &k.Author, &k.Source, &published, &k.Category, &k.PlacedBy,
-		&k.Note, &keptAt, &k.MarkCount, &k.NoteCount, &k.LinkOnly, &k.Waiting}
+		&k.Note, &keptAt, &k.MarkCount, &k.NoteCount, &k.LinkOnly, &k.Waiting, &k.OnlyHighlights}
 	if content != nil {
 		dest = append(dest, content)
 	}
@@ -261,9 +282,25 @@ func (s *Store) KeptOne(ctx context.Context, id int64) (*Kept, error) {
 	return k, err
 }
 
+const markColumns = "k.id, k.quote, k.at, k.note, k.created_at, k.memory_id, k.question, k.hide, k.rests_days, k.rests_until"
+
+// scanMark scans markColumns, then what follows them into more.
+func scanMark(rows *sql.Rows, more ...any) (m Mark, err error) {
+	var at, days, until int64
+	var hide string
+	if err := rows.Scan(append([]any{&m.ID, &m.Quote, &m.At, &m.Note, &at, &m.Kept, &m.Question, &hide, &days, &until}, more...)...); err != nil {
+		return m, err
+	}
+	m.When = time.Unix(at, 0)
+	if m.Never = days < 0; until > 0 {
+		m.Resting = time.Unix(until, 0)
+	}
+	return m, json.Unmarshal([]byte(hide), &m.Hide)
+}
+
 func (s *Store) marks(ctx context.Context, where string, args ...any) ([]Mark, error) {
 	// #nosec G202 -- where is a constant of this package; values are parameters
-	rows, err := s.rd.QueryContext(ctx, `SELECT k.id, k.quote, k.at, k.note, k.created_at, k.memory_id, m.title
+	rows, err := s.rd.QueryContext(ctx, "SELECT "+markColumns+`, m.title
 		FROM marks k JOIN memory m ON m.id = k.memory_id `+where, args...)
 	if err != nil {
 		return nil, err
@@ -271,12 +308,12 @@ func (s *Store) marks(ctx context.Context, where string, args ...any) ([]Mark, e
 	defer func() { _ = rows.Close() }()
 	all := []Mark{}
 	for rows.Next() {
-		var m Mark
-		var at int64
-		if err := rows.Scan(&m.ID, &m.Quote, &m.At, &m.Note, &at, &m.Kept, &m.Title); err != nil {
+		var title string
+		m, err := scanMark(rows, &title)
+		if err != nil {
 			return nil, err
 		}
-		m.When = time.Unix(at, 0)
+		m.Title = title
 		all = append(all, m)
 	}
 	return all, rows.Err()
@@ -290,6 +327,7 @@ type MemoryQuery struct {
 	Terms    words.Query
 	Category string
 	Before   int64
+	Now      time.Time // for what Terms ask of the last days
 	Limit    int
 	// AnyWord finds what has any of the words, not all of them.
 	AnyWord bool
@@ -297,6 +335,13 @@ type MemoryQuery struct {
 	Ranked bool
 	// IDs, when not nil, lists only these, in no order: the caller orders them.
 	IDs []int64
+}
+
+// inCategory takes what is in a category or below it, with categoryArgs.
+const inCategory = `(m.category = ? OR m.category LIKE ? ESCAPE '\')`
+
+func categoryArgs(path string) []any {
+	return []any{path, strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(path) + "/%"}
 }
 
 // Memory lists what a person kept, newest first, each with its first highlight.
@@ -323,15 +368,15 @@ func (s *Store) Memory(ctx context.Context, q MemoryQuery) ([]Kept, error) {
 		where = append(where, "m.id IN (SELECT rowid FROM memory_fts WHERE memory_fts MATCH ?)")
 		args = append(args, m)
 	}
-	found, foundArgs := memorySearch.where(q.Terms)
+	found, foundArgs := memorySearch.where(q.Terms, q.Now)
 	where, args = append(where, found...), append(args, foundArgs...)
 	switch q.Category {
 	case "":
 	case "-":
 		where = append(where, "m.category = ''")
 	default:
-		where = append(where, "(m.category = ? OR m.category LIKE ? ESCAPE '\\')")
-		args = append(args, q.Category, strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(q.Category)+"/%")
+		where = append(where, inCategory)
+		args = append(args, categoryArgs(q.Category)...)
 	}
 	if q.Before > 0 {
 		where = append(where, "(m.kept_at, m.id) < (SELECT b.kept_at, b.id FROM memory b WHERE b.id = ?)")
@@ -522,18 +567,79 @@ func nearest(text, quote string, at int) int {
 	return best
 }
 
-// ChangeMark changes the note beside a highlight.
-func (s *Store) ChangeMark(ctx context.Context, id int64, note string) error {
-	note = strings.TrimSpace(note)
-	if len(note) > MaxNote {
-		return ErrMemory
-	}
+// MarkChange is what to change of a highlight; nil leaves that as it is.
+type MarkChange struct {
+	Note     *string `json:"note"`
+	Question *string `json:"question"`
+	Hide     *[]int  `json:"hide"`
+	// Again is how soon it comes back: soon, later or never.
+	Again string `json:"again"`
+}
+
+// How long a highlight rests, in days: the same time when the person wants it soon; each time twice as long when later.
+const (
+	restSoon     = 7
+	restLater    = 30
+	restMost     = 365
+	maxQuestion  = 300
+	neverAgain   = -1
+	secondsInDay = 24 * 60 * 60
+)
+
+// ChangeMark changes a highlight's note, what is asked of it, or when it comes back.
+func (s *Store) ChangeMark(ctx context.Context, id int64, c MarkChange, now time.Time) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
-		var keptID int64
-		err := tx.QueryRowContext(ctx, `UPDATE marks SET note = ? WHERE id = ? RETURNING memory_id`, note, id).Scan(&keptID)
+		var keptID, until int64
+		var days int
+		var quote, note, question, hide string
+		err := tx.QueryRowContext(ctx, "SELECT memory_id, quote, note, question, hide, rests_days, rests_until FROM marks WHERE id = ?", id).
+			Scan(&keptID, &quote, &note, &question, &hide, &days, &until)
 		if errors.Is(err, sql.ErrNoRows) {
 			return ErrNotFound
 		} else if err != nil {
+			return err
+		}
+		if c.Note != nil {
+			if note = strings.TrimSpace(*c.Note); len(note) > MaxNote {
+				return ErrMemory
+			}
+		}
+		if c.Question != nil {
+			if question = strings.Join(strings.Fields(*c.Question), " "); utf8.RuneCountInString(question) > maxQuestion {
+				return ErrMemory
+			}
+		}
+		if c.Hide != nil {
+			covered := slices.Clone(*c.Hide)
+			slices.Sort(covered)
+			covered = slices.Compact(covered)
+			if n := len(covered); n > 0 && (covered[0] < 0 || covered[n-1] >= len(strings.Fields(quote))) {
+				return ErrMemory
+			}
+			raw, err := json.Marshal(append([]int{}, covered...))
+			if err != nil {
+				return err
+			}
+			hide = string(raw)
+		}
+		switch c.Again {
+		case "":
+		case "soon":
+			days = restSoon
+		case "later":
+			days = min(max(restLater, days*2), restMost)
+		case "never":
+			days = neverAgain
+		default:
+			return ErrMemory
+		}
+		if c.Again != "" {
+			if until = 0; days > 0 {
+				until = now.Unix() + int64(days)*secondsInDay
+			}
+		}
+		if _, err := tx.ExecContext(ctx, "UPDATE marks SET note = ?, question = ?, hide = ?, rests_days = ?, rests_until = ? WHERE id = ?",
+			note, question, hide, days, until, id); err != nil {
 			return err
 		}
 		return reindexKept(ctx, tx, keptID)

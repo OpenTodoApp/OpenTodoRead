@@ -852,6 +852,21 @@
     border-radius: 2px;
     cursor: pointer;
   }
+  /* A book brought in from another app has no text but its highlights: each is a quote, with air around it. */
+  &.article--quotes p {
+    padding-inline-start: 1rem;
+    border-inline-start: 2px solid var(--ot-accent);
+    &:not(:first-child) {
+      margin-top: 1.75em;
+    }
+    & mark[data-mark] {
+      background: none;
+      color: inherit;
+    }
+  }
+  &.article--quotes:not([data-margin]) [data-beside] {
+    margin-inline-start: 1rem;
+  }
   /* The person's note on a highlight: under its paragraph, or in the margin beside the words where there is room
      (memory/marks.ts, layBeside). */
   & [data-beside] {

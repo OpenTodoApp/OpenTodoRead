@@ -1,0 +1,187 @@
+package server
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"io"
+	"mime"
+	"net/http"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/document"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+)
+
+// Books and documents a person brings to read later (OpenSpec: saving, "A file to read").
+const (
+	maxDocument  = 50 << 20
+	documentWait = 15 * time.Minute // to send the file: a home's upload may be slow
+)
+
+var (
+	errDocumentKind   = &failure{http.StatusBadRequest, "document_kind", "Read reads EPUB, PDF, Markdown, text and HTML files."}
+	errDocumentLocked = &failure{http.StatusUnprocessableEntity, "document_locked", "This file is locked, with a password or by the shop it comes from, so it cannot be read here."}
+	errDocumentBroken = &failure{http.StatusUnprocessableEntity, "document_broken", "This file cannot be read: it may be damaged."}
+)
+
+func (s *Server) documentRoutes() {
+	s.handle("POST /api/v1/files", signedIn.demoDenied(), s.addDocument)
+	s.handle("GET /api/v1/items/{id}/file", signedIn, s.itemFile)
+}
+
+func (s *Server) addDocument(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	_ = http.NewResponseController(w).SetReadDeadline(s.Now().Add(documentWait)) // a test's recorder has none
+	file, err := io.ReadAll(r.Body)
+	if err != nil {
+		return err
+	}
+	it, err := s.readDocument(r.Context(), r.URL.Query().Get("name"), file, savedName(r))
+	if err != nil {
+		return err
+	}
+	return s.answerItem(w, r, it)
+}
+
+// readDocument makes a file an article under Later, with the file beside it. The same file again is that article.
+func (s *Server) readDocument(ctx context.Context, name string, file []byte, source string) (*store.Item, error) {
+	name = content.Line(name, 200)
+	kind := document.Kind(name, file)
+	if kind == "" {
+		return nil, errDocumentKind
+	}
+	sum := sha256.Sum256(file)
+	hash := hex.EncodeToString(sum[:])
+	s.documents.Lock() // one at a time: a book takes memory
+	defer s.documents.Unlock()
+	var it *store.Item
+	f, err := s.Store.FileOf(ctx, hash)
+	if err == nil {
+		it, err = s.Store.Item(ctx, f.Item)
+	}
+	if errors.Is(err, store.ErrNotFound) { // new, or of a source not followed any more
+		it, err = s.addFile(ctx, name, kind, hash, file, source)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if err := s.Store.SetLater(ctx, it.ID, s.Now(), time.Time{}); err != nil {
+		return nil, err
+	}
+	s.wakeLinker()
+	return s.Store.Item(ctx, it.ID)
+}
+
+func (s *Server) addFile(ctx context.Context, name, kind, hash string, file []byte, source string) (*store.Item, error) {
+	d, err := document.Apart(ctx, s.Program, kind, file)
+	switch {
+	case ctx.Err() != nil:
+		return nil, ctx.Err()
+	case errors.Is(err, document.ErrLocked):
+		return nil, errDocumentLocked
+	case err != nil:
+		s.Log.Info("document", "type", kind, "err", err)
+		return nil, errDocumentBroken
+	}
+	var safe, text []string
+	page := content.Page{}
+	if kind == document.HTML { // the article in it, when it has one
+		at, _ := url.Parse("https://" + hash + ".file.invalid/")
+		if page, err = content.ReadPage(file, "text/html", at, s.Signer); err != nil {
+			s.Log.Info("document", "type", kind, "err", err)
+		}
+		d.Title, d.Author = page.Title, page.Author
+		if page.Safe != "" {
+			d.Parts = []document.Part{{HTML: page.Safe}}
+		}
+	}
+	for _, p := range d.Parts {
+		if h, t := content.CleanFile(p.HTML, hash, p.Dir, kind == document.EPUB, s.Signer); h != "" {
+			safe, text = append(safe, h), append(text, t)
+		}
+	}
+	in := store.NewItem{GUID: "file:" + hash, Title: content.Line(d.Title, 300), Author: content.Line(d.Author, 200), Published: s.Now(),
+		Content: strings.Join(safe, "\n<hr>\n"), Text: content.Shorten(strings.TrimSpace(strings.Join(text, " ")), content.MaxText), EnclosureType: kind}
+	if in.Title == "" {
+		in.Title = document.Name(name)
+	}
+	if in.Title == "" {
+		in.Title = "File"
+	}
+	in.Summary, in.Picture = content.Shorten(in.Text, 280), content.Picture(in.Content)
+	src, err := s.Store.SavedSource(ctx, source, s.Now())
+	if err != nil {
+		return nil, err
+	}
+	if _, err := s.Store.AddItems(ctx, src.ID, []store.NewItem{in}, s.Now()); err != nil {
+		return nil, err
+	}
+	id, err := s.Store.ItemOf(ctx, src.ID, in.GUID)
+	if err != nil {
+		return nil, err
+	}
+	if err := s.Store.SetFile(ctx, id, name, kind, hash, file); err != nil {
+		return nil, err
+	}
+	s.Added()
+	return s.Store.Item(ctx, id)
+}
+
+// itemFile gives the original back.
+func (s *Server) itemFile(w http.ResponseWriter, r *http.Request, _ *visitor) error {
+	id, err := itemID(r)
+	if err != nil {
+		return err
+	}
+	_, err = s.Store.Item(r.Context(), id)
+	var f *store.Original
+	if err == nil {
+		f, err = s.Store.ItemFile(r.Context(), id)
+	}
+	if errors.Is(err, store.ErrNotFound) {
+		return errNotFound
+	} else if err != nil {
+		return err
+	}
+	how := "attachment"
+	h := w.Header()
+	h.Set("Content-Type", f.Type)
+	if f.Type == document.PDF { // which a browser shows by itself, apart from this app
+		how = "inline"
+	} else {
+		// A page in a file could carry a script, and it is anyone's.
+		h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
+	}
+	name := f.Name
+	if name == "" {
+		name = "file"
+	}
+	h.Set("Content-Disposition", mime.FormatMediaType(how, map[string]string{"filename": name}))
+	h.Set("Cache-Control", "private, no-cache")
+	h.Set("ETag", `"`+f.Hash+`"`)
+	http.ServeContent(w, r, "", time.Time{}, io.NewSectionReader(f.Reader(r.Context()), 0, f.Size))
+	return nil
+}
+
+// fileImage is a picture from inside a book, at the address content.CleanFile gave it.
+func (s *Server) fileImage(ctx context.Context, address string) ([]byte, error) {
+	u, err := url.Parse(address)
+	if err != nil {
+		return nil, errNotFound
+	}
+	f, err := s.Store.FileOf(ctx, strings.TrimSuffix(u.Hostname(), ".file.invalid"))
+	if errors.Is(err, store.ErrNotFound) || err == nil && f.Type != document.EPUB {
+		return nil, errNotFound
+	} else if err != nil {
+		return nil, err
+	}
+	body, err := document.Image(f.Reader(ctx), f.Size, strings.TrimPrefix(u.Path, "/"))
+	if err != nil {
+		return nil, errImage
+	}
+	return body, nil
+}

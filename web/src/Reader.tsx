@@ -19,6 +19,7 @@ import { DropPanel } from './reader/DropPanel'
 import { NewCollection } from './reader/NewCollection'
 import { ItemRow, type Decide } from './reader/ItemRow'
 import { Keys } from './reader/Keys'
+import { viewName } from './reader/filters'
 import { ListHeader } from './reader/ListHeader'
 import { EmptyList, placeTitle, ProposalNote, SourceErrorNote, SuggestionNote } from './reader/ListNotes'
 import { MarkAllDialog } from './reader/MarkAllDialog'
@@ -29,6 +30,8 @@ import { placeAt, takeItem, takeWatcher, usePage, usePlaceKept, type Page } from
 import type { Got } from './player/player'
 import { usePlayer, useShown } from './player/usePlayer'
 import { Sidebar, type Home, SidebarEdge } from './reader/Sidebar'
+import { originalOf } from './reader/original'
+import { SavePage } from './reader/SavePage'
 import { ShareSheet, sharedFrom, type Shared } from './reader/ShareSheet'
 import { TabBar, tabBarRoom } from './reader/TabBar'
 import { ListenPage, useListen, withoutHeard } from './reader/ListenPage'
@@ -45,6 +48,7 @@ import { ShareFeed } from './reader/ShareFeed'
 import { clearShown } from './notify/device'
 import { MuteDialog } from './reader/MuteDialog'
 import { WatcherDialog } from './reader/WatcherDialog'
+import { GoBackOver } from './memory/GoBackOver'
 import { Memory } from './memory/Memory'
 import { feel, useTodayForApp } from './appShell'
 import { PullToRefresh } from './reader/PullToRefresh'
@@ -183,6 +187,7 @@ export function Reader({
   // On a phone the search shows once the tab bar's round button asks for it.
   const [searching, setSearching] = useState(false)
   // Adding a source: a site, the newsletters of the mailbox, or an address to look at at once (a shared page).
+  const [saving, setSaving] = useState(false)
   const [adding, setAdding] = useState<false | 'site' | 'mail' | { address: string }>(false)
   // The subject to mute, from a search, while its dialog is open.
   const [muting, setMuting] = useState<string>()
@@ -300,7 +305,7 @@ export function Reader({
   // A watcher is born from a search: it keeps the words searched.
   async function watch() {
     try {
-      const { watcher } = await api.addWatcher({ name: '', words: typed.trim() })
+      const { watcher } = await api.addWatcher({ name: viewName(words, typed), words: typed.trim() })
       setWatchers((list) => [...list, watcher])
       setPlace({ show: 'all', watcher })
     } catch (err) {
@@ -429,6 +434,17 @@ export function Reader({
     void openById(wanted)
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted])
+
+  /** A page just saved is the first under Later: there it is seen. */
+  function savedPage() {
+    setSaving(false)
+    setShared(null)
+    setOpen(null)
+    if (!plain(place) || place.show !== 'later')
+      setPlace({ show: 'later' }) // which loads it
+    else void list.reload().catch(() => setProblem(words.offline))
+    void followed.reload().catch(() => setProblem(words.offline))
+  }
 
   function later(item: Item, until: string) {
     // "" brings it back now.
@@ -682,7 +698,7 @@ export function Reader({
       else if (e.key === 'k' && at > 0) void show(shown[at - 1])
       else if (e.key === 'm') patch(open.id, { read: !open.read })
       else if (e.key === 's' && !open.kept) keepOpen(open)
-      else if (e.key === 'v') window.open(open.url, '_blank', 'noopener,noreferrer')
+      else if (e.key === 'v' && originalOf(open)) window.open(originalOf(open), '_blank', 'noopener,noreferrer')
       else if (e.key === 'Escape') article.close()
       else return
       e.preventDefault()
@@ -768,7 +784,8 @@ export function Reader({
     }
   }
   // On Today and nowhere over it: the page is there to come back to.
-  const back = useComesBack(onToday && !open && !memory && !page && !over)
+  const [goingBack, setGoingBack] = useState(false)
+  const back = useComesBack(onToday && !open && !memory && !page && !over && !goingBack)
   /** Goes on with what was left halfway: an episode is heard from there, an article read. */
   function resume(it: Item) {
     if (isEpisode(it) && plays.episodes) player?.play(it)
@@ -1042,6 +1059,8 @@ export function Reader({
             <Memory
               words={words}
               lang={lang}
+              ai={aiReady}
+              demo={demo}
               key={memoryTimes}
               at={memory}
               onAt={goMemory}
@@ -1090,6 +1109,11 @@ export function Reader({
                       order={
                         items.length > 0 && !isToday(place)
                           ? { oldest: list.order === 'oldest', onTurn: () => void turn() }
+                          : undefined
+                      }
+                      onAdd={
+                        plain(place) && place.show === 'later' && !demo
+                          ? { label: words.savePage, run: () => setSaving(true) }
                           : undefined
                       }
                       onMarkAll={canMarkAll && !onToday ? () => setMarking(true) : undefined}
@@ -1183,6 +1207,7 @@ export function Reader({
                         onResume={resume}
                         onLetGo={letGo}
                         onOpenKept={(id) => goMemory({ kept: id })}
+                        onGoBackOver={() => setGoingBack(true)}
                         onMore={() => void nextFive()}
                         onExplore={() => openPage('/explore')}
                         onWhy={fiveView ? () => setAsksWhy(true) : undefined}
@@ -1191,6 +1216,16 @@ export function Reader({
                       >
                         {notes}
                       </TodayPage>
+                      {goingBack && (
+                        <GoBackOver
+                          words={words}
+                          onRead={(id) => {
+                            setGoingBack(false)
+                            goMemory({ kept: id })
+                          }}
+                          onClose={() => setGoingBack(false)}
+                        />
+                      )}
                     </div>
                   ) : (
                     <ul
@@ -1271,6 +1306,9 @@ export function Reader({
                         onWritten={demo ? undefined : () => void article.fill(open.id).catch(() => {})}
                         similar={article.similar}
                         onSummarise={() => void article.summarise()}
+                        translation={article.translation}
+                        onTranslate={() => void article.translate()}
+                        onAsk={async (ask) => (await api.passage({ item: open.id }, ask, lang)).text}
                         onAbout={(e) => setPlace({ show: 'all', entity: e })}
                         onOpen={(it) => void show(it)}
                         onBack={article.close}
@@ -1281,7 +1319,7 @@ export function Reader({
                         marks={article.marks}
                         onKeep={() => (open.kept ? goMemory({ kept: open.kept }) : keepOpen(open))}
                         onMark={(quote, at, note) => void article.mark(keep, quote, at, note)}
-                        onMarkNote={(id, note) => void article.changeMarks(() => api.changeMark(id, note))}
+                        onMarkNote={(id, note) => void article.changeMarks(() => api.changeMark(id, { note }))}
                         onUnmark={(id) => void article.changeMarks(() => api.removeMark(id))}
                         otd={article.otd}
                         known={article.known}
@@ -1372,10 +1410,12 @@ export function Reader({
           {sidebar(() => setMenu(false))}
         </Drawer>
       )}
+      {saving && <SavePage words={words} onSaved={savedPage} onClose={() => setSaving(false)} />}
       {shared && (
         <ShareSheet
           words={words}
           shared={shared}
+          onSaved={savedPage}
           onClose={() => setShared(null)}
           onKept={(k) => {
             setShared(null)

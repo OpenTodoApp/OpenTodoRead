@@ -5,12 +5,16 @@ import { usePlayer, useShown } from '../player/usePlayer'
 import { isEpisode } from './episodes'
 import { paragraphAt, paragraphOf, placeOfElement } from './usePlace'
 
-type Props = ComponentProps<typeof Prose> & { item: Item }
+type Props = ComponentProps<typeof Prose> & {
+  item: Item
+  /** Plays the video of the article from a second of it. */
+  onSecond?: (second: number) => void
+}
 
 /** The text of an article. Of an episode it may be what is said, each paragraph with its time (data-at, in seconds):
  * pressing one plays from there, and while the episode plays the paragraph being said stands out and stays in view, as
- * long as the person keeps it there. An article the device's voice is saying does the same, by its places. */
-export function EpisodeText({ item, ...prose }: Props) {
+ * long as the person keeps it there. Those of a video play it from there too. An article the device's voice is saying does the same, by its places. */
+export function EpisodeText({ item, onSecond, ...prose }: Props) {
   const player = usePlayer()
   const { now, plays } = useShown(player)
   const box = useRef<HTMLDivElement>(null)
@@ -21,7 +25,7 @@ export function EpisodeText({ item, ...prose }: Props) {
   const paused = mine?.state === 'paused'
   const playing = mine?.state === 'playing' || mine?.state === 'loading'
   const wasPaused = useRef(false)
-  const said = item.page === 'said' && plays.episodes
+  const said = item.page === 'said' && !item.video && plays.episodes
   // The places are those of the text being said: another text of the same article has others.
   const place = !isEpisode(item) && mine?.item.content === item.content ? mine?.place : undefined
   const follows = said || place !== undefined
@@ -48,10 +52,11 @@ export function EpisodeText({ item, ...prose }: Props) {
   function press(e: MouseEvent) {
     const on = e.target as HTMLElement
     // A press that ends a selection, or is on a link, a highlight or the bar of the selection, is not for the player.
-    if (!player || selecting.current || on.closest('a, mark, [data-beside]') || !window.getSelection()?.isCollapsed)
-      return
+    if (selecting.current || on.closest('a, mark, [data-beside]') || !window.getSelection()?.isCollapsed) return
     const p = on.closest<HTMLElement>('[data-at]')
-    if (said && p) player.play(item, Number(p.dataset.at))
+    if (onSecond && p) onSecond(Number(p.dataset.at))
+    else if (!player) return
+    else if (said && p) player.play(item, Number(p.dataset.at))
     // A press on an article that is not being said is only a press.
     else if (place !== undefined && playing) player.say(item, placeOfElement(box.current!, on))
   }
@@ -59,7 +64,7 @@ export function EpisodeText({ item, ...prose }: Props) {
   return (
     <div
       ref={box}
-      data-said={follows || undefined}
+      data-said={follows || (onSecond && item.page === 'said') || undefined}
       onPointerDownCapture={() => (selecting.current = !(window.getSelection()?.isCollapsed ?? true))}
       onClick={press}
     >

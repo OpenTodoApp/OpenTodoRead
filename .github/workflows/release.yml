@@ -227,6 +227,7 @@ jobs:
           cp compose.yaml docs/openapi.json release/
           (cd skills && zip -q -X ../release/opentodo-read-cli-skill.zip opentodo-read-cli/SKILL.md \
             && zip -q -X ../release/opentodo-read-mcp-skill.zip opentodo-read-mcp/SKILL.md)
+          (cd extension && zip -q -X -r ../release/opentodo-read-browser-extension.zip .)
           (cd release && sha256sum -- * >SHA256SUMS)
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:

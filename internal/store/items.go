@@ -68,6 +68,23 @@ type NewItem struct {
 	Picture                                          string // where the app asks for its picture, through this server
 }
 
+// File is the type of the file an item came from; empty for one of a feed or a page.
+func (it *Item) File() string {
+	if it.URL == "" && it.EnclosureURL == "" {
+		return it.EnclosureType
+	}
+	return ""
+}
+
+// ItemOf is the item a source calls guid.
+func (s *Store) ItemOf(ctx context.Context, sourceID, guid string) (id int64, err error) {
+	err = s.rd.QueryRowContext(ctx, "SELECT id FROM items WHERE source_id = ? AND guid = ?", sourceID, guid).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = ErrNotFound
+	}
+	return id, err
+}
+
 // KeepItems is how many items of one source are kept, besides those chosen (see chosen).
 const KeepItems = 500
 
@@ -150,9 +167,9 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 				return err
 			}
 		}
-		// The oldest go, except what the person chose to keep.
+		// The oldest go, except what the person chose to keep. Saved pages were chosen one by one.
 		// #nosec G202 -- chosen is fixed SQL with a fixed column name; the values are parameters
-		_, err := tx.ExecContext(ctx, `DELETE FROM items WHERE source_id = ? AND id NOT IN (
+		_, err := tx.ExecContext(ctx, `DELETE FROM items WHERE source_id = ? AND source_id NOT IN (SELECT id FROM sources WHERE url = '`+SavedSourceURL+`') AND id NOT IN (
 			SELECT id FROM items WHERE source_id = ? ORDER BY published DESC, id DESC LIMIT ?)
 			AND NOT `+chosen("items.id"), sourceID, sourceID, KeepItems)
 		return err
@@ -235,6 +252,15 @@ type Query struct {
 
 // itemContent is the text of item i as it is read: its page's when there is one (p), or its feed's.
 const itemContent = "coalesce(nullif(p.content, ''), i.content)"
+
+// What an item i is, with its source s and its state st: an episode, as HasAudio says; an issue of a newsletter, as
+// kindOf says; put off to read later, and unread.
+const (
+	isAudio = "(i.enclosure_url != '' AND lower(i.enclosure_type) LIKE 'audio/%')"
+	isLater = "(coalesce(st.read_at, 0) = 0 AND coalesce(st.later_at, 0) > 0)"
+)
+
+const isMail = "(s.url LIKE '" + MailSourcePrefix + "%')"
 
 // itemPage joins the page of item i.
 const itemPage = "LEFT JOIN item_pages p ON p.item_id = i.id"
@@ -330,13 +356,13 @@ func (q Query) where() (string, []any) {
 		args = append(args, q.Until.Unix())
 	}
 	if q.Later {
-		where = append(where, "coalesce(st.read_at, 0) = 0 AND coalesce(st.later_at, 0) > 0")
+		where = append(where, isLater)
 	}
 	if q.Heard {
 		where = append(where, "coalesce(st.heard, 0) > 0")
 	}
-	if q.Episodes { // as HasAudio
-		where = append(where, "i.enclosure_url != '' AND lower(i.enclosure_type) LIKE 'audio/%' AND coalesce(st.heard, 0) = 0")
+	if q.Episodes {
+		where = append(where, isAudio+" AND coalesce(st.heard, 0) = 0")
 	}
 	if q.Label != "" {
 		where = append(where, "EXISTS (SELECT 1 FROM item_labels l WHERE l.item_id = i.id AND l.label = ?)")
@@ -351,10 +377,10 @@ func (q Query) where() (string, []any) {
 		where = append(where, "NOT "+chosenByHand)
 	}
 	// A search and a subject ask for something by name, and find what is muted too.
-	if q.Untouched || (!asked.Asks() && q.Entity == 0) {
+	if q.Untouched || (!asked.Names() && q.Entity == 0) {
 		where = append(where, "NOT "+hidden)
 	}
-	found, foundArgs := itemSearch.where(asked)
+	found, foundArgs := itemSearch.where(asked, q.Now)
 	where, args = append(where, found...), append(args, foundArgs...)
 	if !q.Fetched.IsZero() {
 		where = append(where, "i.fetched_at >= ?")
