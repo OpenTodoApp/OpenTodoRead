@@ -123,7 +123,7 @@ export function OwnWords({
         </div>
 
         {before !== undefined && (
-          <div className="route-rise flex items-start gap-2.5 rounded-control bg-accent-soft px-3 py-2.5 text-meta">
+          <div className="rise-in flex items-start gap-2.5 rounded-control bg-accent-soft px-3 py-2.5 text-meta">
             <Icon name="sparkles" size="sm" className="mt-0.5 shrink-0 text-accent" />
             <div role="status" className="min-w-0 flex-1">
               <p className="text-strong">{words.thumbsAdded(thumbs)}</p>
@@ -173,7 +173,7 @@ export function OwnWords({
           ref={result}
           role="region"
           aria-labelledby={`${id}-tried`}
-          className="scroll-my-4 route-rise flex flex-col gap-3 py-4"
+          className="scroll-my-4 rise-in flex flex-col gap-3 py-4"
         >
           <h3 id={`${id}-tried`} className="flex flex-wrap items-baseline gap-x-2 text-body font-medium text-strong">
             {words.triedTitle}

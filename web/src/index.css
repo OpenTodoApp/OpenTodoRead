@@ -896,6 +896,9 @@
   .route-rise {
     animation: route-rise 400ms cubic-bezier(0.22, 1, 0.36, 1) both;
   }
+  .rise-in {
+    animation: rise-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
   .route-line {
     transition: d 250ms ease-out;
   }
@@ -911,6 +914,12 @@
   from {
     opacity: 0;
     translate: 0 12px;
+  }
+}
+/* Comes up without fading: its text has its full contrast from the first frame. */
+@keyframes rise-in {
+  from {
+    translate: 0 8px;
   }
 }
 @keyframes route-draw {
