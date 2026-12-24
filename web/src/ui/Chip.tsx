@@ -3,6 +3,22 @@ import type { ReactNode } from 'react'
 export type Hue =
   'red' | 'orange' | 'yellow' | 'lime' | 'green' | 'teal' | 'cyan' | 'blue' | 'indigo' | 'violet' | 'pink' | 'slate'
 
+/** Every hue, in the order of the rainbow, for choosing one. */
+export const HUES: Hue[] = [
+  'red',
+  'orange',
+  'yellow',
+  'lime',
+  'green',
+  'teal',
+  'cyan',
+  'blue',
+  'indigo',
+  'violet',
+  'pink',
+  'slate',
+]
+
 /** A label or a name on a soft tint, in the metadata size, as OpenTodo's label chips. `temporary` draws a dashed outline
  * instead of the tint: something that may go, such as a collection the AI made. */
 export function Chip({

@@ -94,22 +94,33 @@ export function Tips() {
     if (!tip || !el) return
     // As a popover it is above everything, a modal dialog too.
     el.showPopover?.()
-    const a = tip.anchor.getBoundingClientRect()
-    const b = el.getBoundingClientRect()
-    const beside = tip.anchor.getAttribute('data-tip-side') === 'right'
-    const below = a.bottom + GAP
-    const top = beside
-      ? a.top + (a.height - b.height) / 2
-      : below + b.height > innerHeight - EDGE
-        ? a.top - GAP - b.height
-        : below
-    const left = beside ? a.right + GAP : a.left + (a.width - b.width) / 2
-    el.style.top = `${Math.max(EDGE, top)}px`
-    el.style.left = `${Math.max(EDGE, Math.min(left, innerWidth - EDGE - b.width))}px`
+    const anchor = tip.anchor
+    function place() {
+      if (!el) return
+      const a = anchor.getBoundingClientRect()
+      const b = el.getBoundingClientRect()
+      const beside = anchor.getAttribute('data-tip-side') === 'right'
+      const below = a.bottom + GAP
+      const top = beside
+        ? a.top + (a.height - b.height) / 2
+        : below + b.height > innerHeight - EDGE
+          ? a.top - GAP - b.height
+          : below
+      const left = beside ? a.right + GAP : a.left + (a.width - b.width) / 2
+      el.style.top = `${Math.max(EDGE, top)}px`
+      el.style.left = `${Math.max(EDGE, Math.min(left, innerWidth - EDGE - b.width))}px`
+    }
+    place()
+    // A tip open before the web font arrived grows with it.
+    const grown = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(place)
+    grown?.observe(el)
     // A name is read out already; anything more is the control's description.
-    if (tip.anchor.getAttribute('aria-label') === tip.text || tip.anchor.hasAttribute('aria-describedby')) return
-    tip.anchor.setAttribute('aria-describedby', el.id)
-    return () => tip.anchor.removeAttribute('aria-describedby')
+    const describes = anchor.getAttribute('aria-label') !== tip.text && !anchor.hasAttribute('aria-describedby')
+    if (describes) anchor.setAttribute('aria-describedby', el.id)
+    return () => {
+      grown?.disconnect()
+      if (describes) anchor.removeAttribute('aria-describedby')
+    }
   }, [tip])
 
   if (!tip) return null

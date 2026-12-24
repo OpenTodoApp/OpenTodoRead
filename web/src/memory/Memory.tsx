@@ -4,6 +4,7 @@ import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { ContinueRoute } from '../routes/ContinueRoute'
 import { Button, Icon, Problem, SIDEBAR_HEADING } from '../ui'
+import { startDrag } from '../reader/drag'
 import { CategoryTree, KeptRow } from './MemoryList'
 import { DossierView } from './Dossier'
 import { KeepPage } from './KeepPage'
@@ -196,6 +197,17 @@ export function Memory({
     }
   }
 
+  /** Puts a kept thing dragged onto a category there. */
+  async function move(k: Kept, to: string) {
+    try {
+      await api.changeKept(k.id, { category: to })
+      const [now] = await Promise.all([open?.id === k.id ? api.kept(k.id) : null, load(), loadCategories()])
+      if (now) setOpen(now.kept)
+    } catch (e) {
+      failed(e)
+    }
+  }
+
   async function forget(id: number) {
     try {
       await api.forget(id)
@@ -364,6 +376,7 @@ export function Memory({
                   lang={lang}
                   active={open?.id === k.id}
                   onOpen={() => void show(k.id)}
+                  onGrab={(e) => startDrag(e, k.title, { onDrop: (c) => c !== k.category && void move(k, c) })}
                 />
               ))}
             </ul>

@@ -3,6 +3,7 @@ import type { Item } from '../api'
 import type { Words } from '../i18n/words'
 import { Icon, type IconName } from '../ui'
 import { CollectMenu, LaterMenu } from './DecideMenus'
+import { putOff } from './place'
 import { Dialog } from './Dialog'
 import type { Decide } from './ItemRow'
 import { Reasons } from './Reasons'
@@ -68,7 +69,12 @@ export function CardSheet({
       {actions.length > 0 && (
         <div className="-mx-2 border-t border-soft pt-2">
           {decide && menu === 'later' ? (
-            <LaterMenu words={words} lang={lang} onPick={(until) => after(() => decide.onLater(item, until))()} />
+            <LaterMenu
+              words={words}
+              lang={lang}
+              off={putOff(item)}
+              onPick={(until) => after(() => decide.onLater(item, until))()}
+            />
           ) : decide && menu === 'collect' ? (
             <CollectMenu
               words={words}

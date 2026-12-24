@@ -5,7 +5,7 @@ import { Button, Chip, hueOf, Icon, type IconName } from '../ui'
 import { CardSheet } from './CardSheet'
 import { CollectMenu, LaterMenu, Popover } from './DecideMenus'
 import { isEpisode, minutesOf } from './episodes'
-import { when } from './place'
+import { putOff, when } from './place'
 import { Reasons } from './Reasons'
 import { reasonsOf } from './reasons'
 import { Swipe } from './Swipe'
@@ -19,10 +19,12 @@ export type Decide = {
   leaving?: 'left' | 'right'
   /** The person's collections, to put the article in one. */
   collections: string[]
-  /** Put off until an RFC 3339 time, or "someday". */
+  /** Put off until an RFC 3339 time, or "someday"; "" brings it back now. */
   onLater: (item: Item, until: string) => void
   onCollect: (item: Item, collection: string) => void
   onSkip: (item: Item) => void
+  /** A press on the card, which may become a drag. */
+  onGrab?: (item: Item, e: PointerEvent<HTMLElement>) => void
 }
 
 /** The one card of an article, in the five, every list and the similar ones ("La scheda", chosen by the maintainer): its
@@ -116,6 +118,13 @@ export function ItemRow({
         },
       }
     : {}
+  // What is pressed inside the actions is not the card.
+  const onGrab = decide?.onGrab
+  const grab =
+    onGrab &&
+    ((e: PointerEvent<HTMLElement>) => {
+      if (!(e.target as Element).closest('[role=toolbar], dialog')) onGrab(item, e)
+    })
   const atRest = open
     ? 'pointer-fine:hidden'
     : acts
@@ -125,7 +134,8 @@ export function ItemRow({
   return (
     <li
       data-id={item.id}
-      className={`grid transition-[grid-template-rows,opacity,translate] duration-(--duration-emphasis) ease-calm motion-reduce:transition-none ${
+      onPointerDown={grab}
+      className={`grid data-dragging:opacity-50 transition-[grid-template-rows,opacity,translate] duration-(--duration-emphasis) ease-calm motion-reduce:transition-none ${
         leaving
           ? `grid-rows-[0fr] opacity-0 ${leaving === 'left' ? '-translate-x-8' : 'translate-x-8'}`
           : 'grid-rows-[1fr]'
@@ -285,6 +295,7 @@ export function ItemRow({
                         <LaterMenu
                           words={words}
                           lang={lang}
+                          off={putOff(item)}
                           onPick={(until) => {
                             setMenu(null)
                             decide.onLater(item, until)

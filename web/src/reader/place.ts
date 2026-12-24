@@ -52,11 +52,12 @@ export function putOff(i: Pick<Item, 'later'>, now = Date.now()): boolean {
 }
 
 /** When an article put off comes back: tonight (until five in the afternoon), tomorrow morning, at the weekend, or
- * when there is time, each with the time it names. Times are the person's own, sent as RFC 3339. */
+ * when there is time, each with the time it names; first, for one put off already, now. Times are the person's own, sent as RFC 3339. */
 export function laterChoices(
   words: Words,
   lang: string,
   now = new Date(),
+  off = false,
 ): { label: string; hint: string; until: string }[] {
   const at = (days: number, hour: number) => {
     const d = new Date(now)
@@ -70,6 +71,7 @@ export function laterChoices(
   const tomorrow = at(1, 8)
   const saturday = at(toSaturday, 9)
   return [
+    ...(off ? [{ label: words.laterNow, hint: '', until: '' }] : []),
     ...(now.getHours() < 17 ? [{ label: words.tonight, hint: hour(tonight), until: tonight.toISOString() }] : []),
     { label: words.tomorrow, hint: hour(tomorrow), until: tomorrow.toISOString() },
     ...(toSaturday > 1
