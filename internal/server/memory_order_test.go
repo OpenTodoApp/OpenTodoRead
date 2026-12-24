@@ -3,6 +3,7 @@ package server
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -101,5 +102,26 @@ func TestMemoryOrdersItself(t *testing.T) {
 	}
 	if out, failed := tool(t, agent, "memory_echoes", nil); failed || len(out["echoes"].([]any)) != 3 {
 		t.Fatalf("memory_echoes %v", out)
+	}
+}
+
+func TestBestFoundKeepsOnlyWhatItAnswers(t *testing.T) {
+	all := make([]found, 5000)
+	for i := range all {
+		all[i] = found{item: int64(i), score: float32(i%1000) / 1000}
+	}
+	got := bestFound(all)
+	if want := []found{{4999, 0.999}, {3999, 0.999}, {2999, 0.999}}; !slices.Equal(got, want) {
+		t.Fatalf("bestFound %v, want %v", got, want)
+	}
+	if cap(got) > 2*echoEach {
+		t.Fatalf("bestFound holds room for %d articles, for %d", cap(got), len(got))
+	}
+	all[0] = found{item: -1} // the caller uses all again for the next kept article
+	if got[0].item != 4999 {
+		t.Fatal("bestFound answers a part of what it was given")
+	}
+	if got := bestFound(all[:0]); len(got) != 0 {
+		t.Fatalf("bestFound of nothing %v", got)
 	}
 }

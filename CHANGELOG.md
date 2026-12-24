@@ -5,8 +5,6 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
-- **Signing out of the iPhone app always removes its offline copy**, also when the app was making one at that moment.
-
 ## 0.6.0 - 2026-12-24
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no
@@ -105,6 +103,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Get back in after forgetting your password.** `docker exec <container> /opentodoread reset-password`, on your server,
   prints a new one and signs every device out. `OTR_NEW_PASSWORD` chooses it instead, where a platform hides what the
   command prints. Nothing else changes ([how](docs/install.md#if-you-forgot-the-password)).
+- **Signing out of the iPhone app always removes its offline copy**, also when the app was making one at that moment.
+- **A large memory needs less of the server's RAM.** While Read looked for new articles that follow up what you kept, it
+  held every match of every kept article until it was done. Now it holds only the three it uses.
 
 ## 0.5.0 - 2026-12-23
 
