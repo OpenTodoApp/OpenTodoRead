@@ -74,7 +74,7 @@ export function Builder({
         return (
           <div
             key={c.key}
-            className="transition duration-200 motion-reduce:transition-none starting:-translate-y-1 starting:opacity-0"
+            className="transition-transform duration-200 motion-reduce:transition-none starting:-translate-y-1"
           >
             <Joint>{i ? words.ruleJoin.and : words.ruleJoin.with}</Joint>
             <Block
