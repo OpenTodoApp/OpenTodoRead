@@ -4,10 +4,13 @@ A token is a key you give to a program so that it can use your Read: the `otr` c
 
 ## Making one
 
-In **Settings › Tokens** write what it is for and choose **Make a token**. Copy it at once: it is not shown again.
+In **Settings › Tokens** choose what to connect, give it a name and choose **Make a token**. Read then shows what to copy, each with its button. Copy it at once: it is not shown again.
 
-- For an assistant, connect it over MCP to the address shown there, with the token. Then ask it for your five of today, or what you know about a subject.
-- For the terminal: `otr login`, with the address and the token.
+- **An assistant**: a command for Claude Code, or the address and the token for another client, over MCP. Then ask it for your five of today, or what you know about a subject.
+- **The command line**: `otr login`, with the address and the token.
+- **A script**: the token, and a first request to try.
+
+Under **Connected** is what uses your Read, when it was added and when it was last used.
 
 ## What a token can do
 

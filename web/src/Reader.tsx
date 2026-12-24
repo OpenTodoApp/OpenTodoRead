@@ -56,7 +56,9 @@ import { AddSource } from './sources/AddSource'
 import { SourcesPage } from './sources/SourcesPage'
 import type { StatsGoal } from './stats/StatsView'
 import { StatsPage } from './stats/StatsPage'
+import { atOnce } from './settings/motion'
 import { go } from './settings/route'
+import { SettingsView } from './settings/SettingsView'
 import { Button, Problem, Resizer, Sheet } from './ui'
 
 /** The reader: OpenTodo's sidebar (design A), then the list as "Quiete" (search and, on a phone, pills on the canvas),
@@ -69,18 +71,24 @@ export function Reader({
   me,
   version,
   demo,
+  settings,
   wanted,
   onWanted,
+  onMe = () => {},
   onOut,
 }: {
   words: Words
   me: Person
   version?: string
   demo: boolean
+  /** The settings, or one of their sections, in place of what is beside the sidebar. */
+  settings?: { section?: string }
   /** An article to open, asked for from outside the reader: the episode in the player. */
   wanted?: number
   /** It is being opened. */
   onWanted?: () => void
+  /** The person changed their name, address or picture in the settings. */
+  onMe?: (me: Person) => void
   onOut: () => void
 }) {
   const lang = document.documentElement.lang || 'en'
@@ -190,6 +198,25 @@ export function Reader({
       () => setAIReady(false),
     )
   }, [])
+
+  // The sidebar follows what the settings change; the list is read again once they are left.
+  const reloadFollowed = followed.reload
+  const section = settings && (settings.section ?? '')
+  useEffect(() => {
+    if (section === undefined) return
+    return () => void reloadFollowed()
+  }, [section, reloadFollowed])
+  const over = !!settings
+  useEffect(() => {
+    if (!over) return
+    return () => {
+      setPlaceOnly((p) => ({ ...p }))
+      api.ai().then(
+        (c) => setAIReady(c.ready),
+        () => {},
+      )
+    }
+  }, [over])
 
   // An open article starts at its top.
   const openID = open?.id
@@ -587,7 +614,7 @@ export function Reader({
       }
       if (typing || e.metaKey || e.ctrlKey || e.altKey || busy) return
       // On a page of its own (the memory, the routes…) there is no list to move in.
-      if (memory || page) return
+      if (memory || page || settings) return
       if (!open) {
         // Deciding in the list: j and k move between rows, Enter reads one, d puts it off, x skips it.
         const at = shown.findIndex((i) => i.id === peek)
@@ -746,6 +773,7 @@ export function Reader({
 
   /** Goes to the search field, over an article that is in the list's place. */
   function search() {
+    if (memory || page || settings) flushSync(() => atOnce(() => setPlace({ show: 'unread' })))
     if (open && columns.one) flushSync(() => setOpen(null))
     searchRef.current?.focus()
   }
@@ -764,12 +792,13 @@ export function Reader({
       labels={labels}
       talked={talked}
       watchers={watchers}
-      memory={memory !== null && !page}
-      sourcesPage={sourcesPage}
-      routesPage={routesPage}
+      settings={over}
+      memory={memory !== null && !page && !over}
+      sourcesPage={sourcesPage && !over}
+      routesPage={routesPage && !over}
       onPlace={setPlace}
       onMemory={openMemory}
-      statsPage={statsPage}
+      statsPage={statsPage && !over}
       onSourcesPage={() => openPage('/sources')}
       onRoutesPage={() => openPage('/routes')}
       onStatsPage={() => openPage('/statistics')}
@@ -785,14 +814,17 @@ export function Reader({
         setMenu(false)
         setAdding('site')
       }}
-      onSettings={(section) => go({ view: 'settings', section })}
+      onSettings={(section) => {
+        setMenu(false)
+        go({ view: 'settings', section })
+      }}
       onClose={onClose}
     />
   )
 
   return (
     <div
-      className={`flex min-h-dvh flex-col lg:bg-sidebar ${open ? 'max-lg:bg-canvas' : 'max-lg:bg-ground'} lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 ${open || route ? '' : tabBarRoom}`}
+      className={`flex min-h-dvh flex-col lg:bg-sidebar ${open && !over ? 'max-lg:bg-canvas' : 'max-lg:bg-ground'} lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 ${open || route || over ? '' : tabBarRoom}`}
     >
       {!online && (
         <p role="status" className="bg-info-soft px-4 py-1.5 text-center text-meta text-on-info-soft">
@@ -807,6 +839,7 @@ export function Reader({
       <div className="flex w-full flex-1 lg:min-h-0">
         {/* As wide as chosen, while the list and the article keep their least. */}
         <aside
+          data-sidebar
           className={`group/sidebar relative hidden shrink-0 lg:block lg:min-h-0 ${columns.strip ? 'w-14' : 'w-[min(var(--col-w,15rem),100%-44.75rem)]'}`}
           style={wide(columns.sidebar)}
         >
@@ -833,8 +866,17 @@ export function Reader({
           <SidebarEdge words={words} strip={!!columns.strip} onToggle={() => setColumns({ strip: !columns.strip })} />
         </aside>
         <Sheet>
-          {' '}
-          {statsPage ? (
+          {settings ? (
+            <SettingsView
+              words={words}
+              me={me}
+              demo={demo}
+              version={version ?? ''}
+              section={settings.section}
+              onMe={onMe}
+              onOut={onOut}
+            />
+          ) : statsPage ? (
             <StatsPage words={words} lang={lang} demo={demo} onMenu={() => setMenu(true)} onGo={goFromStats} />
           ) : sourcesPage ? (
             <SourcesPage
@@ -1125,9 +1167,9 @@ export function Reader({
               </div>
             </>
           )}
-        </Sheet>{' '}
+        </Sheet>
       </div>
-      {!open && !route && (
+      {!open && !route && !over && (
         <TabBar
           words={words}
           current={tab}
@@ -1136,7 +1178,7 @@ export function Reader({
           onAsk={askOrSearch}
         />
       )}
-      {justKept && open?.id === justKept.item && !memory && (
+      {justKept && open?.id === justKept.item && !memory && !over && (
         <ContinueRoute
           key={justKept.kept}
           words={words}

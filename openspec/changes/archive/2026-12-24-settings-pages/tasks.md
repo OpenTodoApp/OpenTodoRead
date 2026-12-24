@@ -1,0 +1,3 @@
+- [x] The five pages, in English and Italian
+- [x] Stories and tests
+- [x] The guide, the design system, the changelog

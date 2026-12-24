@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { api, type OTDChoices, type OTDMoment, type OTDNamed, type OTDView } from '../api'
 import type { Words } from '../i18n/words'
 import { when } from '../reader/place'
-import { Button, Icon, type IconName, Problem, SettingRow, SettingsSection } from '../ui'
+import { Button, Icon, type IconName, Logo, Problem, SettingRow, SettingsSection } from '../ui'
 import type { PageProps } from './page'
 
 /** Settings › OpenTodo, as the maintainer chose (A · Una frase): the link in one line, then what happens as two
@@ -340,12 +340,26 @@ function Passages({ words, view, lang }: { words: Words; view: OTDView; lang: st
         {words.otdPassages}
       </h2>
       {view.passages.length === 0 ? (
-        <p className="text-meta text-muted">{words.otdNoPassages}</p>
+        <div className="flex items-center gap-5 rounded-card border border-dashed border-default px-5 py-5">
+          <span aria-hidden="true" className="flex shrink-0 items-center gap-1.5 text-faint">
+            <span className="flex size-9 items-center justify-center rounded-control bg-surface">
+              <Logo size={20} />
+            </span>
+            <span className="w-6 border-t-2 border-dotted border-strong" />
+            <span className="flex size-9 items-center justify-center rounded-full border border-strong bg-surface text-muted">
+              <Icon name="check" />
+            </span>
+          </span>
+          <div className="min-w-0">
+            <p className="text-body font-medium text-strong">{words.otdNoPassages}</p>
+            <p className="mt-0.5 text-meta text-muted">{words.otdNoPassagesLine}</p>
+          </div>
+        </div>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="divide-y divide-soft rounded-card border border-soft bg-surface px-4">
           {view.passages.map((p) => (
-            <li key={`${p.kind}-${p.item}`} className="flex items-start gap-2 text-meta text-default">
-              <Icon name={passageIcon[p.kind]} size="xs" className="mt-0.5" />
+            <li key={`${p.kind}-${p.item}`} className="flex items-start gap-2.5 py-2.5 text-meta text-default">
+              <Icon name={passageIcon[p.kind]} size="xs" className="mt-0.5 text-muted" />
               {p.task ? (
                 <a href={p.task} target="_blank" rel="noreferrer" className="min-w-0 flex-1 hover:text-accent">
                   {words.otdPassage[p.kind](p.title)}

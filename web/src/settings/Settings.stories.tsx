@@ -1,11 +1,14 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { it as words } from '../i18n/words'
-import { Button, Select, SettingRow, SettingsSection, Switch } from '../ui'
+import { Button, Select, SettingRow, SettingsSection } from '../ui'
 import { api } from '../api'
 import { About as AboutPage } from './About'
 import { Muted as MutedSection } from './Muted'
-import { SettingsList } from './SettingsView'
+import { Analysis } from './AI'
+import { Listening as ListeningPage } from './Listening'
+import { Home as HomePage, SettingsList } from './SettingsView'
+import { Tokens as TokensPage } from './Tokens'
 
 // The settings as OpenTodo's: the section list, and a page of flat sections with rows between hairlines.
 const meta: Meta = { title: 'Settings/Page', parameters: { layout: 'fullscreen' } }
@@ -48,11 +51,24 @@ function Sections() {
             control={<input aria-label={words.model} className="ui-input" defaultValue="llama3.2" />}
           />
         </SettingsSection>
-        <SettingsSection title={words.readingSection}>
-          <SettingRow
+        <SettingsSection title={words.readingSection} description={words.readingHint}>
+          <Analysis
+            icon="users"
             label={words.tagNew}
-            control={<Switch checked={tag} onChange={setTag} label={words.tagNew} hideLabel />}
-            inline
+            line={words.tagLine}
+            samples={words.tagSamples}
+            checked={tag}
+            disabled={false}
+            onChange={setTag}
+          />
+          <Analysis
+            icon="tag"
+            label={words.collectNew}
+            line={words.collectLine}
+            samples={words.collectSamples}
+            checked={false}
+            disabled={false}
+            onChange={() => {}}
           />
         </SettingsSection>
         <SettingsSection title={words.session}>
@@ -103,4 +119,65 @@ export const About: StoryObj = {
       </main>
     </div>
   ),
+}
+
+// The home of the settings, beside their list on a wide screen.
+export const Home: StoryObj = {
+  render: () => (
+    <div className="min-h-dvh bg-canvas px-4 py-6">
+      <main className="mx-auto max-w-[59rem]">
+        <HomePage words={words} demo={false} />
+      </main>
+    </div>
+  ),
+}
+
+const props = {
+  words,
+  me: { name: 'Anna', email: 'anna@example.com' },
+  demo: false,
+  onNote: () => {},
+  onFail: () => {},
+}
+const page = (title: string, children: ReactNode) => (
+  <div className="min-h-dvh bg-canvas px-4 py-6">
+    <main className="mx-auto max-w-[45rem] space-y-8">
+      <h1 className="text-h1 text-strong">{title}</h1>
+      {children}
+    </main>
+  </div>
+)
+
+// What writes podcasts is set up; the voice for articles is off, and says what it would give.
+export const Listening: StoryObj = {
+  beforeEach: () => {
+    const was = api.sound
+    api.sound = () =>
+      Promise.resolve({
+        write: { ready: true, model: 'whisper-large-v3', host: 'casa', url: 'http://casa:8000/v1' },
+        speak: { ready: false },
+      })
+    return () => {
+      api.sound = was
+    }
+  },
+  render: () => page(words.listening, <ListeningPage {...props} />),
+}
+
+// What can be connected, and what is.
+export const Tokens: StoryObj = {
+  beforeEach: () => {
+    const was = api.tokens
+    api.tokens = () =>
+      Promise.resolve({
+        tokens: [
+          { id: 't1', name: 'Claude', created: '2026-12-02T10:00:00Z', used: '2026-12-20T10:00:00Z' },
+          { id: 't2', name: 'NewsFlash', created: '2026-12-10T10:00:00Z', app: true },
+        ],
+      })
+    return () => {
+      api.tokens = was
+    }
+  },
+  render: () => page(words.tokens, <TokensPage {...props} />),
 }
