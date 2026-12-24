@@ -8,6 +8,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **The sidebar has depth and colour.** On a computer the content is a sheet laid on a darker column, which takes a trace of your
   theme's accent. The place you are in stands out in the accent, and what has something unread is brighter than what has not.
 - **Every icon says what it does** when the pointer rests on it or the keyboard reaches it, with its key if it has one.
+- **Later holds everything you put off.** An article you had opened and then put off was saved, but never shown in
+  **Later**. Those you already put off this way come back there when you update. Opening an article from Later no
+  longer takes it out: it stays until you reach its end, mark it read or skip it. The sidebar says how many are waiting,
+  and after you put one off, **Show** takes you there. *For scripts and agents:* `GET /api/v1/sources` says `later`, how
+  many are put off.
 
 ## 0.6.0 - 2026-12-24
 
