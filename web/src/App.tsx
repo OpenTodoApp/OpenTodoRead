@@ -83,6 +83,7 @@ export function App({ words, load = api.status }: { words: Words; load?: () => P
         settings={route.view === 'settings' ? route : undefined}
         wanted={wanted}
         onWanted={() => setWanted(undefined)}
+        onMe={signedIn}
         onOut={signedOut}
       />
     </Playing>

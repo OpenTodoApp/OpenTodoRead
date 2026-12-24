@@ -56,10 +56,21 @@ function MenuItem({ children, hint, onClick }: { children: ReactNode; hint?: str
   )
 }
 
-export function LaterMenu({ words, lang, onPick }: { words: Words; lang: string; onPick: (until: string) => void }) {
+export function LaterMenu({
+  words,
+  lang,
+  off,
+  onPick,
+}: {
+  words: Words
+  lang: string
+  /** It is put off already: it can come back now, "". */
+  off: boolean
+  onPick: (until: string) => void
+}) {
   return (
     <div role="menu" aria-label={words.readLater}>
-      {laterChoices(words, lang).map((c) => (
+      {laterChoices(words, lang, undefined, off).map((c) => (
         <MenuItem key={c.label} hint={c.hint} onClick={() => onPick(c.until)}>
           {c.label}
         </MenuItem>

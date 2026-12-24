@@ -30,6 +30,7 @@ export function SettingsView({
   demo,
   version,
   section,
+  onMe,
   onOut,
 }: {
   words: Words
@@ -37,6 +38,8 @@ export function SettingsView({
   demo: boolean
   version: string
   section?: string
+  /** The person changed their name, address or picture. */
+  onMe: (me: Person) => void
   onOut: () => void
 }) {
   const wide = useWide()
@@ -85,7 +88,7 @@ export function SettingsView({
         <p className="mt-2 max-w-[72ch] text-body text-muted max-lg:text-meta">{shown.lead ?? shown.line}</p>
       </div>
       <Problem>{problem}</Problem>
-      <Page id={shown.id} props={props} version={version} onOut={onOut} />
+      <Page id={shown.id} props={props} version={version} onMe={onMe} onOut={onOut} />
     </div>
   )
   const said = <Said note={note?.text} />
@@ -230,16 +233,18 @@ function Page({
   id,
   props,
   version,
+  onMe,
   onOut,
 }: {
   id: Section['id']
   props: PageProps
   version: string
+  onMe: (me: Person) => void
   onOut: () => void
 }) {
   switch (id) {
     case 'account':
-      return <Account {...props} onOut={onOut} />
+      return <Account {...props} onMe={onMe} onOut={onOut} />
     case 'appearance':
       return <Appearance {...props} />
     case 'sources':

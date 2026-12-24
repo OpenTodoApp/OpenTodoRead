@@ -13,11 +13,18 @@ until 1.0, a new 0.x may need a step, and it is written here.
   assistant, the command line, another RSS app or a script, and gives each value its copy button; removing one asks once
   more. In *AI*, the two analyses of new articles say in a line what you get, and their switches work at once; turning
   the AI off is beside its model. *About* is new, and *OpenTodo* shows its latest passages as a list.
+- **Your account is yours to change.** Settings › Account has your picture, with your initials or a drawing in a colour you choose, or a
+  photo you crop there, and lets you change your name and the email address you sign in with. A new address asks for your
+  password and leaves your devices signed in. `opentodoread reset-password` now says the address to sign in with, too.
 - **Later holds everything you put off.** An article you had opened and then put off was saved, but never shown in
   **Later**. Those you already put off this way come back there when you update. Opening an article from Later no
   longer takes it out: it stays until you reach its end, mark it read or skip it. The sidebar says how many are waiting,
   and after you put one off, **Show** takes you there. *For scripts and agents:* `GET /api/v1/sources` says `later`, how
   many are put off.
+- **Drag an article to file it.** On a computer, take an article from a list with the mouse: over the sidebar appear when
+  to read it, your collections and the categories of your memory. Drop it on one. A ticked collection takes it out, and
+  from the list of a collection it moves to the other. In the memory, drag what you kept onto a category. **Now**, among
+  the times of Later, brings back at once what you put off.
 
 ## 0.6.0 - 2026-12-24
 
