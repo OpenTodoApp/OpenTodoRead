@@ -7,8 +7,9 @@ Where the settings are and how they are laid out, as OpenTodo's.
 
 ### Requirement: The settings are a page
 
-The settings SHALL be a page with an address per section, not a dialog. On a wide screen the section list SHALL stay
-beside the open section; on a narrow screen the list and each section SHALL be pages of their own with a way back.
+The settings SHALL be a page with an address per section, not a dialog. On a wide screen the app's sidebar SHALL stay
+beside them, and the section list beside the open section, each scrolling on its own; on a narrow screen the list and
+each section SHALL be pages of their own with a way back. The reader SHALL stay as it was under them.
 
 #### Scenario: Opening a section
 
@@ -19,6 +20,41 @@ beside the open section; on a narrow screen the list and each section SHALL be p
 
 - **WHEN** a person reloads `/settings/ai`
 - **THEN** the server answers with the app, which opens the AI section
+
+#### Scenario: Leaving by the sidebar
+
+- **WHEN** a person in the settings on a computer chooses Sources in the sidebar
+- **THEN** the sources page is shown and Back leads to the settings again
+
+### Requirement: The home of the settings
+
+On a wide screen `/settings` SHALL show every section with one line on what it is for, and "Settings" at the top of a
+section SHALL lead there.
+
+#### Scenario: Back to the home
+
+- **WHEN** a person reading Settings › AI chooses "Settings" at the top
+- **THEN** the address is `/settings` and every section is listed with its line
+
+### Requirement: What an action did
+
+What an action in the settings did SHALL be said at the foot of the window for a few seconds, moving nothing on the page,
+and SHALL go when another section opens.
+
+#### Scenario: Changing section
+
+- **WHEN** a person saves in Listening and opens About before the message goes
+- **THEN** About shows no message
+
+### Requirement: Moving in and out
+
+Going deeper into the settings SHALL slide the page in and coming back SHALL slide it out, while the sidebar stays. It
+SHALL be at once from the keyboard, for who asks for less motion, and where the browser cannot.
+
+#### Scenario: Less motion
+
+- **WHEN** a person whose device asks for less motion opens the settings
+- **THEN** they are shown at once
 
 ### Requirement: About the project
 
@@ -47,3 +83,35 @@ the dialog SHALL say so.
 
 - **WHEN** they choose GitHub
 - **THEN** the repository's bug form opens with the text and the version in their fields
+
+### Requirement: Connecting something
+
+Settings › Tokens SHALL start from what the person wants to connect: an assistant, the command line, another RSS app or a
+script. Once it is made, it SHALL show only the values that one needs, each with a button that copies it, and say that they are
+not shown again. Removing one SHALL ask once more.
+
+#### Scenario: The command line
+
+- **WHEN** a person chooses the command line and makes its token
+- **THEN** the page shows the `otr login` command with this server's address and the token, ready to copy
+
+### Requirement: What each listening service gives
+
+Settings › Listening SHALL say, for each service, what it gives, where it is then found and whether it is on, before any
+field. Setting one up SHALL start from who does it: a provider Read knows fills its address and model, and a server of the
+person's asks for them.
+
+#### Scenario: A known provider
+
+- **WHEN** a person sets up podcasts and chooses a provider in the list
+- **THEN** its address is not asked, its model is proposed and the key is the one thing left to write
+
+### Requirement: Analyses kept at once
+
+In Settings › AI the switches for the analyses of new articles SHALL be kept as soon as they are touched, without the rest of
+the form, and SHALL not work before a model is chosen.
+
+#### Scenario: A switch while the model is being changed
+
+- **WHEN** a person has written another model without saving, and turns on an analysis
+- **THEN** the analysis is on with the saved model, and the other model is still there to save

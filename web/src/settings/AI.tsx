@@ -1,6 +1,19 @@
 import { useEffect, useId, useMemo, useState } from 'react'
 import { api, Refusal, type AIConfig, type AIInput, type Provider, type SummaryPrompt, type Tried } from '../api'
-import { Button, Notice, SaveBar, Select, SettingRow, SettingsSection, Switch, useDraft } from '../ui'
+import {
+  Button,
+  Chip,
+  hueOf,
+  Icon,
+  Notice,
+  SaveBar,
+  Select,
+  SettingRow,
+  SettingsSection,
+  Switch,
+  useDraft,
+  type IconName,
+} from '../ui'
 import { EmbeddingRow } from './EmbeddingRow'
 import type { PageProps } from './page'
 import { Failure, KeyRow, PromptField, TryRow } from './rows'
@@ -29,23 +42,23 @@ type Draft = {
   model: string
   baseUrl: string
   key?: string
-  tag: boolean
-  collect: boolean
 }
 
 function draftOf(c: AIConfig | null): Draft {
-  if (!c?.provider || c.provider === 'demo')
-    return { provider: 'anthropic', model: providers[0].model, baseUrl: '', tag: false, collect: false }
-  return {
-    provider: c.provider,
-    model: c.model,
-    baseUrl: c.baseUrl,
-    tag: c.tag,
-    collect: c.collect,
-  }
+  if (!c?.provider || c.provider === 'demo') return { provider: 'anthropic', model: providers[0].model, baseUrl: '' }
+  return { provider: c.provider, model: c.model, baseUrl: c.baseUrl }
 }
 
-const input = (d: Draft): AIInput => ({ ...d, model: d.model.trim(), baseUrl: d.baseUrl.trim() })
+/** The analyses of new articles are switches: they are kept at once, apart from the form. */
+type Analyses = Pick<AIConfig, 'tag' | 'collect'>
+
+const input = (d: Draft, { tag, collect }: Analyses): AIInput => ({
+  ...d,
+  model: d.model.trim(),
+  baseUrl: d.baseUrl.trim(),
+  tag,
+  collect,
+})
 
 export function AI({ words, demo, onNote, onFail }: PageProps) {
   const [config, setConfig] = useState<AIConfig | null>(null)
@@ -83,14 +96,15 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
       </SettingsSection>
     )
 
-  const signature = JSON.stringify(input(d))
+  const now = config ?? off
+  const signature = JSON.stringify(input(d, off))
   const result = tried?.with === signature ? tried : null
 
   async function tryIt(values = d) {
     setTrying(true)
-    const sig = JSON.stringify(input(values))
+    const sig = JSON.stringify(input(values, off))
     try {
-      setTried({ with: sig, ...(await api.tryAI(input(values))) })
+      setTried({ with: sig, ...(await api.tryAI(input(values, now))) })
     } catch (err) {
       setTried({ with: sig, problem: err instanceof Refusal && err.message ? err.message : words.offline })
     } finally {
@@ -103,12 +117,12 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
     setError('')
     try {
       if (promptDirty) {
-        const now = await api.setSummaryPrompt(p.prompt)
-        setSummaries(now)
-        setPrompt({ prompt: now.prompt }) // trimmed, or Read's own when it was empty
+        const kept = await api.setSummaryPrompt(p.prompt)
+        setSummaries(kept)
+        setPrompt({ prompt: kept.prompt }) // trimmed, or Read's own when it was empty
       }
       if (dirty) {
-        const c = await api.setAI(input(d))
+        const c = await api.setAI(input(d, now))
         setConfig(c)
         // What was saved is tried at once, where it is shown: no need to reload to know it works.
         void tryIt(draftOf(c))
@@ -121,6 +135,16 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
     }
   }
 
+  async function analyse(change: Partial<Analyses>) {
+    setConfig({ ...now, ...change }) // at once under the finger; back if the server refuses
+    try {
+      setConfig(await api.setAI(input(saved, { ...now, ...change })))
+    } catch (err) {
+      setConfig(now)
+      onFail(err)
+    }
+  }
+
   const needsAddress = d.provider === 'compatible' || d.provider === 'ollama'
   const keySaved = config?.provider === d.provider && config.hasKey
   const unsaved = dirty ? ` ${words.saveToUse}` : ''
@@ -128,6 +152,26 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
   return (
     <div className="space-y-8">
       <SettingsSection title={words.modelSection} description={words.aiBody}>
+        {now.ready && (
+          <SettingRow
+            label={words.aiOn}
+            description={words.aiOnLine}
+            control={
+              <Button
+                size="sm"
+                onClick={() =>
+                  api.deleteAI().then(() => {
+                    setConfig(off)
+                    setTried(null)
+                  }, onFail)
+                }
+              >
+                {words.turnOff}
+              </Button>
+            }
+            inline
+          />
+        )}
         <SettingRow
           label={words.provider}
           htmlFor={id.provider}
@@ -210,6 +254,30 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
         />
       </SettingsSection>
 
+      <SettingsSection
+        title={words.readingSection}
+        description={config && !now.ready ? words.readingNeeds : words.readingHint}
+      >
+        <Analysis
+          icon="users"
+          label={words.tagNew}
+          line={words.tagLine}
+          samples={words.tagSamples}
+          checked={now.tag}
+          disabled={!now.ready}
+          onChange={(tag) => void analyse({ tag })}
+        />
+        <Analysis
+          icon="tag"
+          label={words.collectNew}
+          line={words.collectLine}
+          samples={words.collectSamples}
+          checked={now.collect}
+          disabled={!now.ready}
+          onChange={(collect) => void analyse({ collect })}
+        />
+      </SettingsSection>
+
       {summaries && (
         <SettingsSection title={words.summariesSection} description={words.summaryPromptHint}>
           <div className="py-4">
@@ -232,38 +300,6 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
         <EmbeddingRow words={words} />
       </SettingsSection>
 
-      <SettingsSection title={words.readingSection}>
-        <SettingRow
-          label={words.tagNew}
-          description={words.tagLine}
-          control={<Switch checked={d.tag} onChange={(tag) => set({ tag })} label={words.tagNew} hideLabel />}
-          inline
-        />
-        <SettingRow
-          label={words.collectNew}
-          description={words.collectLine}
-          control={
-            <Switch checked={d.collect} onChange={(collect) => set({ collect })} label={words.collectNew} hideLabel />
-          }
-          inline
-        />
-      </SettingsSection>
-
-      {config?.ready && (
-        <div className="flex justify-end">
-          <Button
-            variant="danger"
-            onClick={() =>
-              api.deleteAI().then(() => {
-                setConfig(off)
-                setTried(null)
-              }, onFail)
-            }
-          >
-            {words.turnOff}
-          </Button>
-        </div>
-      )}
       <SaveBar
         dirty={dirty || promptDirty}
         busy={busy}
@@ -276,6 +312,45 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
           setError('')
         }}
       />
+    </div>
+  )
+}
+
+/** Something the AI does on its own when articles arrive: what it finds, shown, and its switch. */
+export function Analysis({
+  icon,
+  label,
+  line,
+  samples,
+  checked,
+  disabled,
+  onChange,
+}: {
+  icon: IconName
+  label: string
+  line: string
+  samples: string[]
+  checked: boolean
+  disabled: boolean
+  onChange: (on: boolean) => void
+}) {
+  return (
+    <div className="flex items-start gap-3 py-4">
+      <span className={`flex h-5 shrink-0 items-center ${checked ? 'text-accent' : 'text-muted'}`}>
+        <Icon name={icon} />
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-body font-medium text-strong">{label}</p>
+        <p className="mt-1 text-meta text-muted">{line}</p>
+        <p aria-hidden="true" className={`mt-2 flex flex-wrap gap-1.5 ${checked ? '' : 'grayscale'}`}>
+          {samples.map((s, i) => (
+            <Chip key={s} hue={hueOf(s)} temporary={icon === 'tag' && i === samples.length - 1}>
+              {s}
+            </Chip>
+          ))}
+        </p>
+      </div>
+      <Switch checked={checked} disabled={disabled} onChange={onChange} label={label} hideLabel />
     </div>
   )
 }
