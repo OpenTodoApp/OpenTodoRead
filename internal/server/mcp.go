@@ -438,6 +438,9 @@ var mcpTools = []schema{
 	{"name": "set_pick_prompt", "title": "Change how the five are chosen", "annotations": changes,
 		"description": "Changes the person's prompt for choosing their five of today; empty chooses by the reader's signals only. Only when the person asks you to.",
 		"inputSchema": object([]string{"prompt"}, schema{"prompt": schema{"type": "string", "maxLength": 2000}})},
+	{"name": "try_pick_prompt", "title": "Try a prompt for the five", "annotations": readOnly,
+		"description": "What the server's AI would choose today by a prompt, or by the saved one when none is given: nothing is saved and today's five stay. Each pick has why, and now true when it is already among today's; leaving are those of today still to read that would go. To take them, save the prompt with set_pick_prompt, then get_today with again true.",
+		"inputSchema": object(nil, schema{"prompt": schema{"type": "string", "maxLength": 2000}, "lang": schema{"type": "string", "enum": []string{"en", "it"}}})},
 	{"name": "correct_pick", "title": "More or less like this", "annotations": changes,
 		"description": "The person's thumb on any article, chosen for them or not: more true for \"more like this\", false for \"less like this\". A \"less\" on one of today's five gives its place to the next best. Corrections weigh on the next choices and become proposals (pick_proposals). Only when the person says so.",
 		"inputSchema": object([]string{"id", "more"}, schema{"id": schema{"type": "integer"}, "more": schema{"type": "boolean"}, "lang": schema{"type": "string", "enum": []string{"en", "it"}}})},
@@ -1427,6 +1430,12 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return map[string]any{"prompt": p, "ai": ready}, nil
+	case "try_pick_prompt":
+		var in struct{ Prompt, Lang string }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		return s.tryPrompt(ctx, v, in.Prompt, lang(in.Lang))
 	case "correct_pick":
 		var in struct {
 			ID   int64

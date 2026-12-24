@@ -107,6 +107,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr today -pick ID:WHY…  choose them yourself (or as an agent), best first
   otr today -more ID / -less ID   correct a choice: more like this, or less (it gives its place to the next)
   otr today -proposals     what your corrections suggest; -accept KEY or -refuse KEY to answer
+  otr today -try TEXT      the five it would choose today by TEXT, saving nothing; -try "" tries the saved one
   otr today -draft         your prompt rewritten by the AI with your corrections (a draft: save it with -prompt)
   otr today -how           how your five are chosen: each signal's weight, what your corrections taught it
   otr today -weigh covered=1.5,recent=0   weigh signals from 0 (off) to 2 (twice): covered, echo, taste, rule, recent
@@ -367,6 +368,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	accept := fs.String("accept", "", "")
 	refuse := fs.String("refuse", "", "")
 	draft := fs.Bool("draft", false, "")
+	var try *string
+	fs.Func("try", "", func(v string) error { try = &v; return nil })
 	how := fs.Bool("how", false, "")
 	weigh := fs.String("weigh", "", "")
 	care := fs.String("care", "", "")
@@ -1722,6 +1725,38 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			default:
 				fmt.Fprintln(out, "Done.")
 			}
+			return nil
+		case try != nil:
+			body := map[string]string{"prompt": *try, "lang": language()}
+			if *asJSON {
+				return raw("POST", "/api/v1/today/prompt/try", body)
+			}
+			var r struct {
+				Picks []struct {
+					ID                 int64
+					Title, Source, Why string
+					Now                bool
+				}
+				Leaving []struct{ Title, Source string }
+			}
+			if err := c.call(ctx, "POST", "/api/v1/today/prompt/try", body, &r); err != nil {
+				return err
+			}
+			if len(r.Picks) == 0 {
+				fmt.Fprintln(out, "There is no unread article to choose from now.")
+				return nil
+			}
+			for _, p := range r.Picks {
+				mark := "+"
+				if p.Now {
+					mark = " "
+				}
+				fmt.Fprintf(out, "%s %s · %s\n    %s\n", mark, p.Title, p.Source, p.Why)
+			}
+			for _, p := range r.Leaving {
+				fmt.Fprintf(out, "- %s · %s\n", p.Title, p.Source)
+			}
+			fmt.Fprintln(out, "\nNothing is saved. To use it: otr today -prompt \"…\", then otr today -again.")
 			return nil
 		case *draft:
 			body := map[string]string{"lang": language()}

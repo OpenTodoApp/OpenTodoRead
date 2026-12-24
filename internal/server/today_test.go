@@ -12,7 +12,7 @@ import (
 func TestToday(t *testing.T) {
 	s := newServer(t, "http://localhost:8080", false)
 	feeds, _ := growingFeed(t)
-	model, _, last := fakeModel(t)
+	model, calls, last := fakeModel(t)
 	b := &browser{t: t, s: s}
 	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "A", "password": "a long password"})
 	src := b.must(201, "POST", "/api/v1/sources", map[string]string{"url": feeds.URL})["source"].(map[string]any)
@@ -72,6 +72,40 @@ func TestToday(t *testing.T) {
 		}
 	}
 
+	// Tried, a request says what it would choose and what would leave, and changes nothing; choosing again with it right
+	// after takes what was shown, without asking the AI twice.
+	b.must(200, "PUT", "/api/v1/today", map[string]any{"picks": []any{map[string]any{"id": picks[0].(map[string]any)["id"], "why": "mine"}, map[string]any{"id": picks[1].(map[string]any)["id"], "why": "mine"}}})
+	tried := b.must(200, "POST", "/api/v1/today/prompt/try", map[string]string{"prompt": " Only SQL ", "lang": "it"})
+	got1, left := tried["picks"].([]any), tried["leaving"].([]any)
+	if len(got1) != 1 || got1[0].(map[string]any)["why"] != "fits the prompt" || got1[0].(map[string]any)["now"] != true || len(left) != 1 || left[0].(map[string]any)["title"] == "" {
+		t.Fatalf("tried %v", tried)
+	}
+	if p := b.must(200, "GET", "/api/v1/today/prompt", nil); p["prompt"] != "Only databases" {
+		t.Fatalf("trying saved the prompt: %v", p)
+	}
+	if now := b.must(200, "GET", "/api/v1/today", nil); now["by"] != "agent" || len(now["picks"].([]any)) != 2 {
+		t.Fatalf("trying changed today: %v", now)
+	}
+	b.must(200, "PUT", "/api/v1/today/prompt", map[string]string{"prompt": "Only SQL"})
+	asked := calls.Load()
+	if now := b.must(200, "POST", "/api/v1/today/again?lang=it", nil); now["by"] != "ai" || now["picks"].([]any)[0].(map[string]any)["id"] != got1[0].(map[string]any)["id"] || calls.Load() != asked {
+		t.Fatalf("what was tried was not taken: %v, %d calls", now, calls.Load()-asked)
+	}
+	b.must(200, "POST", "/api/v1/today/again?lang=it", nil)
+	if calls.Load() != asked+1 {
+		t.Fatalf("a second choice did not ask the AI")
+	}
+	b.must(400, "POST", "/api/v1/today/prompt/try", map[string]string{"prompt": strings.Repeat("a", 2001)})
+	b.must(200, "PUT", "/api/v1/today/prompt", map[string]string{"prompt": ""})
+	b.must(400, "POST", "/api/v1/today/prompt/try", map[string]string{"prompt": ""})
+	b.must(200, "PUT", "/api/v1/today/prompt", map[string]string{"prompt": "Only databases"})
+	agent := &browser{t: t, s: s, token: b.must(201, "POST", "/api/v1/tokens", map[string]string{"name": "trier"})["secret"].(string)}
+	if out, failed := tool(t, agent, "try_pick_prompt", nil); failed || len(out["picks"].([]any)) != 1 {
+		t.Fatalf("try_pick_prompt %v", out)
+	}
+	(&browser{t: t, s: s}).must(401, "POST", "/api/v1/today/prompt/try", map[string]string{"prompt": "x"})
+	byAI = b.must(200, "POST", "/api/v1/today/again?lang=it", nil)
+
 	// After a night, the next look chooses again.
 	s.Now = func() time.Time { return time.Now().Add(20 * time.Hour) }
 	if next := b.must(200, "GET", "/api/v1/today", nil); next["pickedAt"] == byAI["pickedAt"] {
@@ -89,7 +123,7 @@ func TestToday(t *testing.T) {
 	b.must(400, "PUT", "/api/v1/today", map[string]any{"picks": []any{}})
 
 	// An agent, through MCP: candidates, the prompt, a choice.
-	agent := &browser{t: t, s: s, token: b.must(201, "POST", "/api/v1/tokens", map[string]string{"name": "agent"})["secret"].(string)}
+	agent = &browser{t: t, s: s, token: b.must(201, "POST", "/api/v1/tokens", map[string]string{"name": "agent"})["secret"].(string)}
 	cands, _ := tool(t, agent, "today_candidates", map[string]any{"limit": 3})
 	if len(cands["candidates"].([]any)) != 3 || cands["candidates"].([]any)[0].(map[string]any)["signal"] == "" {
 		t.Fatalf("candidates %v", cands)

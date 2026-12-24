@@ -97,6 +97,8 @@ type Server struct {
 	importMu    sync.Mutex
 	// boxes are the sandboxes of the demo's visitors (demo.go).
 	boxes sandboxes
+	// tried is the last request tried for the five and what the AI chose by it (try.go).
+	tried lastTried
 	// typing tells a search that goes on as the person types from a new one (stats.go).
 	typing typing
 	// openAPIAnonymous and openAPISigned are the API description as served, built at the first request.

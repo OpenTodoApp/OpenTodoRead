@@ -64,6 +64,7 @@ otr today -how -json               # how the five are chosen: the weight of each
 otr today -pick 42:"covers the release" -pick 51:"from Anna" -json   # choose them, best first
 otr today -more 42 -json           # "more like this"; -less 42 gives its place to the next
 otr today -proposals -json         # what corrections suggest; -accept KEY or -refuse KEY
+otr today -try "…" -json           # the five it would choose today by that prompt, saving nothing (needs the AI)
 otr today -draft                   # the prompt rewritten with the corrections (a draft, needs the AI)
 otr today -prompt "…" -json        # change how they are chosen; -prompt "" uses the signals only
 otr today -weigh covered=1.5,recent=0 -json   # signals from 0 (off) to 2: covered, echo, taste, rule, recent

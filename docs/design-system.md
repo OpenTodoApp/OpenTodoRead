@@ -141,6 +141,12 @@ left, with headphones. Both use the pieces of `Controls.tsx`. An article said by
 headphones among its actions start it, the whole player is under its title while it is there, with the choice of the
 voice, and the paragraph being said has the mark of an episode's.
 
+What the person asks of the AI that chooses their five is "Provala subito" (proposal A of `Proposals/your-words`, picked
+by Claude on 2026-12-24 while the maintainer was away; the others were two lists of wants, and the request on Today):
+`web/src/settings/OwnWords.tsx`, first in Settings › Your five. Three small steps draw where the request is used; one
+field holds it, and a version the AI rewrites lands in that field with a way back, never beside it to only accept; what
+it would choose today is shown before anything is saved. An AI's text that a person will keep follows the same rule.
+
 ## Help
 
 As OpenTodo's: a screen does not explain itself with lines of text, it has one question mark right after its title

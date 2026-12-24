@@ -1,21 +1,24 @@
-import { useEffect, useId, useMemo, useState } from 'react'
-import { api, type How, type Signal } from '../api'
-import { Button, Icon, type IconName, Notice, SaveBar, SettingsSection, useDraft } from '../ui'
+import { useEffect, useMemo, useState } from 'react'
+import { api, type How, type Signal, type TriedPicks } from '../api'
+import { Icon, type IconName, SaveBar, SettingsSection, useDraft } from '../ui'
+import { OwnWords } from './OwnWords'
 import type { PageProps } from './page'
-import { PromptField } from './rows'
+import { go } from './route'
 
-/** How the five of today are chosen: the person's prompt, which the AI reads; without one (or without an AI) their
- * signals choose. The words are in the section's lead. */
+/** How the five of today are chosen: by what the person asks of the AI, in their words, among the best by their signals;
+ * without a request (or without an AI) the signals choose. */
 export function Today({ words, onNote, onFail }: PageProps) {
   const [saved, setSaved] = useState<{ prompt: string; ai: boolean } | null>(null)
   const base = useMemo(() => ({ prompt: saved?.prompt ?? '' }), [saved])
-  const { draft, set, dirty, reset } = useDraft(base)
+  const { draft, set, dirty } = useDraft(base)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
-  const id = useId()
-  // A prompt the AI drafted from the corrections, for the person to take or leave.
-  const [drafted, setDrafted] = useState<{ prompt?: string; problem?: string } | null>(null)
-  const [drafting, setDrafting] = useState(false)
+  // What was in the field before the AI rewrote it with the thumbs; the rewritten text is the draft itself.
+  const [before, setBefore] = useState<string>()
+  const [tried, setTried] = useState<TriedPicks>()
+  const [used, setUsed] = useState(false)
+  const [asking, setAsking] = useState<'try' | 'thumbs' | 'use'>()
+  const [problem, setProblem] = useState('')
   const [how, setHow] = useState<How | null>(null)
 
   useEffect(() => {
@@ -25,29 +28,71 @@ export function Today({ words, onNote, onFail }: PageProps) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const why = (e: unknown) => (e instanceof Error && e.message ? e.message : words.offline)
+  const request = draft.prompt.trim()
+
+  /** Another text in the field: what was tried was said of the one before. */
+  function write(prompt: string) {
+    set({ prompt })
+    setTried(undefined)
+    setUsed(false)
+    setProblem('')
+  }
+
   async function save() {
     setBusy(true)
     setError('')
     try {
-      setSaved(await api.setPickPrompt(draft.prompt.trim()))
-      onNote(words.pickSaved)
+      const now = await api.setPickPrompt(request)
+      setSaved(now)
+      set({ prompt: now.prompt })
+      setBefore(undefined)
+      setTried(undefined)
+      onNote(now.prompt ? words.pickSaved : words.pickCleared)
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : words.offline)
+      setError(why(e))
+      setProblem(tried ? why(e) : '')
     } finally {
       setBusy(false)
     }
   }
 
-  async function improve() {
-    setDrafting(true)
+  async function ask(what: 'try' | 'thumbs' | 'use', run: () => Promise<void>) {
+    setAsking(what)
+    setProblem('')
     try {
-      setDrafted({ prompt: (await api.draftPickPrompt(draft.prompt.trim())).prompt })
+      await run()
     } catch (e) {
-      setDrafted({ problem: e instanceof Error && e.message ? e.message : words.offline })
+      setProblem(why(e))
     } finally {
-      setDrafting(false)
+      setAsking(undefined)
     }
   }
+
+  const tryIt = () =>
+    ask('try', async () => {
+      setUsed(false)
+      setTried(await api.tryPickPrompt(request))
+    })
+
+  const fromThumbs = () =>
+    ask('thumbs', async () => {
+      const { prompt } = await api.draftPickPrompt(request)
+      write(prompt)
+      setBefore(draft.prompt)
+    })
+
+  const use = () =>
+    ask('use', async () => {
+      const now = await api.setPickPrompt(request)
+      setSaved(now)
+      set({ prompt: now.prompt })
+      const today = await api.today(true)
+      if (today.by !== 'ai') throw new Error(today.note)
+      setBefore(undefined)
+      setTried(undefined)
+      setUsed(true)
+    })
 
   async function weigh(kind: Signal['kind'], weight: number) {
     setHow((h) => h && { ...h, signals: h.signals.map((x) => (x.kind === kind ? { ...x, weight } : x)) })
@@ -63,6 +108,30 @@ export function Today({ words, onNote, onFail }: PageProps) {
   const less = how?.learned.reduce((n, l) => n + l.less, 0) ?? 0
   return (
     <>
+      {saved && (
+        <OwnWords
+          words={words}
+          ai={saved.ai}
+          text={draft.prompt}
+          thumbs={more + less}
+          busy={asking}
+          problem={problem}
+          before={before}
+          tried={tried}
+          used={used}
+          onText={write}
+          onTry={() => void tryIt()}
+          onThumbs={() => void fromThumbs()}
+          onBack={() => {
+            write(before ?? '')
+            setBefore(undefined)
+          }}
+          onUse={() => void use()}
+          onLater={dirty ? () => void save() : undefined}
+          onSee={() => go({ view: 'reader' })}
+          onSetUp={() => go({ view: 'settings', section: 'ai' })}
+        />
+      )}
       {how && (
         <SettingsSection title={words.whatCounts} description={words.whatCountsLine}>
           {how.signals.map((sg) => (
@@ -120,50 +189,17 @@ export function Today({ words, onNote, onFail }: PageProps) {
           )}
         </SettingsSection>
       )}
-      <SettingsSection title={words.aiChooses} description={words.pickPromptHint}>
-        <div className="py-4">
-          <PromptField
-            id={id}
-            label={words.pickPrompt}
-            value={draft.prompt}
-            placeholder={words.pickPromptPlaceholder}
-            onChange={(prompt) => set({ prompt })}
-          />
-          {saved?.ai && (
-            <div className="mt-3 flex flex-col items-start gap-3">
-              <Button size="sm" onClick={() => void improve()} disabled={drafting}>
-                {words.draftPrompt}
-              </Button>
-              <p className="text-meta text-muted">{words.draftPromptHint}</p>
-              {drafted?.problem && <Notice tone="danger">{drafted.problem}</Notice>}
-              {drafted?.prompt && (
-                <Notice
-                  action={
-                    <Button
-                      size="sm"
-                      variant="primary"
-                      onClick={() => {
-                        set({ prompt: drafted.prompt })
-                        setDrafted(null)
-                      }}
-                    >
-                      {words.useDraft}
-                    </Button>
-                  }
-                >
-                  {drafted.prompt}
-                </Notice>
-              )}
-            </div>
-          )}
-          {saved && !saved.ai && (
-            <div className="mt-3">
-              <Notice>{words.pickNoAI}</Notice>
-            </div>
-          )}
-        </div>
-      </SettingsSection>
-      <SaveBar dirty={dirty} busy={busy} error={error} words={words} onSave={() => void save()} onDiscard={reset} />
+      <SaveBar
+        dirty={dirty && !tried?.picks.length}
+        busy={busy}
+        error={error}
+        words={words}
+        onSave={() => void save()}
+        onDiscard={() => {
+          write(saved?.prompt ?? '')
+          setBefore(undefined)
+        }}
+      />
     </>
   )
 }

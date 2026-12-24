@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Say what you want to read, and see what it does.** Settings › Your five shows how your words are used, and "Try it
+  on today's articles" shows the five the AI would choose by them, why, and which would leave, before you save. "Add
+  what my thumbs say" now writes in the same field, so you can change the result or go back. Also `otr today -try`, the
+  API and the MCP tool `try_pick_prompt`.
+
 ## 0.6.0 - 2026-12-24
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no

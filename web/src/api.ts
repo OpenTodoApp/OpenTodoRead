@@ -115,6 +115,13 @@ export type How = {
   ai: boolean
 }
 
+/** The five a request would choose now, without choosing them: now is whether an article is among today's already, and
+ * leaving are those of today still to read that would go. */
+export type TriedPicks = {
+  picks: { id: number; title: string; source: string; why: string; now: boolean }[]
+  leaving: { id: number; title: string; source: string }[]
+}
+
 /** What the person's corrections of the five suggest: more or fewer of a source, or a rule for a word they refuse. */
 export type PickProposal = {
   key: string
@@ -770,6 +777,9 @@ export const api = {
       prompt,
       lang: document.documentElement.lang || 'en',
     }),
+  /** What a request would choose today; nothing is saved. Choosing again soon after with the same request takes these. */
+  tryPickPrompt: (prompt: string) =>
+    call<TriedPicks>('POST', '/api/v1/today/prompt/try', { prompt, lang: document.documentElement.lang || 'en' }),
   pickPrompt: () => call<{ prompt: string; ai: boolean }>('GET', '/api/v1/today/prompt'),
   setPickPrompt: (prompt: string) => call<{ prompt: string; ai: boolean }>('PUT', '/api/v1/today/prompt', { prompt }),
   changeKept: (id: number, c: { category?: string; note?: string }) => call<void>('PATCH', `/api/v1/memory/${id}`, c),

@@ -341,7 +341,8 @@ A feed, a site, or whoever controls its DNS.
   address with a redirect.
 - **Mechanism:** the provider receives only the request's material (articles a person asked about, or new articles to
   tag when the owner turned that on); answers are parsed as data and checked (ids that exist, categories, at most what
-  was asked). `outbound.ForModel` and `ForSound` follow a redirect only on the same site.
+  was asked); what a tried request for the five gets back passes the same checks and changes nothing (`TestToday`).
+  `outbound.ForModel` and `ForSound` follow a redirect only on the same site.
 - **Verified by:** `TestAKeyNeverFollowsARedirectElsewhere`, `TestOnItsSite` (`internal/outbound/onsite_test.go`).
 - **Not defended:** the provider sees the text of those articles and the questions people ask. The owner chooses the
   provider; `ForModel` may reach the local network because the owner may run Ollama at home.
