@@ -647,6 +647,13 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 	if err := run(t.Context(), []string{"rules", "crypto"}, io.Discard); err == nil {
 		t.Fatal("a rule without an action")
 	}
+	words := filepath.Join(t.TempDir(), "said.vtt")
+	if err := os.WriteFile(words, []byte("WEBVTT"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if do("later", "youtu.be/x", "-transcript", words); !slices.Contains(sent, `POST /api/v1/saved {"transcript":"WEBVTT","url":"youtu.be/x"}`) {
+		t.Fatalf("a video with its words: %v", sent)
+	}
 	if out := do("later", "example.org/post", "-until", "someday"); !strings.Contains(out, "31\tThe harbour") || !slices.Contains(sent, `POST /api/v1/saved {"url":"example.org/post"}`) ||
 		!slices.Contains(sent, `PATCH /api/v1/items/31 {"later":"someday"}`) {
 		t.Fatalf("a page for later: %q %v", out, sent)

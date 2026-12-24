@@ -7,6 +7,7 @@
   "connect": { "message": "Collega" },
   "saving": { "message": "Salvo…" },
   "saved": { "message": "Salvata in Più tardi" },
+  "noWords": { "message": "Salvata in Più tardi. YouTube non mostra la trascrizione di questo video." },
   "highlight": { "message": "Sottolinea le parole selezionate" },
   "highlighted": { "message": "Sottolineate, e conservate nella tua memoria" },
   "keep": { "message": "Conserva nella memoria" },

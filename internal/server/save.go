@@ -11,28 +11,36 @@ import (
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/transcript"
 )
 
 // maxSaved bounds the request that saves a page as it is seen: as much as a page may be when Read asks for it itself,
-// and the JSON around it.
+// and the JSON around it. What is said in a video is in it too.
 const maxSaved = pageLimit + 1<<20
 
 func (s *Server) saveRoutes() {
 	s.handle("POST /api/v1/saved", signedIn, s.savePage)
 }
 
+// sentPage is a page to put in Later: its address, and what whoever saves it has of it.
+type sentPage struct {
+	URL   string `json:"url"`
+	Title string `json:"title"`
+	// HTML is the page as the person sees it, when a browser sends it: then its site is not asked.
+	HTML string `json:"html"`
+	// Transcript is what is said in the video of the page, in any of the shapes a podcast publishes it in.
+	Transcript string `json:"transcript"`
+}
+
+var errTranscript = &failure{http.StatusBadRequest, "transcript", "The transcript cannot be read: WebVTT, SubRip, JSON, HTML or plain text."}
+
 // savePage puts a web page in Later (OpenSpec: saving, "A page for later").
 func (s *Server) savePage(w http.ResponseWriter, r *http.Request, _ *visitor) error {
-	var in struct {
-		URL   string `json:"url"`
-		Title string `json:"title"`
-		// HTML is the page as the person sees it, when a browser sends it: then its site is not asked.
-		HTML string `json:"html"`
-	}
+	var in sentPage
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	it, err := s.saveForLater(r.Context(), in.URL, in.Title, in.HTML, savedName(r))
+	it, err := s.saveForLater(r.Context(), in, savedName(r))
 	if err != nil {
 		return err
 	}
@@ -48,25 +56,37 @@ func savedName(r *http.Request) string {
 }
 
 // saveForLater makes the page at address an article under Later. The page of an article the person has already is that
-// article, which gets the text sent when it is the longer one, as that of a page behind a sign-in is. source is what the
-// source of saved pages is called when this is the first.
-func (s *Server) saveForLater(ctx context.Context, address, title, page, source string) (*store.Item, error) {
-	address, ok := store.CleanAddress(address)
+// article, which gets the text sent when it is the longer one, as that of a page behind a sign-in is; a transcript is
+// under what it has already. source is what the source of saved pages is called when this is the first.
+func (s *Server) saveForLater(ctx context.Context, sent sentPage, source string) (*store.Item, error) {
+	address, ok := store.CleanAddress(sent.URL)
 	if !ok {
 		return nil, errPageAddress
 	}
-	id, err := s.itemAt(ctx, address)
+	var said []transcript.Line
+	if strings.TrimSpace(sent.Transcript) != "" {
+		var err error
+		if said, err = transcript.Read([]byte(sent.Transcript), ""); err != nil {
+			return nil, errTranscript
+		}
+	}
+	at := []string{address}
+	if video := content.VideoID(address); video != "" { // one video, however its address is written
+		address = content.VideoAddress(video)
+		at = []string{address, content.VideoShort(video)}
+	}
+	id, err := s.itemAt(ctx, at...)
 	if err != nil {
 		return nil, err
 	}
 	var p store.Page
-	if page != "" {
-		p = s.pageSent(address, title, page)
+	if sent.HTML != "" {
+		p = s.pageSent(address, sent.Title, sent.HTML)
 	} else if id == 0 {
 		if s.Demo {
 			return nil, errDemo
 		}
-		if p = s.webPage(ctx, address, title); ctx.Err() != nil {
+		if p = s.webPage(ctx, address, sent.Title); ctx.Err() != nil {
 			return nil, ctx.Err() // stopped: not a page without text
 		}
 		if p.URL != address { // it led to another, which may be an article
@@ -80,7 +100,7 @@ func (s *Server) saveForLater(ctx context.Context, address, title, page, source 
 		if id, err = s.addSaved(ctx, p, source); err != nil {
 			return nil, err
 		}
-	} else if p.Text != "" {
+	} else if p.Text != "" && said == nil {
 		it, err := s.Store.Item(ctx, id)
 		if err != nil {
 			return nil, err
@@ -92,6 +112,11 @@ func (s *Server) saveForLater(ctx context.Context, address, title, page, source 
 			s.wakeVectors()
 		}
 	}
+	if said != nil {
+		if err := s.setSaid(ctx, id, said); err != nil {
+			return nil, err
+		}
+	}
 	if err := s.Store.SetLater(ctx, id, now, time.Time{}); err != nil {
 		return nil, err
 	}
@@ -100,11 +125,29 @@ func (s *Server) saveForLater(ctx context.Context, address, title, page, source 
 	return s.Store.Item(ctx, id)
 }
 
-// itemAt is the first article the person may see whose page is at address; 0 when there is none.
-func (s *Server) itemAt(ctx context.Context, address string) (int64, error) {
-	ids, err := s.Store.ItemsAt(ctx, address)
+// setSaid puts what is said in an article under the text it came with.
+func (s *Server) setSaid(ctx context.Context, id int64, said []transcript.Line) error {
+	notes, err := s.Store.FeedContent(ctx, id)
 	if err != nil {
-		return 0, err
+		return err
+	}
+	whole := withNotes(notes, said)
+	if err := s.Store.SetPage(ctx, id, whole, content.Text(whole, content.MaxText), true, "", s.Now()); err != nil {
+		return err
+	}
+	s.wakeVectors()
+	return nil
+}
+
+// itemAt is the first article the person may see whose page is at one of the addresses; 0 when there is none.
+func (s *Server) itemAt(ctx context.Context, addresses ...string) (int64, error) {
+	var ids []int64
+	for _, address := range addresses {
+		at, err := s.Store.ItemsAt(ctx, address)
+		if err != nil {
+			return 0, err
+		}
+		ids = append(ids, at...)
 	}
 	for _, id := range ids {
 		_, err := s.Store.Item(ctx, id)
@@ -153,8 +196,12 @@ func (s *Server) addSaved(ctx context.Context, p store.Page, source string) (int
 	if author == "" {
 		author = p.Source
 	}
+	picture := content.Picture(p.Content)
+	if video := content.VideoID(p.URL); video != "" {
+		picture = s.Signer.ImagePath(content.VideoPicture(video))
+	}
 	if _, err := s.Store.AddItems(ctx, src.ID, []store.NewItem{{GUID: p.URL, URL: p.URL, Title: p.Title, Author: author, Content: p.Content,
-		Summary: content.Shorten(p.Text, 280), Text: p.Text, Published: now, Picture: content.Picture(p.Content)}}, now); err != nil {
+		Summary: content.Shorten(p.Text, 280), Text: p.Text, Published: now, Picture: picture}}, now); err != nil {
 		return 0, err
 	}
 	s.Added()

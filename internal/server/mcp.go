@@ -215,8 +215,8 @@ var mcpTools = []schema{
 		"description": "Puts articles off to read later: they leave the unread until then, and stay under later until read. until is an RFC 3339 time within a year, \"someday\" (the default) for when the person has time, or \"\" to take them back.",
 		"inputSchema": object([]string{"ids"}, schema{"ids": ids, "until": schema{"type": "string"}})},
 	{"name": "save_for_later", "title": "Save a page for later", "annotations": changes,
-		"description": "Puts any web page in Later by its address, to read when the person has time: an article like the others, in the source of saved pages, which goes on to be read, kept or skipped. Unlike keep_page it does not put it in their memory. The page is read now, unless html gives it (the whole page, or the article alone), which then is what is saved and nothing is asked of its site. One of an article they have already is that article. Only when the person asks for it.",
-		"inputSchema": object([]string{"url"}, schema{"url": str("The page's address."), "title": str("What to call it if the page does not say."), "html": str("The page's HTML, when you have it.")})},
+		"description": "Puts any web page in Later by its address, to read when the person has time: an article like the others, in the source of saved pages, which goes on to be read, kept or skipped. Unlike keep_page it does not put it in their memory. The page is read now, unless html gives it (the whole page, or the article alone), which then is what is saved and nothing is asked of its site. One of an article they have already is that article. For a video, transcript is what is said in it, which Read cannot ask YouTube for: with it the video can be read, searched and highlighted. Only when the person asks for it.",
+		"inputSchema": object([]string{"url"}, schema{"url": str("The page's address."), "title": str("What to call it if the page does not say."), "html": str("The page's HTML, when you have it."), "transcript": str("What is said in the video, when you have it: WebVTT, SubRip, or plain text.")})},
 	{"name": "save_document", "title": "Save a text for later", "annotations": changes,
 		"description": "Puts a text you have, such as a report you wrote for the person, in Later as an article to read, highlight and keep. text is Markdown, or HTML when name ends in .html; name is what the file is called, like \"Report.md\". The same text again is the same article. Books and PDF files are sent by the person in the app, with otr later FILE, or with POST /api/v1/files. Only when the person asks for it.",
 		"inputSchema": object([]string{"name", "text"}, schema{"name": str("The file's name, ending in .md, .txt or .html."), "text": str("The whole text.")})},
@@ -886,11 +886,11 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		}
 		return map[string]any{"id": it.ID, "position": it.Heard, "duration": it.Seconds, "finished": done, "read": it.Read}, nil
 	case "save_for_later":
-		var in struct{ URL, Title, HTML string }
+		var in sentPage
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		it, err := s.saveForLater(ctx, in.URL, in.Title, in.HTML, "Saved")
+		it, err := s.saveForLater(ctx, in, "Saved")
 		if err != nil {
 			return nil, err
 		}

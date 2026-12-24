@@ -148,6 +148,8 @@ class MainActivity : ComponentActivity() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url
             if (sameOrigin(url)) return false
+            // The player of a video, in its frame: the server's policy says which may load (frame-src).
+            if (!request.isForMainFrame && url.scheme == "https") return false
             // Every other address opens outside: the browser for the web, the mail app for mailto.
             if (url.scheme in setOf("https", "http", "mailto")) {
                 try {

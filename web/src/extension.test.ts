@@ -6,6 +6,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { originOf, Read } from '../../extension/read.js'
 // @ts-expect-error plain JavaScript
 import { seen } from '../../extension/seen.js'
+// @ts-expect-error plain JavaScript
+import { isVideo, video } from '../../extension/video.js'
 
 const file = (name: string) => readFileSync(join(__dirname, '../../extension', name), 'utf8')
 
@@ -47,6 +49,52 @@ describe('the browser extension', () => {
     expect(page.html).toContain('the boats are back')
     expect(page.html).not.toMatch(/<script|<style|srcset/)
     expect(document.querySelector('script')).toBeTruthy() // the page itself is left alone
+  })
+
+  describe('on the page of a video', () => {
+    const segments = {
+      'the transcript of today': `<transcript-segment-view-model><div class="ytwTranscriptSegmentViewModelTimestamp">1:02:03</div>
+        <div class="ytwTranscriptSegmentViewModelTimestampA11yLabel">1 hour</div><span role="text">By four the
+        boats are back</span></transcript-segment-view-model>`,
+      'the one before it': `<ytd-transcript-segment-renderer><div class="segment-timestamp"> 1:02:03 </div>
+        <yt-formatted-string class="segment-text">By four the boats are back</yt-formatted-string></ytd-transcript-segment-renderer>`,
+    }
+    const around = `<ytd-watch-metadata><h1>Tides</h1><ytd-channel-name><a>Ada &amp; co</a></ytd-channel-name>
+      <div id="description-inline-expander"><yt-attributed-string>A &lt;walk&gt;\nAt the harbour</yt-attributed-string></div></ytd-watch-metadata>`
+
+    it.each(Object.entries(segments))('takes %s, opened for it and closed again', async (_, segment) => {
+      document.title = 'Another video - YouTube'
+      document.body.innerHTML = `${around}<ytd-video-description-transcript-section-renderer><button></button></ytd-video-description-transcript-section-renderer>`
+      const closed = vi.fn()
+      document.querySelector('button')!.addEventListener('click', () => {
+        document.body.insertAdjacentHTML(
+          'beforeend',
+          `<ytd-engagement-panel-section-list-renderer><div id="visibility-button"><button></button></div>${segment}</ytd-engagement-panel-section-list-renderer>`,
+        )
+        document.querySelector('#visibility-button button')!.addEventListener('click', closed)
+      })
+      const page = await video()
+      expect(page).toMatchObject({ url: location.href, title: 'Tides' })
+      expect(page.html).toContain('content="Ada &#38; co"')
+      expect(page.html).toContain('<p>A &#60;walk&#62;</p><p>At the harbour</p>')
+      expect(JSON.parse(page.transcript)).toEqual({
+        segments: [{ startTime: 3723, body: 'By four the boats are back' }],
+      })
+      expect(closed).toHaveBeenCalledOnce()
+    })
+
+    it('says so when it has none', async () => {
+      document.body.innerHTML = around
+      expect((await video()).transcript).toBe('')
+    })
+
+    it('knows one by its address', () => {
+      expect(isVideo('https://www.youtube.com/watch?v=dQw4w9WgXcQ')).toBe(true)
+      expect(isVideo('https://m.youtube.com/watch?v=dQw4w9WgXcQ')).toBe(true)
+      expect(isVideo('https://www.youtube.com/@veritasium')).toBe(false)
+      expect(isVideo('https://example.org/watch?v=dQw4w9WgXcQ')).toBe(false)
+      expect(isVideo(undefined)).toBe(false)
+    })
   })
 
   it('sends the token to that server alone, without cookies', async () => {

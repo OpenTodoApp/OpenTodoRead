@@ -124,3 +124,75 @@ func TestSavedPagesStay(t *testing.T) {
 		t.Fatalf("%d stay: %v", n, err)
 	}
 }
+
+// A video is the player YouTube gives and what is said in it, which the person's browser or an agent sends: YouTube is
+// asked only for its title.
+func TestSaveAVideo(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	asked := []string{}
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.Query().Get("url"))
+		fmt.Fprint(w, `{"title":"How tides work","author_name":"Ada & the sea","html":"<iframe src=\"x\">"}`)
+	}))
+	defer site.Close()
+	defer func(was string) { videoNames = was }(videoNames)
+	videoNames = site.URL + "/oembed"
+	s.Client = outbound.New("test", true)
+	b := &browser{t: t, s: s}
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "Ada", "password": "a long password"})
+	save := func(in map[string]any) map[string]any {
+		t.Helper()
+		id := b.must(200, "POST", "/api/v1/saved", in)["item"].(map[string]any)["id"]
+		return b.must(200, "GET", fmt.Sprintf("/api/v1/items/%v", id), nil)["item"].(map[string]any)
+	}
+
+	it := save(map[string]any{"url": "https://youtu.be/abcdefghijk?si=1&t=40"})
+	if it["title"] != "How tides work" || it["author"] != "Ada & the sea" || it["url"] != "https://www.youtube.com/watch?v=abcdefghijk" ||
+		it["video"] != "https://www.youtube-nocookie.com/embed/abcdefghijk" || !strings.HasPrefix(it["picture"].(string), "/api/v1/image?") || it["content"] != nil || it["page"] != nil {
+		t.Fatalf("a video by its address: %v", it)
+	}
+	if len(asked) != 1 || asked[0] != it["url"] {
+		t.Fatalf("asked %v", asked)
+	}
+
+	// The browser has its words: the same article gets them, under what it said of itself.
+	said := `{"segments":[{"startTime":0,"body":"The moon <b>pulls</b> the sea."},{"startTime":75,"body":"Twice a day."}]}`
+	sent := map[string]any{"url": "https://www.youtube.com/watch?v=abcdefghijk&t=9s", "title": "x", "html": `<title>Tides</title><meta name="author" content="Ada"><p>About the sea.</p>`, "transcript": said}
+	again := save(sent)
+	text, _ := again["content"].(string)
+	if again["id"] != it["id"] || again["page"] != "said" || !strings.Contains(text, `data-at="0"`) || !strings.Contains(text, "&lt;b&gt;pulls") || len(asked) != 1 {
+		t.Fatalf("with its words: %v, asked %v", again, asked)
+	}
+	if hits := b.must(200, "GET", "/api/v1/items?show=all&q=twice", nil)["items"].([]any); len(hits) != 1 {
+		t.Fatalf("its words are searched: %v", hits)
+	}
+	sent["url"] = "https://www.youtube.com/watch?v=zzzzzzzzzzz"
+	if other := save(sent); other["title"] != "Tides" || other["author"] != "Ada" || !strings.HasPrefix(other["content"].(string), "<p>About the sea.</p>\n<hr>\n<p data-at=") {
+		t.Fatalf("new, from the browser: %v", other)
+	}
+	b.must(400, "POST", "/api/v1/saved", map[string]any{"url": "https://youtu.be/abcdefghijk", "transcript": "{}"})
+	// Its page has no article to read whole.
+	b.must(422, "POST", fmt.Sprintf("/api/v1/items/%v/page", save(map[string]any{"url": "https://youtu.be/ccccccccccc"})["id"]), nil)
+}
+
+// The video of a channel one follows is that article too, and its page is never asked for.
+func TestTheVideoOfAChannel(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	b := &browser{t: t, s: s}
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "Ada", "password": "a long password"})
+	src, err := s.Store.SavedSource(t.Context(), "Channel", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Store.AddItems(t.Context(), src.ID, []store.NewItem{{GUID: "yt:1", URL: "https://www.youtube.com/shorts/abcdefghijk", Title: "Tides", Content: "<p>About…</p>", Text: "About…", Published: time.Now()}}, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	it := b.must(200, "POST", "/api/v1/saved", map[string]any{"url": "https://www.youtube.com/watch?v=abcdefghijk", "html": "<p>x</p>", "transcript": "WEBVTT\n\n00:01.000 --> 00:02.000\nThe moon pulls the sea."})["item"].(map[string]any)
+	if it["title"] != "Tides" || it["page"] != "said" || it["place"] != nil {
+		t.Fatalf("the channel's: %v", it)
+	}
+	fromFeed := &store.Item{URL: "https://www.youtube.com/watch?v=abcdefghijk", Content: "<p>About…</p>"}
+	if s.lacksPage(fromFeed) {
+		t.Fatal("the page of a video is no article")
+	}
+}

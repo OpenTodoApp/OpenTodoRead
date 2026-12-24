@@ -134,11 +134,25 @@ for people who run Read and the disclosure policy.
 - **Defended:** the extension reading pages the person did not save; the token or a page going anywhere but the person's Read; a page
   taking the token.
 - **Mechanism:** `extension/manifest.json` asks for the page in front of the person, when they press the button, and for one server,
-  the one they name. It runs no script in pages otherwise. The page is copied in the page's own context, and the token stays in the
+  the one they name. It runs no script in pages otherwise. On the page of a YouTube video it opens the transcript and closes it again. The page is copied in the page's own context, and the token stays in the
   extension's, in this browser's storage and not in the synced one. Its pages load no script but their own.
 - **Verified by:** `web/src/extension.test.ts`.
 - **Not defended:** whoever can read the browser's profile has the token, as they have its cookies; it can be removed in Settings ›
   Tokens. With an `http://` address the token and the pages travel in clear.
+
+### The player of a video
+
+- **Defended:** YouTube learning what a person reads; the player, or a text that poses as one, reading or changing the app; a transcript
+  carrying a script.
+- **Mechanism:** the still picture comes through the image proxy, and the frame is made only by a press (`web/src/reader/Video.tsx`), at an
+  address the server builds from an identifier of eleven letters (`content.VideoID`). It is another site's frame, the only one the
+  policy allows (`frame-src https://www.youtube-nocookie.com`, `internal/server/server.go`); no script of YouTube's runs in the app, and
+  an article cannot bring a frame of its own (`content.Clean`). A transcript is read into plain paragraphs and escaped
+  (`internal/transcript`). A video added by its address asks YouTube for its title alone, from the server.
+- **Verified by:** `TestSaveAVideo` (`internal/server/save_test.go`), `TestVideoID` (`internal/content/video_test.go`),
+  `web/src/reader/Video.test.tsx`.
+- **Not defended:** once pressed, YouTube sees the person's address, their browser, the video, and the address of this server, without
+  which it does not play. It may keep something in the browser from then on.
 
 ### Another RSS app, or whoever finds its password
 

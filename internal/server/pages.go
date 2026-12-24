@@ -76,7 +76,7 @@ func (s *Server) lacksPage(it *store.Item) bool {
 	if it.TranscriptURL != "" {
 		return true
 	}
-	if !strings.HasPrefix(it.URL, "http") {
+	if !strings.HasPrefix(it.URL, "http") || content.VideoID(it.URL) != "" { // the page of a video has no article
 		return false
 	}
 	if strings.HasPrefix(it.EnclosureType, "audio/") || strings.HasPrefix(it.EnclosureType, "video/") {
@@ -212,6 +212,9 @@ func (s *Server) fetchTranscript(ctx context.Context, it *store.Item) (whole str
 
 // fetchPage gives the whole safe text of an article from its page. settled is as getPage's.
 func (s *Server) fetchPage(ctx context.Context, it *store.Item) (whole string, settled bool, err error) {
+	if content.VideoID(it.URL) != "" {
+		return "", true, errPageLess
+	}
 	login, err := s.Store.SourceLogin(it.SourceID)
 	if err != nil {
 		return "", false, err

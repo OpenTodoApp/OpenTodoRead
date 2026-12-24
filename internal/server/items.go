@@ -48,6 +48,9 @@ type itemView struct {
 	Summary    string `json:"summary"`
 	// Picture is where this server gives the picture that stands for the article, when it has one.
 	Picture string `json:"picture,omitempty"`
+	// Video is the player of the video the article is the page of, at YouTube: nothing asks for it until the person
+	// presses play.
+	Video   string `json:"video,omitempty"`
 	Content string `json:"content,omitempty"`
 	// Page is "read" when the content is from the article's page, "wanted" when its feed cut it and the page is to be
 	// read (POST …/page), "demo" when the public demo leaves it cut, as it reads no page; empty when the content is the feed's and nothing is to be done.
@@ -108,7 +111,7 @@ type echoOf struct {
 // placeOf is where the person goes on reading: of an episode whose text has times, where they stopped listening. A list,
 // which has no text, says the place only of what is read.
 func placeOf(it *store.Item) int {
-	if it.Page.Said && transcript.Timed(it.Content) {
+	if it.HasAudio() && it.Page.Said && transcript.Timed(it.Content) {
 		if it.Heard == 0 {
 			return 0
 		}
@@ -124,6 +127,9 @@ func itemOf(it *store.Item) itemView {
 		Transcript: it.TranscriptURL != "", SaidBy: it.Page.SaidBy, Place: placeOf(it), Picture: it.Picture}
 	if f := it.File(); f != "" {
 		v.File, v.EnclosureType = f, ""
+	}
+	if video := content.VideoID(it.URL); video != "" && !it.HasAudio() {
+		v.Video = content.VideoPlayer(video)
 	}
 	if it.HasAudio() {
 		v.Duration, v.Position = it.Seconds, it.Heard

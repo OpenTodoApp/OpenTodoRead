@@ -352,6 +352,54 @@ export const Article: StoryObj = {
   ),
 }
 
+/** Stands for an article's own picture. */
+const picture = (from: string, to: string) =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><circle cx="290" cy="105" r="46" fill="white" opacity=".55"/></svg>`)}`
+
+const videoArticle: Item = {
+  ...saidEpisode,
+  id: 77,
+  title: 'Perché le città tornano a piantare alberi',
+  source: 'Quartiere Aperto',
+  enclosureUrl: undefined,
+  enclosureType: undefined,
+  duration: undefined,
+  position: undefined,
+  transcript: undefined,
+  minutes: 12,
+  picture: picture('seagreen', 'darkslategray'),
+  video: 'https://www.youtube-nocookie.com/embed/abcdefghijk',
+}
+
+// The page of a video: its still picture, YouTube's player only once pressed, and what is said, whose times play it.
+export const VideoArticle: StoryObj = {
+  render: () => (
+    <article className="bg-surface">
+      <ArticleView
+        words={words}
+        item={videoArticle}
+        lang="it"
+        labels={[]}
+        ai
+        similar={[]}
+        onSummarise={nothing}
+        onAbout={nothing}
+        onOpen={nothing}
+        onBack={nothing}
+        onPatch={nothing}
+        onLabel={nothing}
+        onRemoveAILabels={nothing}
+        onKeep={nothing}
+        onMark={nothing}
+        onMarkNote={nothing}
+        onUnmark={nothing}
+        onPage={nothing}
+        onFeed={nothing}
+      />
+    </article>
+  ),
+}
+
 // The size and the width of the text, in the menu above an article; and the largest size, where only what is read grows.
 export const TextLook: StoryObj = {
   render: () => (
@@ -960,10 +1008,6 @@ const deciding = (selected: boolean): Decide => ({
   onCollect: nothing,
   onSkip: nothing,
 })
-
-/** Stands for an article's own picture. */
-const picture = (from: string, to: string) =>
-  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><circle cx="290" cy="105" r="46" fill="white" opacity=".55"/></svg>`)}`
 
 const marks: Mark[] = [
   {

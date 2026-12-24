@@ -32,8 +32,8 @@ export class Read {
     if (!(await this.ask('GET', '/api/v1/sources')).sources) throw new Error('unreachable')
   }
 
-  async later({ url, title, html }) {
-    return (await this.ask('POST', '/api/v1/saved', { url, title, html })).item
+  async later({ url, title, html, transcript }) {
+    return (await this.ask('POST', '/api/v1/saved', { url, title, html, transcript })).item
   }
 
   async keep(id) {

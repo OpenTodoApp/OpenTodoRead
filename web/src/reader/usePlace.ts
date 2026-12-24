@@ -104,8 +104,9 @@ const topOf = (el: Element) => el.getBoundingClientRect().top
  * second, or to the end. */
 type Sound = { at: number; onRead: (at: number, over: boolean) => void }
 
-/** Whether the text of an article is what is said in an episode, with its times: then its place is a second. */
-export const isTimed = (item: Item) => item.page === 'said' && !!item.content?.includes('<p data-at="')
+/** Whether the text of an article is what is said in an episode, with its times: then its place is a second. That of a
+ * video is a place in the text, as Read does not know how far its player went. */
+export const isTimed = (item: Item) => item.page === 'said' && !item.video && !!item.content?.includes('<p data-at="')
 
 /** The place to go on from when the person read on in what is said in an episode; undefined when they only looked. The
  * place is also where they listen, and must not be lost by looking for something: it moves only ahead, and only to a

@@ -68,7 +68,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr later                what you put off, with when it comes back
   otr later ID… [-until tonight|tomorrow|weekend|someday|TIME]   put off for later (someday by default);
                            -until "" takes them back
-  otr later ADDRESS…       put any web page in what you read later (-file PAGE.html: as you have it, without asking its site)
+  otr later ADDRESS…       put any web page in what you read later (-file PAGE.html: as you have it, without asking its site;
+                           -transcript FILE: what is said in its video, as WebVTT, SubRip or text)
   otr later FILE…          a book or a document to read later: EPUB, PDF, Markdown, text or HTML, up to 50 MB
   otr halfway              what you started and left before its end, to hear or to read
   otr explore              something beyond your five: one article from a source you seldom open, and two a folder
@@ -468,6 +469,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	into := fs.String("into", "", "")
 	check := fs.Bool("check", false, "")
 	themeFile := fs.String("file", "", "")
+	saidFile := fs.String("transcript", "", "")
 	mcp := fs.Bool("mcp", false, "")
 	period := fs.String("period", "30", "")
 	prices := fs.Bool("prices", false, "")
@@ -956,6 +958,13 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 					return err
 				}
 				in["html"] = string(page)
+			}
+			if *saidFile != "" {
+				said, err := os.ReadFile(*saidFile) // #nosec G304 G703 -- the person names the file on their own command line
+				if err != nil {
+					return err
+				}
+				in["transcript"] = string(said)
 			}
 			if err := c.call(ctx, "POST", "/api/v1/saved", in, &r); err != nil {
 				return fmt.Errorf("%s: %w", w, err)

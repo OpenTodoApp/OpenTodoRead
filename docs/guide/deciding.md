@@ -45,6 +45,10 @@ Everything you put off is in **Later**, in the sidebar; on a phone it is the clo
 
 The browser extension saves the page as you see it, also behind a sign-in, and the site is not asked again. One press puts it in Later; then you can keep it, or highlight the words you had selected. It is in the file `opentodo-read-browser-extension.zip` of each [release](https://github.com/OpenTodoApp/OpenTodoRead/releases): unpack it, open your browser’s extensions page, turn on the developer mode and load the folder. It works in Chrome, Edge, Brave and the like. It asks for the address of your Read and a [token](agents.md), and talks only to your Read.
 
+## Videos
+
+The page of a YouTube video, from a channel you follow or saved in **Later**, is an article with its player. YouTube is told nothing until you press it. Save the video with the browser extension and its transcript comes too: read it, highlight it, find its words later. Press a paragraph to watch from there. YouTube shows a transcript only to who is on the page, so a video added by its address has none, and some videos have none at all. The words are often written by a machine, and can be wrong.
+
 ## Books and documents
 
 **+** in **Later** also takes a file: a book (EPUB), a PDF, Markdown, text or a saved web page, up to 50 MB. It is read like any article: Read remembers where you are, finds its words and keeps your highlights. A PDF becomes text that fits your screen, so its figures and formulas are not there: open the original with `v` or from the end of the text. The file is kept as you gave it, also in your backups. A book locked by its shop, or a PDF with a password, cannot be read; a PDF made of pictures of pages is saved without text.

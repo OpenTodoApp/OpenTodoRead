@@ -1,5 +1,6 @@
 import { Read, originOf } from './read.js'
 import { seen } from './seen.js'
+import { isVideo, video } from './video.js'
 
 const $ = (id) => document.getElementById(id)
 const say = (key) => chrome.i18n.getMessage(key) || key
@@ -31,7 +32,7 @@ async function save() {
     return
   }
   $('title').textContent = item.title
-  $('state').textContent = say('saved')
+  $('state').textContent = page.transcript === '' ? say('noWords') : say('saved')
   $('highlight').hidden = !page.selected
   $('open').href = `${read.address}/?item=${item.id}`
   $('next').hidden = false
@@ -40,7 +41,7 @@ async function save() {
 async function look() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true })
   try {
-    const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: seen })
+    const [{ result }] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: isVideo(tab.url) ? video : seen })
     if (/^https?:/.test(result.url)) return result
   } catch {
     // the browser's own pages and its store let no extension in

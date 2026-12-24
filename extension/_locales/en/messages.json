@@ -7,6 +7,7 @@
   "connect": { "message": "Connect" },
   "saving": { "message": "Saving…" },
   "saved": { "message": "Saved under Later" },
+  "noWords": { "message": "Saved under Later. YouTube shows no transcript of this video." },
   "highlight": { "message": "Highlight the words selected" },
   "highlighted": { "message": "Highlighted, and kept in your memory" },
   "keep": { "message": "Keep in the memory" },

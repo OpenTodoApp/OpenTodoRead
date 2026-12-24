@@ -166,6 +166,10 @@ export const en = {
   saidByModel: (model: string) => `Written from the sound by ${model}: it can be wrong`,
   saidForget: 'Remove',
   saidForgetAsk: 'Remove it? Writing it again may cost money.',
+  playVideo: 'Play the video, from YouTube',
+  closeVideo: 'Close the video',
+  videoSaid: 'From the video’s transcript',
+  videoForgetAsk: 'Remove it? To have it back, save the video again from your browser.',
   writeSaid: 'Write what is said',
   writeAsk: (min: number, host: string) =>
     `${min ? `About ${min} min of sound go` : 'The sound goes'} to ${host}. It may cost money.`,
@@ -1652,6 +1656,10 @@ export const it: Words = {
   saidByModel: (model: string) => `Scritto dall’audio da ${model}: può sbagliare`,
   saidForget: 'Togli',
   saidForgetAsk: 'La tolgo? Riscriverla può costare.',
+  playVideo: 'Guarda il video, da YouTube',
+  closeVideo: 'Chiudi il video',
+  videoSaid: 'Dalla trascrizione del video',
+  videoForgetAsk: 'La tolgo? Per riaverla, salva di nuovo il video dal browser.',
   writeSaid: 'Scrivi quello che si dice',
   writeAsk: (min: number, host: string) =>
     `${min ? `Circa ${min} min di audio vanno` : 'L’audio va'} a ${host}. Può costare.`,

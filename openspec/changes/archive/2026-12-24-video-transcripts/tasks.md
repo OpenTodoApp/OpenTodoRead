@@ -1,0 +1,4 @@
+- [x] 1.1 A transcript with a saved page, on the API, over MCP and with `otr` (`TestSaveAVideo`, `TestTheVideoOfAChannel`)
+- [x] 1.2 The extension reads the transcript of the page (`extension.test.ts`)
+- [x] 1.3 The player on a press, and from a paragraph (`Video.test.tsx`)
+- [x] 1.4 The guide, in English and Italian, and the threat model

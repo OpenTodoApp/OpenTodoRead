@@ -45,23 +45,27 @@ export function WholeText({
           : item.page === 'read'
             ? words.pageRead
             : item.page === 'said'
-              ? item.saidBy
+              ? item.video
                 ? asking
-                  ? words.saidForgetAsk
-                  : words.saidByModel(item.saidBy)
-                : words.saidRead
+                  ? words.videoForgetAsk
+                  : words.videoSaid
+                : item.saidBy
+                  ? asking
+                    ? words.saidForgetAsk
+                    : words.saidByModel(item.saidBy)
+                  : words.saidRead
               : item.page === 'demo'
                 ? item.transcript
                   ? words.saidDemo
                   : words.pageDemo
                 : ''
   const act =
-    work === 'reading' || work === 'no-more' || !onPage || item.file
+    work === 'reading' || work === 'no-more' || !onPage || item.file || (item.video && item.page !== 'said')
       ? null
       : item.page === 'read'
         ? { label: words.pageBack, run: onFeed }
         : item.page === 'said'
-          ? item.saidBy
+          ? item.saidBy || item.video
             ? { label: words.saidForget, run: asking ? onFeed : () => setAsked(item.id) }
             : { label: words.saidBack, run: onFeed }
           : {
@@ -75,7 +79,13 @@ export function WholeText({
       <span className="flex min-h-11 items-center md:min-h-8">
         <span role="status" className="not-empty:mr-4">
           {said}
-          {item.page === 'said' && !work && !asking && !!item.content && !isTimed(item) && `. ${words.saidNoTimes}`}
+          {item.page === 'said' &&
+            !work &&
+            !asking &&
+            !!item.content &&
+            !item.video &&
+            !isTimed(item) &&
+            `. ${words.saidNoTimes}`}
         </span>
         {act && (
           <Button variant="link" size="sm" className="mr-4 min-h-11 shrink-0 md:min-h-8" onClick={act.run}>

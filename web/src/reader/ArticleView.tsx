@@ -16,6 +16,7 @@ import { Summary } from './Summary'
 import { TextLookMenu } from './TextLookMenu'
 import { putOff } from './place'
 import { originalOf } from './original'
+import { Video } from './Video'
 import { isTimed, placeIn, secondIn, usePlace } from './usePlace'
 import { WholeText, type PageWork } from './WholeText'
 import { MakeSpeech, WriteSaid } from './SoundWork'
@@ -120,6 +121,8 @@ export function ArticleView({
   onTextWidth?: () => void
 }) {
   const [label, setLabel] = useState('')
+  /** The second the video plays from, of the article it was pressed in. */
+  const [video, setVideo] = useState<{ id: number; from: number }>()
   const { read, on } = useReadSoFar(item.id)
   const player = usePlayer()
   const { now, plays } = useShown(player)
@@ -193,6 +196,7 @@ export function ArticleView({
         <div className="ml-auto flex items-center gap-1">
           {player &&
             item.content &&
+            !item.video &&
             !translation &&
             (isEpisode(item) ? timed : plays.articles || (item.spoken && plays.episodes)) && (
               <Tool
@@ -277,9 +281,18 @@ export function ArticleView({
         {known.length > 0 && <Known words={words} lang={lang} known={known} onOpen={onOpenKept} />}
         {summary !== undefined && <Summary key={item.id} words={words} source={summary} item={item} />}
         <Episode words={words} item={item} />
+        {item.video && (
+          <Video
+            words={words}
+            item={item}
+            from={video?.id === item.id ? video.from : undefined}
+            onPlay={(from) => setVideo(from === undefined ? undefined : { id: item.id, from })}
+          />
+        )}
         <div ref={text} className="mt-10">
           <EpisodeText
             item={item}
+            onSecond={item.video ? (from) => setVideo({ id: item.id, from }) : undefined}
             words={words}
             html={translation?.content ?? item.content ?? `<p>${item.summary}</p>`}
             marks={translation ? undefined : marks}
@@ -295,7 +308,7 @@ export function ArticleView({
         {onWritten && isEpisode(item) && !item.transcript && item.page !== 'said' && (
           <WriteSaid key={item.id} words={words} item={item} onWritten={onWritten} />
         )}
-        {onWritten && !isEpisode(item) && item.content && (
+        {onWritten && !isEpisode(item) && !item.video && item.content && (
           <MakeSpeech
             key={`${item.id} ${!!item.spoken}`}
             words={words}

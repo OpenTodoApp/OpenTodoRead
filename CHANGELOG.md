@@ -31,6 +31,16 @@ until 1.0, a new 0.x may need a step, and it is written here.
   the memory, the last days. Save a search of filters as a view, such as the unread under 5 minutes, find it in Explore and pin it.
   You can write them too, everywhere a search is read: `is:unread minutes:<5 -kind:newsletter after:7d`. A mute now needs at least
   one word. *For scripts and agents:* the same in `q` and `query`, `otr list`, `otr memory` and `otr watch`.
+- **Take your notes with you.** From something kept: copy its highlights as Markdown, or share a page with the title, your highlights
+  and your notes, never the text, at an address you can change or end. Any highlight becomes a picture. The whole memory can be
+  exported in Settings, and `otr export -into FOLDER` keeps a folder of Markdown files, such as one of Obsidian, up to date: only what
+  changed, never over your edits. *For scripts and agents:* `since` on `/api/v1/memory/export`, with `cursor` and `gone` in the
+  answer, `PUT` and `DELETE /api/v1/memory/{id}/page`, `otr share -kept`, the MCP tool `share_kept`.
+- **Videos you can read.** The browser extension saves a YouTube video with what is said in it: read it, search it, highlight it, and
+  press a paragraph to watch from there. The player is loaded only when you press it: until then YouTube is told nothing. The videos of
+  the channels you follow, and one added by its address, play in the article too; their words come only from your browser, as YouTube
+  gives them to nobody else. *For scripts and agents:* `transcript` in `POST /api/v1/saved` and in `save_for_later`, `otr later
+  ADDRESS -transcript FILE`, `video` in an article.
 
 ## 0.7.0 - 2026-12-24
 
@@ -38,11 +48,6 @@ until 1.0, a new 0.x may need a step, and it is written here.
   going back without one.** 0.6.0 does not open data that 0.7.0 has opened. The backup is in `/data/backups` (without
   Docker, `opentodoread backup`). To return, [restore it](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md#restoring-and-a-drill)
   with 0.6.0. Backups made after the update do not open in 0.6.0.
-- **Take your notes with you.** From something kept: copy its highlights as Markdown, or share a page with the title, your highlights
-  and your notes, never the text, at an address you can change or end. Any highlight becomes a picture. The whole memory can be
-  exported in Settings, and `otr export -into FOLDER` keeps a folder of Markdown files, such as one of Obsidian, up to date: only what
-  changed, never over your edits. *For scripts and agents:* `since` on `/api/v1/memory/export`, with `cursor` and `gone` in the
-  answer, `PUT` and `DELETE /api/v1/memory/{id}/page`, `otr share -kept`, the MCP tool `share_kept`.
 - **Today is a page to enjoy.** One article large, with its picture, the others small, something you once highlighted, and then
   "That's all for today." No counts and no progress bar. What you left halfway is one line at the top; why these five is at the
   end, for when you want to know. *For scripts and agents:* `/api/v1/halfway` and `/api/v1/memory/given-back`, `otr halfway` and
