@@ -1,16 +1,6 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ReactNode } from "react";
-import {
-  Button,
-  Face,
-  Icon,
-  Logo,
-  Sheet,
-  SidebarGroup,
-  SidebarItem,
-  type Hue,
-  type IconName,
-} from "../ui";
+import type { Meta, StoryObj } from '@storybook/react-vite'
+import type { ReactNode } from 'react'
+import { Button, Face, Icon, Logo, Sheet, SidebarGroup, SidebarItem, type Hue, type IconName } from '../ui'
 
 // Proposals for Read as a place to enjoy (OpenSpec change calm-reading). Read today is arranged as a mail program: seven
 // counts of what is unread are in view at once, the widest column of the first page explains how the five were chosen,
@@ -21,67 +11,67 @@ import {
 // the first article already open; C "Il momento", a small choice for the time one has. Then what all three share:
 // reading with nothing around, Listen, a memory that gives back, and Explore, where everything else is.
 // Shots: `FULL=1 make proposal-shots NAME=calm`.
-const meta: Meta = { title: "Proposals/calm", parameters: { layout: "fullscreen" } };
-export default meta;
+const meta: Meta = { title: 'Proposals/calm', parameters: { layout: 'fullscreen' } }
+export default meta
 
 type Piece = {
-  source: string;
-  hue: Hue;
-  title: string;
-  lead: string;
-  time: string;
-  scene?: Scene;
-  sound?: boolean;
-};
+  source: string
+  hue: Hue
+  title: string
+  lead: string
+  time: string
+  scene?: Scene
+  sound?: boolean
+}
 
 const bread: Piece = {
-  source: "Cucina lenta",
-  hue: "orange",
-  title: "Un pane che ti aspetta",
-  lead: "Quasi tutte le ricette del pane sono scritte per chi resta a casa. Questa è per chi torna tardi: l’impasto riposa in frigo un giorno, o tre, e l’unica cosa che cambia è il sapore.",
-  time: "6 min",
-  scene: "loaf",
-};
+  source: 'Cucina lenta',
+  hue: 'orange',
+  title: 'Un pane che ti aspetta',
+  lead: 'Quasi tutte le ricette del pane sono scritte per chi resta a casa. Questa è per chi torna tardi: l’impasto riposa in frigo un giorno, o tre, e l’unica cosa che cambia è il sapore.',
+  time: '6 min',
+  scene: 'loaf',
+}
 const crows: Piece = {
-  source: "Lettera dal campo",
-  hue: "violet",
-  title: "L’uccello che ha imparato a usare il semaforo",
-  lead: "I corvi di un incrocio lasciano cadere le noci quando è rosso, e le raccolgono al rosso dopo.",
-  time: "9 min",
-  scene: "birds",
-};
+  source: 'Lettera dal campo',
+  hue: 'violet',
+  title: 'L’uccello che ha imparato a usare il semaforo',
+  lead: 'I corvi di un incrocio lasciano cadere le noci quando è rosso, e le raccolgono al rosso dopo.',
+  time: '9 min',
+  scene: 'birds',
+}
 const heat: Piece = {
-  source: "La casa tiepida",
-  hue: "red",
-  title: "Tre inverni con una pompa di calore in una casa del 1931",
-  lead: "Tutti dicevano che non ce l’avrebbe fatta. Tre inverni dopo abbiamo i numeri.",
-  time: "11 min",
-  scene: "house",
-};
+  source: 'La casa tiepida',
+  hue: 'red',
+  title: 'Tre inverni con una pompa di calore in una casa del 1931',
+  lead: 'Tutti dicevano che non ce l’avrebbe fatta. Tre inverni dopo abbiamo i numeri.',
+  time: '11 min',
+  scene: 'house',
+}
 const file: Piece = {
-  source: "Sistemi semplici",
-  hue: "blue",
-  title: "Il database che sta in un solo file",
-  lead: "Da quattro anni tutto il nostro prodotto vive in un file. Non ha mai avuto bisogno di una riunione.",
-  time: "4 min",
-};
+  source: 'Sistemi semplici',
+  hue: 'blue',
+  title: 'Il database che sta in un solo file',
+  lead: 'Da quattro anni tutto il nostro prodotto vive in un file. Non ha mai avuto bisogno di una riunione.',
+  time: '4 min',
+}
 const tide: Piece = {
-  source: "Radio Bassa Marea",
-  hue: "teal",
-  title: "Il guardiano del faro che scriveva il tempo",
-  lead: "Per trentun anni ha annotato il vento, tre volte al giorno.",
-  time: "28 min",
-  scene: "sea",
+  source: 'Radio Bassa Marea',
+  hue: 'teal',
+  title: 'Il guardiano del faro che scriveva il tempo',
+  lead: 'Per trentun anni ha annotato il vento, tre volte al giorno.',
+  time: '28 min',
+  scene: 'sea',
   sound: true,
-};
-const five = [bread, crows, heat, file, tide];
+}
+const five = [bread, crows, heat, file, tide]
 
-type Scene = "loaf" | "birds" | "house" | "sea";
+type Scene = 'loaf' | 'birds' | 'house' | 'sea'
 
 /** Stands for the article's own picture, which the app takes from its text. An article without one has only its words. */
-function Picture({ scene, hue, className = "" }: { scene: Scene; hue: Hue; className?: string }) {
-  const solid = "var(--hue-solid)";
-  const text = "var(--hue-text)";
+function Picture({ scene, hue, className = '' }: { scene: Scene; hue: Hue; className?: string }) {
+  const solid = 'var(--hue-solid)'
+  const text = 'var(--hue-text)'
   return (
     <svg
       aria-hidden="true"
@@ -90,21 +80,17 @@ function Picture({ scene, hue, className = "" }: { scene: Scene; hue: Hue; class
       preserveAspectRatio="xMidYMid slice"
       className={`block bg-hue-soft ${className}`}
     >
-      {scene === "loaf" && (
+      {scene === 'loaf' && (
         <>
           <rect y="205" width="400" height="95" fill={solid} opacity=".28" />
           <circle cx="315" cy="72" r="34" fill={solid} opacity=".3" />
-          <path
-            d="M82 214c-8-62 48-104 118-104s126 42 118 104c-2 16-234 16-236 0Z"
-            fill={solid}
-            opacity=".85"
-          />
+          <path d="M82 214c-8-62 48-104 118-104s126 42 118 104c-2 16-234 16-236 0Z" fill={solid} opacity=".85" />
           <g fill="none" stroke="var(--hue-soft)" strokeWidth="7" strokeLinecap="round">
             <path d="M142 176c4-22 14-36 28-44M192 176c4-24 14-40 28-50M242 178c4-20 12-34 24-42" />
           </g>
         </>
       )}
-      {scene === "birds" && (
+      {scene === 'birds' && (
         <>
           <circle cx="292" cy="104" r="50" fill={solid} opacity=".3" />
           <g stroke={text} strokeWidth="2.5" opacity=".6">
@@ -116,17 +102,11 @@ function Picture({ scene, hue, className = "" }: { scene: Scene; hue: Hue; class
           </g>
         </>
       )}
-      {scene === "house" && (
+      {scene === 'house' && (
         <>
           <path d="M0 238q100-28 200-10t200-8v80H0Z" fill={solid} opacity=".28" />
           <path d="M118 140 200 78l82 62v98H118Z" fill={solid} opacity=".8" />
-          <path
-            d="M100 148 200 70l100 78"
-            fill="none"
-            stroke={text}
-            strokeWidth="9"
-            strokeLinejoin="round"
-          />
+          <path d="M100 148 200 70l100 78" fill="none" stroke={text} strokeWidth="9" strokeLinejoin="round" />
           <g fill="var(--hue-soft)">
             <path d="M146 158h34v32h-34zM220 158h34v32h-34z" />
           </g>
@@ -140,7 +120,7 @@ function Picture({ scene, hue, className = "" }: { scene: Scene; hue: Hue; class
           />
         </>
       )}
-      {scene === "sea" && (
+      {scene === 'sea' && (
         <>
           <path d="M214 92 400 40v92Z" fill={solid} opacity=".25" />
           <path d="M184 226 194 96h26l10 130Z" fill={solid} opacity=".85" />
@@ -150,11 +130,11 @@ function Picture({ scene, hue, className = "" }: { scene: Scene; hue: Hue; class
         </>
       )}
     </svg>
-  );
+  )
 }
 
 /** Where it is from and how long it takes: all a card says besides its title. */
-function From({ of, className = "" }: { of: Piece; className?: string }) {
+function From({ of, className = '' }: { of: Piece; className?: string }) {
   return (
     <p className={`flex items-center gap-2 text-meta text-muted ${className}`}>
       {of.sound && <Icon name="headphones" size="xs" />}
@@ -162,30 +142,22 @@ function From({ of, className = "" }: { of: Piece; className?: string }) {
       <span aria-hidden="true">·</span>
       <span className="shrink-0">{of.time}</span>
     </p>
-  );
+  )
 }
 
-type Place = "today" | "listen" | "later" | "memory" | "explore";
+type Place = 'today' | 'listen' | 'later' | 'memory' | 'explore'
 const places: { id: Place; icon: IconName; label: string }[] = [
-  { id: "today", icon: "sun", label: "Oggi" },
-  { id: "listen", icon: "headphones", label: "Ascolta" },
-  { id: "later", icon: "clock", label: "Più tardi" },
-  { id: "memory", icon: "library", label: "Memoria" },
-  { id: "explore", icon: "newspaper", label: "Esplora" },
-];
+  { id: 'today', icon: 'sun', label: 'Oggi' },
+  { id: 'listen', icon: 'headphones', label: 'Ascolta' },
+  { id: 'later', icon: 'clock', label: 'Più tardi' },
+  { id: 'memory', icon: 'library', label: 'Memoria' },
+  { id: 'explore', icon: 'newspaper', label: 'Esplora' },
+]
 
 /** The app around a page: five places and no counts on a computer, four and the search on a phone. What was in the
  * sidebar too has a home: the watchers, the folders and all the articles in Explore, the routes and the galaxy in Memory, the
  * statistics with the sources. */
-function App({
-  at,
-  ground = false,
-  children,
-}: {
-  at: Place;
-  ground?: boolean;
-  children: ReactNode;
-}) {
+function App({ at, ground = false, children }: { at: Place; ground?: boolean; children: ReactNode }) {
   return (
     <div className="min-h-dvh bg-canvas lg:flex lg:h-dvh lg:min-h-0 lg:bg-sidebar">
       <aside className="hidden w-60 shrink-0 flex-col lg:flex">
@@ -207,15 +179,13 @@ function App({
           </SidebarGroup>
         </div>
         <div className="flex items-center gap-2 px-5 pb-5 text-body text-default">
-          <Face of={{ name: "Robin", email: "robin@example.com" }} />
+          <Face of={{ name: 'Robin', email: 'robin@example.com' }} />
           <span className="flex-1">Robin</span>
           <Icon name="settings" className="text-muted" />
         </div>
       </aside>
       <Sheet>
-        <main
-          className={`w-full overflow-y-auto pb-28 lg:pb-0 ${ground ? "bg-canvas" : "bg-surface"}`}
-        >
+        <main className={`w-full overflow-y-auto pb-28 lg:pb-0 ${ground ? 'bg-canvas' : 'bg-surface'}`}>
           {children}
         </main>
       </Sheet>
@@ -225,14 +195,14 @@ function App({
           className="pointer-events-auto flex flex-1 rounded-full border border-soft bg-pop p-1 shadow-3"
         >
           {places
-            .filter((p) => p.id !== "later")
+            .filter((p) => p.id !== 'later')
             .map((p) => (
               <button
                 key={p.id}
                 type="button"
                 aria-label={p.label}
-                aria-current={p.id === at ? "page" : undefined}
-                className={`grid h-12 flex-1 place-items-center rounded-full ${p.id === at ? "bg-raised text-accent shadow-2" : "text-muted"}`}
+                aria-current={p.id === at ? 'page' : undefined}
+                className={`grid h-12 flex-1 place-items-center rounded-full ${p.id === at ? 'bg-raised text-accent shadow-2' : 'text-muted'}`}
               >
                 <Icon name={p.icon} size="md" />
               </button>
@@ -247,13 +217,12 @@ function App({
         </button>
       </div>
     </div>
-  );
+  )
 }
 
-const page = "mx-auto w-full max-w-[62rem] px-5 pt-10 pb-16 lg:px-12 lg:pt-14";
-const large =
-  "font-serif text-[2rem] leading-[1.12] tracking-[-0.015em] text-strong lg:text-[2.75rem]";
-const heading = "font-serif text-[1.375rem] leading-tight text-strong";
+const page = 'mx-auto w-full max-w-[62rem] px-5 pt-10 pb-16 lg:px-12 lg:pt-14'
+const large = 'font-serif text-[2rem] leading-[1.12] tracking-[-0.015em] text-strong lg:text-[2.75rem]'
+const heading = 'font-serif text-[1.375rem] leading-tight text-strong'
 
 /** What was left halfway, one thing: the one line over the day's reading. */
 function Resume() {
@@ -268,11 +237,11 @@ function Resume() {
       <span className="min-w-0 truncate text-body text-strong">Le case in cui siamo cresciuti</span>
       <span className="ms-auto shrink-0 text-meta text-muted">ancora 12 min</span>
     </button>
-  );
+  )
 }
 
 /** Something the person marked once, given back. */
-function GivenBack({ className = "" }: { className?: string }) {
+function GivenBack({ className = '' }: { className?: string }) {
   return (
     <figure className={`flex flex-col gap-5 ${className}`}>
       <blockquote className="max-w-[34ch] font-serif text-[1.5rem] leading-[1.35] text-strong lg:text-[1.875rem]">
@@ -281,8 +250,7 @@ function GivenBack({ className = "" }: { className?: string }) {
         </span>
       </blockquote>
       <figcaption className="text-body text-muted">
-        L’hai sottolineato a marzo, in{" "}
-        <span className="text-default">Elogio delle note a margine</span>
+        L’hai sottolineato a marzo, in <span className="text-default">Elogio delle note a margine</span>
       </figcaption>
       <div className="-ms-2 flex gap-1">
         <Button variant="ghost">
@@ -293,7 +261,7 @@ function GivenBack({ className = "" }: { className?: string }) {
         </Button>
       </div>
     </figure>
-  );
+  )
 }
 
 function Small({ of }: { of: Piece }) {
@@ -302,20 +270,12 @@ function Small({ of }: { of: Piece }) {
       <button type="button" className="flex w-full cursor-pointer items-start gap-4 text-left">
         <span className="min-w-0 flex-1">
           <From of={of} />
-          <span className="mt-1.5 block font-serif text-[1.25rem] leading-[1.25] text-strong">
-            {of.title}
-          </span>
+          <span className="mt-1.5 block font-serif text-[1.25rem] leading-[1.25] text-strong">{of.title}</span>
         </span>
-        {of.scene && (
-          <Picture
-            scene={of.scene}
-            hue={of.hue}
-            className="size-20 shrink-0 rounded-card lg:size-24"
-          />
-        )}
+        {of.scene && <Picture scene={of.scene} hue={of.hue} className="size-20 shrink-0 rounded-card lg:size-24" />}
       </button>
     </li>
-  );
+  )
 }
 
 /** A. A page that begins and ends: one article large, four beside it, one thing given back from the memory, one from
@@ -328,7 +288,7 @@ export const ALaSoglia: StoryObj = {
         <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
           <div className="relative">
             <span className="absolute end-0 top-0 lg:hidden">
-              <Face of={{ name: "Robin", email: "robin@example.com" }} />
+              <Face of={{ name: 'Robin', email: 'robin@example.com' }} />
             </span>
             <p className="text-body text-muted">Giovedì 24 dicembre</p>
             <h1 className={`mt-1 ${large}`}>Buongiorno, Robin</h1>
@@ -336,19 +296,13 @@ export const ALaSoglia: StoryObj = {
           <Resume />
         </header>
         <article className="mt-10 grid gap-6 lg:mt-12 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-10">
-          <Picture
-            scene="loaf"
-            hue="orange"
-            className="aspect-16/9 w-full rounded-surface lg:aspect-4/3"
-          />
+          <Picture scene="loaf" hue="orange" className="aspect-16/9 w-full rounded-surface lg:aspect-4/3" />
           <div>
             <From of={bread} />
             <h2 className="mt-2 font-serif text-[1.75rem] leading-[1.15] tracking-[-0.01em] text-strong lg:text-[2.25rem]">
               {bread.title}
             </h2>
-            <p className="mt-3 font-serif text-[1.0625rem] leading-[1.6] text-default">
-              {bread.lead}
-            </p>
+            <p className="mt-3 font-serif text-[1.0625rem] leading-[1.6] text-default">{bread.lead}</p>
             <div className="mt-5 flex gap-2">
               <Button variant="primary">Leggi</Button>
               <Button variant="ghost">
@@ -379,7 +333,7 @@ export const ALaSoglia: StoryObj = {
       </div>
     </App>
   ),
-};
+}
 
 /** B. The smallest change: the list and the article stay side by side, the cards lose what is not needed to choose, and
  * the wide column opens on the first article instead of explaining the choice. */
@@ -395,14 +349,9 @@ export const BIlTavolo: StoryObj = {
           <p className="px-3 text-body text-muted">Giovedì 24 dicembre</p>
           <ul className="mt-6 space-y-1">
             {five.map((p, i) => (
-              <li
-                key={p.title}
-                className={`rounded-card p-3 ${i === 0 ? "lg:bg-surface lg:shadow-2" : ""}`}
-              >
+              <li key={p.title} className={`rounded-card p-3 ${i === 0 ? 'lg:bg-surface lg:shadow-2' : ''}`}>
                 <From of={p} />
-                <p className="mt-1 font-serif text-[1.125rem] leading-[1.3] text-strong">
-                  {p.title}
-                </p>
+                <p className="mt-1 font-serif text-[1.125rem] leading-[1.3] text-strong">{p.title}</p>
               </li>
             ))}
           </ul>
@@ -414,47 +363,41 @@ export const BIlTavolo: StoryObj = {
             <h2 className="article-title mt-3 text-strong">{bread.title}</h2>
             <div className="article mt-8 text-default">
               <p>{bread.lead}</p>
-              <p>
-                Mescolalo la sera, piegalo due volte e dimenticalo. Quando hai un’ora, infornalo.
-              </p>
+              <p>Mescolalo la sera, piegalo due volte e dimenticalo. Quando hai un’ora, infornalo.</p>
             </div>
           </div>
         </article>
       </div>
     </App>
   ),
-};
+}
 
 /** C. The time one has comes first, and the page is what fits in it: a coffee, an evening, a walk, or going back over
  * what was marked. */
 export const CIlMomento: StoryObj = {
   render: () => {
     const moments: { icon: IconName; name: string; what: string; on?: boolean }[] = [
-      { icon: "coffee", name: "Un caffè", what: "10 minuti", on: true },
-      { icon: "moon", name: "Una sera", what: "letture lunghe" },
-      { icon: "headphones", name: "Due passi", what: "da ascoltare" },
-      { icon: "highlighter", name: "Un ripasso", what: "dalla memoria" },
-    ];
+      { icon: 'coffee', name: 'Un caffè', what: '10 minuti', on: true },
+      { icon: 'moon', name: 'Una sera', what: 'letture lunghe' },
+      { icon: 'headphones', name: 'Due passi', what: 'da ascoltare' },
+      { icon: 'highlighter', name: 'Un ripasso', what: 'dalla memoria' },
+    ]
     return (
       <App at="today">
         <div className={page}>
           <h1 className={large}>Che momento è?</h1>
-          <div
-            role="group"
-            aria-label="Momenti"
-            className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4"
-          >
+          <div role="group" aria-label="Momenti" className="mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {moments.map((m) => (
               <button
                 key={m.name}
                 type="button"
                 aria-pressed={!!m.on}
-                className={`flex flex-col items-start gap-6 rounded-surface border p-4 text-left ${m.on ? "border-transparent bg-accent-soft text-on-accent-soft" : "border-default text-default"}`}
+                className={`flex flex-col items-start gap-6 rounded-surface border p-4 text-left ${m.on ? 'border-transparent bg-accent-soft text-on-accent-soft' : 'border-default text-default'}`}
               >
                 <Icon name={m.icon} size="md" />
                 <span>
                   <span className="block font-serif text-[1.25rem] leading-tight">{m.name}</span>
-                  <span className={`text-meta ${m.on ? "" : "text-muted"}`}>{m.what}</span>
+                  <span className={`text-meta ${m.on ? '' : 'text-muted'}`}>{m.what}</span>
                 </span>
               </button>
             ))}
@@ -462,20 +405,10 @@ export const CIlMomento: StoryObj = {
           <ul aria-label="Per un caffè" className="mt-12 grid gap-10 lg:grid-cols-2">
             {[bread, file].map((p) => (
               <li key={p.title}>
-                {p.scene && (
-                  <Picture
-                    scene={p.scene}
-                    hue={p.hue}
-                    className="mb-5 aspect-16/9 w-full rounded-surface"
-                  />
-                )}
+                {p.scene && <Picture scene={p.scene} hue={p.hue} className="mb-5 aspect-16/9 w-full rounded-surface" />}
                 <From of={p} />
-                <h2 className="mt-2 font-serif text-[1.625rem] leading-[1.2] text-strong">
-                  {p.title}
-                </h2>
-                <p className="mt-2 font-serif text-[1.0625rem] leading-[1.6] text-default">
-                  {p.lead}
-                </p>
+                <h2 className="mt-2 font-serif text-[1.625rem] leading-[1.2] text-strong">{p.title}</h2>
+                <p className="mt-2 font-serif text-[1.0625rem] leading-[1.6] text-default">{p.lead}</p>
               </li>
             ))}
           </ul>
@@ -486,16 +419,16 @@ export const CIlMomento: StoryObj = {
           </div>
         </div>
       </App>
-    );
+    )
   },
-};
+}
 
 function Tool({ icon, label }: { icon: IconName; label: string }) {
   return (
     <Button variant="ghost" className="ui-btn--icon max-lg:size-11" aria-label={label}>
       <Icon name={icon} />
     </Button>
-  );
+  )
 }
 
 /** Shared: an article has the whole window. The list and the sidebar leave, four tools stay and fade while one reads,
@@ -520,20 +453,19 @@ export const Leggere: StoryObj = {
         <Picture scene="birds" hue="violet" className="mt-8 aspect-16/9 w-full rounded-surface" />
         <div className="article relative mt-8 text-default">
           <p>
-            {crows.lead} Per anni è stata una storia che si raccontava. Quest’autunno una classe di
-            dodicenni si è seduta all’incrocio con i quaderni, e ha contato.
+            {crows.lead} Per anni è stata una storia che si raccontava. Quest’autunno una classe di dodicenni si è
+            seduta all’incrocio con i quaderni, e ha contato.
           </p>
           <p>
-            In nove giorni l’hanno visto 214 volte. Hanno visto anche una cosa che nessuno aveva
-            scritto:{" "}
+            In nove giorni l’hanno visto 214 volte. Hanno visto anche una cosa che nessuno aveva scritto:{' '}
             <mark data-mark="1">i giovani guardano i vecchi per settimane, prima di provare.</mark>
           </p>
           <aside className="flex gap-2 border-s-2 border-default ps-3 font-sans text-body text-default lg:absolute lg:start-[calc(100%+2rem)] lg:top-36 lg:w-52">
             <span>Come noi con il pane. Farlo vedere ad Anna.</span>
           </aside>
           <p>
-            La maestra dice che il difficile non è stato contare. È stato mettersi d’accordo su che
-            cosa vuol dire provare.
+            La maestra dice che il difficile non è stato contare. È stato mettersi d’accordo su che cosa vuol dire
+            provare.
           </p>
         </div>
         <footer className="mt-14 border-t border-soft pt-8">
@@ -545,7 +477,7 @@ export const Leggere: StoryObj = {
       </div>
     </div>
   ),
-};
+}
 
 /** Shared: what can be heard has its own place. The episode left halfway first, then the new ones, then the day's
  * articles read aloud. */
@@ -556,17 +488,12 @@ export const Ascoltare: StoryObj = {
         {p.scene ? (
           <Picture scene={p.scene} hue={p.hue} className="size-14 shrink-0 rounded-card" />
         ) : (
-          <span
-            data-hue={p.hue}
-            className="grid size-14 shrink-0 place-items-center rounded-card bg-hue-soft text-hue"
-          >
+          <span data-hue={p.hue} className="grid size-14 shrink-0 place-items-center rounded-card bg-hue-soft text-hue">
             <Icon name="book-open" />
           </span>
         )}
         <span className="min-w-0 flex-1">
-          <span className="line-clamp-2 font-serif text-[1.125rem] leading-[1.3] text-strong">
-            {p.title}
-          </span>
+          <span className="line-clamp-2 font-serif text-[1.125rem] leading-[1.3] text-strong">{p.title}</span>
           <span className="text-meta text-muted">
             {p.source} · {p.time}
           </span>
@@ -575,7 +502,7 @@ export const Ascoltare: StoryObj = {
           <Icon name="play" />
         </Button>
       </li>
-    );
+    )
     return (
       <App at="listen">
         <div className={page}>
@@ -584,11 +511,7 @@ export const Ascoltare: StoryObj = {
             aria-label="Riprendi"
             className="mt-8 grid gap-6 rounded-surface bg-sunken p-4 lg:grid-cols-[16rem_1fr] lg:items-center lg:gap-8 lg:p-6"
           >
-            <Picture
-              scene="house"
-              hue="cyan"
-              className="aspect-square w-full rounded-card max-lg:aspect-16/9"
-            />
+            <Picture scene="house" hue="cyan" className="aspect-square w-full rounded-card max-lg:aspect-16/9" />
             <div>
               <p className="text-meta text-muted">Stanze · ancora 12 min</p>
               <h2 className="mt-1 font-serif text-[1.75rem] leading-[1.15] text-strong">
@@ -618,9 +541,9 @@ export const Ascoltare: StoryObj = {
                   tide,
                   {
                     ...crows,
-                    title: "Una passeggiata con chi conta le rondini",
-                    time: "41 min",
-                    source: "Voci d’aria",
+                    title: 'Una passeggiata con chi conta le rondini',
+                    time: '41 min',
+                    source: 'Voci d’aria',
                   },
                 ].map(row)}
               </ul>
@@ -632,9 +555,9 @@ export const Ascoltare: StoryObj = {
           </div>
         </div>
       </App>
-    );
+    )
   },
-};
+}
 
 /** Shared: the memory opens on what it gives back and on one question, not on a tree of folders. The categories are
  * shelves; one opens the list there is today. */
@@ -642,31 +565,31 @@ export const Ritrovare: StoryObj = {
   render: () => {
     const quotes = [
       {
-        q: "Una copia di sicurezza è una promessa. Un ripristino è la prova.",
-        from: "Le copie che hai già ripristinato",
-        when: "agosto",
+        q: 'Una copia di sicurezza è una promessa. Un ripristino è la prova.',
+        from: 'Le copie che hai già ripristinato',
+        when: 'agosto',
       },
       {
-        q: "Una pompa di calore ama camminare piano tutto il giorno.",
-        from: "Tre inverni con una pompa di calore",
-        when: "novembre",
+        q: 'Una pompa di calore ama camminare piano tutto il giorno.',
+        from: 'Tre inverni con una pompa di calore',
+        when: 'novembre',
       },
       {
-        q: "Quando tutto grida, nessuno ascolta.",
-        from: "Un anno senza allarmi di notte",
-        when: "ottobre",
+        q: 'Quando tutto grida, nessuno ascolta.',
+        from: 'Un anno senza allarmi di notte',
+        when: 'ottobre',
       },
-    ];
+    ]
     const shelves: { name: string; hue: Hue; scene?: Scene; last: string }[] = [
       {
-        name: "Casa",
-        hue: "red",
-        scene: "house",
-        last: "Isola la soffitta prima di comprare qualsiasi cosa",
+        name: 'Casa',
+        hue: 'red',
+        scene: 'house',
+        last: 'Isola la soffitta prima di comprare qualsiasi cosa',
       },
-      { name: "Cucina", hue: "orange", scene: "loaf", last: "Una pentola, tre cene" },
-      { name: "Idee", hue: "violet", scene: "birds", last: "Elogio delle note a margine" },
-    ];
+      { name: 'Cucina', hue: 'orange', scene: 'loaf', last: 'Una pentola, tre cene' },
+      { name: 'Idee', hue: 'violet', scene: 'birds', last: 'Elogio delle note a margine' },
+    ]
     return (
       <App at="memory">
         <div className={page}>
@@ -681,13 +604,8 @@ export const Ritrovare: StoryObj = {
           </label>
           <section aria-label="Le tue sottolineature" className="mt-12 grid gap-8 lg:grid-cols-3">
             {quotes.map((q) => (
-              <figure
-                key={q.q}
-                className="flex flex-col justify-between gap-4 border-s-2 border-highlight ps-4"
-              >
-                <blockquote className="font-serif text-[1.25rem] leading-[1.4] text-strong">
-                  {q.q}
-                </blockquote>
+              <figure key={q.q} className="flex flex-col justify-between gap-4 border-s-2 border-highlight ps-4">
+                <blockquote className="font-serif text-[1.25rem] leading-[1.4] text-strong">{q.q}</blockquote>
                 <figcaption className="text-meta text-muted">
                   {q.from} · {q.when}
                 </figcaption>
@@ -714,10 +632,7 @@ export const Ritrovare: StoryObj = {
               ))}
             </ul>
           </section>
-          <section
-            aria-label="Altri modi"
-            className="mt-12 flex flex-wrap gap-2 border-t border-soft pt-8"
-          >
+          <section aria-label="Altri modi" className="mt-12 flex flex-wrap gap-2 border-t border-soft pt-8">
             <Button>
               <Icon name="route" /> Rotte
             </Button>
@@ -730,9 +645,9 @@ export const Ritrovare: StoryObj = {
           </section>
         </div>
       </App>
-    );
+    )
   },
-};
+}
 
 /** Shared: everything else, to wander in when one wants. A few from each folder, one from outside the usual, what is
  * talked about; the whole list and the sources are a touch away. */
@@ -751,7 +666,7 @@ export const Scoprire: StoryObj = {
           ))}
         </ul>
       </section>
-    );
+    )
     return (
       <App at="explore">
         <div className={page}>
@@ -773,35 +688,31 @@ export const Scoprire: StoryObj = {
             <Picture scene="sea" hue="teal" className="aspect-16/9 w-full rounded-card" />
             <div>
               <p className="text-meta text-muted">Fuori dal solito · Radio Bassa Marea</p>
-              <h2 className="mt-2 font-serif text-[1.625rem] leading-[1.2] text-strong">
-                {tide.title}
-              </h2>
-              <p className="mt-2 font-serif text-[1.0625rem] leading-[1.55] text-default">
-                {tide.lead}
-              </p>
+              <h2 className="mt-2 font-serif text-[1.625rem] leading-[1.2] text-strong">{tide.title}</h2>
+              <p className="mt-2 font-serif text-[1.0625rem] leading-[1.55] text-default">{tide.lead}</p>
             </div>
           </article>
           <div role="group" aria-label="Se ne parla" className="mt-8 flex flex-wrap gap-2">
-            {["Via del Porto", "riscaldamento", "pane", "SQLite", "corvi"].map((t) => (
+            {['Via del Porto', 'riscaldamento', 'pane', 'SQLite', 'corvi'].map((t) => (
               <Button key={t} size="sm" className="rounded-full max-lg:min-h-11">
                 {t}
               </Button>
             ))}
           </div>
-          {shelf("Casa", [heat, bread])}
-          {shelf("Curiosità", [
+          {shelf('Casa', [heat, bread])}
+          {shelf('Curiosità', [
             crows,
             {
               ...tide,
               sound: false,
               scene: undefined,
-              title: "Perché ricordiamo la fine di un libro e non il mezzo",
-              source: "La vista lunga",
-              time: "8 min",
+              title: 'Perché ricordiamo la fine di un libro e non il mezzo',
+              source: 'La vista lunga',
+              time: '8 min',
             },
           ])}
         </div>
       </App>
-    );
+    )
   },
-};
+}
