@@ -1,6 +1,6 @@
 import type { PickProposal, Source, Suggestion } from '../api'
 import type { Words } from '../i18n/words'
-import { Button } from '../ui'
+import { Button, Icon } from '../ui'
 import type { Place } from './place'
 
 /** A small card above the list that asks one thing. */
@@ -112,12 +112,28 @@ export function EmptyList({
         : place.show === 'later'
           ? [words.nothingLater, words.nothingLaterBody]
           : [words.nothingUnread, words.nothingUnreadBody]
+  const icon = noSources
+    ? 'rss'
+    : place.watcher
+      ? 'eye'
+      : place.q
+        ? 'search'
+        : place.show === 'later'
+          ? 'clock'
+          : 'check'
+  // On a phone the empty list is centred under an icon in a circle, as OpenTodo's empty views (phone-look).
   return (
-    <div className="flex flex-col items-start gap-2 px-6 py-10">
+    <div className="flex flex-col items-start gap-2 px-6 py-10 max-lg:items-center max-lg:py-16 max-lg:text-center">
+      <span
+        aria-hidden
+        className="mb-2 flex size-14 items-center justify-center rounded-full bg-surface text-muted lg:hidden"
+      >
+        <Icon name={icon} size="lg" />
+      </span>
       <h2 className="text-h3 font-semibold text-strong">{title}</h2>
       <p className="max-w-[40ch] text-body text-muted">{body}</p>
       {noSources && (
-        <div className="mt-2 flex flex-wrap gap-2">
+        <div className="mt-2 flex flex-wrap gap-2 max-lg:justify-center">
           <Button variant="primary" onClick={onAdd}>
             {words.addSource}
           </Button>

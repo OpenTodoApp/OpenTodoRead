@@ -23,12 +23,19 @@ export function SettingsSection({
   return (
     <section id={id} aria-labelledby={headingId} className="min-w-0">
       <div className="min-w-0 px-0.5">
-        <h2 id={headingId} className={bare ? 'sr-only' : 'text-body font-semibold text-strong'}>
+        <h2
+          id={headingId}
+          className={
+            bare ? 'sr-only' : 'text-body font-semibold text-strong max-lg:px-1 max-lg:text-meta max-lg:text-muted'
+          }
+        >
           {title}
         </h2>
-        {!bare && description && <p className="mt-1 text-meta text-muted">{description}</p>}
+        {!bare && description && <p className="mt-1 text-meta text-muted max-lg:px-1">{description}</p>}
       </div>
-      <div className={`${bare ? '' : 'mt-3 '}divide-y divide-soft rounded-card border border-soft bg-surface px-4`}>
+      <div
+        className={`${bare ? '' : 'mt-3 '}divide-y divide-soft rounded-card border border-soft bg-surface px-4 max-lg:rounded-phone-card max-lg:border-0`}
+      >
         {children}
       </div>
     </section>

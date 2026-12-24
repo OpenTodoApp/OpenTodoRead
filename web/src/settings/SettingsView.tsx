@@ -61,22 +61,24 @@ export function SettingsView({
 
   if (!shown)
     return (
-      <div className="min-h-dvh bg-canvas pb-[var(--player-room,0px)]">
-        <div className="mx-auto max-w-[45rem] px-4 pb-16">
+      <div className="min-h-dvh bg-canvas pb-[var(--player-room,0px)] max-lg:bg-ground">
+        <div className="mx-auto max-w-[45rem] px-4 pb-16 max-lg:pt-[env(safe-area-inset-top)]">
           <Bar>
-            <Button variant="ghost" size="sm" className="-ml-2" onClick={toReader}>
+            <Button variant="ghost" size="sm" className="-ml-2 max-lg:min-h-11 max-lg:text-body" onClick={toReader}>
               <Icon name="arrow-left" /> {words.backToReading}
             </Button>
           </Bar>
-          <h1 className="mt-2 mb-6 text-h1 text-strong">{words.settings}</h1>
+          <h1 className="mt-2 mb-6 text-h1 text-strong max-lg:mt-1 max-lg:px-1 max-lg:text-display">
+            {words.settings}
+          </h1>
           <SettingsList words={words} demo={demo} version={version} />
         </div>
       </div>
     )
 
   return (
-    <div className="min-h-dvh bg-canvas pb-[var(--player-room,0px)]">
-      <div className="px-4 lg:px-6">
+    <div className="min-h-dvh bg-canvas pb-[var(--player-room,0px)] max-lg:bg-ground">
+      <div className="px-4 lg:px-6 max-lg:pt-[env(safe-area-inset-top)]">
         <Bar>
           {wide ? (
             <>
@@ -108,7 +110,12 @@ export function SettingsView({
               </nav>
             </>
           ) : (
-            <Button variant="ghost" size="sm" className="-ml-2" onClick={() => go({ view: 'settings' })}>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="-ml-2 max-lg:min-h-11 max-lg:text-body"
+              onClick={() => go({ view: 'settings' })}
+            >
               <Icon name="arrow-left" /> {words.settings}
             </Button>
           )}
@@ -128,10 +135,10 @@ export function SettingsView({
         >
           <div>
             <div className="flex min-h-8 items-center gap-1">
-              <h1 className="text-h1 text-strong">{shown.label}</h1>
+              <h1 className="text-h1 text-strong max-lg:text-display">{shown.label}</h1>
               {shown.help && <HelpLink key={shown.help} words={words} page={shown.help} topic={shown.label} />}
             </div>
-            <p className="mt-2 max-w-[72ch] text-body text-muted">{shown.lead ?? shown.line}</p>
+            <p className="mt-2 max-w-[72ch] text-body text-muted max-lg:text-meta">{shown.lead ?? shown.line}</p>
           </div>
           <Problem>{problem}</Problem>
           {note && (
@@ -228,7 +235,7 @@ export function SettingsList({
               className={
                 compact
                   ? 'space-y-0.5'
-                  : 'divide-y divide-default overflow-hidden rounded-card border border-default bg-surface'
+                  : 'divide-y divide-default overflow-hidden rounded-card border border-default bg-surface max-lg:rounded-phone-card max-lg:border-0 max-lg:divide-soft'
               }
             >
               {g.sections.map((s) => {

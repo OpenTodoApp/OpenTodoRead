@@ -92,13 +92,18 @@ five the page last told the app, in small, medium and large sizes, and a title S
 - **WHEN** the person shares a page from Safari to Read
 - **THEN** Read opens `/share` with that page
 
-### Requirement: TestFlight, never review, from a release
-Every release tag SHALL upload the iPhone app to TestFlight when the App Store Connect key is set, and SHALL NOT submit
-it for App Store review; without the key the release SHALL succeed with a warning.
+### Requirement: TestFlight and App Store review from a release
+Every final release tag SHALL upload the iPhone app to TestFlight when the App Store Connect key is set and SHALL then
+submit it for App Store review, released after Apple's approval; a release candidate SHALL only be uploaded. Without
+the key the release SHALL succeed with a warning.
 
 #### Scenario: A release
-- **WHEN** a tag is released and the release environment holds the key
-- **THEN** a build is processed in TestFlight and nothing is submitted for review
+- **WHEN** a final tag is released and the release environment holds the key
+- **THEN** a build is processed in TestFlight and submitted for App Store review
+
+#### Scenario: A release candidate
+- **WHEN** a tag with `-rc.` is released
+- **THEN** the build is only uploaded to TestFlight
 
 ### Requirement: The iPhone app opens without a network
 
@@ -123,3 +128,46 @@ when they change server.
 
 - **WHEN** the person signs out or changes server
 - **THEN** the copy is removed
+
+### Requirement: Saving a file from the app
+Both apps SHALL save a file the person's server sends as an attachment, or the page marks with `download`, through the
+system's own save sheet, and SHALL NOT save anything that comes from another origin.
+
+#### Scenario: Exporting the sources
+- **WHEN** the person taps Export OPML in Settings › Sources in the app
+- **THEN** the system's save sheet offers `opentodo-read.opml`
+
+#### Scenario: Another site
+- **WHEN** a download would come from another origin
+- **THEN** nothing is saved
+
+### Requirement: Touch like an app
+Both apps SHALL show no browser tap highlight, no long-press callout or link preview on the app's controls, and no
+rubber band past the end of the page; text in an article SHALL stay selectable.
+
+#### Scenario: A long press on a row
+- **WHEN** the person holds a row's link in the iPhone app
+- **THEN** no Safari preview opens
+
+### Requirement: The system bars follow the theme
+
+Inside the phone apps the page SHALL tell the app the colour of its canvas (`{ v: 1, kind: "bars", color: "#rrggbb" }`)
+when it starts and whenever the theme or the phone's appearance changes it, and only when the colour is new. The app
+SHALL paint the room of the system bars in that colour, with dark icons when the colour's relative luminance is above
+0.179 and light icons otherwise, and SHALL keep the colour so the next launch starts in it. A malformed colour SHALL
+change nothing. In a browser nothing is sent.
+
+#### Scenario: A light theme on a dark phone
+
+- **WHEN** the phone is dark and Read's appearance is set to Light
+- **THEN** the status bar's room is Read's light canvas and its icons are dark
+
+#### Scenario: A theme of its own
+
+- **WHEN** the person chooses Gruvbox Dark
+- **THEN** the room takes Gruvbox's canvas and the icons turn light, without reopening the app
+
+#### Scenario: The next launch
+
+- **WHEN** the app opens again
+- **THEN** the room has the last colour the page told before the page draws

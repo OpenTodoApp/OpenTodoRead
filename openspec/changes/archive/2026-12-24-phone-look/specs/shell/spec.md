@@ -73,3 +73,9 @@ and a screen reader SHALL still reach that sheet by a button. At 1024 px and wid
 - **WHEN** a person pulls a phone list down from its top with a finger and lets go past the threshold
 - **THEN** a round mark follows the finger, the sources are asked for what is new, and the list and the counts are read again; a sideways move, a scroller inside the page, a text field, a selection or an open dialog leaves the gesture alone, and a mouse or a computer never starts it
 
+#### Scenario: Settings, dialogs, search and empty lists on a phone
+- **WHEN** a person on a phone opens the settings, a dialog, the search or a list with nothing in it
+- **THEN** the settings sit in rounded groups on the grey ground under a large title, with a back button a finger can
+  hit; every dialog comes from the bottom as a sheet with a handle; the search has "Cancel" beside it; and an empty list
+  says why, centred under an icon
+

@@ -28,6 +28,7 @@ export function ListHeader({
   onShare,
   help,
   phone = {},
+  onDone,
   children,
 }: {
   words: Words
@@ -64,6 +65,8 @@ export function ListHeader({
   /** On a phone (below 1024 px) at most two rows come before the first article: the five bring their own title, the
    * search shows once the tab bar's round button asks for it, and the pills stay away from Today. */
   phone?: { title?: boolean; search?: boolean; pills?: boolean }
+  /** On a phone, the search opened with the round button: "Cancel" beside it closes it. */
+  onDone?: () => void
   children: ReactNode
 }) {
   const { title: phoneTitle = true, search: phoneSearch = true, pills: phonePills = true } = phone
@@ -173,7 +176,7 @@ export function ListHeader({
           if (canAsk) onAsk()
         }}
       >
-        <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-control bg-sunken px-3 text-faint focus-within:ring-2 focus-within:ring-focus/30">
+        <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-control bg-sunken px-3 text-faint focus-within:ring-2 focus-within:ring-focus/30 max-lg:h-11 max-lg:rounded-xl max-lg:bg-surface">
           <Icon name="search" />
           <input
             ref={searchRef}
@@ -190,7 +193,7 @@ export function ListHeader({
         {onWatch && typed.trim() && (
           <Button
             size="sm"
-            className="max-lg:w-8 max-lg:px-0"
+            className="max-lg:size-11 max-lg:px-0"
             aria-label={words.watch}
             title={words.watchHint}
             onClick={onWatch}
@@ -199,13 +202,24 @@ export function ListHeader({
           </Button>
         )}
         {onMute && typed.trim() && (
-          <Button size="sm" className="ui-btn--icon" aria-label={words.mute} title={words.muteSubject} onClick={onMute}>
+          <Button
+            size="sm"
+            className="ui-btn--icon max-lg:size-11"
+            aria-label={words.mute}
+            title={words.muteSubject}
+            onClick={onMute}
+          >
             <Icon name="volume-x" />
           </Button>
         )}
         {canAsk && typed.trim() && (
           <Button variant="primary" size="sm" type="submit" title={words.askHint} disabled={asking}>
             <Icon name="sparkles" /> {words.ask}
+          </Button>
+        )}
+        {onDone && (
+          <Button variant="ghost" size="sm" className="-me-2 min-h-11 text-body text-accent lg:hidden" onClick={onDone}>
+            {words.cancel}
           </Button>
         )}
       </form>
