@@ -981,6 +981,13 @@ describe('Reader', () => {
     fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
     // It opens on its shelves, and the list is behind one of them, or behind everything.
     expect(await screen.findByRole('heading', { name: 'Tech' })).toBeTruthy()
+    // What is written there is found there, in place of the shelves.
+    const field = screen.getByRole('searchbox', { name: en.searchMemory })
+    fireEvent.change(field, { target: { value: 'fast' } })
+    expect(await screen.findByRole('button', { name: /Kept Go/ })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Tech' })).toBeNull()
+    fireEvent.change(field, { target: { value: '' } })
+    expect(await screen.findByRole('heading', { name: 'Tech' })).toBeTruthy()
     fireEvent.click(await screen.findByRole('button', { name: en.memoryAll }))
     const row = await screen.findByRole('button', { name: /Kept Go/ })
     expect(within(row).getByText('small and fast')).toBeTruthy()

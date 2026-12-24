@@ -3,8 +3,8 @@
 ### Requirement: A place to listen
 
 The app SHALL have a page at `/listen` for what can be heard, without counts: the episode left halfway last, within two
-weeks, with how far it is and the way on; the unread episodes nobody started; the articles of today not read yet, where the
-device or a voice the person set up can say them; and the other episodes half heard. Each SHALL play from there with one
+weeks, with how far it is and the way on, until it is in the player; the others half heard; the unread episodes nobody started; the articles of today not read yet, where the
+device or a voice the person set up can say them. Each SHALL play from there with one
 press and stop with another, and its title SHALL open it. Letting the first one go SHALL forget its place. The API, MCP
 and `otr` SHALL list the new episodes, as they do those half heard.
 

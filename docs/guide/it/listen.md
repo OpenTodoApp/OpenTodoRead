@@ -5,9 +5,9 @@ Certe cose è meglio ascoltarle: camminando, cucinando, con gli occhi stanchi. A
 ## Che cosa c’è
 
 - **Riprendi**: l’episodio che stavi ascoltando, dal punto in cui ti sei fermato. **Lascia andare** lo toglie e dimentica il punto.
+- **Lasciati a metà**: gli altri episodi che hai iniziato.
 - **Nuovi episodi**: quelli dei podcast che segui che non hai ancora iniziato.
 - **Gli articoli di oggi, a voce**: quelli dei [tuoi cinque](five.md) che non hai letto, detti dalla voce del tuo dispositivo, o da quella che hai scelto in **Impostazioni › Ascolto**.
-- **Lasciati a metà**: gli altri episodi che hai iniziato.
 
 Il pulsante accanto a ognuno lo fa partire. Il titolo lo apre, con le sue note e quello che si dice quando c’è una trascrizione. Continua anche mentre leggi altro.
 

@@ -87,8 +87,10 @@ export function ListenPage({
   // Without a voice on this device there is nothing to press beside an article: it is on Today to read.
   const articles = toHear?.articles.filter((it) => onListen(it)) ?? []
   const episodes = toHear?.episodes ?? []
+  const started = toHear?.started ?? []
+  const groups = [started, episodes, articles].filter((l) => l.length > 0).length
   const goOn = toHear?.goOn
-  const nothing = toHear && !goOn && !toHear.started.length && !episodes.length && !articles.length
+  const nothing = toHear && !goOn && groups === 0
   return (
     <main aria-label={words.listen} className="min-w-0 flex-1 bg-surface lg:min-h-0 lg:overflow-y-auto">
       <div className="mx-auto w-full max-w-[62rem] px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-16 lg:px-12 lg:pt-14">
@@ -110,17 +112,16 @@ export function ListenPage({
             key={goOn.id}
             item={goOn}
             words={words}
-            playing={plays(goOn)}
-            at={now?.item.id === goOn.id ? now.at : (goOn.position ?? 0)}
-            onPlay={press(goOn)}
+            heard={now?.item.id === goOn.id}
+            onPlay={onListen(goOn)}
             onOpen={() => onOpen(goOn)}
             onLetGo={() => onLetGo(goOn)}
           />
         )}
-        <div className="mt-12 grid gap-x-14 gap-y-12 lg:grid-cols-2">
+        <div className={`mt-12 grid gap-x-14 gap-y-12 ${groups > 1 ? 'lg:grid-cols-2' : ''}`}>
+          {section(words.halfHeard, started)}
           {section(words.newEpisodes, all ? episodes : episodes.slice(0, few), !all && episodes.length > few)}
           {section(words.readAloud, articles)}
-          {section(words.halfHeard, toHear?.started ?? [])}
         </div>
         {nothing && (
           <div className="max-w-[34ch]">
@@ -139,16 +140,15 @@ export function ListenPage({
 function GoOn({
   item,
   words,
-  playing,
-  at,
+  heard,
   onPlay,
   onOpen,
   onLetGo,
 }: {
   item: Item
   words: Words
-  playing: boolean
-  at: number
+  /** It is in the player, which says where it is and stops it. */
+  heard: boolean
   onPlay?: () => void
   onOpen: () => void
   onLetGo: () => void
@@ -170,24 +170,24 @@ function GoOn({
         />
       )}
       <div className="min-w-0 max-w-[44rem]">
-        <From item={{ ...item, position: Math.floor(at) }} words={words} />
+        <From item={item} words={words} />
         <h2 className="mt-2 font-serif text-[1.75rem] leading-[1.15] tracking-[-0.01em] text-strong lg:text-[2.25rem]">
           <button type="button" onClick={onOpen} className="cursor-pointer text-left">
             {item.title}
           </button>
         </h2>
-        {!!item.duration && (
+        {!heard && !!item.duration && (
           <div aria-hidden="true" className="mt-6 h-1 overflow-hidden rounded-full bg-stat-track">
             <div
               className="h-full rounded-full bg-accent"
-              style={{ width: `${Math.min(100, (at / item.duration) * 100)}%` }}
+              style={{ width: `${Math.min(100, ((item.position ?? 0) / item.duration) * 100)}%` }}
             />
           </div>
         )}
         <div className="mt-6 flex flex-wrap items-center gap-2">
-          {onPlay && (
+          {!heard && onPlay && (
             <Button variant="primary" className="max-lg:min-h-11" onClick={onPlay}>
-              <Icon name={playing ? 'pause' : 'play'} /> {playing ? words.pause : words.pickUp}
+              <Icon name="play" /> {words.pickUp}
             </Button>
           )}
           <Button variant="ghost" className="max-lg:min-h-11" onClick={onLetGo}>

@@ -11,7 +11,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
   `otr highlights`, the MCP tools `halfway` and `highlights_of_today`, and `picture` on every article.
 - **Listen.** A place for what can be heard: the episode you left halfway first, the new ones, and today’s articles read aloud.
   `otr listen -unread` lists the new episodes, as does `show=episodes` on the API and over MCP.
-- **The memory opens on what is in it.** One field to search it, three of your highlights, others every day, and your categories
+- **The memory opens on what is in it.** One field to search it, a few of your highlights, others every day, and your categories
   as shelves; the whole list, the routes and the galaxy are one press away.
 - **A quieter sidebar, and Explore.** The sidebar has five places without numbers, and what you pin: a source, a folder, a
   collection or a watcher, with the pin above its list. Everything else is in Explore: an article from a source you seldom

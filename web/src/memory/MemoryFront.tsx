@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Category, Mark } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
@@ -8,12 +8,13 @@ import { Button, Icon } from '../ui'
  * shelves. The list and its tree are behind a shelf, or behind all of it. */
 export function MemoryFront({
   words,
-  lang,
   marks,
   categories,
   unplaced,
   total,
-  onSearch,
+  typed,
+  found,
+  onTyped,
   onAsk,
   onShelf,
   onOpenKept,
@@ -23,14 +24,16 @@ export function MemoryFront({
   onMenu,
 }: {
   words: Words
-  lang: string
   marks: Mark[]
   categories: Category[]
   /** Whether something kept has no category yet. */
   unplaced: boolean
   /** How much there is; undefined while it loads. */
   total?: number
-  onSearch: (q: string) => void
+  typed: string
+  /** What the words written find, in place of the highlights and the shelves. */
+  found?: ReactNode
+  onTyped: (q: string) => void
   /** Gathers what the person knows of a subject. */
   onAsk: (subject: string) => void
   /** Opens the list of a category, '-' for what has none, '' for everything. */
@@ -41,7 +44,6 @@ export function MemoryFront({
   onGalaxy: () => void
   onMenu: () => void
 }) {
-  const [q, setQ] = useState('')
   const tops = categories.filter((c) => !c.path.includes('/'))
   const heading = 'font-serif text-[1.375rem] leading-tight text-strong'
   return (
@@ -71,82 +73,84 @@ export function MemoryFront({
         )}
         {!!total && (
           <>
-            <form
-              role="search"
-              onSubmit={(e) => {
-                e.preventDefault()
-                if (q.trim()) onSearch(q.trim())
-              }}
-              className="mt-8 flex min-h-14 items-center gap-3 rounded-surface bg-sunken px-4"
-            >
+            <label className="mt-8 flex min-h-14 items-center gap-3 rounded-surface border border-strong bg-surface px-4 focus-within:outline-2 focus-within:outline-focus">
               <Icon name="search" className="shrink-0 text-muted" />
               <input
                 type="search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
+                value={typed}
+                onChange={(e) => onTyped(e.target.value)}
                 aria-label={words.searchMemory}
                 placeholder={words.findKept}
                 enterKeyHint="search"
                 maxLength={200}
-                className="min-w-0 flex-1 bg-transparent font-serif text-[1.125rem] text-strong outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+                className="min-w-0 flex-1 bg-transparent font-serif text-[1.125rem] text-strong outline-none placeholder:text-muted"
               />
-              {q.trim() && (
-                <Button type="submit" variant="ghost" className="ui-btn--icon max-lg:size-11" aria-label={words.search}>
-                  <Icon name="arrow-right" />
-                </Button>
-              )}
-            </form>
-            {q.trim() && (
-              <Button variant="ghost" className="mt-2 max-w-full max-lg:min-h-11" onClick={() => onAsk(q.trim())}>
-                <Icon name="library" /> <span className="truncate">{words.askAbout(q.trim())}</span>
+            </label>
+            {typed.trim() && (
+              <Button variant="ghost" className="mt-2 max-w-full max-lg:min-h-11" onClick={() => onAsk(typed.trim())}>
+                <Icon name="library" /> <span className="truncate">{words.askAbout(typed.trim())}</span>
               </Button>
             )}
-            {marks.length > 0 && (
-              <section aria-label={words.fromYourMemory} className="mt-12 grid gap-10 lg:grid-cols-3 lg:gap-8">
-                {marks.map((m) => (
-                  <figure key={m.id} className="relative flex flex-col gap-4 border-s-2 border-highlight ps-4">
-                    <blockquote className="line-clamp-6 font-serif text-[1.25rem] leading-[1.4] text-strong">
-                      {m.quote}
-                    </blockquote>
-                    <figcaption className="text-meta text-muted">
-                      <button
-                        type="button"
-                        onClick={() => onOpenKept(m.keptId)}
-                        className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-chip hover:text-strong focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-focus"
+            {found ?? (
+              <>
+                {marks.length > 0 && (
+                  <section aria-label={words.fromYourMemory} className="mt-12 grid gap-10 lg:grid-cols-3 lg:gap-8">
+                    {marks.map((m, i) => (
+                      <figure
+                        key={m.id}
+                        className={`relative flex min-w-0 flex-col gap-3 border-s-2 border-accent ps-4 ${i > 0 ? 'max-lg:hidden' : ''}`}
                       >
-                        {m.title} · {new Date(m.createdAt).toLocaleDateString(lang, { month: 'long' })}
-                      </button>
-                    </figcaption>
-                  </figure>
-                ))}
-              </section>
+                        <blockquote className="line-clamp-6 font-serif text-[1.25rem] leading-[1.4] text-strong">
+                          {m.quote}
+                        </blockquote>
+                        <figcaption className="text-meta text-muted">
+                          <button
+                            type="button"
+                            onClick={() => onOpenKept(m.keptId)}
+                            className="block max-w-full cursor-pointer truncate text-left outline-none after:absolute after:inset-0 after:rounded-chip hover:text-strong focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-focus"
+                          >
+                            {m.title}
+                          </button>
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </section>
+                )}
+                {tops.length > 0 && (
+                  <section className="mt-14">
+                    <div className="flex items-center justify-between gap-4">
+                      <h2 className={heading}>{words.shelves}</h2>
+                      <Button variant="ghost" className="-me-3 max-lg:min-h-11" onClick={() => onShelf('')}>
+                        {words.memoryAll} <Icon name="chevron-right" size="sm" />
+                      </Button>
+                    </div>
+                    <ul className="mt-6 grid gap-8 lg:grid-cols-3">
+                      {tops.map((c) => (
+                        <Shelf key={c.path} category={c} onOpen={() => onShelf(c.path)} />
+                      ))}
+                    </ul>
+                  </section>
+                )}
+                <nav aria-label={words.exploreWays} className="mt-14 flex flex-wrap gap-2 border-t border-soft pt-8">
+                  {tops.length === 0 && (
+                    <Button className="max-lg:min-h-11" onClick={() => onShelf('')}>
+                      <Icon name="library" /> {words.memoryAll}
+                    </Button>
+                  )}
+                  {unplaced && tops.length > 0 && (
+                    <Button className="max-lg:min-h-11" onClick={() => onShelf('-')}>
+                      <Icon name="inbox" /> {words.unplaced}
+                    </Button>
+                  )}
+                  <Button className="max-lg:min-h-11" onClick={onRoutes}>
+                    <Icon name="route" /> {words.routes}
+                  </Button>
+                  <Button className="max-lg:min-h-11" onClick={onGalaxy}>
+                    <Icon name="orbit" /> {words.galaxy.title}
+                  </Button>
+                </nav>
+              </>
             )}
-            {tops.length > 0 && (
-              <section className="mt-14">
-                <h2 className={heading}>{words.shelves}</h2>
-                <ul className="mt-6 grid gap-x-12 gap-y-8 lg:grid-cols-2">
-                  {tops.map((c) => (
-                    <Shelf key={c.path} words={words} category={c} onOpen={() => onShelf(c.path)} />
-                  ))}
-                </ul>
-              </section>
-            )}
-            <nav aria-label={words.exploreWays} className="mt-14 flex flex-wrap gap-2 border-t border-soft pt-8">
-              <Button className="max-lg:min-h-11" onClick={() => onShelf('')}>
-                <Icon name="library" /> {words.memoryAll}
-              </Button>
-              {unplaced && tops.length > 0 && (
-                <Button className="max-lg:min-h-11" onClick={() => onShelf('-')}>
-                  <Icon name="inbox" /> {words.unplaced}
-                </Button>
-              )}
-              <Button className="max-lg:min-h-11" onClick={onRoutes}>
-                <Icon name="route" /> {words.routes}
-              </Button>
-              <Button className="max-lg:min-h-11" onClick={onGalaxy}>
-                <Icon name="orbit" /> {words.galaxy.title}
-              </Button>
-            </nav>
           </>
         )}
       </div>
@@ -155,7 +159,7 @@ export function MemoryFront({
 }
 
 /** A category: its name and what came there last, with its picture. */
-function Shelf({ words, category, onOpen }: { words: Words; category: Category; onOpen: () => void }) {
+function Shelf({ category, onOpen }: { category: Category; onOpen: () => void }) {
   const [missing, setMissing] = useState(false)
   return (
     <li className="relative flex items-start gap-4">
@@ -169,7 +173,7 @@ function Shelf({ words, category, onOpen }: { words: Words; category: Category; 
             {category.path}
           </button>
         </h3>
-        {category.last && <p className="mt-1 line-clamp-2 text-body text-muted">{words.lastKept(category.last)}</p>}
+        {category.last && <p className="mt-1 line-clamp-2 text-body text-muted">{category.last}</p>}
       </div>
       {category.picture && !missing && (
         <img

@@ -89,7 +89,8 @@ const front = (total: number) => (
   <div className="min-h-dvh bg-surface">
     <MemoryFront
       words={words}
-      lang="it"
+      typed=""
+      onTyped={nothing}
       marks={total ? [...kept.flatMap((k) => k.marks.map((m) => ({ ...m, title: k.title })))] : []}
       categories={
         total
@@ -100,7 +101,6 @@ const front = (total: number) => (
       }
       unplaced
       total={total}
-      onSearch={nothing}
       onAsk={nothing}
       onShelf={nothing}
       onOpenKept={nothing}

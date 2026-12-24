@@ -267,6 +267,28 @@ export function Memory({
     </button>
   )
 
+  const rows = list.map((k) => (
+    <KeptRow
+      key={k.id}
+      words={words}
+      kept={k}
+      lang={lang}
+      active={open?.id === k.id}
+      onOpen={() => void show(k.id)}
+      onGrab={(e) => startDrag(e, k.title, { onDrop: (c) => c !== k.category && void move(k, c) })}
+    />
+  ))
+  const found = (
+    <>
+      <ul className="-mx-3 mt-6 flex flex-col gap-1">{rows}</ul>
+      {next && (
+        <Button className="mt-4" onClick={() => void load(next)}>
+          {words.more}
+        </Button>
+      )}
+      {loaded && list.length === 0 && <p className="mt-2 text-body text-muted">{words.noKeptFound}</p>}
+    </>
+  )
   const keepDialog = keeping && (
     <KeepPage
       words={words}
@@ -289,16 +311,13 @@ export function Memory({
       <>
         <MemoryFront
           words={words}
-          lang={lang}
           marks={marks}
           categories={categories}
           unplaced={unplaced > 0}
           total={total}
-          onSearch={(to) => {
-            setTyped(to)
-            setQ(to)
-            setFront(false)
-          }}
+          typed={typed}
+          onTyped={setTyped}
+          found={q && typed.trim() ? found : undefined}
           onAsk={(subject) => void ask(subject)}
           onShelf={(to) => {
             setCategory(to)
@@ -380,7 +399,7 @@ export function Memory({
                   <Icon name="arrow-left" />
                 </Button>
                 <h1 className="text-h1 text-strong max-lg:order-10 max-lg:mt-1 max-lg:basis-full max-lg:text-display">
-                  {words.memory}
+                  {category === '-' ? words.unplaced : category.split('/').at(-1) || words.memoryAll}
                 </h1>
                 {total !== undefined && total > 0 && (
                   <span className="mt-1 text-meta text-muted tabular-nums max-lg:hidden">{total}</span>
@@ -452,19 +471,7 @@ export function Memory({
               )}
             </header>
             <Problem>{problem}</Problem>
-            <ul className="phone-group flex flex-col max-lg:mb-10 lg:gap-1 lg:px-4 lg:pb-10">
-              {list.map((k) => (
-                <KeptRow
-                  key={k.id}
-                  words={words}
-                  kept={k}
-                  lang={lang}
-                  active={open?.id === k.id}
-                  onOpen={() => void show(k.id)}
-                  onGrab={(e) => startDrag(e, k.title, { onDrop: (c) => c !== k.category && void move(k, c) })}
-                />
-              ))}
-            </ul>
+            <ul className="phone-group flex flex-col max-lg:mb-10 lg:gap-1 lg:px-4 lg:pb-10">{rows}</ul>
             {next && (
               <div className="px-6 pb-10">
                 <Button onClick={() => void load(next)}>{words.more}</Button>

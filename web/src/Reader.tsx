@@ -99,7 +99,7 @@ export function Reader({
   const lang = document.documentElement.lang || 'en'
   const online = useOnline()
   const player = usePlayer()
-  const { plays } = useShown(player)
+  const { plays, now: inPlayer } = useShown(player)
   const [columns, setColumns] = useColumns()
   const followed = useFollowed(onOut)
   const {
@@ -1173,7 +1173,7 @@ export function Reader({
                         lang={lang}
                         me={me}
                         picks={shown.filter((i) => !putOff(i) && !(i as Chosen).skipped)}
-                        halfway={back.halfway[0]}
+                        halfway={back.halfway.find((i) => i.id !== inPlayer?.item.id)}
                         marks={back.marks}
                         more={rest > 0}
                         decide={deciding}
