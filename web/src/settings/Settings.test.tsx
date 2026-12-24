@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { en } from '../i18n/words'
+import { emptyReader } from '../reader/emptyReader'
 import { App } from '../App'
 
 afterEach(() => {
@@ -129,7 +130,7 @@ function server(sources: unknown[] = []) {
       return json({ token, secret: app ? 'abcd-efgh-jkmn-pqrs-tvwx' : 'otr_secret' })
     }
     if (url === '/api/v1/tokens') return json({ tokens: [] })
-    return json({})
+    return emptyReader(url, init.method) ?? json({})
   })
   return calls
 }
@@ -142,7 +143,7 @@ describe('Settings', () => {
     history.replaceState(null, '', '/settings')
     render(<App words={en} load={status} />)
     const list = await screen.findByRole('navigation', { name: en.settingsSections })
-    expect(screen.getByRole('heading', { name: en.groupReading })).toBeTruthy()
+    expect(within(list).getByRole('heading', { name: en.groupReading })).toBeTruthy()
     fireEvent.click(list.querySelector('a[href="/settings/rules"]')!)
     expect(location.pathname).toBe('/settings/rules')
     expect(await screen.findByText('sponsor')).toBeTruthy()
@@ -155,11 +156,45 @@ describe('Settings', () => {
     fireEvent.click(await screen.findByRole('button', { name: en.remove }))
     fireEvent.click(screen.getByRole('button', { name: en.removeSure }))
     await waitFor(() => expect(calls).toContain('DELETE /api/v1/rules/r1'))
-    // On a wide screen the breadcrumb leads back to the settings, and the arrow to reading.
+    // The breadcrumb leads back to the home of the settings, which has every section again.
     fireEvent.click(screen.getByRole('link', { name: en.settings }))
-    expect(location.pathname).toBe('/settings/account')
-    fireEvent.click(await screen.findByRole('button', { name: en.backToReading }))
+    expect(location.pathname).toBe('/settings')
+    expect(screen.getByRole('heading', { level: 1, name: en.settings })).toBeTruthy()
+    fireEvent.click(within(screen.getByRole('main')).getByRole('link', { name: new RegExp(en.searchSettings) }))
+    expect(location.pathname).toBe('/settings/search')
+  })
+
+  it('keeps the sidebar beside it, and a place in it leads back to reading', async () => {
+    server([go])
+    history.replaceState(null, '', '/settings/about')
+    render(<App words={en} load={status} />)
+    const places = within(await screen.findByRole('navigation', { name: en.show }))
+    expect(places.queryByRole('button', { current: 'page' })).toBeNull()
+    expect(screen.getByRole('button', { name: en.settings }).getAttribute('aria-current')).toBe('page')
+    fireEvent.click(places.getByRole('button', { name: en.sources }))
+    expect(location.pathname).toBe('/sources')
+    expect(screen.queryByRole('navigation', { name: en.settingsSections })).toBeNull()
+    // The settings lie over the page they were opened from.
+    fireEvent.click(screen.getByRole('button', { name: en.settings }))
+    expect(await screen.findByRole('navigation', { name: en.settingsSections })).toBeTruthy()
+    history.back()
+    await waitFor(() => expect(location.pathname).toBe('/sources'))
+    await waitFor(() => expect(screen.queryByRole('navigation', { name: en.settingsSections })).toBeNull())
+    // From the settings, the search is the list's, with the keyboard on it.
+    fireEvent.click(screen.getByRole('button', { name: en.settings }))
+    fireEvent.keyDown(document.body, { key: '/' })
     expect(location.pathname).toBe('/')
+    expect(document.activeElement).toBe(screen.getByRole('searchbox'))
+  })
+
+  it('says what an action did only in its own section', async () => {
+    server([go])
+    history.replaceState(null, '', '/settings/sources')
+    render(<App words={en} load={status} />)
+    fireEvent.click(await screen.findByRole('button', { name: en.fetchAllButton }))
+    expect(await screen.findByText(en.fetchingAll(4))).toBeTruthy()
+    fireEvent.click(document.querySelector('a[href="/settings/about"]')!)
+    expect(screen.queryByText(en.fetchingAll(4))).toBeNull()
   })
 
   it('chooses how often sources are fetched, and fetches them all now', async () => {
@@ -191,6 +226,19 @@ describe('Settings', () => {
     expect(calls.find((c) => c.startsWith('PUT /api/v1/ai'))).not.toContain('"key"')
     // Saved, it is tried at once.
     await waitFor(() => expect(calls.filter((c) => c.startsWith('POST /api/v1/ai/try')).length).toBe(2))
+  })
+  it('keeps an analysis of new articles at once, and leaves what is being written in the form', async () => {
+    const calls = server()
+    history.replaceState(null, '', '/settings/ai')
+    render(<App words={en} load={status} />)
+    fireEvent.change(await screen.findByDisplayValue('claude-opus-5-5'), { target: { value: 'claude-haiku-5-5' } })
+    fireEvent.click(screen.getByRole('switch', { name: en.collectNew }))
+    await waitFor(() => expect(calls.some((c) => c.startsWith('PUT /api/v1/ai'))).toBe(true))
+    const sent = JSON.parse(calls.find((c) => c.startsWith('PUT /api/v1/ai'))!.slice('PUT /api/v1/ai '.length))
+    expect(sent).toMatchObject({ model: 'claude-opus-5-5', collect: true, tag: false })
+    expect(screen.getByRole('switch', { name: en.collectNew }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByDisplayValue('claude-haiku-5-5')).toBeTruthy()
+    expect(screen.getByRole('region', { name: en.unsaved })).toBeTruthy()
   })
   it('changes the instructions for summaries without touching the AI, and goes back to those of Read', async () => {
     const calls = server()
@@ -239,12 +287,16 @@ describe('Settings', () => {
     const calls = server()
     history.replaceState(null, '', '/settings/listening')
     render(<App words={en} load={status} />)
-    fireEvent.change((await screen.findAllByLabelText(en.embedAddress))[0], {
-      target: { value: 'http://home:8000/v1' },
-    })
-    fireEvent.change(screen.getAllByLabelText(en.embedName)[0], { target: { value: 'whisper' } })
-    fireEvent.change(screen.getAllByLabelText(en.apiKey)[0], { target: { value: 'sk' } })
-    fireEvent.click(screen.getAllByRole('button', { name: en.testAI })[0])
+    fireEvent.click((await screen.findAllByRole('button', { name: en.soundSetUp }))[0])
+    // A provider needs only its key; a server at home, its address too.
+    fireEvent.click(screen.getByRole('radio', { name: 'Groq' }))
+    expect((screen.getByLabelText(en.embedName) as HTMLInputElement).value).toBe('whisper-large-v3-turbo')
+    expect(screen.queryByLabelText(en.embedAddress)).toBeNull()
+    fireEvent.click(screen.getByRole('radio', { name: en.soundHome }))
+    fireEvent.change(screen.getByLabelText(en.embedAddress), { target: { value: 'http://home:8000/v1' } })
+    fireEvent.change(screen.getByLabelText(en.embedName), { target: { value: 'whisper' } })
+    fireEvent.change(screen.getByLabelText(en.apiKey), { target: { value: 'sk' } })
+    fireEvent.click(screen.getByRole('button', { name: en.testAI }))
     expect(await screen.findByText(`${en.writeWorks('whisper')} ${en.saveToUse}`)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.saveSearch }))
     await waitFor(() =>
@@ -273,7 +325,7 @@ describe('Settings', () => {
     expect(screen.getByRole('link', { name: en.sponsor }).getAttribute('href')).toBe(
       'https://github.com/sponsors/pixari',
     )
-    fireEvent.click(screen.getByRole('button', { name: en.feedback }))
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(en.feedback) }))
     const box = (await screen.findByLabelText(en.feedbackText)) as HTMLTextAreaElement
     expect(box.value).toContain('OpenTodo Read 0.4.0')
     fireEvent.change(box, { target: { value: 'The list jumps' } })
@@ -340,7 +392,7 @@ describe('Settings', () => {
     expect((await screen.findByText('Crypto')).tagName).toBe('MARK')
     // What is marked read cannot wait too: one takes the other's place.
     fireEvent.click(screen.getByRole('button', { name: en.ruleActions.read }))
-    fireEvent.click(screen.getByRole('button', { name: en.ruleActions.later }))
+    fireEvent.click(within(screen.getByRole('main')).getByRole('button', { name: en.ruleActions.later }))
     fireEvent.click(screen.getByRole('radio', { name: en.ruleUntil.weekend }))
     fireEvent.click(screen.getByRole('button', { name: en.ruleActions.label }))
     expect(screen.getByRole('button', { name: en.addRule })).toHaveProperty('disabled', true)
@@ -373,19 +425,26 @@ describe('Settings', () => {
     const calls = server()
     history.replaceState(null, '', '/settings/tokens')
     render(<App words={en} load={status} />)
-    fireEvent.change(await screen.findByRole('textbox', { name: en.rssAppName }), { target: { value: 'Reeder' } })
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(en.connect.app.name) }))
+    fireEvent.change(screen.getByLabelText(en.connectName), { target: { value: 'Reeder' } })
     fireEvent.click(screen.getByRole('button', { name: en.makePassword }))
     const value = (name: string) => (screen.getByRole('textbox', { name }) as HTMLInputElement).value
-    expect(await screen.findByText(en.rssAppHint)).toBeTruthy()
+    expect(await screen.findByText(en.connectSteps.app)).toBeTruthy()
     expect(value(en.rssAppAddress)).toBe(`${location.origin}/api/greader.php`)
     expect(value(en.rssAppUser)).toBe(me.email)
     expect(value(en.rssAppPassword)).toBe('abcd-efgh-jkmn-pqrs-tvwx')
-    expect(screen.getByText(`${en.rssApp} · ${en.neverUsed}`)).toBeTruthy()
+    expect(screen.getByText(new RegExp(`^${en.rssApp} · .* · ${en.neverUsed}$`))).toBeTruthy()
     expect(calls).toContain('POST /api/v1/tokens {"name":"Reeder","app":true}')
-    // A token of the usual kind has its own commands instead.
-    fireEvent.change(screen.getByRole('textbox', { name: en.tokenName }), { target: { value: 'laptop' } })
+    fireEvent.click(screen.getByRole('button', { name: en.done }))
+    // The command line has its own command instead.
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(en.connect.otr.name) }))
     fireEvent.click(screen.getByRole('button', { name: en.makeToken }))
     expect(await screen.findByDisplayValue(/^otr login .* otr_secret$/)).toBeTruthy()
-    expect(screen.queryByText(en.rssAppHint)).toBeNull()
+    expect(calls).toContain(`POST /api/v1/tokens {"name":"${en.connect.otr.example}"}`)
+    // Removing asks once more.
+    fireEvent.click(screen.getAllByRole('button', { name: en.remove })[0])
+    expect(calls.some((c) => c.startsWith('DELETE /api/v1/tokens/'))).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: en.removeSure }))
+    await waitFor(() => expect(calls.some((c) => c.startsWith('DELETE /api/v1/tokens/'))).toBe(true))
   })
 })

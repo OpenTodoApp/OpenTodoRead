@@ -896,6 +896,89 @@
   }
 }
 
+/* Into the settings and back (settings/motion.ts), as OpenTodo's page transitions: for the length of the slide the page
+   and what stays around it have names, so only the page moves. Taps reach the new page at once. */
+:root[data-nav] {
+  & [data-page] {
+    view-transition-name: page;
+  }
+  & [data-sidebar] {
+    view-transition-name: sidebar;
+  }
+  & [data-player-bar] {
+    view-transition-name: player;
+  }
+  &::view-transition {
+    pointer-events: none;
+  }
+  &::view-transition-group(sidebar),
+  &::view-transition-group(player) {
+    z-index: 1;
+  }
+  /* The page that leaves goes under it, not through it. */
+  &::view-transition-group(sidebar) {
+    background: var(--ot-canvas);
+  }
+  &::view-transition-old(page),
+  &::view-transition-new(page) {
+    animation: nav-from-end var(--duration-emphasis) var(--ease-spring) both;
+  }
+}
+:root[data-nav='forward']::view-transition-old(page) {
+  animation-name: nav-to-start;
+}
+:root[data-nav='back']::view-transition-old(page) {
+  animation-name: nav-to-end;
+}
+:root[data-nav='back']::view-transition-new(page) {
+  animation-name: nav-from-start;
+}
+@keyframes nav-from-end {
+  from {
+    transform: translateX(30%);
+    opacity: 0;
+  }
+}
+@keyframes nav-to-end {
+  to {
+    transform: translateX(30%);
+    opacity: 0;
+  }
+}
+@keyframes nav-from-start {
+  from {
+    transform: translateX(-30%);
+    opacity: 0;
+  }
+}
+@keyframes nav-to-start {
+  to {
+    transform: translateX(-30%);
+    opacity: 0;
+  }
+}
+/* A section of the settings beside their list, and what a save says at the foot. */
+@media (prefers-reduced-motion: no-preference) {
+  .settings-in {
+    animation: settings-in var(--duration-emphasis) var(--ease-spring) both;
+  }
+  .toast-in {
+    animation: toast-in var(--duration-emphasis) var(--ease-spring) both;
+  }
+}
+@keyframes settings-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
 /* Routes: what comes on the page rises, the line follows its stops, a crossing is drawn. */
 @media (prefers-reduced-motion: no-preference) {
   .route-rise {

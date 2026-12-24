@@ -4,7 +4,7 @@ Se ti piace leggere in un’app RSS che hai già, tienila. Può collegarsi al tu
 
 ## Collegarne una
 
-In **Impostazioni › Token**, sotto **Leggere in un’altra app RSS**, scrivi per quale app è e scegli **Crea una password**. Poi, nell’app, aggiungi un account di tipo **FreshRSS** e copia i tre valori che Read ti mostra: l’indirizzo, il nome utente e la password. Se l’app non ha FreshRSS, cerca **Google Reader** o **Google Reader API**.
+In **Impostazioni › Token**, scegli **Un’altra app RSS**, scrivi quale e scegli **Crea una password**. Poi, nell’app, aggiungi un account di tipo **FreshRSS** e copia i tre valori che Read ti mostra: l’indirizzo, il nome utente e la password. Se l’app non ha FreshRSS, cerca **Google Reader** o **Google Reader API**.
 
 Ogni app ha la sua password. Apre solo questo: non il tuo account, la AI, i tuoi token o le impostazioni. Per scollegare un’app scegli **Rimuovi** accanto al suo nome.
 

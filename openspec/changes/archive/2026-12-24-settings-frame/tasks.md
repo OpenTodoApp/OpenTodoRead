@@ -1,0 +1,4 @@
+- [x] The settings in the reader's frame, with their home
+- [x] The slide in and out, off for less motion and from the keyboard
+- [x] What an action says, at the foot and in its section only
+- [x] Tests, design system, changelog

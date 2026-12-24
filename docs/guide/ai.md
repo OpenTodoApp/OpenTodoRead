@@ -23,7 +23,7 @@ Without a language in it, a summary is in the language of the app. Read always a
 
 ## Only if you turn it on
 
-Two analyses read every new article, and cost tokens for each: one finds the people, places and topics **Talked about**, the other puts articles in your [collections](collections.md). They are off until you turn them on.
+Two analyses read every new article, and cost tokens for each: one finds the people, places and topics **Talked about**, the other puts articles in your [collections](collections.md). They are off until you turn them on, under **When articles arrive**; each switch works at once.
 
 ## What it cannot do
 

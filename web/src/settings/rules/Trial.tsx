@@ -24,7 +24,7 @@ export function Trial({
     <section
       id="rule-trial"
       aria-label={words.ruleTrial}
-      className="scroll-mt-28 rounded-card border border-soft bg-surface p-4 max-lg:rounded-phone-card max-lg:border-0 lg:sticky lg:top-6"
+      className="scroll-mt-28 rounded-card border border-soft bg-surface p-4 max-lg:rounded-phone-card max-lg:border-0 @2xl:sticky @2xl:top-20"
     >
       {!body || !seen ? (
         <p className="text-body text-muted">{body ? '…' : words.ruleTrialEmpty}</p>

@@ -129,7 +129,7 @@ function Head({
 }) {
   return (
     <div
-      className={`flex min-h-10 flex-wrap items-center gap-x-1 gap-y-3 ${back ? 'max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:-mx-4 max-lg:bg-ground max-lg:px-4 max-lg:py-2 max-lg:pt-[max(0.5rem,env(safe-area-inset-top))]' : ''}`}
+      className={`flex min-h-10 flex-wrap items-center gap-x-1 gap-y-3 ${back ? 'sticky top-0 z-10 -mx-4 bg-canvas px-4 py-2 max-lg:bg-ground max-lg:pt-[max(0.5rem,env(safe-area-inset-top))]' : ''}`}
     >
       {back}
       <h1 className="text-h1 text-strong max-lg:text-display">{title}</h1>
@@ -184,7 +184,7 @@ function Making({
   }
 
   return (
-    <div data-holds-notice className="space-y-6">
+    <div data-holds-notice className="@container space-y-6">
       <Head
         title={rule ? words.editRule : words.newRule}
         help={<HelpLink words={words} page="rules" topic={words.rules} />}
@@ -216,11 +216,11 @@ function Making({
           </>
         }
         below={
-          // On a phone what the rule takes is at the end of the page: how many it takes stays in sight.
+          // In a narrow window what the rule takes is at the end of the page: how many it takes stays in sight.
           seen && (
             <button
               type="button"
-              className="flex min-h-8 basis-full cursor-pointer items-center gap-1.5 text-meta font-medium text-accent lg:hidden"
+              className="flex min-h-8 basis-full cursor-pointer items-center gap-1.5 text-meta font-medium text-accent @2xl:hidden"
               onClick={() => document.getElementById('rule-trial')?.scrollIntoView({ behavior: 'smooth' })}
             >
               {words.ruleSeen(seen.matches, seen.total)}
@@ -230,7 +230,7 @@ function Making({
         }
       />
       {problem && <Notice tone="danger">{problem}</Notice>}
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[minmax(0,1fr)_24rem]">
+      <div className="grid gap-6 @2xl:grid-cols-[minmax(0,1fr)_17rem] @4xl:grid-cols-[minmax(0,1fr)_24rem]">
         <Builder words={words} draft={draft} sources={sources} labels={labels} onChange={setDraft} />
         <div>
           <Trial words={words} body={body} seen={seen} />
@@ -254,6 +254,8 @@ function useHash(): [string, (to: string) => void] {
       if (to) history.pushState(null, '', `#${to}`)
       else history.replaceState(null, '', location.pathname)
       setHash(to)
+      // The page scrolls beside the list of settings, or with the window on a phone.
+      document.querySelector('main')?.scrollTo?.({ top: 0 })
       document.documentElement.scrollTop = 0
     },
   ]
