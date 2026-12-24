@@ -12,6 +12,7 @@ import { Dialog } from './Dialog'
 import { Similar } from './Similar'
 import { Summary } from './Summary'
 import { TextLookMenu } from './TextLookMenu'
+import { putOff } from './place'
 import { isTimed, placeIn, secondIn, usePlace } from './usePlace'
 import { WholeText, type PageWork } from './WholeText'
 import { MakeSpeech, WriteSaid } from './SoundWork'
@@ -116,6 +117,8 @@ export function ArticleView({
     item,
     playing && (timed || !isEpisode(item)),
     player && timed ? { at, onRead: (second, over) => player.readTo(item, second, over) } : undefined,
+    // Opening what was put off does not mark it read: reading it to its end does.
+    item.read || !putOff(item) || isEpisode(item) ? undefined : () => onPatch(item.id, { read: true }),
   )
   /** From the paragraph at the top of the page. */
   const hear = () =>

@@ -42,7 +42,7 @@ export function useList({
   const [proposals, setProposals] = useState<PickProposal[]>([])
   const [peek, setPeek] = useState<number | null>(null)
   const [leaving, setLeaving] = useState<Record<number, 'left' | 'right'>>({})
-  const [undo, setUndo] = useState<{ text: string; run: () => void } | null>(null)
+  const [undo, setUndo] = useState<{ text: string; run: () => void; go?: () => void } | null>(null)
   const [problem, setProblem] = useState('')
   const [loaded, setLoaded] = useState(false)
   const paced = isPaced(place)
@@ -102,8 +102,9 @@ export function useList({
 
   const reload = () => load(place)
 
-  /** A decision takes the article out of the list it no longer belongs to, and can be undone for a while. */
-  function decided(item: Item, text: string, change: Partial<Item>, back: () => void) {
+  /** A decision takes the article out of the list it no longer belongs to, and can be undone for a while; go shows
+   * where it went. */
+  function decided(item: Item, text: string, change: Partial<Item>, back: () => void, go?: () => void) {
     const leaves = (place.show === 'unread' && (change.read || change.later)) || (place.show === 'later' && change.read)
     const at = items.findIndex((i) => i.id === item.id)
     const after = shown[shown.findIndex((i) => i.id === item.id) + 1]
@@ -118,6 +119,7 @@ export function useList({
     if (peek === item.id) setPeek(leaves && after ? after.id : peek)
     setUndo({
       text,
+      go,
       run: () => {
         back()
         if (leaves)

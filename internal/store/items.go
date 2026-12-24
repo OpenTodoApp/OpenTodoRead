@@ -515,8 +515,8 @@ func (s *Store) SetPlace(ctx context.Context, id int64, place int) error {
 	return err
 }
 
-// SetLater puts an item off to read later, until a time or, with until zero, until the person has time. A zero at
-// takes it back.
+// SetLater puts an item off to read later, until a time or, with until zero, until the person has time. What is put off
+// is still to read, also when it was opened before, which marks it read. A zero at takes it back.
 func (s *Store) SetLater(ctx context.Context, id int64, at, until time.Time) error {
 	if _, err := s.Item(ctx, id); err != nil {
 		return err
@@ -528,9 +528,18 @@ func (s *Store) SetLater(ctx context.Context, id int64, at, until time.Time) err
 		return t.Unix()
 	}
 	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, later_at, later_until) VALUES (?, ?, ?)
-		ON CONFLICT DO UPDATE SET later_at = excluded.later_at, later_until = excluded.later_until`,
+		ON CONFLICT DO UPDATE SET later_at = excluded.later_at, later_until = excluded.later_until,
+		read_at = iif(excluded.later_at > 0, 0, read_at)`,
 		id, unix(at), unix(until))
 	return err
+}
+
+// CountLater counts what is listed under Later: put off, and still to read.
+func (s *Store) CountLater(ctx context.Context) (n int, err error) {
+	err = s.rd.QueryRowContext(ctx, `SELECT count(*) FROM item_states st JOIN items i ON i.id = st.item_id
+		LEFT JOIN subscriptions sub ON sub.source_id = i.source_id
+		WHERE st.later_at > 0 AND st.read_at = 0 AND `+visible).Scan(&n)
+	return n, err
 }
 
 // MarkAllRead marks read every item that q lists (without its limit) up to and including the newest one shown.

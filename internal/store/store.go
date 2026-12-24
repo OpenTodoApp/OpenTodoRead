@@ -499,7 +499,9 @@ var migrations = []string{
 	   marks TEXT NOT NULL, -- JSON: the place and the second each paragraph starts at
 	   made_at INTEGER NOT NULL
 	 )`,
-	// 45: a rule is a list of conditions, all to be met, and a list of actions, and can be paused. What a rule said in
+	// 45: what was put off after it was opened was still marked read, so Later did not list it. It is still to read.
+	`UPDATE item_states SET read_at = 0 WHERE read_at > 0 AND later_at > read_at`,
+	// 46: a rule is a list of conditions, all to be met, and a list of actions, and can be paused. What a rule said in
 	// columns (its words in a field, those left out, a source, one action) becomes the same lists.
 	`CREATE TABLE new_rules (
 	  id TEXT PRIMARY KEY,

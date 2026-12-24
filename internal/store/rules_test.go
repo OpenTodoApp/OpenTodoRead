@@ -79,10 +79,10 @@ func TestRuleCheck(t *testing.T) {
 	}
 }
 
-// Rules made before they had lists of conditions (migration 45) are the same rules.
+// Rules made before they had lists of conditions (migration 46) are the same rules.
 func TestOldRulesBecomeConditions(t *testing.T) {
 	dir := t.TempDir()
-	oldDatabase(t, dir, 44,
+	oldDatabase(t, dir, 45,
 		`INSERT INTO rules (id, source_id, field, words, but_not, action, label, hits, created_at) VALUES
 		 ('b', '', 'title', '["a, b", "\"C++\""]', '[]', 'read', '', 7, 2), ('a', 's', 'any', '["x"]', '["y"]', 'label', 'It''s "so"', 0, 1)`)
 	s, err := Open(t.Context(), dir)

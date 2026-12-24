@@ -626,7 +626,7 @@ export const api = {
     call<Appearance & { id: string }>('POST', '/api/v1/appearance/themes', { theme, use }),
   removeTheme: (id: string) =>
     call<Appearance>('DELETE', `/api/v1/appearance/themes/${encodeURIComponent(id.replace(/^user:/, ''))}`),
-  sources: () => call<{ sources: Source[]; care?: CareSummary }>('GET', '/api/v1/sources'),
+  sources: () => call<{ sources: Source[]; care?: CareSummary; later?: number }>('GET', '/api/v1/sources'),
   changeSources: (ids: string[], change: SourcesChange) =>
     call<{ sources: Source[]; care: CareSummary }>('POST', '/api/v1/sources/bulk', { ids, ...change }),
   otd: () => call<OTDView>('GET', '/api/v1/opentodo'),

@@ -17,7 +17,7 @@ Element.prototype.scrollIntoView = () => {}
 window.scrollTo = () => {}
 
 /** A server that answers the reader's calls and remembers the ones it was sent. */
-function server(many = 1, picked = false, picks = 1, skipped = false, byAI = false) {
+function server(many = 1, picked = false, picks = 1, skipped = false, byAI = false, later?: string) {
   const calls: { method: string; url: string; body?: string }[] = []
   vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
     calls.push({ method: init.method ?? 'GET', url, body: init.body as string | undefined })
@@ -255,6 +255,7 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
             summary: '',
             published: '2026-12-20T10:00:00Z',
             read: false,
+            later,
             labels: ['later'],
             echo: { id: 9, title: 'Kept Go' },
           },
@@ -416,6 +417,35 @@ describe('Reader', () => {
     // Later is a place of its own.
     fireEvent.click(sidebar().getByRole('button', { name: en.later }))
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=later')).toBe(true))
+  })
+
+  it('counts what is put off beside Later, also what was opened first, and leads there', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click((await screen.findAllByText('Go 2'))[0])
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === 'PATCH' && c.body === JSON.stringify({ read: true }))).toBe(true),
+    )
+    const bar = within(screen.getByRole('toolbar', { name: en.decisions('Go 2') }))
+    fireEvent.click(bar.getByRole('button', { name: en.readLater }))
+    fireEvent.click(screen.getByRole('menuitem', { name: en.someday }))
+    expect(await screen.findByRole('button', { name: `${en.later}1` })).toBeTruthy()
+    // Taken back, it is read again, as it was.
+    fireEvent.click(screen.getByRole('button', { name: en.undo }))
+    await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ later: '', read: true }))).toBe(true))
+    expect(screen.queryByRole('button', { name: `${en.later}1` })).toBeNull()
+    fireEvent.click(bar.getByRole('button', { name: en.readLater }))
+    fireEvent.click(screen.getByRole('menuitem', { name: en.someday }))
+    fireEvent.click(screen.getByRole('button', { name: en.show }))
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=later')).toBe(true))
+  })
+
+  it('leaves under Later what is only opened', async () => {
+    const calls = server(1, false, 1, false, false, 'someday')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click((await screen.findAllByText('Go 2'))[0])
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items/1' && c.method === 'GET')).toBe(true))
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false)
   })
 
   it('lists a watcher’s finds, and they are no longer new', async () => {
