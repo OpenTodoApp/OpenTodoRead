@@ -1,0 +1,23 @@
+{
+  "description": { "message": "Save the page you see in your own OpenTodo Read, to read later or to keep." },
+  "save": { "message": "Save in Read" },
+  "address": { "message": "Address of your Read" },
+  "token": { "message": "Token" },
+  "tokenHint": { "message": "Make one in Read, in Settings › Tokens." },
+  "connect": { "message": "Connect" },
+  "saving": { "message": "Saving…" },
+  "saved": { "message": "Saved under Later" },
+  "highlight": { "message": "Highlight the words selected" },
+  "highlighted": { "message": "Highlighted, and kept in your memory" },
+  "keep": { "message": "Keep in the memory" },
+  "kept": { "message": "Kept in your memory" },
+  "open": { "message": "Open in Read" },
+  "change": { "message": "Change the connection" },
+  "again": { "message": "Try again" },
+  "noPage": { "message": "This page cannot be saved." },
+  "unreachable": { "message": "Your Read does not answer." },
+  "refused": { "message": "Read does not accept this token." },
+  "notThere": { "message": "The page is saved, but these words are not in its text." },
+  "tooLong": { "message": "This page is too long to save." },
+  "denied": { "message": "The browser needs your permission to talk to your Read." }
+}

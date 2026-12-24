@@ -214,6 +214,9 @@ var mcpTools = []schema{
 	{"name": "read_later", "title": "Read later", "annotations": changes,
 		"description": "Puts articles off to read later: they leave the unread until then, and stay under later until read. until is an RFC 3339 time within a year, \"someday\" (the default) for when the person has time, or \"\" to take them back.",
 		"inputSchema": object([]string{"ids"}, schema{"ids": ids, "until": schema{"type": "string"}})},
+	{"name": "save_for_later", "title": "Save a page for later", "annotations": changes,
+		"description": "Puts any web page in Later by its address, to read when the person has time: an article like the others, in the source of saved pages, which goes on to be read, kept or skipped. Unlike keep_page it does not put it in their memory. The page is read now, unless html gives it (the whole page, or the article alone), which then is what is saved and nothing is asked of its site. One of an article they have already is that article. Only when the person asks for it.",
+		"inputSchema": object([]string{"url"}, schema{"url": str("The page's address."), "title": str("What to call it if the page does not say."), "html": str("The page's HTML, when you have it.")})},
 	{"name": "set_episode_position", "title": "Where an episode continues", "annotations": changes,
 		"description": "Sets where the person goes on from in a podcast episode, on every device: position in seconds, 0 to start over, or finished true for one heard to the end, which is then read.",
 		"inputSchema": object([]string{"id"}, schema{"id": schema{"type": "integer"}, "position": schema{"type": "integer", "minimum": 0, "description": "Seconds from the start."}, "finished": schema{"type": "boolean"}})},
@@ -860,6 +863,16 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return map[string]any{"id": it.ID, "position": it.Heard, "duration": it.Seconds, "finished": done, "read": it.Read}, nil
+	case "save_for_later":
+		var in struct{ URL, Title, HTML string }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		it, err := s.saveForLater(ctx, in.URL, in.Title, in.HTML, "Saved")
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"id": it.ID, "title": it.Title, "source": it.SourceName, "url": it.URL, "minutes": store.ReadingMinutes(it.Size)}, nil
 	case "read_later":
 		var in struct {
 			IDs   []int64

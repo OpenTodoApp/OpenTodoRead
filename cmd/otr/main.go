@@ -65,6 +65,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr later                what you put off, with when it comes back
   otr later ID… [-until tonight|tomorrow|weekend|someday|TIME]   put off for later (someday by default);
                            -until "" takes them back
+  otr later ADDRESS…       put any web page in what you read later (-file PAGE.html: as you have it, without asking its site)
   otr halfway              what you started and left before its end, to hear or to read
   otr explore              something beyond your five: one article from a source you seldom open, and two a folder
   otr pins                 the places at hand in the app's sidebar, in their order
@@ -910,6 +911,27 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 				fmt.Fprintf(t, "%d\t%s\t%s\t%s\n", a.ID, when, a.Source, a.Title)
 			}
 			return t.Flush()
+		}
+		for i, w := range words {
+			if !strings.Contains(w, ".") {
+				continue
+			}
+			in := map[string]string{"url": w}
+			if *themeFile != "" {
+				page, err := os.ReadFile(*themeFile)
+				if err != nil {
+					return err
+				}
+				in["html"] = string(page)
+			}
+			var r struct {
+				Item article `json:"item"`
+			}
+			if err := c.call(ctx, "POST", "/api/v1/saved", in, &r); err != nil {
+				return fmt.Errorf("%s: %w", w, err)
+			}
+			fmt.Fprintf(out, "%d\t%s\n", r.Item.ID, r.Item.Title)
+			words[i] = strconv.FormatInt(r.Item.ID, 10)
 		}
 		list, err := ids()
 		if err != nil {

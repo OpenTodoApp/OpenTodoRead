@@ -14,6 +14,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   memory, or for one category. No streaks, and nothing piles up. *For scripts and agents:* `again`, `question` and `hide` on
   `PATCH /api/v1/marks/{id}`, `category` on `/api/v1/memory/given-back`, `otr highlight` and the new options of `otr highlights`,
   the MCP tools `highlight` and `change_highlight`.
+- **Save any page for later.** With + in Later, or by sharing it from your phone, a web page becomes an article to read like the
+  others, whether or not you follow its site. A browser extension saves the page as you see it, also behind a sign-in, and highlights
+  the words you selected; it talks only to your Read. It is a file of the release, to load by hand for now. *For scripts and
+  agents:* `POST /api/v1/saved`, `otr later ADDRESS`, the MCP tool `save_for_later`.
 - **Today is a page to enjoy.** One article large, with its picture, the others small, something you once highlighted, and then
   "That's all for today." No counts and no progress bar. What you left halfway is one line at the top; why these five is at the
   end, for when you want to know. *For scripts and agents:* `/api/v1/halfway` and `/api/v1/memory/given-back`, `otr halfway` and

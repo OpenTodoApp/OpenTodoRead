@@ -836,6 +836,8 @@ export const api = {
     return call<{ kept: Kept[]; next?: string }>('GET', `/api/v1/memory?${q}`)
   },
   keep: (itemId: number, category = '') => call<{ kept: Kept }>('POST', '/api/v1/memory', { itemId, category }),
+  /** Any web page, put in Later by its address: an article of the source of saved pages. */
+  saveForLater: (url: string, title = '') => call<{ item: Item }>('POST', '/api/v1/saved', { url, title }),
   /** Any web page, by its address; again for one without its text, tries to read it again. */
   keepPage: (url: string, title = '') => call<{ kept: Kept }>('POST', '/api/v1/memory', { url, title }),
   /** Brings in the links of a file Pocket or Omnivore gave; with preview, only says what is in it. */

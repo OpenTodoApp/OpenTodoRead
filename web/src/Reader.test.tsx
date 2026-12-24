@@ -61,6 +61,7 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
       return json({ pins: pinned.map((p) => ({ name: p.kind === 'source' ? 'Go' : p.ref, ...p })), chosen: true })
     }
     if (url.startsWith('/api/v1/memory/given-back')) return json({ marks: [] })
+    if (url === '/api/v1/saved') return json({ item: { id: 1 } })
     if (url === '/api/v1/push') return json({ key: '', devices: [] })
     if (url === '/api/v1/watchers') return json({ watchers: [{ id: 'w1', name: 'SQLite', words: 'sqlite', new: 2 }] })
     const kept = {
@@ -831,6 +832,20 @@ describe('Reader', () => {
       ).toBe(true),
     )
     expect((await screen.findAllByRole('button', { name: en.kept })).length).toBe(2)
+  })
+
+  it('puts a page in Later, shared from the phone or by its address', async () => {
+    const calls = server()
+    const saved = () => calls.filter((c) => c.url === '/api/v1/saved').map((c) => c.body)
+    history.replaceState(null, '', '/share?title=A+post&url=https%3A%2F%2Fexample.org%2Fpost')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(en.shareLater) }))
+    fireEvent.click(await screen.findByRole('button', { name: en.savePage }))
+    expect(saved()).toEqual(['{"url":"https://example.org/post","title":"A post"}'])
+    fireEvent.change(screen.getByLabelText(en.address), { target: { value: 'example.org/other' } })
+    fireEvent.click(screen.getByRole('button', { name: en.save }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(saved()[1]).toBe('{"url":"example.org/other","title":""}')
   })
 
   it('keeps a page shared from the phone, and opens it in the memory', async () => {

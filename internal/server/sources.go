@@ -309,6 +309,9 @@ func (s *Server) exportOPML(w http.ResponseWriter, r *http.Request, v *visitor) 
 	entries := make([]opml.Entry, 0, len(subs))
 	logins := 0
 	for _, sub := range subs {
+		if sub.URL == store.SavedSourceURL { // no other reader can follow it
+			continue
+		}
 		entries = append(entries, opml.Entry{URL: sub.URL, Title: sub.Name, SiteURL: sub.SiteURL, Folder: sub.Folder, List: sub.List})
 		if sub.Login {
 			logins++

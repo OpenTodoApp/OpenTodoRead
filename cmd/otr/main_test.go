@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -574,6 +575,8 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 			_, _ = io.WriteString(w, `{"backup":{"name":"read-20270102-030000.tar.gz","size":1048576,"createdAt":"2027-01-02T03:00:00Z"}}`)
 		case r.URL.Path == "/api/v1/memory/export":
 			_, _ = io.WriteString(w, `{"format":"opentodoread-memory","kept":[]}`+r.URL.Query().Get("format"))
+		case r.URL.Path == "/api/v1/saved":
+			_, _ = io.WriteString(w, `{"item":{"id":31,"title":"The harbour"}}`)
 		default:
 			w.WriteHeader(http.StatusNoContent)
 		}
@@ -637,6 +640,10 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 	}
 	if err := run(t.Context(), []string{"rules", "crypto"}, io.Discard); err == nil {
 		t.Fatal("a rule without an action")
+	}
+	if out := do("later", "example.org/post", "-until", "someday"); !strings.Contains(out, "31\tThe harbour") || !slices.Contains(sent, `POST /api/v1/saved {"url":"example.org/post"}`) ||
+		!slices.Contains(sent, `PATCH /api/v1/items/31 {"later":"someday"}`) {
+		t.Fatalf("a page for later: %q %v", out, sent)
 	}
 	if out := do("later"); !strings.Contains(out, "7  someday  News  Why SQLite") {
 		t.Fatalf("later: %q", out)

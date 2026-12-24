@@ -12156,6 +12156,137 @@
         ]
       }
     },
+    "/api/v1/saved": {
+      "post": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "postSaved",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "html": {
+                    "type": "string"
+                  },
+                  "title": {
+                    "type": "string"
+                  },
+                  "url": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "item": {
+                      "properties": {
+                        "author": {
+                          "type": "string"
+                        },
+                        "content": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "integer"
+                        },
+                        "labels": {
+                          "items": {},
+                          "type": "array"
+                        },
+                        "later": {
+                          "type": "string"
+                        },
+                        "minutes": {
+                          "type": "integer"
+                        },
+                        "page": {
+                          "type": "string"
+                        },
+                        "published": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "read": {
+                          "type": "boolean"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "sourceId": {
+                          "type": "string"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "author",
+                        "id",
+                        "labels",
+                        "later",
+                        "published",
+                        "read",
+                        "source",
+                        "sourceId",
+                        "summary",
+                        "title",
+                        "url"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "item"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `page_address`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "Puts any web page (url, with a title for when the page gives none) in Later: an article of the source of saved pages, made with the first one. html is the page as a browser shows it, up to 4 MB: then nothing is asked of its site. The page of an article there already is that article, which gets the text sent when it is longer.",
+        "tags": [
+          "Articles"
+        ]
+      }
+    },
     "/api/v1/search": {
       "get": {
         "description": "Signed in, with a session or a token.",

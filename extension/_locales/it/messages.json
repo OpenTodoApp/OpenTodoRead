@@ -1,0 +1,23 @@
+{
+  "description": { "message": "Salva la pagina che vedi nel tuo OpenTodo Read, da leggere più tardi o da conservare." },
+  "save": { "message": "Salva in Read" },
+  "address": { "message": "Indirizzo del tuo Read" },
+  "token": { "message": "Token" },
+  "tokenHint": { "message": "Creane uno in Read, in Impostazioni › Token." },
+  "connect": { "message": "Collega" },
+  "saving": { "message": "Salvo…" },
+  "saved": { "message": "Salvata in Più tardi" },
+  "highlight": { "message": "Sottolinea le parole selezionate" },
+  "highlighted": { "message": "Sottolineate, e conservate nella tua memoria" },
+  "keep": { "message": "Conserva nella memoria" },
+  "kept": { "message": "Conservata nella tua memoria" },
+  "open": { "message": "Apri in Read" },
+  "change": { "message": "Cambia il collegamento" },
+  "again": { "message": "Riprova" },
+  "noPage": { "message": "Questa pagina non si può salvare." },
+  "unreachable": { "message": "Il tuo Read non risponde." },
+  "refused": { "message": "Read non accetta questo token." },
+  "notThere": { "message": "La pagina è salvata, ma queste parole non sono nel suo testo." },
+  "tooLong": { "message": "Questa pagina è troppo lunga da salvare." },
+  "denied": { "message": "Il browser ha bisogno del tuo permesso per parlare con il tuo Read." }
+}

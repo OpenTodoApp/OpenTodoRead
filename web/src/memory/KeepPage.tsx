@@ -1,29 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { api, Refusal, type Imported, type Kept } from '../api'
+import { api, type Imported, type Kept } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
 import { Button, Field, Problem } from '../ui'
 import { ImportSaved } from './ImportSaved'
-
-/** Keeps the web page at an address: what is happening, and why it could not. */
-export function useKeepPage(words: Words, onKept: (k: Kept) => void) {
-  const [busy, setBusy] = useState(false)
-  const [problem, setProblem] = useState('')
-  async function keep(url: string, title = '') {
-    setBusy(true)
-    setProblem('')
-    try {
-      onKept((await api.keepPage(url, title)).kept)
-    } catch (e) {
-      const code = e instanceof Refusal ? e.code : ''
-      setProblem(code === 'page_address' ? words.keepPageAddress : (e instanceof Refusal && e.message) || words.offline)
-    } finally {
-      setBusy(false)
-    }
-  }
-  return { keep, busy, problem }
-}
+import { useWebPage } from './useWebPage'
 
 /** Any web page, kept in the memory by its address, whether or not its site is followed; or what was saved or
  * highlighted in another app, from the file it gave. */
@@ -40,10 +22,13 @@ export function KeepPage({
 }) {
   const [url, setUrl] = useState('')
   const [file, setFile] = useState<File>()
-  const { keep, busy, problem } = useKeepPage(words, onKept)
+  const { take, busy, problem } = useWebPage(words)
   function submit(e: FormEvent) {
     e.preventDefault()
-    void keep(url)
+    void take(
+      () => api.keepPage(url),
+      (r) => onKept(r.kept),
+    )
   }
   if (file) return <ImportSaved words={words} file={file} onImported={onImported} onClose={onClose} />
   return (

@@ -150,9 +150,9 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 				return err
 			}
 		}
-		// The oldest go, except what the person chose to keep.
+		// The oldest go, except what the person chose to keep. Saved pages were chosen one by one.
 		// #nosec G202 -- chosen is fixed SQL with a fixed column name; the values are parameters
-		_, err := tx.ExecContext(ctx, `DELETE FROM items WHERE source_id = ? AND id NOT IN (
+		_, err := tx.ExecContext(ctx, `DELETE FROM items WHERE source_id = ? AND source_id NOT IN (SELECT id FROM sources WHERE url = '`+SavedSourceURL+`') AND id NOT IN (
 			SELECT id FROM items WHERE source_id = ? ORDER BY published DESC, id DESC LIMIT ?)
 			AND NOT `+chosen("items.id"), sourceID, sourceID, KeepItems)
 		return err

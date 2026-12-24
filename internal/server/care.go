@@ -49,6 +49,8 @@ type careSummary struct {
 
 func careOf(sub store.Subscription, st *store.SourceStats, weight int, now time.Time) string {
 	switch {
+	case sub.URL == store.SavedSourceURL: // it brings what the person puts there, and nothing by itself
+		return ""
 	case sub.Failures > 0:
 		return careBroken
 	case st.Last.IsZero() || now.Sub(st.Last) > 30*24*time.Hour:

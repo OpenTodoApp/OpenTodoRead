@@ -30,6 +30,7 @@ import { Pause } from './pace'
 import { reasonsOf } from './reasons'
 import { Pills } from './Pills'
 import { Sidebar as AppSidebar, SidebarEdge } from './Sidebar'
+import { SavePage } from './SavePage'
 import { ShareSheet } from './ShareSheet'
 import { TabBar } from './TabBar'
 import { TodayPage } from './TodayPage'
@@ -833,6 +834,7 @@ export const Share: StoryObj = {
     <ShareSheet
       words={words}
       shared={{ title: 'Come funziona il nuovo sistema elettorale, spiegato bene', url: 'https://www.ilpost.it/legge' }}
+      onSaved={nothing}
       onKept={nothing}
       onFollow={nothing}
       onKnow={nothing}
@@ -840,6 +842,11 @@ export const Share: StoryObj = {
       onClose={nothing}
     />
   ),
+}
+
+/** A page from anywhere, by its address, put in Later. */
+export const SaveAPage: StoryObj = {
+  render: () => <SavePage words={words} onSaved={nothing} onClose={nothing} />,
 }
 
 const deciding = (selected: boolean): Decide => ({

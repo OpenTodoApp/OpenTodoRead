@@ -39,6 +39,7 @@ otr read 42                        # one article as plain text, whole when its f
 otr read 42 -continue              # from where the user stopped; -stopped N sets it (a character of the text, 0 starts over)
 otr mark 42 43 -json               # read; -unread undoes it
 otr later 42 -until tomorrow -json # tonight, tomorrow, weekend, someday or an RFC 3339 time; -until "" takes back
+otr later https://example.org/post  # any web page, to read later: an article, not yet in the memory
 otr later -json                    # what was put off, and when it comes back
 otr listen -json                   # podcast episodes half heard: position and duration in seconds; -unread for the new ones
 otr listen 42 -at 31:20 -json      # where to go on from (0 starts over); -done when heard to the end, which marks it read

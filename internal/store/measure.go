@@ -13,7 +13,7 @@ type Measures struct {
 	// deleted rows left, used again before it grows.
 	Bytes, WALBytes, FreeBytes int64
 	Articles, Kept             int
-	// Sources are those followed that are fetched (newsletters are not); Failing are those whose last fetch failed;
+	// Sources are those followed that are fetched (newsletters and saved pages are not); Failing are those whose last fetch failed;
 	// Due are those whose time has come, and Lag is how long the first of them has waited.
 	Sources, Failing, Due int
 	Lag                   time.Duration
@@ -26,7 +26,7 @@ type Waits struct {
 	Took  time.Duration
 }
 
-const fetched = ` FROM sources s WHERE s.url NOT LIKE 'mail:%' AND EXISTS (SELECT 1 FROM subscriptions sub WHERE sub.source_id = s.id)`
+const fetched = ` FROM sources s WHERE s.url LIKE 'http%' AND EXISTS (SELECT 1 FROM subscriptions sub WHERE sub.source_id = s.id)`
 
 // Measure reads them.
 func (s *Store) Measure(ctx context.Context, now time.Time) (Measures, error) {

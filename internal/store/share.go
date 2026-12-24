@@ -125,13 +125,13 @@ func (s *Store) UnshareLabel(ctx context.Context, label string) error {
 }
 
 // SharedItems are the articles of a shared feed, the last put in the collection first. Newsletters stay out: they were
-// sent to the person, with their own links in them.
+// sent to the person, with their own links in them. So do saved pages, which may be as only the person sees them.
 func (s *Store) SharedItems(ctx context.Context, sh *Share) ([]SharedItem, error) {
 	// #nosec G202 -- fixed SQL; the values are parameters
 	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.url, i.title, i.author, s.title, i.summary,
 		CASE WHEN ? THEN `+itemContent+` ELSE '' END, i.published, max(l.added_at, i.published) AS added
 		FROM item_labels l JOIN items i ON i.id = l.item_id `+itemJoins+`
-		WHERE l.label = ? AND s.url NOT LIKE '`+MailSourcePrefix+`%' AND `+visible+`
+		WHERE l.label = ? AND s.url LIKE 'http%' AND `+visible+`
 		ORDER BY added DESC, i.id DESC LIMIT ?`, sh.Whole, sh.Label, ShareMost)
 	if err != nil {
 		return nil, err

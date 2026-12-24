@@ -129,6 +129,17 @@ for people who run Read and the disclosure policy.
 - **Not defended:** a token has no scopes: it reads and orders everything its person can (sources, memory, rules,
   watchers, the five). It does not expire; revoke it in Settings → Tokens.
 
+### The browser extension
+
+- **Defended:** the extension reading pages the person did not save; the token or a page going anywhere but the person's Read; a page
+  taking the token.
+- **Mechanism:** `extension/manifest.json` asks for the page in front of the person, when they press the button, and for one server,
+  the one they name. It runs no script in pages otherwise. The page is copied in the page's own context, and the token stays in the
+  extension's, in this browser's storage and not in the synced one. Its pages load no script but their own.
+- **Verified by:** `web/src/extension.test.ts`.
+- **Not defended:** whoever can read the browser's profile has the token, as they have its cookies; it can be removed in Settings ›
+  Tokens. With an `http://` address the token and the pages travel in clear.
+
 ### Another RSS app, or whoever finds its password
 
 - **Defended:** an app's password opening the account, the AI, tokens, `/api/v1` or `/mcp`; the account's password or a
@@ -171,6 +182,9 @@ A feed, a site, or whoever controls its DNS.
   never run, at most 200,000 nodes, 5,000 links and 200 articles. Only http(s) links without user info become articles, their
   titles and lines are text, escaped, then through `content.Clean`. The part of the page is a path of tags and classes of at
   most 300 characters, without pseudo-classes, also when it comes from an OPML file (`feed.CheckPath`).
+  A page a browser or an agent sends to be read later (`internal/server/save.go`, at most 5 MB) goes through the same reading and
+  cleaning as one Read asks for, and nothing is asked of its site. It may be as only the person sees it, behind a sign-in, so it is
+  never in the feed of a shared collection.
   A web page kept by its address (`internal/server/keep_page.go`) is read the same way, once each time the person or an
   agent of theirs asks: only http(s), without the name and password an address may carry; one on a private network is
   kept as a link and never asked for.
@@ -224,7 +238,7 @@ A feed, a site, or whoever controls its DNS.
   `TestListsOfAPage`, `TestAPageWithoutArticles` (`internal/feed/page_test.go`),
   `TestClean`, `TestArticle` (`internal/content`), `TestACutArticleIsReadFromItsPage`,
   `TestTheDemoReadsNoPage` (`internal/server/pages_test.go`), `TestSummaryReadsThePageWhenTheFeedHasNoText`,
-  `TestSummaryPageKeepsToPublicAddresses` (`internal/server/summary_page_test.go`), `TestKeepAnyPage`,
+  `TestSummaryPageKeepsToPublicAddresses` (`internal/server/summary_page_test.go`), `TestKeepAnyPage`, `TestSaveForLater` (`internal/server/save_test.go`),
   `TestKeepPageKeepsToPublicAddresses`, `TestTheDemoKeepsNoPage` (`internal/server/keep_page_test.go`),
   `TestImportOmnivore`, `TestImportOnTheDemoAndPrivateAddresses` (`internal/server/imports_test.go`), `TestLimits`
   (`internal/readlater/readlater_test.go`), `TestReader` (images through the server, only with their

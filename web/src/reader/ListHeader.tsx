@@ -19,6 +19,7 @@ export function ListHeader({
   onAsk,
   onMenu,
   order,
+  onAdd,
   onMarkAll,
   onWatch,
   onMute,
@@ -46,6 +47,8 @@ export function ListHeader({
   onMenu: () => void
   /** Whether the oldest come first, and turning the list around; absent where the order is not the person's to choose. */
   order?: { oldest: boolean; onTurn: () => void }
+  /** Adds a page to what is shown; absent where nothing is added by hand. */
+  onAdd?: { label: string; run: () => void }
   /** Absent when there is nothing to mark read here. */
   onMarkAll?: () => void
   /** Keeps the words searched as a watcher; absent when there is nothing to keep. */
@@ -128,6 +131,11 @@ export function ListHeader({
               onClick={pin.run}
             >
               <Icon name="pin" className={pin.on ? 'fill-current' : ''} />
+            </Button>
+          )}
+          {onAdd && (
+            <Button variant="ghost" size="sm" className="ui-btn--icon" aria-label={onAdd.label} onClick={onAdd.run}>
+              <Icon name="plus" />
             </Button>
           )}
           {onEdit && (

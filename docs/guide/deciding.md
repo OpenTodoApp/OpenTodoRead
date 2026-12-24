@@ -39,6 +39,12 @@ On a computer, take a row with the mouse and drag it: in place of the sidebar yo
 
 Everything you put off is in **Later**, in the sidebar; on a phone it is the clock in the bar at the bottom. After you put an article off, **Show** takes you there. Opening one does not take it out of Later: it goes once you reach its end, mark it read or skip it.
 
+## Any page, for later
+
+**+** in **Later** adds a web page by its address, whether or not you follow its site. From a phone, share the page to Read and choose **Read later**. It is an article like the others, in a source called **Saved** that you can rename or put in a folder, and it stays until you remove it.
+
+The browser extension saves the page as you see it, also behind a sign-in, and the site is not asked again. One press puts it in Later; then you can keep it, or highlight the words you had selected. It is in the file `opentodo-read-browser-extension.zip` of each [release](https://github.com/OpenTodoApp/OpenTodoRead/releases): unpack it, open your browser’s extensions page, turn on the developer mode and load the folder. It works in Chrome, Edge, Brave and the like. It asks for the address of your Read and a [token](agents.md), and talks only to your Read.
+
 ## Later or keep?
 
 **Later** is for what you have not read yet. **Keep** is for what you want to find again: it puts a copy in your [memory](memory.md) for good, with your highlights and notes, even if the site takes it down.

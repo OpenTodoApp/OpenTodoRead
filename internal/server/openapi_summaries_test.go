@@ -153,6 +153,7 @@ var apiDocs = map[string]apiDoc{
 	"POST /api/v1/memory/import/preview": {"Memory", "Says what bringing in the same file would do, and changes nothing: how many links it has, how many are new (added) and how many have their text in it."},
 	"GET /api/v1/memory/export":          {"Memory", "Everything the person kept, with text, highlights and notes: format json (one file) or markdown (a zip of .md files by category)."},
 	"GET /api/v1/memory":                 {"Memory", "What the person kept, newest first, by words or by category; by pages."},
+	"POST /api/v1/saved":                 {"Articles", "Puts any web page (url, with a title for when the page gives none) in Later: an article of the source of saved pages, made with the first one. html is the page as a browser shows it, up to 4 MB: then nothing is asked of its site. The page of an article there already is that article, which gets the text sent when it is longer."},
 	"POST /api/v1/memory":                {"Memory", "Keeps for good an article (itemId), or any web page (url, with a title for when the page gives none): a copy of its text that stays when the source is gone. linkOnly says that the page's text could not be read; the same address again tries again."},
 	"GET /api/v1/memory/categories":      {"Memory", "The places of the memory, with what each holds, and how much is not placed yet. A place at the top also says what came there `last`, with its `picture` when it has one."},
 	"GET /api/v1/memory/{id}":            {"Memory", "Something kept, with its content and every highlight."},

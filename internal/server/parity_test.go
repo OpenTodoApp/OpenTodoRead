@@ -140,6 +140,7 @@ var ways = map[string]way{
 
 	// The memory.
 	"GET /api/v1/memory":                 {mcp: "search_memory", cli: "memory"},
+	"POST /api/v1/saved":                 {mcp: "save_for_later", cli: "later"},
 	"POST /api/v1/memory":                {mcp: "keep_articles keep_page", cli: "keep"},
 	"GET /api/v1/memory/{id}":            {mcp: "read_kept", cli: "kept"},
 	"PATCH /api/v1/memory/{id}":          {mcp: "place_kept", cli: "place"},

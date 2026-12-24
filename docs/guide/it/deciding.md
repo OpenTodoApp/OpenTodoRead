@@ -39,6 +39,12 @@ Sul computer, prendi una riga con il mouse e trascinala: al posto della barra la
 
 Tutto ciò che rimandi è in **Più tardi**, nella barra laterale; sul telefono è l’orologio nella barra in basso. Dopo aver rimandato un articolo, **Mostra** ti porta lì. Aprirne uno non lo toglie da Più tardi: esce quando arrivi in fondo, lo segni come letto o lo salti.
 
+## Una pagina qualsiasi, per dopo
+
+**+** in **Più tardi** aggiunge una pagina web dal suo indirizzo, che tu segua il sito oppure no. Dal telefono, condividi la pagina con Read e scegli **Leggi più tardi**. È un articolo come gli altri, in una fonte chiamata **Salvati** che puoi rinominare o mettere in una cartella, e resta finché non la togli.
+
+L’estensione per il browser salva la pagina come la vedi, anche dietro un accesso, senza chiederla di nuovo al sito. Un clic la mette in Più tardi; poi puoi conservarla, o sottolineare le parole che avevi selezionato. È nel file `opentodo-read-browser-extension.zip` di ogni [versione](https://github.com/OpenTodoApp/OpenTodoRead/releases): scompattalo, apri la pagina delle estensioni del browser, attiva la modalità sviluppatore e carica la cartella. Funziona in Chrome, Edge, Brave e simili. Chiede l’indirizzo del tuo Read e un [token](agents.md), e parla solo con il tuo Read.
+
 ## Più tardi o conserva?
 
 **Più tardi** è per ciò che non hai ancora letto. **Conserva** è per ciò che vuoi ritrovare: ne mette una copia nella tua [memoria](memory.md) per sempre, con le tue sottolineature e note, anche se il sito lo toglie.

@@ -29,6 +29,7 @@ import { placeAt, takeItem, takeWatcher, usePage, usePlaceKept, type Page } from
 import type { Got } from './player/player'
 import { usePlayer, useShown } from './player/usePlayer'
 import { Sidebar, type Home, SidebarEdge } from './reader/Sidebar'
+import { SavePage } from './reader/SavePage'
 import { ShareSheet, sharedFrom, type Shared } from './reader/ShareSheet'
 import { TabBar, tabBarRoom } from './reader/TabBar'
 import { ListenPage, useListen, withoutHeard } from './reader/ListenPage'
@@ -184,6 +185,7 @@ export function Reader({
   // On a phone the search shows once the tab bar's round button asks for it.
   const [searching, setSearching] = useState(false)
   // Adding a source: a site, the newsletters of the mailbox, or an address to look at at once (a shared page).
+  const [saving, setSaving] = useState(false)
   const [adding, setAdding] = useState<false | 'site' | 'mail' | { address: string }>(false)
   // The subject to mute, from a search, while its dialog is open.
   const [muting, setMuting] = useState<string>()
@@ -430,6 +432,17 @@ export function Reader({
     void openById(wanted)
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted])
+
+  /** A page just saved is the first under Later: there it is seen. */
+  function savedPage() {
+    setSaving(false)
+    setShared(null)
+    setOpen(null)
+    if (!plain(place) || place.show !== 'later')
+      setPlace({ show: 'later' }) // which loads it
+    else void list.reload().catch(() => setProblem(words.offline))
+    void followed.reload().catch(() => setProblem(words.offline))
+  }
 
   function later(item: Item, until: string) {
     // "" brings it back now.
@@ -1094,6 +1107,11 @@ export function Reader({
                           ? { oldest: list.order === 'oldest', onTurn: () => void turn() }
                           : undefined
                       }
+                      onAdd={
+                        plain(place) && place.show === 'later' && !demo
+                          ? { label: words.savePage, run: () => setSaving(true) }
+                          : undefined
+                      }
                       onMarkAll={canMarkAll && !onToday ? () => setMarking(true) : undefined}
                       onWatch={place.watcher ? undefined : () => void watch()}
                       onMute={place.watcher ? undefined : () => setMuting(typed.trim())}
@@ -1385,10 +1403,12 @@ export function Reader({
           {sidebar(() => setMenu(false))}
         </Drawer>
       )}
+      {saving && <SavePage words={words} onSaved={savedPage} onClose={() => setSaving(false)} />}
       {shared && (
         <ShareSheet
           words={words}
           shared={shared}
+          onSaved={savedPage}
           onClose={() => setShared(null)}
           onKept={(k) => {
             setShared(null)
