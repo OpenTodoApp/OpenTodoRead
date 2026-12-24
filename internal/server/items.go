@@ -390,16 +390,17 @@ func (s *Server) setItem(w http.ResponseWriter, r *http.Request, v *visitor) err
 			return nil
 		}
 	}
-	if in.Read != nil {
-		err = s.Store.SetRead(r.Context(), id, *in.Read, now)
-	}
-	if err == nil && in.Later != nil {
+	// Putting off makes it unread; read, said together with it, has the last word.
+	if in.Later != nil {
 		at, until, lerr := laterOf(*in.Later, now)
 		if lerr != nil {
 			return lerr
 		}
 		err = s.Store.SetLater(r.Context(), id, at, until)
 		s.wakePages() // whole when they come back to it, with or without a network
+	}
+	if err == nil && in.Read != nil {
+		err = s.Store.SetRead(r.Context(), id, *in.Read, now)
 	}
 	if errors.Is(err, store.ErrNotFound) {
 		return errNotFound

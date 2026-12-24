@@ -7,6 +7,8 @@ export function useFollowed(onOut: () => void) {
   const [sources, setSources] = useState<Source[]>([])
   // Whether the sources were read at least once: before that, none is not an answer.
   const [known, setKnown] = useState(false)
+  // How many articles are put off and still to read.
+  const [later, setLater] = useState(0)
   const [labels, setLabels] = useState<LabelCount[]>([])
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [talked, setTalked] = useState<EntityCount[]>([])
@@ -22,6 +24,7 @@ export function useFollowed(onOut: () => void) {
         api.watchers(),
       ])
       setSources(s.sources)
+      setLater(s.later ?? 0)
       setKnown(true)
       setWatchers(w.watchers)
       setLabels(l.labels)
@@ -45,6 +48,8 @@ export function useFollowed(onOut: () => void) {
     sources,
     setSources,
     known,
+    later,
+    setLater,
     labels,
     setLabels,
     suggestions,
