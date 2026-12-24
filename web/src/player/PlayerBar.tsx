@@ -51,7 +51,10 @@ export function PlayerBar({
   )
   return (
     <section aria-label={words.player}>
-      <div className="fixed inset-x-0 bottom-0 z-bar hidden border-t border-default bg-surface pb-[env(safe-area-inset-bottom)] lg:block">
+      <div
+        data-player-bar
+        className="fixed inset-x-0 bottom-0 z-bar hidden border-t border-default bg-surface pb-[env(safe-area-inset-bottom)] lg:block"
+      >
         <div className="flex h-[calc(4rem-1px)] items-center gap-4 px-4">
           <div className="flex items-center gap-1">
             {by(words.skipBack(back), `−${back}`, -back)}
@@ -72,7 +75,10 @@ export function PlayerBar({
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 bottom-0 z-bar h-[calc(7rem+env(safe-area-inset-bottom))] bg-linear-to-t from-canvas via-canvas/80 to-transparent group-has-data-phone-bar/app:hidden lg:hidden"
       />
-      <div className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-bar mx-auto flex max-w-[28rem] items-center overflow-hidden rounded-full border border-soft bg-pop py-1.5 ps-5 pe-1.5 shadow-3 group-has-data-episode-here/app:hidden group-has-data-phone-bar/app:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:hidden">
+      <div
+        data-player-bar
+        className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-bar mx-auto flex max-w-[28rem] items-center overflow-hidden rounded-full border border-soft bg-pop py-1.5 ps-5 pe-1.5 shadow-3 group-has-data-episode-here/app:hidden group-has-data-phone-bar/app:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:hidden"
+      >
         {name('flex-1')}
         {state !== 'playing' && state !== 'loading' && close}
         {on}

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { en } from '../i18n/words'
+import { emptyReader } from '../reader/emptyReader'
 import { App } from '../App'
 
 afterEach(() => {
@@ -107,7 +108,7 @@ function server(sources: unknown[] = []) {
       return json({ token, secret: app ? 'abcd-efgh-jkmn-pqrs-tvwx' : 'otr_secret' })
     }
     if (url === '/api/v1/tokens') return json({ tokens: [] })
-    return json({})
+    return emptyReader(url, init.method) ?? json({})
   })
   return calls
 }
@@ -120,18 +121,52 @@ describe('Settings', () => {
     history.replaceState(null, '', '/settings')
     render(<App words={en} load={status} />)
     const list = await screen.findByRole('navigation', { name: en.settingsSections })
-    expect(screen.getByRole('heading', { name: en.groupReading })).toBeTruthy()
+    expect(within(list).getByRole('heading', { name: en.groupReading })).toBeTruthy()
     fireEvent.click(list.querySelector('a[href="/settings/rules"]')!)
     expect(location.pathname).toBe('/settings/rules')
     expect(await screen.findByText('sponsor')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.remove }))
     fireEvent.click(screen.getByRole('button', { name: en.removeSure }))
     await waitFor(() => expect(calls).toContain('DELETE /api/v1/rules/r1'))
-    // On a wide screen the breadcrumb leads back to the settings, and the arrow to reading.
+    // The breadcrumb leads back to the home of the settings, which has every section again.
     fireEvent.click(screen.getByRole('link', { name: en.settings }))
-    expect(location.pathname).toBe('/settings/account')
-    fireEvent.click(await screen.findByRole('button', { name: en.backToReading }))
+    expect(location.pathname).toBe('/settings')
+    expect(screen.getByRole('heading', { level: 1, name: en.settings })).toBeTruthy()
+    fireEvent.click(within(screen.getByRole('main')).getByRole('link', { name: new RegExp(en.searchSettings) }))
+    expect(location.pathname).toBe('/settings/search')
+  })
+
+  it('keeps the sidebar beside it, and a place in it leads back to reading', async () => {
+    server([go])
+    history.replaceState(null, '', '/settings/about')
+    render(<App words={en} load={status} />)
+    const places = within(await screen.findByRole('navigation', { name: en.show }))
+    expect(places.queryByRole('button', { current: 'page' })).toBeNull()
+    expect(screen.getByRole('button', { name: en.settings }).getAttribute('aria-current')).toBe('page')
+    fireEvent.click(places.getByRole('button', { name: en.sources }))
+    expect(location.pathname).toBe('/sources')
+    expect(screen.queryByRole('navigation', { name: en.settingsSections })).toBeNull()
+    // The settings lie over the page they were opened from.
+    fireEvent.click(screen.getByRole('button', { name: en.settings }))
+    expect(await screen.findByRole('navigation', { name: en.settingsSections })).toBeTruthy()
+    history.back()
+    await waitFor(() => expect(location.pathname).toBe('/sources'))
+    await waitFor(() => expect(screen.queryByRole('navigation', { name: en.settingsSections })).toBeNull())
+    // From the settings, the search is the list's, with the keyboard on it.
+    fireEvent.click(screen.getByRole('button', { name: en.settings }))
+    fireEvent.keyDown(document.body, { key: '/' })
     expect(location.pathname).toBe('/')
+    expect(document.activeElement).toBe(screen.getByRole('searchbox'))
+  })
+
+  it('says what an action did only in its own section', async () => {
+    server([go])
+    history.replaceState(null, '', '/settings/sources')
+    render(<App words={en} load={status} />)
+    fireEvent.click(await screen.findByRole('button', { name: en.fetchAllButton }))
+    expect(await screen.findByText(en.fetchingAll(4))).toBeTruthy()
+    fireEvent.click(document.querySelector('a[href="/settings/about"]')!)
+    expect(screen.queryByText(en.fetchingAll(4))).toBeNull()
   })
 
   it('chooses how often sources are fetched, and fetches them all now', async () => {

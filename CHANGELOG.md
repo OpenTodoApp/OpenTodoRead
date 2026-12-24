@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The settings stay inside Read.** On a computer the sidebar, with the logo and your sources, stays beside them, as in
+  OpenTodo. "Settings" at the top leads to their home, which says what each section is for, and going in and out slides.
+  What a save says now shows for a few seconds at the foot of the window, and no longer follows you to another section.
+
 ## 0.6.0 - 2026-12-24
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no
