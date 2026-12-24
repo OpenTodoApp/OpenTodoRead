@@ -87,7 +87,7 @@ ui-baselines:
 # gosec, security analysis of the Go code, pinned like staticcheck. G101 (names like secrets that hold none) and G304
 # (files opened from the data directory) are left out as false positives, as in OpenTodo. CI
 # (.github/workflows/security.yml) runs gosec-sarif and sends the findings to the Security tab.
-GOSEC := GOTOOLCHAIN=$$(go env GOVERSION) go run github.com/securego/gosec/v2/cmd/gosec@v2.29.0 -exclude=G101,G304 -exclude-generated
+GOSEC := GOTOOLCHAIN=$$(go env GOVERSION) go run github.com/securego/gosec/v2/cmd/gosec@v2.30.0 -exclude=G101,G304 -exclude-generated
 
 gosec:
 	mkdir -p web/dist && touch web/dist/.keep
