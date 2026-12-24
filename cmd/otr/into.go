@@ -40,7 +40,7 @@ var intoName = regexp.MustCompile(`\((\d+)\)\.md$`)
 // exportInto writes the memory in a folder as Markdown files and, from the second time on, only what changed. What the person
 // changed there by hand is never written over nor removed: it is named instead.
 func exportInto(ctx context.Context, c *client, dir string, out io.Writer) error {
-	if err := os.MkdirAll(dir, 0o700); err != nil {
+	if err := os.MkdirAll(dir, 0o700); err != nil { // #nosec G703 -- the person names the folder on their own command line
 		return err
 	}
 	root, err := os.OpenRoot(dir) // no name in the export can leave the folder
