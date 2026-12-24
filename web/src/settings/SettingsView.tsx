@@ -131,15 +131,18 @@ export function SettingsView({
           </aside>
         )}
         <main
-          className={`min-w-0 space-y-8 px-4 pt-4 pb-16 lg:ps-8 lg:pt-6 ${shown.id === 'sources' || shown.id === 'opentodo' ? 'lg:max-w-[76rem]' : 'lg:max-w-[49rem]'}`}
+          className={`min-w-0 space-y-8 px-4 pt-4 pb-16 lg:ps-8 lg:pt-6 ${shown.id === 'sources' || shown.id === 'opentodo' || shown.id === 'rules' ? 'lg:max-w-[76rem]' : 'lg:max-w-[49rem]'}`}
         >
-          <div>
-            <div className="flex min-h-8 items-center gap-1">
-              <h1 className="text-h1 text-strong max-lg:text-display">{shown.label}</h1>
-              {shown.help && <HelpLink key={shown.help} words={words} page={shown.help} topic={shown.label} />}
+          {/* The rules draw their own title: it has a button, and gives its place to the builder's. */}
+          {shown.id !== 'rules' && (
+            <div>
+              <div className="flex min-h-8 items-center gap-1">
+                <h1 className="text-h1 text-strong max-lg:text-display">{shown.label}</h1>
+                {shown.help && <HelpLink key={shown.help} words={words} page={shown.help} topic={shown.label} />}
+              </div>
+              <p className="mt-2 max-w-[72ch] text-body text-muted max-lg:text-meta">{shown.lead ?? shown.line}</p>
             </div>
-            <p className="mt-2 max-w-[72ch] text-body text-muted max-lg:text-meta">{shown.lead ?? shown.line}</p>
-          </div>
+          )}
           <Problem>{problem}</Problem>
           {note && (
             <p role="status" className="rounded-card bg-success-soft px-4 py-2.5 text-meta text-on-success-soft">

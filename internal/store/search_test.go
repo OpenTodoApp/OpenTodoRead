@@ -29,7 +29,7 @@ func TestOldRulesAndWatchersKeepTheirMeaning(t *testing.T) {
 		t.Errorf("words %+v", rules)
 	}
 	for title, want := range map[string]bool{`A "foo" here`: true, "A foo here": false, "Now -50%": true, "Now 50%": false, "Topsail Zetas": true} {
-		if got := rules[0].Matches("s", title, "", ""); got != want {
+		if got := rules[0].Matches(&Arrival{SourceID: "s", Title: title}); got != want {
 			t.Errorf("%q: %v", title, got)
 		}
 	}
@@ -55,8 +55,8 @@ func TestOldRulesAndWatchersKeepTheirMeaning(t *testing.T) {
 		t.Fatal(err)
 	}
 	apple := Rule{Field: "any", Words: []string{"apple"}, Except: []string{"recipe"}, Action: "read"}
-	if n, list, err := s.PreviewRule(t.Context(), &apple, time.Unix(0, 0), 5); err != nil || n != 1 || len(list) != 1 || list[0].Title != "Apple park" {
-		t.Errorf("preview %d %v %v", n, list, err)
+	if seen, err := s.PreviewRule(t.Context(), &apple, time.Unix(100, 0), 30, 5); err != nil || seen.Matches != 1 || len(seen.Sample) != 1 || seen.Sample[0].Title != "Apple park" {
+		t.Errorf("preview %+v %v", seen, err)
 	}
 	if n, err := s.AddRule(t.Context(), &apple, time.Unix(200, 0)); err != nil || n != 1 {
 		t.Errorf("applied to %d, %v", n, err)

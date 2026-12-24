@@ -37,10 +37,25 @@ function server(sources: unknown[] = []) {
     if (url.includes('show=listening')) return json({ items: [] })
     if (url === '/api/v1/rules' && init.method === 'POST')
       return json({ rule: { id: 'r2', hits: 0, ...JSON.parse(String(init.body)) }, applied: 1 })
+    if (url === '/api/v1/rules/r1' && init.method === 'PATCH')
+      return json({
+        rule: { id: 'r1', when: [], then: [{ do: 'read' }], hits: 3, ...JSON.parse(String(init.body)) },
+        applied: 0,
+      })
     if (url === '/api/v1/rules')
       return json({
         rules: [
-          { id: 'r1', sourceId: '', field: 'title', words: ['sponsor'], except: ['wallet'], action: 'read', hits: 3 },
+          {
+            id: 'r1',
+            when: [
+              { field: 'title', values: ['sponsor'] },
+              { field: 'title', not: true, values: ['wallet'] },
+              { field: 'longer', minutes: 5 },
+            ],
+            then: [{ do: 'read' }],
+            paused: false,
+            hits: 3,
+          },
         ],
       })
     if (url.startsWith('/api/v1/mutes?'))
@@ -59,7 +74,14 @@ function server(sources: unknown[] = []) {
     if (url === '/api/v1/suggestions')
       return json({ suggestions: [{ key: 'k', sourceId: 's1', source: 'Go', word: 'webinar', skipped: 5 }] })
     if (url === '/api/v1/rules/preview')
-      return json({ matches: 2, days: 30, items: [{ id: 9, source: 'Go', title: 'Crypto is back', labels: [] }] })
+      return json({
+        matches: 2,
+        total: 40,
+        unread: 1,
+        perDay: [0, 2],
+        days: 30,
+        items: [{ id: 9, source: 'Go', title: 'Crypto is back', labels: [] }],
+      })
     if (url === '/api/v1/summary/prompt') {
       const sent = init.body ? (JSON.parse(String(init.body)) as { prompt: string }).prompt.trim() : ''
       return json({ prompt: sent || 'Read’s own.', default: 'Read’s own.', custom: !!sent && sent !== 'Read’s own.' })
@@ -124,7 +146,11 @@ describe('Settings', () => {
     fireEvent.click(list.querySelector('a[href="/settings/rules"]')!)
     expect(location.pathname).toBe('/settings/rules')
     expect(await screen.findByText('sponsor')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: en.remove }))
+    fireEvent.click(screen.getByRole('switch', { name: en.ruleOn }))
+    await waitFor(() => expect(calls).toContain('PATCH /api/v1/rules/r1 {"paused":true}'))
+    expect((await screen.findByRole('switch', { name: en.ruleOn, checked: false })) !== null).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: en.ruleOpen(en.ruleActions.read) }))
+    fireEvent.click(await screen.findByRole('button', { name: en.remove }))
     fireEvent.click(screen.getByRole('button', { name: en.removeSure }))
     await waitFor(() => expect(calls).toContain('DELETE /api/v1/rules/r1'))
     // On a wide screen the breadcrumb leads back to the settings, and the arrow to reading.
@@ -279,37 +305,63 @@ describe('Settings', () => {
     expect(await screen.findByText(en.mutedNow(3))).toBeTruthy()
     expect(calls).toContain('POST /api/v1/mutes?lang=en {"words":"world cup","for":"month"}')
   })
-  it('builds a rule from words, shows what it would take, and takes a suggestion', async () => {
+  it('builds a rule from blocks, shows what it would take, and takes a suggestion', async () => {
     const calls = server([go])
     history.replaceState(null, '', '/settings/rules')
     render(<App words={en} load={status} />)
-    const input = await screen.findByLabelText(en.ruleWords)
+    fireEvent.click(await screen.findByRole('button', { name: en.newRule }))
+    const add = (field: keyof typeof en.ruleFields) =>
+      fireEvent.click(
+        within(screen.getByRole('group', { name: en.ruleAddCondition })).getByRole('button', {
+          name: en.ruleFields[field],
+        }),
+      )
+    const input = screen.getByRole('textbox', { name: `${en.ruleFields.title}: ${en.ruleAddWord}` })
+    expect(screen.getByRole('button', { name: en.addRule })).toHaveProperty('disabled', true)
     fireEvent.change(input, { target: { value: 'crypto' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     fireEvent.change(input, { target: { value: 'nft,' } })
     expect(screen.getByRole('button', { name: en.removeWord('nft') })).toBeTruthy()
-    // Words to leave out have their field, and a dash before one puts it there; a comma in quotes is text.
-    const except = screen.getByLabelText(en.ruleExcept)
-    fireEvent.change(except, { target: { value: '-art' } })
-    fireEvent.keyDown(except, { key: 'Enter' })
+    // A dash before a word puts it among those to leave out, in a block of their own; a comma in quotes is text.
+    fireEvent.change(input, { target: { value: '-art,' } })
     fireEvent.change(input, { target: { value: '-"press note' } })
     fireEvent.change(input, { target: { value: '-"press note, again",' } })
-    expect(await screen.findByText(en.preview(2, 30))).toBeTruthy()
-    expect(screen.getByText('Crypto is back')).toBeTruthy()
-    fireEvent.click(screen.getByRole('radio', { name: en.actionLabel }))
-    fireEvent.change(screen.getByLabelText(en.labelName), { target: { value: 'Money' } })
+    expect(screen.getAllByRole('group', { name: en.ruleFields.title })).toHaveLength(2)
+    add('source')
+    fireEvent.change(screen.getByRole('combobox', { name: `${en.ruleFields.source}: ${en.ruleAddMore}` }), {
+      target: { value: 's1' },
+    })
+    add('length')
+    fireEvent.change(screen.getByRole('spinbutton', { name: en.ruleMinutes }), { target: { value: '12' } })
+    add('folder') // left empty: it says nothing
+    expect(await screen.findByText(en.ruleOf(40, 30))).toBeTruthy()
+    expect((await screen.findByText('Crypto')).tagName).toBe('MARK')
+    // What is marked read cannot wait too: one takes the other's place.
+    fireEvent.click(screen.getByRole('button', { name: en.ruleActions.read }))
+    fireEvent.click(screen.getByRole('button', { name: en.ruleActions.later }))
+    fireEvent.click(screen.getByRole('radio', { name: en.ruleUntil.weekend }))
+    fireEvent.click(screen.getByRole('button', { name: en.ruleActions.label }))
+    expect(screen.getByRole('button', { name: en.addRule })).toHaveProperty('disabled', true)
+    const label = screen.getByRole('combobox', { name: en.labelName })
+    fireEvent.change(label, { target: { value: 'Money' } })
+    fireEvent.blur(label)
     fireEvent.click(screen.getByRole('button', { name: en.addRule }))
     await waitFor(() => expect(calls.some((c) => c.startsWith('POST /api/v1/rules '))).toBe(true))
     expect(
       JSON.parse(calls.find((c) => c.startsWith('POST /api/v1/rules '))!.slice('POST /api/v1/rules '.length)),
     ).toEqual({
-      sourceId: '',
-      field: 'title',
-      words: ['crypto', 'nft'],
-      except: ['art', '"press note, again"'],
-      action: 'label',
-      label: 'Money',
+      when: [
+        { field: 'title', values: ['crypto', 'nft'] },
+        { field: 'title', not: true, values: ['art', '"press note, again"'] },
+        { field: 'source', values: ['s1'] },
+        { field: 'longer', minutes: 12 },
+      ],
+      then: [
+        { do: 'later', until: 'weekend' },
+        { do: 'label', label: 'Money' },
+      ],
     })
+    expect(await screen.findByText(en.ruleKept(1))).toBeTruthy()
     // A suggestion fills the builder.
     fireEvent.click(screen.getByRole('button', { name: en.makeRule }))
     expect(screen.getByRole('button', { name: en.removeWord('webinar') })).toBeTruthy()

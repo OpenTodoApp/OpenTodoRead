@@ -100,6 +100,11 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            add a rule; with -preview, only what it would have caught in 30 days; -change ID changes one;
                            -not leaves out the articles with that word (-not "" empties them when changing);
                            '"C++"', in quotes, is found only as it is written, not inside longer words
+  otr rules -if FIELD=VALUE[,VALUE]… -do ACTION   a rule with more to it: repeat -if for conditions that must all be
+                           met, -do for more actions. FIELD is title, text, author, any, source, folder, kind (article,
+                           podcast, newsletter), longer or shorter (minutes); not-FIELD is none of these. ACTION is read,
+                           keep, label=NAME or later[=tomorrow|weekend|someday]. With -preview and -change ID too
+  otr rules -pause ID      stop a rule without removing it; -resume ID starts it again, on what arrives from then on
   otr rules -rm ID         remove a rule
   otr rules -suggestions   rules suggested by what you skip; -dismiss KEY to say no to one
   otr today [-again]       your five of today, with why each was chosen; -again chooses anew
@@ -417,6 +422,11 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	fs.Func("not", "", func(v string) error { except = append(except, v); return nil })
 	preview := fs.Bool("preview", false, "")
 	change := fs.String("change", "", "")
+	var when, then []map[string]any
+	fs.Func("if", "", func(v string) error { c, err := ruleCondition(v); when = append(when, c); return err })
+	fs.Func("do", "", func(v string) error { a, err := ruleAction(v); then = append(then, a); return err })
+	pauseRule := fs.String("pause", "", "")
+	resumeRule := fs.String("resume", "", "")
 	rm := fs.String("rm", "", "")
 	muteFor := fs.String("for", "week", "")
 	endMute := fs.String("end", "", "")
@@ -1205,16 +1215,26 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return nil
 	case "rules":
 		type rule struct {
-			ID       string   `json:"id"`
-			SourceID string   `json:"sourceId"`
-			Field    string   `json:"field"`
-			Words    []string `json:"words"`
-			Except   []string `json:"except,omitempty"`
-			Action   string   `json:"action"`
-			Label    string   `json:"label,omitempty"`
-			Hits     int      `json:"hits"`
+			ID       string          `json:"id"`
+			SourceID string          `json:"sourceId"`
+			Field    string          `json:"field"`
+			Words    []string        `json:"words"`
+			Except   []string        `json:"except,omitempty"`
+			Action   string          `json:"action"`
+			Label    string          `json:"label,omitempty"`
+			Hits     int             `json:"hits"`
+			When     []ruleCond      `json:"when,omitempty"`
+			Then     []ruleActionOut `json:"then,omitempty"`
+			Paused   bool            `json:"paused,omitempty"`
 		}
 		show := func(r rule) string {
+			hits := fmt.Sprintf("%d caught", r.Hits)
+			if r.Paused {
+				hits += ", paused"
+			}
+			if len(r.Words) == 0 && len(r.When) > 0 {
+				return fmt.Sprintf("%s\t%s\t→ %s\t%s", r.ID, sayConditions(r.When), sayActions(r.Then), hits)
+			}
 			what := r.Action
 			if r.Action == "label" {
 				what = "label " + r.Label
@@ -1227,7 +1247,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			if len(r.Except) > 0 {
 				look += " but not " + strings.Join(r.Except, ", ")
 			}
-			return fmt.Sprintf("%s\t%s in %s\t→ %s\t%d caught", r.ID, look, where, what, r.Hits)
+			return fmt.Sprintf("%s\t%s in %s\t→ %s\t%s", r.ID, look, where, what, hits)
 		}
 		switch {
 		case *rm != "":
@@ -1264,11 +1284,30 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 				fmt.Fprintf(t, "%s\t%q in %s: %d skipped without opening\n", g.Key, g.Word, g.Source, g.Skipped)
 			}
 			return t.Flush()
-		case len(words) > 0:
-			if *action == "" {
-				return errors.New("a rule needs -action read, keep or label")
+		case *pauseRule != "" || *resumeRule != "":
+			id, paused, said := *pauseRule, true, "Paused."
+			if id == "" {
+				id, paused, said = *resumeRule, false, "It acts again, on what arrives from now on."
 			}
-			body := rule{SourceID: *source, Field: *field, Words: words, Except: except, Action: *action, Label: *label}
+			if err := c.call(ctx, "PATCH", "/api/v1/rules/"+url.PathEscape(id), map[string]bool{"paused": paused}, nil); err != nil {
+				return err
+			}
+			fmt.Fprintln(out, said)
+			return nil
+		case len(words) > 0 || len(when) > 0 || len(then) > 0:
+			var body any = rule{SourceID: *source, Field: *field, Words: words, Except: except, Action: *action, Label: *label}
+			switch {
+			case len(when) == 0 && len(then) == 0:
+				if *action == "" {
+					return errors.New("a rule needs -action read, keep or label")
+				}
+			case len(words) > 0 || len(except) > 0 || *action != "" || *source != "" || *label != "":
+				return errors.New("write a rule with -if and -do, or with words, -field and -action, not both")
+			case len(when) == 0 || len(then) == 0:
+				return errors.New("a rule needs an -if, such as -if title=crypto, and a -do, such as -do read")
+			default:
+				body = map[string]any{"when": when, "then": then}
+			}
 			method, path := "POST", "/api/v1/rules"
 			switch {
 			case *preview:
@@ -1281,13 +1320,13 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 			if *preview {
 				var r struct {
-					Matches, Days int
-					Items         []article
+					Matches, Total, Unread, Days int
+					Items                        []article
 				}
 				if err := c.call(ctx, method, path, body, &r); err != nil {
 					return err
 				}
-				fmt.Fprintf(out, "In the last %d days it would have caught %d articles:\n", r.Days, r.Matches)
+				fmt.Fprintf(out, "In the last %d days it would have caught %d articles of %d, %d of them unread:\n", r.Days, r.Matches, r.Total, r.Unread)
 				for _, a := range r.Items {
 					fmt.Fprintf(out, "  %d  %s · %s\n", a.ID, a.Title, a.Source)
 				}
@@ -2416,4 +2455,84 @@ func splitList(v string) []string {
 // shellWord is s as one word of a shell, to paste.
 func shellWord(s string) string {
 	return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'"
+}
+
+// ruleCond is a condition of a rule as the server says it.
+type ruleCond struct {
+	Field   string   `json:"field"`
+	Not     bool     `json:"not"`
+	Values  []string `json:"values"`
+	Minutes int      `json:"minutes"`
+}
+
+// ruleActionOut is an action of a rule as the server says it.
+type ruleActionOut struct {
+	Do    string `json:"do"`
+	Label string `json:"label"`
+	Until string `json:"until"`
+}
+
+// ruleCondition reads an -if: title=sqlite,database, not-source=ID or longer=40. A comma in quotes is part of a word.
+func ruleCondition(v string) (map[string]any, error) {
+	field, value, ok := strings.Cut(v, "=")
+	if !ok || strings.TrimSpace(value) == "" {
+		return nil, fmt.Errorf("%q: write a condition as title=sqlite,database or longer=40", v)
+	}
+	if field == "longer" || field == "shorter" {
+		n, err := strconv.Atoi(strings.TrimSpace(value))
+		if err != nil {
+			return nil, fmt.Errorf("%q: %s takes minutes", v, field)
+		}
+		return map[string]any{"field": field, "minutes": n}, nil
+	}
+	quoted := false
+	values := strings.FieldsFunc(value, func(r rune) bool {
+		if r == '"' {
+			quoted = !quoted
+		}
+		return r == ',' && !quoted
+	})
+	c := map[string]any{"field": strings.TrimPrefix(field, "not-"), "values": values}
+	if strings.HasPrefix(field, "not-") {
+		c["not"] = true
+	}
+	return c, nil
+}
+
+// ruleAction reads a -do: read, keep, label=NAME or later=weekend.
+func ruleAction(v string) (map[string]any, error) {
+	do, value, _ := strings.Cut(v, "=")
+	a := map[string]any{"do": do}
+	switch {
+	case do == "label" && value != "":
+		a["label"] = value
+	case do == "later" && value != "":
+		a["until"] = value
+	case do == "label" || value != "":
+		return nil, fmt.Errorf("%q: an action is read, keep, label=NAME or later=tomorrow, weekend or someday", v)
+	}
+	return a, nil
+}
+
+func sayConditions(when []ruleCond) string {
+	var all []string
+	for _, c := range when {
+		switch {
+		case c.Minutes > 0:
+			all = append(all, fmt.Sprintf("%s than %d min", c.Field, c.Minutes))
+		case c.Not:
+			all = append(all, "no "+c.Field+" "+strings.Join(c.Values, ", "))
+		default:
+			all = append(all, c.Field+" "+strings.Join(c.Values, " or "))
+		}
+	}
+	return strings.Join(all, " and ")
+}
+
+func sayActions(then []ruleActionOut) string {
+	var all []string
+	for _, a := range then {
+		all = append(all, strings.TrimSpace(a.Do+" "+a.Label+a.Until))
+	}
+	return strings.Join(all, ", ")
 }

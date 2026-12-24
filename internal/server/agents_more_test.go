@@ -36,6 +36,22 @@ func TestAgentsRulesQuestionsAndSummaries(t *testing.T) {
 	if out, failed := tool(t, agent, "change_rule", map[string]any{"id": id, "words": []string{}, "field": "title", "action": "keep"}); !failed {
 		t.Fatalf("a rule without words %v", out)
 	}
+	// Conditions and actions, and a pause.
+	when := []map[string]any{{"field": "title", "values": []string{"sqlite"}}, {"field": "kind", "values": []string{"article"}}}
+	then := []map[string]any{{"do": "label", "label": "Databases"}, {"do": "later"}}
+	if seen, failed := tool(t, agent, "preview_rule", map[string]any{"when": when, "then": then}); failed || seen["matches"] != 1.0 || seen["total"].(float64) < 2 {
+		t.Fatalf("preview_rule with conditions %v", seen)
+	}
+	changed, failed := tool(t, agent, "change_rule", map[string]any{"id": id, "when": when, "then": then})
+	if r, _ := changed["rule"].(map[string]any); failed || r["field"] != "" || len(r["when"].([]any)) != 2 || len(r["then"].([]any)) != 2 {
+		t.Fatalf("change_rule with conditions %v", changed)
+	}
+	if out, failed := tool(t, agent, "change_rule", map[string]any{"id": id, "words": []string{"x"}, "field": "title", "action": "read"}); !failed {
+		t.Fatalf("the short form forgets conditions %v", out)
+	}
+	if out, failed := tool(t, agent, "change_rule", map[string]any{"id": id, "paused": true}); failed || out["rule"].(map[string]any)["paused"] != true {
+		t.Fatalf("paused %v", out)
+	}
 	if out, failed := tool(t, agent, "remove_rule", map[string]any{"id": id}); failed || out["removed"] != id {
 		t.Fatalf("remove_rule %v", out)
 	}

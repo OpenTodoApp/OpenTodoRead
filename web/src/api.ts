@@ -215,18 +215,27 @@ export type Show = 'unread' | 'all' | 'later' | 'listening'
 /** Which end of a list comes first, by when the articles were published. */
 export type Order = 'newest' | 'oldest'
 
-export type RuleField = 'title' | 'text' | 'author' | 'any'
-export type RuleAction = 'read' | 'keep' | 'label'
-/** A rule: when one of the words, and none of except, is in the field, of any source or of one, do the action. */
-export type Rule = {
-  id: string
-  sourceId: string
-  field: RuleField
-  words: string[]
-  except: string[]
-  action: RuleAction
-  label?: string
-  hits: number
+export type RuleWordsField = 'title' | 'text' | 'author' | 'any'
+export type RuleKind = 'article' | 'podcast' | 'newsletter'
+/** A condition of a rule: one of values is there, or none with not. Words in the text fields, ids in source, names in
+ * folder, RuleKind in kind; longer and shorter compare minutes. */
+export type RuleCondition =
+  | { field: RuleWordsField | 'source' | 'folder' | 'kind'; not?: boolean; values: string[] }
+  | { field: 'longer' | 'shorter'; minutes: number }
+export type RuleUntil = 'tomorrow' | 'weekend' | 'someday'
+export type RuleAction =
+  { do: 'read' } | { do: 'keep' } | { do: 'label'; label: string } | { do: 'later'; until: RuleUntil }
+/** What a rule says: an article that meets every condition of when gets every action of then. */
+export type RuleBody = { when: RuleCondition[]; then: RuleAction[] }
+export type Rule = RuleBody & { id: string; paused: boolean; hits: number }
+/** What a rule would have taken: perDay counts it by day, today last; items are the newest few. */
+export type RulePreview = {
+  matches: number
+  total: number
+  unread: number
+  perDay: number[]
+  days: number
+  items: Item[]
 }
 /** A rule the reader proposes, from what is skipped: a word of a source that is never opened. */
 export type Suggestion = { key: string; sourceId: string; source: string; word: string; skipped: number }
@@ -711,13 +720,12 @@ export const api = {
   labels: () => call<{ labels: LabelCount[] }>('GET', '/api/v1/labels'),
   entities: () => call<{ entities: EntityCount[] }>('GET', '/api/v1/entities'),
   rules: () => call<{ rules: Rule[] }>('GET', '/api/v1/rules'),
-  addRule: (r: Omit<Rule, 'id' | 'hits' | 'except'> & { except?: string[] }) =>
-    call<{ rule: Rule; applied: number }>('POST', '/api/v1/rules', r),
-  changeRule: (id: string, r: Omit<Rule, 'id' | 'hits'>) =>
+  addRule: (r: RuleBody) => call<{ rule: Rule; applied: number }>('POST', '/api/v1/rules', r),
+  /** All that a rule says, or only whether it is paused. */
+  changeRule: (id: string, r: RuleBody | { paused: boolean }) =>
     call<{ rule: Rule; applied: number }>('PATCH', `/api/v1/rules/${encodeURIComponent(id)}`, r),
   /** What a rule would take among the articles of the last days, read or not; nothing is kept. */
-  previewRule: (r: Omit<Rule, 'id' | 'hits'>) =>
-    call<{ matches: number; days: number; items: Item[] }>('POST', '/api/v1/rules/preview', r),
+  previewRule: (r: RuleBody) => call<RulePreview>('POST', '/api/v1/rules/preview', r),
   deleteRule: (id: string) => call<void>('DELETE', `/api/v1/rules/${encodeURIComponent(id)}`),
   watchers: () => call<{ watchers: Watcher[] }>('GET', '/api/v1/watchers'),
   addWatcher: (w: WatcherFields) => call<{ watcher: Watcher }>('POST', '/api/v1/watchers', w),
