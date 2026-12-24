@@ -61,8 +61,12 @@ const view: OTDView = {
   ],
 }
 
-function Page({ shape = 'each' }: { shape?: OTDChoices['shape'] }) {
-  const [v, setV] = useState<OTDView>({ ...view, choices: { ...view.choices, shape } })
+function Page({ shape = 'each', fresh }: { shape?: OTDChoices['shape']; fresh?: boolean }) {
+  const [v, setV] = useState<OTDView>({
+    ...view,
+    ...(fresh ? { sent: 0, open: 0, passages: [] } : {}),
+    choices: { ...view.choices, shape },
+  })
   return (
     <div className="min-h-dvh bg-canvas px-4 py-6 lg:px-8">
       <div className="mx-auto max-w-[72rem]">
@@ -82,6 +86,7 @@ function Page({ shape = 'each' }: { shape?: OTDChoices['shape'] }) {
 }
 
 export const Linked: StoryObj = { render: () => <Page /> }
+export const JustLinked: StoryObj = { render: () => <Page fresh /> }
 export const Digest: StoryObj = { render: () => <Page shape="day" /> }
 export const Link: StoryObj = {
   render: () => (

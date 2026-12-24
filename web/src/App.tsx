@@ -12,8 +12,7 @@ import { PlayerBar, playerRoom } from './player/PlayerBar'
 import { createSpeech } from './player/speech'
 import { PlayerContext, useShown } from './player/usePlayer'
 import { Reader } from './Reader'
-import { go, useRoute } from './settings/route'
-import { SettingsView } from './settings/SettingsView'
+import { useRoute } from './settings/route'
 import { forgetAppearance, refreshAppearance } from './theme/appearance'
 import { UpdateNotice } from './update/UpdateNotice'
 
@@ -75,35 +74,18 @@ export function App({ words, load = api.status }: { words: Words; load?: () => P
   if (!status) return null
   if (!status.me) return <Gate words={words} status={status} onIn={signedIn} />
   return (
-    <Playing
-      words={words}
-      silent={status.demo}
-      onOpen={(item) => {
-        if (route.view === 'settings') go({ view: 'reader' })
-        setWanted(item.id)
-      }}
-    >
-      {route.view === 'settings' ? (
-        <SettingsView
-          words={words}
-          me={status.me}
-          demo={status.demo}
-          version={status.version}
-          section={route.section}
-          onMe={signedIn}
-          onOut={signedOut}
-        />
-      ) : (
-        <Reader
-          words={words}
-          me={status.me}
-          version={status.version}
-          demo={status.demo}
-          wanted={wanted}
-          onWanted={() => setWanted(undefined)}
-          onOut={signedOut}
-        />
-      )}
+    <Playing words={words} silent={status.demo} onOpen={(item) => setWanted(item.id)}>
+      <Reader
+        words={words}
+        me={status.me}
+        version={status.version}
+        demo={status.demo}
+        settings={route.view === 'settings' ? route : undefined}
+        wanted={wanted}
+        onWanted={() => setWanted(undefined)}
+        onMe={signedIn}
+        onOut={signedOut}
+      />
     </Playing>
   )
 }
