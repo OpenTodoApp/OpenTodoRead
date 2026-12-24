@@ -1,7 +1,7 @@
 {
   "id": "opentodo-read",
   "name": "OpenTodo Read",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "A self-hosted reader: everything you follow, down to five articles a day, and a memory of what you keep.",
   "logo": "opentodo-read.svg",
   "links": {
