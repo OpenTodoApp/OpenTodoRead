@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       version: ${{ steps.version.outputs.version }}
+      ios: ${{ steps.version.outputs.ios }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -32,6 +33,9 @@ jobs:
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::the tag is not on main"; exit 1; }
           ./scripts/release-notes.sh "$version" >/dev/null
           echo "version=$version" >>"$GITHUB_OUTPUT"
+          ios=$(./scripts/release/ios-changed.sh "$GITHUB_REF_NAME")
+          echo "ios=$ios" >>"$GITHUB_OUTPUT"
+          [ "$ios" = true ] || echo "::notice::the iPhone app is the one of the release before: no new build goes to Apple. To send one, run Actions, iOS TestFlight, with this tag"
   checks:
     name: Checks
     needs: version
@@ -105,8 +109,10 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         if: steps.key.outputs.set == 'true'
         with:
-          distribution: temurin
-          java-version: 21.0.13+9
+          # Microsoft's build, its signature checked: Eclipse's was cut off after the break-in of 2026-12-24.
+          distribution: microsoft
+          java-version: 21.0.13
+          verify-signature: true
       - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         if: steps.key.outputs.set == 'true'
         with:
@@ -296,15 +302,16 @@ jobs:
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: node scripts/release/play-upload.mjs "v$VERSION" "android/opentodo-read-android-$VERSION.aab"
-  # The iPhone app to TestFlight (ios-testflight.yml): uploaded only, never sent to App Store review from here; the
-  # owner submits a build from App Store Connect or by running that workflow with app_store submit.
+  # The iPhone app to TestFlight and to App Store review (ios-testflight.yml), when it is not the one of the release
+  # before (scripts/release/ios-changed.sh): the same app again would only take the place of one Apple is reviewing.
   testflight:
     name: iOS (TestFlight)
     needs: [version, release]
+    if: needs.version.outputs.ios == 'true'
     uses: ./.github/workflows/ios-testflight.yml
     with:
       ref: v${{ needs.version.outputs.version }}
-      # The maintainer's choice (2026-12-23): every final tag goes to App Store review by itself, released after
+      # The maintainer's choice (2026-12-23): a final tag's app goes to App Store review by itself, released after
       # Apple's approval. A release candidate (-rc.) is only uploaded.
       app_store: submit
     secrets: inherit

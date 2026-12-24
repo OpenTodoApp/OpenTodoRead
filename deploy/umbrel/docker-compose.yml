@@ -11,7 +11,7 @@ services:
       PROXY_AUTH_BLACKLIST: "/api/v1/setup"
 
   web:
-    image: ghcr.io/opentodoapp/opentodoread:0.6.0
+    image: ghcr.io/opentodoapp/opentodoread:0.7.0
     user: "1000:1000"
     restart: on-failure
     stop_grace_period: 1m

@@ -1,0 +1,3 @@
+- [x] The script and its test
+- [x] The release workflow
+- [x] mobile/README.md

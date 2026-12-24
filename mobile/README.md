@@ -64,7 +64,9 @@ Google Play signs what it delivers with its own key (Play App Signing); the rele
 The first upload of a new app is by hand in the Play Console (Play's API cannot create an app). The listing, data
 safety and review answers are in `mobile/android/store/`.
 
-**iOS.** After the release, `release.yml` calls `ios-testflight.yml` (ported from OpenTodo), which archives the app,
+**iOS.** After a release whose `mobile/ios` is not the one of the release before (`scripts/release/ios-changed.sh`; its
+store texts do not count), `release.yml` calls `ios-testflight.yml` (ported from OpenTodo). A release that leaves the app
+as it was sends nothing to Apple; if the last build never got there, run **Actions → iOS TestFlight** by hand. It archives the app,
 makes this run's distribution certificate and profiles through the App Store Connect API (nothing stored: the key is
 made on the runner and deleted), signs, uploads to TestFlight and waits until Apple has processed the build. A final tag then goes to App Store review
 by itself (the maintainer's choice), with the tag's CHANGELOG section as What's New, and is released after approval; a
