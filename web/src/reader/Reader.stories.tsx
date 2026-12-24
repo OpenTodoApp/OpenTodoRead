@@ -844,6 +844,53 @@ export const Share: StoryObj = {
   ),
 }
 
+/** A chapter of a book brought as a file: no page, no source worth naming, and the file one press away. */
+export const Book: StoryObj = {
+  render: () => <Brought content={article.content} />,
+}
+
+/** A PDF made of pictures of its pages: there is only the file. */
+export const PicturesOfPages: StoryObj = {
+  render: () => <Brought content="" />,
+}
+
+function Brought({ content }: { content?: string }) {
+  return (
+    <article className="bg-surface">
+      <ArticleView
+        words={words}
+        item={{
+          ...article,
+          url: '',
+          title: 'Alice nel paese delle meraviglie',
+          author: 'Lewis Carroll',
+          source: 'Salvati',
+          file: content ? 'application/epub+zip' : 'application/pdf',
+          content,
+          summary: '',
+          labels: [],
+        }}
+        lang="it"
+        labels={[]}
+        ai={false}
+        similar={[]}
+        onSummarise={nothing}
+        onAbout={nothing}
+        onOpen={nothing}
+        onBack={nothing}
+        onPatch={nothing}
+        onLabel={nothing}
+        onLater={nothing}
+        onMark={nothing}
+        onMarkNote={nothing}
+        onUnmark={nothing}
+        onRemoveAILabels={nothing}
+        onKeep={nothing}
+      />
+    </article>
+  )
+}
+
 /** A page from anywhere, by its address, put in Later. */
 export const SaveAPage: StoryObj = {
   render: () => <SavePage words={words} onSaved={nothing} onClose={nothing} />,

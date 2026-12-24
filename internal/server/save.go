@@ -32,15 +32,19 @@ func (s *Server) savePage(w http.ResponseWriter, r *http.Request, _ *visitor) er
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	name := "Saved"
-	if strings.HasPrefix(strings.ToLower(r.Header.Get("Accept-Language")), "it") {
-		name = "Salvati"
-	}
-	it, err := s.saveForLater(r.Context(), in.URL, in.Title, in.HTML, name)
+	it, err := s.saveForLater(r.Context(), in.URL, in.Title, in.HTML, savedName(r))
 	if err != nil {
 		return err
 	}
 	return s.answerItem(w, r, it)
+}
+
+// savedName is what the source of what is saved is called when it is made, in the person's language.
+func savedName(r *http.Request) string {
+	if strings.HasPrefix(strings.ToLower(r.Header.Get("Accept-Language")), "it") {
+		return "Salvati"
+	}
+	return "Saved"
 }
 
 // saveForLater makes the page at address an article under Later. The page of an article the person has already is that

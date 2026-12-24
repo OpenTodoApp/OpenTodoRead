@@ -18,6 +18,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
   others, whether or not you follow its site. A browser extension saves the page as you see it, also behind a sign-in, and highlights
   the words you selected; it talks only to your Read. It is a file of the release, to load by hand for now. *For scripts and
   agents:* `POST /api/v1/saved`, `otr later ADDRESS`, the MCP tool `save_for_later`.
+- **Books and documents.** With + in Later, bring an EPUB, a PDF, a Markdown, text or HTML file, up to 50 MB: it becomes an
+  article to read, search, highlight and keep, and its original stays beside it, also in your backups. A PDF becomes text that fits
+  your screen; its figures and formulas are in the original, one press away. Books locked by their shop cannot be read. *For scripts
+  and agents:* `POST /api/v1/files`, `GET /api/v1/items/{id}/file`, `otr later FILE`, `otr read ID -o FILE`, the MCP tool
+  `save_document`.
 - **Today is a page to enjoy.** One article large, with its picture, the others small, something you once highlighted, and then
   "That's all for today." No counts and no progress bar. What you left halfway is one line at the top; why these five is at the
   end, for when you want to know. *For scripts and agents:* `/api/v1/halfway` and `/api/v1/memory/given-back`, `otr halfway` and

@@ -61,6 +61,7 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
       return json({ pins: pinned.map((p) => ({ name: p.kind === 'source' ? 'Go' : p.ref, ...p })), chosen: true })
     }
     if (url.startsWith('/api/v1/memory/given-back')) return json({ marks: [] })
+    if (url.startsWith('/api/v1/files')) return json({ item: { id: 1 } })
     if (url === '/api/v1/saved') return json({ item: { id: 1 } })
     if (url === '/api/v1/push') return json({ key: '', devices: [] })
     if (url === '/api/v1/watchers') return json({ watchers: [{ id: 'w1', name: 'SQLite', words: 'sqlite', new: 2 }] })
@@ -846,6 +847,18 @@ describe('Reader', () => {
     fireEvent.click(screen.getByRole('button', { name: en.save }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(saved()[1]).toBe('{"url":"example.org/other","title":""}')
+  })
+
+  it('brings a book to read later', async () => {
+    const calls = server()
+    history.replaceState(null, '', '/share?title=A+post&url=https%3A%2F%2Fexample.org%2Fpost')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: new RegExp(en.shareLater) }))
+    fireEvent.click(await screen.findByRole('button', { name: en.savePage }))
+    const file = new File(['PK'], 'The harbour.epub')
+    fireEvent.change(screen.getByLabelText(new RegExp(en.saveFile)), { target: { files: [file] } })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls.some((c) => c.url === '/api/v1/files?name=The%20harbour.epub')).toBe(true)
   })
 
   it('keeps a page shared from the phone, and opens it in the memory', async () => {

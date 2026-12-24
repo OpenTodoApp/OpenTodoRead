@@ -29,6 +29,7 @@ import { placeAt, takeItem, takeWatcher, usePage, usePlaceKept, type Page } from
 import type { Got } from './player/player'
 import { usePlayer, useShown } from './player/usePlayer'
 import { Sidebar, type Home, SidebarEdge } from './reader/Sidebar'
+import { originalOf } from './reader/original'
 import { SavePage } from './reader/SavePage'
 import { ShareSheet, sharedFrom, type Shared } from './reader/ShareSheet'
 import { TabBar, tabBarRoom } from './reader/TabBar'
@@ -696,7 +697,7 @@ export function Reader({
       else if (e.key === 'k' && at > 0) void show(shown[at - 1])
       else if (e.key === 'm') patch(open.id, { read: !open.read })
       else if (e.key === 's' && !open.kept) keepOpen(open)
-      else if (e.key === 'v') window.open(open.url, '_blank', 'noopener,noreferrer')
+      else if (e.key === 'v' && originalOf(open)) window.open(originalOf(open), '_blank', 'noopener,noreferrer')
       else if (e.key === 'Escape') article.close()
       else return
       e.preventDefault()

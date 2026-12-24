@@ -14,6 +14,7 @@ import { Similar } from './Similar'
 import { Summary } from './Summary'
 import { TextLookMenu } from './TextLookMenu'
 import { putOff } from './place'
+import { originalOf } from './original'
 import { isTimed, placeIn, secondIn, usePlace } from './usePlace'
 import { WholeText, type PageWork } from './WholeText'
 import { MakeSpeech, WriteSaid } from './SoundWork'
@@ -227,7 +228,13 @@ export function ArticleView({
           {isEpisode(item) ? (
             <Icon name="headphones" size="xs" label={words.episode} />
           ) : (
-            !item.url && <Icon name="mail" size="xs" label={words.newsletter} />
+            !item.url && (
+              <Icon
+                name={item.file ? 'file-text' : 'mail'}
+                size="xs"
+                label={item.file ? words.document : words.newsletter}
+              />
+            )
           )}
           <span>
             {item.source} — <time dateTime={item.published}>{date}</time>
@@ -258,7 +265,7 @@ export function ArticleView({
             words={words}
             html={item.content ?? `<p>${item.summary}</p>`}
             marks={marks}
-            cite={`${item.title}, ${item.source}, ${item.url}`}
+            cite={[item.title, item.file ? item.author : item.source, item.url].filter(Boolean).join(', ')}
             onMark={onMark}
             onNote={onMarkNote}
             onUnmark={onUnmark}
@@ -679,9 +686,9 @@ function MoreSheet({
             </a>
           </li>
         )}
-        {item.url && (
+        {originalOf(item) && (
           <li>
-            <a href={item.url} target="_blank" rel="noopener noreferrer" onClick={onClose} className={row}>
+            <a href={originalOf(item)} target="_blank" rel="noopener noreferrer" onClick={onClose} className={row}>
               <Icon name="external-link" size="sm" className="text-muted" />
               {words.openOriginal}
             </a>

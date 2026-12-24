@@ -1,4 +1,5 @@
 import type { Item } from '../api'
+import { originalOf } from './original'
 import { isTimed } from './usePlace'
 import type { Words } from '../i18n/words'
 import { useState } from 'react'
@@ -26,9 +27,12 @@ export function WholeText({
   // One a model wrote is not taken away at the first press: writing it again takes minutes, and perhaps money.
   const [asked, setAsked] = useState(0)
   const asking = asked === item.id && item.page === 'said'
-  if (!item.url && !item.transcript && item.page !== 'said') return null
-  const said =
-    work === 'reading'
+  if (!originalOf(item) && !item.transcript && item.page !== 'said') return null
+  const said = item.file
+    ? item.content
+      ? ''
+      : words.fileNoText
+    : work === 'reading'
       ? item.transcript
         ? words.saidReading
         : words.pageReading
@@ -52,7 +56,7 @@ export function WholeText({
                   : words.pageDemo
                 : ''
   const act =
-    work === 'reading' || work === 'no-more' || !onPage
+    work === 'reading' || work === 'no-more' || !onPage || item.file
       ? null
       : item.page === 'read'
         ? { label: words.pageBack, run: onFeed }
@@ -65,7 +69,7 @@ export function WholeText({
               run: onPage,
             }
   // Its way to the original is in the actions above the text: here only where the text may not be all of it.
-  const original = !!item.url && work !== 'reading' && item.page !== 'read' && item.page !== 'said'
+  const original = !!originalOf(item) && work !== 'reading' && item.page !== 'read' && item.page !== 'said'
   return (
     <div className="mt-8 flex flex-wrap items-center text-meta text-muted">
       <span className="flex min-h-11 items-center md:min-h-8">
@@ -86,7 +90,7 @@ export function WholeText({
       </span>
       {original && (
         <a
-          href={item.url}
+          href={originalOf(item)}
           target="_blank"
           rel="noopener noreferrer"
           className="ui-btn ui-btn--link ui-btn--sm min-h-11 md:min-h-8"

@@ -51,6 +51,8 @@ type Config struct {
 	Observe *observe.Observer
 	// MetricsToken, when set, reads /metrics and nothing else.
 	MetricsToken string
+	// Program is the server's own executable, which reads each PDF in a process apart; empty reads them in this one (tests).
+	Program string
 	// Now is the clock; nothing else here asks for the time.
 	Now func() time.Time
 }
@@ -75,6 +77,8 @@ type Server struct {
 	vecs    vectors
 	// images are the images the image route fetched, kept on disk.
 	images *imageCache
+	// documents is held while a file is read.
+	documents sync.Mutex
 	// kept are the vectors of everything kept, to search the memory by meaning.
 	kept keptVectors
 	// graphSaved is when the article index's graphs were last saved or loaded, in seconds.
@@ -179,6 +183,7 @@ func New(c Config) *Server {
 	s.itemRoutes()
 	s.pageRoutes()
 	s.saveRoutes()
+	s.documentRoutes()
 	s.writingRoutes()
 	s.speakingRoutes()
 	s.offlineRoutes()
@@ -296,6 +301,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			limit = maxPicture
 		case r.URL.Path == "/api/v1/saved":
 			limit = maxSaved
+		case r.URL.Path == "/api/v1/files":
+			limit = maxDocument
 		case r.URL.Path == "/api/v1/opml":
 			limit = maxOPML
 		case strings.HasPrefix(r.URL.Path, "/api/v1/memory/import"):

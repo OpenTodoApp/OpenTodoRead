@@ -195,6 +195,8 @@ export type Item = {
   place?: number
   published: string
   read: boolean
+  /** The type of the file it came from, such as application/pdf: the file itself is at …/file. */
+  file?: string
   enclosureUrl?: string
   enclosureType?: string
   /** How many seconds an episode lasts, when known; where the person stopped in it, to go on from; when they listened. */
@@ -838,6 +840,9 @@ export const api = {
   keep: (itemId: number, category = '') => call<{ kept: Kept }>('POST', '/api/v1/memory', { itemId, category }),
   /** Any web page, put in Later by its address: an article of the source of saved pages. */
   saveForLater: (url: string, title = '') => call<{ item: Item }>('POST', '/api/v1/saved', { url, title }),
+  /** A book or a document, put in Later as an article, with the file beside it. */
+  saveFile: (file: File) =>
+    call<{ item: Item }>('POST', `/api/v1/files?name=${encodeURIComponent(file.name)}`, undefined, file),
   /** Any web page, by its address; again for one without its text, tries to read it again. */
   keepPage: (url: string, title = '') => call<{ kept: Kept }>('POST', '/api/v1/memory', { url, title }),
   /** Brings in the links of a file Pocket or Omnivore gave; with preview, only says what is in it. */

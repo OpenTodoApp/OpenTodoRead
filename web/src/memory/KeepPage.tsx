@@ -4,6 +4,7 @@ import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
 import { Button, Field, Problem } from '../ui'
+import { FileRow } from './FileRow'
 import { ImportSaved } from './ImportSaved'
 import { useWebPage } from './useWebPage'
 
@@ -57,19 +58,12 @@ export function KeepPage({
           </Button>
         </div>
       </form>
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-default pt-4">
-        <span className="text-body text-default">{words.importSaved}</span>
-        <label className="ui-btn ui-btn--secondary ui-btn--sm cursor-pointer focus-within:ring-2 focus-within:ring-focus">
-          {words.importChoose}
-          <input
-            type="file"
-            accept=".zip,.csv,.txt,application/zip,text/csv,text/plain"
-            aria-label={`${words.importChoose}: ${words.importSaved}`}
-            className="sr-only"
-            onChange={(e) => setFile(e.target.files?.[0])}
-          />
-        </label>
-      </div>
+      <FileRow
+        label={words.importSaved}
+        choose={words.importChoose}
+        accept=".zip,.csv,.txt,application/zip,text/csv,text/plain"
+        onFile={setFile}
+      />
     </Dialog>
   )
 }

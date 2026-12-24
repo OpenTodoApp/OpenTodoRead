@@ -2091,6 +2091,149 @@
         ]
       }
     },
+    "/api/v1/files": {
+      "post": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "postFiles",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "name",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "item": {
+                      "properties": {
+                        "author": {
+                          "type": "string"
+                        },
+                        "content": {
+                          "type": "string"
+                        },
+                        "file": {
+                          "type": "string"
+                        },
+                        "id": {
+                          "type": "integer"
+                        },
+                        "labels": {
+                          "items": {},
+                          "type": "array"
+                        },
+                        "later": {
+                          "type": "string"
+                        },
+                        "minutes": {
+                          "type": "integer"
+                        },
+                        "picture": {
+                          "type": "string"
+                        },
+                        "published": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "read": {
+                          "type": "boolean"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "sourceId": {
+                          "type": "string"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "content",
+                        "file",
+                        "id",
+                        "labels",
+                        "later",
+                        "minutes",
+                        "published",
+                        "read",
+                        "source",
+                        "sourceId",
+                        "summary",
+                        "title",
+                        "url"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "item"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `document_kind`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity: `document_broken`"
+          }
+        },
+        "summary": "Puts a file (the body, as it is, up to 50 MB; its name in ?name=) in Later as an article: EPUB, PDF, Markdown, text or HTML. The original stays beside it. The same file again is the same article. document_locked says that it has a password or the lock of its shop.",
+        "tags": [
+          "Articles"
+        ]
+      }
+    },
     "/api/v1/galaxy": {
       "get": {
         "description": "Signed in, with a session or a token.",
@@ -3084,6 +3227,9 @@
                           "enclosureUrl": {
                             "type": "string"
                           },
+                          "file": {
+                            "type": "string"
+                          },
                           "id": {
                             "type": "integer"
                           },
@@ -3890,6 +4036,59 @@
           }
         },
         "summary": "The sound of a podcast's episode, through the server, so that no source sees who listens, or the one made of an article; with `Range`, a part of it. Not on the demo.",
+        "tags": [
+          "Articles"
+        ]
+      }
+    },
+    "/api/v1/items/{id}/file": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getItemsIdFile",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/epub+zip": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "The original of an article that came from a file (its file says the type).",
         "tags": [
           "Articles"
         ]

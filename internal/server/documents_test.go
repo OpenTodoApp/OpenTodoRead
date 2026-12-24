@@ -1,0 +1,91 @@
+package server
+
+import (
+	"archive/zip"
+	"bytes"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+// A book is an article under Later, with its pictures and its original.
+func TestDocuments(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	b := &browser{t: t, s: s}
+	var file bytes.Buffer
+	z := zip.NewWriter(&file)
+	for _, f := range [][2]string{
+		{"mimetype", "application/epub+zip"},
+		{"META-INF/container.xml", `<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>`},
+		{"book.opf", `<package><metadata><title>The Harbour</title><creator>Ada Reyes</creator></metadata><manifest><item id="a" href="text/a.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>`},
+		{"text/a.xhtml", `<html><body><p>Boats at <a href="b.xhtml#n1">dawn</a>, <a href="https://example.org/">elsewhere</a>.</p><img src="../pic.png" onerror="alert(1)"/><script>alert(2)</script></body></html>`},
+		{"pic.png", "\x89PNG\r\n\x1a\nharbour"},
+	} {
+		w, err := z.CreateHeader(&zip.FileHeader{Name: f[0], Method: zip.Store})
+		if err == nil {
+			_, err = w.Write([]byte(f[1]))
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	_ = z.Close()
+	get := func(at string) *httptest.ResponseRecorder { res, _ := b.call("GET", at, nil); return res }
+	send := func(name string, file []byte) (int, map[string]any) {
+		t.Helper()
+		res, out := b.call("POST", "/api/v1/files?name="+name, string(file))
+		return res.Code, out
+	}
+	if code, _ := send("x.epub", file.Bytes()); code != http.StatusUnauthorized {
+		t.Fatalf("signed out: %d", code)
+	}
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "Ada", "password": "a long password"})
+	code, out := send("harbour.epub", file.Bytes())
+	if code != http.StatusOK {
+		t.Fatalf("%d %v", code, out)
+	}
+	it := out["item"].(map[string]any)
+	html := it["content"].(string)
+	if it["title"] != "The Harbour" || it["author"] != "Ada Reyes" || it["later"] != "someday" || it["file"] != "application/epub+zip" || it["url"] != "" ||
+		it["enclosureType"] != nil || strings.Contains(html, "alert") || strings.Contains(html, "b.xhtml") || !strings.Contains(html, `href="https://example.org/"`) {
+		t.Fatalf("saved %v", it)
+	}
+	src := regexp.MustCompile(`src="([^"]+)"`).FindStringSubmatch(html)
+	if src == nil {
+		t.Fatalf("no picture in %s", html)
+	}
+	if res := get(strings.ReplaceAll(src[1], "&amp;", "&")); res.Code != 200 || res.Header().Get("Content-Type") != "image/png" || !strings.HasSuffix(res.Body.String(), "harbour") {
+		t.Errorf("picture: %d %v", res.Code, res.Header())
+	}
+	at := fmt.Sprintf("/api/v1/items/%v/file", it["id"])
+	if res := get(at); !bytes.Equal(res.Body.Bytes(), file.Bytes()) || res.Header().Get("Content-Disposition") != "attachment; filename=harbour.epub" ||
+		!strings.Contains(res.Header().Get("Content-Security-Policy"), "sandbox") {
+		t.Errorf("original: %d bytes, %v", res.Body.Len(), res.Header())
+	}
+
+	// The same file again is the same article, also under another name.
+	b.must(204, "PATCH", fmt.Sprintf("/api/v1/items/%v", it["id"]), map[string]any{"read": true})
+	if _, again := send("other.epub", file.Bytes()); again["item"].(map[string]any)["id"] != it["id"] {
+		t.Error("saved twice")
+	}
+	if n := len(b.must(200, "GET", "/api/v1/items?show=later", nil)["items"].([]any)); n != 1 {
+		t.Errorf("%d under Later", n)
+	}
+
+	// A page in a file is as much anyone's as one on the web; without a title, the file's name is it.
+	_, out = send("Tide_table.md", []byte("High at six. <script>alert(1)</script> ![](map.png)\n"))
+	if it := out["item"].(map[string]any); it["title"] != "Tide table" || strings.Contains(it["content"].(string), "alert") || strings.Contains(it["content"].(string), "<img") {
+		t.Errorf("markdown %v", it)
+	}
+	for name, file := range map[string]string{"a.zip": "PK\x03\x04", "a.pdf": "%PDF-1.4 no", "a.csv": "a,b"} {
+		if code, out := send(name, []byte(file)); code < 400 || code >= 500 {
+			t.Errorf("%s: %d %v", name, code, out)
+		}
+	}
+	if res := get("/api/v1/items/999/file"); res.Code != 404 {
+		t.Errorf("none: %d", res.Code)
+	}
+}

@@ -83,6 +83,26 @@ func Direct(safe string) string {
 	return buf.String()
 }
 
+// InFile is the address of something inside a file the person brought: its host, which is nowhere, names the file.
+var InFile = regexp.MustCompile(`^https://([0-9a-f]{64})\.file\.invalid/`)
+
+var (
+	linkInFile  = regexp.MustCompile(` href="https://[0-9a-f]{64}\.file\.invalid[^"]*"`)
+	imageInFile = regexp.MustCompile(`<img [^>]*file\.invalid[^>]*>`)
+)
+
+// CleanFile is Clean of a text from inside a file with this hash, in its folder dir. What it links to inside the file has
+// no address, so only the words stay; its images do when the file has them inside (images).
+func CleanFile(text, hash, dir string, images bool, signer Signer) (safe, plain string) {
+	base := &url.URL{Scheme: "https", Host: hash + ".file.invalid", Path: strings.TrimSuffix("/"+strings.Trim(dir, "/."), "/") + "/"}
+	safe, plain = Clean(text, base, signer)
+	safe = linkInFile.ReplaceAllString(safe, "")
+	if !images {
+		safe = imageInFile.ReplaceAllString(safe, "")
+	}
+	return safe, plain
+}
+
 // viaImage is an address of ImagePath in HTML that Clean made safe.
 var viaImage = regexp.MustCompile(`(src|poster)="/api/v1/image\?u=([^"&]*)&amp;s=([\w-]+)"`)
 
@@ -92,7 +112,7 @@ func (s Signer) Direct(safe string) string {
 	return viaImage.ReplaceAllStringFunc(safe, func(attr string) string {
 		m := viaImage.FindStringSubmatch(attr)
 		u, err := url.QueryUnescape(m[2])
-		if err != nil || !s.Valid(u, m[3]) {
+		if err != nil || !s.Valid(u, m[3]) || InFile.MatchString(u) {
 			return m[1] + `=""`
 		}
 		return m[1] + `="` + html.EscapeString(u) + `"`
@@ -109,8 +129,8 @@ var policy = func() *bluemonday.Policy {
 	return p
 }()
 
-// MaxText is the most characters of plain text kept of an article, for search: a book, or an episode of five hours.
-const MaxText = 300_000
+// MaxText is the most characters of plain text kept of an article, for search: the longest novels have three million.
+const MaxText = 4_000_000
 
 // Clean returns the safe HTML of content, with relative addresses resolved against base and images through this
 // server, and its plain text, up to MaxText characters.

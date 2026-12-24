@@ -535,6 +535,20 @@ var migrations = []string{
 	 ALTER TABLE marks ADD COLUMN hide TEXT NOT NULL DEFAULT '[]'; -- JSON: the words of the quote to cover, by their place
 	 ALTER TABLE marks ADD COLUMN rests_days INTEGER NOT NULL DEFAULT 0; -- how long it rests; -1 for good, 0 never answered
 	 ALTER TABLE marks ADD COLUMN rests_until INTEGER NOT NULL DEFAULT 0;`,
+	// 51: the originals of what came from a file, in parts of 256 KB.
+	`CREATE TABLE item_files (
+	   item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+	   name TEXT NOT NULL,
+	   type TEXT NOT NULL,
+	   hash TEXT NOT NULL UNIQUE, -- SHA-256
+	   size INTEGER NOT NULL
+	 );
+	 CREATE TABLE item_file_parts (
+	   item_id INTEGER NOT NULL REFERENCES item_files(item_id) ON DELETE CASCADE,
+	   n INTEGER NOT NULL,
+	   data BLOB NOT NULL,
+	   PRIMARY KEY (item_id, n)
+	 );`,
 }
 
 const databaseFile = "read.db"

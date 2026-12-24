@@ -19,6 +19,7 @@ import (
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/backup"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/document"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/fetch"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/observe"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
@@ -53,6 +54,8 @@ func run(ctx context.Context, args []string, getenv func(string) string) error {
 		return makeBackup(ctx, getenv)
 	case len(args) == 1 && args[0] == "reset-password":
 		return resetPassword(ctx, getenv, os.Stdout)
+	case len(args) == 1 && args[0] == document.Command: // the server runs itself like this (internal/document/apart.go)
+		return document.ServeApart(os.Stdin, os.Stdout)
 	case len(args) == 2 && args[0] == "restore":
 		return restore(args[1], getenv)
 	default:
@@ -96,7 +99,11 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	if !set.demo && set.backups > 0 {
 		backups = &backup.Backups{Store: st, DataDir: set.dataDir, Keep: set.backups, Version: version}
 	}
-	app := server.New(server.Config{PublicURL: set.publicURL, Demo: set.demo, Backups: backups, Version: version, SetupCode: code, Store: st,
+	program, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	app := server.New(server.Config{Program: program, PublicURL: set.publicURL, Demo: set.demo, Backups: backups, Version: version, SetupCode: code, Store: st,
 		Fetcher: fetcher, Client: client, ModelHTTP: outbound.ForModel("OpenTodoRead/" + version), SoundHTTP: outbound.ForSound("OpenTodoRead/" + version), Signer: signer, App: web.App(),
 		Log: log, Observe: watch, MetricsToken: set.metricsToken, Now: time.Now})
 	fetcher.Added = app.Added

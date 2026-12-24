@@ -68,6 +68,23 @@ type NewItem struct {
 	Picture                                          string // where the app asks for its picture, through this server
 }
 
+// File is the type of the file an item came from; empty for one of a feed or a page.
+func (it *Item) File() string {
+	if it.URL == "" && it.EnclosureURL == "" {
+		return it.EnclosureType
+	}
+	return ""
+}
+
+// ItemOf is the item a source calls guid.
+func (s *Store) ItemOf(ctx context.Context, sourceID, guid string) (id int64, err error) {
+	err = s.rd.QueryRowContext(ctx, "SELECT id FROM items WHERE source_id = ? AND guid = ?", sourceID, guid).Scan(&id)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = ErrNotFound
+	}
+	return id, err
+}
+
 // KeepItems is how many items of one source are kept, besides those chosen (see chosen).
 const KeepItems = 500
 

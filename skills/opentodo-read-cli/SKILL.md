@@ -40,6 +40,8 @@ otr read 42 -continue              # from where the user stopped; -stopped N set
 otr mark 42 43 -json               # read; -unread undoes it
 otr later 42 -until tomorrow -json # tonight, tomorrow, weekend, someday or an RFC 3339 time; -until "" takes back
 otr later https://example.org/post  # any web page, to read later: an article, not yet in the memory
+otr later book.epub               # a file to read later: EPUB, PDF, Markdown, text or HTML
+otr read 42 -o book.epub          # the original of what came from a file
 otr later -json                    # what was put off, and when it comes back
 otr listen -json                   # podcast episodes half heard: position and duration in seconds; -unread for the new ones
 otr listen 42 -at 31:20 -json      # where to go on from (0 starts over); -done when heard to the end, which marks it read

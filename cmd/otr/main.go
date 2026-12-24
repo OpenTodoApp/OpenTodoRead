@@ -61,11 +61,13 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr read ID              an article as plain text, whole: from its own page when its feed cuts it
       -page reads the page anyway, or an episode's transcript; -feed goes back to the feed's text
       -continue starts where you stopped, in the app or as -stopped N says, a character of the text (0 starts over)
+  otr read ID -o FILE      the original of what came from a file: a book, a PDF
   otr mark ID…  [-unread]  mark read, or unread
   otr later                what you put off, with when it comes back
   otr later ID… [-until tonight|tomorrow|weekend|someday|TIME]   put off for later (someday by default);
                            -until "" takes them back
   otr later ADDRESS…       put any web page in what you read later (-file PAGE.html: as you have it, without asking its site)
+  otr later FILE…          a book or a document to read later: EPUB, PDF, Markdown, text or HTML, up to 50 MB
   otr halfway              what you started and left before its end, to hear or to read
   otr explore              something beyond your five: one article from a source you seldom open, and two a folder
   otr pins                 the places at hand in the app's sidebar, in their order
@@ -816,6 +818,14 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 		path, method := fmt.Sprintf("/api/v1/items/%d", list[0]), "GET"
+		if *outFile != "" {
+			n, err := c.download(ctx, path+"/file", *outFile)
+			if err != nil {
+				return err
+			}
+			fmt.Fprintf(out, "%s (%d bytes)\n", *outFile, n)
+			return nil
+		}
 		if *placeAt >= 0 {
 			if err := c.call(ctx, "PATCH", path, map[string]int{"place": *placeAt}, nil); err != nil {
 				return err
@@ -916,16 +926,24 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			if !strings.Contains(w, ".") {
 				continue
 			}
+			var r struct {
+				Item article `json:"item"`
+			}
+			if at, err := os.Stat(w); err == nil && at.Mode().IsRegular() { // #nosec G703 -- the person names the file on their own command line
+				if err := c.upload(ctx, "/api/v1/files?name="+url.QueryEscape(filepath.Base(w)), w, &r); err != nil {
+					return fmt.Errorf("%s: %w", w, err)
+				}
+				fmt.Fprintf(out, "%d\t%s\n", r.Item.ID, r.Item.Title)
+				words[i] = strconv.FormatInt(r.Item.ID, 10)
+				continue
+			}
 			in := map[string]string{"url": w}
 			if *themeFile != "" {
-				page, err := os.ReadFile(*themeFile)
+				page, err := os.ReadFile(*themeFile) // #nosec G304 G703 -- the person names the file on their own command line
 				if err != nil {
 					return err
 				}
 				in["html"] = string(page)
-			}
-			var r struct {
-				Item article `json:"item"`
 			}
 			if err := c.call(ctx, "POST", "/api/v1/saved", in, &r); err != nil {
 				return fmt.Errorf("%s: %w", w, err)
