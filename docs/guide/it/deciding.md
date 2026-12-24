@@ -9,7 +9,7 @@ Per quasi tutti gli articoli basta il titolo per decidere, senza aprirli. Ogni r
 - **In una raccolta**: lo metti sotto un nome [tuo](collections.md).
 - **Salta**: è segnato come letto senza aprirlo.
 
-I pulsanti compaiono quando passi sopra una riga. Sul telefono i suoi tre puntini li aprono per nome; oppure fai scorrere la riga a destra per più tardi e a sinistra per saltarla. Ogni scelta si può annullare per qualche secondo.
+I pulsanti compaiono quando passi sopra una riga. Sul telefono i suoi tre puntini li aprono per nome; oppure fai scorrere la riga a destra per più tardi e a sinistra per saltarla. Ogni scelta si può annullare per qualche secondo. Ciò che hai rimandato torna subito con **Più tardi › Adesso**.
 
 ## Prima i più vecchi
 
@@ -30,6 +30,10 @@ La voce è quella del tuo dispositivo, nella lingua dell’articolo: sotto il ti
 Un telefono può fermare la voce quando si blocca lo schermo. L’app Android non può ancora usare le voci del dispositivo: apri Read nel browser del telefono.
 
 Per una voce migliore, che continua a schermo bloccato e c’è anche nell’app Android, impostane una in **Impostazioni › Ascolto**: un fornitore, o un server in casa come Kokoro-FastAPI, speaches o LocalAI. Poi **Ascoltalo con una voce migliore**, sotto un articolo, ti dice quanto testo va e dove, e parte solo se lo confermi. L’audio si prepara una volta: da lì in poi le cuffie usano quello, e un dispositivo che l’ha già suonato lo fa anche senza rete.
+
+## Trascinare un articolo
+
+Sul computer, prendi una riga con il mouse e trascinala: al posto della barra laterale trovi quando leggerlo, le tue [raccolte](collections.md) e le categorie della tua [memoria](memory.md). Lascialo dove vuoi, o premi `Esc` per lasciar perdere. Una spunta dice dove si trova già: lasciato su una raccolta con la spunta, ne esce. Dalla lista di una raccolta passa all’altra. Nella memoria, trascina ciò che hai conservato su una categoria.
 
 ## Ritrovare ciò che hai rimandato
 
