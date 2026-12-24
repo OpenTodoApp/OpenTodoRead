@@ -3,15 +3,8 @@ import { HelpLink } from '../help/HelpLink'
 import { Day } from './Day'
 import { Dialog } from './Dialog'
 
-/** Why these are the ones of today, for who asks: from how many they come and what counted, who is next, and where the
- * others are. Choosing something there closes it. */
-export function WhyThese({ onClose, ...day }: ComponentProps<typeof Day> & { onClose: () => void }) {
-  const after =
-    <A extends unknown[]>(run: (...a: A) => void) =>
-    (...a: A) => {
-      onClose()
-      run(...a)
-    }
+/** Why these are the ones of today, for who asks. Choosing something there closes it. */
+export function WhyThese({ onClose, onOpen, onHow, ...day }: ComponentProps<typeof Day> & { onClose: () => void }) {
   return (
     <Dialog
       title={day.words.whyThese}
@@ -19,7 +12,17 @@ export function WhyThese({ onClose, ...day }: ComponentProps<typeof Day> & { onC
       onClose={onClose}
       help={<HelpLink words={day.words} page="five" topic={day.words.whyThese} />}
     >
-      <Day {...day} onOpen={after(day.onOpen)} onHow={after(day.onHow)} onPlace={after(day.onPlace)} />
+      <Day
+        {...day}
+        onOpen={(it) => {
+          onClose()
+          onOpen(it)
+        }}
+        onHow={() => {
+          onClose()
+          onHow()
+        }}
+      />
     </Dialog>
   )
 }

@@ -83,10 +83,8 @@ export function TodayPage({
     />
   )
   const end = (
-    <footer
-      className={`flex flex-col items-start gap-3 lg:flex-row lg:items-center lg:justify-between ${large ? 'mt-16 border-t border-soft pt-10' : 'mt-10'}`}
-    >
-      <h2 className="font-serif text-[1.375rem] leading-tight text-strong">{words.thatsAll}</h2>
+    <footer className="mt-16 flex flex-col items-start gap-4 border-t border-soft pt-14 pb-6">
+      <h2 className="font-serif text-[1.75rem] leading-tight text-strong lg:text-[2rem]">{words.thatsAll}</h2>
       <div className="-ms-3 flex flex-wrap gap-1">
         {more && (
           <Button variant="ghost" className="max-lg:min-h-11" onClick={onMore}>
@@ -126,13 +124,13 @@ export function TodayPage({
           <p className="text-body text-muted first-letter:uppercase">
             {at.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
-          <h1 className="mt-1 font-serif text-[2rem] leading-[1.12] tracking-[-0.015em] text-strong lg:text-[2.75rem]">
+          <h1 className="mt-1 font-serif text-[1.5rem] leading-[1.2] tracking-[-0.01em] text-strong lg:text-[1.75rem]">
             {words.greeting(at.getHours(), me.name.trim().split(/\s+/)[0] ?? '')}
           </h1>
         </div>
         {halfway && <Resume words={words} item={halfway} onGo={onResume} onLetGo={onLetGo} />}
       </header>
-      {large ? <ul className="mt-10 lg:mt-12">{piece(large, true)}</ul> : end}
+      {large && <ul className="mt-8 lg:mt-10">{piece(large, true)}</ul>}
       {others.length > 0 && (
         <ul
           aria-label={words.othersOfToday}
@@ -143,7 +141,7 @@ export function TodayPage({
       )}
       {marks.length > 0 && <GivenBack words={words} lang={lang} marks={marks} now={at} onOpenKept={onOpenKept} />}
       {children && <div className="mt-12 empty:hidden">{children}</div>}
-      {large && end}
+      {end}
     </div>
   )
 }
@@ -163,25 +161,21 @@ function Resume({
   const sound = isEpisode(item)
   const left = sound && minutesOf(item)
   return (
-    <div className="flex min-w-0 items-center rounded-full border border-default bg-surface pe-1.5 lg:max-w-[26rem]">
+    <div className="-mx-2 flex min-w-0 items-center rounded-full lg:max-w-[26rem]">
       <button
         type="button"
-        aria-label={words.goOnWith(item.title)}
         onClick={() => onGo(item)}
-        className="flex min-h-12 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-full py-1.5 ps-1.5 text-left hover:bg-hover"
+        className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-full px-2 text-left text-body text-default hover:bg-hover"
       >
-        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
-          <Icon name={sound ? 'play' : 'book-open'} size="sm" />
-        </span>
-        <span className="min-w-0 flex-1 truncate text-body text-strong">{item.title}</span>
-        <span className="max-w-32 shrink-0 truncate text-meta text-muted">
-          {left ? words.minutesLeft(left) : item.source}
-        </span>
+        <Icon name={sound ? 'play' : 'book-open'} size="sm" className="shrink-0 text-accent" />
+        <span className="shrink-0 text-accent">{words.pickUp}</span>
+        <span className="min-w-0 truncate">{item.title}</span>
+        {!!left && <span className="shrink-0 text-meta text-muted">{words.minutesLeft(left)}</span>}
       </button>
       <Button
         variant="ghost"
         size="sm"
-        className="ui-btn--icon ms-1 rounded-full max-lg:size-11"
+        className="ui-btn--icon rounded-full max-lg:size-11"
         aria-label={words.letGo}
         onClick={() => onLetGo(item)}
       >
@@ -216,20 +210,26 @@ function GivenBack({
         >
           <span className="box-decoration-clone rounded-chip bg-highlight px-1 text-on-highlight">{mark.quote}</span>
         </blockquote>
-        {mark.note && <p className="max-w-[52ch] text-body text-default">{mark.note}</p>}
+        {mark.note && (
+          <p className="max-w-[52ch] border-s-2 border-highlight ps-3 font-serif text-[1.0625rem] leading-[1.6] text-default">
+            {mark.note}
+          </p>
+        )}
         <figcaption className="text-body text-muted">
-          {since(mark.createdAt, now, words, lang)} <span className="text-default">{mark.title}</span>
+          {since(mark.createdAt, now, words, lang)}{' '}
+          <button
+            type="button"
+            onClick={() => onOpenKept(mark.keptId)}
+            className="cursor-pointer text-left text-default underline decoration-(--ot-line-strong) underline-offset-4 hover:text-strong max-lg:py-2.5"
+          >
+            {mark.title}
+          </button>
         </figcaption>
-        <div className="-ms-3 flex gap-1">
-          <Button variant="ghost" className="max-lg:min-h-11" onClick={() => onOpenKept(mark.keptId)}>
-            <Icon name="book-open" /> {words.readAgain}
+        {marks.length > 1 && (
+          <Button variant="ghost" className="-ms-3 self-start max-lg:min-h-11" onClick={() => setAt(at + 1)}>
+            <Icon name="rotate-cw" /> {words.anotherOne}
           </Button>
-          {marks.length > 1 && (
-            <Button variant="ghost" className="max-lg:min-h-11" onClick={() => setAt(at + 1)}>
-              <Icon name="rotate-cw" /> {words.anotherOne}
-            </Button>
-          )}
-        </div>
+        )}
       </figure>
     </section>
   )

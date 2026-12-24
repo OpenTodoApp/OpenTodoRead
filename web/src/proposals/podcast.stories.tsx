@@ -114,7 +114,6 @@ function Reading({ item = article }: { item?: Item }) {
       onMarkNote={nothing}
       onUnmark={nothing}
       onLater={nothing}
-      onNext={nothing}
     />
   )
 }

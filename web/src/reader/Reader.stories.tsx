@@ -840,7 +840,7 @@ export const Today: StoryObj = {
 // Without a picture an article has only its words.
 export const TodayWords: StoryObj = { render: () => todayPage(today.picks.slice(0, 3), true) }
 
-// All read, and nothing else to read: it is over, and says so first.
+// All read, and nothing else to read: the page ends all the same.
 export const TodayOver: StoryObj = {
   render: () =>
     todayPage(
@@ -849,20 +849,16 @@ export const TodayOver: StoryObj = {
     ),
 }
 
-// Why these, for who asks: from how many, what counted, who is next and where the others are.
+// Why these, for who asks: each with its reason, and from how many.
 export const WhyTheseFive: StoryObj = {
   render: () => (
     <WhyThese
       words={words}
       lang="it"
       today={today}
-      sources={sources}
-      now={NOW}
       onOpen={nothing}
-      onCorrect={nothing}
       onAgain={nothing}
       onHow={nothing}
-      onPlace={nothing}
       onClose={nothing}
     />
   ),

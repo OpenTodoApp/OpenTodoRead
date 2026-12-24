@@ -30,7 +30,7 @@ Un articolo è grande e gli altri sono piccoli: leggi quello che vuoi, nell’or
 
 Quello che hai lasciato a metà nelle ultime due settimane, un articolo o un episodio, è una riga in cima. La croce lo lascia andare.
 
-**Perché queste?**, in fondo, dice da quanti articoli vengono e che cosa ha contato di più, i tre che seguono, e quanti altri aspettano in ogni cartella.
+**Perché queste?**, in fondo, dice il motivo di ognuna e fra quanti articoli sono state scelte. Da lì puoi cambiare che cosa conta, o farle scegliere di nuovo.
 
 ## Correggerli
 

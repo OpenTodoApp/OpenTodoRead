@@ -30,7 +30,7 @@ One article is large and the others are small: read what you like, in any order.
 
 What you left halfway in the last two weeks, an article or an episode, is one line at the top. The cross lets it go.
 
-**Why these?** at the end says how many articles they come from and what counted most, the next three, and how many others wait in each folder.
+**Why these?** at the end gives the reason for each, and out of how many articles they were chosen. From there you can change what counts, or have them chosen again.
 
 ## Correcting them
 

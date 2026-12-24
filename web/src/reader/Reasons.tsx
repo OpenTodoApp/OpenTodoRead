@@ -22,12 +22,9 @@ export function Reasons({ reasons }: { reasons: Reason[] }) {
 }
 
 /** A thin bar for a share from 0 to 1. */
-export function Bar({ share, against, wide }: { share: number; against?: boolean; wide?: boolean }) {
+function Bar({ share, against }: { share: number; against?: boolean }) {
   return (
-    <span
-      aria-hidden="true"
-      className={`h-1.5 shrink-0 overflow-hidden rounded-full bg-sunken ${wide ? 'w-28 lg:w-44' : 'w-14'}`}
-    >
+    <span aria-hidden="true" className={`h-1.5 shrink-0 overflow-hidden rounded-full bg-sunken w-14`}>
       <span
         className={`block h-full rounded-full ${against ? 'bg-danger' : 'bg-accent'}`}
         style={{ width: `${share * 100}%` }}

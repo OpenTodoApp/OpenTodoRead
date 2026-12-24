@@ -991,7 +991,7 @@ export function Reader({
               <div className="flex w-full min-w-0 flex-1 lg:min-h-0">
                 <section
                   aria-label={title}
-                  className={`w-full min-w-0 flex-col lg:min-h-0 lg:flex-1 ${todayPage ? 'bg-surface' : 'lg:*:pr-[max(1rem,100%-56rem)]'} ${open ? 'hidden' : 'flex'} ${whole ? '' : 'lg:flex lg:border-r lg:border-default'}`}
+                  className={`w-full min-w-0 flex-col lg:min-h-0 lg:flex-1 ${todayPage ? 'bg-surface' : onToday ? 'lg:bg-surface' : ''} ${todayPage ? '' : onToday ? 'lg:*:mx-auto lg:*:w-full lg:*:max-w-[56rem] lg:pt-8' : 'lg:*:pr-[max(1rem,100%-56rem)]'} ${open ? 'hidden' : 'flex'} ${whole ? '' : 'lg:flex lg:border-r lg:border-default'}`}
                 >
                   {!todayPage && (!onToday || list.loaded || searching) && (
                     <ListHeader
@@ -1116,7 +1116,7 @@ export function Reader({
                       ref={listRef}
                       className={`phone-group flex-1 overflow-y-auto lg:px-1 lg:pb-4 max-lg:mb-4 max-lg:flex-none ${empty ? 'hidden' : ''}`}
                     >
-                      {(resting ? [] : shown).map((item) => (
+                      {(resting || (onToday && !typed) ? [] : shown).map((item) => (
                         <ItemRow
                           key={item.id}
                           item={item}
@@ -1210,7 +1210,6 @@ export function Reader({
                           article.close()
                         }}
                         next={nextAfter(open)}
-                        onNext={nextAfter(open) ? () => void show(nextAfter(open)!) : undefined}
                         onOpenTodo={article.sendToOpenTodo}
                       />
                     ) : (
@@ -1227,6 +1226,7 @@ export function Reader({
         <TabBar
           words={words}
           current={tab}
+          page={tab === 'today' && todayPage}
           dot={sources.reduce((n, x) => n + x.unread, 0) > (today?.picks.length ?? pace)}
           onTab={goTab}
           onAsk={askOrSearch}
@@ -1246,12 +1246,9 @@ export function Reader({
           words={words}
           lang={lang}
           today={today}
-          sources={sources}
           onOpen={(it) => void show(it)}
-          onCorrect={(it, more) => void list.correct(it, more)}
           onAgain={() => void list.chooseAgain()}
           onHow={() => go({ view: 'settings', section: 'today' })}
-          onPlace={setPlace}
           onClose={() => setAsksWhy(false)}
         />
       )}

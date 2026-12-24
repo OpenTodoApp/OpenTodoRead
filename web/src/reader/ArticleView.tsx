@@ -52,7 +52,6 @@ export function ArticleView({
   known = [],
   onOpenKept,
   onLater,
-  onNext,
   columns,
   whole = false,
   next,
@@ -101,8 +100,6 @@ export function ArticleView({
   onOpenKept?: (id: number) => void
   /** Puts the article off for later and goes back. */
   onLater?: () => void
-  /** Opens the next article to read (of the five first); absent when there is none. */
-  onNext?: () => void
   /** On a computer: whether the article is alone, without the list beside it, and changing it. */
   columns?: { one: boolean; onToggle: () => void }
   /** Nothing is beside the article: the way back shows on a computer too. */
@@ -218,6 +215,7 @@ export function ArticleView({
           onSummarise={onSummarise}
           onOpenTodo={onOpenTodo}
           onCorrect={onCorrect}
+          onLater={onLater}
           onPatch={onPatch}
           onClose={() => setMore(false)}
         />
@@ -282,7 +280,7 @@ export function ArticleView({
           />
         )}
         {/* What it is about and its collections are for who has read it. */}
-        <div className="mt-12 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-meta text-muted">
+        <div className="-ms-1 mt-10 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-meta text-muted">
           {item.entities && item.entities.length > 0 && (
             <ul aria-label={words.about} className="contents">
               {item.entities.map((e) => (
@@ -363,14 +361,14 @@ export function ArticleView({
         onKeep={onKeep}
         onHighlight={() => setHow(true)}
         onLater={onLater}
-        onNext={onNext}
+        away={on}
       />
     </div>
   )
 }
 
 /** On a phone the article's actions sit under the thumb, with their words (proposal A, "Come OpenTodo"): Keep,
- * Highlight (which says how: select a sentence), Later and Next. */
+ * Highlight (which says how: select a sentence) and Later. */
 function PhoneActions({
   words,
   kept,
@@ -378,7 +376,7 @@ function PhoneActions({
   onKeep,
   onHighlight,
   onLater,
-  onNext,
+  away,
 }: {
   words: Words
   kept: boolean
@@ -386,16 +384,20 @@ function PhoneActions({
   onKeep: () => void
   onHighlight: () => void
   onLater?: () => void
-  onNext?: () => void
+  /** The person reads on: the bar leaves with the tools above, and is back with them. */
+  away: boolean
 }) {
   const actions: { label: string; icon: IconName; on?: boolean; run?: () => void }[] = [
     { label: kept ? words.kept : words.keep, icon: 'bookmark', on: kept, run: onKeep },
     { label: words.highlight, icon: 'highlighter', run: onHighlight },
     { label: words.readLater, icon: 'clock', run: onLater },
-    { label: words.nextArticle, icon: 'arrow-right', run: onNext },
   ]
   return (
-    <div data-phone-bar data-reading className="pointer-events-none fixed inset-x-0 bottom-0 z-bar lg:hidden">
+    <div
+      data-phone-bar
+      data-reading
+      className={`pointer-events-none fixed inset-x-0 bottom-0 z-bar transition-[translate,opacity] duration-(--duration-emphasis) ease-calm focus-within:translate-y-0 focus-within:opacity-100 motion-reduce:transition-none lg:hidden ${away && !how ? 'translate-y-full opacity-0' : ''}`}
+    >
       <div
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 h-[calc(7rem+env(safe-area-inset-bottom))] bg-linear-to-t from-surface via-surface/80 to-transparent"
@@ -520,8 +522,8 @@ function Tool({
   )
 }
 
-/** «Lo sai già»: the memory speaks up under the article's facts, before reading starts. The closest kept thing's first
- * highlight and note, then every close kept article, each opening in the memory. */
+/** «Lo sai già»: the memory speaks up under the article's facts, in one line that opens: reading starts
+ * at once for who wants to. In it the closest kept thing's first highlight and note, then every close kept article. */
 function Known({
   words,
   lang,
@@ -537,44 +539,51 @@ function Known({
   const mark = first.marks.find((m) => m.note) ?? first.marks[0]
   const last = known.reduce((a, k) => (k.keptAt > a ? k.keptAt : a), first.keptAt)
   return (
-    <aside className="mt-6 flex flex-col gap-3 rounded-card bg-sunken p-4">
-      <p className="flex items-center gap-2 text-meta font-medium text-default">
-        <Icon name="library" size="xs" className="text-muted" />
+    <details className="group mt-5 rounded-card open:bg-sunken open:p-4">
+      <summary className="flex cursor-pointer list-none items-center gap-2 text-meta text-muted hover:text-strong max-lg:min-h-11 [&::-webkit-details-marker]:hidden">
+        <Icon name="library" size="xs" />
         {words.knownAlready(known.length, new Date(last).toLocaleDateString(lang, { month: 'long', year: 'numeric' }))}
-      </p>
-      {mark ? (
-        <>
-          <blockquote className="border-l-2 border-accent pl-3 font-serif text-[calc(1.0625rem*var(--read-scale,1))] leading-[1.6] text-strong">
-            {mark.quote}
-          </blockquote>
-          {mark.note && (
-            <p className="flex items-start gap-1.5 text-meta text-muted">
-              <Icon name="pencil" size="xs" className="mt-0.5 shrink-0" />
-              {mark.note}
-            </p>
-          )}
-        </>
-      ) : (
-        first.note && <p className="text-meta text-muted">{first.note}</p>
-      )}
-      {onOpen && (
-        <ul aria-label={words.knownOpen} className="flex flex-col">
-          {known.map((k) => (
-            <li key={k.id}>
-              <button
-                type="button"
-                onClick={() => onOpen(k.id)}
-                className="flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-control text-left text-meta text-default hover:bg-hover hover:text-strong"
-              >
-                <span className="min-w-0 flex-1 truncate">{k.title}</span>
-                <span className="shrink-0 text-faint">{k.source}</span>
-                <Icon name="arrow-right" size="xs" className="shrink-0 text-muted" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-    </aside>
+        <Icon
+          name="chevron-right"
+          size="xs"
+          className="transition-transform group-open:rotate-90 motion-reduce:transition-none"
+        />
+      </summary>
+      <div className="mt-3 flex flex-col gap-3">
+        {mark ? (
+          <>
+            <blockquote className="border-l-2 border-accent pl-3 font-serif text-[calc(1.0625rem*var(--read-scale,1))] leading-[1.6] text-strong">
+              {mark.quote}
+            </blockquote>
+            {mark.note && (
+              <p className="flex items-start gap-1.5 text-meta text-muted">
+                <Icon name="pencil" size="xs" className="mt-0.5 shrink-0" />
+                {mark.note}
+              </p>
+            )}
+          </>
+        ) : (
+          first.note && <p className="text-meta text-muted">{first.note}</p>
+        )}
+        {onOpen && (
+          <ul aria-label={words.knownOpen} className="flex flex-col">
+            {known.map((k) => (
+              <li key={k.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(k.id)}
+                  className="flex min-h-9 w-full cursor-pointer items-center gap-2 rounded-control text-left text-meta text-default hover:bg-hover hover:text-strong"
+                >
+                  <span className="min-w-0 flex-1 truncate">{k.title}</span>
+                  <span className="shrink-0 text-faint">{k.source}</span>
+                  <Icon name="arrow-right" size="xs" className="shrink-0 text-muted" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </details>
   )
 }
 
@@ -590,6 +599,7 @@ function MoreSheet({
   onSummarise,
   onOpenTodo,
   onCorrect,
+  onLater,
   onPatch,
   onClose,
 }: {
@@ -602,6 +612,7 @@ function MoreSheet({
   onSummarise: () => void
   onOpenTodo?: () => void
   onCorrect?: (more: boolean) => void
+  onLater?: () => void
   onPatch: (id: number, s: Pick<Item, 'read'>) => void
   onClose: () => void
 }) {
@@ -623,6 +634,7 @@ function MoreSheet({
           },
         ]
       : []),
+    ...(onLater ? [{ icon: 'clock' as const, label: words.readLater, run: after(onLater) }] : []),
     ...(otd?.linked && !(otd.sent && otd.task)
       ? [{ icon: 'list-checks' as const, label: words.otdSend, run: after(() => onOpenTodo?.()) }]
       : []),

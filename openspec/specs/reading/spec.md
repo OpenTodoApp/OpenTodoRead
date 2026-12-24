@@ -23,10 +23,10 @@ many articles it marks, that it reaches beyond those in view, and that it cannot
 
 ### Requirement: One layout for a phone and a computer
 
-At 1280 px sources, list and article SHALL be side by side; below 1024 px the list SHALL be shown with the places in
+At 1280 px the sidebar and the list SHALL be side by side, with the article when the person chose so; below 1024 px the list SHALL be shown with the places in
 the tab bar and the rest in a drawer the logo opens, and an article SHALL replace the list with a Back button. On a
 phone at most two rows of chrome SHALL come before the first article. The article's actions SHALL sit in a bar at the
-bottom with their words (Keep, Highlight, Later, Next), a line at the top SHALL say how far the article is read, and
+bottom with their words (Keep, Highlight, Later), a line at the top SHALL say how far the article is read, and
 a swipe from the left edge SHALL go back.
 
 #### Scenario: A phone
@@ -41,8 +41,8 @@ a swipe from the left edge SHALL go back.
 
 #### Scenario: Next
 
-- **WHEN** a person reading one of the five taps Next
-- **THEN** the next of the five that is not read opens
+- **WHEN** a person reaches the end of one of the five
+- **THEN** the next one still to read is offered there
 
 ### Requirement: Deciding before reading
 
@@ -198,9 +198,8 @@ draft SHALL be available through the API, MCP and the CLI.
 
 Each of the five of today SHALL list the signals that chose it, each with a sentence a person can read and its weight, and
 SHALL keep them once it is read. Its card on Today SHALL say them when asked, and elsewhere the strongest in a word or two. The day SHALL
-be told to who asks why these: how many
-articles, read or not, and sources came in during the last day, what weighed in the choice, the next three in line, and how many are
-still to read by folder, each a way to them. A person SHALL weigh each signal from off (0) to much more (2), and the weights SHALL change the next choice. "How
+be told to who asks why these: each of them with the strongest of its reasons, and out of how many articles, read or not,
+and sources of the last day they were chosen; what waits beyond them SHALL not be there. A person SHALL weigh each signal from off (0) to much more (2), and the weights SHALL change the next choice. "How
 I choose" SHALL show the weights, what the thumbs taught per source, and the AI prompt. All of it SHALL be on the API,
 the MCP server and the CLI.
 
@@ -214,10 +213,11 @@ the MCP server and the CLI.
 - **WHEN** a person has read one of the five
 - **THEN** the API still says the signals that chose it, and what weighed in the choice does not change
 
-#### Scenario: From the five to the rest
+#### Scenario: Why these five
 
-- **WHEN** a person chooses a folder under "Still to read"
-- **THEN** the list shows the unread articles of that folder
+- **WHEN** a person asks why these
+- **THEN** they see the five with a reason each and out of how many they were chosen, and can change what counts or have
+  them chosen again
 
 #### Scenario: Turning a signal off
 
@@ -584,8 +584,8 @@ SHALL have none.
 Today SHALL be a page and not a list: the date and a greeting, the first article still to read large, with its picture
 when it has one, its first words and the way in, the others of the five small, and an end that says so. It SHALL show no
 count of what is unread and no progress. At its end it SHALL offer five more when there are any, the rest, and why
-these. An article that was read SHALL stay, quieter, and the next one SHALL be the large one; with none left to read the
-end SHALL come first.
+these. An article that was read SHALL stay, quieter, and the next one SHALL be the large one; the end SHALL
+always come last.
 
 #### Scenario: Opening Read
 
@@ -627,8 +627,8 @@ list what was left halfway.
 
 On a wide screen an open article SHALL have the whole window, without the sidebar and the list: always from Today, and
 from a list unless the person chose to have them side by side. Above it SHALL be the way back, listening, keeping, the
-text's look and the other actions in one sheet; they SHALL leave while the person reads on and be back when they move up
-or reach them with the keyboard. What the article is about and its collections SHALL be after its text. Its end SHALL
+text's look and the other actions in one sheet; they SHALL leave while the person reads on, with the phone's bar of actions, and be
+back when they move up or reach them with the keyboard. What the article is about and its collections SHALL be after its text. Its end SHALL
 offer one next article, and the similar ones to who opens them.
 
 #### Scenario: Reading on

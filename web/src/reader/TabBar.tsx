@@ -23,6 +23,7 @@ export function TabBar({
   words,
   current,
   dot,
+  page = false,
   onTab,
   onAsk,
 }: {
@@ -30,6 +31,8 @@ export function TabBar({
   current: Tab | null
   /** Something unread beyond the five. */
   dot?: boolean
+  /** Over a page to read, which is on the surface and not on the ground. */
+  page?: boolean
   onTab: (tab: Tab) => void
   onAsk: () => void
 }) {
@@ -37,7 +40,7 @@ export function TabBar({
     <div data-phone-bar className="pointer-events-none fixed inset-x-0 bottom-0 z-bar lg:hidden">
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-[calc(7rem+env(safe-area-inset-bottom))] bg-linear-to-t from-ground via-ground/80 to-transparent"
+        className={`absolute inset-x-0 bottom-0 h-[calc(7rem+env(safe-area-inset-bottom))] bg-linear-to-t to-transparent ${page ? 'from-surface via-surface/80' : 'from-ground via-ground/80'}`}
       />
       <div className="relative mx-auto flex max-w-[30rem] items-center gap-3 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <nav
