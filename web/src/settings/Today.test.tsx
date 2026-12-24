@@ -9,7 +9,7 @@ afterEach(() => {
 })
 
 /** A server that keeps the request and answers for the AI; calls are what the page asked it. */
-function serve({ ai = true, prompt = 'products', by = 'ai' } = {}) {
+function serve({ ai = true, prompt = 'products', by = 'ai', onToday = () => {} } = {}) {
   const calls: string[] = []
   let saved = prompt
   vi.stubGlobal(
@@ -37,7 +37,14 @@ function serve({ ai = true, prompt = 'products', by = 'ai' } = {}) {
     }),
   )
   render(
-    <Today words={en} me={{ email: 'a@example.com', name: 'Ada' }} demo={false} onNote={() => {}} onFail={() => {}} />,
+    <Today
+      words={en}
+      me={{ email: 'a@example.com', name: 'Ada' }}
+      demo={false}
+      onNote={() => {}}
+      onFail={() => {}}
+      onToday={onToday}
+    />,
   )
   return calls
 }
@@ -46,7 +53,8 @@ const press = (name: string) => fireEvent.click(screen.getByRole('button', { nam
 
 describe('what a person asks of the AI for their five', () => {
   it('shows what a request would choose, saves nothing until it is used, then makes them today’s', async () => {
-    const calls = serve()
+    const onToday = vi.fn()
+    const calls = serve({ onToday })
     fireEvent.change(await field(), { target: { value: 'how products are made' } })
     press(en.tryWords)
     expect(await screen.findByText('What not to build')).toBeTruthy()
@@ -64,6 +72,8 @@ describe('what a person asks of the AI for their five', () => {
       'POST /api/v1/today/again',
     ])
     expect(screen.queryByText(en.unsaved)).toBeNull()
+    press(en.seeFive)
+    expect(onToday).toHaveBeenCalled()
   })
 
   it('puts the version rewritten from the thumbs in the field, to change or to undo', async () => {

@@ -874,6 +874,7 @@ export function Reader({
               version={version ?? ''}
               section={settings.section}
               onMe={onMe}
+              onToday={() => setPlace({ show: 'unread' })}
               onOut={onOut}
             />
           ) : statsPage ? (

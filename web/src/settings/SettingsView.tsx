@@ -31,6 +31,7 @@ export function SettingsView({
   version,
   section,
   onMe,
+  onToday,
   onOut,
 }: {
   words: Words
@@ -40,6 +41,8 @@ export function SettingsView({
   section?: string
   /** The person changed their name, address or picture. */
   onMe: (me: Person) => void
+  /** Leaves the settings for the five of today. */
+  onToday: () => void
   onOut: () => void
 }) {
   const wide = useWide()
@@ -88,7 +91,7 @@ export function SettingsView({
         <p className="mt-2 max-w-[72ch] text-body text-muted max-lg:text-meta">{shown.lead ?? shown.line}</p>
       </div>
       <Problem>{problem}</Problem>
-      <Page id={shown.id} props={props} version={version} onMe={onMe} onOut={onOut} />
+      <Page id={shown.id} props={props} version={version} onMe={onMe} onToday={onToday} onOut={onOut} />
     </div>
   )
   const said = <Said note={note?.text} />
@@ -234,12 +237,15 @@ function Page({
   props,
   version,
   onMe,
+  onToday,
   onOut,
 }: {
   id: Section['id']
   props: PageProps
   version: string
   onMe: (me: Person) => void
+  /** Leaves the settings for the five of today. */
+  onToday: () => void
   onOut: () => void
 }) {
   switch (id) {
@@ -252,7 +258,7 @@ function Page({
     case 'rules':
       return <Rules {...props} />
     case 'today':
-      return <Today {...props} />
+      return <Today {...props} onToday={onToday} />
     case 'notifications':
       return <Notifications {...props} />
     case 'opentodo':

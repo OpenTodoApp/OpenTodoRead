@@ -7,7 +7,7 @@ import { go } from './route'
 
 /** How the five of today are chosen: by what the person asks of the AI, in their words, among the best by their signals;
  * without a request (or without an AI) the signals choose. */
-export function Today({ words, onNote, onFail }: PageProps) {
+export function Today({ words, onNote, onFail, onToday }: PageProps & { onToday: () => void }) {
   const [saved, setSaved] = useState<{ prompt: string; ai: boolean } | null>(null)
   const base = useMemo(() => ({ prompt: saved?.prompt ?? '' }), [saved])
   const { draft, set, dirty } = useDraft(base)
@@ -128,7 +128,7 @@ export function Today({ words, onNote, onFail }: PageProps) {
           }}
           onUse={() => void use()}
           onLater={dirty ? () => void save() : undefined}
-          onSee={() => go({ view: 'reader' })}
+          onSee={onToday}
           onSetUp={() => go({ view: 'settings', section: 'ai' })}
         />
       )}
