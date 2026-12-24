@@ -148,6 +148,20 @@ export function middles(g: Galaxy): Map<number, { x: number; y: number }> {
   return new Map([...xs].map(([t, v]) => [t, { x: mid(v), y: mid(ys.get(t)!) }]))
 }
 
+/** The theme of another drawing that holds most of the articles a theme had, or null: each drawing numbers them anew. */
+export function sameTheme(was: Galaxy, id: number | null, now: Galaxy): number | null {
+  if (id === null) return null
+  const mine = new Set(was.stars.filter((s) => s.theme === id || s.part === id).map((s) => s.id))
+  const large = (was.themes.find((t) => t.id === id)?.parent ?? -1) < 0
+  const held = new Map<number, number>()
+  for (const s of now.stars) {
+    const t = large ? s.theme : s.part
+    if (t >= 0 && mine.has(s.id)) held.set(t, (held.get(t) ?? 0) + 1)
+  }
+  const [best] = [...held].sort((a, b) => b[1] - a[1])
+  return best && best[1] * 2 > mine.size ? best[0] : null
+}
+
 const HUES = ['blue', 'orange', 'teal', 'pink', 'yellow', 'violet', 'green', 'red', 'cyan', 'indigo', 'lime'] as const
 export type StarHue = (typeof HUES)[number] | 'slate'
 

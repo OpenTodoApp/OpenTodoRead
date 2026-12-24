@@ -4,7 +4,20 @@ import type { Galaxy } from '../api'
 import { en } from '../i18n/words'
 import { forgetGalaxy, GalaxyPage } from './GalaxyPage'
 import { sampleGalaxy } from './sample'
-import { around, between, fitted, growing, huesOf, middles, toView, under, whole, zoomed, type Label } from './sky'
+import {
+  around,
+  between,
+  fitted,
+  growing,
+  huesOf,
+  middles,
+  sameTheme,
+  toView,
+  under,
+  whole,
+  zoomed,
+  type Label,
+} from './sky'
 
 const size = { w: 800, h: 600 }
 
@@ -59,6 +72,14 @@ describe('the map', () => {
     const hues = huesOf(g, middles(g))
     expect(hues.size).toBe(7)
     expect(new Set([...hues.values()].slice(0, 6)).size).toBe(6)
+  })
+
+  it('finds a theme again in another drawing', () => {
+    const swap = (t: number) => (t === 0 ? 1 : t === 1 ? 0 : t)
+    const now = { ...g, stars: g.stars.map((s) => ({ ...s, theme: swap(s.theme) })) }
+    expect(sameTheme(g, 0, now)).toBe(1)
+    expect(sameTheme(g, null, now)).toBeNull()
+    expect(sameTheme(g, 0, { ...g, stars: [] })).toBeNull()
   })
 
   it('writes no name over another', () => {

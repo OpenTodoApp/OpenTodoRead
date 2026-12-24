@@ -3,6 +3,7 @@ import { api, Refusal, type Galaxy, type GalaxyStar } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Icon, Problem } from '../ui'
 import { GalaxyView, type Chosen } from './GalaxyView'
+import { sameTheme } from './sky'
 
 /** How long what was marked read can be had back. */
 const REGRET = 8000
@@ -58,8 +59,8 @@ export function GalaxyPage({
       api.galaxy().then((g) => {
         if (!on.current) return
         setProblem('')
-        // Another drawing numbers its themes anew: what was chosen is let go, unless it is the same map.
-        if (last && last.galaxy.made !== g.made) setChosen((c) => ({ theme: null, star: c.star }))
+        const was = last?.galaxy
+        if (was && was.made !== g.made) setChosen((c) => ({ ...c, theme: sameTheme(was, c.theme, g) }))
         setGalaxy(g)
         if (g.state === 'making') timer = setTimeout(load, AGAIN)
       }, fail)

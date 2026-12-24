@@ -41,12 +41,14 @@ type Map struct {
 	Theme, Part []int
 	Themes      []Theme
 	Links       [][Links]int
+	// Size is how much the layout was shrunk to give Points: the map after this one goes on from it.
+	Size float32
 }
 
 // Make draws the map of vecs, which are all of one length, as Fold gives them, and are changed. tongues is the language of each star, by any number: what
 // the texts of a language have in common is left out, so that a star is near those on its subject and not only those in
-// its language. was gives where a star was in the map before; nil makes the map anew.
-func Make(vecs [][]float32, tongues []int, was func(i int) (Point, bool)) *Map {
+// its language. was gives where a star was in the map before, which was of that size; nil makes the map anew.
+func Make(vecs [][]float32, tongues []int, was func(i int) (Point, bool), size float32) *Map {
 	n := len(vecs)
 	m := &Map{Points: make([]Point, n), Theme: make([]int, n), Part: make([]int, n), Links: make([][Links]int, n)}
 	for i := range n {
@@ -68,7 +70,7 @@ func Make(vecs [][]float32, tongues []int, was func(i int) (Point, bool)) *Map {
 	}
 	g := tie(close)
 	m.themes(g)
-	m.place(vecs, g, was, rnd)
+	m.place(vecs, g, was, size, rnd)
 	return m
 }
 

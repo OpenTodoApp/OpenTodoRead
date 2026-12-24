@@ -263,7 +263,9 @@ func (s *Server) drawSky(ctx context.Context) error {
 		return err
 	}
 	var was func(int) (galaxy.Point, bool)
+	var size float32
 	if old != nil && len(old.Stars) >= galaxyFew {
+		size = old.Size
 		item, kept := map[int64]int{}, map[int64]int{}
 		for i, st := range old.Stars {
 			if st.Item > 0 {
@@ -285,7 +287,7 @@ func (s *Server) drawSky(ctx context.Context) error {
 		}
 	}
 	if len(vecs) >= galaxyFew {
-		c.Map = galaxy.Make(vecs, tongues, was)
+		c.Map = galaxy.Make(vecs, tongues, was, size)
 		c.Names = c.Map.Names(titles, starts, galaxyNames)
 	} else {
 		c.Map = &galaxy.Map{}
@@ -321,7 +323,7 @@ func (c *chart) whole() bool {
 	if n < galaxyFew {
 		return true
 	}
-	if len(c.Points) != n || len(c.Theme) != n || len(c.Part) != n || len(c.Links) != n {
+	if c.Size <= 0 || len(c.Points) != n || len(c.Theme) != n || len(c.Part) != n || len(c.Links) != n {
 		return false
 	}
 	in := func(x, most int) bool { return x >= galaxy.None && x < most }

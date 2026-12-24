@@ -11,14 +11,14 @@ import (
 const (
 	curveA = 1.25
 	curveB = 0.92
-	// spread is the width of the map the layout works on; the map given is within about 1 of its middle.
+	// spread is how wide a new map starts.
 	spread = 10
 	// push is how many stars each pull pushes away.
 	push = 4
 )
 
 // place finds where each star is.
-func (m *Map) place(rows [][]float32, g [][]edge, was func(i int) (Point, bool), rnd *rand.Rand) {
+func (m *Map) place(rows [][]float32, g [][]edge, was func(i int) (Point, bool), size float32, rnd *rand.Rand) {
 	n := len(rows)
 	at := m.Points
 	known := 0
@@ -26,7 +26,7 @@ func (m *Map) place(rows [][]float32, g [][]edge, was func(i int) (Point, bool),
 	if was != nil {
 		for i := range at {
 			if p, ok := was(i); ok {
-				at[i], have[i] = Point{p.X * spread, p.Y * spread}, true
+				at[i], have[i] = Point{p.X * size, p.Y * size}, true
 				known++
 			}
 		}
@@ -135,10 +135,9 @@ func flatten(rows [][]float32, at []Point, rnd *rand.Rand) {
 }
 
 // fit brings the map within about 1 of its middle: nineteen stars in twenty are, and one far from all the others is
-// brought to the edge. A map that goes on from the one before keeps its middle and its size, so that nothing jumps.
+// brought to the edge. A map that goes on from the one before keeps its middle, so that nothing jumps.
 func (m *Map) fit(goesOn bool) {
 	var mid Point
-	size := float32(spread)
 	if !goesOn {
 		xs, ys := make([]float32, len(m.Points)), make([]float32, len(m.Points))
 		for i, p := range m.Points {
@@ -147,16 +146,16 @@ func (m *Map) fit(goesOn bool) {
 		slices.Sort(xs)
 		slices.Sort(ys)
 		mid = Point{xs[len(xs)/2], ys[len(ys)/2]}
-		far := make([]float32, len(m.Points))
-		for i, p := range m.Points {
-			far[i] = float32(math.Hypot(float64(p.X-mid.X), float64(p.Y-mid.Y)))
-		}
-		slices.Sort(far)
-		size = max(far[len(far)*19/20], 0.001)
 	}
+	far := make([]float32, len(m.Points))
+	for i, p := range m.Points {
+		far[i] = float32(math.Hypot(float64(p.X-mid.X), float64(p.Y-mid.Y)))
+	}
+	slices.Sort(far)
+	m.Size = max(far[len(far)*19/20], 0.001)
 	for i := range m.Points {
 		p := &m.Points[i]
-		p.X, p.Y = (p.X-mid.X)/size, (p.Y-mid.Y)/size
+		p.X, p.Y = (p.X-mid.X)/m.Size, (p.Y-mid.Y)/m.Size
 		if d := float32(math.Hypot(float64(p.X), float64(p.Y))); d > 1.25 {
 			p.X, p.Y = p.X*1.25/d, p.Y*1.25/d
 		}

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Device, Watcher } from '../api'
+import { emptyReader } from '../reader/emptyReader'
 import { App } from '../App'
 import { en } from '../i18n/words'
 import { WatcherDialog } from '../reader/WatcherDialog'
@@ -27,7 +28,7 @@ function server() {
     if (url === '/api/v1/watchers' && method === 'GET') return json({ watchers })
     if (method === 'DELETE' || method === 'PATCH' || url === '/api/v1/push/test')
       return new Response(null, { status: 204 })
-    return json({})
+    return emptyReader(url, method) ?? json({})
   })
 }
 

@@ -33,7 +33,7 @@ func anew(int) (Point, bool) { return Point{}, false }
 
 func TestTheMapKeepsWhatIsAlikeTogether(t *testing.T) {
 	const k, n = 5, 60
-	m := Make(clouds(k, n), make([]int, k*n), nil)
+	m := Make(clouds(k, n), make([]int, k*n), nil, 0)
 	theme := map[int]int{}
 	for i, th := range m.Theme {
 		if th == None {
@@ -66,10 +66,10 @@ func TestTheMapKeepsWhatIsAlikeTogether(t *testing.T) {
 	}
 
 	// The same stars give the same map; from the last one, they barely move.
-	if again := Make(clouds(k, n), make([]int, k*n), anew); !reflect.DeepEqual(again.Theme, m.Theme) {
+	if again := Make(clouds(k, n), make([]int, k*n), anew, 0); !reflect.DeepEqual(again.Theme, m.Theme) {
 		t.Fatal("another map from the same stars")
 	}
-	next := Make(clouds(k, n), make([]int, k*n), func(i int) (Point, bool) { return m.Points[i], i%10 != 0 })
+	next := Make(clouds(k, n), make([]int, k*n), func(i int) (Point, bool) { return m.Points[i], i%10 != 0 }, m.Size)
 	moved := 0.0
 	for i := range m.Points {
 		moved += far(m.Points[i], next.Points[i]) / float64(len(m.Points))
@@ -79,10 +79,34 @@ func TestTheMapKeepsWhatIsAlikeTogether(t *testing.T) {
 	}
 }
 
+// A map drawn again many times from itself keeps its themes as open as they were.
+func TestAMapDrawnAgainDoesNotShrink(t *testing.T) {
+	const k, n = 12, 150
+	open := func(m *Map) float64 {
+		sum, pairs := 0.0, 0.0
+		for i := 0; i < k*n; i += k {
+			for j := k; j < k*n; j += 5 * k {
+				sum += math.Hypot(float64(m.Points[i].X-m.Points[j].X), float64(m.Points[i].Y-m.Points[j].Y))
+				pairs++
+			}
+		}
+		return sum / pairs
+	}
+	m := Make(clouds(k, n), make([]int, k*n), nil, 0)
+	first := open(m)
+	for range 6 {
+		last := m
+		m = Make(clouds(k, n), make([]int, k*n), func(i int) (Point, bool) { return last.Points[i], true }, last.Size)
+		if now := open(m); now < first*0.7 || now > first*1.5 {
+			t.Fatalf("a theme is %.3f wide, and was %.3f", now, first)
+		}
+	}
+}
+
 func TestSmallMaps(t *testing.T) {
 	for _, n := range []int{0, 1, 2, 7} {
 		vecs := clouds(1, n)
-		if m := Make(vecs, make([]int, n), nil); len(m.Points) != n || len(m.Links) != n {
+		if m := Make(vecs, make([]int, n), nil, 0); len(m.Points) != n || len(m.Links) != n {
 			t.Fatalf("%d stars: %+v", n, m)
 		}
 	}
@@ -90,7 +114,7 @@ func TestSmallMaps(t *testing.T) {
 	for i := range same {
 		same[i] = Fold([]float32{1, 2, 3})
 	}
-	for i, p := range Make(same, make([]int, 40), nil).Points {
+	for i, p := range Make(same, make([]int, 40), nil, 0).Points {
 		if math.IsNaN(float64(p.X)) || math.IsNaN(float64(p.Y)) {
 			t.Fatalf("star %d is nowhere", i)
 		}
