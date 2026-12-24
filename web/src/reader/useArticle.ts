@@ -24,7 +24,14 @@ export function useArticle(words: Words, lang: string) {
   const id = open?.id
 
   const close = useCallback(() => setOpen(null), [])
-  useArticleBack(close)
+  useArticleBack(close, (step) => {
+    if (step === id) return
+    api.item(step).then(
+      // Unless they went on meanwhile.
+      (r) => history.state?.article === step && show(r.item),
+      () => setProblem(words.offline),
+    )
+  })
 
   useEffect(() => {
     if (!id) return

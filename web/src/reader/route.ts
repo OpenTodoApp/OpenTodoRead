@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { inSettings, push } from '../settings/route'
 import type { Place } from './place'
 
-// The reader's addresses, in one place: the pages beside the list (/sources, /statistics, /routes, /galaxy, /explore, /listen), the place it opens on
+// The reader's addresses, in one place: the pages beside the list (/sources, /statistics, /routes, /galaxy, /explore, /listen) and the memory (/memory), the place it opens on
 // (/?source=ID or /?watcher=ID), an article to open (/?item=ID) and an open article as a step in the history, so Back closes it.
 // Settings have their own (settings/route.ts) and lie over the reader: what is under them stays until they are left.
 
@@ -20,23 +20,96 @@ export function pageAt(): Page | null {
 /** The route shown, at /routes/ID. */
 const routeAt = () => Number(location.pathname.match(/^\/routes\/(\d+)$/)?.[1]) || undefined
 
-/** The page shown and, on the routes, which one; following the address: Back and Forward change it, and choosing one
- * makes a step. */
-export function usePage(): [Page | null, (to: Page | null, route?: number) => void, number | undefined] {
-  const [{ page, route }, setAt] = useState(() => ({ page: pageAt(), route: routeAt() }))
+/** Where the memory is: its first page, a category (all of it with ''), one kept thing, or what is known of a subject. */
+export type MemoryAt = { category?: string; kept?: number; about?: string }
+
+export function memoryAt(): MemoryAt | undefined {
+  if (location.pathname !== '/memory') return undefined
+  const q = new URLSearchParams(location.search)
+  return {
+    category: q.get('category') ?? undefined,
+    kept: Number(q.get('kept')) || undefined,
+    about: q.get('about') || undefined,
+  }
+}
+
+export function memoryAddress({ category, kept, about }: MemoryAt): string {
+  const q = new URLSearchParams()
+  if (category !== undefined) q.set('category', category)
+  if (kept) q.set('kept', `${kept}`)
+  if (about) q.set('about', about)
+  return q.size ? `/memory?${q}` : '/memory'
+}
+
+const here = () => location.pathname + location.search
+
+/** A step in the history that knows the address before it, for a way back inside the page (stepBack). */
+const step = (address: string) => history.pushState({ from: here() }, '', address)
+
+/** Goes back the way the person came when that is a step of Read, or was the address given; else does the other. */
+export function stepBack(otherwise: () => void, only?: string) {
+  const from: string | undefined = history.state?.from
+  if (from && (!only || from === only)) history.back()
+  else otherwise()
+}
+
+type At = { page: Page | null; route?: number; memory?: MemoryAt }
+const at = (): At => ({ page: pageAt(), route: routeAt(), memory: memoryAt() })
+
+/** What is in place of the list and the article, following the address: a page and, on the routes, which one, or the
+ * memory. Back and Forward change it, and choosing one makes a step. onPlace gives back the list of a step come to
+ * (usePlaceKept). */
+export function usePage(onPlace: (place: Place) => void) {
+  const [shown, setShown] = useState(at)
+  const place = useRef(onPlace)
   useEffect(() => {
-    const back = () => inSettings() || setAt({ page: pageAt(), route: routeAt() })
+    place.current = onPlace
+  })
+  useEffect(() => {
+    const back = (e: PopStateEvent) => {
+      if (inSettings()) return
+      setShown(at())
+      if (e.state?.place) place.current(e.state.place)
+    }
     addEventListener('popstate', back)
     return () => removeEventListener('popstate', back)
   }, [])
+
   function go(to: Page | null, route?: number) {
-    setAt({ page: to, route })
-    const address = route ? `${to}/${route}` : to
-    if (inSettings()) return push(address ?? '/')
-    if (address && location.pathname !== address) history.pushState(null, '', address)
-    if (!to && pageAt()) history.replaceState(null, '', '/')
+    setShown({ page: to, route })
+    const address = route ? `${to}/${route}` : (to ?? '/')
+    if (inSettings()) return push(address)
+    if (to) return location.pathname === address ? undefined : step(address)
+    // A list chosen from an article takes its step, so that Back is not on an article already left.
+    if (history.state?.article) history.replaceState(null, '', '/')
+    else if (location.pathname !== '/') step('/')
   }
-  return [page, go, route]
+  /** Shows the memory; instead takes the place of the step the person is on. */
+  function goMemory(to: MemoryAt, instead = false) {
+    setShown({ page: null, memory: to })
+    const address = memoryAddress(to)
+    if (inSettings()) return push(address)
+    if (instead) history.replaceState(history.state, '', address)
+    else if (here() !== address) step(address)
+  }
+  /** Makes room for an article opened from a page: a step on the reader's own address, so Back is on the page. */
+  function goArticle(id: number) {
+    if (inSettings()) push('/')
+    if (location.pathname !== '/') {
+      if (history.state?.article) history.replaceState({ article: id }, '', '/')
+      else history.pushState({ article: id }, '', '/')
+    }
+    setShown({ page: null })
+  }
+  return { ...shown, go, goMemory, goArticle }
+}
+
+/** Keeps the list shown in its step of the history, so that Back from a page is on that list and not on another. */
+export function usePlaceKept(place: Place, shown: boolean, open?: number) {
+  useEffect(() => {
+    if (shown && !open && location.pathname === '/' && !history.state?.article)
+      history.replaceState({ ...history.state, place }, '')
+  }, [place, shown, open])
 }
 
 /** /?source=ID opens the reader on one source, all of its articles: Settings › Sources links there. */
@@ -74,11 +147,17 @@ export function closeArticle(close: () => void) {
   else close()
 }
 
-/** Calls close when Back leaves an article. */
-export function useArticleBack(close: () => void) {
+/** Calls close when Back leaves an article, and reopen when it comes to one. */
+export function useArticleBack(close: () => void, reopen: (id: number) => void) {
+  const again = useRef(reopen)
+  useEffect(() => {
+    again.current = reopen
+  })
   useEffect(() => {
     const back = () => {
-      if (!history.state?.article && !inSettings()) close()
+      if (inSettings()) return
+      if (history.state?.article) again.current(history.state.article)
+      else close()
     }
     addEventListener('popstate', back)
     return () => removeEventListener('popstate', back)
