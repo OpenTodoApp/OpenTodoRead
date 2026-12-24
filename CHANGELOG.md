@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Signing out of the iPhone app always removes its offline copy**, also when the app was making one at that moment.
+
 ## 0.6.0 - 2026-12-24
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no

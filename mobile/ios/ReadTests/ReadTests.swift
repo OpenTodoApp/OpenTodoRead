@@ -103,4 +103,15 @@ final class ReadTests: XCTestCase {
         Snapshot.clear(at: url)
         XCTAssertNil(Snapshot.load(from: url))
     }
+
+    func testAnArchiveThatEndsAfterSigningOutIsNotKept() {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("snapshot-late-test.webarchive")
+        Snapshot.clear(at: url)
+        let before = Snapshot.cleared
+        Snapshot.store(Data("page".utf8), at: url, unlessClearedSince: before)
+        XCTAssertEqual(Snapshot.load(from: url), Data("page".utf8))
+        Snapshot.clear(at: url)
+        Snapshot.store(Data("page".utf8), at: url, unlessClearedSince: before)
+        XCTAssertNil(Snapshot.load(from: url))
+    }
 }
