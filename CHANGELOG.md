@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Bring in what you highlighted on a Kindle or in Readwise.** In the memory, choose + and then the file: `My Clippings.txt` from
+  the device, or the `.csv` Readwise exports. Each book becomes one thing in your memory, made of its highlights with your notes,
+  to search, ask about and be given back. The same file again adds only what is new. *For scripts and agents:* `otr import`, the
+  same route as for Pocket, and the MCP tool `import_highlights`.
 - **Today is a page to enjoy.** One article large, with its picture, the others small, something you once highlighted, and then
   "That's all for today." No counts and no progress bar. What you left halfway is one line at the top; why these five is at the
   end, for when you want to know. *For scripts and agents:* `/api/v1/halfway` and `/api/v1/memory/given-back`, `otr halfway` and

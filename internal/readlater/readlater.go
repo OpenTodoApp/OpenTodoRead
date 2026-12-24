@@ -1,13 +1,11 @@
-// Package readlater reads the file Pocket or Omnivore gave a person when they closed: the links they saved, with the
-// titles, tags, days, highlights and, from Omnivore, the texts. The file is anyone's: what it holds is data, and how much
+// Package readlater reads the files other apps give a person: from Pocket and Omnivore the links they saved, with the
+// titles, tags, days, highlights and, from Omnivore, the texts; from a Kindle and Readwise what they highlighted. The file is anyone's: what it holds is data, and how much
 // of it is read is limited.
 package readlater
 
 import (
 	"archive/zip"
-	"bufio"
 	"bytes"
-	"encoding/csv"
 	"encoding/json"
 	"errors"
 	"io"
@@ -25,10 +23,10 @@ const (
 	Omnivore = "Omnivore"
 )
 
-// ErrUnknown says that the file is neither Pocket's nor Omnivore's; ErrTooMany that it holds more than MaxLinks.
+// ErrUnknown says that the file is of none of these apps; ErrTooMany that it holds more than MaxLinks or MaxQuotes.
 var (
-	ErrUnknown = errors.New("not a file of Pocket or Omnivore")
-	ErrTooMany = errors.New("too many links")
+	ErrUnknown = errors.New("not a file of an app known here")
+	ErrTooMany = errors.New("too many links or highlights")
 )
 
 // MaxLinks is the most links read of one file.
@@ -63,10 +61,12 @@ type Quote struct {
 type File struct {
 	From  string
 	Links []Link
+	Books []Book
 	left  int64 // how much may still be unpacked
 }
 
-// Open reads a file: the zip either service gave, or one of the CSV files in Pocket's.
+// Open reads a file: the zip Pocket or Omnivore gave, one of the CSV files in Pocket's, those of Readwise, or the
+// "My Clippings.txt" of a Kindle.
 func Open(r io.ReaderAt, size int64) (*File, error) {
 	start := make([]byte, 4)
 	if n, err := r.ReadAt(start, 0); n < len(start) {
@@ -77,10 +77,20 @@ func Open(r io.ReaderAt, size int64) (*File, error) {
 	}
 	f := &File{left: maxLists}
 	if !bytes.Equal(start, []byte("PK\x03\x04")) {
-		if err := f.pocketList(io.NewSectionReader(r, 0, size)); err != nil {
+		start = make([]byte, 64<<10)
+		n, err := r.ReadAt(start, 0)
+		if err != nil && !errors.Is(err, io.EOF) {
 			return nil, err
 		}
-		return f, nil
+		if isClippings(start[:n]) {
+			return f, f.clippings(io.NewSectionReader(r, 0, size))
+		}
+		for _, read := range []func(io.Reader) error{f.pocketList, f.highlightList, f.readerList} {
+			if err = read(io.NewSectionReader(r, 0, size)); !errors.Is(err, ErrUnknown) {
+				return f, err
+			}
+		}
+		return nil, err
 	}
 	z, err := zip.NewReader(r, size)
 	if err != nil {
@@ -188,55 +198,21 @@ func (f *File) add(l Link) error {
 // pocketList reads a CSV of Pocket: title, url, time_added, tags and status, found by their names, as some files have a
 // column more.
 func (f *File) pocketList(r io.Reader) error {
-	in := bufio.NewReader(io.LimitReader(r, maxList))
-	if bom, err := in.Peek(3); err == nil && string(bom) == "\ufeff" {
-		_, _ = in.Discard(3)
-	}
-	c := csv.NewReader(in)
-	c.FieldsPerRecord, c.LazyQuotes, c.ReuseRecord = -1, true, true
-	head, err := c.Read()
-	if err != nil {
-		return ErrUnknown
-	}
-	at := map[string]int{}
-	for i, name := range head {
-		at[strings.ToLower(strings.TrimSpace(name))] = i
-	}
-	if _, ok := at["url"]; !ok {
-		return ErrUnknown
-	}
-	if _, ok := at["time_added"]; !ok {
-		return ErrUnknown
-	}
-	f.From = Pocket
-	for {
-		row, err := c.Read()
-		if errors.Is(err, io.EOF) {
-			return nil
-		} else if err != nil {
-			var bad *csv.ParseError
-			if errors.As(err, &bad) {
-				continue // one line that cannot be read does not lose the others
+	err := csvRows(r, func(has func(string) bool) bool { return has("url") && has("time_added") },
+		func(field func(...string) string) error {
+			l := Link{URL: field("url"), Title: field("title"), Tags: tags(strings.Split(field("tags"), "|"))}
+			if s, err := strconv.ParseInt(field("time_added"), 10, 64); err == nil && s > 0 {
+				l.Saved = time.Unix(s, 0)
 			}
-			return err
-		}
-		field := func(name string) string {
-			if i, ok := at[name]; ok && i < len(row) {
-				return strings.TrimSpace(row[i])
+			if l.URL == "" {
+				return nil
 			}
-			return ""
-		}
-		l := Link{URL: field("url"), Title: field("title"), Tags: tags(strings.Split(field("tags"), "|"))}
-		if s, err := strconv.ParseInt(field("time_added"), 10, 64); err == nil && s > 0 {
-			l.Saved = time.Unix(s, 0)
-		}
-		if l.URL == "" {
-			continue
-		}
-		if err := f.add(l); err != nil {
-			return err
-		}
+			return f.add(l)
+		})
+	if err == nil {
+		f.From = Pocket
 	}
+	return err
 }
 
 // pocketMarks reads Pocket's highlights, which are in files of their own.

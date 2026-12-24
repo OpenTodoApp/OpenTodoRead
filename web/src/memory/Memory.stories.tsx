@@ -240,11 +240,93 @@ export const ImportAFile: StoryObj = {
     <ImportSaved
       words={words}
       file={new File([], 'pocket.zip')}
-      found={{ from: 'Pocket', found: 3012, added: 2990, withText: 0, skipped: 0, waiting: 0 }}
+      found={{
+        from: 'Pocket',
+        found: 3012,
+        added: 2990,
+        withText: 0,
+        skipped: 0,
+        waiting: 0,
+        books: 0,
+        booksAdded: 0,
+        highlightsAdded: 0,
+      }}
       onImported={nothing}
       onClose={nothing}
     />
   ),
+}
+
+/** What the clippings of a Kindle hold. */
+export const ImportClippings: StoryObj = {
+  render: () => (
+    <ImportSaved
+      words={words}
+      file={new File([], 'My Clippings.txt')}
+      found={{
+        from: 'Kindle',
+        found: 0,
+        added: 0,
+        withText: 0,
+        skipped: 0,
+        waiting: 0,
+        books: 41,
+        booksAdded: 38,
+        highlightsAdded: 1204,
+      }}
+      onImported={nothing}
+      onClose={nothing}
+    />
+  ),
+}
+
+/** A book whose highlights came from a Kindle: they are all its text. */
+export const ABook: StoryObj = {
+  render: () => {
+    const quotes = [
+      'Se vogliamo che tutto rimanga come è, bisogna che tutto cambi.',
+      'Noi fummo i Gattopardi, i Leoni; quelli che ci sostituiranno saranno gli sciacalletti, le iene.',
+      'Finché c’è morte c’è speranza.',
+    ]
+    return (
+      <article className="min-h-screen bg-surface">
+        <KeptView
+          words={words}
+          lang="it"
+          categories={categories}
+          kept={{
+            ...kept[0],
+            id: 30,
+            itemId: undefined,
+            url: '',
+            title: 'Il Gattopardo',
+            author: 'Giuseppe Tomasi di Lampedusa',
+            source: 'Kindle',
+            category: 'Kindle',
+            published: undefined,
+            note: '',
+            onlyHighlights: true,
+            content: quotes.map((q) => `<p>${q}</p>`).join('\n'),
+            marks: quotes.map((quote, i) => ({
+              id: 300 + i,
+              quote,
+              at: quotes.slice(0, i).join(' ').length + (i ? 1 : 0),
+              note: i === 0 ? 'Tancredi, non il Principe.' : undefined,
+              createdAt: kept[0].keptAt,
+              keptId: 30,
+            })),
+          }}
+          onBack={nothing}
+          onPlace={nothing}
+          onNote={nothing}
+          onForget={nothing}
+          onMark={nothing}
+          onMarkNote={nothing}
+          onUnmark={nothing}
+        />
+      </article>
+    )
+  },
 }
 
 // Asking the memory what you know of a subject (Proposals/ask-memory, A · Il dossier).

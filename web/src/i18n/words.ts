@@ -1033,11 +1033,16 @@ export const en = {
   linkOnly: 'Its text could not be read: only the link is kept.',
   textWaiting: 'Its text will soon be read from its page.',
   readNow: 'Read it now',
-  importSaved: 'Links from Pocket or Omnivore',
+  importSaved: 'From Pocket, Omnivore, Readwise or a Kindle',
   importChoose: 'Choose the file',
   importReading: 'Reading the file…',
   importing: 'Bringing them in…',
   importFound: (from: string, n: number) => `${from}: ${n.toLocaleString('en')} ${n === 1 ? 'link' : 'links'}`,
+  importBooks: (from: string, n: number) => `${from}: ${n.toLocaleString('en')} ${n === 1 ? 'book' : 'books'}`,
+  importHighlights: (n: number) =>
+    n === 0
+      ? 'All their highlights are in your memory already.'
+      : `${n.toLocaleString('en')} new ${n === 1 ? 'highlight' : 'highlights'}.`,
   importNew: (n: number, found: number) =>
     n === found
       ? 'All of them are new.'
@@ -1046,7 +1051,7 @@ export const en = {
         : `${n.toLocaleString('en')} new, ${(found - n).toLocaleString('en')} in your memory already.`,
   importTexts: 'Texts that are not in the file are read from their pages, a few at a time. It can take hours.',
   importNotTheirs:
-    'This is not a file from Pocket or Omnivore. Choose the .zip as it was given, or a .csv from Pocket’s.',
+    'This is not a file Read knows. Choose the .zip from Pocket or Omnivore as it was given, the .csv from Readwise, or My Clippings.txt from a Kindle.',
   importDo: 'Bring them in',
   textsWaiting: (n: number) =>
     n === 1 ? 'One text still to read from its page' : `${n.toLocaleString('en')} texts still to read from their pages`,
@@ -2427,11 +2432,18 @@ export const it: Words = {
   linkOnly: 'Non sono riuscito a leggere il testo: è conservato solo il link.',
   textWaiting: 'Il testo verrà letto presto dalla sua pagina.',
   readNow: 'Leggilo ora',
-  importSaved: 'Link da Pocket o Omnivore',
+  importSaved: 'Da Pocket, Omnivore, Readwise o un Kindle',
   importChoose: 'Scegli il file',
   importReading: 'Leggo il file…',
-  importing: 'Li porto nella memoria…',
+  importing: 'Porto tutto nella memoria…',
   importFound: (from: string, n: number) => `${from}: ${n.toLocaleString('it')} link`,
+  importBooks: (from: string, n: number) => `${from}: ${n.toLocaleString('it')} ${n === 1 ? 'libro' : 'libri'}`,
+  importHighlights: (n: number) =>
+    n === 0
+      ? 'Le loro sottolineature sono già tutte nella tua memoria.'
+      : n === 1
+        ? '1 sottolineatura nuova.'
+        : `${n.toLocaleString('it')} sottolineature nuove.`,
   importNew: (n: number, found: number) =>
     n === found
       ? 'Sono tutti nuovi.'
@@ -2440,8 +2452,8 @@ export const it: Words = {
         : `${n.toLocaleString('it')} nuovi, ${(found - n).toLocaleString('it')} già nella tua memoria.`,
   importTexts: 'I testi che non sono nel file vengono letti dalle loro pagine, pochi alla volta. Possono volerci ore.',
   importNotTheirs:
-    'Non è un file di Pocket o Omnivore. Scegli lo .zip così come ti è stato dato, o un .csv di quello di Pocket.',
-  importDo: 'Portali nella memoria',
+    'Non è un file che Read conosce. Scegli lo .zip di Pocket o Omnivore così come ti è stato dato, il .csv di Readwise, o My Clippings.txt di un Kindle.',
+  importDo: 'Porta nella memoria',
   textsWaiting: (n: number) =>
     n === 1
       ? 'Un testo ancora da leggere dalla sua pagina'

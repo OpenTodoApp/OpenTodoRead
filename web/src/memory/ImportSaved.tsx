@@ -5,7 +5,7 @@ import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
 import { Button, Problem } from '../ui'
 
-/** The links saved in Pocket or Omnivore, from the file it gave: first what is in it, then, if the person says so, into
+/** The links saved in another app, or what was highlighted in books there, from the file it gave: first what is in it, then, if the person says so, into
  * the memory. */
 export function ImportSaved({
   words,
@@ -65,8 +65,18 @@ export function ImportSaved({
       <div className="flex flex-col gap-5">
         {found ? (
           <div className="flex flex-col gap-1 text-body text-default">
-            <p className="font-semibold text-strong">{words.importFound(found.from, found.found)}</p>
-            <p>{words.importNew(found.added, found.found)}</p>
+            {found.books > 0 && (
+              <>
+                <p className="font-semibold text-strong">{words.importBooks(found.from, found.books)}</p>
+                <p>{words.importHighlights(found.highlightsAdded)}</p>
+              </>
+            )}
+            {(found.found > 0 || found.books === 0) && (
+              <>
+                <p className="font-semibold text-strong">{words.importFound(found.from, found.found)}</p>
+                <p>{words.importNew(found.added, found.found)}</p>
+              </>
+            )}
             {found.added > found.withText && <p className="text-muted">{words.importTexts}</p>}
           </div>
         ) : (
@@ -79,7 +89,11 @@ export function ImportSaved({
         <Problem>{problem}</Problem>
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>{words.cancel}</Button>
-          <Button variant="primary" disabled={!found || found.found === 0 || busy} onClick={() => void bring()}>
+          <Button
+            variant="primary"
+            disabled={!found || found.found + found.books === 0 || busy}
+            onClick={() => void bring()}
+          >
             {busy ? words.importing : words.importDo}
           </Button>
         </div>

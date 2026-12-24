@@ -25,8 +25,8 @@ export function useKeepPage(words: Words, onKept: (k: Kept) => void) {
   return { keep, busy, problem }
 }
 
-/** Any web page, kept in the memory by its address, whether or not its site is followed; or all those saved in Pocket or
- * Omnivore, from the file it gave. */
+/** Any web page, kept in the memory by its address, whether or not its site is followed; or what was saved or
+ * highlighted in another app, from the file it gave. */
 export function KeepPage({
   words,
   onKept,
@@ -78,7 +78,7 @@ export function KeepPage({
           {words.importChoose}
           <input
             type="file"
-            accept=".zip,.csv,application/zip,text/csv"
+            accept=".zip,.csv,.txt,application/zip,text/csv,text/plain"
             aria-label={`${words.importChoose}: ${words.importSaved}`}
             className="sr-only"
             onChange={(e) => setFile(e.target.files?.[0])}

@@ -16,8 +16,8 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
-// Bringing in what a person saved in Pocket or Omnivore (OpenSpec: memory, "Bringing in saved links"). The links are
-// kept at once, with the texts the file has; the other texts are read from their pages in the background, slowly.
+// Bringing in what a person saved in Pocket or Omnivore, and what they highlighted on a Kindle or in Readwise (OpenSpec:
+// memory, "Bringing in saved links", "Bringing in highlights"). The links are kept at once, with the texts the file has; the other texts are read from their pages in the background, slowly.
 const (
 	maxImport   = 500 << 20
 	importWait  = 15 * time.Minute // to send the file: a home's upload may be slow
@@ -38,8 +38,8 @@ func (s *Server) importRoutes() {
 }
 
 var (
-	errNotSaved   = &failure{http.StatusBadRequest, "not_saved_links", "This is not a file from Pocket or Omnivore. Choose the .zip as it was given, or a .csv from Pocket's."}
-	errSavedMany  = &failure{http.StatusRequestEntityTooLarge, "too_many_links", "This file holds more than Read brings in at once: 50,000 links."}
+	errNotSaved   = &failure{http.StatusBadRequest, "not_saved_links", "This is not a file Read knows. Choose the .zip from Pocket or Omnivore as it was given, the .csv from Readwise, or My Clippings.txt from a Kindle."}
+	errSavedMany  = &failure{http.StatusRequestEntityTooLarge, "too_many_links", "This file holds more than Read brings in at once: 50,000 links and 100,000 highlights."}
 	errImportBusy = &failure{http.StatusConflict, "importing", "Another file is being brought in. Try again when it is done."}
 	errFrom       = &failure{http.StatusBadRequest, "from", "Say where the links come from in a few words, such as Instapaper."}
 )
@@ -56,6 +56,11 @@ type imported struct {
 	Skipped int `json:"skipped"`
 	// Waiting are the kept things whose text is still to be read, of this file or another.
 	Waiting int `json:"waiting"`
+	// Books are the things in the file that have no address, such as books, with what was highlighted in them; those new to
+	// the memory; and the highlights they would add.
+	Books           int `json:"books"`
+	BooksAdded      int `json:"booksAdded"`
+	HighlightsAdded int `json:"highlightsAdded"`
 }
 
 func (s *Server) importing(w http.ResponseWriter, r *http.Request, _ *visitor) error {
@@ -128,7 +133,10 @@ func (s *Server) bringIn(ctx context.Context, f *readlater.File, bring bool) (*i
 		}
 	}
 	out.Found = len(links)
-	var err error
+	err := s.bringBooks(ctx, f, bring, out)
+	if err != nil {
+		return nil, err
+	}
 	if !bring {
 		if out.Added, err = s.Store.NotKept(ctx, addresses); err != nil {
 			return nil, err
@@ -155,6 +163,28 @@ func (s *Server) bringIn(ctx context.Context, f *readlater.File, bring bool) (*i
 	s.wakeVectors()
 	s.wakeWaiting()
 	return out, nil
+}
+
+// bringBooks brings in the highlights of what has no address, each book in the category of where it comes from.
+func (s *Server) bringBooks(ctx context.Context, f *readlater.File, bring bool, out *imported) error {
+	var all []store.ImportedBook
+	for _, b := range f.Books {
+		b.Title, b.Author = content.Line(b.Title, 300), content.Line(b.Author, 200)
+		if b.Title == "" || len(b.Quotes) == 0 {
+			continue
+		}
+		all = append(all, store.ImportedBook{Book: b, Source: f.From, Category: f.From})
+	}
+	out.Books = len(all)
+	for len(all) > 0 {
+		n := min(importBatch, len(all))
+		added, marks, err := s.Store.ImportBooks(ctx, all[:n], bring, s.Now())
+		if err != nil {
+			return err
+		}
+		out.BooksAdded, out.HighlightsAdded, all = out.BooksAdded+added, out.HighlightsAdded+marks, all[n:]
+	}
+	return nil
 }
 
 // savedLink is a link of a file as it is kept: its text made safe, in a category named after where it comes from and its
@@ -284,17 +314,16 @@ func inTurn(all []store.Waiting) []store.Waiting {
 }
 
 // savedLinks brings in links an agent gives, of any app whose file it can read.
-func (s *Server) savedLinks(ctx context.Context, from string, links []readlater.Link, bring bool) (*imported, error) {
+func (s *Server) savedFrom(ctx context.Context, f *readlater.File, bring bool) (*imported, error) {
 	if s.Demo {
 		return nil, errDemo
 	}
-	from = content.Line(strings.ReplaceAll(from, "/", " "), 40)
-	if from == "" {
+	if f.From = content.Line(strings.ReplaceAll(f.From, "/", " "), 40); f.From == "" {
 		return nil, errFrom
 	}
 	if !s.importMu.TryLock() {
 		return nil, errImportBusy
 	}
 	defer s.importMu.Unlock()
-	return s.bringIn(context.WithoutCancel(ctx), &readlater.File{From: from, Links: links}, bring)
+	return s.bringIn(context.WithoutCancel(ctx), f, bring)
 }

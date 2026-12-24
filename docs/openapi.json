@@ -6817,6 +6817,9 @@
                           "noteCount": {
                             "type": "integer"
                           },
+                          "onlyHighlights": {
+                            "type": "boolean"
+                          },
                           "published": {
                             "format": "date-time",
                             "type": "string"
@@ -7747,11 +7750,20 @@
                     "added": {
                       "type": "integer"
                     },
+                    "books": {
+                      "type": "integer"
+                    },
+                    "booksAdded": {
+                      "type": "integer"
+                    },
                     "found": {
                       "type": "integer"
                     },
                     "from": {
                       "type": "string"
+                    },
+                    "highlightsAdded": {
+                      "type": "integer"
                     },
                     "skipped": {
                       "type": "integer"
@@ -7765,8 +7777,11 @@
                   },
                   "required": [
                     "added",
+                    "books",
+                    "booksAdded",
                     "found",
                     "from",
+                    "highlightsAdded",
                     "skipped",
                     "waiting",
                     "withText"
@@ -7808,7 +7823,7 @@
             "description": "Forbidden: `demo`"
           }
         },
-        "summary": "Brings in the links saved in Pocket or Omnivore: the body is the file either gave (.zip, up to 500 MB, or a .csv from Pocket's), as application/octet-stream. Titles, tags, days, highlights and the texts in the file are kept; the other texts are read from their pages in the background. What is in the memory already is not kept twice.",
+        "summary": "Brings in the links saved in Pocket or Omnivore, and what was highlighted on a Kindle or in Readwise: the body is the file (.zip, up to 500 MB, a .csv, or My Clippings.txt), as application/octet-stream. Highlights of something without an address, such as a book, become one kept thing (onlyHighlights). Titles, tags, days, highlights and the texts in the file are kept; the other texts are read from their pages in the background. What is in the memory already is not kept twice.",
         "tags": [
           "Memory"
         ]
@@ -7827,11 +7842,20 @@
                     "added": {
                       "type": "integer"
                     },
+                    "books": {
+                      "type": "integer"
+                    },
+                    "booksAdded": {
+                      "type": "integer"
+                    },
                     "found": {
                       "type": "integer"
                     },
                     "from": {
                       "type": "string"
+                    },
+                    "highlightsAdded": {
+                      "type": "integer"
                     },
                     "skipped": {
                       "type": "integer"
@@ -7845,8 +7869,11 @@
                   },
                   "required": [
                     "added",
+                    "books",
+                    "booksAdded",
                     "found",
                     "from",
+                    "highlightsAdded",
                     "skipped",
                     "waiting",
                     "withText"
@@ -8073,6 +8100,9 @@
                         },
                         "noteCount": {
                           "type": "integer"
+                        },
+                        "onlyHighlights": {
+                          "type": "boolean"
                         },
                         "placedBy": {
                           "type": "string"

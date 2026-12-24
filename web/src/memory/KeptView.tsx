@@ -83,16 +83,17 @@ export function KeptView({
           >
             {sure ? words.forgetSure : <Icon name="x" />}
           </Button>
-          <a
-            href={k.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={words.openOriginal}
-
-            className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon"
-          >
-            <Icon name="external-link" />
-          </a>
+          {k.url && (
+            <a
+              href={k.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={words.openOriginal}
+              className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon"
+            >
+              <Icon name="external-link" />
+            </a>
+          )}
           <TextLookMenu words={words} />
         </div>
       </div>
@@ -222,14 +223,17 @@ export function KeptView({
               words={words}
               html={k.content ?? ''}
               marks={k.marks}
-              cite={`${k.title}, ${k.source}, ${k.url}`}
+              quotes={k.onlyHighlights}
+              cite={
+                k.onlyHighlights ? [k.author, k.title].filter(Boolean).join(', ') : `${k.title}, ${k.source}, ${k.url}`
+              }
               onMark={onMark}
               onNote={onMarkNote}
               onUnmark={onUnmark}
             />
           )}
         </div>
-        {k.marks.length > 0 && (
+        {k.marks.length > 0 && !k.onlyHighlights && (
           <section aria-labelledby="marks" className="mt-12">
             <h2 id="marks" className="text-hint font-semibold tracking-wide text-muted uppercase">
               {words.marks}

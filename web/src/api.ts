@@ -372,6 +372,8 @@ export type Kept = {
   published?: string
   /** A web page whose text could not be read: its title and address alone. */
   linkOnly?: boolean
+  /** A book, or another thing without an address, brought in: its text is what was highlighted in it. */
+  onlyHighlights?: boolean
   /** Its text has not been read from its page yet, and will be. */
   waiting?: boolean
   /** Only on something read on its own. */
@@ -394,6 +396,10 @@ export type Imported = {
   skipped: number
   /** All the kept things whose text is still to be read. */
   waiting: number
+  /** Things without an address, such as books, with what was highlighted in them. */
+  books: number
+  booksAdded: number
+  highlightsAdded: number
 }
 export type Category = {
   path: string

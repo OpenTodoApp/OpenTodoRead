@@ -12,7 +12,7 @@ For a page from anywhere else, choose **Keep a web page** and paste its address,
 
 ## From Pocket or Omnivore
 
-Both have closed. If you have the file they gave you, choose **Keep a web page** and pick it under **Links from Pocket or Omnivore**: the `.zip` as it was, up to 500 MB, or a `.csv` from Pocket’s. Read first says how many links it holds and how many are new.
+Both have closed. If you have the file they gave you, choose **Keep a web page** and pick it under **From Pocket, Omnivore, Readwise or a Kindle**: the `.zip` as it was, up to 500 MB, or a `.csv` from Pocket’s. Read first says how many links it holds and how many are new.
 
 - Titles and the day you saved each link stay. Links go in a category called Pocket or Omnivore, and below it by their first tag; when there are more, all the tags are in the note.
 - Omnivore’s file has the articles in it, so they are back even if their site is gone. Pocket’s has only links: Read opens their pages a few at a time, which can take hours for thousands. The memory says how many are left.
@@ -20,6 +20,17 @@ Both have closed. If you have the file they gave you, choose **Keep a web page**
 - A page that is gone leaves its title and link.
 
 Whether you had read or archived a link is not kept: the memory makes no such difference. The same file twice adds nothing twice.
+
+## From a Kindle or Readwise
+
+What you underlined in books belongs here too. In **Keep a web page**, under **From Pocket, Omnivore, Readwise or a Kindle**, choose one of these:
+
+- **Kindle**: the file `My Clippings.txt`, in the folder `documents` of the device joined to your computer with a cable.
+- **Readwise**: the `.csv` with all your highlights, from its export page. The `.csv` of a Reader library works too: its links are kept like those from Pocket.
+
+Each book becomes one thing in the memory, made of its highlights with your notes beside them. They are searched, asked about and given back as those of an article. Read says first how many are new. Choose the same file again after the next book: only what is new comes in, and what you took away does not come back.
+
+A `.csv` you make yourself works too, with the columns `Highlight`, `Title`, `Author`, `URL`, `Note` and `Date`; only the first two are needed. For a paper book, give an assistant [connected to Read](agents.md) the photo of a page you underlined, and ask it to bring the words in.
 
 ## Finding its place
 

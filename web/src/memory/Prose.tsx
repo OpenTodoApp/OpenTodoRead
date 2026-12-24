@@ -13,6 +13,7 @@ export function Prose({
   words,
   html,
   marks = [],
+  quotes = false,
   cite,
   onMark,
   onNote,
@@ -21,6 +22,8 @@ export function Prose({
   words: Words
   html: string
   marks?: Mark[]
+  /** The text is only quotes, a paragraph each: they are shown as such, not painted over. */
+  quotes?: boolean
   /** How a copied quote names where it is from. */
   cite: string
   onMark?: (quote: string, at: number, note: string) => void
@@ -100,7 +103,7 @@ export function Prose({
       {/* Sanitised by the server (internal/content); the content policy blocks any script besides. */}
       <div
         ref={text}
-        className="article relative text-default"
+        className={`article relative text-default ${quotes ? 'article--quotes' : ''}`}
         onClick={clickMark}
         dangerouslySetInnerHTML={{ __html: html }}
       />

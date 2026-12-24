@@ -27,6 +27,9 @@ type Kept struct {
 	LinkOnly bool `json:"linkOnly,omitempty"`
 	// Waiting says that Read has yet to read its text from its page, and will.
 	Waiting bool `json:"waiting,omitempty"`
+	// OnlyHighlights says that this is a book, or another thing without an address, brought in from another app: its text
+	// is what was highlighted in it.
+	OnlyHighlights bool `json:"onlyHighlights,omitempty"`
 	// Content is the safe HTML; only a thing read on its own has it.
 	Content  string    `json:"content,omitempty"`
 	Category string    `json:"category"`
@@ -227,13 +230,14 @@ func reindexKept(ctx context.Context, tx *sql.Tx, id int64) error {
 const keptColumns = `m.id, m.item_id, m.url, m.title, m.author, m.source, m.published, m.category, m.placed_by, m.note, m.kept_at,
 	(SELECT count(*) FROM marks k WHERE k.memory_id = m.id),
 	(SELECT count(*) FROM marks k WHERE k.memory_id = m.id AND k.note != '') + (m.note != ''),
-	m.item_id = 0 AND m.text = '', m.text = '' AND EXISTS (SELECT 1 FROM kept_waiting w WHERE w.memory_id = m.id)`
+	m.item_id = 0 AND m.text = '', m.text = '' AND EXISTS (SELECT 1 FROM kept_waiting w WHERE w.memory_id = m.id),
+	m.item_id = 0 AND m.url = ''`
 
 func scanKept(row interface{ Scan(...any) error }, content *string) (*Kept, error) {
 	var k Kept
 	var published, keptAt int64
 	dest := []any{&k.ID, &k.ItemID, &k.URL, &k.Title, &k.Author, &k.Source, &published, &k.Category, &k.PlacedBy,
-		&k.Note, &keptAt, &k.MarkCount, &k.NoteCount, &k.LinkOnly, &k.Waiting}
+		&k.Note, &keptAt, &k.MarkCount, &k.NoteCount, &k.LinkOnly, &k.Waiting, &k.OnlyHighlights}
 	if content != nil {
 		dest = append(dest, content)
 	}

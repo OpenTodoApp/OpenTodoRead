@@ -178,6 +178,8 @@ A feed, a site, or whoever controls its DNS.
   is anyone's: at most 500 MB, on the disk without a name while it is read, 50,000 links, 4 MB unpacked for a page and 2 GB in
   all; nothing in it is written under a name it gives; its pages are sanitised as fetched ones are, and its addresses are
   asked for as a kept page's, one at a time and at most five of a site in a pass. Closed on the demo.
+  Highlights from a Kindle or Readwise (`internal/readlater/highlights.go`) come the same way, 100,000 at most, 64 MB of
+  text; they are words, escaped, never HTML. Verified by `TestImportHighlights` (`internal/server/highlights_import_test.go`).
   Finding a feed asks a site for more than the address typed (`internal/fetch/find.go`): what its page names or links, the
   usual addresses, its blog. Each request goes through the same client, so none reaches a private address whatever a page
   says; at most 24 in 20 seconds, three at a time, 16 MB each, none after a 429. Only a person who is signed in starts it.

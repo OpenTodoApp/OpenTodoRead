@@ -149,7 +149,7 @@ var apiDocs = map[string]apiDoc{
 	"PUT /api/v1/today/signals":          {"Your five", "Weighs the signals from 0 (off) to 2 (twice)."},
 
 	"GET /api/v1/memory/import":          {"Memory", "How many kept things still wait for their text, after links were brought in."},
-	"POST /api/v1/memory/import":         {"Memory", "Brings in the links saved in Pocket or Omnivore: the body is the file either gave (.zip, up to 500 MB, or a .csv from Pocket's), as application/octet-stream. Titles, tags, days, highlights and the texts in the file are kept; the other texts are read from their pages in the background. What is in the memory already is not kept twice."},
+	"POST /api/v1/memory/import":         {"Memory", "Brings in the links saved in Pocket or Omnivore, and what was highlighted on a Kindle or in Readwise: the body is the file (.zip, up to 500 MB, a .csv, or My Clippings.txt), as application/octet-stream. Highlights of something without an address, such as a book, become one kept thing (onlyHighlights). Titles, tags, days, highlights and the texts in the file are kept; the other texts are read from their pages in the background. What is in the memory already is not kept twice."},
 	"POST /api/v1/memory/import/preview": {"Memory", "Says what bringing in the same file would do, and changes nothing: how many links it has, how many are new (added) and how many have their text in it."},
 	"GET /api/v1/memory/export":          {"Memory", "Everything the person kept, with text, highlights and notes: format json (one file) or markdown (a zip of .md files by category)."},
 	"GET /api/v1/memory":                 {"Memory", "What the person kept, newest first, by words or by category; by pages."},

@@ -123,8 +123,9 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr today -weigh covered=1.5,recent=0   weigh signals from 0 (off) to 2 (twice): covered, echo, taste, rule, recent
   otr keep ID|ADDRESS… [-category PATH]   keep articles, or any web page by its address, for good in your memory, in a
                            category like Tecnologia/Database
-  otr import FILE [-preview]   bring in what you saved in Pocket or Omnivore: the .zip it gave you, or a .csv from
-                           Pocket's; -preview only says what is in it. Texts that are not in the file are read from
+  otr import FILE [-preview]   bring in what you saved in Pocket or Omnivore (the .zip it gave you, or a .csv from
+                           Pocket's), or highlighted on a Kindle (My Clippings.txt) or in Readwise (its .csv);
+                           -preview only says what is in it. Texts that are not in the file are read from
                            their pages later, slowly
   otr import               how many of them still wait for their text
   otr memory [words] [-category PATH]   what you kept: newest first, or with words what speaks of them best first,
@@ -2025,14 +2026,23 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		var r struct {
 			From                                     string
 			Found, Added, WithText, Skipped, Waiting int
+			Books, BooksAdded, HighlightsAdded       int
 		}
 		if err := json.Unmarshal(answer, &r); err != nil {
 			return err
 		}
-		fmt.Fprintf(out, "%s: %d links, %d with their text.\n", r.From, r.Found, r.WithText)
-		if *preview {
+		if r.Books > 0 {
+			fmt.Fprintf(out, "%s: %d books, %d of them new, with %d new highlights.\n", r.From, r.Books, r.BooksAdded, r.HighlightsAdded)
+		}
+		if r.Found > 0 || r.Books == 0 {
+			fmt.Fprintf(out, "%s: %d links, %d with their text.\n", r.From, r.Found, r.WithText)
+		}
+		switch {
+		case *preview && r.Found > 0:
 			fmt.Fprintf(out, "%d are new. Nothing changed: the same command without -preview brings them in.\n", r.Added)
-		} else {
+		case *preview:
+			fmt.Fprintln(out, "Nothing changed: the same command without -preview brings them in.")
+		case r.Found > 0:
 			fmt.Fprintf(out, "%d brought in; %d wait for their text, read from their pages little by little.\n", r.Added, r.Waiting)
 		}
 		if r.Skipped > 0 {
