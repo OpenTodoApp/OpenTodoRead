@@ -8,7 +8,7 @@ ignore ./web/node_modules
 
 require (
 	codeberg.org/readeck/go-readability/v2 v2.1.3
-	github.com/andybalholm/cascadia v1.3.3
+	github.com/andybalholm/cascadia v1.3.5
 	github.com/anthropics/anthropic-sdk-go/v2 v2.25.0
 	github.com/microcosm-cc/bluemonday v1.0.27
 	golang.org/x/crypto v0.62.0
