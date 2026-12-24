@@ -6,6 +6,7 @@ import { DossierView } from './Dossier'
 import { ImportSaved } from './ImportSaved'
 import { KeepPage } from './KeepPage'
 import { KeptView } from './KeptView'
+import { MemoryFront } from './MemoryFront'
 import { CategoryTree, KeptRow } from './MemoryList'
 
 // The memory as "Biblioteca", the design the maintainer chose (Proposals/memory, A), piece by piece.
@@ -82,6 +83,36 @@ const kept: Kept[] = [
     noteCount: 0,
   },
 ]
+
+// Where it opens: a question, highlights given back, the categories as shelves (Proposals/calm, A).
+const front = (total: number) => (
+  <div className="min-h-dvh bg-surface">
+    <MemoryFront
+      words={words}
+      typed=""
+      onTyped={nothing}
+      marks={total ? [...kept.flatMap((k) => k.marks.map((m) => ({ ...m, title: k.title })))] : []}
+      categories={
+        total
+          ? categories.map((c, i) =>
+              c.path.includes('/') ? c : { ...c, last: items[i].title, picture: items[i].picture },
+            )
+          : []
+      }
+      unplaced
+      total={total}
+      onAsk={nothing}
+      onShelf={nothing}
+      onOpenKept={nothing}
+      onKeep={nothing}
+      onRoutes={nothing}
+      onGalaxy={nothing}
+      onMenu={nothing}
+    />
+  </div>
+)
+export const Front: StoryObj = { render: () => front(105) }
+export const FrontEmpty: StoryObj = { render: () => front(0) }
 
 export const List: StoryObj = {
   render: () => (

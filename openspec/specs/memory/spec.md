@@ -204,6 +204,11 @@ SHALL hold only their own memory, and SHALL be on the API, the MCP server (in pa
 - **WHEN** a person asks for the export as pdf
 - **THEN** the answer is 400 and names json and markdown
 
+#### Scenario: Searching
+
+- **WHEN** a person writes "heat" on the first page
+- **THEN** what they kept about it takes the place of the highlights and the shelves, and clearing the field gives them back
+
 #### Scenario: Nothing kept
 
 - **WHEN** a person who kept nothing exports
@@ -267,7 +272,7 @@ in. Both SHALL work without an AI, and SHALL change nothing.
 
 ### Requirement: Routes in the app
 
-The app SHALL have a page of routes at `/routes`, reachable from the sidebar, where one field finds a route or opens one
+The app SHALL have a page of routes at `/routes`, reachable from the memory, where one field finds a route or opens one
 under the words typed, and each route is a line that changes side at an article that contradicts it. In a route a person
 SHALL be able to change its title, move a stop, say how it bears on the route and why, and take it out, all in place,
 with a pointer, a finger or the keyboard. On the route's own line it SHALL
@@ -507,3 +512,26 @@ part of the text that is highlighted, copied or heard.
 
 - **WHEN** a person opens an article with a note on a phone
 - **THEN** the note is under the paragraph that holds its words
+
+### Requirement: Where the memory opens
+
+The memory SHALL open on one field to search it, three highlights given back, one on a phone, others every day, and its categories at the
+top as shelves, each with the title of what came there last and its picture when it has one, without counts. The whole list,
+what has no category, the routes and the galaxy SHALL be at its end. What is written in the field SHALL be found
+there, in place of the rest. A shelf SHALL open the list, named after it, from which one action leads back, and choosing the memory again SHALL open it at its first page. Something kept, or a subject to ask about,
+opened from elsewhere SHALL be shown at once. The API SHALL say what came last in each category at the top.
+
+#### Scenario: A shelf
+
+- **WHEN** a person chooses the shelf Home
+- **THEN** the list shows what is kept under Home and below it, and Back gives the first page again
+
+#### Scenario: Searching
+
+- **WHEN** a person writes "heat" on the first page
+- **THEN** what they kept about it takes the place of the highlights and the shelves, and clearing the field gives them back
+
+#### Scenario: Nothing kept
+
+- **WHEN** a person who kept nothing opens the memory
+- **THEN** it says how something is kept, and a web page can be kept from there

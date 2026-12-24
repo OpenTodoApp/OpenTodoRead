@@ -1,39 +1,36 @@
 import type { Words } from '../i18n/words'
 import { feel } from '../appShell'
 import { Icon, type IconName } from '../ui'
+import type { Home } from './Sidebar'
 
-export type Tab = 'today' | 'all' | 'memory' | 'sources'
-
-const tabs: { id: Tab; icon: IconName; label: (w: Words) => string }[] = [
+const tabs: { id: Home; icon: IconName; label: (w: Words) => string }[] = [
   { id: 'today', icon: 'sparkles', label: (w) => w.tabToday },
-  { id: 'all', icon: 'newspaper', label: (w) => w.everything },
+  { id: 'listen', icon: 'headphones', label: (w) => w.listen },
+  { id: 'later', icon: 'clock', label: (w) => w.later },
   { id: 'memory', icon: 'library', label: (w) => w.memory },
-  { id: 'sources', icon: 'rss', label: (w) => w.sources },
+  { id: 'explore', icon: 'compass', label: (w) => w.explore },
 ]
 
 /** The room the bar keeps under the content on a phone: its height, the gap under it and the safe area. */
 export const tabBarRoom = 'max-lg:pb-[calc(6.5rem+var(--player-room,0px)+env(safe-area-inset-bottom))]'
 
 /** The phone's places (proposal A, "Come OpenTodo", as OpenTodo's TabBar): a floating bar at the bottom with Today,
- * Everything, Memory and Sources as icons (their names are read out, not shown: pixari found the words too many for the
+ * Listen, Later, Memory and Explore as icons (their names are read out, not shown: pixari found the words too many for the
  * room), the current one marked in the accent on a raised pill, and beside it a round button
- * that asks or searches. A dot on Everything says there is something unread beyond the five. The content fades under
+ * that asks or searches. The rest is in the drawer. The content fades under
  * the bar so no text shows through it. Only below 1024 px; on a computer the sidebar holds the same places. */
 export function TabBar({
   words,
   current,
-  dot,
   page = false,
   onTab,
   onAsk,
 }: {
   words: Words
-  current: Tab | null
-  /** Something unread beyond the five. */
-  dot?: boolean
+  current?: Home
   /** Over a page to read, which is on the surface and not on the ground. */
   page?: boolean
-  onTab: (tab: Tab) => void
+  onTab: (tab: Home) => void
   onAsk: () => void
 }) {
   return (
@@ -64,12 +61,7 @@ export function TabBar({
                   on ? 'bg-raised text-accent shadow-2' : 'text-muted'
                 }`}
               >
-                <span className="relative flex">
-                  <Icon name={t.icon} size="md" />
-                  {t.id === 'all' && dot && !on && (
-                    <span aria-hidden="true" className="absolute -end-1 -top-0.5 size-1.5 rounded-full bg-accent" />
-                  )}
-                </span>
+                <Icon name={t.icon} size="md" />
                 <span className="sr-only">{t.label(words)}</span>
               </button>
             )

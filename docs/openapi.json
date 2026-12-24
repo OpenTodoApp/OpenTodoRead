@@ -1810,6 +1810,151 @@
         ]
       }
     },
+    "/api/v1/explore": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getExplore",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "shelves": {
+                      "items": {
+                        "properties": {
+                          "folder": {
+                            "type": "string"
+                          },
+                          "items": {
+                            "items": {
+                              "properties": {
+                                "id": {
+                                  "type": "integer"
+                                },
+                                "labels": {
+                                  "items": {},
+                                  "type": "array"
+                                },
+                                "published": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "read": {
+                                  "type": "boolean"
+                                },
+                                "source": {
+                                  "type": "string"
+                                },
+                                "sourceId": {
+                                  "type": "string"
+                                },
+                                "summary": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                },
+                                "url": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "labels",
+                                "published",
+                                "read",
+                                "source",
+                                "sourceId",
+                                "summary",
+                                "title",
+                                "url"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          }
+                        },
+                        "required": [
+                          "folder",
+                          "items"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "unusual": {
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "labels": {
+                          "items": {},
+                          "type": "array"
+                        },
+                        "published": {
+                          "format": "date-time",
+                          "type": "string"
+                        },
+                        "read": {
+                          "type": "boolean"
+                        },
+                        "source": {
+                          "type": "string"
+                        },
+                        "sourceId": {
+                          "type": "string"
+                        },
+                        "summary": {
+                          "type": "string"
+                        },
+                        "title": {
+                          "type": "string"
+                        },
+                        "url": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "labels",
+                        "published",
+                        "read",
+                        "source",
+                        "sourceId",
+                        "summary",
+                        "title",
+                        "url"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "shelves"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "Something beyond today's five: one article from a source seldom opened, and two for each folder.",
+        "tags": [
+          "Articles"
+        ]
+      }
+    },
     "/api/v1/fetching": {
       "get": {
         "description": "Signed in, with a session or a token.",
@@ -3069,7 +3214,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Articles, newest first: unread by default, or all, later, listening (episodes half heard), of a source, a folder, a label or with words; by pages. `order` is newest, oldest, or chosen: the one remembered for the source or folder. The answer says the order, and `upTo` for marking all of them read.",
+        "summary": "Articles, newest first: unread by default, or all, later, listening (episodes half heard), episodes (unread and not started), of a source, a folder, a label or with words; by pages. `order` is newest, oldest, or chosen: the one remembered for the source or folder. The answer says the order, and `upTo` for marking all of them read.",
         "tags": [
           "Articles"
         ]
@@ -7225,6 +7370,9 @@
                     "categories": {
                       "items": {
                         "properties": {
+                          "last": {
+                            "type": "string"
+                          },
                           "n": {
                             "type": "integer"
                           },
@@ -7265,7 +7413,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "The places of the memory, with what each holds, and how much is not placed yet.",
+        "summary": "The places of the memory, with what each holds, and how much is not placed yet. A place at the top also says what came there `last`, with its `picture` when it has one.",
         "tags": [
           "Memory"
         ]
@@ -7749,6 +7897,9 @@
                     "categories": {
                       "items": {
                         "properties": {
+                          "last": {
+                            "type": "string"
+                          },
                           "n": {
                             "type": "integer"
                           },
@@ -9853,6 +10004,167 @@
         "summary": "Changes the password ; other sessions end.",
         "tags": [
           "Account"
+        ]
+      }
+    },
+    "/api/v1/pins": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getPins",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "chosen": {
+                      "type": "boolean"
+                    },
+                    "pins": {
+                      "items": {
+                        "properties": {
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "ref": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "name",
+                          "ref"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "chosen",
+                    "pins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "The places pinned: sources, folders, collections and watchers, in the person's order.",
+        "tags": [
+          "Sources"
+        ]
+      },
+      "put": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "putPins",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "pins": {
+                    "items": {
+                      "properties": {
+                        "kind": {
+                          "type": "string"
+                        },
+                        "ref": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "chosen": {
+                      "type": "boolean"
+                    },
+                    "pins": {
+                      "items": {
+                        "properties": {
+                          "kind": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "ref": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "kind",
+                          "name",
+                          "ref"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "chosen",
+                    "pins"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `pin`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "Pins these places, in this order, and no others.",
+        "tags": [
+          "Sources"
         ]
       }
     },

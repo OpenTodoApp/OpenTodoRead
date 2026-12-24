@@ -24,7 +24,7 @@ Open a collection and choose **Share as a feed**, the button beside its name, th
 - Newsletters from your mailbox, podcast audio, your notes and highlights, AI summaries and what you read are never in it.
 - **New address** ends the old one at once, and so does turning the switch off. What another reader has already copied stays there.
 
-A shared collection has the same sign in the sidebar. For a feed that reaches people outside your home, the server must be reachable from there. The public demo shares nothing.
+A shared collection has the same sign in [Explore](explore.md). For a feed that reaches people outside your home, the server must be reachable from there. The public demo shares nothing.
 
 ## Collection, category or route?
 

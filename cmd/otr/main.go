@@ -25,6 +25,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"text/tabwriter"
@@ -65,7 +66,10 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr later ID… [-until tonight|tomorrow|weekend|someday|TIME]   put off for later (someday by default);
                            -until "" takes them back
   otr halfway              what you started and left before its end, to hear or to read
-  otr listen               podcast episodes half heard, with where each continues
+  otr explore              something beyond your five: one article from a source you seldom open, and two a folder
+  otr pins                 the places at hand in the app's sidebar, in their order
+  otr pins -pin | -rm KIND:NAME   pin one, or take it off; KIND is source or watcher (with its ID), folder or label
+  otr listen               podcast episodes half heard, with where each continues; -unread for the new ones
   otr transcript ID        whether what is said in an episode is written, or what would write it
   otr transcript ID -write | -stop  has your speech-to-text model write it (the sound goes there), or stops
   otr sound ID             whether an article has a sound made by the voice you set up, or what it would take
@@ -437,6 +441,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	rm := fs.String("rm", "", "")
 	muteFor := fs.String("for", "week", "")
 	endMute := fs.String("end", "", "")
+	addPin := fs.String("pin", "", "")
 	suggestions := fs.Bool("suggestions", false, "")
 	dismiss := fs.String("dismiss", "", "")
 	follow := fs.String("follow", "", "")
@@ -990,9 +995,79 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(t, "%d\t%s\t%s\t%s\n", a.ID, how, a.Source, a.Title)
 		}
 		return t.Flush()
+	case "explore":
+		if *asJSON {
+			return raw("GET", "/api/v1/explore", nil)
+		}
+		var r struct {
+			Unusual *article
+			Shelves []struct {
+				Folder string
+				Items  []article
+			}
+		}
+		if err := c.call(ctx, "GET", "/api/v1/explore", nil, &r); err != nil {
+			return err
+		}
+		if r.Unusual == nil && len(r.Shelves) == 0 {
+			fmt.Fprintln(out, "Nothing unread.")
+			return nil
+		}
+		show := func(title string, list ...article) {
+			fmt.Fprintln(out, title)
+			for _, a := range list {
+				fmt.Fprintf(out, "  %d  %s · %s\n", a.ID, a.Title, a.Source)
+			}
+			fmt.Fprintln(out)
+		}
+		if r.Unusual != nil {
+			show("Out of the ordinary", *r.Unusual)
+		}
+		for _, sh := range r.Shelves {
+			show(cmp.Or(sh.Folder, "In no folder"), sh.Items...)
+		}
+		return nil
+	case "pins":
+		type pin struct {
+			Kind string `json:"kind"`
+			Ref  string `json:"ref"`
+			Name string `json:"name,omitempty"`
+		}
+		var r struct{ Pins []pin }
+		if *addPin == "" && *rm == "" && *asJSON {
+			return raw("GET", "/api/v1/pins", nil)
+		}
+		if err := c.call(ctx, "GET", "/api/v1/pins", nil, &r); err != nil {
+			return err
+		}
+		if one := cmp.Or(*addPin, *rm); one != "" {
+			kind, ref, ok := strings.Cut(one, ":")
+			if !ok {
+				return errors.New("otr pins -pin KIND:NAME, as folder:Home")
+			}
+			pins := slices.DeleteFunc(r.Pins, func(p pin) bool { return p.Kind == kind && p.Ref == ref })
+			if *addPin != "" {
+				pins = append(pins, pin{Kind: kind, Ref: ref})
+			}
+			body := map[string]any{"pins": pins}
+			if *asJSON {
+				return raw("PUT", "/api/v1/pins", body)
+			}
+			if err := c.call(ctx, "PUT", "/api/v1/pins", body, &r); err != nil {
+				return err
+			}
+		}
+		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		for _, p := range r.Pins {
+			fmt.Fprintf(t, "%s:%s\t%s\n", p.Kind, p.Ref, p.Name)
+		}
+		return t.Flush()
 	case "listen":
 		if len(words) == 0 {
 			path := "/api/v1/items?show=listening"
+			if *unread {
+				path = "/api/v1/items?show=episodes"
+			}
 			if *asJSON {
 				return raw("GET", path, nil)
 			}

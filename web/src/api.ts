@@ -225,7 +225,7 @@ export type EntityCount = Entity & { count: number }
 export type Heard = { position: number; duration?: number; finished?: boolean }
 /** Something the device keeps a copy of; the version changes with what is read. */
 export type Copy = { id: number; version: string }
-export type Show = 'unread' | 'all' | 'later' | 'listening'
+export type Show = 'unread' | 'all' | 'later' | 'listening' | 'episodes'
 
 /** Which end of a list comes first, by when the articles were published. */
 export type Order = 'newest' | 'oldest'
@@ -337,6 +337,13 @@ export type Tried = { ok: boolean; model: string; answer?: string; dims?: number
 /** An article an answer cites, by its number in the answer. */
 export type Cited = { n: number; id: number; title: string; source: string; url: string }
 
+/** What Explore shows: an unread article from a source seldom opened, and a few for each folder ('' for the sources in
+ * none). */
+export type Explore = { unusual?: Item; shelves: { folder: string; items: Item[] }[] }
+
+/** A place kept at hand in the sidebar. Ref is the id of a source or a watcher, the name of a folder or a collection. */
+export type Pin = { kind: 'source' | 'folder' | 'label' | 'watcher'; ref: string; name: string }
+
 /** One news in the edition: its newest article and the same news from other sources. Story is 0 for an article
  * that no other source covered. */
 export type EditionStory = { story?: number; lead: Item; also: Item[]; sources: number }
@@ -388,7 +395,13 @@ export type Imported = {
   /** All the kept things whose text is still to be read. */
   waiting: number
 }
-export type Category = { path: string; n: number }
+export type Category = {
+  path: string
+  n: number
+  /** The title of what came last in a category at the top, and its picture. */
+  last?: string
+  picture?: string
+}
 /** A question or a subject the person carries, with what they think now (the last thought among its steps). */
 export type Route = {
   id: number
@@ -845,6 +858,14 @@ export const api = {
   /** Orders the memory now: places what has no place, links it, finds what is new about it. */
   orderMemory: () => call<{ placed: number; categories: Category[]; unplaced: number }>('POST', '/api/v1/memory/order'),
   /** What was started and left before its end, the last one first. */
+  /** Something beyond the five: one article out of the ordinary, and a few for each folder. */
+  explore: () => call<Explore>('GET', '/api/v1/explore'),
+  /** The places at hand in the sidebar, in the person's order; not chosen, some stand in. */
+  pins: () => call<{ pins: Pin[]; chosen: boolean }>('GET', '/api/v1/pins'),
+  setPins: (pins: Pin[]) =>
+    call<{ pins: Pin[]; chosen: boolean }>('PUT', '/api/v1/pins', {
+      pins: pins.map(({ kind, ref }) => ({ kind, ref })),
+    }),
   halfway: () => call<{ items: Item[] }>('GET', '/api/v1/halfway'),
   /** A few highlights to go back to, others every day. */
   givenBack: (limit: number) => call<{ marks: Mark[] }>('GET', `/api/v1/memory/given-back?limit=${limit}`),

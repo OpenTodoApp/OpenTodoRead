@@ -38,6 +38,8 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"item":{"id":11,"title":"Cut","page":"read","content":"<p>All of it.</p>"}}`)
 		case r.URL.Path == "/api/v1/items/11/page" && r.Method == "DELETE":
 			_, _ = io.WriteString(w, `{"item":{"id":11,"title":"Cut","content":"<p>From the feed.</p>"}}`)
+		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("show") == "episodes":
+			_, _ = io.WriteString(w, `{"items":[{"id":13,"source":"Pod","title":"The new one","duration":1500}]}`)
 		case r.URL.Path == "/api/v1/items" && r.URL.Query().Get("show") == "listening":
 			_, _ = io.WriteString(w, `{"items":[{"id":12,"source":"Pod","title":"The long one","position":3723,"duration":5000}]}`)
 		case r.URL.Path == "/api/v1/items/12/transcript" && r.Method == "GET":
@@ -115,6 +117,14 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"subject":"sqlite","kept":[{"id":4,"title":"Why SQLite","source":"News","category":"Tech","keptAt":"2026-12-01T10:00:00Z"}],"quotes":[{"quote":"One file","note":"cite","title":"Why SQLite","keptId":4}],"counts":{"kept":1,"quotes":1,"notes":1},"first":"2026-12-01T10:00:00Z","last":"2026-12-01T10:00:00Z","fresh":[{"id":9,"title":"SQLite 4","source":"News"}],"answer":"One file [1].","cited":[{"n":1,"id":4,"title":"Why SQLite","source":"News"}]}`)
 		case r.URL.Path == "/api/v1/memory/given-back":
 			_, _ = io.WriteString(w, `{"marks":[{"id":1,"quote":"Small lasts","note":"Tell Ada","title":"Why SQLite"}]}`)
+		case r.URL.Path == "/api/v1/explore":
+			_, _ = io.WriteString(w, `{"unusual":{"id":12,"title":"The lighthouse","source":"Low Tide"},"shelves":[{"folder":"Home","items":[{"id":7,"title":"Bread","source":"Kitchen"}]},{"folder":"","items":[{"id":8,"title":"Loose","source":"Alone"}]}]}`)
+		case r.URL.Path == "/api/v1/pins":
+			if r.Method == "PUT" {
+				raw, _ := io.ReadAll(r.Body)
+				patched = append(patched, string(raw))
+			}
+			_, _ = io.WriteString(w, `{"pins":[{"kind":"folder","ref":"Home","name":"Home"},{"kind":"watcher","ref":"ab","name":"Harbour"}],"chosen":true}`)
 		case r.URL.Path == "/api/v1/halfway":
 			_, _ = io.WriteString(w, `{"items":[{"id":12,"title":"The lighthouse","source":"Low Tide","position":3723,"duration":5000},{"id":7,"title":"Bread","source":"Kitchen"}]}`)
 		case r.URL.Path == "/api/v1/memory/echoes":
@@ -231,6 +241,9 @@ func TestCLI(t *testing.T) {
 	}
 	if strings.Join(patched, ";") != `/api/v1/items/7 {"read":false};/api/v1/items/8 {"read":false}` {
 		t.Fatalf("patched %v", patched)
+	}
+	if out, err := do("listen", "-unread"); err != nil || !strings.Contains(out, "25 min") || !strings.Contains(out, "The new one") {
+		t.Fatalf("listen -unread: %q %v", out, err)
 	}
 	if out, err := do("listen"); err != nil || !strings.Contains(out, "1:02:03") || !strings.Contains(out, "22 min left") {
 		t.Fatalf("listen: %q %v", out, err)
@@ -441,6 +454,20 @@ func TestCLI(t *testing.T) {
 	}
 	if out, err := do("highlights"); err != nil || !strings.Contains(out, "“Small lasts”\n  Why SQLite\n  Your note: Tell Ada") {
 		t.Fatalf("highlights: %q %v", out, err)
+	}
+	if out, err := do("explore"); err != nil || !strings.HasPrefix(out, "Out of the ordinary\n  12  The lighthouse · Low Tide\n\nHome\n") || !strings.Contains(out, "In no folder\n  8") {
+		t.Fatalf("explore: %q %v", out, err)
+	}
+	if out, err := do("pins"); err != nil || !strings.Contains(out, "folder:Home") || !strings.Contains(out, "Harbour") {
+		t.Fatalf("pins: %q %v", out, err)
+	}
+	patched = nil
+	if _, err := do("pins", "-pin", "label:Later on"); err != nil || !strings.HasSuffix(patched[0], `{"kind":"label","ref":"Later on"}]}`) {
+		t.Fatalf("pins -pin: %v %v", err, patched)
+	}
+	patched = nil
+	if _, err := do("pins", "-rm", "folder:Home"); err != nil || patched[0] != `{"pins":[{"kind":"watcher","ref":"ab","name":"Harbour"}]}` {
+		t.Fatalf("pins -rm: %v %v", err, patched)
 	}
 	if out, err := do("halfway"); err != nil || !strings.Contains(out, "heard to 1:02:03") || !strings.Contains(out, "half read") {
 		t.Fatalf("halfway: %q %v", out, err)

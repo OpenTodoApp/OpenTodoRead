@@ -24,7 +24,7 @@ Apri una raccolta e scegli **Condividi come feed**, il pulsante accanto al nome,
 - Le newsletter della tua casella, l’audio dei podcast, le tue note e sottolineature, i riassunti dell’AI e ciò che hai letto non ci sono mai.
 - **Nuovo indirizzo** chiude subito il vecchio, e così spegnere l’interruttore. Ciò che un altro lettore ha già copiato resta lì.
 
-Una raccolta condivisa ha lo stesso segno nella barra laterale. Perché il feed arrivi a chi è fuori casa, il server deve essere raggiungibile da lì. La demo pubblica non condivide niente.
+Una raccolta condivisa ha lo stesso segno in [Esplora](explore.md). Perché il feed arrivi a chi è fuori casa, il server deve essere raggiungibile da lì. La demo pubblica non condivide niente.
 
 ## Raccolta, categoria o rotta?
 

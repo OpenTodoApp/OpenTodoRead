@@ -1,0 +1,197 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { api, type EntityCount, type Explore, type Item, type LabelCount, type Watcher } from '../api'
+import { HelpLink } from '../help/HelpLink'
+import type { Words } from '../i18n/words'
+import { Button, Icon } from '../ui'
+import type { Decide } from './ItemRow'
+import { Piece } from './Piece'
+import type { Place } from './place'
+
+/** Everything beyond the five, to look around in (proposal A of Proposals/calm): one article out of the ordinary, what
+ * is talked about, two from each folder, then the collections and the watchers. Nothing is counted; the whole list and
+ * the sources are at the top. */
+export function ExplorePage({
+  explore,
+  words,
+  lang,
+  talked,
+  labels,
+  watchers,
+  broken,
+  decide,
+  onOpen,
+  onListen,
+  onPlace,
+  onSources,
+  onStats,
+  onNewWatcher,
+  onMenu,
+}: {
+  /** What there is to see; nothing yet while it loads. */
+  explore: Explore | null
+  words: Words
+  lang: string
+  talked: EntityCount[]
+  labels: LabelCount[]
+  watchers: Watcher[]
+  /** Some source cannot be read: its page says which. */
+  broken: boolean
+  decide: (item: Item) => Decide
+  onOpen: (item: Item) => void
+  onListen: (item: Item) => (() => void) | undefined
+  onPlace: (p: Place) => void
+  onSources: () => void
+  onStats: () => void
+  onNewWatcher: () => void
+  /** Opens the sidebar on a phone. */
+  onMenu: () => void
+}) {
+  const piece = (it: Item, large = false) => (
+    <Piece
+      key={it.id}
+      large={large}
+      item={it}
+      words={words}
+      lang={lang}
+      decide={decide(it)}
+      onOpen={onOpen}
+      onListen={onListen(it)}
+    />
+  )
+  const chip = (key: string, name: ReactNode, to: Place, dot = false) => (
+    <li key={key}>
+      <Button size="sm" className="rounded-full max-lg:min-h-11" onClick={() => onPlace(to)}>
+        {name}
+        {dot && <span role="img" aria-label={words.newHere} className="size-1.5 rounded-full bg-accent" />}
+      </Button>
+    </li>
+  )
+  const heading = 'font-serif text-[1.375rem] leading-tight text-strong'
+  return (
+    <main aria-label={words.explore} className="min-w-0 flex-1 bg-surface lg:min-h-0 lg:overflow-y-auto">
+      <div className="mx-auto w-full max-w-[62rem] px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-16 lg:px-12 lg:pt-14">
+        <header className="flex flex-wrap items-center gap-x-1 gap-y-3 lg:justify-between">
+          <div className="flex items-center gap-1 max-lg:basis-full">
+            <Button
+              variant="ghost"
+              className="ui-btn--icon -ms-3 size-11 lg:hidden"
+              aria-label={words.menu}
+              aria-haspopup="dialog"
+              onClick={onMenu}
+            >
+              <Icon name="menu" />
+            </Button>
+            <h1 className="font-serif text-[2rem] leading-[1.12] tracking-[-0.015em] text-strong">{words.explore}</h1>
+            <HelpLink words={words} page="explore" topic={words.explore} />
+          </div>
+          <nav aria-label={words.exploreWays} className="-ms-3 flex flex-wrap lg:-me-3">
+            <Button variant="ghost" className="max-lg:min-h-11" onClick={() => onPlace({ show: 'all' })}>
+              <Icon name="newspaper" /> {words.everything}
+            </Button>
+            <Button variant="ghost" className="max-lg:min-h-11" onClick={onSources}>
+              <Icon name="rss" /> {words.sources}
+              {broken && <span role="img" aria-label={words.sourceError} className="size-1.5 rounded-full bg-danger" />}
+            </Button>
+            <Button variant="ghost" className="max-lg:min-h-11" onClick={onStats}>
+              <Icon name="chart-column" /> {words.stats.title}
+            </Button>
+          </nav>
+        </header>
+        {explore?.unusual && (
+          <section className="mt-8 border-b border-soft pb-10 lg:mt-10">
+            <h2 className={heading}>{words.unusual}</h2>
+            <ul className="mt-5">{piece(explore.unusual, true)}</ul>
+          </section>
+        )}
+        {talked.length > 0 && (
+          <section className="mt-10">
+            <h2 className={heading}>{words.talkedAbout}</h2>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {talked.map((e) => chip(`${e.id}`, e.name, { show: 'all', entity: e }))}
+            </ul>
+          </section>
+        )}
+        {explore?.shelves.map((s) => (
+          <section key={s.folder} className="mt-12">
+            <h2 className={heading}>
+              {s.folder ? (
+                <button
+                  type="button"
+                  onClick={() => onPlace({ show: 'unread', folder: s.folder })}
+                  className="group/shelf inline-flex cursor-pointer items-center gap-1 text-left max-lg:min-h-11"
+                >
+                  {s.folder}
+                  <Icon name="chevron-right" size="md" className="text-muted group-hover/shelf:text-strong" />
+                </button>
+              ) : explore.shelves.length > 1 ? (
+                words.otherSources
+              ) : (
+                words.fromSources
+              )}
+            </h2>
+            <ul className="mt-5 grid gap-x-12 gap-y-8 lg:grid-cols-2">{s.items.map((it) => piece(it))}</ul>
+          </section>
+        ))}
+        {explore && !explore.unusual && explore.shelves.length === 0 && (
+          <p className="mt-12 font-serif text-[1.375rem] leading-tight text-strong">{words.seenAll}</p>
+        )}
+        {labels.length > 0 && (
+          <section className="mt-14 border-t border-soft pt-10">
+            <h2 className={heading}>{words.labels}</h2>
+            <ul className="mt-4 flex flex-wrap gap-2">
+              {labels.map((l) =>
+                chip(
+                  l.label,
+                  <>
+                    <Icon name={l.temporary ? 'sparkles' : l.shared ? 'share-2' : 'tag'} size="xs" />
+                    {l.label}
+                  </>,
+                  { show: 'all', label: l.label },
+                ),
+              )}
+            </ul>
+          </section>
+        )}
+        <section className={labels.length > 0 ? 'mt-10' : 'mt-14 border-t border-soft pt-10'}>
+          <h2 className={heading}>{words.watchers}</h2>
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {watchers.map((w) =>
+              chip(
+                w.id,
+                <>
+                  <Icon name="eye" size="xs" />
+                  {w.name}
+                </>,
+                { show: 'all', watcher: w },
+                w.new > 0,
+              ),
+            )}
+            <li>
+              <Button variant="ghost" size="sm" className="rounded-full max-lg:min-h-11" onClick={onNewWatcher}>
+                <Icon name="plus" size="xs" /> {words.newWatcher}
+              </Button>
+            </li>
+          </ul>
+        </section>
+      </div>
+    </main>
+  )
+}
+
+/** The same page with another list in place of each of its lists. */
+export function inExplore(e: Explore, change: (list: Item[]) => Item[]): Explore {
+  return {
+    unusual: e.unusual && change([e.unusual])[0],
+    shelves: e.shelves.map((s) => ({ ...s, items: change(s.items) })).filter((s) => s.items.length > 0),
+  }
+}
+
+/** What there is to explore, read each time the page is come to. */
+export function useExplore(shown: boolean) {
+  const [explore, setExplore] = useState<Explore | null>(null)
+  useEffect(() => {
+    if (!shown) return
+    api.explore().then(setExplore, () => setExplore((was) => was ?? { shelves: [] }))
+  }, [shown])
+  return [explore, setExplore] as const
+}

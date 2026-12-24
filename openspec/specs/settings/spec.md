@@ -23,8 +23,8 @@ each section SHALL be pages of their own with a way back. The reader SHALL stay 
 
 #### Scenario: Leaving by the sidebar
 
-- **WHEN** a person in the settings on a computer chooses Sources in the sidebar
-- **THEN** the sources page is shown and Back leads to the settings again
+- **WHEN** a person in the settings on a computer chooses Explore in the sidebar
+- **THEN** Explore is shown and Back leads to the settings again
 
 ### Requirement: The home of the settings
 

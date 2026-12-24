@@ -23,6 +23,7 @@ export function Piece({
   onOpen,
   onListen,
   onCorrect,
+  action,
 }: {
   item: Item
   words: Words
@@ -33,6 +34,8 @@ export function Piece({
   /** Hears it at once; absent where it cannot be heard. */
   onListen?: (item: Item) => void
   onCorrect?: (item: Item, more: boolean) => void
+  /** One thing to press at its end, while small. */
+  action?: ReactNode
 }) {
   const [sheet, setSheet] = useState(false)
   // The address of a picture that did not come: the card is then one of words alone.
@@ -108,9 +111,11 @@ export function Piece({
                   <p className="mt-3 line-clamp-4 font-serif text-[1.0625rem] leading-[1.6] text-default">{lead}</p>
                 )}
                 <div data-act className="relative z-raised mt-5 flex w-fit gap-2">
-                  <Button variant="primary" className="max-lg:min-h-11" onClick={() => onOpen(item)}>
-                    {words.readThis}
-                  </Button>
+                  {!item.read && (
+                    <Button variant="primary" className="max-lg:min-h-11" onClick={() => onOpen(item)}>
+                      {words.readThis}
+                    </Button>
+                  )}
                   {onListen && (
                     <Button variant="ghost" className="max-lg:min-h-11" onClick={() => onListen(item)}>
                       <Icon name="headphones" /> {words.listen}
@@ -136,6 +141,11 @@ export function Piece({
                 </h3>
               </div>
               {image}
+              {action && (
+                <span data-act className="relative z-raised self-center">
+                  {action}
+                </span>
+              )}
             </article>
           )}
         </Swipe>

@@ -10,7 +10,8 @@ import (
 	"text/tabwriter"
 )
 
-// listening prints the episodes half heard, with where each continues and how much is left.
+// listening prints episodes: those half heard with where each continues and how much is left, new ones with how long
+// they last.
 func listening(ctx context.Context, c *client, out io.Writer, path string, most int) error {
 	var r struct {
 		Items []struct {
@@ -23,7 +24,7 @@ func listening(ctx context.Context, c *client, out io.Writer, path string, most 
 		return err
 	}
 	if len(r.Items) == 0 {
-		fmt.Fprintln(out, "Nothing half heard.")
+		fmt.Fprintln(out, "Nothing to hear.")
 		return nil
 	}
 	t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
@@ -34,6 +35,10 @@ func listening(ctx context.Context, c *client, out io.Writer, path string, most 
 		left := ""
 		if a.Duration > a.Position {
 			left = fmt.Sprintf("%d min left", (a.Duration-a.Position+59)/60)
+		}
+		if a.Position == 0 {
+			fmt.Fprintf(t, "%d\t%s\t%s\t%s\n", a.ID, strings.TrimSuffix(left, " left"), a.Source, a.Title)
+			continue
 		}
 		fmt.Fprintf(t, "%d\t%s\t%s\t%s\t%s\n", a.ID, clock(a.Position), left, a.Source, a.Title)
 	}

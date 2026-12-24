@@ -4,6 +4,8 @@ const empty: [RegExp, unknown][] = [
   [/^\/sources$/, { sources: [] }],
   [/^\/labels$/, { labels: [] }],
   [/^\/entities/, { entities: [] }],
+  [/^\/pins$/, { pins: [], chosen: false }],
+  [/^\/explore$/, { shelves: [] }],
   [/^\/watchers$/, { watchers: [] }],
   [/^\/suggestions$/, { suggestions: [] }],
   [/^\/today\/ideas$/, { proposals: [] }],

@@ -40,7 +40,7 @@ otr read 42 -continue              # from where the user stopped; -stopped N set
 otr mark 42 43 -json               # read; -unread undoes it
 otr later 42 -until tomorrow -json # tonight, tomorrow, weekend, someday or an RFC 3339 time; -until "" takes back
 otr later -json                    # what was put off, and when it comes back
-otr listen -json                   # podcast episodes half heard: position and duration in seconds
+otr listen -json                   # podcast episodes half heard: position and duration in seconds; -unread for the new ones
 otr listen 42 -at 31:20 -json      # where to go on from (0 starts over); -done when heard to the end, which marks it read
 otr sound 42 -json                 # has the article a sound, how long it would be, where its text would go
 otr sound 42 -make -json           # have the voice they set up say it: may cost money, only when they ask; -remove stops or removes it
@@ -90,6 +90,8 @@ otr place 7 8 -category Tecnologia -json
 otr order -json                    # place what is not placed, link it, find news about it now
 otr highlights -n 3 -json          # a few of their highlights to go back to, others every day
 otr halfway -json                  # what they started and left before its end
+otr explore -json                  # beyond the five: one from a source they seldom open, two a folder
+otr pins -json                     # the places they keep at hand; -pin folder:Home or -rm watcher:ID when they ask
 otr echoes -json                   # new articles that follow up something kept
 otr know "local-first sync" -json  # what the user already knows; -ai adds a cited answer
 ```

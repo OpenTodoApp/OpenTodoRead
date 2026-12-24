@@ -59,7 +59,7 @@ CLI. Collections the person or a rule put it in SHALL stay, and the AI SHALL NOT
 ### Requirement: Telling them apart
 
 An article SHALL show which of its collections the AI put it in, and a temporary collection SHALL look different, with a
-dashed outline, wherever its chip is shown; the sidebar SHALL mark it too, and its list SHALL offer to keep it.
+dashed outline, wherever its chip is shown; Explore and the sidebar SHALL mark it too, and its list SHALL offer to keep it.
 
 #### Scenario: Keeping
 

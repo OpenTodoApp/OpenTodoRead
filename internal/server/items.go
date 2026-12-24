@@ -177,6 +177,8 @@ func query(r *http.Request, v *visitor, now time.Time) (store.Query, error) {
 		q.Later = true
 	case "listening":
 		q.Heard = true
+	case "episodes":
+		q.Unread, q.Episodes = true, true
 	case "all":
 	default:
 		return q, errUnclear
