@@ -876,6 +876,8 @@ describe('Reader', () => {
     fireEvent.click(await page.findByText('On a shelf'))
     fireEvent.click(await screen.findByRole('button', { name: en.back }))
     const again = within(await screen.findByRole('main', { name: en.explore }))
+    // The history takes its step back a moment after the article has closed.
+    await waitFor(() => expect(history.state?.article).toBeUndefined())
     // It stays, read, until the page is come to again.
     expect(again.getByText('On a shelf')).toBeTruthy()
     fireEvent.click(again.getByRole('button', { name: 'Tech' }))
