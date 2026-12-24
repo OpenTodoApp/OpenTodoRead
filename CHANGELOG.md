@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Your account is yours to change.** Settings › Account has your picture, with your initials or a drawing in a colour you choose, or a
+  photo you crop there, and lets you change your name and the email address you sign in with. A new address asks for your
+  password and leaves your devices signed in. `opentodoread reset-password` now says the address to sign in with, too.
 - **Later holds everything you put off.** An article you had opened and then put off was saved, but never shown in
   **Later**. Those you already put off this way come back there when you update. Opening an article from Later no
   longer takes it out: it stays until you reach its end, mark it read or skip it. The sidebar says how many are waiting,

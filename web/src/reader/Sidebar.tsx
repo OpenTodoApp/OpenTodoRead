@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { EntityCount, LabelCount, Person, Source, Watcher } from '../api'
 import type { Words } from '../i18n/words'
-import { BrandLine, Button, hueOf, Icon, Logo, SidebarGroup, SidebarItem } from '../ui'
+import { BrandLine, Button, Face, hueOf, Icon, Logo, SidebarGroup, SidebarItem } from '../ui'
 import { plain, type Place } from './place'
 
 /** The app's sidebar, as OpenTodo's (design A, chosen by the maintainer): the logo and name at the top, the
@@ -267,12 +267,7 @@ export function Sidebar({
             onClick={() => onSettings('account')}
             className="flex min-h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control px-1.5 text-body text-muted hover:bg-hover hover:text-default"
           >
-            <span
-              aria-hidden="true"
-              className="flex size-6 shrink-0 items-center justify-center rounded-full bg-accent-soft text-meta font-semibold text-on-accent-soft"
-            >
-              {(me.name || me.email).slice(0, 1).toUpperCase()}
-            </span>
+            <Face of={me} />
             <span className="truncate">{me.name || me.email}</span>
           </button>
           <Button
