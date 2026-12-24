@@ -13,6 +13,12 @@ export type ShellMessage =
   | { v: 1; kind: 'signed-out' }
   // Sent by public/appearance.js, the one place a theme is applied: the canvas's colour, for the system bars' room.
   | { v: 1; kind: 'bars'; color: `#${string}` }
+  // A small feedback under the finger, as OpenTodo's apps give it (phone-look).
+  | { v: 1; kind: 'haptic'; feel: Feel }
+
+/** The feedback a gesture gives: a tick (a card put off, skipped or held, a pull far enough), a success (kept), a
+ * selection (a place chosen in the tab bar). */
+export type Feel = 'tick' | 'success' | 'selection'
 
 type Shell = { postMessage(message: string | object): void }
 declare global {
@@ -58,4 +64,12 @@ export function useTodayForApp(today: Today | null, items: Item[]) {
   useEffect(() => {
     if (key) tellApp(JSON.parse(key) as ShellMessage)
   }, [key])
+}
+
+/** Plays a feel: the app's own haptics inside one of the apps, a short vibration in a browser that has one (Android), and
+ * nothing elsewhere. */
+export function feel(f: Feel) {
+  if (inApp()) tellApp({ v: 1, kind: 'haptic', feel: f })
+  else if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function')
+    navigator.vibrate(f === 'success' ? 14 : 8)
 }

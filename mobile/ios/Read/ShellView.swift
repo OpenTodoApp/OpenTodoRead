@@ -180,6 +180,8 @@ struct WebShell: UIViewRepresentable {
                 WidgetCenter.shared.reloadAllTimelines()
             case "bars":
                 Bars.shared.show(message.body)
+            case "haptic":
+                if let feel = Haptics.parse(message.body) { Haptics.play(feel) }
             default:
                 break
             }

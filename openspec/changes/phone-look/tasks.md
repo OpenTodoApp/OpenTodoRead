@@ -18,7 +18,7 @@
 
 ## 4. Feel
 
-- [ ] 4.1 Haptics through the bridge on both phones, pull to refresh: tests in `ReadTests` and `BarsTest`-style unit tests
+- [x] 4.1 Haptics through the bridge on both phones, pull to refresh: tests in `ReadTests` and `BarsTest`-style unit tests
 
 ## 5. Offline
 

@@ -1,4 +1,5 @@
 import type { Words } from '../i18n/words'
+import { feel } from '../appShell'
 import { Icon, type IconName } from '../ui'
 
 export type Tab = 'today' | 'all' | 'memory' | 'sources'
@@ -51,7 +52,10 @@ export function TabBar({
                 type="button"
                 data-tab={t.id}
                 aria-current={on ? 'page' : undefined}
-                onClick={() => onTab(t.id)}
+                onClick={() => {
+                  if (!on) feel('selection')
+                  onTab(t.id)
+                }}
                 title={t.label(words)}
                 className={`relative flex h-12 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center rounded-full select-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] ${
                   on ? 'bg-raised text-accent shadow-2' : 'text-muted'

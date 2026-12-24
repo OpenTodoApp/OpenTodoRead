@@ -86,6 +86,14 @@ final class ReadTests: XCTestCase {
         XCTAssertFalse(Bars.lightBackground(Bars.rgb("#282828")!)) // Gruvbox dark
     }
 
+    func testTheFeelOfAHapticMessage() {
+        XCTAssertEqual(Haptics.parse(["v": 1, "kind": "haptic", "feel": "success"]), .success)
+        XCTAssertEqual(Haptics.parse(["v": 1, "kind": "haptic", "feel": "selection"]), .selection)
+        XCTAssertEqual(Haptics.parse(["v": 1, "kind": "haptic", "feel": "boom"]), .tick)
+        XCTAssertNil(Haptics.parse(["v": 1, "kind": "bars", "color": "#ffffff"]))
+        XCTAssertNil(Haptics.parse(["v": 2, "kind": "haptic", "feel": "tick"]))
+    }
+
     func testWhatTheAppLastShowedIsKeptAndForgotten() {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("snapshot-test.webarchive")
         Snapshot.clear(at: url)

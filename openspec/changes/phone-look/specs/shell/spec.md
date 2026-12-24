@@ -64,3 +64,12 @@ and a screen reader SHALL still reach that sheet by a button. At 1024 px and wid
 
 - **WHEN** the window is 1024 px wide or wider
 - **THEN** the list, the cards and Today look as before
+
+#### Scenario: A phone answers the finger
+- **WHEN** a person keeps an article, holds a card, swipes a card past its threshold or changes tab in the phone app
+- **THEN** the phone gives a short haptic: through the bridge (`{v:1, kind:"haptic", feel}`, feel `tick`, `success` or `selection`) in the Android and iPhone apps, and a short vibration in a browser that has one
+
+#### Scenario: Pull to refresh
+- **WHEN** a person pulls a phone list down from its top with a finger and lets go past the threshold
+- **THEN** a round mark follows the finger, the sources are asked for what is new, and the list and the counts are read again; a sideways move, a scroller inside the page, a text field, a selection or an open dialog leaves the gesture alone, and a mouse or a computer never starts it
+

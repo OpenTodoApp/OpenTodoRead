@@ -9,6 +9,7 @@ import { when } from './place'
 import { Reasons } from './Reasons'
 import { reasonsOf } from './reasons'
 import { Swipe } from './Swipe'
+import { feel } from '../appShell'
 
 /** What a card can decide without opening the article (the triage the maintainer chose: A, in the list). */
 export type Decide = {
@@ -93,6 +94,7 @@ export function ItemRow({
             timer: window.setTimeout(() => {
               held.current = true
               press.current = null
+              feel('tick')
               setSheet(true)
             }, 450),
           }
