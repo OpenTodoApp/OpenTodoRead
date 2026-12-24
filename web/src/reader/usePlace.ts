@@ -13,16 +13,18 @@ const paragraphs = 'p, li, h1, h2, h3, h4, h5, h6, blockquote, pre, figure, tr'
 
 /** Goes on from where the person stopped in an article, and remembers where they are: the paragraph at the top of the
  * page, as a character of the plain text, like a highlight's. Once the end is in view the next time starts from the top.
- * While the article is heard the place is where the voice is, and the player tells it. Gives the ref of what holds the
- * text. */
-export function usePlace(item: Item, heard = false, sound?: Sound) {
+ * While the article is heard the place is where the voice is, and the player tells it. onEnd hears that
+ * the end came into view. Gives the ref of what holds the text. */
+export function usePlace(item: Item, heard = false, sound?: Sound, onEnd?: () => void) {
   const box = useRef<HTMLDivElement>(null)
   const { id, content } = item
   const quiet = useRef(heard)
   const listening = useRef(sound)
+  const ended = useRef(onEnd)
   useEffect(() => {
     quiet.current = heard
     listening.current = sound
+    ended.current = onEnd
   })
   // The article whose place was looked for already: it is gone to once.
   const went = useRef(0)
@@ -70,7 +72,10 @@ export function usePlace(item: Item, heard = false, sound?: Sound) {
         seen = atTop(box.current)
         const on = readOn(box.current, before, seen, listening.current?.at ?? 0)
         at = on ?? told
-      } else at = placeIn(box.current)
+      } else {
+        at = placeIn(box.current)
+        if (endIn(box.current)) ended.current?.()
+      }
       telling = window.setTimeout(tell, TELL)
     }
     const moved = () => {
@@ -143,10 +148,16 @@ function atTop(box: HTMLElement): Element | null {
   return null
 }
 
+/** Whether the end of the text is in view. */
+function endIn(box: HTMLElement): boolean {
+  const text = box.querySelector('.article')
+  return !!text && text.getBoundingClientRect().bottom <= window.innerHeight
+}
+
 /** The place of the first paragraph that has not gone by; 0 at the start of the text and once its end is in view. */
 export function placeIn(box: HTMLElement): number {
   const text = box.querySelector('.article')
-  if (!text || text.getBoundingClientRect().bottom <= window.innerHeight) return 0
+  if (!text || endIn(box)) return 0
   const p = atTop(box)
   return p ? placeOfElement(box, p) : 0
 }
