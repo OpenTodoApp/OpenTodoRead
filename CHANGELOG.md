@@ -31,6 +31,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
   to read it, your collections and the categories of your memory. Drop it on one. A ticked collection takes it out, and
   from the list of a collection it moves to the other. In the memory, drag what you kept onto a category. **Now**, among
   the times of Later, brings back at once what you put off.
+- **A test notification says what really became of it.** Settings › Notifications said "Sent" as soon as the browser
+  maker's service took it. Now it waits until your browser has shown it; if it does not come, Read renews this browser's
+  address and tries again, then says whether it was refused, lost on the way or hidden by your computer.
+- **A watcher's notification is no longer hidden by an old one.** When the last one had been in the list for an hour or
+  more, the next replaced it without showing. Now it shows as a new one, in Chrome, Edge and browsers like them.
 
 ## 0.6.0 - 2026-12-24
 

@@ -881,7 +881,14 @@ export const en = {
   otherDevices: 'Other devices',
   notifyTry: 'Test notification',
   notifySend: 'Send',
-  notifyTried: 'Sent: it should arrive in a moment.',
+  notifyTried: {
+    sending: 'Sent. Waiting for it to arrive…',
+    arrived:
+      'It arrived, and this browser has shown it. If you saw nothing, your computer or phone is hiding it: allow this browser in its notification settings, and turn off Do Not Disturb or Focus.',
+    lost: 'The notification service took it, but it did not reach this browser. A VPN, a firewall or a blocker may be stopping it. Restarting the browser can help too.',
+    refused:
+      'The notification service of this browser did not take it. Switch notifications off and on again here, then retry.',
+  },
   notifyWatchersLine: 'Each one switched on notifies every device you allowed.',
   notifyNoWatchers: 'You have no watchers yet. Search for something and choose Watch.',
   notifyBlocked:
@@ -2166,7 +2173,14 @@ export const it: Words = {
   otherDevices: 'Altri dispositivi',
   notifyTry: 'Notifica di prova',
   notifySend: 'Invia',
-  notifyTried: 'Inviata: dovrebbe arrivare tra un attimo.',
+  notifyTried: {
+    sending: 'Inviata. Aspetto che arrivi…',
+    arrived:
+      'È arrivata, e questo browser l’ha mostrata. Se non hai visto niente, la nasconde il computer o il telefono: permetti questo browser nelle sue impostazioni delle notifiche, e spegni Non disturbare o Full immersion.',
+    lost: 'Il servizio di notifiche l’ha presa, ma non è arrivata a questo browser. Forse la ferma una VPN, un firewall o un blocco. Può aiutare anche riavviare il browser.',
+    refused:
+      'Il servizio di notifiche di questo browser non l’ha presa. Spegni e riaccendi qui le notifiche, poi riprova.',
+  },
   notifyWatchersLine: 'Quelli accesi avvisano tutti i dispositivi che hai autorizzato.',
   notifyNoWatchers: 'Non hai ancora osservatori. Cerca qualcosa e scegli Osserva.',
   notifyBlocked:

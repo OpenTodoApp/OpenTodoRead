@@ -33,6 +33,23 @@ export const Allowed: StoryObj = {
   ),
 }
 
+// A test the service took and the browser never got.
+export const Lost: StoryObj = {
+  render: () => (
+    <main className="mx-auto max-w-[49rem] space-y-8 bg-canvas p-4">
+      <NotificationsView
+        words={words}
+        devices={[here]}
+        here={here}
+        hurdle={null}
+        watchers={watchers}
+        tried="lost"
+        {...on}
+      />
+    </main>
+  ),
+}
+
 // Before anything: off, with no watcher to turn on.
 export const Off: StoryObj = {
   render: () => (
