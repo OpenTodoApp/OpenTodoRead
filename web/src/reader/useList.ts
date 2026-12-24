@@ -105,7 +105,9 @@ export function useList({
   /** A decision takes the article out of the list it no longer belongs to, and can be undone for a while; go shows
    * where it went. */
   function decided(item: Item, text: string, change: Partial<Item>, back: () => void, go?: () => void) {
-    const leaves = (place.show === 'unread' && (change.read || change.later)) || (place.show === 'later' && change.read)
+    const leaves =
+      (place.show === 'unread' && (change.read || change.later)) ||
+      (place.show === 'later' && (change.read || ('later' in change && !change.later)))
     const at = items.findIndex((i) => i.id === item.id)
     const after = shown[shown.findIndex((i) => i.id === item.id) + 1]
     if (leaves) {
