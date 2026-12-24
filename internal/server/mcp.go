@@ -401,6 +401,9 @@ var mcpTools = []schema{
 	{"name": "reading_stats", "title": "The person's statistics", "annotations": readOnly,
 		"description": "What came in, what the person opened and what they kept over a period (7, 30 or 365 days, or all), with the period before; by day (up to 30 days) and by hour of the week; the five and how many of them were opened; the sources opened most, never opened or broken; what the memory holds and how it grows; searches and questions by where they came from; newsletters, OpenTodo, the AI's tokens and what they cost at the prices the person wrote; and what Read noticed in all of it (insights). Counted only on this server, without titles or searches. Give their time zone, or days are in UTC.",
 		"inputSchema": object(nil, schema{"period": schema{"type": "string", "enum": []string{"7", "30", "365", "all"}}, "timezone": schema{"type": "string", "description": "Such as Europe/Rome."}})},
+	{"name": "article_themes", "title": "The themes of the articles", "annotations": readOnly,
+		"description": "The themes the person's articles make by meaning (the galaxy in the app), with no AI: up to 12000 articles, everything kept and the newest of the last year. Without theme, every theme, the largest first and each followed by the smaller ones inside it (parent): its names (the words its articles share), articles, unread, kept, and weeks, how many came out in each of the last eight weeks, oldest first, to see what grows. With theme, its newest articles, at most 50, with near, the ids of those closest to each; a negative id is a kept thing whose article is gone (minus its id in the memory). The ids of themes change when the map is drawn again (made): list them just before asking for one. state making: ask again in a few seconds; few: not enough articles yet.",
+		"inputSchema": object(nil, schema{"theme": schema{"type": "integer", "minimum": 0, "description": "The id of a theme from this tool."}})},
 	{"name": "set_ai_prices", "title": "Set what the AI costs", "annotations": changes,
 		"description": "Keeps the price of a million tokens in and out of each AI model, by the model's name, replacing all the prices there were: reading_stats counts the cost with them. Only with prices the person gives or confirms.",
 		"inputSchema": object([]string{"prices"}, schema{"prices": schema{"type": "object", "additionalProperties": object([]string{"in", "out"}, schema{"in": schema{"type": "number", "minimum": 0}, "out": schema{"type": "number", "minimum": 0}})}})},
@@ -1308,6 +1311,15 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			st.Days = []statsDay{}
 		}
 		return st, nil
+	case "article_themes":
+		var in struct{ Theme *int }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if in.Theme == nil {
+			return s.themesOf(ctx)
+		}
+		return s.themeOf(ctx, *in.Theme, galaxyListed)
 	case "set_ai_prices":
 		var in struct{ Prices map[string]cost }
 		if err := decode(&in); err != nil {

@@ -602,6 +602,44 @@ export type OTDDone = { sent: number; doneHere: number; doneThere: number; probl
 
 const feedPath = (label: string) => `/api/v1/labels/${encodeURIComponent(label)}/feed`
 
+/** The map of the articles: each near those that say much the same, and the themes they make. */
+export type Galaxy = {
+  /** "making" while the first map is drawn, "few" when there are not yet needs articles. */
+  state: 'ready' | 'making' | 'few'
+  made?: string
+  needs?: number
+  themes: GalaxyTheme[]
+  stars: GalaxyStar[]
+}
+
+export type GalaxyTheme = {
+  id: number
+  /** The larger theme it is part of, or -1. */
+  parent: number
+  names: string[]
+  articles: number
+  unread: number
+  kept: number
+  /** Its articles by week, the oldest first. */
+  weeks: number[]
+}
+
+export type GalaxyStar = {
+  /** The article's id, or minus the id of a kept thing whose article is gone. */
+  id: number
+  kept?: number
+  title: string
+  source: string
+  published: string
+  read?: boolean
+  later?: boolean
+  x: number
+  y: number
+  theme: number
+  part: number
+  near: number[]
+}
+
 export const api = {
   status: () => call<Status>('GET', '/api/v1/status'),
   setup: (code: string, name: string, email: string, password: string) =>
@@ -784,6 +822,10 @@ export const api = {
   related: (id: number) => call<{ related: Kept[]; echoes: Echo[] }>('GET', `/api/v1/memory/${id}/related`),
   how: () => call<How>('GET', '/api/v1/today/how'),
   weigh: (signals: Partial<Record<Signal['kind'], number>>) => call<How>('PUT', '/api/v1/today/signals', signals),
+  galaxy: () => call<Galaxy>('GET', '/api/v1/galaxy'),
+  /** The stars a search is about, best first: an article's id, or minus that of a kept thing. */
+  searchGalaxy: (q: string) => call<{ stars: number[] }>('GET', `/api/v1/galaxy/search?q=${encodeURIComponent(q)}`),
+  markItems: (ids: number[], read: boolean) => call<{ marked: number }>('POST', '/api/v1/items/read', { ids, read }),
   stats: (period: StatsPeriod) =>
     call<Stats>(
       'GET',

@@ -40,6 +40,7 @@ import { FirstSource } from './reader/FirstSource'
 import { Five } from './reader/Five'
 import { ContinueRoute } from './routes/ContinueRoute'
 import { RoutesPage } from './routes/RoutesPage'
+import { GalaxyPage } from './galaxy/GalaxyPage'
 import { AddSource } from './sources/AddSource'
 import { SourcesPage } from './sources/SourcesPage'
 import type { StatsGoal } from './stats/StatsView'
@@ -111,11 +112,12 @@ export function Reader({
     if (location.pathname === '/share') history.replaceState(null, '', '/')
   }, [])
   // A page in place of the list and the article: the sources at /sources, the statistics at /statistics, the
-  // routes at /routes and one of them at /routes/ID.
+  // galaxy at /galaxy, the routes at /routes and one of them at /routes/ID.
   const [page, setPage, route] = usePage()
   const sourcesPage = page === '/sources'
   const statsPage = page === '/statistics'
   const routesPage = page === '/routes'
+  const galaxyPage = page === '/galaxy'
   // Which sources to show first, when something led to them.
   const [careGroup, setCareGroup] = useState<'never' | 'quiet' | 'broken' | undefined>()
   const [menu, setMenu] = useState(false)
@@ -576,7 +578,7 @@ export function Reader({
     )
   // The tab bar's current place: Today is the plain list to read, Everything the plain list of all or later.
   const tab: Tab | null =
-    statsPage || routesPage
+    statsPage || routesPage || galaxyPage
       ? null
       : sourcesPage
         ? 'sources'
@@ -664,6 +666,8 @@ export function Reader({
       onSourcesPage={() => openPage('/sources')}
       onRoutesPage={() => openPage('/routes')}
       onStatsPage={() => openPage('/statistics')}
+      galaxyPage={galaxyPage}
+      onGalaxyPage={() => openPage('/galaxy')}
       onNewWatcher={() => {
         setMenu(false)
         setEditing({})
@@ -734,6 +738,21 @@ export function Reader({
             id={route}
             onRoute={openRoute}
             onOpenKept={openKept}
+            onMenu={() => setMenu(true)}
+            onOut={onOut}
+          />
+        ) : galaxyPage ? (
+          <GalaxyPage
+            words={words}
+            lang={lang}
+            onOpenItem={(id) => {
+              // A step in the history on the reader's own address: Back closes the article and is on the galaxy.
+              history.pushState({ article: id }, '', '/')
+              setPage(null)
+              void openById(id)
+            }}
+            onOpenKept={openKept}
+            onChanged={() => void followed.reload()}
             onMenu={() => setMenu(true)}
             onOut={onOut}
           />

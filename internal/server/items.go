@@ -434,14 +434,37 @@ func (s *Server) setPlace(ctx context.Context, id int64, place int) error {
 	return err
 }
 
+// markMost is how many articles can be marked by their ids at once.
+const markMost = 5000
+
+var errMark = &failure{http.StatusBadRequest, "ids", "Give up to 5000 ids, with read, or a source or a folder and upTo."}
+
 func (s *Server) markRead(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	var in struct {
 		Source string `json:"source"`
 		Folder string `json:"folder"`
 		UpTo   int64  `json:"upTo"`
+		// IDs are the articles to mark instead, read unless Read is false.
+		IDs  []int64 `json:"ids"`
+		Read *bool   `json:"read"`
 	}
 	if err := read(r, &in); err != nil {
 		return err
+	}
+	if len(in.IDs) > 0 {
+		if in.Source != "" || in.Folder != "" || in.UpTo != 0 || len(in.IDs) > markMost {
+			return errMark
+		}
+		n, err := s.Store.MarkItems(r.Context(), in.IDs, in.Read == nil || *in.Read, s.Now())
+		if err != nil {
+			return err
+		}
+		s.wakeLinker()
+		s.answer(w, http.StatusOK, map[string]int64{"marked": n})
+		return nil
+	}
+	if in.Read != nil {
+		return errMark
 	}
 	n, err := s.Store.MarkAllRead(r.Context(), store.Query{SourceID: in.Source, Folder: in.Folder}, in.UpTo, s.Now())
 	if err != nil {

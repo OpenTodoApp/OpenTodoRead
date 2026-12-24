@@ -63,9 +63,14 @@ on the root. What is read (the text, its title, the summary, the quotes) multipl
 app does not. A wider text widens the article's column, unless its edge is dragged after.
 
 The sidebar's places are in three groups (`Proposals/first-use`, chosen on 2026-12-22): Today, Later, Everything; Memory,
-Routes; Sources, Statistics. Today counts the five still to decide and Everything all that is unread, with the names and
+Routes, Galaxy; Sources, Statistics. Today counts the five still to decide and Everything all that is unread, with the names and
 icons of the phone's tab bar. There is one way to put an article aside for good, Keep, with the bookmark: no star, no
 second place.
+
+The galaxy (`web/src/galaxy`, built on 2026-12-24 without a proposal, as the maintainer asked) is one canvas behind a list. A
+theme has one of the accent hues; what is read is faint and what is kept has a ring, so that no meaning is in a hue alone.
+Names, then smaller themes, then titles show the closer one looks, and none covers another. Everything the canvas can choose
+is in the list beside it (a sheet below on a phone), which is how a keyboard or a screen reader goes through it.
 
 The reader is "Quiete" (proposal C, chosen on 2026-12-20): the list beside the sidebar, its search, pills above the list
 on phones, the article in large type. `web/src/Reader.tsx` holds the state; the pieces in `web/src/reader/` only draw

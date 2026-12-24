@@ -140,6 +140,7 @@ func (s *Server) newSandbox(ctx context.Context) (*sandbox, error) {
 	work, cancel := context.WithCancel(context.WithoutCancel(ctx))
 	var workers sync.WaitGroup
 	workers.Go(func() { b.vectorizer(work) })
+	workers.Go(func() { b.mapper(work) })
 	b.stop = func() { cancel(); workers.Wait() }
 	return b, nil
 }

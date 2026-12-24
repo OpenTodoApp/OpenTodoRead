@@ -501,6 +501,9 @@ var migrations = []string{
 	 )`,
 	// 45: what was put off after it was opened was still marked read, so Later did not list it. It is still to read.
 	`UPDATE item_states SET read_at = 0 WHERE read_at > 0 AND later_at > read_at`,
+	// 46: the vectors of Hacker News articles were made of the lines its feed writes under each, so they all looked
+	// alike: they are made again, without them.
+	`DELETE FROM vectors WHERE item_id IN (SELECT id FROM items WHERE content LIKE '%Comments URL: %# Comments: %')`,
 }
 
 const databaseFile = "read.db"

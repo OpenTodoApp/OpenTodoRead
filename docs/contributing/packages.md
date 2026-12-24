@@ -22,6 +22,7 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | `internal/words` | Splits text into the words search, rules and vectors share. |
 | `internal/vindex` | Where vectors are searched: the `Index` interface (put, remove, get, compare, search) and `Memory`, which keeps whole texts at 4 bits (HNSW above `GraphFrom` ids, saved in `<data>/index/` by `internal/server/graphs.go`) and every vector as 1 bit, and re-ranks candidates with exact vectors from a `Loader` (the store). Another index implements `Index`. |
 | `internal/sound` | Speech to text and text to speech through the services the person set up: cutting an episode at its pauses and joining its words with their times; saying an article a few paragraphs at a time and joining the MP3. |
+| `internal/galaxy` | The map of the articles: from their vectors, each star's closest ones, the themes (communities in that graph), the places and the names. `internal/server/galaxy.go` draws it when someone looks and keeps it in `<data>/index/galaxy.json`. |
 | `internal/embed` | Vectors: the built-in multilingual model (`model/`, rebuilt by `scripts/model/build.py`), an external embedding model, or hashed words; passages of long texts, packed int8 vectors. |
 | `internal/observe` | How the server is doing: metrics in Prometheus's format, what each background job did last, spans over OTLP. Written by hand, no dependency. A new background job runs through `Observer.Run` and is named in `observeSelf`. |
 | `internal/ai` | The model the owner configured (BYOK); the pretend model of the demo. Fetched text is always data. |
@@ -32,6 +33,7 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | --- | --- |
 | `web/src/ui/` | Tokens and primitives, ported from OpenTodo's code (`Button`, `Field`, `Select`, `Switch`, `SettingsSection`, `SidebarItem`…), exported by `index.ts`. A screen never hand-makes one. |
 | `web/src/reader/` | The reader's pieces (sidebar, list header, rows, article, edition). They only draw what they are given. |
+| `web/src/galaxy` | The galaxy page: the canvas (`SkyCanvas.tsx`), the arithmetic of its look (`sky.ts`) and the lists beside it. |
 | `web/src/stats` | The statistics page and its charts, drawn by hand. |
 | `web/src/Reader.tsx` | The reader's state and its calls to the server. |
 | `web/src/theme/` | Themes: OpenTodo's documents, catalogue and kit (copied by `scripts/sync-themes.mjs`), the choice, and reading a theme from a file, a paste or a link. |
