@@ -59,7 +59,9 @@ self.addEventListener('fetch', (e) => {
 
 // A watcher found something, on a server that this browser was allowed by (OpenSpec: watchers). What comes is encrypted by
 // that server for this browser. Browsers ask that every message is shown, so this one always is. One of the same
-// watcher takes the place of the last, without a sound while that one is still there.
+// watcher takes the place of the last: quietly just after it, and as a new one once that has been there for an hour, or
+// what a computer keeps in its list for days would hide every later one.
+const QUIET = 3_600_000
 self.addEventListener('push', (e) => {
   let m = {}
   try {
@@ -67,18 +69,33 @@ self.addEventListener('push', (e) => {
   } catch {
     // Shown as a test: better than the browser's own "updated in the background".
   }
-  const italian = (navigator.languages ?? [navigator.language]).find((l) => /^(it|en)/.test(l))?.startsWith('it')
-  e.waitUntil(
-    self.registration.showNotification(m.title || 'OpenTodo Read', {
-      body:
-        m.body || (italian ? 'Le notifiche arrivano su questo dispositivo.' : 'Notifications arrive on this device.'),
-      tag: m.watcher || 'test',
-      icon: '/icon-192.png',
-      badge: '/badge-96.png',
-      data: { watcher: m.watcher },
-    }),
-  )
+  e.waitUntil(m.watcher ? found(m) : tried())
 })
+
+async function found(m) {
+  const [last] = await self.registration.getNotifications({ tag: m.watcher }).catch(() => [])
+  const at = last?.data?.at
+  const quiet = Date.now() - at < QUIET
+  await self.registration.showNotification(m.title || 'OpenTodo Read', {
+    body: m.body,
+    tag: m.watcher,
+    renotify: !quiet,
+    icon: '/icon-192.png',
+    badge: '/badge-96.png',
+    data: { watcher: m.watcher, at: quiet ? at : Date.now() },
+  })
+}
+
+// A test is always a new notification, and the settings are told that it came (web/src/notify/device.ts).
+async function tried() {
+  const italian = (navigator.languages ?? [navigator.language]).find((l) => /^(it|en)/.test(l))?.startsWith('it')
+  await self.registration.showNotification('OpenTodo Read', {
+    body: italian ? 'Le notifiche arrivano su questo dispositivo.' : 'Notifications arrive on this device.',
+    icon: '/icon-192.png',
+    badge: '/badge-96.png',
+  })
+  for (const w of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) w.postMessage('tried')
+}
 
 // Touched, it opens what the watcher found: in the window already open, or in a new one.
 self.addEventListener('notificationclick', (e) => {
