@@ -18,6 +18,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   there to start from. The rules you have stay as they are. *For scripts and agents:* `when`, `then` and `paused` in rules on the
   API and MCP, `otr rules -if title=sqlite -if longer=10 -do keep -do later=weekend`, `-pause ID` and `-resume ID`. The way
   with `words`, `field` and `action` still works.
+- **Drag an article to file it.** On a computer, take an article from a list with the mouse: over the sidebar appear when
+  to read it, your collections and the categories of your memory. Drop it on one. A ticked collection takes it out, and
+  from the list of a collection it moves to the other. In the memory, drag what you kept onto a category. **Now**, among
+  the times of Later, brings back at once what you put off.
 
 ## 0.6.0 - 2026-12-24
 

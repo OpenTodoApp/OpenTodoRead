@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from './i18n/words'
 import { still } from './player/still'
 import { PlayerContext } from './player/usePlayer'
@@ -1118,4 +1118,75 @@ describe('opening an episode', () => {
 
   it('does not mark it read: hearing it does', async () => expect(await opens(false)).toBe(false))
   it('marks it read where nothing plays', async () => expect(await opens(true)).toBe(true))
+})
+
+describe('dragging an article', () => {
+  beforeEach(() =>
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} })),
+  )
+  afterEach(() => Reflect.deleteProperty(document, 'elementFromPoint'))
+  const target = (to: string) => document.querySelector<HTMLElement>(`[data-drop="${to}"]`)
+  /** Presses the article's title, takes it away and lets go over a target. */
+  async function drag(to: string, cancel = false) {
+    const title = screen.getAllByText('Go 2')[0]
+    fireEvent.pointerDown(title, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 300, clientY: 100 })
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 280, clientY: 100 })
+    await waitFor(() => expect(target(to)).toBeTruthy())
+    document.elementFromPoint = () => target(to)
+    fireEvent.pointerMove(window, { pointerId: 1, clientX: 60, clientY: 200 })
+    expect(target(to)!.hasAttribute('data-drop-over')).toBe(true)
+    if (cancel) fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.pointerUp(window, { pointerId: 1, clientX: 60, clientY: 200 })
+    expect(target(to)).toBeNull()
+    await new Promise((r) => setTimeout(r)) // the click that follows letting go is swallowed
+  }
+  const sent = (calls: ReturnType<typeof server>, method: string, url: string, body?: unknown) =>
+    waitFor(() =>
+      expect(
+        calls.some((c) => c.method === method && c.url === url && (!body || c.body === JSON.stringify(body))),
+      ).toBe(true),
+    )
+
+  it('puts it off, in a collection or in the memory, and Escape lets go', async () => {
+    const calls = server(1, false, 1, false, true)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await screen.findAllByText('Go 2')
+    await drag('later:someday', true)
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false)
+    await drag('label:Space')
+    await sent(calls, 'PUT', '/api/v1/items/1/labels/Space')
+    fireEvent.click(screen.getByRole('button', { name: en.undo }))
+    await sent(calls, 'DELETE', '/api/v1/items/1/labels/Space')
+    await drag('memory:Tech/Go')
+    await sent(calls, 'POST', '/api/v1/memory', { itemId: 1, category: 'Tech/Go' })
+    await screen.findByText(en.keptIn('Tech › Go'))
+    await drag('later:someday')
+    await sent(calls, 'PATCH', '/api/v1/items/1', { later: 'someday' })
+  })
+
+  it('moves from the collection shown to another, and makes a new one', async () => {
+    const calls = server(1, false, 1, false, true)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    const mine = within(await screen.findByRole('navigation', { name: en.labels }))
+    fireEvent.click(mine.getByRole('button', { name: /^later/ }))
+    await waitFor(() => expect(calls.some((c) => c.url.includes('label=later'))).toBe(true))
+    await screen.findAllByText('Go 2')
+    await drag('new-label')
+    fireEvent.change(screen.getByLabelText(en.collectionName), { target: { value: 'Fresh' } })
+    fireEvent.click(screen.getByRole('button', { name: en.add }))
+    await sent(calls, 'PUT', '/api/v1/items/1/labels/Fresh')
+    await sent(calls, 'DELETE', '/api/v1/items/1/labels/later')
+    expect(screen.getByText(en.movedCollection('later', 'Fresh'))).toBeTruthy()
+    expect(screen.queryByText('Go 2')).toBeNull()
+  })
+
+  it('brings back now what was put off', async () => {
+    const calls = server(1, false, 1, false, false, 'someday')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(sidebar().getByRole('button', { name: en.later }))
+    await screen.findAllByText('Go 2')
+    await drag('later:')
+    await sent(calls, 'PATCH', '/api/v1/items/1', { later: '' })
+    await waitFor(() => expect(screen.queryByText('Go 2')).toBeNull())
+  })
 })
