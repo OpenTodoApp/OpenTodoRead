@@ -33,6 +33,8 @@ func TestCLITheme(t *testing.T) {
 	}{
 		{nil, "GET /api/v1/appearance "},
 		{[]string{"nord", "abc", "dark"}, `PATCH /api/v1/appearance {"dark":"builtin:nord","light":"user:abc","mode":"dark"}`},
+		{[]string{"#3263c3"}, `PATCH /api/v1/appearance {"accent":"#3263c3"}`},
+		{[]string{"accent"}, `PATCH /api/v1/appearance {"accent":""}`},
 		{[]string{"-file", file}, `POST /api/v1/appearance/themes {"theme":{"opentodoTheme":1},"use":true}`},
 		{[]string{"-rm", "user:abc"}, "DELETE /api/v1/appearance/themes/abc "},
 	} {

@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Choose your accent.** In Settings › Appearance, under the themes, pick the colour of buttons, links and the place you are in.
+  It stays yours in every theme, by day and at night, and Read keeps it readable. *For scripts and agents:* `accent` in
+  `/api/v1/appearance` and the MCP tool `set_appearance`, and `otr theme '#3263c3'`.
 - **The sidebar has depth and colour.** On a computer the content is a sheet laid on a darker column, which takes a trace of your
   theme's accent. The place you are in stands out in the accent, and what has something unread is brighter than what has not.
 - **Every icon says what it does** when the pointer rests on it or the keyboard reaches it, with its key if it has one.

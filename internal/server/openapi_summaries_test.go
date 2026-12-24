@@ -30,8 +30,8 @@ var apiTags = []apiTag{
 }
 
 var apiDocs = map[string]apiDoc{
-	"GET /api/v1/appearance":                {"Appearance", "The mode, the theme used for light and the one for dark, and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document)."},
-	"PATCH /api/v1/appearance":              {"Appearance", "Changes the mode (system, light, dark) or the theme of a side; what is left out stays."},
+	"GET /api/v1/appearance":                {"Appearance", "The mode, the theme used for light and the one for dark, the person's own accent (`#rrggbb`, empty for the theme's), and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document)."},
+	"PATCH /api/v1/appearance":              {"Appearance", "Changes the mode (system, light, dark) the theme of a side or the accent (`#rrggbb`, or empty for the theme's own); what is left out stays."},
 	"POST /api/v1/appearance/themes":        {"Appearance", "Adds a theme, as OpenTodo exports it, to the person's own (at most 20). `use` chooses it for its side. A theme already there is not added twice."},
 	"DELETE /api/v1/appearance/themes/{id}": {"Appearance", "Removes one of the person's own themes, by its id without `user:`; a side that used it goes back to OpenTodo's own look."},
 	"GET /api/v1/stats":                     {"Statistics", "What came in, what was opened and what was kept over a period, by day and by hour; the five, the sources, the memory, searches and questions, newsletters, OpenTodo, the AI's tokens and cost, and what Read noticed. `period` is 7, 30 (the default), 365 or all; `timezone` is a name such as Europe/Rome, UTC when left out."},

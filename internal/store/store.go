@@ -501,6 +501,8 @@ var migrations = []string{
 	 )`,
 	// 45: what was put off after it was opened was still marked read, so Later did not list it. It is still to read.
 	`UPDATE item_states SET read_at = 0 WHERE read_at > 0 AND later_at > read_at`,
+	// 46: the person's own accent, #rrggbb, in place of the theme's.
+	`ALTER TABLE owner ADD COLUMN theme_accent TEXT NOT NULL DEFAULT ''`,
 }
 
 const databaseFile = "read.db"
