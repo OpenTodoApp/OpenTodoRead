@@ -524,6 +524,12 @@ var migrations = []string{
 	`DELETE FROM vectors WHERE item_id IN (SELECT id FROM items WHERE content LIKE '%Comments URL: %# Comments: %')`,
 	// 48: the person's own accent, #rrggbb, in place of the theme's.
 	`ALTER TABLE owner ADD COLUMN theme_accent TEXT NOT NULL DEFAULT ''`,
+	// 49: where the app asks for the picture that stands for an article. Those there already take the first of their
+	// text, except letters (no address), whose first picture is a logo.
+	`ALTER TABLE items ADD COLUMN picture TEXT NOT NULL DEFAULT '';
+	 UPDATE items SET picture = replace('/api/v1/image?' || substr(content, instr(content, 'src="/api/v1/image?') + 19,
+	   instr(substr(content, instr(content, 'src="/api/v1/image?') + 19), '"') - 1), '&amp;', '&')
+	 WHERE url != '' AND instr(content, 'src="/api/v1/image?') > 0;`,
 }
 
 const databaseFile = "read.db"

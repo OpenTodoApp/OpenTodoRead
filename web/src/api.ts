@@ -181,6 +181,8 @@ export type Item = {
   title: string
   author?: string
   summary: string
+  /** Where the server gives the picture that stands for the article, when it has one. */
+  picture?: string
   content?: string
   /** The content is from the article's own page, or has what is said in the episode; or its feed cut it and the page, or
    * the transcript, is to be read; the demo reads none. */

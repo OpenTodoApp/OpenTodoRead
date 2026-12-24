@@ -112,9 +112,13 @@ func (f *Fetcher) Keep(ctx context.Context, sourceID string, parsed *feed.Feed, 
 			u = base
 		}
 		safe, text := content.Clean(it.Content, u, signer)
+		picture := content.Picture(safe)
+		if it.Picture != "" {
+			picture = signer.ImagePath(it.Picture)
+		}
 		items = append(items, store.NewItem{GUID: it.GUID, URL: it.URL, Title: it.Title, Author: it.Author, Content: safe,
 			Summary: content.Shorten(text, 280), Text: text, Published: it.Published, EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Seconds: it.Seconds,
-			TranscriptURL: it.TranscriptURL})
+			TranscriptURL: it.TranscriptURL, Picture: picture})
 	}
 	added, err := f.Store.AddItems(ctx, sourceID, items, f.Now())
 	f.Observe.Added(added)

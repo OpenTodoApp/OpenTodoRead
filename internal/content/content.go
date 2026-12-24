@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode/utf8"
 
@@ -233,6 +234,43 @@ func Text(safe string, max int) string {
 		}
 	}
 	return Shorten(strings.Join(lines, "\n"), max)
+}
+
+// smallest is the least width or height, in pixels, of a picture that stands for an article: a badge, an icon and the
+// dot that counts readers are smaller.
+const smallest = 120
+
+// Picture is the address of the first picture in HTML that Clean made safe which can stand for the whole; empty when
+// there is none. A picture that does not say its size counts.
+func Picture(safe string) string {
+	if !strings.Contains(safe, "<img") {
+		return ""
+	}
+	z := html.NewTokenizer(strings.NewReader(safe))
+	for {
+		switch z.Next() {
+		case html.ErrorToken:
+			return ""
+		case html.StartTagToken, html.SelfClosingTagToken:
+			t := z.Token()
+			if t.Data != "img" {
+				continue
+			}
+			src, small := "", false
+			for _, a := range t.Attr {
+				switch a.Key {
+				case "src":
+					src = a.Val
+				case "width", "height":
+					n, err := strconv.Atoi(a.Val)
+					small = small || (err == nil && n < smallest)
+				}
+			}
+			if strings.HasPrefix(src, imageRoute+"?") && !small {
+				return src
+			}
+		}
+	}
 }
 
 var blocks = map[string]bool{"p": true, "div": true, "br": true, "li": true, "h1": true, "h2": true, "h3": true,

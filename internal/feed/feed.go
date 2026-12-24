@@ -41,6 +41,8 @@ type Item struct {
 	// Base is the address relative addresses in Content are read against, when the feed says (Atom's xml:base);
 	// empty means the item's URL.
 	Base string
+	// Picture is the address of the picture the feed gives with the item, outside its content.
+	Picture string
 }
 
 // ErrNotAFeed says that the body is not a feed this package reads.
@@ -100,13 +102,17 @@ type xmlEntry struct {
 	// Podcasting 2.0's podcast:transcript, one for each kind of file and language.
 	Transcripts []xmlTranscript `xml:"transcript"`
 	About       string          `xml:"http://www.w3.org/1999/02/22-rdf-syntax-ns# about,attr"`
+	// The pictures of Media RSS (media:thumbnail, media:group) and of an episode (itunes:image).
+	Thumbnails []xmlImage `xml:"thumbnail"`
+	Groups     []xmlGroup `xml:"group"`
+	Images     []xmlImage `xml:"image"`
 	// Atom
-	Base      string  `xml:"http://www.w3.org/XML/1998/namespace base,attr"`
-	ID        string  `xml:"id"`
-	Content   xmlText `xml:"content"`
-	Summary   xmlText `xml:"summary"`
-	Published string  `xml:"published"`
-	Updated   string  `xml:"updated"`
+	Base      string       `xml:"http://www.w3.org/XML/1998/namespace base,attr"`
+	ID        string       `xml:"id"`
+	Contents  []xmlContent `xml:"content"`
+	Summary   xmlText      `xml:"summary"`
+	Published string       `xml:"published"`
+	Updated   string       `xml:"updated"`
 	// RSS's author is text, Atom's has a name.
 	Author []struct {
 		Name string `xml:"name"`
@@ -119,6 +125,70 @@ func (e xmlEntry) author() string {
 		return ""
 	}
 	return firstOf(e.Author[0].Name, e.Author[0].Text)
+}
+
+// xmlContent is Atom's content, or Media RSS's: another namespace, and a file with the item rather than its text.
+type xmlContent struct {
+	XMLName xml.Name
+	xmlText
+	URL        string     `xml:"url,attr"`
+	Medium     string     `xml:"medium,attr"`
+	Thumbnails []xmlImage `xml:"thumbnail"`
+}
+
+type xmlImage struct {
+	URL  string `xml:"url,attr"`
+	Href string `xml:"href,attr"` // iTunes's
+}
+
+type xmlGroup struct {
+	Contents   []xmlContent `xml:"content"`
+	Thumbnails []xmlImage   `xml:"thumbnail"`
+}
+
+const mediaRSS = "http://search.yahoo.com/mrss"
+
+func (c xmlContent) media() bool { return strings.TrimSuffix(c.XMLName.Space, "/") == mediaRSS }
+
+// text is the entry's own content.
+func (e xmlEntry) text() xmlText {
+	for _, c := range e.Contents {
+		if !c.media() {
+			return c.xmlText
+		}
+	}
+	return xmlText{}
+}
+
+// picture is the picture the feed gives with the entry: Media RSS's, a file that is one, or the episode's own.
+func (e xmlEntry) picture(base *url.URL) string {
+	var urls []string
+	from := func(contents []xmlContent, thumbnails []xmlImage) {
+		for _, c := range contents {
+			if c.media() && (c.Medium == "image" || strings.HasPrefix(c.Type, "image/")) {
+				urls = append(urls, c.URL)
+			}
+		}
+		for _, c := range contents {
+			for _, t := range c.Thumbnails {
+				urls = append(urls, t.URL)
+			}
+		}
+		for _, t := range thumbnails {
+			urls = append(urls, t.URL)
+		}
+	}
+	from(e.Contents, e.Thumbnails)
+	for _, g := range e.Groups {
+		from(g.Contents, g.Thumbnails)
+	}
+	if strings.HasPrefix(e.Enclosure.Type, "image/") {
+		urls = append(urls, e.Enclosure.URL)
+	}
+	for _, i := range e.Images {
+		urls = append(urls, i.Href)
+	}
+	return resolve(base, firstOf(urls...))
 }
 
 type xmlTranscript struct {
@@ -189,7 +259,7 @@ func parseXML(body []byte, base *url.URL) (*Feed, error) {
 			it := Item{URL: resolve(base, rssLink(e.Link)), Title: clean(e.Title.Text), Author: clean(firstOf(e.DCCreator, e.author())),
 				Content: firstOf(e.Encoded, e.Description), Published: parseTime(firstOf(e.PubDate, e.DCDate)),
 				EnclosureURL: resolve(base, e.Enclosure.URL), EnclosureType: e.Enclosure.Type, Seconds: seconds(e.Duration),
-				TranscriptURL: transcriptOf(e.Transcripts, x.Channel.Language, base)}
+				TranscriptURL: transcriptOf(e.Transcripts, x.Channel.Language, base), Picture: e.picture(base)}
 			it.GUID = firstOf(strings.TrimSpace(e.GUID), e.About, it.URL)
 			f.Items = append(f.Items, it)
 		}
@@ -201,12 +271,13 @@ func parseXML(body []byte, base *url.URL) (*Feed, error) {
 		f.Description = clean(x.Subtitle.value())
 		for _, e := range x.Entries {
 			entry := rebase(base, e.Base)
+			body := e.text()
 			it := Item{URL: resolve(entry, atomLink(e.Link, "alternate")), Title: clean(e.Title.value()),
-				Content: firstOf(e.Content.value(), e.Summary.value()), Published: parseTime(firstOf(e.Published, e.Updated))}
-			if it.URL == "" && e.Content.Src != "" { // content elsewhere: that is the article
-				it.URL = resolve(entry, e.Content.Src)
+				Content: firstOf(body.value(), e.Summary.value()), Published: parseTime(firstOf(e.Published, e.Updated)), Picture: e.picture(entry)}
+			if it.URL == "" && body.Src != "" { // content elsewhere: that is the article
+				it.URL = resolve(entry, body.Src)
 			}
-			if c := rebase(entry, e.Content.Base); c != base && c != nil {
+			if c := rebase(entry, body.Base); c != base && c != nil {
 				it.Base = c.String()
 			}
 			it.Author = clean(e.author())
@@ -237,6 +308,8 @@ type jsonFeed struct {
 		ContentHTML   string `json:"content_html"`
 		ContentText   string `json:"content_text"`
 		Summary       string `json:"summary"`
+		Image         string `json:"image"`
+		Banner        string `json:"banner_image"`
 		DatePublished string `json:"date_published"`
 		DateModified  string `json:"date_modified"`
 		Authors       []struct {
@@ -260,7 +333,7 @@ func parseJSON(body []byte, base *url.URL) (*Feed, error) {
 	}
 	f := &Feed{Title: clean(j.Title), SiteURL: resolve(base, j.HomePage), Description: clean(j.Description)}
 	for _, e := range j.Items {
-		it := Item{URL: resolve(base, e.URL), Title: clean(e.Title), Published: parseTime(firstOf(e.DatePublished, e.DateModified))}
+		it := Item{URL: resolve(base, e.URL), Title: clean(e.Title), Published: parseTime(firstOf(e.DatePublished, e.DateModified)), Picture: resolve(base, firstOf(e.Image, e.Banner))}
 		switch {
 		case e.ContentHTML != "":
 			it.Content = e.ContentHTML

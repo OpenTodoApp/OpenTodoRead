@@ -54,6 +54,8 @@ type Item struct {
 	FromPage      bool
 	Page          PageState
 	TranscriptURL string
+	// Picture is where the app asks for the picture that stands for it; empty when it has none.
+	Picture string
 }
 
 // NewItem is an item as a fetch found it, already sanitised. Text is its plain text, for search and rules.
@@ -63,6 +65,7 @@ type NewItem struct {
 	Seconds                                          int // how long the episode lasts; 0 unknown
 	Published                                        time.Time
 	TranscriptURL                                    string // what is said in the episode, when its feed has it
+	Picture                                          string // where the app asks for its picture, through this server
 }
 
 // KeepItems is how many items of one source are kept, besides those chosen (see chosen).
@@ -87,9 +90,9 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 			switch {
 			case errors.Is(err, sql.ErrNoRows):
 				var res sql.Result
-				res, err = tx.ExecContext(ctx, `INSERT INTO items (source_id, guid, url, title, author, content, summary, published, fetched_at, enclosure_url, enclosure_type, enclosure_seconds, transcript_url)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-					sourceID, it.GUID, it.URL, it.Title, it.Author, it.Content, it.Summary, published.Unix(), now.Unix(), it.EnclosureURL, it.EnclosureType, it.Seconds, it.TranscriptURL)
+				res, err = tx.ExecContext(ctx, `INSERT INTO items (source_id, guid, url, title, author, content, summary, published, fetched_at, enclosure_url, enclosure_type, enclosure_seconds, transcript_url, picture)
+					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+					sourceID, it.GUID, it.URL, it.Title, it.Author, it.Content, it.Summary, published.Unix(), now.Unix(), it.EnclosureURL, it.EnclosureType, it.Seconds, it.TranscriptURL, it.Picture)
 				if err == nil {
 					id, _ = res.LastInsertId()
 					_, err = tx.ExecContext(ctx, "INSERT INTO items_fts (rowid, title, body) VALUES (?, ?, ?)", id, it.Title, it.Author+" "+it.Text)
@@ -105,6 +108,9 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 					enclosure_seconds = coalesce(nullif(?3, 0), enclosure_seconds) WHERE id = ?4
 					AND (enclosure_url != ?1 OR enclosure_type != ?2 OR (enclosure_seconds = 0 AND ?3 > 0))`,
 					it.EnclosureURL, it.EnclosureType, it.Seconds, id); err != nil {
+					return err
+				}
+				if _, err = tx.ExecContext(ctx, "UPDATE items SET picture = ?1 WHERE id = ?2 AND picture != ?1 AND ?1 != ''", it.Picture, id); err != nil {
 					return err
 				}
 				if err = setTranscript(ctx, tx, id, it.TranscriptURL); err != nil {
@@ -252,7 +258,7 @@ var itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, '
 	 WHERE e.item_id = i.id ORDER BY e.score DESC LIMIT 1), ''), coalesce(st.opened_at, 0) > 0,
 	(SELECT f.more FROM pick_feedback f WHERE f.item_id = i.id),
 	coalesce(p.content, '') != '', coalesce(p.said, 0), coalesce(p.said_by, ''), i.transcript_url, coalesce(p.tries, 0), coalesce(p.tried_at, 0), coalesce(p.refused, 0), coalesce(sub.pages, ''), coalesce(sub.proxy, 0),
-	i.enclosure_seconds, coalesce(st.heard, 0), coalesce(st.heard_at, 0), coalesce(st.place, 0), i.fetched_at`
+	i.enclosure_seconds, coalesce(st.heard, 0), coalesce(st.heard_at, 0), coalesce(st.place, 0), i.fetched_at, i.picture`
 
 // UnreadAt says whether the article is among the unread at now, as unreadNow does: not read, nor put off until later.
 func (it *Item) UnreadAt(now time.Time) bool {
@@ -267,7 +273,7 @@ func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 	err := row.Scan(&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
 		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &labels, &byAI, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.Echo, &it.EchoTitle, &it.Opened, &it.Said,
 		&it.FromPage, &it.Page.Said, &it.Page.SaidBy, &it.TranscriptURL, &it.Page.Tries, &triedAt, &it.Page.Refused, &it.Page.When, &it.Page.Proxy,
-		&it.Seconds, &it.Heard, &heardAt, &it.Place, &fetched)
+		&it.Seconds, &it.Heard, &heardAt, &it.Place, &fetched, &it.Picture)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}

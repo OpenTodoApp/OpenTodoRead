@@ -2860,6 +2860,9 @@
                           "page": {
                             "type": "string"
                           },
+                          "picture": {
+                            "type": "string"
+                          },
                           "position": {
                             "type": "integer"
                           },
@@ -3227,6 +3230,9 @@
                           "type": "integer"
                         },
                         "page": {
+                          "type": "string"
+                        },
+                        "picture": {
                           "type": "string"
                         },
                         "place": {
@@ -4018,6 +4024,9 @@
                         "minutes": {
                           "type": "integer"
                         },
+                        "picture": {
+                          "type": "string"
+                        },
                         "published": {
                           "format": "date-time",
                           "type": "string"
@@ -4149,6 +4158,9 @@
                           "type": "integer"
                         },
                         "page": {
+                          "type": "string"
+                        },
+                        "picture": {
                           "type": "string"
                         },
                         "published": {
