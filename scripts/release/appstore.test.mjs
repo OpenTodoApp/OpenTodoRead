@@ -733,6 +733,7 @@ test('Apple notes leave out what the changelog says of other platforms (guidelin
     '### Fixed',
     '',
     '- The Android widget counts again.',
+    '- **Make a backup, with `docker exec read backup`.** It is in the data folder.',
     '',
   ].join('\n')
   const notes = whatsNew(changelog, '1.0.0')

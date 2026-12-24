@@ -51,8 +51,9 @@ export const BUNDLE_IDS = [
 /** What the entitlements of every target need (the .entitlements files in mobile/ios). */
 export const CAPABILITIES = ['APP_GROUPS']
 export const WHAT_TO_TEST_LIMIT = 4000
-// Apple's guideline 2.3.10: no other mobile platform in an app's metadata. What the changelog says of them is left out.
-export const OTHER_PLATFORMS = /\b(android|google play|play store|f-droid)\b/i
+// Apple's guideline 2.3.10: no other mobile platform in an app's metadata. What the changelog says of them is left out,
+// and so is what it says of Docker, which is for who runs the server.
+export const OTHER_PLATFORMS = /\b(android|google play|play store|f-droid|docker)\b/i
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 export class AscError extends Error {

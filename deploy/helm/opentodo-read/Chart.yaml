@@ -3,8 +3,8 @@ name: opentodo-read
 description: "A self-hosted reader: everything you follow, down to five articles a day, and a memory of what you keep."
 type: application
 # Both are the release of Read; `make release-prepare` moves them, and the release publishes the chart.
-version: 0.5.0
-appVersion: "0.5.0"
+version: 0.6.0
+appVersion: "0.6.0"
 kubeVersion: ">=1.23.0-0"
 home: https://read.open-todo.app
 icon: https://raw.githubusercontent.com/OpenTodoApp/OpenTodoRead/main/web/public/icon-512.png

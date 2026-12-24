@@ -5,6 +5,21 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+## 0.6.0 - 2026-12-24
+
+- **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no
+  going back without one.** 0.5.0 does not open data that 0.6.0 has opened. The backup is in `/data/backups` (without
+  Docker, `opentodoread backup`). To return, [restore it](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md#restoring-and-a-drill)
+  with 0.5.0. Backups made after the update do not open in 0.5.0.
+- **Read on a phone looks like an app of the family.** Lists sit in rounded groups on a grey ground, as in OpenTodo's
+  phone app; a card shows the source, the title and two lines of the article, and holding it opens its actions. Every
+  screen has a large title, and an article keeps three buttons at the top, with the rest under More. The
+  computer's layout is unchanged.
+  Pull a list down to look for what is new; the phone answers with a short vibration when you keep an article,
+  hold a card or change tab. The settings, the dialogs (now sheets from the bottom), the search and the empty lists
+  have the same look.
+- **The iPhone app opens without a network** on the page it last showed, with a note and "Try again" at the bottom.
+  The copy stays on the phone, and goes when you sign out or change server.
 - **Know when Read was updated.** A page left open says when your server has a newer version, with a button to reload. It waits
   while you have changes not saved yet and, on a phone, while you read an article. Closed, it stays away until the next version.
 - **Read a podcast.** When a podcast publishes the transcript of an episode, Read shows it under the notes, with who speaks
@@ -88,15 +103,6 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Get back in after forgetting your password.** `docker exec <container> /opentodoread reset-password`, on your server,
   prints a new one and signs every device out. `OTR_NEW_PASSWORD` chooses it instead, where a platform hides what the
   command prints. Nothing else changes ([how](docs/install.md#if-you-forgot-the-password)).
-- **Read on a phone looks like an app of the family.** Lists sit in rounded groups on a grey ground, as in OpenTodo's
-  phone app; a card shows the source, the title and two lines of the article, and holding it opens its actions. Every
-  screen has a large title, and an article keeps three buttons at the top, with the rest under More. The
-  computer's layout is unchanged.
-  Pull a list down to look for what is new; the phone answers with a short vibration when you keep an article,
-  hold a card or change tab. The settings, the dialogs (now sheets from the bottom), the search and the empty lists
-  have the same look.
-- **The iPhone app opens without a network** on the page it last showed, with a note and "Try again" at the bottom.
-  The copy stays on the phone, and goes when you sign out or change server.
 
 ## 0.5.0 - 2026-12-23
 
