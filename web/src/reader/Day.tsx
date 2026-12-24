@@ -7,9 +7,8 @@ import type { Place } from './place'
 import { Bar } from './Reasons'
 import { signalIcon } from './reasons'
 
-/** The day around the five ("La giornata accanto", chosen by the maintainer): from how many articles they come and what
- * counted, who is next, and where the others are, each a way in. It fills the article's column until one opens; on a
- * phone, or with one column, it follows the five. */
+/** The day around the five: from how many articles they come and what counted, who is next, and where the others are,
+ * each a way in. It is told to who asks (WhyThese), not on the page. */
 export function Day({
   words,
   lang,
@@ -21,7 +20,6 @@ export function Day({
   onAgain,
   onHow,
   onPlace,
-  after = false,
 }: {
   words: Words
   lang: string
@@ -33,24 +31,14 @@ export function Day({
   onAgain: () => void
   onHow: () => void
   onPlace: (p: Place) => void
-  /** Under the five, on their edge, rather than in a column of its own. */
-  after?: boolean
 }) {
   const counted = whatCounted(today)
   const others = stillToRead(today, sources)
-  // Drawn twice, beside the five and after them, with one of the two in view.
   const id = useId()
-  // On a phone each part is a card on the ground, as in OpenTodo's phone app; the lists are groups of rows (phone-look).
   const heading = 'text-body font-semibold text-strong'
-  const label = `${heading} max-lg:text-meta max-lg:font-medium max-lg:text-muted max-lg:px-4`
   return (
-    <div
-      className={`flex flex-col gap-8 py-6 max-lg:gap-6 max-lg:px-0 max-lg:py-2 ${after ? 'px-3' : 'mx-auto max-w-[36rem] px-5 lg:px-8'}`}
-    >
-      <section
-        aria-labelledby={`${id}a`}
-        className="flex flex-col gap-3 max-lg:mx-3 max-lg:rounded-phone-card max-lg:bg-surface max-lg:p-4"
-      >
+    <div className="flex flex-col gap-8">
+      <section aria-labelledby={`${id}a`} className="flex flex-col gap-3">
         <div className="flex items-center">
           <h2 id={`${id}a`} className={`flex-1 ${heading}`}>
             {words.howIChose}
@@ -106,11 +94,11 @@ export function Day({
         {today.note && <p className="text-meta text-muted">{today.note}</p>}
       </section>
       {today.upcoming.length > 0 && (
-        <section aria-labelledby={`${id}b`} className="flex flex-col gap-1 max-lg:gap-1.5">
-          <h2 id={`${id}b`} className={label}>
+        <section aria-labelledby={`${id}b`} className="flex flex-col gap-1">
+          <h2 id={`${id}b`} className={heading}>
             {words.upcoming}
           </h2>
-          <ul className="phone-group lg:-mx-3">
+          <ul className="-mx-3">
             {today.upcoming.map((it) => (
               <ItemRow
                 key={it.id}
@@ -126,17 +114,17 @@ export function Day({
         </section>
       )}
       {others.length > 0 && (
-        <section aria-labelledby={`${id}c`} className="flex flex-col gap-1 max-lg:gap-1.5">
-          <h2 id={`${id}c`} className={label}>
+        <section aria-labelledby={`${id}c`} className="flex flex-col gap-1">
+          <h2 id={`${id}c`} className={heading}>
             {words.stillToRead}
           </h2>
-          <ul className="phone-group lg:-mx-3">
+          <ul className="-mx-3">
             {others.map((o) => (
               <li key={o.name}>
                 <button
                   type="button"
                   onClick={() => onPlace(o.place)}
-                  className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-control px-3 text-left text-body text-default hover:bg-selected-row max-lg:rounded-none max-lg:px-4"
+                  className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-control px-3 text-left text-body text-default hover:bg-selected-row"
                 >
                   <Icon name={o.place.folder ? 'folder' : 'rss'} size="sm" className="shrink-0 text-muted" />
                   <span className="min-w-0 flex-1 truncate">{o.name}</span>

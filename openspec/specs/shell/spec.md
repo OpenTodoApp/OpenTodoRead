@@ -182,15 +182,16 @@ undo, something just kept to place, or a change not saved yet, and below 1024 px
 
 Below 1024 px a screen SHALL look like a screen of OpenTodo's phone app: a ground a step darker than the canvas in light
 and in dark, the rows of a list in rounded groups on it with a hairline between rows, a small muted label over a group,
-and at the top a bar with the menu and the help, then the title large with a line under it. An article's card SHALL
+and at the top a bar with the menu and the help, then the title large with a line under it. Today is a page to read,
+without groups. An article's card SHALL
 show its source and when on one quiet line, its title, and up to two lines of the article, and SHALL NOT show a "New"
 badge, the source's coloured dot or label pills. No hint about swiping SHALL stay on the screen. Holding a card SHALL open its sheet with the reasons and the actions,
-and a screen reader SHALL still reach that sheet by a button. At 1024 px and wider nothing SHALL change.
+and a screen reader SHALL still reach that sheet by a button. At 1024 px and wider the list and the cards SHALL keep their look.
 
 #### Scenario: Today on a phone
 
 - **WHEN** a person opens Read on a phone
-- **THEN** they see the menu and the help, the title large, the day under it, and the five in one rounded group
+- **THEN** they see the day, a greeting and their picture, which opens the sidebar, on the ground of a page to read
 
 #### Scenario: A card on a phone
 
@@ -217,7 +218,7 @@ and a screen reader SHALL still reach that sheet by a button. At 1024 px and wid
 #### Scenario: On a computer
 
 - **WHEN** the window is 1024 px wide or wider
-- **THEN** the list, the cards and Today look as before
+- **THEN** the list and the cards look as before
 
 #### Scenario: A phone answers the finger
 - **WHEN** a person keeps an article, holds a card, swipes a card past its threshold or changes tab in the phone app

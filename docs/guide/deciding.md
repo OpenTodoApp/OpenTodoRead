@@ -4,7 +4,7 @@ Most articles can be decided from their title, without opening them. Each row in
 
 ## The choices
 
-- **Open it**: click the row. It opens beside the list and is marked read.
+- **Open it**: click the row. It opens on the whole window and is marked read. To keep the list beside it on a computer, press `]` or the button at the top of the list.
 - **Later**: it leaves the list and comes back tonight, tomorrow, at the weekend, or stays in **Later** until you have time.
 - **In a collection**: it is filed under a name of [yours](collections.md).
 - **Skip**: it is marked read without being opened.

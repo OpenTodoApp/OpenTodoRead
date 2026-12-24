@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Mark } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, copyText, Icon } from '../ui'
-import { paint, selected, unpaint } from './marks'
+import { layBeside, paint, selected, unpaint, writeBeside } from './marks'
 
 type Bar = { quote: string; at: number; x: number; y: number; writing: boolean }
 
@@ -39,7 +39,17 @@ export function Prose({
     if (!root) return
     unpaint(root)
     paint(root, marks)
-  }, [html, marks])
+    writeBeside(root, marks, words.note)
+    if (!root.querySelector('[data-beside]')) return
+    layBeside(root)
+    if (typeof ResizeObserver === 'undefined') return
+    // Images that arrive, another size of text, a window made narrower: the words move, and their notes with them.
+    const watch = new ResizeObserver(() => layBeside(root))
+    watch.observe(root)
+    const page = root.closest('article')
+    if (page) watch.observe(page)
+    return () => watch.disconnect()
+  }, [html, marks, words.note])
 
   // A selection that ends inside the text shows the bar near it; any other click hides it.
   useEffect(() => {
@@ -62,8 +72,8 @@ export function Prose({
   }, [onMark])
 
   function clickMark(e: React.MouseEvent) {
-    const el = (e.target as HTMLElement).closest('mark[data-mark]') as HTMLElement | null
-    const m = el && marks.find((x) => String(x.id) === el.dataset.mark)
+    const el = (e.target as HTMLElement).closest('mark[data-mark], [data-beside]') as HTMLElement | null
+    const m = el && marks.find((x) => String(x.id) === (el.dataset.mark ?? el.dataset.beside))
     if (!m || !box.current) return
     const r = el.getBoundingClientRect()
     const o = box.current.getBoundingClientRect()
@@ -88,7 +98,12 @@ export function Prose({
   return (
     <div ref={box} className="relative">
       {/* Sanitised by the server (internal/content); the content policy blocks any script besides. */}
-      <div ref={text} className="article text-default" onClick={clickMark} dangerouslySetInnerHTML={{ __html: html }} />
+      <div
+        ref={text}
+        className="article relative text-default"
+        onClick={clickMark}
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
       {bar && (
         <div
           role="toolbar"

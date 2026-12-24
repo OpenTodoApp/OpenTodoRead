@@ -7,7 +7,8 @@ How the reader looks: the list and the article in large type, as the maintainer 
 
 ### Requirement: Two quiet columns
 
-The reader SHALL show two columns beside the sidebar on a wide screen: the list with its search, and the open article.
+The reader SHALL show the list beside the sidebar on a wide screen, and an open article in its place, or beside it when
+the person chose so.
 Sources, folders, labels, adding a source and the settings SHALL be in the sidebar (see `shell`). On a narrow screen the
 list SHALL fill it, and an open article SHALL replace the list until the person goes back.
 
@@ -42,10 +43,10 @@ Each piece of the reader SHALL have a story, checked for accessibility and again
 
 ### Requirement: Arranging the columns
 
-On a wide screen a person SHALL be able to change how the list and the article share the room by dragging the edge
+On a wide screen the list and an open article SHALL have the window one at a time, until the person asks for both with a
+button at the top of the list or of the article, or `]`. Side by side, they SHALL be able to change how the list and the article share the room by dragging the edge
 between them, with the keyboard or with a click. Neither SHALL get narrower than 22 rem, and in a narrower window the
-columns SHALL fit without forgetting the width chosen. A button at the top of the list and of the article, and `]`,
-SHALL switch to one column at a time: the list alone, and an open article in its place until the person goes back. The
+columns SHALL fit without forgetting the width chosen. The
 choice SHALL be kept on the device, and SHALL not change the reader on a narrow screen.
 
 #### Scenario: More room for the list
@@ -60,5 +61,5 @@ choice SHALL be kept on the device, and SHALL not change the reader on a narrow 
 
 #### Scenario: Only the article
 
-- **WHEN** a person hides the list and opens an article
-- **THEN** the article has all the room beside the sidebar, and going back shows the list where it was
+- **WHEN** a person who chose nothing opens an article from a list
+- **THEN** the article has the whole window, and going back shows the list where it was

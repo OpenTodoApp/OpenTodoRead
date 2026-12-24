@@ -48,7 +48,8 @@ export function EpisodeText({ item, ...prose }: Props) {
   function press(e: MouseEvent) {
     const on = e.target as HTMLElement
     // A press that ends a selection, or is on a link, a highlight or the bar of the selection, is not for the player.
-    if (!player || selecting.current || on.closest('a, mark') || !window.getSelection()?.isCollapsed) return
+    if (!player || selecting.current || on.closest('a, mark, [data-beside]') || !window.getSelection()?.isCollapsed)
+      return
     const p = on.closest<HTMLElement>('[data-at]')
     if (said && p) player.play(item, Number(p.dataset.at))
     // A press on an article that is not being said is only a press.

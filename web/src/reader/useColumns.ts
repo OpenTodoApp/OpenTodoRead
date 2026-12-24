@@ -8,7 +8,8 @@ export interface Columns {
   strip?: boolean
   /** The article's width in rem; the usual one when absent. */
   article?: number
-  /** One column at a time: the list as wide as the window, and an open article in its place, as on a phone. */
+  /** One column at a time, as at first: the list as wide as the window, and an open article in its place, as on a phone.
+   * Off, the two are side by side. */
   one?: boolean
 }
 
@@ -22,9 +23,9 @@ function read(): Columns {
   try {
     const c = JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown> | null
     const rem = (v: unknown) => (typeof v === 'number' && v > 0 ? v : undefined)
-    return { sidebar: rem(c?.sidebar), article: rem(c?.article), strip: c?.strip === true, one: c?.one === true }
+    return { sidebar: rem(c?.sidebar), article: rem(c?.article), strip: c?.strip === true, one: c?.one !== false }
   } catch {
-    return {}
+    return { one: true }
   }
 }
 

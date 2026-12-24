@@ -4,7 +4,7 @@ Per quasi tutti gli articoli basta il titolo per decidere, senza aprirli. Ogni r
 
 ## Le scelte
 
-- **Aprilo**: fai clic sulla riga. Si apre accanto alla lista ed è segnato come letto.
+- **Aprilo**: fai clic sulla riga. Si apre a tutta finestra ed è segnato come letto. Per tenere la lista accanto sul computer, premi `]` o il pulsante in cima alla lista.
 - **Più tardi**: esce dalla lista e torna stasera, domani o nel weekend, oppure resta in **Più tardi** finché hai tempo.
 - **In una raccolta**: lo metti sotto un nome [tuo](collections.md).
 - **Salta**: è segnato come letto senza aprirlo.

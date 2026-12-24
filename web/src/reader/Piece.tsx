@@ -1,0 +1,195 @@
+import { useMemo, useState, type PointerEvent, type ReactNode } from 'react'
+import type { Item } from '../api'
+import type { Words } from '../i18n/words'
+import { Button, Icon } from '../ui'
+import { CardSheet } from './CardSheet'
+import { isEpisode, minutesOf } from './episodes'
+import type { Decide } from './ItemRow'
+import { plain } from './plain'
+import { reasonsOf } from './reasons'
+import { Swipe } from './Swipe'
+import { useHold } from './useHold'
+
+/** An article as something to read rather than a row to decide on ("La soglia", chosen by the maintainer): where it is
+ * from and how long it takes, its title in the type it will be read in, and its picture when it has one. Large, it
+ * also has its first words and the way in. What can be decided is in its sheet, behind the dots with a pointer and a
+ * held finger without one; a finger still swipes it, and the keys and the mouse still move it. */
+export function Piece({
+  item,
+  words,
+  lang,
+  large = false,
+  decide,
+  onOpen,
+  onListen,
+  onCorrect,
+}: {
+  item: Item
+  words: Words
+  lang: string
+  large?: boolean
+  decide?: Decide
+  onOpen: (item: Item) => void
+  /** Hears it at once; absent where it cannot be heard. */
+  onListen?: (item: Item) => void
+  onCorrect?: (item: Item, more: boolean) => void
+}) {
+  const [sheet, setSheet] = useState(false)
+  // The address of a picture that did not come: the card is then one of words alone.
+  const [missing, setMissing] = useState('')
+  const picture = item.picture && item.picture !== missing ? item.picture : undefined
+  const lead = useMemo(() => plain(item.summary), [item.summary])
+  const hold = useHold(decide || onCorrect ? () => setSheet(true) : undefined)
+  const leaving = decide?.leaving
+  const grab =
+    decide?.onGrab &&
+    ((e: PointerEvent<HTMLElement>) => {
+      if (!(e.target as Element).closest('[data-act], dialog')) decide.onGrab!(item, e)
+    })
+
+  const image = picture && (
+    <img
+      src={picture}
+      alt=""
+      draggable={false}
+      decoding="async"
+      loading={large ? 'eager' : 'lazy'}
+      onError={() => setMissing(picture)}
+      className={`bg-sunken object-cover ${
+        large
+          ? 'aspect-16/9 w-full rounded-surface lg:aspect-4/3'
+          : `size-20 shrink-0 rounded-card lg:size-24 ${item.read ? 'opacity-60' : ''}`
+      }`}
+    />
+  )
+  // The title's button covers the whole card; what else can be pressed lies over it (z-raised).
+  const title = (
+    <button
+      type="button"
+      onClick={() => onOpen(item)}
+      className="cursor-pointer text-left outline-none after:absolute after:-inset-3 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-focus"
+    >
+      {item.title}
+      {!item.read && <span className="sr-only">{words.unread}</span>}
+    </button>
+  )
+  const from = <From item={item} words={words} />
+
+  return (
+    <li
+      data-id={item.id}
+      onPointerDown={grab}
+      className={`grid transition-[grid-template-rows,opacity,translate] duration-(--duration-emphasis) ease-calm data-dragging:opacity-50 motion-reduce:transition-none ${
+        leaving
+          ? `grid-rows-[0fr] opacity-0 ${leaving === 'left' ? '-translate-x-8' : 'translate-x-8'}`
+          : 'grid-rows-[1fr]'
+      }`}
+    >
+      <div {...hold} className="group/piece relative min-h-0 min-w-0">
+        <Swipe
+          words={words}
+          className={decide ? 'rounded-card bg-surface' : ''}
+          onLater={decide && (() => decide.onLater(item, 'someday'))}
+          onSkip={decide && (() => decide.onSkip(item))}
+        >
+          {large ? (
+            <article
+              className={`relative grid gap-6 rounded-card ${picture ? 'lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-10' : ''} ${ring(decide)}`}
+            >
+              {image}
+              <div className={picture ? '' : 'max-w-[44rem]'}>
+                {from}
+                <h2
+                  className={`mt-2 font-serif text-[1.75rem] leading-[1.15] tracking-[-0.01em] text-strong ${picture ? 'lg:text-[2.25rem]' : 'lg:text-[2.75rem]'}`}
+                >
+                  {title}
+                </h2>
+                {lead && lead !== item.title && (
+                  <p className="mt-3 line-clamp-4 font-serif text-[1.0625rem] leading-[1.6] text-default">{lead}</p>
+                )}
+                <div data-act className="relative z-raised mt-5 flex w-fit gap-2">
+                  <Button variant="primary" className="max-lg:min-h-11" onClick={() => onOpen(item)}>
+                    {words.readThis}
+                  </Button>
+                  {onListen && (
+                    <Button variant="ghost" className="max-lg:min-h-11" onClick={() => onListen(item)}>
+                      <Icon name="headphones" /> {words.listen}
+                    </Button>
+                  )}
+                  <Dots words={words} item={item} onClick={() => setSheet(true)} />
+                </div>
+              </div>
+            </article>
+          ) : (
+            <article className={`relative flex items-start gap-4 rounded-card ${ring(decide)}`}>
+              <div className="min-w-0 flex-1">
+                <div className="flex h-5 items-center">
+                  {from}
+                  <span data-act className="relative z-raised">
+                    <Dots words={words} item={item} onClick={() => setSheet(true)} />
+                  </span>
+                </div>
+                <h3
+                  className={`mt-1.5 font-serif text-[1.25rem] leading-[1.25] ${item.read ? 'text-muted' : 'text-strong'}`}
+                >
+                  {title}
+                </h3>
+              </div>
+              {image}
+            </article>
+          )}
+        </Swipe>
+      </div>
+      {sheet && (
+        <CardSheet
+          item={item}
+          words={words}
+          lang={lang}
+          reasons={reasonsOf(item, words, lang)}
+          decide={decide}
+          onCorrect={onCorrect}
+          onClose={() => setSheet(false)}
+        />
+      )}
+    </li>
+  )
+}
+
+/** The card the keys are on. */
+const ring = (decide?: Decide) => (decide?.selected ? 'outline-2 outline-offset-8 outline-focus' : '')
+
+/** The way to the reasons and the actions: with a pointer once the card has it, with a finger only for who reads the
+ * screen aloud, since holding the card does the same. */
+function Dots({ words, item, onClick }: { words: Words; item: Item; onClick: () => void }) {
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="ui-btn--icon group-hover/piece:opacity-100 focus-visible:opacity-100 pointer-coarse:sr-only pointer-fine:opacity-0"
+      aria-label={words.whyAndActions(item.title)}
+      aria-haspopup="dialog"
+      onClick={onClick}
+    >
+      <Icon name="ellipsis" size="sm" />
+    </Button>
+  )
+}
+
+/** Where it is from and how long it takes: all a piece says besides its title. */
+export function From({ item, words, children }: { item: Item; words: Words; children?: ReactNode }) {
+  const minutes = minutesOf(item)
+  return (
+    <p className="flex min-w-0 items-center gap-2 text-meta text-muted">
+      {item.read && <Icon name="check" size="xs" label={words.alreadyRead} className="shrink-0 text-accent" />}
+      {isEpisode(item) && <Icon name="headphones" size="xs" label={words.episode} className="shrink-0" />}
+      <span className="truncate">{item.source}</span>
+      {minutes ? (
+        <>
+          <span aria-hidden="true">·</span>
+          <span className="shrink-0">{(item.position ? words.minutesLeft : words.minutes)(minutes)}</span>
+        </>
+      ) : null}
+      {children}
+    </p>
+  )
+}

@@ -60,6 +60,8 @@ export function textMap(root: Node): { text: string; points: Point[] } {
       }
       return
     }
+    // A note beside the text is not part of it.
+    if (n instanceof HTMLElement && n.dataset.beside) return
     const block = n.nodeType === Node.ELEMENT_NODE && blocks.has((n as Element).tagName)
     if (block) space = true
     for (let c = n.firstChild; c; c = c.nextSibling) walk(c)
@@ -114,8 +116,49 @@ export function paint(root: HTMLElement, marks: { id: number; quote: string; at:
   return missing
 }
 
-/** Takes the highlights out of a page again. */
+/** Puts each highlight's note beside it: a line of its own after the paragraph, which the styles take to the margin where
+ * there is room for one (layBeside). */
+export function writeBeside(root: HTMLElement, marks: { id: number; note?: string }[], label: string) {
+  for (const m of marks) {
+    const at = m.note && root.querySelector(`mark[data-mark="${m.id}"]`)
+    if (!at) continue
+    // The outermost block of the text that holds it: a note inside a list or a table would break it.
+    let block: Element = at
+    while (block.parentElement && block.parentElement !== root) block = block.parentElement
+    const note = document.createElement('button')
+    note.type = 'button'
+    note.dataset.beside = String(m.id)
+    note.setAttribute('aria-label', `${label}: ${m.note}`)
+    note.textContent = m.note!
+    // After the notes the paragraph has already.
+    while (block.nextElementSibling instanceof HTMLElement && block.nextElementSibling.dataset.beside)
+      block = block.nextElementSibling
+    block.after(note)
+  }
+}
+
+/** How wide the margin must be to hold a note, with the air around it. */
+const MARGIN = 16 * 16
+
+/** Where the page has room beside the text the notes go there, each level with its words or under the note before it;
+ * else they stay under their paragraphs. */
+export function layBeside(root: HTMLElement) {
+  const page = root.closest('article')?.getBoundingClientRect().right ?? window.innerWidth
+  root.toggleAttribute('data-margin', page - root.getBoundingClientRect().right >= MARGIN)
+  const top = root.getBoundingClientRect().top
+  let free = 0
+  for (const note of root.querySelectorAll<HTMLElement>('[data-beside]')) {
+    const mark = root.querySelector(`mark[data-mark="${note.dataset.beside}"]`)
+    if (!mark) continue
+    const at = Math.max(free, mark.getBoundingClientRect().top - top)
+    note.style.setProperty('--beside', `${at}px`)
+    free = at + note.offsetHeight + 12
+  }
+}
+
+/** Takes the highlights and their notes out of a page again. */
 export function unpaint(root: HTMLElement) {
+  for (const note of root.querySelectorAll('[data-beside]')) note.remove()
   for (const mark of Array.from(root.querySelectorAll('mark[data-mark]'))) {
     mark.replaceWith(...Array.from(mark.childNodes))
   }

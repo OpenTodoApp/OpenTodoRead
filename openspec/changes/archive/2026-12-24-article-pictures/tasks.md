@@ -6,4 +6,4 @@
 
 ## 2. Before the end
 
-- [ ] 2.1 Archive with the first screen that shows it
+- [x] 2.1 Archive with the first screen that shows it

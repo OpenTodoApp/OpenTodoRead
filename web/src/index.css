@@ -852,6 +852,31 @@
     border-radius: 2px;
     cursor: pointer;
   }
+  /* The person's note on a highlight: under its paragraph, or in the margin beside the words where there is room
+     (memory/marks.ts, layBeside). */
+  & [data-beside] {
+    display: block;
+    max-width: 100%;
+    min-height: 2.75rem;
+    margin-top: 0.75rem;
+    padding-inline-start: 0.75rem;
+    border-inline-start: 2px solid var(--color-highlight);
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    text-align: start;
+    white-space: pre-line;
+    color: var(--ot-text);
+    cursor: pointer;
+  }
+  &[data-margin] [data-beside] {
+    position: absolute;
+    top: var(--beside, 0);
+    inset-inline-start: calc(100% + 2rem);
+    width: 13rem;
+    min-height: 0;
+    margin-top: 0;
+  }
   & a {
     color: var(--ot-accent-text);
     text-decoration: underline;

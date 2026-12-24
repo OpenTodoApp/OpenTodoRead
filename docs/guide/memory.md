@@ -6,6 +6,8 @@ What you read is soon forgotten, and links stop working. The memory holds the ar
 
 Choose **Keep** on an article, or highlight words in it: that keeps it too. The copy stays when the site takes the article down, and when you unfollow the source.
 
+A note stays beside the words you highlighted: in the margin on a computer, under the paragraph on a phone. **Today** gives you back one of your highlights, another every day.
+
 For a page from anywhere else, press **+** beside the title and paste its address, or share it to Read from your phone. Its whole text is kept, and its site does not become a source. When the text cannot be read, as behind a sign-in, Read keeps the title and the link and says so; you can try again later.
 
 ## From Pocket or Omnivore

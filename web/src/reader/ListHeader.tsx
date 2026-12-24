@@ -182,7 +182,11 @@ export function ListHeader({
             type="search"
             value={typed}
             onChange={(e) => onTyped(e.target.value)}
-            onKeyDown={(e) => e.key === 'Escape' && onTyped('')}
+            onKeyDown={(e) => {
+              if (e.key !== 'Escape') return
+              onTyped('')
+              onDone?.()
+            }}
             placeholder={words.searchHint}
             aria-label={words.search}
             maxLength={200}
