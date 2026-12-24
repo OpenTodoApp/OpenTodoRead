@@ -6,6 +6,7 @@ export const PAGES = [
   'deciding',
   'memory',
   'routes',
+  'galaxy',
   'collections',
   'watchers',
   'sources',

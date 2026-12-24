@@ -332,10 +332,10 @@ function List() {
         <div className="hidden items-center gap-4 px-3 text-hint font-medium tracking-wide text-muted uppercase lg:flex">
           <span className="w-5" />
           <span className="flex-1">Fonte</span>
-          <span className="w-28" title="Articoli a settimana, le ultime 8 settimane">
+          <span className="w-28" data-tip="Articoli a settimana, le ultime 8 settimane">
             Scrive
           </span>
-          <span className="w-24" title="Quanti dei suoi articoli hai aperto negli ultimi 30 giorni">
+          <span className="w-24" data-tip="Quanti dei suoi articoli hai aperto negli ultimi 30 giorni">
             Ne leggi
           </span>
           <span className="w-32">Stato</span>

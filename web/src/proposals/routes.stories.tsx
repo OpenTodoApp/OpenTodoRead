@@ -514,7 +514,7 @@ function RouteView({
             size="sm"
             className="ui-btn--icon max-lg:min-h-11 max-lg:min-w-11"
             aria-label="Togli la rotta"
-            title="Togli la rotta"
+            data-tip="Togli la rotta"
             onClick={onRemove}
           >
             <Icon name="x" />
@@ -713,7 +713,7 @@ function StopRow({
                   <span
                     key={r.id}
                     data-hue={r.hue}
-                    title={r.title}
+                    data-tip={r.title}
                     className="size-2 shrink-0 rounded-full bg-hue-solid"
                   />
                 ))}
@@ -868,7 +868,7 @@ function Onward({
                   variant="ghost"
                   className="ui-btn--icon max-lg:min-h-11 max-lg:min-w-11"
                   aria-label="Scrivi un pensiero"
-                  title="Scrivi un pensiero"
+                  data-tip="Scrivi un pensiero"
                   onClick={() => setThought('')}
                 >
                   <Icon name="pencil" />

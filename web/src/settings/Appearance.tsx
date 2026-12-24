@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, type Appearance as Looks, type Mode, type Side, type Theme } from '../api'
 import type { Words } from '../i18n/words'
 import { LINKS } from '../links'
+import { Accents } from '../theme/Accents'
 import { AddTheme } from '../theme/AddTheme'
 import { andShow, changeAppearance, documentOf, isDefault, useAppearance } from '../theme/appearance'
 import { findThemes, saveTheme } from '../theme/files'
@@ -65,6 +66,7 @@ export function Appearance({ words, onNote, onFail }: PageProps) {
             onChange={(id) => change({ [side]: id })}
           />
           <Chosen words={words} looks={looks} side={side} change={change} onFail={onFail} />
+          <Accents words={words} value={looks.accent} onChange={(accent) => change({ accent })} />
         </div>
       </SettingsSection>
       <MoreThemes

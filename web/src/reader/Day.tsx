@@ -60,7 +60,7 @@ export function Day({
             size="sm"
             className="ui-btn--icon"
             aria-label={words.chooseAgain}
-            title={words.chooseAgain}
+
             onClick={onAgain}
           >
             <Icon name="rotate-ccw" size="sm" />
@@ -70,7 +70,7 @@ export function Day({
             size="sm"
             className="ui-btn--icon -me-2"
             aria-label={words.changeWhatCounts}
-            title={words.changeWhatCounts}
+
             onClick={onHow}
           >
             <Icon name="settings" size="sm" />

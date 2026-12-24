@@ -77,7 +77,7 @@ export function KeptView({
             size="sm"
             className={sure ? '' : 'ui-btn--icon'}
             aria-label={words.forget}
-            title={words.forget}
+            data-tip={words.forget}
             onClick={() => (sure ? onForget() : setSure(true))}
             onBlur={() => setSure(false)}
           >
@@ -88,7 +88,7 @@ export function KeptView({
             target="_blank"
             rel="noopener noreferrer"
             aria-label={words.openOriginal}
-            title={words.openOriginal}
+
             className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon"
           >
             <Icon name="external-link" />
@@ -117,7 +117,7 @@ export function KeptView({
               value={path}
               onChange={(e) => setPath(e.target.value)}
               aria-label={words.category}
-              title={words.categoryHint}
+              data-tip={words.categoryHint}
               placeholder={words.categoryHint}
               list="memory-categories"
               maxLength={120}
@@ -141,12 +141,12 @@ export function KeptView({
             <Icon name="folder" size="xs" />
             {k.category ? k.category.split('/').join(' › ') : words.unplaced}
             {k.placedBy === 'ai' && (
-              <span title={words.placedByAi} className="text-faint">
+              <span data-tip={words.placedByAi} className="text-faint">
                 <Icon name="sparkles" size="xs" />
               </span>
             )}
             {k.placedBy === 'rule' && (
-              <span title={words.placedByRule} className="text-faint">
+              <span data-tip={words.placedByRule} className="text-faint">
                 <Icon name="layers" size="xs" />
               </span>
             )}

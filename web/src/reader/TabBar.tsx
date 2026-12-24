@@ -56,7 +56,7 @@ export function TabBar({
                   if (!on) feel('selection')
                   onTab(t.id)
                 }}
-                title={t.label(words)}
+                data-tip={t.label(words)}
                 className={`relative flex h-12 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center rounded-full select-none [-webkit-touch-callout:none] [-webkit-tap-highlight-color:transparent] ${
                   on ? 'bg-raised text-accent shadow-2' : 'text-muted'
                 }`}
@@ -75,7 +75,7 @@ export function TabBar({
         <button
           type="button"
           aria-label={words.askOrSearch}
-          title={words.askOrSearch}
+
           onClick={onAsk}
           className="pointer-events-auto grid size-14 shrink-0 cursor-pointer place-items-center rounded-full bg-accent text-on-accent shadow-3 [-webkit-tap-highlight-color:transparent] active:scale-95"
         >

@@ -2,10 +2,12 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import accents from './accents.json'
+import { withAccent } from './appearance'
 import catalogue from './catalogue.json'
 import { derive } from './derive'
 import { findThemes, themeFileName } from './files'
-import { parseTheme } from './kit/theme-kit.js'
+import { checkTheme, deriveTheme, parseTheme } from './kit/theme-kit.js'
 
 const examples = join(__dirname, '../../../internal/themes/testdata')
 const text = (f: string) => readFileSync(join(examples, f), 'utf8')
@@ -60,6 +62,21 @@ describe('themes', () => {
     expect(known.length).toBeGreaterThan(70)
     for (const must of ['canvas', 'surface', 'text', 'accent', 'accent-text', 'border', 'focus', 'hue-blue-soft'])
       expect(props[`--ot-${must}`], must).toMatch(/^oklch\([\d. /]+\)$/)
+  })
+
+  // The quieter texts on the accent's soft tint, which the theme worked out for its own, may lose a little.
+  it.each(builtin)('%s stays readable with each accent', (file) => {
+    const doc = JSON.parse(readFileSync(join(__dirname, 'builtin', file), 'utf8'))
+    for (const accent of accents)
+      for (const low of checkTheme(deriveTheme(withAccent(doc, accent))) as {
+        fg: string
+        bg: string
+        ratio: number
+      }[]) {
+        expect(['muted', 'faint'], accent).toContain(low.fg)
+        expect(low.bg, accent).toBe('accent-soft')
+        expect(low.ratio, accent).toBeGreaterThan(4)
+      }
   })
 
   it('credits every theme of the catalogue', () => {

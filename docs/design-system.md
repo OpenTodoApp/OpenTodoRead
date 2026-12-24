@@ -7,7 +7,7 @@ this page says what Read has of it.
 ## Tokens
 
 `web/src/index.css` holds OpenTodo's `--ot-*` values (OKLCH, light and dark) and maps them to the same utilities.
-Choose a token by meaning: `bg-canvas` for the window and sidebar, `bg-surface` for content, `bg-sunken` for wells,
+Choose a token by meaning: `bg-canvas` for the window, `bg-sidebar` for the sidebar's column, `bg-surface` for content, `bg-sunken` for wells,
 `bg-hover` and `bg-selected` for state; `text-strong`, `text-default`, `text-muted`, `text-faint` to make text quieter
 one step at a time; `border-default`, `border-soft`, `border-input`; `bg-accent` only for the one action, links and
 focus. A source or a label takes a palette hue with `data-hue` and `bg-hue-soft text-hue`. Type steps are `text-hint`,
@@ -30,10 +30,15 @@ code with `node scripts/sync-themes.mjs ../OpenTodo`; nothing it writes is edite
 `Notice` (one line of status: info, success, warning, danger), `SaveBar` with `useDraft`,
 `ui-range` (a slider in the hue around it; `--fill` is how much of it is full), `useModal`,
 `Markdown` (the light Markdown a model writes, with `plainText` and `markdownSource`), `copyText`,
+`Sheet` (the content of a page beside the sidebar), `Tips` (below),
 `Icon` (a Lucide subset, ISC, in `icons.ts`; copy more from OpenTodo's `web/src/ui/icons/lucide.ts`).
 
 Every scroller has the same thin scrollbar without a track (`index.css`, base layer), a little stronger while the pointer
 or the focus is inside; a screen never styles its own. The strip of icons shows none.
+
+`Tips` is mounted once, in `main.tsx`: a button or link that is only an icon shows its `aria-label` there, and its
+`aria-keyshortcuts`, with nothing to add. `data-tip` says more than the name, or gives a tip to what is not a control.
+The browser's `title` is not used; `npm test` fails on it and on an icon button without a name.
 
 ## The reader
 
@@ -57,15 +62,28 @@ key `[`) folds it to a 3.5rem strip of icons. Key `]`, or the button at the top 
 column at a time: the list, and an open article in its place. The list's rows take at most 56rem from the
 left, however wide its column.
 
+The sidebar is a step behind the content (proposal B of `Proposals/sidebar-depth`, 2026-12-24, after pixari found it flat
+and all of one colour; picked by Claude, who was asked to build and merge): `bg-sidebar` is the canvas on its way to the
+ground, with a trace of the accent, and the content is one `Sheet` on it, as OpenTodo's inset surface. Rows have three
+tones under the current place, which is on `bg-sidebar-current` with its icon in the accent: the places in the default
+text and medium, the person's own things in `text-own`, and `text-quiet` for those with nothing unread, icons, counts and
+headings. Icons have no colours of their own: next to the accent they looked current. In the dark the sheet's canvas is
+half way to the surface (`--ot-sheet`), as two near-blacks look the same. All of it is worked out from the theme's tokens, so it follows any theme.
+
 The size and the width of an article's text are the device's too (`web/src/reader/textLook.ts`): four sizes, OpenTodo's
 steps, and three widths, in one small menu above the article (`TextLookMenu`). They are `--read-scale` and `--read-width`
 on the root. What is read (the text, its title, the summary, the quotes) multiplies its size by the first; the frame of the
 app does not. A wider text widens the article's column, unless its edge is dragged after.
 
 The sidebar's places are in three groups (`Proposals/first-use`, chosen on 2026-12-22): Today, Later, Everything; Memory,
-Routes; Sources, Statistics. Today counts the five still to decide and Everything all that is unread, with the names and
+Routes, Galaxy; Sources, Statistics. Today counts the five still to decide and Everything all that is unread, with the names and
 icons of the phone's tab bar. There is one way to put an article aside for good, Keep, with the bookmark: no star, no
 second place.
+
+The galaxy (`web/src/galaxy`, built on 2026-12-24 without a proposal, as the maintainer asked) is one canvas behind a list. A
+theme has one of the accent hues; what is read is faint and what is kept has a ring, so that no meaning is in a hue alone.
+Names, then smaller themes, then titles show the closer one looks, and none covers another. Everything the canvas can choose
+is in the list beside it (a sheet below on a phone), which is how a keyboard or a screen reader goes through it.
 
 The reader is "Quiete" (proposal C, chosen on 2026-12-20): the list beside the sidebar, its search, pills above the list
 on phones, the article in large type. `web/src/Reader.tsx` holds the state; the pieces in `web/src/reader/` only draw
@@ -141,6 +159,12 @@ left, with headphones. Both use the pieces of `Controls.tsx`. An article said by
 headphones among its actions start it, the whole player is under its title while it is there, with the choice of the
 voice, and the paragraph being said has the mark of an episode's.
 
+What the person asks of the AI that chooses their five is "Provala subito" (proposal A of `Proposals/your-words`, picked
+by Claude on 2026-12-24 while the maintainer was away; the others were two lists of wants, and the request on Today):
+`web/src/settings/OwnWords.tsx`, first in Settings › Your five. Three small steps draw where the request is used; one
+field holds it, and a version the AI rewrites lands in that field with a way back, never beside it to only accept; what
+it would choose today is shown before anything is saved. An AI's text that a person will keep follows the same rule.
+
 ## Help
 
 As OpenTodo's: a screen does not explain itself with lines of text, it has one question mark right after its title
@@ -162,6 +186,13 @@ field says it is saved, typing replaces it, a button removes it. Something that 
 a button beside it that tries the values on screen and answers in a `Notice` right there, not after a reload. One file
 per section in `web/src/settings/`. A section starts from what it gives the person, then asks: Listening draws what each
 service does and opens its form on request, Tokens starts from what to connect.
+
+A rule is built as "Il percorso" (proposal A of `Proposals/rule-builder`, picked on 2026-12-24 while the maintainer was
+away, over a rule written as one large sentence and one made by touching words in real articles;
+`web/src/settings/rules/`, stories in `Settings/Rules`): the article arrives, then one block for each condition, joined by a
+line with the word that joins them, then what is done as rows to turn on. What it would take is beside it, or at the end on a phone,
+where the count stays under the title. The page lists what exists first, with the way to make another at the top; without
+any, it offers four to start from. The builder has an address of its own, so Back returns to the list.
 
 ## Workbench
 

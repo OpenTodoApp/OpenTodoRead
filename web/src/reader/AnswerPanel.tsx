@@ -77,7 +77,7 @@ function Answer({ text, sources, onOpen }: { text: string; sources: Cited[]; onO
           <button
             key={i}
             type="button"
-            title={c.title}
+            data-tip={c.title}
             className="cursor-pointer text-accent hover:underline"
             onClick={() => onOpen(c)}
           >

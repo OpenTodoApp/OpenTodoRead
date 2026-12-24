@@ -136,7 +136,7 @@ export function RouteList({
                 <button
                   type="button"
                   data-hue={hueOfRoute(r.id)}
-                  title={r.title}
+                  data-tip={r.title}
                   onClick={() => onOpen(r.id)}
                   onPointerEnter={(e) => e.pointerType === 'mouse' && rest(r.id)}
                   onFocus={() => setLit(r.id)}

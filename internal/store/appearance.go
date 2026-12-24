@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"encoding/json"
 	"errors"
+	"regexp"
 	"slices"
 	"strings"
 	"time"
@@ -21,12 +22,17 @@ var Modes = []string{"system", "light", "dark"}
 var (
 	// ErrTheme is a mode or a theme that does not exist, or a theme of the other side.
 	ErrTheme = errors.New("store: no such mode or theme for that side")
+	// ErrAccent is an accent that is not a colour.
+	ErrAccent = errors.New("store: not a colour")
 	// ErrThemes says that there is no room for another theme.
 	ErrThemes = errors.New("store: too many themes")
 )
 
-// Appearance is how the app looks. Light and Dark are builtin:ID, user:ID, or empty for OpenTodo's own look.
-type Appearance struct{ Mode, Light, Dark string }
+// Appearance is how the app looks. Light and Dark are builtin:ID, user:ID, or empty for OpenTodo's own look. Accent is
+// #rrggbb, or empty for each theme's own.
+type Appearance struct{ Mode, Light, Dark, Accent string }
+
+var anAccent = regexp.MustCompile(`^(#[0-9a-f]{6})?$`)
 
 // OwnTheme is a theme the person added: its document as OpenTodo writes one, with its id here.
 type OwnTheme struct {
@@ -36,7 +42,7 @@ type OwnTheme struct {
 
 // Appearance reads the mode, the theme of each side, and the person's own themes, oldest first.
 func (s *Store) Appearance(ctx context.Context) (a Appearance, own []OwnTheme, err error) {
-	err = s.rd.QueryRowContext(ctx, "SELECT theme_mode, theme_light, theme_dark FROM owner").Scan(&a.Mode, &a.Light, &a.Dark)
+	err = s.rd.QueryRowContext(ctx, "SELECT theme_mode, theme_light, theme_dark, theme_accent FROM owner").Scan(&a.Mode, &a.Light, &a.Dark, &a.Accent)
 	if errors.Is(err, sql.ErrNoRows) {
 		err = ErrNotFound
 	}
@@ -74,7 +80,7 @@ func ownTheme(id string, raw []byte) (t OwnTheme, err error) {
 	return t, json.Unmarshal(t.Doc, &t.Theme)
 }
 
-// SetAppearance changes the mode and the theme of each side.
+// SetAppearance changes the mode, the theme of each side and the accent.
 func (s *Store) SetAppearance(ctx context.Context, a Appearance) error {
 	_, own, err := s.Appearance(ctx)
 	if err != nil {
@@ -92,7 +98,10 @@ func (s *Store) SetAppearance(ctx context.Context, a Appearance) error {
 	if !slices.Contains(Modes, a.Mode) || !fits(&a.Light, "light") || !fits(&a.Dark, "dark") {
 		return ErrTheme
 	}
-	return one(s.db.ExecContext(ctx, "UPDATE owner SET theme_mode = ?, theme_light = ?, theme_dark = ?", a.Mode, a.Light, a.Dark))
+	if a.Accent = strings.ToLower(a.Accent); !anAccent.MatchString(a.Accent) {
+		return ErrAccent
+	}
+	return one(s.db.ExecContext(ctx, "UPDATE owner SET theme_mode = ?, theme_light = ?, theme_dark = ?, theme_accent = ?", a.Mode, a.Light, a.Dark, a.Accent))
 }
 
 // AddTheme keeps a theme document and returns its id here: the one it has already, when it is the same theme. The error

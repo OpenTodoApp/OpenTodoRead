@@ -12,6 +12,12 @@ Apri **Impostazioni › Aspetto**.
 
 Una scelta si vede subito, ed è la stessa su tutti i tuoi dispositivi.
 
+## Il colore d’accento
+
+L’accento è il colore dei pulsanti, dei link e del punto in cui ti trovi. **Del tema** lascia a ogni tema il suo; oppure
+scegline uno dei nove, e resta il tuo in ogni tema, di giorno e di notte. Read lo schiarisce o lo scurisce dove si
+leggerebbe male.
+
 ## Portarne uno da fuori
 
 - **Sfoglia il catalogo** apre i temi che le persone hanno fatto per OpenTodo, sul [suo sito](https://open-todo.app/themes/). Da lì un tema si apre nel tuo Read.
@@ -24,4 +30,4 @@ Per creare un tema, usa l’editor di OpenTodo e poi portalo qui. **Esporta** ti
 
 ## Da altre parti
 
-`otr theme` elenca i temi e `otr theme nord` ne sceglie uno. L’API e un [agente](agents.md) via MCP possono fare lo stesso, e anche aggiungere un tema.
+`otr theme` elenca i temi e `otr theme nord` ne sceglie uno; `otr theme '#3263c3'` imposta un colore qualsiasi come accento, e `otr theme accent` torna a quello del tema. L’API e un [agente](agents.md) via MCP possono fare lo stesso, e anche aggiungere un tema.

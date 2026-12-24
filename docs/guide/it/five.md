@@ -15,7 +15,14 @@ Read guarda gli articoli non letti degli ultimi tre giorni e somma dei segnali, 
 
 Quando di nuovo c’è poco, i cinque si completano con articoli meno recenti, che dicono **Di prima**. Quando segui una nuova fonte, quelli che non hai ancora letto vengono scelti di nuovo, così i suoi articoli hanno la loro occasione lo stesso giorno.
 
-Con [la AI](ai.md) configurata puoi anche scrivere che cosa vuoi leggere, con parole tue. La AI sceglie allora tra i migliori secondo i segnali.
+## Con parole tue
+
+Con [la AI](ai.md) configurata, scrivi che cosa vuoi leggere in **Impostazioni › I tuoi 5**: che cosa ti interessa e che cosa lasciare fuori. Ogni giorno la AI legge la tua richiesta insieme ai 40 articoli migliori secondo i segnali, ne sceglie cinque e dice il perché di ognuno.
+
+- **Prova sugli articoli di oggi** mostra i cinque che sceglierebbe adesso, quali sono nuovi e quali uscirebbero. Non cambia niente finché non scegli **Usa da oggi**, o **Solo da domani**.
+- **Aggiungi cosa dicono i miei pollici** riscrive la richiesta con quello che hai chiesto di più o di meno. Il nuovo testo è nello stesso campo: cambialo come vuoi, o torna al tuo. Un pollice conta per 30 giorni; quello che è scritto nella richiesta resta.
+
+Se la lasci vuota, scelgono solo i segnali.
 
 ## La giornata accanto
 

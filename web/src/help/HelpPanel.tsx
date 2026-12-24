@@ -49,7 +49,7 @@ export default function HelpPanel({
             target="_blank"
             rel="noreferrer"
             aria-label={words.guideOnWebsite}
-            title={words.guideOnWebsite}
+
             className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon ml-auto max-lg:min-h-11 max-lg:min-w-11"
           >
             <Icon name="external-link" />
