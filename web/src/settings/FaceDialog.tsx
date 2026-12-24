@@ -133,7 +133,7 @@ export function FaceDialog({
             className="grid grid-cols-3 justify-items-center gap-2 sm:grid-cols-6"
           >
             {(kind, on) => (
-              <span className={`rounded-full p-0.5 ${on ? 'ring-2 ring-accent' : ''}`}>
+              <span className={`rounded-full p-0.5 ${on ? 'ring-2 ring-focus' : ''}`}>
                 <Face of={{ ...me, face: { ...drawn, kind } }} size="lg" />
               </span>
             )}
@@ -146,7 +146,7 @@ export function FaceDialog({
             className="grid grid-cols-6 justify-items-center gap-1 sm:grid-cols-12"
           >
             {(hue, on) => (
-              <span className={`rounded-full p-0.5 ${on ? 'ring-2 ring-accent' : ''}`}>
+              <span className={`rounded-full p-0.5 ${on ? 'ring-2 ring-focus' : ''}`}>
                 <span data-hue={hue} className="block size-6 rounded-full bg-hue-solid" />
               </span>
             )}

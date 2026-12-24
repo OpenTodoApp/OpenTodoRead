@@ -68,7 +68,7 @@ export function PhotoCrop({
           step={0.01}
           value={view.zoom}
           onChange={(e) => onView(within(photo, { ...view, zoom: Number(e.target.value) }))}
-          className="min-h-8 min-w-0 flex-1 accent-(--ot-accent)"
+          className="ui-range min-w-0 flex-1"
         />
       </div>
     </div>

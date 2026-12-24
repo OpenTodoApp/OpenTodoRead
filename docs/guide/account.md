@@ -4,7 +4,7 @@ Read belongs to one person: you. In **Settings › Account** you change your nam
 
 ## Your picture
 
-Press the picture beside your name. **Initials and drawings** has your initials and five drawings, in the colour you choose. **A photo** takes an image from your device: drag it under the round window, and make it larger with **Zoom**. Only the square you see is sent, without the place or date the file may carry. It stays on your server.
+Press **Change** beside your picture. **Initials and drawings** has your initials and five drawings, in the colour you choose. **A photo** takes an image from your device: drag it under the round window, and make it larger with **Zoom**. Only the square you see is sent, without the place or date the file may carry. It stays on your server.
 
 ## Your email address
 

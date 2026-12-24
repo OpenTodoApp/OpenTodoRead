@@ -4,7 +4,7 @@ Read appartiene a una persona sola: te. In **Impostazioni › Account** cambi il
 
 ## La tua immagine
 
-Premi l’immagine accanto al nome. **Iniziali e disegni** ha le tue iniziali e cinque disegni, nel colore che scegli. **Una foto** prende un’immagine dal tuo dispositivo: trascinala sotto la finestra rotonda, e ingrandiscila con **Zoom**. Parte solo il quadrato che vedi, senza il luogo o la data che il file può contenere. Resta sul tuo server.
+Premi **Cambia** accanto alla tua immagine. **Iniziali e disegni** ha le tue iniziali e cinque disegni, nel colore che scegli. **Una foto** prende un’immagine dal tuo dispositivo: trascinala sotto la finestra rotonda, e ingrandiscila con **Zoom**. Parte solo il quadrato che vedi, senza il luogo o la data che il file può contenere. Resta sul tuo server.
 
 ## Il tuo indirizzo email
 

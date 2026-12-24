@@ -2,7 +2,7 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { api, Refusal, type Person } from '../api'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
-import { Button, Face, Field, Icon, Problem, SettingRow, SettingsSection } from '../ui'
+import { Button, Face, Field, Problem, SettingRow, SettingsSection } from '../ui'
 import { FaceDialog } from './FaceDialog'
 import type { PageProps } from './page'
 
@@ -59,6 +59,9 @@ function Change({
   )
 }
 
+/** What a setting is now: a long name or address goes on the next line, whole. */
+const Value = ({ children }: { children: string }) => <span className="break-words">{children}</span>
+
 export function Account({
   words,
   me,
@@ -83,33 +86,21 @@ export function Account({
     <>
       <SettingsSection title={words.profile}>
         <div className="flex items-center gap-4 py-4">
-          {demo ? (
-            <Face of={me} size="lg" />
-          ) : (
-            <button
-              type="button"
-              aria-label={words.changePicture}
-              title={words.changePicture}
-              onClick={() => setChanging('face')}
-              className="relative shrink-0 cursor-pointer rounded-full outline-none focus-visible:ring-2 focus-visible:ring-focus"
-            >
-              <Face of={me} size="lg" />
-              <span className="absolute -right-0.5 -bottom-0.5 grid size-5.5 place-items-center rounded-full border border-default bg-surface text-muted">
-                <Icon name="pencil" size="xs" />
-              </span>
-            </button>
-          )}
-          <div className="min-w-0">
-            <p className="truncate text-h3 font-semibold text-strong">{me.name}</p>
-            {!demo && <p className="truncate text-meta text-muted">{me.email}</p>}
-          </div>
+          <Face of={me} size="lg" />
+          <span className="min-w-0 flex-1 text-body font-medium text-strong">{words.yourPicture}</span>
+          {!demo && change('face', words.changePicture)}
         </div>
+        <SettingRow
+          label={words.nameLabel}
+          description={<Value>{me.name}</Value>}
+          control={!demo && change('name', words.changeName)}
+          inline
+        />
         {!demo && (
           <>
-            <SettingRow label={words.nameLabel} control={change('name', words.changeName)} inline />
             <SettingRow
               label={words.email}
-              description={words.emailLine}
+              description={<Value>{me.email}</Value>}
               control={change('email', words.changeEmail)}
               inline
             />
