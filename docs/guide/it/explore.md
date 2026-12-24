@@ -13,7 +13,7 @@ I tuoi cinque sono per qualche minuto al giorno. Esplora è per quando ne vuoi a
 
 ## Quello che vuoi a portata di mano
 
-La puntina sopra la lista di una fonte, di una cartella, di una raccolta o di un osservatore la mette nella barra laterale, sotto **Fissati**; sceglila di nuovo per toglierla. Finché non scegli, lì ci sono i tuoi osservatori e le tue cartelle. Sul telefono la barra laterale si apre dalla tua foto.
+La puntina sopra la lista di una fonte, di una cartella, di una raccolta o di un osservatore la mette nella barra laterale, sotto **Fissati**; sceglila di nuovo per toglierla. Finché non scegli, lì ci sono i tuoi osservatori e le tue cartelle. Sul telefono la barra laterale si apre dal menu, o dalla tua foto in Oggi.
 
 ## Da altrove
 

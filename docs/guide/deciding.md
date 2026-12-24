@@ -37,7 +37,7 @@ On a computer, take a row with the mouse and drag it: in place of the sidebar yo
 
 ## Finding what you put off
 
-Everything you put off is in **Later**, in the sidebar; on a phone it is at the top of [Explore](explore.md). After you put an article off, **Show** takes you there. Opening one does not take it out of Later: it goes once you reach its end, mark it read or skip it.
+Everything you put off is in **Later**, in the sidebar; on a phone it is the clock in the bar at the bottom. After you put an article off, **Show** takes you there. Opening one does not take it out of Later: it goes once you reach its end, mark it read or skip it.
 
 ## Later or keep?
 

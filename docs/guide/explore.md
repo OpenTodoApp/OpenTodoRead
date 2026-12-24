@@ -13,7 +13,7 @@ Your five are for a few minutes a day. Explore is for when you want more, or som
 
 ## What you want at hand
 
-The pin above the list of a source, a folder, a collection or a watcher puts it in the sidebar, under **Pinned**; choose it again to take it out. Until you choose, your watchers and folders are there. On your phone the sidebar opens from your picture.
+The pin above the list of a source, a folder, a collection or a watcher puts it in the sidebar, under **Pinned**; choose it again to take it out. Until you choose, your watchers and folders are there. On your phone the sidebar opens from the menu, or from your picture in Today.
 
 ## From elsewhere
 

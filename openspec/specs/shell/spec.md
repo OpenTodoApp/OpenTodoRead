@@ -30,8 +30,8 @@ galaxy SHALL be reached from the memory, and everything else from Explore, which
 
 ### Requirement: Phone tab bar
 
-Below 1024 px the app SHALL show a floating bar at the bottom, as OpenTodo's, with Today, Memory and
-Explore as icons whose names a screen reader reads, the current one marked, and a round button that opens the search, which also asks the AI when it is set up.
+Below 1024 px the app SHALL show a floating bar at the bottom, as OpenTodo's, with Today, Later,
+Memory and Explore as icons whose names a screen reader reads, the current one marked, and a round button that opens the search, which also asks the AI when it is set up.
 The bar SHALL hide while an article is open and leave room under the content so nothing is hidden behind it. The menu
 button at the top of a screen SHALL open the sidebar as a drawer, for what is pinned and the settings.
 
@@ -256,7 +256,7 @@ The app SHALL have a page at `/explore` for what is beyond the five, to look aro
 nothing. It SHALL show one unread article of the last two weeks from a source the person seldom opens, the same all day,
 when they follow four sources or more; what is talked about; two unread articles from each folder, from different sources
 when it can, with a way to the whole folder; every collection; and every watcher, with a way to a new one. Everything,
-the sources and the statistics SHALL be at its top, and Later on a phone. An article opened there SHALL have the whole
+the sources and the statistics SHALL be at its top. An article opened there SHALL have the whole
 window, and going back SHALL give the page back where it was. The API, MCP and `otr` SHALL give the article out of the
 ordinary and the shelves.
 

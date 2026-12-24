@@ -7,7 +7,7 @@ what is beyond the five is there to look around in.
 ## What Changes
 
 - The sidebar has four places without counts, Today, Later, Memory and Explore, and what the person pinned. The phone's bar
-  has Today, Memory and Explore.
+  has the same four.
 - Explore: one article out of the ordinary, what is talked about, two from each folder, the collections and the watchers.
 - A pin above a list keeps it in the sidebar. The API, MCP and `otr` have both (`otr explore`, `otr pins`).
 

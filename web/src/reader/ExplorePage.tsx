@@ -25,6 +25,7 @@ export function ExplorePage({
   onSources,
   onStats,
   onNewWatcher,
+  onMenu,
 }: {
   /** What there is to see; nothing yet while it loads. */
   explore: Explore | null
@@ -42,6 +43,8 @@ export function ExplorePage({
   onSources: () => void
   onStats: () => void
   onNewWatcher: () => void
+  /** Opens the sidebar on a phone. */
+  onMenu: () => void
 }) {
   const piece = (it: Item, large = false) => (
     <Piece
@@ -69,29 +72,35 @@ export function ExplorePage({
       <div className="mx-auto w-full max-w-[62rem] px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-16 lg:px-12 lg:pt-14">
         <header className="flex flex-wrap items-center gap-x-1 gap-y-3 lg:justify-between">
           <div className="flex items-center gap-1 max-lg:basis-full">
+            <Button
+              variant="ghost"
+              className="ui-btn--icon -ms-3 size-11 lg:hidden"
+              aria-label={words.menu}
+              aria-haspopup="dialog"
+              onClick={onMenu}
+            >
+              <Icon name="menu" />
+            </Button>
             <h1 className="font-serif text-[2rem] leading-[1.12] tracking-[-0.015em] text-strong">{words.explore}</h1>
             <HelpLink words={words} page="explore" topic={words.explore} />
           </div>
           <nav aria-label={words.exploreWays} className="-ms-3 flex flex-wrap lg:-me-3">
-            <Button variant="ghost" className="min-h-11 lg:hidden" onClick={() => onPlace({ show: 'later' })}>
-              {words.later}
-            </Button>
             <Button variant="ghost" className="max-lg:min-h-11" onClick={() => onPlace({ show: 'all' })}>
-              <Icon name="newspaper" className="max-lg:hidden" /> {words.everything}
+              <Icon name="newspaper" /> {words.everything}
             </Button>
             <Button variant="ghost" className="max-lg:min-h-11" onClick={onSources}>
-              <Icon name="rss" className="max-lg:hidden" /> {words.sources}
+              <Icon name="rss" /> {words.sources}
               {broken && <span role="img" aria-label={words.sourceError} className="size-1.5 rounded-full bg-danger" />}
             </Button>
             <Button variant="ghost" className="max-lg:min-h-11" onClick={onStats}>
-              <Icon name="chart-column" className="max-lg:hidden" /> {words.stats.title}
+              <Icon name="chart-column" /> {words.stats.title}
             </Button>
           </nav>
         </header>
         {explore?.unusual && (
-          <section aria-label={words.unusual} className="mt-8 rounded-surface border border-soft p-4 lg:p-6">
-            <p className="mb-4 text-body text-muted">{words.unusual}</p>
-            <ul>{piece(explore.unusual, true)}</ul>
+          <section className="mt-8 border-b border-soft pb-10 lg:mt-10">
+            <h2 className={heading}>{words.unusual}</h2>
+            <ul className="mt-5">{piece(explore.unusual, true)}</ul>
           </section>
         )}
         {talked.length > 0 && (

@@ -108,9 +108,11 @@ export function Piece({
                   <p className="mt-3 line-clamp-4 font-serif text-[1.0625rem] leading-[1.6] text-default">{lead}</p>
                 )}
                 <div data-act className="relative z-raised mt-5 flex w-fit gap-2">
-                  <Button variant="primary" className="max-lg:min-h-11" onClick={() => onOpen(item)}>
-                    {words.readThis}
-                  </Button>
+                  {!item.read && (
+                    <Button variant="primary" className="max-lg:min-h-11" onClick={() => onOpen(item)}>
+                      {words.readThis}
+                    </Button>
+                  )}
                   {onListen && (
                     <Button variant="ghost" className="max-lg:min-h-11" onClick={() => onListen(item)}>
                       <Icon name="headphones" /> {words.listen}

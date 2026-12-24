@@ -686,6 +686,7 @@ const explorePage = (explore: ComponentProps<typeof ExplorePage>['explore']) => 
       onSources={nothing}
       onStats={nothing}
       onNewWatcher={nothing}
+      onMenu={() => {}}
     />
   </div>
 )

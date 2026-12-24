@@ -956,6 +956,7 @@ export function Reader({
                 onSources={() => openPage('/sources')}
                 onStats={() => openPage('/statistics')}
                 onNewWatcher={() => setEditing({})}
+                onMenu={() => setMenu(true)}
               />
             </div>
           )}
