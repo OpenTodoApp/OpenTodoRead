@@ -18,7 +18,7 @@ export function Drawer({ words, onClose, children }: { words: Words; onClose: ()
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
       aria-label={words.menu}
-      className="m-0 h-dvh max-h-none w-[min(20rem,calc(100vw-3rem))] max-w-none border-r border-default bg-canvas p-0 text-default shadow-3 backdrop:bg-scrim"
+      className="m-0 h-dvh max-h-none w-[min(20rem,calc(100vw-3rem))] max-w-none border-r border-default bg-sidebar p-0 text-default shadow-3 backdrop:bg-scrim"
     >
       {children}
     </dialog>

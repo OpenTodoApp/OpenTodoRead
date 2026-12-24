@@ -39,7 +39,7 @@ export function HelpLink({
         size="sm"
         className={`ui-btn--icon shrink-0 text-muted max-lg:min-h-11 max-lg:min-w-11 ${className}`}
         aria-label={words.helpOn(topic)}
-        title={words.helpOn(topic)}
+
         aria-haspopup="dialog"
         onClick={() => void show()}
       >

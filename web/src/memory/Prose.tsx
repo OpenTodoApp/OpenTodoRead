@@ -136,7 +136,7 @@ export function Prose({
                 variant="ghost"
                 className="ui-btn--icon"
                 aria-label={copied ? words.quoteCopied : words.copyQuote}
-                title={copied ? words.quoteCopied : words.copyQuote}
+
                 onClick={() => void copy()}
               >
                 <Icon name={copied ? 'check' : 'text-quote'} />

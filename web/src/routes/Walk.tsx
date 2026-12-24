@@ -71,7 +71,7 @@ export function Walk({
             <button
               type="button"
               onClick={() => onRead(s.kept!.id)}
-              title={words.readKept}
+              data-tip={words.readKept}
               className="mt-4 flex min-h-11 cursor-pointer items-center gap-2 self-start text-left text-prose text-default hover:underline"
             >
               {s.kept.source || words.readKept}

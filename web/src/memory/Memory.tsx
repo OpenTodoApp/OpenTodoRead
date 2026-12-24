@@ -294,7 +294,7 @@ export function Memory({
                     <Button
                       variant="ghost"
                       size="sm"
-                      title={words.orderMemoryHint}
+                      data-tip={words.orderMemoryHint}
                       disabled={ordering}
                       onClick={() => void order()}
                     >
@@ -307,7 +307,7 @@ export function Memory({
                     size="sm"
                     className="ui-btn--icon"
                     aria-label={words.keepPage}
-                    title={words.keepPage}
+
                     onClick={() => setKeeping(true)}
                   >
                     <Icon name="plus" />

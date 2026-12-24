@@ -242,7 +242,7 @@ function Cite({ n, title, onOpen }: { n: number; title?: string; onOpen?: () => 
   return (
     <button
       type="button"
-      title={title}
+      data-tip={title}
       disabled={!onOpen}
       onClick={onOpen}
       className="ml-0.5 cursor-pointer rounded-chip bg-accent-soft px-1 align-super font-sans text-[0.6875rem] font-semibold text-accent"

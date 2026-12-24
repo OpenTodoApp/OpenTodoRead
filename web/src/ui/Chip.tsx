@@ -19,7 +19,7 @@ export function Chip({
   return (
     <span
       data-hue={hue}
-      title={title}
+      data-tip={title}
       className={`inline-flex items-center gap-1 rounded-chip text-hint text-hue ${temporary ? 'border border-dashed border-current/50 px-[5px]' : 'bg-hue-soft px-1.5 py-px'}`}
     >
       {children}

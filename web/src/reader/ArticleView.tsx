@@ -197,7 +197,7 @@ export function ArticleView({
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={words.otdSent}
-                title={words.otdSent}
+
                 className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon text-accent max-lg:hidden"
               >
                 <Icon name="list-checks" />
@@ -238,7 +238,7 @@ export function ArticleView({
               target="_blank"
               rel="noopener noreferrer"
               aria-label={words.openOriginal}
-              title={words.openOriginal}
+
               className="ui-btn ui-btn--ghost ui-btn--sm ui-btn--icon max-lg:hidden"
             >
               <Icon name="external-link" />
@@ -300,7 +300,7 @@ export function ArticleView({
                 <li key={e.id}>
                   <button
                     type="button"
-                    title={words[e.kind]}
+                    data-tip={words[e.kind]}
                     onClick={() => onAbout(e)}
                     className="cursor-pointer rounded-chip px-1 hover:bg-hover hover:text-strong"
                   >
@@ -533,7 +533,7 @@ function Tool({
       size="sm"
       className={`ui-btn--icon ${className}`}
       aria-label={label}
-      title={shortcut ? `${label} ${shortcut}` : label}
+      data-tip={label}
       aria-keyshortcuts={shortcut}
       aria-pressed={pressed}
       disabled={disabled}

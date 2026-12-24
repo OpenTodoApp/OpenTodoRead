@@ -114,20 +114,20 @@ export function KeptRow({
               <span className="text-faint">{words.unplaced}</span>
             )}
             {k.placedBy === 'ai' && (
-              <span title={words.placedByAi} aria-label={words.placedByAi} className="text-faint">
+              <span data-tip={words.placedByAi} aria-label={words.placedByAi} className="text-faint">
                 <Icon name="sparkles" size="xs" />
               </span>
             )}
           </span>
           <span className="flex items-center gap-3 text-faint tabular-nums">
             {k.markCount > 0 && (
-              <span className="flex items-center gap-1" title={words.highlights(k.markCount)}>
+              <span className="flex items-center gap-1" data-tip={words.highlights(k.markCount)}>
                 <Icon name="highlighter" size="xs" />
                 <span aria-label={words.highlights(k.markCount)}>{k.markCount}</span>
               </span>
             )}
             {k.noteCount > 0 && (
-              <span className="flex items-center gap-1" title={words.notes(k.noteCount)}>
+              <span className="flex items-center gap-1" data-tip={words.notes(k.noteCount)}>
                 <Icon name="pencil" size="xs" />
                 <span aria-label={words.notes(k.noteCount)}>{k.noteCount}</span>
               </span>

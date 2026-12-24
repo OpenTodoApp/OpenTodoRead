@@ -17,7 +17,7 @@ export function TextLookMenu({ words, onWidth }: { words: Words; onWidth?: () =>
         size="sm"
         className={`ui-btn--icon ${open ? 'bg-selected text-strong' : ''}`}
         aria-label={words.textLook}
-        title={words.textLook}
+
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
@@ -54,7 +54,7 @@ export function TextLookPanel({
       size="sm"
       className="h-9 flex-1 font-serif aria-disabled:cursor-default aria-disabled:opacity-40 max-lg:h-11"
       aria-label={label}
-      title={label}
+      data-tip={label}
       // Not disabled at the ends, so that the keyboard's focus stays on it.
       aria-disabled={!TEXT_SIZES[at + by]}
       onClick={() => TEXT_SIZES[at + by] && onChange({ size: TEXT_SIZES[at + by] })}
