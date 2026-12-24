@@ -16,6 +16,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Your account is yours to change.** Settings › Account has your picture, with your initials or a drawing in a colour you choose, or a
   photo you crop there, and lets you change your name and the email address you sign in with. A new address asks for your
   password and leaves your devices signed in. `opentodoread reset-password` now says the address to sign in with, too.
+- **Say what you want to read, and see what it does.** Settings › Your five shows how your words are used, and "Try it
+  on today's articles" shows the five the AI would choose by them, why, and which would leave, before you save. "Add
+  what my thumbs say" now writes in the same field, so you can change the result or go back. Also `otr today -try`, the
+  API and the MCP tool `try_pick_prompt`.
 - **Later holds everything you put off.** An article you had opened and then put off was saved, but never shown in
   **Later**. Those you already put off this way come back there when you update. Opening an article from Later no
   longer takes it out: it stays until you reach its end, mark it read or skip it. The sidebar says how many are waiting,
@@ -25,10 +29,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
   to read it, your collections and the categories of your memory. Drop it on one. A ticked collection takes it out, and
   from the list of a collection it moves to the other. In the memory, drag what you kept onto a category. **Now**, among
   the times of Later, brings back at once what you put off.
-- **Say what you want to read, and see what it does.** Settings › Your five shows how your words are used, and "Try it
-  on today's articles" shows the five the AI would choose by them, why, and which would leave, before you save. "Add
-  what my thumbs say" now writes in the same field, so you can change the result or go back. Also `otr today -try`, the
-  API and the MCP tool `try_pick_prompt`.
+- **A test notification says what really became of it.** Settings › Notifications said "Sent" as soon as the browser
+  maker's service took it. Now it waits until your browser has shown it; if it does not come, Read renews this browser's
+  address and tries again, then says whether it was refused, lost on the way or hidden by your computer.
+- **A watcher's notification is no longer hidden by an old one.** When the last one had been in the list for an hour or
+  more, the next replaced it without showing. Now it shows as a new one, in Chrome, Edge and browsers like them.
 
 ## 0.6.0 - 2026-12-24
 
