@@ -58,7 +58,7 @@ var apiDocs = map[string]apiDoc{
 	"DELETE /api/v1/tokens/{id}": {"Account", "Revokes an API token."},
 	"POST /api/v1/demo":          {"Account", "On the public demo, gives a visitor a sandbox of their own and signs them in."},
 
-	"GET /api/v1/sources":               {"Sources", "The sources the person follows, with their folder, last fetch and its error."},
+	"GET /api/v1/sources":               {"Sources", "The sources the person follows, with their folder, last fetch and its error. `later` is how many articles are put off and still to read."},
 	"POST /api/v1/sources":              {"Sources", "Follows a site or a feed: the feed is found from a site's address, then fetched at once. A page without a feed is followed by one of the lists of links its preview gives: send it as `list`; again with another list, it changes it. A site that wants a name and a password answers 422 `login_wanted`, with the address that asks in `url`: send `login` with that address."},
 	"PATCH /api/v1/sources/{id}":        {"Sources", "Renames a source or moves it to a folder, for this person."},
 	"DELETE /api/v1/sources/{id}":       {"Sources", "Unfollows a source."},
@@ -86,7 +86,7 @@ var apiDocs = map[string]apiDoc{
 	"POST /api/v1/items/{id}/transcript":       {"Articles", "Has the owner's speech-to-text model write what is said in an episode, in the background, one at a time. The sound goes to that service."},
 	"DELETE /api/v1/items/{id}/transcript":     {"Articles", "Stops writing what is said in an episode. Asked again, it goes on from there."},
 	"GET /api/v1/offline":                      {"Articles", "What a device keeps to read without a network: the five, what is put off, the unread of the sources read whole as they arrive, and the memory, each with a version that changes with its text."},
-	"PATCH /api/v1/items/{id}":                 {"Articles", "Marks an article read or unread, puts it off until later, or keeps where the person stopped in an episode: `position` in seconds, `duration` as the player measured it, `finished` when it was heard to the end, which marks it read. The last 30 seconds count as the end."},
+	"PATCH /api/v1/items/{id}":                 {"Articles", "Marks an article read or unread, puts it off until later (which makes it unread, also when it was opened), or keeps where the person stopped in an episode: `position` in seconds, `duration` as the player measured it, `finished` when it was heard to the end, which marks it read. The last 30 seconds count as the end."},
 	"GET /api/v1/items/{id}/audio":             {"Articles", "The sound of a podcast's episode, through the server, so that no source sees who listens, or the one made of an article; with `Range`, a part of it. Not on the demo."},
 	"GET /api/v1/items/{id}/similar":           {"Articles", "Articles similar to one, by their vectors."},
 	"POST /api/v1/items/read":                  {"Articles", "Marks many articles read at once, by ids or by what a list shows."},
