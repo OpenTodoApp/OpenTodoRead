@@ -25,7 +25,7 @@ import { MarkAllDialog } from './reader/MarkAllDialog'
 import { Pause, useEnough } from './reader/pace'
 import { Pills } from './reader/Pills'
 import { isToday, plain, putOff, type Place } from './reader/place'
-import { placeAt, takeItem, takeWatcher, usePage, type Page } from './reader/route'
+import { placeAt, takeItem, takeWatcher, usePage, usePlaceKept, type Page } from './reader/route'
 import type { Got } from './player/player'
 import { usePlayer, useShown } from './player/usePlayer'
 import { Sidebar, type Home, SidebarEdge } from './reader/Sidebar'
@@ -137,9 +137,10 @@ export function Reader({
   useTodayForApp(today, items)
   const asker = useAsk(words, lang, setProblem)
   const [enough, stop] = useEnough()
-  // The memory, in place of the list and the article; open is a kept thing to show first.
+  // Whether the memory, in place of the list and the article, is on its first page.
   const [memoryFront, setMemoryFront] = useState(false)
-  const [memory, setMemory] = useState<{ open?: number; about?: string; at?: number } | null>(null)
+  // Chosen again, the memory starts afresh.
+  const [memoryTimes, setMemoryTimes] = useState(0)
   // The article just kept from its page: it may continue a route.
   const [justKept, setJustKept] = useState<{ item: number; kept: number } | null>(null)
   // A page shared to Read from the phone's share menu, until the person chooses what to do with it.
@@ -148,8 +149,21 @@ export function Reader({
     if (location.pathname === '/share') history.replaceState(null, '', '/')
   }, [])
   // A page in place of the list and the article: the sources at /sources, the statistics at /statistics, the
-  // galaxy at /galaxy, the routes at /routes and one of them at /routes/ID.
-  const [under, setPage, route] = usePage()
+  // galaxy at /galaxy, the routes at /routes and one of them at /routes/ID; or the memory at /memory.
+  const {
+    page: under,
+    route,
+    memory,
+    go: setPage,
+    goMemory,
+    goArticle,
+  } = usePage((p) => {
+    if (JSON.stringify(p) === JSON.stringify(place)) return
+    setPlaceOnly(p)
+    setTyped(p.q ?? '')
+    setSearching(!!p.q)
+  })
+  usePlaceKept(place, !under && !memory && !settings, open?.id)
   // An article opened from Explore or Listen lies over the page, and Back gives it back as it was.
   const laid = under === '/explore' || under === '/listen'
   const page = laid && open ? null : under
@@ -264,7 +278,6 @@ export function Reader({
   }
 
   function setPlace(p: Place) {
-    setMemory(null)
     setPage(null)
     setPlaceOnly(p)
     cameFrom.current = 0
@@ -412,8 +425,7 @@ export function Reader({
     if (!wanted) return
     onWanted?.()
     // oxlint-disable-next-line react/set-state-in-effect
-    setMemory(null)
-    setPage(null)
+    goArticle(wanted)
     void openById(wanted)
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted])
@@ -545,7 +557,7 @@ export function Reader({
         text: words.keptIn(category.split('/').join(' › ')),
         go: () => {
           setOpen(null)
-          setMemory({ open: kept })
+          goMemory({ kept })
         },
         run: () => {
           list.setUndo(null)
@@ -831,14 +843,13 @@ export function Reader({
   function openMemory() {
     setMenu(false)
     setOpen(null)
-    setPage(null)
     // Chosen again, it opens again at its first page.
-    setMemory({ at: Date.now() })
+    setMemoryTimes((n) => n + 1)
+    goMemory({})
   }
   function openPage(to: Page, group?: 'never' | 'quiet' | 'broken') {
     setMenu(false)
     setOpen(null)
-    setMemory(null)
     setCareGroup(group)
     setPage(to)
   }
@@ -846,19 +857,10 @@ export function Reader({
     setOpen(null)
     setPage('/routes', id)
   }
-  function openKept(id: number) {
-    // From a route, a step in the history: Back goes to the route.
-    if (page) history.pushState(null, '', '/')
-    setPage(null)
-    setMemory({ open: id })
-  }
   function goFromStats(g: StatsGoal) {
     if (g.to === 'sources') openPage('/sources', g.care)
     else if (g.to === 'settings') go({ view: 'settings', section: g.section })
-    else {
-      setPage(null)
-      setMemory({ about: g.about })
-    }
+    else goMemory({ about: g.about })
     window.scrollTo({ top: 0 })
   }
   // The round button: the search at the top of the list, with the keyboard on it (synchronously, so a phone opens it).
@@ -1019,7 +1021,7 @@ export function Reader({
               words={words}
               id={route}
               onRoute={openRoute}
-              onOpenKept={openKept}
+              onOpenKept={(id) => goMemory({ kept: id })}
               onMenu={() => setMenu(true)}
               onOut={onOut}
             />
@@ -1028,12 +1030,10 @@ export function Reader({
               words={words}
               lang={lang}
               onOpenItem={(id) => {
-                // A step in the history on the reader's own address: Back closes the article and is on the galaxy.
-                history.pushState({ article: id }, '', '/')
-                setPage(null)
+                goArticle(id)
                 void openById(id)
               }}
-              onOpenKept={openKept}
+              onOpenKept={(id) => goMemory({ kept: id })}
               onChanged={() => void followed.reload()}
               onMenu={() => setMenu(true)}
               onOut={onOut}
@@ -1042,9 +1042,9 @@ export function Reader({
             <Memory
               words={words}
               lang={lang}
-              key={memory.at}
-              open={memory.open}
-              about={memory.about}
+              key={memoryTimes}
+              at={memory}
+              onAt={goMemory}
               onMenu={() => setMenu(true)}
               onOut={onOut}
               onRoute={openRoute}
@@ -1052,7 +1052,7 @@ export function Reader({
               onGalaxy={() => openPage('/galaxy')}
               onFront={setMemoryFront}
               onOpenItem={(id) => {
-                setMemory(null)
+                goArticle(id)
                 void openById(id)
               }}
             />
@@ -1182,7 +1182,7 @@ export function Reader({
                         onCorrect={(it, more) => void list.correct(it, more)}
                         onResume={resume}
                         onLetGo={letGo}
-                        onOpenKept={openKept}
+                        onOpenKept={(id) => goMemory({ kept: id })}
                         onMore={() => void nextFive()}
                         onExplore={() => openPage('/explore')}
                         onWhy={fiveView ? () => setAsksWhy(true) : undefined}
@@ -1279,13 +1279,13 @@ export function Reader({
                         onLabel={setLabel}
                         onRemoveAILabels={removeAILabels}
                         marks={article.marks}
-                        onKeep={() => (open.kept ? setMemory({ open: open.kept }) : keepOpen(open))}
+                        onKeep={() => (open.kept ? goMemory({ kept: open.kept }) : keepOpen(open))}
                         onMark={(quote, at, note) => void article.mark(keep, quote, at, note)}
                         onMarkNote={(id, note) => void article.changeMarks(() => api.changeMark(id, note))}
                         onUnmark={(id) => void article.changeMarks(() => api.removeMark(id))}
                         otd={article.otd}
                         known={article.known}
-                        onOpenKept={(id) => setMemory({ open: id })}
+                        onOpenKept={(id) => goMemory({ kept: id })}
                         onLater={() => {
                           later(open, 'someday')
                           article.close()
@@ -1380,8 +1380,7 @@ export function Reader({
           onKept={(k) => {
             setShared(null)
             setOpen(null)
-            setPage(null)
-            setMemory({ open: k.id })
+            goMemory({ kept: k.id })
           }}
           onFollow={() => {
             setShared(null)
@@ -1390,8 +1389,7 @@ export function Reader({
           onKnow={() => {
             setShared(null)
             setOpen(null)
-            setPage(null)
-            setMemory({ about: shared.title || new URL(shared.url).hostname })
+            goMemory({ about: shared.title || new URL(shared.url).hostname })
           }}
           onSearch={() => {
             setShared(null)

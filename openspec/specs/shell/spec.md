@@ -306,3 +306,13 @@ stand in, at most eight. What is gone SHALL leave by itself, and a folder rename
 
 - **WHEN** someone who is not signed in reads or changes the pins
 - **THEN** the answer is 401
+
+### Requirement: Going back between places
+
+Back, in the browser or on a phone, SHALL return to the page a list or an article was opened from, and from a page to the
+list that was shown before it.
+
+#### Scenario: Back to Explore
+
+- **WHEN** a person opens a folder from Explore and goes back twice
+- **THEN** they are in Explore, and then where they were before it

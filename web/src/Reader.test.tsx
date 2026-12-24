@@ -1005,6 +1005,62 @@ describe('Reader', () => {
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/memory?category=Tech')).toBe(true))
   })
 
+  it('goes back a step at a time in the memory, and never out of it at once', async () => {
+    server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
+    expect(location.pathname).toBe('/memory')
+    fireEvent.click(await screen.findByRole('button', { name: en.memoryAll }))
+    // Another category takes the place of the one shown.
+    fireEvent.click(screen.getAllByRole('button', { name: /^Tech/ })[0])
+    expect(location.search).toBe('?category=Tech')
+    fireEvent.click(await screen.findByRole('button', { name: /Kept Go/ }))
+    expect(await screen.findByRole('heading', { name: 'Kept Go' })).toBeTruthy()
+    history.back()
+    await waitFor(() => expect(screen.queryByRole('heading', { name: 'Kept Go' })).toBeNull())
+    expect(location.search).toBe('?category=Tech')
+    history.back()
+    // The list is called Tech too: the address says which of the two it is.
+    await waitFor(() => expect(location.pathname + location.search).toBe('/memory'))
+    expect(await screen.findByRole('heading', { name: 'Tech' })).toBeTruthy()
+
+    // What was found on the first page is still found after one of it was opened.
+    fireEvent.change(screen.getByRole('searchbox', { name: en.searchMemory }), { target: { value: 'fast' } })
+    fireEvent.click(await screen.findByRole('button', { name: /Kept Go/ }))
+    await screen.findByRole('heading', { name: 'Kept Go' })
+    history.back()
+    await waitFor(() => expect(location.search).toBe(''))
+    expect(((await screen.findByRole('searchbox', { name: en.searchMemory })) as HTMLInputElement).value).toBe('fast')
+  })
+
+  it('opens the memory at an address, and its own way back stays in it', async () => {
+    server()
+    history.replaceState(null, '', '/memory?category=Tech&kept=9')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    expect(await screen.findByRole('heading', { name: 'Kept Go' })).toBeTruthy()
+    fireEvent.click(screen.getAllByRole('button', { name: en.back }).at(-1)!)
+    expect(location.pathname + location.search).toBe('/memory?category=Tech')
+  })
+
+  it('goes back from a list to Explore, and from Explore to the list before it', async () => {
+    server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await sidebar().findByRole('button', { name: en.explore }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Tech' }))
+    await waitFor(() => expect(screen.queryByRole('main', { name: en.explore })).toBeNull())
+    history.back()
+    expect(await screen.findByRole('main', { name: en.explore })).toBeTruthy()
+    history.back()
+    // Today, where they came from, and not the folder.
+    await waitFor(() =>
+      expect(
+        sidebar()
+          .getByRole('button', { name: new RegExp(en.tabToday) })
+          .getAttribute('aria-current'),
+      ).toBe('page'),
+    )
+  })
+
   it('goes on along a route, corrects its stops in place and takes one out with a way back', async () => {
     const calls = server()
     const sent = (method: string, url: string) => calls.filter((c) => c.method === method && c.url === url).at(-1)?.body

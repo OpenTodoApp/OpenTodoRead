@@ -12,7 +12,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Listen.** A place for what can be heard: the episode you left halfway first, the new ones, and today’s articles read aloud.
   `otr listen -unread` lists the new episodes, as does `show=episodes` on the API and over MCP.
 - **The memory opens on what is in it.** One field to search it, a few of your highlights, others every day, and your categories
-  as shelves; the whole list, the routes and the galaxy are one press away.
+  as shelves; the whole list, the routes and the galaxy are one press away. Back, in the browser or on
+  a phone, goes one step at a time: from an article to its list, and from the list to the first page.
 - **A quieter sidebar, and Explore.** The sidebar has five places without numbers, and what you pin: a source, a folder, a
   collection or a watcher, with the pin above its list. Everything else is in Explore: an article from a source you seldom
   open, two from each folder, what is talked about, all your collections and watchers, and your sources. *For scripts and
