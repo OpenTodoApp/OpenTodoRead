@@ -1,30 +1,32 @@
 import { useEffect, useId, useState } from 'react'
 import { api, Refusal, type Device, type Watcher } from '../api'
 import type { Words } from '../i18n/words'
-import { Blocked, useDevices, type Hurdle } from '../notify/device'
-import { Button, SettingRow, SettingsSection, Switch } from '../ui'
+import { Blocked, tryHere, useDevices, type Hurdle, type Tried } from '../notify/device'
+import { Button, Notice, SettingRow, SettingsSection, Switch } from '../ui'
 import type { PageProps } from './page'
 
 /** Settings › Notifications: this device, the watchers that notify and the other devices (OpenSpec: watchers). */
 export function Notifications({ words, onNote, onFail }: PageProps) {
   const { devices, here, hurdle, allow, remove, reload } = useDevices()
   const [watchers, setWatchers] = useState<Watcher[] | null>(null)
+  const [tried, setTried] = useState<Tried | 'sending' | null>(null)
   useEffect(() => {
     api.watchers().then((r) => setWatchers(r.watchers), onFail)
     // onFail only says what happened: a new one is no reason to read again.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const say = (work: Promise<unknown>, done = '') =>
+  const say = (work: Promise<unknown>) =>
     work.then(
-      () => onNote(done),
+      () => onNote(''),
       (e) => onFail(e),
     )
 
   // A browser that says no is not the server's failure: its own words.
+  const sayNo = (e: unknown) => new Refusal(0, 'push', e instanceof Blocked ? words.notifyBlocked : words.notifyFailed)
   const allowThis = () =>
     allow().catch((e) => {
-      throw new Refusal(0, 'push', e instanceof Blocked ? words.notifyBlocked : words.notifyFailed)
+      throw sayNo(e)
     })
 
   return (
@@ -34,18 +36,22 @@ export function Notifications({ words, onNote, onFail }: PageProps) {
       here={here}
       hurdle={hurdle}
       watchers={watchers}
-      onTurn={(on) => void say(on ? allowThis() : here ? remove(here) : Promise.resolve())}
-      onTry={() =>
+      tried={tried}
+      onTurn={(on) => {
+        setTried(null)
+        void say(on ? allowThis() : here ? remove(here) : Promise.resolve())
+      }}
+      onTry={() => {
+        setTried('sending')
         void say(
-          api
-            .testDevice()
-            .finally(reload)
-            .catch(() => {
-              throw new Refusal(0, 'push', words.notifyFailed)
-            }),
-          words.notifyTried,
+          tryHere()
+            .then(setTried, (e) => {
+              setTried(null)
+              throw sayNo(e)
+            })
+            .finally(() => void reload().catch(() => {})),
         )
-      }
+      }}
       onRemove={(d) => void say(remove(d))}
       onWatcher={(w, notify) => {
         const set = (on: boolean) =>
@@ -62,12 +68,15 @@ export function Notifications({ words, onNote, onFail }: PageProps) {
   )
 }
 
+const TONES = { sending: 'info', arrived: 'success', lost: 'warning', refused: 'danger' } as const
+
 export function NotificationsView({
   words,
   devices,
   here,
   hurdle,
   watchers,
+  tried = null,
   onTurn,
   onTry,
   onRemove,
@@ -78,6 +87,7 @@ export function NotificationsView({
   here?: Device
   hurdle: Hurdle | null
   watchers: Watcher[] | null
+  tried?: Tried | 'sending' | null
   onTurn: (on: boolean) => void
   onTry: () => void
   onRemove: (d: Device) => void
@@ -109,14 +119,19 @@ export function NotificationsView({
         {here && (
           <SettingRow
             label={words.notifyTry}
-            description={here.problem && words.notifyProblem}
+            description={!tried && here.problem && words.notifyProblem}
             control={
-              <Button size="sm" onClick={onTry}>
+              <Button size="sm" onClick={onTry} disabled={tried === 'sending'}>
                 {words.notifySend}
               </Button>
             }
             inline
           />
+        )}
+        {tried && (
+          <div className="py-3">
+            <Notice tone={TONES[tried]}>{words.notifyTried[tried]}</Notice>
+          </div>
         )}
       </SettingsSection>
       <SettingsSection title={words.watchers} description={words.notifyWatchersLine}>

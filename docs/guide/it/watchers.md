@@ -12,6 +12,7 @@ Spunta **Avvisa i miei dispositivi** su un osservatore e, quando trova qualcosa,
 
 - Ogni dispositivo si autorizza per conto suo: spuntare la casella lo chiede al browser che stai usando. In **Impostazioni › Notifiche** ci sono tutti, con un interruttore per ogni osservatore e una prova.
 - Più articoli trovati vicini fanno una notifica sola, al massimo ogni 5 minuti, e una nuova prende il posto dell’ultima. Toccarla apre quello che l’osservatore ha trovato.
+- Se la prova non arriva, la pagina dice dove si è fermata. Se è arrivata e non hai visto niente, la nasconde il computer o il telefono: su un Mac guarda in **Impostazioni di Sistema › Notifiche** il tuo browser, e controlla che non ci sia una Full immersion attiva.
 - Su iPhone o iPad aggiungi prima Read alla schermata Home (**Condividi**, poi **Aggiungi alla schermata Home**) e aprilo da lì. Read deve essere a un indirizzo https.
 - Le app degli store non possono ricevere notifiche: servirebbe un nostro server nel mezzo, e non c’è. Consentile invece nel browser del telefono.
 - Uscire su un dispositivo, o cambiare la password da un altro, ferma le sue notifiche. Lo stesso se lì non apri Read per 90 giorni.
