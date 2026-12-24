@@ -36,5 +36,8 @@
     "vite": "^8.4.0",
     "vitest": "^5.1.2"
   },
-  "license": "AGPL-3.0-only"
+  "license": "AGPL-3.0-only",
+  "overrides": {
+    "glob": "14.0.6"
+  }
 }
