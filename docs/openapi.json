@@ -2939,7 +2939,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Marks an article read or unread, puts it off until later, or keeps where the person stopped in an episode: `position` in seconds, `duration` as the player measured it, `finished` when it was heard to the end, which marks it read. The last 30 seconds count as the end.",
+        "summary": "Marks an article read or unread, puts it off until later (which makes it unread, also when it was opened), or keeps where the person stopped in an episode: `position` in seconds, `duration` as the player measured it, `finished` when it was heard to the end, which marks it read. The last 30 seconds count as the end.",
         "tags": [
           "Articles"
         ]
@@ -11293,6 +11293,9 @@
                       ],
                       "type": "object"
                     },
+                    "later": {
+                      "type": "integer"
+                    },
                     "sources": {
                       "items": {
                         "properties": {
@@ -11396,6 +11399,7 @@
                   },
                   "required": [
                     "care",
+                    "later",
                     "sources"
                   ],
                   "type": "object"
@@ -11415,7 +11419,7 @@
             "description": "Unauthorized: `signed_out`, `token`"
           }
         },
-        "summary": "The sources the person follows, with their folder, last fetch and its error.",
+        "summary": "The sources the person follows, with their folder, last fetch and its error. `later` is how many articles are put off and still to read.",
         "tags": [
           "Sources"
         ]
@@ -11711,6 +11715,9 @@
                       ],
                       "type": "object"
                     },
+                    "later": {
+                      "type": "integer"
+                    },
                     "sources": {
                       "items": {
                         "properties": {
@@ -11811,6 +11818,7 @@
                   },
                   "required": [
                     "care",
+                    "later",
                     "sources"
                   ],
                   "type": "object"
@@ -12323,6 +12331,9 @@
                       ],
                       "type": "object"
                     },
+                    "later": {
+                      "type": "integer"
+                    },
                     "sources": {
                       "items": {
                         "properties": {
@@ -12420,6 +12431,7 @@
                   },
                   "required": [
                     "care",
+                    "later",
                     "sources"
                   ],
                   "type": "object"
@@ -12554,6 +12566,9 @@
                       ],
                       "type": "object"
                     },
+                    "later": {
+                      "type": "integer"
+                    },
                     "sources": {
                       "items": {
                         "properties": {
@@ -12648,6 +12663,7 @@
                   },
                   "required": [
                     "care",
+                    "later",
                     "sources"
                   ],
                   "type": "object"
@@ -12788,6 +12804,9 @@
                       ],
                       "type": "object"
                     },
+                    "later": {
+                      "type": "integer"
+                    },
                     "sources": {
                       "items": {
                         "properties": {
@@ -12886,6 +12905,7 @@
                   },
                   "required": [
                     "care",
+                    "later",
                     "sources"
                   ],
                   "type": "object"
@@ -13020,6 +13040,9 @@
                       ],
                       "type": "object"
                     },
+                    "later": {
+                      "type": "integer"
+                    },
                     "sources": {
                       "items": {
                         "properties": {
@@ -13120,6 +13143,7 @@
                   },
                   "required": [
                     "care",
+                    "later",
                     "sources"
                   ],
                   "type": "object"

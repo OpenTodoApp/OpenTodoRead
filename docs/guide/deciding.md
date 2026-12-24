@@ -31,6 +31,10 @@ A phone may stop the voice when its screen locks. The Android app cannot use the
 
 For a better voice, one that goes on with the screen locked and also in the Android app, set one up in **Settings › Listening**: a provider, or a server at home such as Kokoro-FastAPI, speaches or LocalAI. Then **Hear it in a better voice**, under an article, tells you how much text goes where and starts only when you say so. The sound is made once: the headphones play it from then on, and a device that has played it does so without a network too.
 
+## Finding what you put off
+
+Everything you put off is in **Later**, in the sidebar, with the number still to read; on a phone it is in the menu the logo opens. After you put an article off, **Show** takes you there. Opening one does not take it out of Later: it goes once you reach its end, mark it read or skip it.
+
 ## Later or keep?
 
 **Later** is for what you have not read yet. **Keep** is for what you want to find again: it puts a copy in your [memory](memory.md) for good, with your highlights and notes, even if the site takes it down.

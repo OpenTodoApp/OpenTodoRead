@@ -63,4 +63,18 @@ func TestLater(t *testing.T) {
 	if l := list("later"); len(l) != 0 {
 		t.Fatalf("nothing later: %v", l)
 	}
+
+	// Opened, so read, and then put off: it is still to read, and Later has it. With read said too, it is read.
+	b.must(204, "PATCH", id(first), map[string]any{"read": true})
+	b.must(204, "PATCH", id(first), map[string]any{"later": "someday"})
+	if l := list("later"); len(l) != 1 || l[0].(map[string]any)["read"] != false {
+		t.Fatalf("put off after opening: %v", l)
+	}
+	if n := b.must(200, "GET", "/api/v1/sources", nil)["later"]; n != float64(1) {
+		t.Fatalf("counted under later: %v", n)
+	}
+	b.must(204, "PATCH", id(first), map[string]any{"later": "someday", "read": true})
+	if l := list("later"); len(l) != 0 {
+		t.Fatalf("read has the last word: %v", l)
+	}
 }
