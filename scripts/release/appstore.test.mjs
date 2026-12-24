@@ -411,6 +411,21 @@ test("at the limit with only OpenTodo's certificates, the oldest day-old one is 
   assert.deepEqual(calls.filter((c) => c.key.startsWith('DELETE')).map((c) => c.key), ['DELETE /v1/certificates/Cold', 'DELETE /v1/profiles/Pold1', 'DELETE /v1/profiles/Pold2'])
 })
 
+test("Read's own certificate is retired before an older OpenTodo one", async () => {
+  const p = (id, name, cert, created) => ({ type: 'profiles', id, attributes: { name, createdDate: created }, relationships: { certificates: { data: [{ type: 'certificates', id: cert }] } } })
+  const now = Date.parse('2026-12-25T16:00:00Z')
+  const { call, calls } = fakeAsc({
+    'GET /v1/profiles': () => [200, { data: [
+      p('Potd', 'OpenTodo CI app.opentodo 1.27.0', 'Cotd', '2026-12-23T12:00:00Z'),
+      p('Pread', 'Read CI app.open-todo.read 0.5.0', 'Cread', '2026-12-23T20:00:00Z'),
+    ] }],
+    'DELETE /v1/certificates/Cread': () => [204, null],
+    'DELETE /v1/profiles/Pread': () => [204, null],
+  })
+  assert.equal(await retireOldestCertificate(call, { log: () => {}, now }), 'Cread')
+  assert.deepEqual(calls.filter((c) => c.key.startsWith('DELETE')).map((c) => c.key), ['DELETE /v1/certificates/Cread', 'DELETE /v1/profiles/Pread'])
+})
+
 test("an OpenTodo certificate younger than a day is never retired", async () => {
   const { call, calls } = fakeAsc({
     'GET /v1/profiles': () => [200, { data: [{ type: 'profiles', id: 'Pfresh', attributes: { name: 'OpenTodo CI app.opentodo 1.27.0', createdDate: '2026-12-23T12:00:00Z' }, relationships: { certificates: { data: [{ type: 'certificates', id: 'Cfresh' }] } } }] }],
