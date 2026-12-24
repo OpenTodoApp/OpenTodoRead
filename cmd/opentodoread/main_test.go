@@ -143,6 +143,9 @@ func TestResetPassword(t *testing.T) {
 	if found == nil {
 		t.Fatalf("printed %q", out.String())
 	}
+	if !strings.Contains(out.String(), "Email address: a@example.com\n") {
+		t.Errorf("the address to sign in with is not in %q", out.String())
+	}
 	if _, err := st.SignIn(ctx, "a@example.com", found[1]); err != nil {
 		t.Errorf("the new password: %v", err)
 	}
