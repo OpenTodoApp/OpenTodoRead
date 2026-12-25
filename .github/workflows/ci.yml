@@ -141,8 +141,8 @@ jobs:
           mkdir shots; adb install mobile/android/app/build/outputs/apk/debug/app-debug.apk; adb root; sleep 5
           P=app.opentodo.read.debug; A=$P/app.opentodo.read.MainActivity
           for look in no yes; do
-            adb shell cmd uimode night $look; adb shell pm clear $P; adb shell am start -W -n $A; sleep 6
-            adb shell input tap 540 1200; adb shell input keyevent 61; adb shell input text client.badssl.com; adb shell input keyevent 66; sleep 12
+            adb shell cmd uimode night $look; adb shell pm clear $P; adb shell am start -W -n $A; sleep 15
+            adb shell input text client.badssl.com; adb shell input keyevent 66; sleep 12
             adb exec-out screencap -p > shots/android-setup-$look.png
             printf '<map><string name="origin">https://client.badssl.com</string></map>' > read.xml
             adb shell am force-stop $P; adb push read.xml /data/local/tmp/read.xml; adb shell chmod 644 /data/local/tmp/read.xml
@@ -204,7 +204,7 @@ jobs:
           xcrun simctl spawn "$dev" log stream --style compact --predicate 'process == "Read" OR (process CONTAINS "Networking" AND category == "Network")' > shots/ios.log 2>&1 & 
           for look in light dark; do
             xcrun simctl ui "$dev" appearance $look
-            xcrun simctl launch --terminate-running-process "$dev" app.open-todo.read -origin https://client.badssl.com; sleep 15
+            xcrun simctl launch --terminate-running-process "$dev" app.open-todo.read -origin https://client.badssl.com; sleep 45
             xcrun simctl io "$dev" screenshot shots/ios-$look.png
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
