@@ -4,10 +4,30 @@ import type { Words } from '../i18n/words'
 import { Button, copyText, Icon, Markdown } from '../ui'
 import { itemAddress } from './route'
 import { asMarkdown, asText, useCopyLinks } from './summaryCopy'
+import type { SummaryChoice } from './summaryLanguage'
+import { SummaryLanguageSelect } from './SummaryLanguageSelect'
+
+/** The language a summary is in, and making it in another or once more. */
+export interface SummaryWriting {
+  language: SummaryChoice
+  busy: boolean
+  onLanguage: (language: SummaryChoice) => void
+  onRegenerate: () => void
+}
 
 /** The AI's summary, formatted, with a toolbar to take it elsewhere: as text or as its Markdown, and with the links the
- * person wants along. */
-export function Summary({ words, source, item }: { words: Words; source: string; item: Pick<Item, 'id' | 'url'> }) {
+ * person wants along. Where it can be written again, its language and the button for it. */
+export function Summary({
+  words,
+  source,
+  item,
+  writing,
+}: {
+  words: Words
+  source: string
+  item: Pick<Item, 'id' | 'url'>
+  writing?: SummaryWriting
+}) {
   const [copied, setCopied] = useState<{ what: 'text' | 'markdown'; ok: boolean } | null>(null)
   const [withLinks, toggle] = useCopyLinks()
   useEffect(() => {
@@ -31,6 +51,28 @@ export function Summary({ words, source, item }: { words: Words; source: string;
       aria-label={words.summarise}
       className="mt-6 rounded-card bg-accent-soft px-4 pt-3.5 pb-2 text-body text-default"
     >
+      {writing && (
+        <div className="-mx-1.5 -mt-1.5 mb-1.5 flex items-center justify-between gap-2">
+          <SummaryLanguageSelect
+            words={words}
+            className="ui-input--quiet min-w-0 max-lg:min-h-11"
+            aria-label={words.summaryLanguage}
+            value={writing.language}
+            disabled={writing.busy}
+            onChoose={writing.onLanguage}
+          />
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-default max-lg:min-h-11"
+            disabled={writing.busy}
+            onClick={writing.onRegenerate}
+          >
+            <Icon name="rotate-cw" />
+            {words.regenerate}
+          </Button>
+        </div>
+      )}
       <div className="text-[calc(var(--text-body)*var(--read-scale,1))] leading-[calc(var(--text-body--line-height)*var(--read-scale,1))]">
         <Markdown source={source} />
       </div>

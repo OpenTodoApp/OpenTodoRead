@@ -23,6 +23,8 @@ import {
   useDraft,
   type IconName,
 } from '../ui'
+import { setSummaryDefault, summaryDefault } from '../reader/summaryLanguage'
+import { SummaryLanguageSelect } from '../reader/SummaryLanguageSelect'
 import { EmbeddingRow } from './EmbeddingRow'
 import type { PageProps } from './page'
 import { Failure, KeyRow, PromptField, TryRow } from './rows'
@@ -77,6 +79,7 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
   const [summaries, setSummaries] = useState<SummaryPrompt | null>(null)
   const savedPrompt = useMemo(() => ({ prompt: summaries?.prompt ?? '' }), [summaries])
   const { draft: p, set: setPrompt, dirty: promptDirty, reset: resetPrompt } = useDraft(savedPrompt)
+  const [language, setLanguage] = useState(summaryDefault)
   // How long to wait for the model has a setting of its own: it stays when the AI changes.
   const [wait, setWait] = useState<AIWait | null>(null)
   const savedWait = useMemo(() => ({ minutes: wait?.minutes ?? 0 }), [wait])
@@ -92,6 +95,7 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
     url: useId(),
     key: useId(),
     prompt: useId(),
+    language: useId(),
     wait: useId(),
   }
 
@@ -325,6 +329,22 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
               </Button>
             )}
           </div>
+          <SettingRow
+            label={words.summaryDefaultLanguage}
+            description={words.summaryDefaultHint}
+            htmlFor={id.language}
+            control={
+              <SummaryLanguageSelect
+                words={words}
+                id={id.language}
+                value={language}
+                onChoose={(choice) => {
+                  setSummaryDefault(choice)
+                  setLanguage(choice)
+                }}
+              />
+            }
+          />
         </SettingsSection>
       )}
 

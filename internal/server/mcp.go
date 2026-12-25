@@ -578,8 +578,10 @@ var mcpTools = []schema{
 	{"name": "summarize_article", "title": "Summarise an article", "annotations": readOnly,
 		"description": "A sentence and three to five short points on what an article says, in light Markdown, by the AI the person set up; made once per language and kept until the person's instructions change. When the feed gave little or no text, it is read from the article's page. Needs an AI.",
 		"inputSchema": object([]string{"id"}, schema{
-			"id":   schema{"type": "integer", "description": "An article id."},
-			"lang": schema{"type": "string", "enum": []string{"en", "it"}, "description": "Default en."},
+			"id":       schema{"type": "integer", "description": "An article id."},
+			"lang":     schema{"type": "string", "enum": []string{"en", "it"}, "description": "Default en. The person's instructions may name another."},
+			"language": schema{"type": "string", "enum": []string{"en", "it", "uk", "original"}, "description": "The language to write in whatever the person's instructions say; original is the article's own."},
+			"refresh":  schema{"type": "boolean", "description": "Write it again in place of the one kept, which asks the AI again. Only when the person asks you to."},
 		})},
 	{"name": "get_summary_prompt", "title": "How summaries are written", "annotations": readOnly,
 		"description": "The instructions the server's AI gets when it summarises an article (prompt), whether they are the person's own (custom), and Read's (default).",
@@ -1896,13 +1898,13 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		return map[string]any{"text": text}, nil
 	case "summarize_article":
 		var in struct {
-			ID   int64
-			Lang string
+			ID int64
+			summaryIn
 		}
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		text, err := s.summaryOf(ctx, v, in.ID, in.Lang)
+		text, err := s.summaryOf(ctx, v, in.ID, in.summaryIn)
 		if err != nil {
 			return nil, err
 		}

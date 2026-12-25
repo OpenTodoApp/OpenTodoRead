@@ -291,6 +291,8 @@ A feed, a site, or whoever controls its DNS.
   The person's own instructions for summaries (`internal/server/summaryprompt.go`, `TestSummaryPrompt`) replace Read's
   wording only: the guard and the rule against links and images are added after them, and the app draws neither. An agent
   the person connected over MCP can change them, as it can the prompt for the five: Settings › AI shows what they say.
+  The language of a summary is one of a closed list (`summaryLanguages`): what the caller wrote never reaches the prompt, and
+  anything else is refused before the model is asked (`TestAI`). Making one again spends the same 20 requests a minute.
 
 ### Whoever makes a theme or a theme link
 

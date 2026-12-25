@@ -5263,10 +5263,15 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": false,
                 "properties": {
                   "lang": {
                     "type": "string"
+                  },
+                  "language": {
+                    "type": "string"
+                  },
+                  "refresh": {
+                    "type": "boolean"
                   }
                 },
                 "type": "object"
@@ -5294,6 +5299,16 @@
             },
             "description": "OK"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `language`"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -5305,7 +5320,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "A short summary of an article in light Markdown, kept until the instructions for summaries change.",
+        "summary": "A short summary of an article in light Markdown, kept for each language until the instructions for summaries change. `language` (en, it, uk or original) wins over one named in them; `refresh` writes it again.",
         "tags": [
           "AI"
         ]
