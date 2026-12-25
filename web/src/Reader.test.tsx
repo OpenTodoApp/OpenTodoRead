@@ -1295,6 +1295,8 @@ describe('Reader', () => {
       const calls = server()
       render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
       const sheet = await menu()
+      // A menu may hold only its items: what reads the screen would pass over a field in it.
+      expect(sheet.getByRole('menu').contains(sheet.getByLabelText(en.newLabel))).toBe(false)
       fireEvent.change(sheet.getByLabelText(en.newLabel), { target: { value: ' Weekend ' } })
       fireEvent.click(sheet.getByRole('button', { name: en.add }))
       await waitFor(() => expect(ticked(sheet, 'Weekend')).toBe('true'))

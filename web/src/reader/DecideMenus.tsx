@@ -138,9 +138,14 @@ export function CollectMenu({
     if (!chosen.includes(c)) void choose(c, true)
   }
   return (
-    <div role="menu" aria-label={words.toCollection}>
-      {/* The new one stays in sight under many. */}
-      <div ref={list} role="presentation" className="max-h-[45dvh] overflow-y-auto lg:max-h-56">
+    <>
+      {/* The new one stays in sight under many. It is beside the menu: a menu may hold only its items. */}
+      <div
+        ref={list}
+        role={all.length ? 'menu' : undefined}
+        aria-label={all.length ? words.toCollection : undefined}
+        className="max-h-[45dvh] overflow-y-auto lg:max-h-56"
+      >
         {all.map((c) => (
           <MenuItem key={c} name={c} on={chosen.includes(c)} onClick={() => void choose(c, !chosen.includes(c))}>
             <span className="flex items-center gap-2">
@@ -165,6 +170,6 @@ export function CollectMenu({
           {words.add}
         </Button>
       </form>
-    </div>
+    </>
   )
 }
