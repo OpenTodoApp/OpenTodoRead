@@ -226,7 +226,9 @@ A feed, a site, or whoever controls its DNS.
   counters in front of it see the server and never the listener. The route takes an article's id, not an address; the
   same client checks the address and every redirect; only what says it is sound comes back, with `nosniff` and a policy of
   its own that sandboxes it, without the host's cookies; nothing is kept. It has no limit of size or time, as an episode is
-  long, and ends when the listener goes. Closed on the demo. Verified by `TestAudio`,
+  long, and ends when the listener goes. When a host gives only the whole episode, the server reads up to the part asked for
+  and drops what comes before (`audio_part.go`); a size the host does not say is counted by reading once, at most 15 seconds and
+  1 GB, and only the number is remembered. Closed on the demo. Verified by `TestAudio`, `TestAudioFromAHostWithoutParts`,
   `TestNoAudioFromPrivateAddressesNorOnTheDemo` (`internal/server/audio_test.go`).
   An episode's transcript (`internal/transcript`, `fetchTranscript` in `internal/server/pages.go`) is a file of anyone's that the
   feed names: asked for as a page is, at most 16 MB, and none of its markup is kept, only its words, escaped, up to 600,000

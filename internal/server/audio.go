@@ -3,10 +3,12 @@ package server
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"math"
 	"mime"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
@@ -40,8 +42,11 @@ func (s *Server) audio(w http.ResponseWriter, r *http.Request, _ *visitor) error
 	if err != nil {
 		return err
 	}
-	a, err := s.Client.Open(r.Context(), outbound.Request{URL: it.EnclosureURL, Login: login, Accept: "audio/*,*/*;q=0.5", Proxy: it.Page.Proxy,
-		Range: r.Header.Get("Range"), IfRange: r.Header.Get("If-Range")})
+	ask := outbound.Request{URL: it.EnclosureURL, Login: login, Accept: "audio/*,*/*;q=0.5", Proxy: it.Page.Proxy}
+	whole := func(ctx context.Context) (*http.Response, error) { return s.Client.Open(ctx, ask) }
+	ranged := ask
+	ranged.Range, ranged.IfRange = r.Header.Get("Range"), r.Header.Get("If-Range")
+	a, err := s.Client.Open(r.Context(), ranged)
 	if r.Context().Err() != nil {
 		return r.Context().Err() // the player went elsewhere in the episode, or away
 	}
@@ -52,7 +57,8 @@ func (s *Server) audio(w http.ResponseWriter, r *http.Request, _ *visitor) error
 	defer func() { _ = a.Body.Close() }()
 	h := w.Header()
 	h.Set("Content-Security-Policy", "default-src 'none'; sandbox")
-	h.Set("Cache-Control", "private, max-age=86400")
+	// no-transform: a proxy that compressed it would take away its size and its parts.
+	h.Set("Cache-Control", "private, max-age=86400, no-transform")
 	switch a.StatusCode {
 	case http.StatusOK, http.StatusPartialContent:
 	case http.StatusRequestedRangeNotSatisfiable:
@@ -67,6 +73,29 @@ func (s *Server) audio(w http.ResponseWriter, r *http.Request, _ *visitor) error
 	if kind == "" {
 		return errAudio
 	}
+	size := a.ContentLength
+	if size < 0 && wantsPart(r, a) {
+		size = s.soundSize(r.Context(), it.EnclosureURL, whole)
+	}
+	status, body := a.StatusCode, io.Reader(a.Body)
+	var given *soundPart
+	if size > 0 && wantsPart(r, a) {
+		if p, ok := partOf(ranged.Range, size); ok {
+			if p.first >= size {
+				h.Set("Content-Range", fmt.Sprintf("bytes */%d", size))
+				w.WriteHeader(http.StatusRequestedRangeNotSatisfiable)
+				return nil
+			}
+			if _, err := io.CopyN(io.Discard, a.Body, p.first); err != nil {
+				if r.Context().Err() != nil {
+					return r.Context().Err()
+				}
+				s.Log.Info("an episode does not play", "item", id, "error", err)
+				return errAudio
+			}
+			given, status, body = &p, http.StatusPartialContent, io.LimitReader(a.Body, p.last-p.first+1)
+		}
+	}
 	h.Set("Content-Type", kind)
 	h.Set("Content-Disposition", "inline")
 	for _, name := range []string{"Accept-Ranges", "Content-Length", "Content-Range", "ETag", "Last-Modified"} {
@@ -74,8 +103,15 @@ func (s *Server) audio(w http.ResponseWriter, r *http.Request, _ *visitor) error
 			h.Set(name, v)
 		}
 	}
-	w.WriteHeader(a.StatusCode)
-	if _, err := io.Copy(w, a.Body); err != nil {
+	if a.StatusCode == http.StatusOK && size > 0 {
+		h.Set("Accept-Ranges", "bytes") // from here, whatever the host says
+	}
+	if given != nil {
+		h.Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", given.first, given.last, given.size))
+		h.Set("Content-Length", strconv.FormatInt(given.last-given.first+1, 10))
+	}
+	w.WriteHeader(status)
+	if _, err := io.Copy(w, body); err != nil {
 		panic(http.ErrAbortHandler) // cut short: the player must not take it for the end
 	}
 	return nil
@@ -86,6 +122,8 @@ func (s *Server) audio(w http.ResponseWriter, r *http.Request, _ *visitor) error
 func soundType(answered, feed string) string {
 	t, _, _ := mime.ParseMediaType(answered)
 	switch {
+	case t == "audio/mp3", t == "audio/x-mp3", t == "audio/x-mpeg", t == "audio/mpeg3", t == "audio/x-mpeg-3":
+		return "audio/mpeg" // its one name, which players and proxies know
 	case strings.HasPrefix(t, "audio/"), t == "video/mp4", t == "video/mpeg", t == "video/ogg", t == "application/ogg":
 		return t
 	case t == "", t == "application/octet-stream", t == "binary/octet-stream", t == "application/force-download":
