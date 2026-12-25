@@ -286,6 +286,7 @@ export type AIConfig = {
 /** The configuration the app sends: a key left out keeps the saved one, an empty key removes it. */
 /** What the AI is told for a summary: the instructions in use, and Read's own. */
 export type SummaryPrompt = { prompt: string; default: string; custom: boolean }
+export type AIWait = { minutes: number; choices: number[] }
 export type AIInput = {
   provider: Provider
   baseUrl: string
@@ -611,6 +612,27 @@ async function call<T>(
   return json as T
 }
 
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
+
+/**
+ * Asks for something the AI makes, which on a slow model takes longer than browsers and proxies wait. The server answers
+ * 202 while it works, and the same request again waits for the same work, also after the phone slept or the network went.
+ */
+async function patient<T>(method: string, path: string, body?: unknown): Promise<T> {
+  for (let started = false, lost = 0; ;) {
+    try {
+      const r = await call<T & { waiting?: boolean }>(method, path, body, undefined, { Prefer: 'respond-async' })
+      if (!r?.waiting) return r
+      started = true
+      lost = 0
+    } catch (err) {
+      const gone = err instanceof Refusal && (err.status === 0 || err.status === 502 || err.status === 504)
+      if (!gone || err.code === 'ai_slow' || err.code === 'ai_failed' || !started || ++lost > 10) throw err
+      await pause(3000)
+    }
+  }
+}
+
 /** What a person chose to happen between Read and their OpenTodo. */
 export type OTDMoment = 'later' | 'five' | 'kept'
 export type OTDChoices = {
@@ -869,10 +891,9 @@ export const api = {
   unsharePage: (id: number) => call<void>('DELETE', `/api/v1/memory/${id}/page`),
   categories: () => call<{ categories: Category[]; unplaced: number }>('GET', '/api/v1/memory/categories'),
   today: (again = false) =>
-    call<Today>(
-      again ? 'POST' : 'GET',
-      `/api/v1/today${again ? '/again' : ''}?lang=${document.documentElement.lang || 'en'}`,
-    ),
+    again
+      ? patient<Today>('POST', `/api/v1/today/again?lang=${document.documentElement.lang || 'en'}`)
+      : call<Today>('GET', `/api/v1/today?lang=${document.documentElement.lang || 'en'}`),
   correct: (id: number, more: boolean) =>
     call<Today>('POST', `/api/v1/today/feedback/${id}?lang=${document.documentElement.lang || 'en'}`, { more }),
   uncorrect: (id: number) => call<void>('DELETE', `/api/v1/today/feedback/${id}`),
@@ -880,18 +901,19 @@ export const api = {
   answerPickProposal: (key: string, accept: boolean) =>
     call<{ applied: number }>('POST', `/api/v1/today/ideas/${encodeURIComponent(key)}`, { accept }),
   draftPickPrompt: (prompt: string) =>
-    call<{ prompt: string }>('POST', '/api/v1/today/prompt/draft', {
+    patient<{ prompt: string }>('POST', '/api/v1/today/prompt/draft', {
       prompt,
       lang: document.documentElement.lang || 'en',
     }),
   /** What a request would choose today; nothing is saved. Choosing again soon after with the same request takes these. */
   tryPickPrompt: (prompt: string) =>
-    call<TriedPicks>('POST', '/api/v1/today/prompt/try', { prompt, lang: document.documentElement.lang || 'en' }),
+    patient<TriedPicks>('POST', '/api/v1/today/prompt/try', { prompt, lang: document.documentElement.lang || 'en' }),
   pickPrompt: () => call<{ prompt: string; ai: boolean }>('GET', '/api/v1/today/prompt'),
   setPickPrompt: (prompt: string) => call<{ prompt: string; ai: boolean }>('PUT', '/api/v1/today/prompt', { prompt }),
   changeKept: (id: number, c: { category?: string; note?: string }) => call<void>('PATCH', `/api/v1/memory/${id}`, c),
   /** Orders the memory now: places what has no place, links it, finds what is new about it. */
-  orderMemory: () => call<{ placed: number; categories: Category[]; unplaced: number }>('POST', '/api/v1/memory/order'),
+  orderMemory: () =>
+    patient<{ placed: number; categories: Category[]; unplaced: number }>('POST', '/api/v1/memory/order'),
   /** What was started and left before its end, the last one first. */
   /** Something beyond the five: one article out of the ordinary, and a few for each folder. */
   explore: () => call<Explore>('GET', '/api/v1/explore'),
@@ -912,7 +934,7 @@ export const api = {
   echoes: () => call<{ echoes: Echo[] }>('GET', '/api/v1/memory/echoes'),
   /** The kept things closest to one, and the new articles that follow it up. */
   askMemory: (subject: string, answer: boolean, lang: string) =>
-    call<Dossier>('POST', '/api/v1/memory/ask', { subject, answer, lang }),
+    patient<Dossier>('POST', '/api/v1/memory/ask', { subject, answer, lang }),
   known: (itemId: number) => call<{ known: Kept[] }>('GET', `/api/v1/items/${itemId}/known`),
   related: (id: number) => call<{ related: Kept[]; echoes: Echo[] }>('GET', `/api/v1/memory/${id}/related`),
   how: () => call<How>('GET', '/api/v1/today/how'),
@@ -952,8 +974,9 @@ export const api = {
   dismiss: (key: string) => call<void>('POST', '/api/v1/suggestions/dismiss', { key }),
   ai: () => call<AIConfig>('GET', '/api/v1/ai'),
   setAI: (c: AIInput) => call<AIConfig>('PUT', '/api/v1/ai', c),
-  /** Tries the configuration on screen without saving it; a key left out is the saved one. */
-  tryAI: (c: AIInput) => call<{ chat: Tried; embed?: Tried }>('POST', '/api/v1/ai/try', c),
+  /** Tries the configuration on screen without saving it; a key or a wait (minutes) left out is the saved one. */
+  tryAI: (c: AIInput, wait?: number) =>
+    patient<{ chat: Tried; embed?: Tried }>('POST', '/api/v1/ai/try', { ...c, wait }),
   search: () => call<SearchModel>('GET', '/api/v1/search'),
   sound: () => call<SoundServices>('GET', '/api/v1/sound'),
   setSound: (c: SoundInput) => call<SoundServices>('PUT', '/api/v1/sound', c),
@@ -973,17 +996,20 @@ export const api = {
   finishEdition: (ids: number[]) => call<void>('POST', '/api/v1/edition/done', { ids }),
   similar: (id: number) => call<{ items: Item[] }>('GET', `/api/v1/items/${id}/similar`),
   deleteAI: () => call<void>('DELETE', '/api/v1/ai'),
-  testAI: () => call<{ answer: string; model: string }>('POST', '/api/v1/ai/test'),
+  testAI: () => patient<{ answer: string; model: string }>('POST', '/api/v1/ai/test'),
   ask: (question: string, lang: string) =>
-    call<{ answer: string; sources: Cited[] }>('POST', '/api/v1/ask', { question, lang }),
+    patient<{ answer: string; sources: Cited[] }>('POST', '/api/v1/ask', { question, lang }),
   /** Words of an article or of something kept, explained, translated or asked about by the person's AI. */
   passage: (of: { item: number } | { kept: number }, ask: PassageAsk, lang: string) =>
-    call<{ text: string }>('POST', '/api/v1/passage', { ...of, ...ask, lang }),
+    patient<{ text: string }>('POST', '/api/v1/passage', { ...of, ...ask, lang }),
   /** Goes on translating an article: again until translated is total. */
   translation: (id: number, lang: string) =>
-    call<{ translation: Translation }>('POST', `/api/v1/items/${id}/translation`, { lang }),
-  summary: (id: number, lang: string) => call<{ summary: string }>('POST', `/api/v1/items/${id}/summary`, { lang }),
+    patient<{ translation: Translation }>('POST', `/api/v1/items/${id}/translation`, { lang }),
+  summary: (id: number, lang: string) => patient<{ summary: string }>('POST', `/api/v1/items/${id}/summary`, { lang }),
   summaryPrompt: () => call<SummaryPrompt>('GET', '/api/v1/summary/prompt'),
+  /** How many minutes Read waits for the AI, and the choices. */
+  aiWait: () => call<AIWait>('GET', '/api/v1/ai/wait'),
+  setAIWait: (minutes: number) => call<AIWait>('PUT', '/api/v1/ai/wait', { minutes }),
   /** Empty goes back to Read's own instructions. */
   setSummaryPrompt: (prompt: string) => call<SummaryPrompt>('PUT', '/api/v1/summary/prompt', { prompt }),
   tokens: () => call<{ tokens: Token[] }>('GET', '/api/v1/tokens'),

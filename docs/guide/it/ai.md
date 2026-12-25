@@ -6,6 +6,8 @@ Read funziona senza AI: i tuoi 5, la memoria, le rotte e le regole non ne hanno 
 
 In **Impostazioni › AI** scegli un fornitore, un modello e la tua chiave. **Prova** li controlla prima di salvare, e dice che cosa non va se non funzionano. Con Ollama non c’è chiave, e gli articoli restano sulle tue macchine.
 
+Read aspetta una risposta per tre minuti. Con Ollama, o con un tuo server che parla il protocollo OpenAI, **Attesa della risposta** li porta a 10, 30 o 60, per un modello lento o con una coda. Intanto puoi continuare a leggere. Quando l’AI che sceglie i tuoi 5 è lenta, Oggi si apre con cinque secondo i tuoi segnali, e quelli dell’AI prendono il loro posto quando ha scelto.
+
 ## Che cosa fa
 
 - **Riassunto**, su un articolo: il succo, poi i punti principali.

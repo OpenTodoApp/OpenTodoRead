@@ -361,6 +361,7 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "baseUrl": {
                     "type": "string"
@@ -382,6 +383,9 @@
                   },
                   "provider": {
                     "type": "string"
+                  },
+                  "wait": {
+                    "type": "integer"
                   }
                 },
                 "type": "object"
@@ -457,7 +461,7 @@
                 }
               }
             },
-            "description": "Bad Request: `ai_config`"
+            "description": "Bad Request: `ai_config`, `ai_wait`"
           },
           "401": {
             "content": {
@@ -486,6 +490,134 @@
           }
         ],
         "summary": "Tries AI settings before saving them, and says what is wrong.",
+        "tags": [
+          "AI"
+        ]
+      }
+    },
+    "/api/v1/ai/wait": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getAiWait",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "choices": {
+                      "items": {
+                        "type": "integer"
+                      },
+                      "type": "array"
+                    },
+                    "minutes": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "choices",
+                    "minutes"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "How many minutes Read waits for an answer of the AI, and the choices.",
+        "tags": [
+          "AI"
+        ]
+      },
+      "put": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "putAiWait",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "minutes": {
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "choices": {
+                      "items": {
+                        "type": "integer"
+                      },
+                      "type": "array"
+                    },
+                    "minutes": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "choices",
+                    "minutes"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `ai_wait`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          }
+        },
+        "summary": "Changes how long Read waits for the AI, for everything it asks it: longer for a slow model at home.",
         "tags": [
           "AI"
         ]
@@ -1119,6 +1251,24 @@
             },
             "description": "OK"
           },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "waiting": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "waiting"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
           "400": {
             "content": {
               "application/json": {
@@ -1158,6 +1308,16 @@
               }
             },
             "description": "Unprocessable Entity: `nothing_found`"
+          },
+          "504": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Gateway Timeout: `ai_slow`"
           }
         },
         "summary": "An answer to a question from the articles the person follows, citing them.",
@@ -17046,6 +17206,9 @@
                       ],
                       "type": "object"
                     },
+                    "note": {
+                      "type": "string"
+                    },
                     "pickedAt": {
                       "format": "date-time",
                       "type": "string"
@@ -17089,6 +17252,9 @@
                           },
                           "minutes": {
                             "type": "integer"
+                          },
+                          "picture": {
+                            "type": "string"
                           },
                           "published": {
                             "format": "date-time",

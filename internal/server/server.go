@@ -81,6 +81,11 @@ type Server struct {
 	documents sync.Mutex
 	// translating is held while an article is translated.
 	translating sync.Mutex
+	// answersIn is within how long a request that prefers so is answered, and minute the minute the wait for the model is
+	// counted in; tests shorten both.
+	answersIn, minute time.Duration
+	// patient are the requests answered apart from their connection (patient.go).
+	patient patientWorks
 	// kept are the vectors of everything kept, to search the memory by meaning.
 	kept keptVectors
 	// graphSaved is when the article index's graphs were last saved or loaded, in seconds.
@@ -166,7 +171,7 @@ func New(c Config) *Server {
 	if c.Observe == nil {
 		c.Observe = observe.New(c.Now, nil)
 	}
-	s := &Server{Config: c, mux: http.NewServeMux(), limit: limiter{every: time.Minute, most: 10},
+	s := &Server{Config: c, mux: http.NewServeMux(), answersIn: answersIn, minute: time.Minute, limit: limiter{every: time.Minute, most: 10},
 		aiLimit: limiter{every: time.Minute, most: 20}, feedLimit: limiter{every: time.Minute, most: 60}, tagWake: make(chan struct{}, 1),
 		vecWake: make(chan struct{}, 1), skyWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1),
 		pageWake: make(chan struct{}, 1), waitingWake: make(chan struct{}, 1), pageBusy: map[int64]chan struct{}{}, writing: newSoundWork[writtenSoFar](), speaking: newSoundWork[saidSoFar]()}

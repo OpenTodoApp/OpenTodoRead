@@ -1,5 +1,14 @@
 import { useEffect, useId, useMemo, useState } from 'react'
-import { api, Refusal, type AIConfig, type AIInput, type Provider, type SummaryPrompt, type Tried } from '../api'
+import {
+  api,
+  Refusal,
+  type AIConfig,
+  type AIInput,
+  type AIWait,
+  type Provider,
+  type SummaryPrompt,
+  type Tried,
+} from '../api'
 import {
   Button,
   Chip,
@@ -68,6 +77,10 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
   const [summaries, setSummaries] = useState<SummaryPrompt | null>(null)
   const savedPrompt = useMemo(() => ({ prompt: summaries?.prompt ?? '' }), [summaries])
   const { draft: p, set: setPrompt, dirty: promptDirty, reset: resetPrompt } = useDraft(savedPrompt)
+  // How long to wait for the model has a setting of its own: it stays when the AI changes.
+  const [wait, setWait] = useState<AIWait | null>(null)
+  const savedWait = useMemo(() => ({ minutes: wait?.minutes ?? 0 }), [wait])
+  const { draft: t, set: setMinutes, dirty: waitDirty, reset: resetWait } = useDraft(savedWait)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   // The last try, and the values it tried: a result is shown only while the values on screen are the same.
@@ -79,11 +92,13 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
     url: useId(),
     key: useId(),
     prompt: useId(),
+    wait: useId(),
   }
 
   useEffect(() => {
     api.ai().then(setConfig, () => setConfig(off))
     api.summaryPrompt().then(setSummaries, onFail)
+    api.aiWait().then(setWait, onFail)
     // Once, when the page opens: onFail is a new function on every render of the settings.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
@@ -97,14 +112,15 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
     )
 
   const now = config ?? off
-  const signature = JSON.stringify(input(d, off))
+  const signed = (values: Draft) => JSON.stringify([input(values, off), t.minutes])
+  const signature = signed(d)
   const result = tried?.with === signature ? tried : null
 
   async function tryIt(values = d) {
     setTrying(true)
-    const sig = JSON.stringify(input(values, off))
+    const sig = signed(values)
     try {
-      setTried({ with: sig, ...(await api.tryAI(input(values, now))) })
+      setTried({ with: sig, ...(await api.tryAI(input(values, now), t.minutes || undefined)) })
     } catch (err) {
       setTried({ with: sig, problem: err instanceof Refusal && err.message ? err.message : words.offline })
     } finally {
@@ -121,6 +137,7 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
         setSummaries(kept)
         setPrompt({ prompt: kept.prompt }) // trimmed, or Read's own when it was empty
       }
+      if (waitDirty) setWait(await api.setAIWait(t.minutes))
       if (dirty) {
         const c = await api.setAI(input(d, now))
         setConfig(c)
@@ -233,6 +250,21 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
         {d.provider !== 'ollama' && (
           <KeyRow words={words} id={id.key} value={d.key} stored={keySaved} onChange={(key) => set({ key })} />
         )}
+        {wait && (needsAddress || wait.minutes !== wait.choices[0]) && (
+          <SettingRow
+            label={words.aiWait}
+            htmlFor={id.wait}
+            control={
+              <Select id={id.wait} value={t.minutes} onChange={(e) => setMinutes({ minutes: Number(e.target.value) })}>
+                {wait.choices.map((m) => (
+                  <option key={m} value={m}>
+                    {words.aiWaits(m)}
+                  </option>
+                ))}
+              </Select>
+            }
+          />
+        )}
         <TryRow
           words={words}
           disabled={!d.model.trim()}
@@ -301,7 +333,7 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
       </SettingsSection>
 
       <SaveBar
-        dirty={dirty || promptDirty}
+        dirty={dirty || promptDirty || waitDirty}
         busy={busy}
         error={error}
         words={{ unsaved: words.unsaved, discard: words.discard, save: words.saveAI }}
@@ -309,6 +341,7 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
         onDiscard={() => {
           reset()
           resetPrompt()
+          resetWait()
           setError('')
         }}
       />

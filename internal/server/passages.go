@@ -39,8 +39,8 @@ var (
 )
 
 func (s *Server) passageRoutes() {
-	s.handle("POST /api/v1/passage", signedIn, s.askPassage)
-	s.handle("POST /api/v1/items/{id}/translation", signedIn, s.translation)
+	s.handle("POST /api/v1/passage", signedIn, s.patiently(s.askPassage))
+	s.handle("POST /api/v1/items/{id}/translation", signedIn, s.patiently(s.translation))
 }
 
 type passageAsk struct {

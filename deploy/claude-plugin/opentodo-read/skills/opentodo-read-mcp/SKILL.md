@@ -45,6 +45,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | An article translated and shown so in Read | `translate_article` (needs the AI, and may cost them) |
 | A short summary of an article | `summarize_article` (needs the AI) |
 | How summaries are written | `get_summary_prompt`; `set_summary_prompt` only when they ask |
+| How long Read waits for a slow AI | `get_ai_wait`; `set_ai_wait` only when they ask |
 | Which sources are broken, quiet or never opened | `source_care` |
 | Whether a site is worth following | `preview_source`; `follow_source` follows it, only when they ask |
 | Their watchers and what they found | `list_watchers`, `watcher_news` |

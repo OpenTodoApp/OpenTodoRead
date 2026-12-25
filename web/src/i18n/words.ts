@@ -400,12 +400,15 @@ export const en = {
       key: 'The provider refused the key.',
       model: 'The provider does not know this model, or the address is wrong.',
       limit: 'The provider says too many requests, or no credit left.',
+      slow: 'It did not answer in time.',
       unreachable: 'Nothing answers at this address.',
     })[why ?? ''] ?? 'It did not work.',
   aiDemo:
     'On the demo the AI is pretend: it answers with sentences of the articles, without a model. On your own server you choose a real one.',
   provider: 'Provider',
   model: 'Model',
+  aiWait: 'Wait for an answer',
+  aiWaits: (minutes: number) => (minutes === 60 ? 'Up to an hour' : `Up to ${minutes} minutes`),
   baseUrl: 'Address',
   baseUrlHint:
     'Where the model answers: Ollama on another machine, or any server that speaks the OpenAI protocol (/chat/completions).',
@@ -1887,12 +1890,15 @@ export const it: Words = {
       key: 'Il fornitore ha rifiutato la chiave.',
       model: 'Il fornitore non conosce questo modello, o l’indirizzo è sbagliato.',
       limit: 'Il fornitore dice troppe richieste, o credito finito.',
+      slow: 'Non ha risposto in tempo.',
       unreachable: 'A questo indirizzo non risponde nessuno.',
     })[why ?? ''] ?? 'Non ha funzionato.',
   aiDemo:
     "Sulla demo l'AI è finta: risponde con frasi degli articoli, senza modello. Sul tuo server ne scegli una vera.",
   provider: 'Fornitore',
   model: 'Modello',
+  aiWait: 'Attesa della risposta',
+  aiWaits: (minutes: number) => (minutes === 60 ? 'Fino a un’ora' : `Fino a ${minutes} minuti`),
   baseUrl: 'Indirizzo',
   baseUrlHint:
     'Dove risponde il modello: Ollama su un’altra macchina, o un server qualsiasi che parla il protocollo di OpenAI (/chat/completions).',

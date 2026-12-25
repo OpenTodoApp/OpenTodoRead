@@ -47,6 +47,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **The phone apps reach a server that asks for a certificate** (mutual TLS). When yours does, the app says so and lets you choose
   it: on Android among those installed on the phone, on iPhone from your `.p12` file. It is offered to your server only, and
   forgotten when you change server.
+- **A slow AI at home can take its time.** Read waited three minutes for the AI. For Ollama and compatible servers, Settings › AI
+  now lets it wait 10, 30 or 60, for everything it asks. The answer also arrives when your browser or a proxy would have
+  given up long before, and Today opens at once with five by your signals until the AI has chosen. *For scripts and agents:*
+  `/api/v1/ai/wait`, `otr wait`, the MCP tools `get_ai_wait` and `set_ai_wait`; with `Prefer: respond-async`, what asks the AI answers
+  `202` within a minute while it works, and the same request again waits for the same work.
 - **Read without a server of your own.** InstaPods hosts it, from $3 a month: [how](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#instapods).
 
 ## 0.7.0 - 2026-12-24

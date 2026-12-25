@@ -93,6 +93,8 @@ function server(sources: unknown[] = []) {
       const set = write ? { ready: true, ...write, key: undefined, hasKey: !!write.key } : { ready: false }
       return json({ write: set, speak: { ready: false } })
     }
+    if (url === '/api/v1/ai/wait')
+      return json({ minutes: 3, ...(init.body ? JSON.parse(String(init.body)) : {}), choices: [3, 10, 30, 60] })
     if (url === '/api/v1/ai/try') return json({ chat: { ok: true, model: 'claude-opus-5-5', answer: 'OK' } })
     if (url === '/api/v1/ai' && init.method === 'PUT')
       return json({ ...JSON.parse(String(init.body)), hasKey: true, ready: true, embed: 'words' })
@@ -239,6 +241,22 @@ describe('Settings', () => {
     expect(screen.getByRole('switch', { name: en.collectNew }).getAttribute('aria-checked')).toBe('true')
     expect(screen.getByDisplayValue('claude-haiku-5-5')).toBeTruthy()
     expect(screen.getByRole('region', { name: en.unsaved })).toBeTruthy()
+  })
+  it('tries and saves a longer wait for a model at home', async () => {
+    const calls = server()
+    history.replaceState(null, '', '/settings/ai')
+    render(<App words={en} load={status} />)
+    const provider = await screen.findByLabelText(en.provider)
+    await screen.findByDisplayValue('claude-opus-5-5')
+    expect(screen.queryByLabelText(en.aiWait)).toBeNull()
+    fireEvent.change(provider, { target: { value: 'ollama' } })
+    fireEvent.change(await screen.findByLabelText(en.aiWait), { target: { value: '30' } })
+    fireEvent.click(screen.getByRole('button', { name: en.testAI }))
+    await waitFor(() => expect(calls.find((c) => c.startsWith('POST /api/v1/ai/try'))).toContain('"wait":30'))
+    expect(calls.some((c) => c.startsWith('PUT '))).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: en.saveAI }))
+    await waitFor(() => expect(calls).toContain('PUT /api/v1/ai/wait {"minutes":30}'))
+    expect((screen.getByLabelText(en.aiWait) as HTMLSelectElement).value).toBe('30')
   })
   it('changes the instructions for summaries without touching the AI, and goes back to those of Read', async () => {
     const calls = server()

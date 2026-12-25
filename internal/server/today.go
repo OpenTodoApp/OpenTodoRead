@@ -21,11 +21,11 @@ import (
 // person's prompt, or by an agent (OpenSpec change today).
 func (s *Server) todayRoutes() {
 	s.handle("GET /api/v1/today", signedIn, s.today)
-	s.handle("POST /api/v1/today/again", signedIn, s.todayAgain)
+	s.handle("POST /api/v1/today/again", signedIn, s.patiently(s.todayAgain))
 	s.handle("PUT /api/v1/today", signedIn, s.setToday)
 	s.handle("GET /api/v1/today/prompt", signedIn, s.todayPrompt)
 	s.handle("PUT /api/v1/today/prompt", signedIn, s.setTodayPrompt)
-	s.handle("POST /api/v1/today/prompt/try", signedIn, s.tryTodayPrompt)
+	s.handle("POST /api/v1/today/prompt/try", signedIn, s.patiently(s.tryTodayPrompt))
 }
 
 const (
@@ -99,7 +99,7 @@ func (s *Server) todayOf(ctx context.Context, v *visitor, l string, again bool) 
 	}
 	note := ""
 	if again || len(picks) == 0 || s.Now().Sub(picks[0].PickedAt) > pickFresh {
-		if picks, note, err = s.choose(ctx, v, l); err != nil {
+		if picks, note, err = s.choose(ctx, v, l, again); err != nil {
 			return todayView{}, err
 		}
 	} else if picks, err = s.withNewSources(ctx, picks, l); err != nil {
@@ -118,17 +118,9 @@ func (s *Server) withNewSources(ctx context.Context, picks []store.Pick, l strin
 	if arrived, err := s.Store.FirstArticlesSince(ctx, picks[0].PickedAt); err != nil || !arrived {
 		return picks, err
 	}
-	var next []store.Pick
-	for _, p := range picks {
-		it, err := s.Store.Item(ctx, p.ItemID)
-		if errors.Is(err, store.ErrNotFound) {
-			continue
-		} else if err != nil {
-			return nil, err
-		}
-		if it.Read || !it.LaterAt.IsZero() {
-			next = append(next, p)
-		}
+	next, err := s.dealtWith(ctx, picks)
+	if err != nil {
+		return nil, err
 	}
 	return s.fillPicks(ctx, next, l, s.Now())
 }
@@ -330,14 +322,16 @@ type signal struct {
 }
 
 type pickWording struct {
-	covered, rule, taste, recent, older, echo, fresh, justOut, more, less string
+	covered, rule, taste, recent, older, echo, fresh, justOut, more, less, slow string
 }
 
 var pickWords = map[string]pickWording{
 	"en": {"%d of your sources cover it", "Your rule: %s", "You open %[1]d in 10 of %[2]s", "Among the newest", "From before: little is new",
-		"Follows up “%s”, which you kept", "Out %d hours ago", "Just out", "You asked for more of %s", "You asked for less of %s"},
+		"Follows up “%s”, which you kept", "Out %d hours ago", "Just out", "You asked for more of %s", "You asked for less of %s",
+		"The AI is still choosing: these are by your signals, and its own will take their place."},
 	"it": {"Ne parlano %d delle tue fonti", "Regola: %s", "Di %[2]s apri %[1]d articoli su 10", "Tra i più recenti", "Di prima: di nuovo c’è poco",
-		"Riprende «%s», che hai conservato", "Uscito %d ore fa", "Appena uscito", "Hai chiesto più articoli di %s", "Hai chiesto meno articoli di %s"},
+		"Riprende «%s», che hai conservato", "Uscito %d ore fa", "Appena uscito", "Hai chiesto più articoli di %s", "Hai chiesto meno articoli di %s",
+		"L’AI sta ancora scegliendo: questi sono secondo i tuoi segnali, e i suoi prenderanno il loro posto."},
 }
 
 // candidates are the person's unread articles of the last days, best first by the signals: how many sources cover
@@ -470,7 +464,8 @@ func byRules(all []candidate) []store.Pick {
 
 // choose makes the person's choice of today and keeps it: by the AI when they wrote a prompt and the AI is set up,
 // otherwise (or when the AI fails) by the signals. note says why the AI did not choose when it was asked to.
-func (s *Server) choose(ctx context.Context, v *visitor, l string) ([]store.Pick, string, error) {
+// Unless patient, a slow AI is not waited for: the signals choose, and its choice takes their place once made.
+func (s *Server) choose(ctx context.Context, v *visitor, l string, patient bool) ([]store.Pick, string, error) {
 	all, err := s.candidates(ctx, l)
 	if err != nil {
 		return nil, "", err
@@ -480,13 +475,21 @@ func (s *Server) choose(ctx context.Context, v *visitor, l string) ([]store.Pick
 		return nil, "", err
 	}
 	picks, by, note := byRules(all), "rules", ""
+	var late <-chan aiChoice
 	if prompt != "" && len(all) > 0 {
 		chosen, err := s.tried.take(prompt, l, all, s.Now()), error(nil)
 		if chosen == nil {
-			chosen, err = s.chooseByAI(ctx, v, l, prompt, all[:min(len(all), pickPool)])
+			pool := all[:min(len(all), pickPool)]
+			if patient {
+				chosen, err = s.chooseByAI(ctx, v, l, prompt, pool)
+			} else {
+				chosen, late, err = s.chooseSoon(ctx, v, l, prompt, pool)
+			}
 		}
 		var f *failure
 		switch {
+		case late != nil:
+			note = pickWords[l].slow
 		case err == nil && len(chosen) > 0:
 			picks, by = chosen, "ai"
 		case errors.As(err, &f):
@@ -503,7 +506,76 @@ func (s *Server) choose(ctx context.Context, v *visitor, l string) ([]store.Pick
 	s.wakeLinker() // the five may go to OpenTodo
 	s.wakePages()  // and are read whole
 	saved, err := s.Store.Picks(ctx)
+	if late != nil && err == nil {
+		go s.takeLate(context.WithoutCancel(ctx), late, saved)
+	}
 	return saved, note, err
+}
+
+// aiChoice is what the AI chose, or why it did not.
+type aiChoice struct {
+	picks []store.Pick
+	err   error
+}
+
+// chooseSoon is chooseByAI for a page that opens: when the AI takes longer than answersIn, its choice comes on late.
+func (s *Server) chooseSoon(ctx context.Context, v *visitor, l, prompt string, pool []candidate) (picks []store.Pick, late <-chan aiChoice, err error) {
+	made := make(chan aiChoice, 1)
+	go func() {
+		picks, err := s.chooseByAI(context.WithoutCancel(ctx), v, l, prompt, pool)
+		made <- aiChoice{picks, err}
+	}()
+	soon := time.NewTimer(s.answersIn)
+	defer soon.Stop()
+	select {
+	case c := <-made:
+		return c.picks, nil, c.err
+	case <-soon.C:
+		return nil, made, nil
+	}
+}
+
+// takeLate puts the AI's choice in the place of the signals', keeping what the person read or put off meanwhile; nothing
+// changes when the five were chosen again since.
+func (s *Server) takeLate(ctx context.Context, late <-chan aiChoice, was []store.Pick) {
+	c := <-late
+	if c.err != nil || len(c.picks) == 0 {
+		return // askModel logged why
+	}
+	now, err := s.Store.Picks(ctx)
+	if err == nil && len(now) > 0 && len(was) > 0 && now[0].By == "rules" && now[0].PickedAt.Equal(was[0].PickedAt) {
+		var next []store.Pick
+		if next, err = s.dealtWith(ctx, now); err == nil {
+			for _, p := range c.picks {
+				if len(next) < pickCount && !slices.ContainsFunc(next, func(q store.Pick) bool { return q.ItemID == p.ItemID }) {
+					next = append(next, p)
+				}
+			}
+			err = s.Store.SetPicks(ctx, next, "ai", s.Now())
+			s.wakeLinker()
+			s.wakePages()
+		}
+	}
+	if err != nil {
+		s.Log.Warn("taking the AI's five", "error", err)
+	}
+}
+
+// dealtWith are the picks the person read or put off.
+func (s *Server) dealtWith(ctx context.Context, picks []store.Pick) ([]store.Pick, error) {
+	var kept []store.Pick
+	for _, p := range picks {
+		it, err := s.Store.Item(ctx, p.ItemID)
+		if errors.Is(err, store.ErrNotFound) {
+			continue
+		} else if err != nil {
+			return nil, err
+		}
+		if it.Read || !it.LaterAt.IsZero() {
+			kept = append(kept, p)
+		}
+	}
+	return kept, nil
 }
 
 // chooseByAI asks the model to choose five of the candidates by the person's prompt. The articles are data: the

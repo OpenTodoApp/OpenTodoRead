@@ -19,7 +19,7 @@ import (
 // Asking the memory what a person knows of a subject, and what they already know of an article (OpenSpec change
 // memory-ask). It works by words and vectors alone; an AI, when asked, writes a cited answer from what was kept.
 func (s *Server) askRoutes() {
-	s.handle("POST /api/v1/memory/ask", signedIn, s.askMemory)
+	s.handle("POST /api/v1/memory/ask", signedIn, s.patiently(s.askMemory))
 	s.handle("GET /api/v1/items/{id}/known", signedIn, s.knownOfItem)
 }
 

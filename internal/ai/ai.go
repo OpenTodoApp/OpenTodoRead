@@ -241,7 +241,11 @@ func (m *claude) ask(ctx context.Context, p Prompt) (string, Tokens, error) {
 		params.Betas = []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01}
 		params.Fallbacks = anthropic.BetaFallbacksParamOfDefault()
 	}
-	msg, err := m.client.Beta.Messages.New(ctx, params)
+	var wait []option.RequestOption
+	if until, ok := ctx.Deadline(); ok { // the SDK's own limit is ten minutes
+		wait = append(wait, option.WithRequestTimeout(time.Until(until)))
+	}
+	msg, err := m.client.Beta.Messages.New(ctx, params, wait...)
 	if err != nil {
 		var apiErr *anthropic.Error
 		if errors.As(err, &apiErr) {

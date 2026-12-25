@@ -18,6 +18,8 @@ type browser struct {
 	cookie string
 	// token, when set, signs in like a script: a bearer token, no cookie and no Origin.
 	token string
+	// prefer is the Prefer header, when set.
+	prefer string
 }
 
 func (b *browser) call(method, target string, body any) (*httptest.ResponseRecorder, map[string]any) {
@@ -40,6 +42,9 @@ func (b *browser) call(method, target string, body any) (*httptest.ResponseRecor
 		if b.cookie != "" {
 			r.Header.Set("Cookie", b.cookie)
 		}
+	}
+	if b.prefer != "" {
+		r.Header.Set("Prefer", b.prefer)
 	}
 	w := httptest.NewRecorder()
 	b.s.ServeHTTP(w, r)

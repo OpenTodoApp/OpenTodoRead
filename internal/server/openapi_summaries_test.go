@@ -203,6 +203,8 @@ var apiDocs = map[string]apiDoc{
 	"POST /api/v1/ask":                {"AI", "An answer to a question from the articles the person follows, citing them."},
 	"POST /api/v1/items/{id}/summary": {"AI", "A short summary of an article in light Markdown, kept until the instructions for summaries change."},
 	"GET /api/v1/summary/prompt":      {"AI", "The instructions the AI gets for a summary, and Read's own."},
+	"GET /api/v1/ai/wait":             {"AI", "How many minutes Read waits for an answer of the AI, and the choices."},
+	"PUT /api/v1/ai/wait":             {"AI", "Changes how long Read waits for the AI, for everything it asks it: longer for a slow model at home."},
 	"PUT /api/v1/summary/prompt":      {"AI", "Changes the instructions for summaries; empty goes back to Read's own."},
 	"POST /api/v1/rules/draft":        {"AI", "A rule drafted from a sentence, not saved."},
 

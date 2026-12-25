@@ -418,7 +418,9 @@ func (s *Server) fitFolder(ctx context.Context, texts []string) (string, []strin
 	if err := s.loadVectors(ctx, e.Name(), s.Now().Add(-vecDays*24*time.Hour)); err != nil {
 		return "", []string{}
 	}
-	vecs, err := e.Embed(ctx, texts[:min(10, len(texts))])
+	ectx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	vecs, err := e.Embed(ectx, texts[:min(10, len(texts))])
 	if err != nil {
 		return "", []string{}
 	}
