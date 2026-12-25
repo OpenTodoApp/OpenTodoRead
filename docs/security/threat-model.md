@@ -184,7 +184,8 @@ A feed, a site, or whoever controls its DNS.
 - **Mechanism:** `internal/outbound` checks the address at connection time in the dialer's `Control` (private,
   local and special ranges, including NAT64, 6to4, Teredo and IPv4-compatible addresses), refuses
   non-http(s) schemes and user info, follows at most 5 redirects and checks each, ignores the environment's proxies, and limits time and
-  size; `internal/content` sanitises with bluemonday's user-content policy and rewrites images to the signed image
+  size, before and after unpacking gzip (`internal/outbound/gzip.go`: only data that passes its checksum is read, and a broken
+  answer is asked for once more, without compression); `internal/content` sanitises with bluemonday's user-content policy and rewrites images to the signed image
   route (as is the picture a feed names beside an article); the image route serves only `image/*` and an SVG opened alone runs in a sandbox; the AI gets fetched text only
   inside `<material>`, which it cannot close, each article written by `ai.Article` (every value escaped), with
   `ai.Guard` in every system prompt; an Atom `xml:base` only ever resolves to an http(s) address, and the images it
@@ -265,7 +266,7 @@ A feed, a site, or whoever controls its DNS.
   `TestTheProxyIsNeverAskedForAPrivateAddress`, `TestTheOwnersNetworkAndConnectionsDoNotUseTheProxy`,
   `TestAProxyThatDoesNotWorkIsNamed`, `TestParseProxyKeepsThePasswordToItself` (`internal/outbound/proxy_test.go`),
   `TestASourceThroughTheProxy` (`internal/server/proxy_test.go`).
-- **Verified by:** `TestPublic`, `TestRefusesLocalAddresses`, `TestLimitsAndConditionalRequests`
+- **Verified by:** `TestPublic`, `TestRefusesLocalAddresses`, `TestLimitsAndConditionalRequests`, `TestCompressedAnswers`,
   `TestRedirectIsChecked`, `TestRedirectsEndAndDialIsChecked` (`internal/outbound/outbound_test.go`),
   `TestImportChecksAddressesAndStopsAtTheLimit` (`internal/server/sources_limits_test.go`), `TestPrivateAddressesAreRefused` (`internal/server/reader_test.go`),
   `TestListsOfAPage`, `TestAPageWithoutArticles` (`internal/feed/page_test.go`),

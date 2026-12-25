@@ -69,6 +69,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Move in every podcast episode.** With some podcasts the sound played, but the bar and the skips did nothing, because their
   host does not let a player start from the middle. Your server now does that part itself. A jump far ahead can take a moment
   with those.
+- **Feeds with untidy compression are read.** A source could fail with `gzip: invalid header`, now and then or always, because its
+  site adds stray bytes after the feed. Read ignores them, as browsers do. When what comes is really broken, Read asks once more
+  without compression, and the error of the source says what the site sent.
 
 ## 0.7.0 - 2026-12-24
 
