@@ -51,7 +51,6 @@ describe('the command bar', () => {
       <CommandBar
         words={en}
         commands={commands.map((c) => ({ ...c, run: () => void done.push(c.label) }))}
-        onSearch={(q) => done.push(`search ${q}`)}
         onClose={() => done.push('closed')}
       />,
     )
@@ -73,13 +72,16 @@ describe('the command bar', () => {
     expect(done).toEqual(['closed', 'Two'])
   })
 
-  it('ends with the search of the same words', () => {
+  it('says when no name answers, and Enter does nothing', () => {
     const { done, field } = open([command('One')])
-    fireEvent.change(field, { target: { value: ' on ' } })
-    expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['One', en.commandBar.search('on')])
     fireEvent.change(field, { target: { value: 'moon' } })
+    expect(screen.getByRole('status').textContent).toBe(en.noResults)
+    expect(screen.queryByRole('option')).toBeNull()
+    fireEvent.keyDown(field, { key: 'ArrowDown' })
     fireEvent.keyDown(field, { key: 'Enter' })
-    expect(done).toEqual(['closed', 'search moon'])
+    expect(done).toEqual([])
+    fireEvent.change(field, { target: { value: 'on' } })
+    expect(chosen()).toBe('One')
   })
 
   it('leaves Enter to a word still being composed', () => {

@@ -31,10 +31,10 @@ const commands = barCommands({
 
 const bar = (start?: string) => (
   <div className="h-dvh bg-canvas">
-    <CommandBar words={words} commands={commands} start={start} onSearch={nothing} onClose={nothing} />
+    <CommandBar words={words} commands={commands} start={start} onClose={nothing} />
   </div>
 )
 
 export const AtHand: StoryObj = { render: () => bar() }
 export const Typed: StoryObj = { render: () => bar('noti') }
-export const OnlyTheSearch: StoryObj = { render: () => bar('maratona di Trieste') }
+export const NothingFound: StoryObj = { render: () => bar('maratona di Trieste') }

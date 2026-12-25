@@ -960,7 +960,7 @@ describe('Reader', () => {
     }
   })
 
-  it('goes to a place and searches the articles from the command bar', async () => {
+  it('goes to a place and runs a command from the command bar', async () => {
     server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     await screen.findAllByText('Go 2')
@@ -973,9 +973,6 @@ describe('Reader', () => {
     }
     ask(en.stats.title)
     await waitFor(() => expect(location.pathname).toBe('/statistics'))
-    ask('zebra crossing')
-    const search = await screen.findByRole<HTMLInputElement>('searchbox', { name: en.search })
-    expect(search.value).toBe('zebra crossing')
     ask(en.newWatcher)
     expect(await screen.findByRole('dialog', { name: en.newWatcher })).toBeTruthy()
   })

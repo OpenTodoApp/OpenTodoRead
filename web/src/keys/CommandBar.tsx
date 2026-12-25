@@ -7,20 +7,18 @@ import { find, type Command } from './commands'
 import { ShortcutKeys } from './ShortcutKeys'
 import { shortcuts } from './shortcuts'
 
-/** The command bar, as OpenTodo's: one field that goes to any place by its name and runs any command. Its last row
- * searches the articles for the same words. */
+/** The command bar, as OpenTodo's: one field that goes to any place by its name and runs any command. The articles
+ * are searched with /, not here. */
 export function CommandBar({
   words,
   commands,
   start = '',
-  onSearch,
   onClose,
 }: {
   words: Words
   commands: Command[]
   /** What is typed at first (the workbench shows results with it). */
   start?: string
-  onSearch: (q: string) => void
   onClose: () => void
 }) {
   const ref = useModal()
@@ -28,10 +26,7 @@ export function CommandBar({
   const id = useId()
   const [typed, setTyped] = useState(start)
   const [chosen, setChosen] = useState(0)
-  const q = typed.trim()
   const rows = find(commands, typed)
-  if (q)
-    rows.push({ id: 'search', label: words.commandBar.search(q), icon: 'search', group: 'do', run: () => onSearch(q) })
   // The commands follow what is read in the background: the chosen row is always one that is there.
   const at = Math.min(chosen, rows.length - 1)
 
@@ -47,7 +42,9 @@ export function CommandBar({
 
   function onKeyDown(e: KeyboardEvent) {
     if (e.nativeEvent.isComposing) return
+    const none = rows.length === 0
     const step = { ArrowDown: 1, ArrowUp: -1 }[e.key]
+    if (none && (step || e.key === 'Enter')) return e.preventDefault()
     if (step) setChosen((at + step + rows.length) % rows.length)
     else if (e.key === 'Enter') run(rows[at])
     else if (e.key.toLowerCase() === 'k' && (e.metaKey || e.ctrlKey)) onClose()
@@ -69,9 +66,9 @@ export function CommandBar({
           <input
             data-focus
             role="combobox"
-            aria-expanded
+            aria-expanded={rows.length > 0}
             aria-controls={`${id}-list`}
-            aria-activedescendant={`${id}-${at}`}
+            aria-activedescendant={rows.length > 0 ? `${id}-${at}` : undefined}
             aria-autocomplete="list"
             aria-label={words.commandBar.title}
             placeholder={words.commandBar.hint}
@@ -86,16 +83,21 @@ export function CommandBar({
             className="min-w-0 flex-1 bg-transparent text-body text-default outline-none placeholder:text-faint"
           />
         </label>
+        {rows.length === 0 && (
+          <p role="status" className="px-4 py-3 text-body text-muted">
+            {words.noResults}
+          </p>
+        )}
         <div
           ref={list}
           id={`${id}-list`}
           role="listbox"
           aria-label={words.commandBar.title}
-          className="min-h-0 flex-1 overflow-y-auto p-2"
+          className={`min-h-0 flex-1 overflow-y-auto p-2 ${rows.length === 0 ? 'hidden' : ''}`}
         >
           {rows.map((c, i) => (
             <div key={c.id} role="presentation">
-              {c.id !== 'search' && c.group !== rows[i - 1]?.group && (
+              {c.group !== rows[i - 1]?.group && (
                 <p role="presentation" className="px-2 pt-2 pb-1 text-meta font-semibold text-muted">
                   {words.commandBar.groups[c.group]}
                 </p>

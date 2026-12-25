@@ -63,7 +63,7 @@ La pagina di un video di YouTube, di un canale che segui o salvata in **Più tar
 
 Da ogni posto `/` cerca, e `g` seguito da una lettera va in un posto: `t` Oggi, `h` Ascolta, `l` Più tardi, `m` Memoria, `e` Esplora, `s` Impostazioni. `?` mostra tutti i tasti, prima quelli della schermata in cui sei.
 
-`⌘K`, o `Ctrl+K` se non sei su un Mac, apre la barra dei comandi, anche mentre scrivi. Scrivi parte di un nome per andare a una fonte, una cartella, una raccolta, un osservatore, una schermata o una sezione delle impostazioni, o per aggiungere una fonte, salvare una pagina o creare un osservatore. Le frecce scelgono e `Invio` esegue. L’ultima riga cerca le stesse parole nei tuoi articoli.
+`⌘K`, o `Ctrl+K` se non sei su un Mac, apre la barra dei comandi, anche mentre scrivi. Scrivi parte di un nome per andare a una fonte, una cartella, una raccolta, un osservatore, una schermata o una sezione delle impostazioni, o per aggiungere una fonte, salvare una pagina o creare un osservatore. Le frecce scelgono e `Invio` esegue. Per cercare nei tuoi articoli premi `/`.
 
 ## Da altre parti
 

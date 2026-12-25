@@ -12,9 +12,9 @@ no key (the statistics, a section of the settings, a new watcher) needs the mous
 - It goes by name to a screen, a section of the settings, a source, a folder, a collection or a watcher, and opens what
   has a dialog: add a source, save a page, a new watcher, all the keys.
 - With nothing typed it lists the screens and the commands, each with its key.
-- Its last row searches the articles for the words typed, in the search there already is.
+- When no name answers it says so. Searching the articles stays with `/`.
 
-Not here: acting on the open article from the bar, commands of an AI, results of articles in the bar itself.
+Not here: acting on the open article from the bar, commands of an AI, searching the articles.
 
 ## Impact
 

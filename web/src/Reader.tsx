@@ -1484,11 +1484,6 @@ export function Reader({
             onNewWatcher: () => setEditing({}),
             onKeys: () => setKeysShown(true),
           })}
-          onSearch={(q) => {
-            setPlace({ show: 'all', q })
-            setTyped(q)
-            setSearching(true)
-          }}
           onClose={() => setCommanding(false)}
         />
       )}

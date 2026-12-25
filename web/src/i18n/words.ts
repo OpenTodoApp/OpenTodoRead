@@ -275,7 +275,6 @@ export const en = {
   commandBar: {
     title: 'Command bar',
     hint: 'Go to, or do…',
-    search: (q: string) => `Search the articles for “${q}”`,
     groups: { go: 'Go to', follow: 'What you follow', do: 'Do' },
     choose: 'Choose',
     run: 'Run',
@@ -1812,7 +1811,6 @@ export const it: Words = {
   commandBar: {
     title: 'Barra dei comandi',
     hint: 'Vai a, o fai…',
-    search: (q: string) => `Cerca “${q}” negli articoli`,
     groups: { go: 'Vai a', follow: 'Quello che segui', do: 'Fai' },
     choose: 'Scegli',
     run: 'Esegui',
