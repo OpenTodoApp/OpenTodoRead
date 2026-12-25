@@ -93,7 +93,11 @@ func linesOf(letters []pdf.Text) []line {
 	var cur strings.Builder
 	var sizes map[float64]int
 	var at line
+	// The library does not know how wide the letters of composite fonts are, and puts those of a run all where it begins:
+	// blind counts them.
+	blind := 0
 	end := func() {
+		blind = 0
 		if t := tidy(cur.String()); t != "" {
 			at.text = t
 			most := 0
@@ -114,8 +118,19 @@ func linesOf(letters []pdf.Text) []line {
 		if (l.S == "Ω" || l.S == "⊗") && strings.HasPrefix(l.Font, "CM") && (i+1 == len(letters) || letters[i+1].S != l.S) {
 			continue
 		}
+		// That line break again, in a composite font, which has no letter for it.
+		if l.S == "\uFFFD" && l.W == 0 {
+			continue
+		}
 		size := math.Round(l.FontSize*2) / 2
 		gap := l.X - at.right
+		if blind > 0 && gap > 0 { // no letter is wider than its size: only what they cannot fill is a gap
+			moved := gap > 0.5*l.FontSize
+			gap = max(0, gap-float64(blind)*at.size)
+			if moved {
+				blind = 0
+			}
+		}
 		// Another height, unless it is a small letter raised or lowered; or a jump back, or to another column.
 		if cur.Len() == 0 || math.Abs(l.Y-at.y) > 0.6*max(l.FontSize, at.size) || gap > 4*l.FontSize || gap < -2*l.FontSize {
 			end()
@@ -128,6 +143,11 @@ func linesOf(letters []pdf.Text) []line {
 		cur.WriteString(l.S)
 		sizes[size] += len(l.S)
 		at.right = max(at.right, l.X+l.W)
+		if l.W == 0 {
+			blind++
+		} else {
+			blind = 0
+		}
 	}
 	end()
 	return lines
