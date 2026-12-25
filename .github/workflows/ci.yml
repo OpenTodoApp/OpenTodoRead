@@ -123,7 +123,7 @@ jobs:
           path: mobile/android/app/build/outputs/apk/debug/app-debug.apk
   temp-android-shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -132,11 +132,12 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
           sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
           (cd mobile/android && ./gradlew --no-daemon -q :app:assembleDebug)
+          export ANDROID_AVD_HOME=$HOME/avd; mkdir -p $HOME/avd; ls -l /dev/kvm
           B=$ANDROID_HOME/cmdline-tools/latest/bin; export PATH=$PATH:$ANDROID_HOME/platform-tools
           yes | $B/sdkmanager emulator platform-tools "system-images;android-34;google_apis;x86_64" >/dev/null
           echo no | $B/avdmanager create avd -n t -k "system-images;android-34;google_apis;x86_64" -d pixel_6
           $ANDROID_HOME/emulator/emulator -avd t -no-window -no-audio -no-boot-anim -gpu swiftshader_indirect >/tmp/emu.log 2>&1 &
-          adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 3; done
+          sleep 60; tail -20 /tmp/emu.log; timeout 120 adb wait-for-device; until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 3; done
           mkdir shots; adb install mobile/android/app/build/outputs/apk/debug/app-debug.apk; adb root; sleep 5
           P=app.opentodo.read.debug; A=$P/app.opentodo.read.MainActivity
           for look in no yes; do
@@ -196,9 +197,11 @@ jobs:
       - name: TEMP shots of the certificate page
         if: always()
         run: |
+          curl -sv -m 20 https://client.badssl.com/ 2>&1 | grep -vE "^[{}]" | tail -40 || true
           mkdir -p shots; dev=$(xcrun simctl list devices available | grep -oE 'iPhone[^(]*\([0-9A-F-]{36}\)' | head -1 | grep -oE '[0-9A-F-]{36}')
           xcrun simctl boot "$dev" || true; xcrun simctl bootstatus "$dev"
           xcrun simctl install "$dev" mobile/ios/build/Build/Products/Debug-iphonesimulator/Read.app
+          xcrun simctl spawn "$dev" log stream --style compact --predicate 'process == "Read" OR (process CONTAINS "Networking" AND category == "Network")' > shots/ios.log 2>&1 & 
           for look in light dark; do
             xcrun simctl ui "$dev" appearance $look
             xcrun simctl launch --terminate-running-process "$dev" app.open-todo.read -origin https://client.badssl.com; sleep 15
