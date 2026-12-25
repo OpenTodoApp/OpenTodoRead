@@ -47,6 +47,16 @@ func TestAppearance(t *testing.T) {
 		t.Fatalf("accent %v", a["accent"])
 	}
 
+	// The folders in the sidebar: off until asked for, and left alone by the other changes.
+	if a["sidebarFolders"] != false {
+		t.Fatalf("folders %v", a["sidebarFolders"])
+	}
+	b.must(200, "PATCH", "/api/v1/appearance", map[string]any{"sidebarFolders": true})
+	b.must(400, "PATCH", "/api/v1/appearance", map[string]any{"sidebarFolders": "maybe"})
+	if a = b.must(200, "PATCH", "/api/v1/appearance", map[string]string{"mode": "dark"}); a["sidebarFolders"] != true {
+		t.Fatalf("folders %v", a["sidebarFolders"])
+	}
+
 	// A theme exported from OpenTodo, chosen as it is added; the same one twice is there once.
 	theme := func(file string) (doc map[string]any) {
 		raw, err := os.ReadFile("../themes/testdata/" + file)
@@ -87,13 +97,13 @@ func TestAppearance(t *testing.T) {
 
 	// The same through MCP.
 	agent := &browser{t: t, s: s, token: b.must(201, "POST", "/api/v1/tokens", map[string]string{"name": "agent"})["secret"].(string)}
-	got, failed := tool(t, agent, "set_appearance", map[string]any{"mode": "system", "accent": "#8a46a7", "light": "builtin:solarized-light"})
+	got, failed := tool(t, agent, "set_appearance", map[string]any{"mode": "system", "accent": "#8a46a7", "sidebarFolders": false, "light": "builtin:solarized-light"})
 	if failed {
 		t.Fatal(got)
 	}
 	is(got, "system", "builtin:solarized-light", "builtin:opentodo-dark")
-	if got["accent"] != "#8a46a7" {
-		t.Fatalf("accent %v", got["accent"])
+	if got["accent"] != "#8a46a7" || got["sidebarFolders"] != false {
+		t.Fatalf("accent %v, folders %v", got["accent"], got["sidebarFolders"])
 	}
 	if got, failed = tool(t, agent, "add_theme", map[string]any{"theme": mine, "use": true}); failed {
 		t.Fatal(got)

@@ -15,6 +15,7 @@ import {
 } from '../proposals/api-fixtures'
 import { AnswerPanel } from './AnswerPanel'
 import { ArticleView } from './ArticleView'
+import { CollectMenu } from './DecideMenus'
 import { CardSheet } from './CardSheet'
 import { DropPanel } from './DropPanel'
 import { EditionView } from './EditionView'
@@ -833,6 +834,29 @@ export const Sidebar: StoryObj = {
   ),
 }
 
+// The same with the folders and the unread counts, for who turned them on (change sidebar-folders).
+export const SidebarWithFolders: StoryObj = {
+  render: () => (
+    <div className="h-dvh w-60 bg-sidebar">
+      <AppSidebar
+        words={words}
+        me={{ email: 'ada@example.com', name: 'Ada' }}
+        version="0.4.0"
+        place={{ show: 'unread', source: sources[0].id }}
+        home="explore"
+        pins={pins.slice(0, 1)}
+        sources={sources}
+        watchers={watchers}
+        folders
+        onPlace={nothing}
+        onHome={nothing}
+        onSearch={nothing}
+        onSettings={nothing}
+      />
+    </div>
+  ),
+}
+
 const explorePage = (explore: ComponentProps<typeof ExplorePage>['explore']) => (
   <div className="min-h-dvh bg-surface">
     <ExplorePage
@@ -1090,7 +1114,7 @@ const deciding = (selected: boolean): Decide => ({
   selected,
   collections: labels.map((l) => l.label),
   onLater: nothing,
-  onCollect: nothing,
+  onCollect: async () => true,
   onSkip: nothing,
 })
 
@@ -1225,6 +1249,21 @@ export const CardReasons: StoryObj = {
       onCorrect={nothing}
       onClose={nothing}
     />
+  ),
+}
+
+// The collections of an article, in the sheet or under the bar of its card.
+export const Collections: StoryObj = {
+  render: () => (
+    <div className="w-72 rounded-card bg-pop p-1">
+      <CollectMenu
+        words={words}
+        collections={labels.map((l) => l.label)}
+        chosen={[labels[0].label]}
+        onChoose={async () => true}
+        onClose={nothing}
+      />
+    </div>
   ),
 }
 

@@ -645,6 +645,9 @@
                     "mode": {
                       "type": "string"
                     },
+                    "sidebarFolders": {
+                      "type": "boolean"
+                    },
                     "themes": {
                       "items": {
                         "properties": {
@@ -677,6 +680,7 @@
                     "dark",
                     "light",
                     "mode",
+                    "sidebarFolders",
                     "themes"
                   ],
                   "type": "object"
@@ -696,7 +700,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "The mode, the theme used for light and the one for dark, the person's own accent (`#rrggbb`, empty for the theme's), and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document).",
+        "summary": "The mode, the theme used for light and the one for dark, the person's own accent (`#rrggbb`, empty for the theme's), whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document).",
         "tags": [
           "Appearance"
         ]
@@ -717,6 +721,9 @@
                   },
                   "mode": {
                     "type": "string"
+                  },
+                  "sidebarFolders": {
+                    "type": "boolean"
                   }
                 },
                 "type": "object"
@@ -743,6 +750,9 @@
                     "mode": {
                       "type": "string"
                     },
+                    "sidebarFolders": {
+                      "type": "boolean"
+                    },
                     "themes": {
                       "items": {
                         "properties": {
@@ -775,6 +785,7 @@
                     "dark",
                     "light",
                     "mode",
+                    "sidebarFolders",
                     "themes"
                   ],
                   "type": "object"
@@ -791,7 +802,7 @@
                 }
               }
             },
-            "description": "Bad Request: `accent`, `theme`"
+            "description": "Bad Request: `accent`, `theme`, `unclear`"
           },
           "401": {
             "content": {
@@ -804,7 +815,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "Changes the mode (system, light, dark) the theme of a side or the accent (`#rrggbb`, or empty for the theme's own); what is left out stays.",
+        "summary": "Changes the mode (system, light, dark) the theme of a side or the accent (`#rrggbb`, or empty for the theme's own), or whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`); what is left out stays.",
         "tags": [
           "Appearance"
         ]
@@ -890,6 +901,9 @@
                     },
                     "mode": {
                       "type": "string"
+                    },
+                    "sidebarFolders": {
+                      "type": "boolean"
                     },
                     "themes": {
                       "items": {
@@ -979,6 +993,7 @@
                     "id",
                     "light",
                     "mode",
+                    "sidebarFolders",
                     "themes"
                   ],
                   "type": "object"
@@ -1055,6 +1070,9 @@
                     },
                     "mode": {
                       "type": "string"
+                    },
+                    "sidebarFolders": {
+                      "type": "boolean"
                     },
                     "themes": {
                       "items": {
@@ -1143,6 +1161,7 @@
                     "dark",
                     "light",
                     "mode",
+                    "sidebarFolders",
                     "themes"
                   ],
                   "type": "object"
@@ -4440,6 +4459,16 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `label`"
           },
           "401": {
             "content": {

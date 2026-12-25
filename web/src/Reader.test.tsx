@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act as settle, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from './i18n/words'
 import { still } from './player/still'
 import { PlayerContext } from './player/usePlayer'
 import { Reader } from './Reader'
+import { forgetAppearance, refreshAppearance } from './theme/appearance'
 
 afterEach(() => {
   cleanup()
@@ -954,6 +955,68 @@ describe('Reader', () => {
     })
   })
 
+  it('has the folders with their unread counts for who turned them on, in the drawer too', async () => {
+    server()
+    const plain = fetch
+    const source = { url: '', title: '', siteUrl: '', every: 0 }
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 })
+      if (url === '/api/v1/sources')
+        return json({
+          sources: [
+            { ...source, id: 's1', name: 'Go', folder: '', unread: 2 },
+            { ...source, id: 's2', name: 'Nature', folder: 'Science', unread: 3 },
+            { ...source, id: 's3', name: 'Quanta', folder: 'Science', unread: 4 },
+          ],
+        })
+      if (url === '/api/v1/pins')
+        return json({
+          pins: [
+            { kind: 'watcher', ref: 'w1', name: 'SQLite' },
+            { kind: 'folder', ref: 'Science', name: 'Science' },
+          ],
+          chosen: false,
+        })
+      if (url === '/api/v1/appearance')
+        return json({
+          mode: 'system',
+          light: 'builtin:opentodo-light',
+          dark: 'builtin:opentodo-dark',
+          accent: '',
+          themes: [],
+          sidebarFolders: true,
+        })
+      return plain(url, init)
+    })
+    await settle(refreshAppearance)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    const tree = within(await sidebar().findByRole('navigation', { name: en.sources }))
+    const names = () => tree.getAllByRole('button').map((b) => b.textContent || b.getAttribute('aria-label'))
+    expect(names()).toEqual([en.openFolder('Science'), 'Science7', 'Go2'])
+    // The folder does not stand in for a pin as well.
+    expect(within(sidebar().getByRole('navigation', { name: en.pinned })).getAllByRole('button')).toHaveLength(1)
+    fireEvent.click(tree.getByRole('button', { name: en.openFolder('Science') }))
+    expect(names()).toEqual([en.closeFolder('Science'), 'Science7', 'Nature3', 'Quanta4', 'Go2'])
+    fireEvent.click(tree.getByRole('button', { name: /^Quanta/ }))
+    expect(tree.getByRole('button', { name: /^Quanta/ }).getAttribute('aria-current')).toBe('page')
+    expect(sidebar().getByRole('button', { name: en.explore }).getAttribute('aria-current')).toBeNull()
+
+    // Closed, the folder is marked for the source it holds.
+    fireEvent.click(tree.getByRole('button', { name: en.closeFolder('Science') }))
+    expect(tree.getByRole('button', { name: /^Science/ }).getAttribute('aria-current')).toBe('page')
+    fireEvent.click(tree.getByRole('button', { name: en.openFolder('Science') }))
+
+    // In the drawer it is open as left, and its arrow does not close the drawer.
+    fireEvent.click(await screen.findByRole('button', { name: en.menu }))
+    const drawer = within(await screen.findByRole('dialog', { name: en.menu }))
+    fireEvent.click(drawer.getByRole('button', { name: en.closeFolder('Science') }))
+    fireEvent.click(drawer.getByRole('button', { name: en.openFolder('Science') }))
+    fireEvent.click(drawer.getByRole('button', { name: /^Nature/ }))
+    expect(screen.queryByRole('dialog', { name: en.menu })).toBeNull()
+    localStorage.clear()
+    settle(forgetAppearance)
+  })
+
   it('looks around in Explore, and comes back to it from an article', async () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
@@ -1275,6 +1338,75 @@ describe('Reader', () => {
     await waitFor(() =>
       expect(calls.some((c) => c.method === 'DELETE' && c.url === '/api/v1/items/1/ai-labels')).toBe(true),
     )
+  })
+
+  describe('collections from a card', () => {
+    /** Opens the collections in the sheet of the article, as on a phone. */
+    async function menu() {
+      await inList()
+      fireEvent.click((await screen.findAllByRole('button', { name: en.whyAndActions('Go 2') }))[0])
+      const sheet = within(screen.getByRole('dialog', { name: 'Go 2' }))
+      fireEvent.click(sheet.getByRole('button', { name: en.toCollection }))
+      return sheet
+    }
+    const ticked = (sheet: Awaited<ReturnType<typeof menu>>, name: string) =>
+      sheet.queryByRole('menuitemcheckbox', { name })?.getAttribute('aria-checked')
+    const sent = (calls: ReturnType<typeof server>, method: string) =>
+      calls.filter((c) => c.method === method && c.url.includes('/labels/')).map((c) => c.url)
+
+    it('adds a new one with a button, and ticks it', async () => {
+      const calls = server()
+      render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+      const sheet = await menu()
+      // A menu may hold only its items: what reads the screen would pass over a field in it.
+      expect(sheet.getByRole('menu').contains(sheet.getByLabelText(en.newLabel))).toBe(false)
+      fireEvent.change(sheet.getByLabelText(en.newLabel), { target: { value: ' Weekend ' } })
+      fireEvent.click(sheet.getByRole('button', { name: en.add }))
+      await waitFor(() => expect(ticked(sheet, 'Weekend')).toBe('true'))
+      expect(sent(calls, 'PUT')).toEqual(['/api/v1/items/1/labels/Weekend'])
+    })
+
+    it('shows those it is in, and takes it out and back in', async () => {
+      const calls = server()
+      render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+      const sheet = await menu()
+      expect(ticked(sheet, 'later')).toBe('true')
+      fireEvent.click(sheet.getByRole('menuitemcheckbox', { name: 'later' }))
+      await waitFor(() => expect(ticked(sheet, 'later')).toBe('false'))
+      expect(sent(calls, 'DELETE')).toEqual(['/api/v1/items/1/labels/later'])
+      // The same name in other capitals is that collection.
+      fireEvent.change(sheet.getByLabelText(en.newLabel), { target: { value: 'LATER' } })
+      fireEvent.click(sheet.getByRole('button', { name: en.add }))
+      await waitFor(() => expect(ticked(sheet, 'later')).toBe('true'))
+      expect(sent(calls, 'PUT')).toEqual(['/api/v1/items/1/labels/later'])
+    })
+
+    it('goes back to what it was when it is not saved, and says why', async () => {
+      server()
+      const answer = fetch
+      vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) =>
+        init.method === 'DELETE' && url.includes('/labels/')
+          ? new Response(JSON.stringify({ error: { code: 'label', message: 'No such label.' } }), { status: 400 })
+          : answer(url, init),
+      )
+      render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+      const sheet = await menu()
+      fireEvent.click(sheet.getByRole('menuitemcheckbox', { name: 'later' }))
+      expect(await screen.findByText('No such label.')).toBeTruthy()
+      expect(screen.queryByRole('dialog', { name: 'Go 2' })).toBeNull()
+      expect(ticked(await menu(), 'later')).toBe('true')
+    })
+
+    it('adds one at the end of the article with a button', async () => {
+      const calls = server()
+      render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+      await inList()
+      fireEvent.click((await screen.findAllByRole('button', { name: /^Go 2/ }))[0])
+      fireEvent.change(await screen.findByLabelText(en.newLabel), { target: { value: 'Weekend' } })
+      fireEvent.click(screen.getByRole('button', { name: en.add }))
+      expect(await screen.findByRole('button', { name: en.removeLabel('Weekend') })).toBeTruthy()
+      expect(sent(calls, 'PUT')).toEqual(['/api/v1/items/1/labels/Weekend'])
+    })
   })
 
   it('says when an article follows up something kept', async () => {

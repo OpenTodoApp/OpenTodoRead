@@ -7,7 +7,7 @@ import { CollectMenu, LaterMenu, Popover } from './DecideMenus'
 import { isEpisode, minutesOf } from './episodes'
 import { putOff, when } from './place'
 import { plain } from './plain'
-import { Reasons } from './Reasons'
+import { ReasonList } from './ReasonList'
 import { reasonsOf } from './reasons'
 import { Swipe } from './Swipe'
 import { useHold } from './useHold'
@@ -22,7 +22,8 @@ export type Decide = {
   collections: string[]
   /** Put off until an RFC 3339 time, or "someday"; "" brings it back now. */
   onLater: (item: Item, until: string) => void
-  onCollect: (item: Item, collection: string) => void
+  /** Puts it in a collection or takes it out, and says whether that was saved. */
+  onCollect: (item: Item, collection: string, on: boolean) => Promise<boolean>
   onSkip: (item: Item) => void
   /** A press on the card, which may become a drag. */
   onGrab?: (item: Item, e: PointerEvent<HTMLElement>) => void
@@ -105,7 +106,7 @@ export function ItemRow({
       <div className={menu ? '' : 'min-h-0'}>
         <div
           {...hold}
-          className={`group/card @container relative isolate rounded-card focus-within:z-raised hover:z-raised max-lg:rounded-none ${menu ? 'z-raised' : ''}`}
+          className={`group/card @container relative isolate rounded-card max-lg:rounded-none ${menu ? 'z-overlay' : 'focus-within:z-raised hover:z-raised'}`}
         >
           <Swipe
             words={words}
@@ -272,11 +273,10 @@ export function ItemRow({
                       ) : (
                         <CollectMenu
                           words={words}
-                          collections={decide.collections.filter((c) => !item.labels.includes(c))}
-                          onPick={(c) => {
-                            setMenu(null)
-                            decide.onCollect(item, c)
-                          }}
+                          collections={decide.collections}
+                          chosen={item.labels}
+                          onChoose={(c, on) => decide.onCollect(item, c, on)}
+                          onClose={() => setMenu(null)}
                         />
                       )}
                     </Popover>
@@ -351,7 +351,7 @@ function Badge({
           up ? 'bottom-full mb-1' : 'top-full'
         }`}
       >
-        <Reasons reasons={reasons} />
+        <ReasonList reasons={reasons} />
       </span>
     </span>
   )

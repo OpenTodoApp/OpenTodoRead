@@ -78,7 +78,8 @@ app does not. A wider text widens the article's column, unless its edge is dragg
 
 The sidebar's places have no counts (`Proposals/calm`, A, chosen on 2026-12-24; before, three groups of eight with numbers):
 Today, Listen, Later, Memory and Explore, then what the person pinned (`pins.ts`; the pin is above each list). What cannot wait is a
-dot: a watcher that found something, a source that cannot be read. Listen (`ListenPage.tsx`) and the memory's first page (`MemoryFront.tsx`) have the look of Today too. Routes and the galaxy are reached from the memory,
+dot: a watcher that found something, a source that cannot be read. Who turns on "Folders, sources and unread counts" (Settings › Appearance, chosen on 2026-12-25 for who follows
+many sources, off at first) has them under the pins (`SidebarFolders.tsx`): the arrow opens a folder, the name lists it; no hue dots there, as a dot is for what cannot wait. Listen (`ListenPage.tsx`) and the memory's first page (`MemoryFront.tsx`) have the look of Today too. Routes and the galaxy are reached from the memory,
 everything else from Explore (`ExplorePage.tsx`), which has the look of Today: the serif, `Piece` for an article, chips for names.
 There is one way to put an article aside for good, Keep, with the bookmark: no star, no second place.
 
@@ -193,7 +194,7 @@ field holds it, and a version the AI rewrites lands in that field with a way bac
 it would choose today is shown before anything is saved. An AI's text that a person will keep follows the same rule.
 
 A video is its still picture until it is pressed (`Video`). While it plays it stays at the top, no taller than about a third of the window,
-so that what is said can be read under it; the tools of the article come back in the room above it. It says neither how to use the times nor
+so that what is said can be read under it, with the mark of an episode's on the paragraph being said; the tools of the article come back in the room above it. It says neither how to use the times nor
 that a video has no transcript: the guide does.
 
 ## Help

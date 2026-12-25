@@ -136,6 +136,11 @@ func TestSearchRulesAndSuggestions(t *testing.T) {
 	}
 	b.must(204, "DELETE", "/api/v1/items/"+sqlite+"/labels/Databases", nil)
 	b.must(204, "PUT", "/api/v1/items/"+sqlite+"/labels/Later", nil)
+	// A name is as long as its letters are many, not its bytes.
+	accents := "/api/v1/items/" + sqlite + "/labels/" + strings.Repeat("%C3%A9", labelMost)
+	b.must(204, "PUT", accents, nil)
+	b.must(204, "DELETE", accents, nil)
+	b.must(400, "PUT", accents+"%C3%A9", nil)
 	rules := b.must(200, "GET", "/api/v1/rules", nil)["rules"].([]any)
 	if len(rules) != 2 || rules[0].(map[string]any)["hits"].(float64) != 2 {
 		t.Fatalf("rules %v", rules)

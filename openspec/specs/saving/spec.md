@@ -62,7 +62,8 @@ selected. It SHALL see no other page, and SHALL talk only to the server the pers
 A person SHALL be able to put an EPUB, PDF, Markdown, text or HTML file of up to 50 MB in Later, in the app, on the API and with `otr`;
 an agent SHALL be able to do so with a text. It SHALL be an article of the source of saved pages, with the title and the author the
 file names, or else the file's name. The same file again SHALL be the same article. What is in a file SHALL be cleaned as any fetched
-page, and nothing it names SHALL be asked of another server but images of the web, through the image route. The demo SHALL take no file.
+page, and nothing it names SHALL be asked of another server but images of the web, through the image route. A link to a
+place in the same file SHALL go to that place, and one to a place it does not have SHALL be only words. The demo SHALL take no file.
 
 #### Scenario: A book
 
@@ -83,6 +84,16 @@ page, and nothing it names SHALL be asked of another server but images of the we
 
 - **WHEN** a file has a password or the lock of its shop
 - **THEN** the answer says so and nothing is saved
+
+#### Scenario: The contents of a book
+
+- **WHEN** a person presses a chapter in the contents of a book
+- **THEN** the text goes to the start of that chapter, and the article stays open at the same address
+
+#### Scenario: A note
+
+- **WHEN** a person presses the number of a note, then the note's link back
+- **THEN** the text goes to the note, then back to the number with its sentence in sight, also when the book keeps its notes on pages out of its order
 
 ### Requirement: The pages of a PDF
 
@@ -160,6 +171,9 @@ channel and picture.
 
 An article that is the page of a video SHALL show its still picture, through this server. Its player SHALL be loaded from YouTube only when
 the person presses it, or a paragraph with a time, and SHALL then play from there and stay in view until closed.
+While it plays the paragraph being said SHALL stand out and SHALL stay in view under the player, unless the person moved elsewhere in the
+article. The app SHALL run no script of YouTube's for this, and SHALL take from the player only its time and whether it plays; when the
+player does not say them, the rest SHALL work the same.
 
 #### Scenario: Only reading
 
@@ -170,3 +184,18 @@ the person presses it, or a paragraph with a time, and SHALL then play from ther
 
 - **WHEN** they press a paragraph said at 1:15
 - **THEN** the video plays from there
+
+#### Scenario: Reading along
+
+- **WHEN** the video goes from what is said at 1:15 to what is said at 1:30
+- **THEN** the paragraph of 1:30 stands out, and comes into view if they were at the one before
+
+#### Scenario: Reading something else
+
+- **WHEN** they scrolled away from what is being said
+- **THEN** the page stays where they are
+
+#### Scenario: The same paragraph again
+
+- **WHEN** they press the paragraph they had pressed before
+- **THEN** the video goes back to it

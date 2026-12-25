@@ -680,7 +680,7 @@ func (s *Server) appSet(ctx context.Context, ids []int64, tag string, on bool) e
 	if !ok {
 		return nil // Google's other states, which Read has nothing for
 	}
-	if label = strings.TrimSpace(label); label == "" || len(label) > labelMost {
+	if label = strings.TrimSpace(label); label == "" || utf8.RuneCountInString(label) > labelMost {
 		return errLabel
 	}
 	for _, id := range ids {

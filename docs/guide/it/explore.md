@@ -15,6 +15,8 @@ I tuoi cinque sono per qualche minuto al giorno. Esplora è per quando ne vuoi a
 
 La puntina sopra la lista di una fonte, di una cartella, di una raccolta o di un osservatore la mette nella barra laterale, sotto **Fissati**; sceglila di nuovo per toglierla. Finché non scegli, lì ci sono i tuoi osservatori e le tue cartelle. Sul telefono la barra laterale si apre dal menu, o dalla tua foto in Oggi.
 
+Se segui molte fonti, può servirti vedere dove c’è qualcosa di nuovo. Accendi **Cartelle, fonti e non letti** in **Impostazioni › Aspetto**: anche le cartelle sono nella barra laterale, ognuna con quanti articoli non hai letto. La freccia la apre sulle sue fonti, e un nome ne mostra gli articoli. È spento finché non lo chiedi.
+
 ## Da altrove
 
-`otr explore` mostra le stesse cose, `otr pins` elenca quello che hai a portata di mano e lo cambia, e lo stesso fanno l’API e un agente via MCP.
+`otr explore` mostra le stesse cose, `otr pins` elenca quello che hai a portata di mano e lo cambia, e `otr theme -folders on` mette le cartelle nella barra laterale; lo stesso fanno l’API e un agente via MCP.

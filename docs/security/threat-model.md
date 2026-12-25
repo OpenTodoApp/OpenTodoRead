@@ -149,7 +149,9 @@ for people who run Read and the disclosure policy.
   address the server builds from an identifier of eleven letters (`content.VideoID`). It is another site's frame, the only one the
   policy allows (`frame-src https://www.youtube-nocookie.com`, `internal/server/server.go`); no script of YouTube's runs in the app, and
   an article cannot bring a frame of its own (`content.Clean`). A transcript is read into plain paragraphs and escaped
-  (`internal/transcript`). A video added by its address asks YouTube for its title alone, from the server.
+  (`internal/transcript`). A video added by its address asks YouTube for its title alone, from the server. To follow the video, the app
+  hears the messages of that frame alone, from YouTube's address alone, and takes from them a number of seconds and whether it plays; it
+  sends the frame one fixed message, that it listens.
 - **Verified by:** `TestSaveAVideo` (`internal/server/save_test.go`), `TestVideoID` (`internal/content/video_test.go`),
   `web/src/reader/Video.test.tsx`.
 - **Not defended:** once pressed, YouTube sees the person's address, their browser, the video, and the address of this server, without
@@ -202,13 +204,15 @@ A feed, a site, or whoever controls its DNS.
   never in the feed of a shared collection.
   A file a person brings (`internal/document`, `internal/server/documents.go`) is anyone's too: at most 50 MB, one at a time; of a
   book at most 16 MB of text once unpacked and 10 MB a picture, read by name inside the archive and never written to the disk under
-  it. What is in it goes through `content.Clean`; its own links are dropped and its pictures come through the signed image route,
-  from the stored file. A PDF is read by the server's own program started again (`opentodoread read-pdf`), without the server's
+  it. What is in it goes through `content.CleanFile`, with the rules of any page; its pictures come through the signed image route,
+  from the stored file. A link to a place in the same file stays, as `#` and a name Read makes; the names in the file never reach
+  the page, so it cannot take the name of something in the app, and the app looks for the place only inside that text. A PDF is read by the server's own program started again (`opentodoread read-pdf`), without the server's
   settings, for at most two minutes and 1 GB, because its reader is a library and a file can be made to keep it busy. The original is
   given back only to who is signed in, sandboxed and as a download, except a PDF, which the browser's own viewer opens. The pages of a
   PDF are also drawn in the app (`web/src/reader/pdf.ts`) by PDF.js, served by Read, in a worker and under the app's own content
   security policy, which it did not loosen: no `eval`, no WebAssembly, nothing asked of another server. Only pictures of the pages are
-  made: the scripts, forms and links of a PDF are not run or shown. Closed on the demo. Verified by `TestDocuments` (`internal/server/documents_test.go`), `TestEPUBTooLong`, `TestApart` and `FuzzPDF`
+  made: the scripts, forms and links of a PDF are not run or shown. Closed on the demo. Verified by `TestDocuments` (`internal/server/documents_test.go`),
+  `TestCleanFile` (`internal/content/file_test.go`), `TestEPUBTooLong`, `TestApart` and `FuzzPDF`
   (`internal/document/document_test.go`). Not defended: a flaw in the library that runs code would have the rights of the server's
   user; a flaw in the browser's PDF viewer; a flaw in PDF.js that runs code would act as the app, within its
   content security policy.

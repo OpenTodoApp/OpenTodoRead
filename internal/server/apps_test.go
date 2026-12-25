@@ -313,7 +313,9 @@ func TestAnAppChangesThings(t *testing.T) {
 		t.Errorf("tags %s", tags)
 	}
 	app.must(400, "POST", "/reader/api/0/disable-tag", url.Values{"s": {"user/-/label/To quote"}})
-	app.must(400, "POST", "/reader/api/0/edit-tag", url.Values{"i": {id(2)}, "a": {"user/-/label/" + strings.Repeat("a", labelMost+1)}})
+	app.must(400, "POST", "/reader/api/0/edit-tag", url.Values{"i": {id(2)}, "a": {"user/-/label/" + strings.Repeat("é", labelMost+1)}})
+	mark(url.Values{"i": {id(2)}, "a": {"user/-/label/" + strings.Repeat("é", labelMost)}})
+	mark(url.Values{"i": {id(2)}, "r": {"user/-/label/" + strings.Repeat("é", labelMost)}})
 
 	// All read, up to when the app last looked.
 	mark(url.Values{"i": {id(1), id(2)}, "r": {gRead}})

@@ -35,6 +35,8 @@ func TestCLITheme(t *testing.T) {
 		{[]string{"nord", "abc", "dark"}, `PATCH /api/v1/appearance {"dark":"builtin:nord","light":"user:abc","mode":"dark"}`},
 		{[]string{"#3263c3"}, `PATCH /api/v1/appearance {"accent":"#3263c3"}`},
 		{[]string{"accent"}, `PATCH /api/v1/appearance {"accent":""}`},
+		{[]string{"-folders", "on"}, `PATCH /api/v1/appearance {"sidebarFolders":true}`},
+		{[]string{"system", "-folders", "off"}, `PATCH /api/v1/appearance {"mode":"system","sidebarFolders":false}`},
 		{[]string{"-file", file}, `POST /api/v1/appearance/themes {"theme":{"opentodoTheme":1},"use":true}`},
 		{[]string{"-rm", "user:abc"}, "DELETE /api/v1/appearance/themes/abc "},
 	} {
@@ -51,5 +53,8 @@ func TestCLITheme(t *testing.T) {
 	}
 	if err := run(t.Context(), []string{"theme", "nope"}, io.Discard); err == nil {
 		t.Error("an unknown theme was accepted")
+	}
+	if err := run(t.Context(), []string{"theme", "-folders", "maybe"}, io.Discard); err == nil {
+		t.Error("neither on nor off was accepted")
 	}
 }

@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/readlater"
@@ -451,11 +452,11 @@ var mcpTools = []schema{
 		"description": "Keeps the price of a million tokens in and out of each AI model, by the model's name, replacing all the prices there were: reading_stats counts the cost with them. Only with prices the person gives or confirms.",
 		"inputSchema": object([]string{"prices"}, schema{"prices": schema{"type": "object", "additionalProperties": object([]string{"in", "out"}, schema{"in": schema{"type": "number", "minimum": 0}, "out": schema{"type": "number", "minimum": 0}})}})},
 	{"name": "appearance", "title": "How Read looks", "annotations": readOnly,
-		"description": "The mode (system: light or dark as the device; light; dark), the theme used for light and the one for dark, the person's own accent (#rrggbb, empty for the theme's), and every theme there is: OpenTodo's own two, the palettes that come with it, and those the person added (user:…, with their document).",
+		"description": "The mode (system: light or dark as the device; light; dark), the theme used for light and the one for dark, the person's own accent (#rrggbb, empty for the theme's), whether the sidebar lists the folders and sources with their unread counts (sidebarFolders), and every theme there is: OpenTodo's own two, the palettes that come with it, and those the person added (user:…, with their document).",
 		"inputSchema": object(nil, schema{})},
 	{"name": "set_appearance", "title": "Change how Read looks", "annotations": changes,
-		"description": "Changes the mode, the theme for light, the theme for dark or the accent; what is left out stays. The app shows it when the person next looks at it. Only when the person asks.",
-		"inputSchema": object(nil, schema{"mode": schema{"type": "string", "enum": store.Modes}, "light": str("The id of a light theme from appearance."), "dark": str("The id of a dark theme from appearance."), "accent": str("A colour as #rrggbb for buttons, links and the current place, in every theme; made lighter or darker where it would be hard to read. Empty for the theme's own.")})},
+		"description": "Changes the mode, the theme for light, the theme for dark, the accent or whether the folders are in the sidebar; what is left out stays. The app shows it when the person next looks at it. Only when the person asks.",
+		"inputSchema": object(nil, schema{"mode": schema{"type": "string", "enum": store.Modes}, "light": str("The id of a light theme from appearance."), "dark": str("The id of a dark theme from appearance."), "accent": str("A colour as #rrggbb for buttons, links and the current place, in every theme; made lighter or darker where it would be hard to read. Empty for the theme's own."), "sidebarFolders": schema{"type": "boolean", "description": "The folders and sources in the sidebar, each with how many articles are unread; off at first."}})},
 	{"name": "add_theme", "title": "Add a theme", "annotations": changes,
 		"description": "Adds a theme to the person's own (at most 20), and with use true chooses it for its side. The document is OpenTodo's theme format 1: opentodoTheme 1, id, name, author, licence, kind (light or dark), and seeds with canvas, surface, text and accent as #rrggbb or oklch(L C H); every other colour is derived from them with enough contrast, or set in tokens. Only when the person asks.",
 		"inputSchema": object([]string{"theme"}, schema{"theme": schema{"type": "object"}, "use": schema{"type": "boolean"}})},
@@ -1692,7 +1693,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		in.Label = strings.TrimSpace(in.Label)
-		if len(in.IDs) == 0 || len(in.IDs) > 200 || in.Label == "" || len(in.Label) > 40 {
+		if len(in.IDs) == 0 || len(in.IDs) > 200 || in.Label == "" || utf8.RuneCountInString(in.Label) > labelMost {
 			return nil, &failure{http.StatusBadRequest, "label", "Give 1 to 200 article ids and a label of up to 40 characters."}
 		}
 		done, missing := 0, []int64{}
