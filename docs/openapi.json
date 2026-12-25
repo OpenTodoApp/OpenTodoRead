@@ -5318,6 +5318,16 @@
               }
             },
             "description": "Unauthorized: `signed_out`"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway: `ai_failed`"
           }
         },
         "summary": "A short summary of an article in light Markdown, kept for each language until the instructions for summaries change. `language` (en, it, uk or original) wins over one named in them; `refresh` writes it again.",
