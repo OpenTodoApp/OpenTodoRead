@@ -10,6 +10,9 @@ struct ShellView: View {
     let origin: String
     @EnvironmentObject var model: AppModel
     @State private var failed = false
+    /// It failed because the server wants the phone's certificate, and has none or not a good one.
+    @State private var certificate = false
+    @State private var choosing = false
     @State private var offline = false
     @State private var reload = 0
     @ObservedObject private var bars = Bars.shared
@@ -18,7 +21,7 @@ struct ShellView: View {
         ZStack {
             // The room of the status bar and the home indicator, in the page's colour once it told it.
             (bars.color ?? Color("LaunchBackground")).ignoresSafeArea()
-            WebShell(origin: origin, pending: $model.pending, failed: $failed, offline: $offline, reload: reload)
+            WebShell(origin: origin, pending: $model.pending, failed: $failed, certificate: $certificate, offline: $offline, reload: reload)
                 .ignoresSafeArea(.container, edges: .bottom)
             if offline && !failed {
                 // The copy of what the app last showed, without a network: a note, and the way back.
@@ -40,11 +43,21 @@ struct ShellView: View {
             }
             if failed {
                 VStack(spacing: 12) {
-                    Text(word("shell.unreachable")).font(.title2)
+                    Text(certificate ? word(ClientIdentity.has(for: origin) ? "certificate.refused" : "certificate.needed") : word("shell.unreachable"))
+                        .font(certificate ? .body : .title2)
+                        .multilineTextAlignment(.center)
                     Text(origin).font(.subheadline).foregroundStyle(.secondary)
-                    Button(word("shell.tryAgain")) { failed = false; offline = false; reload += 1 }
-                        .buttonStyle(.borderedProminent)
-                        .frame(minHeight: 44)
+                    if certificate {
+                        Button(word("certificate.choose")) { choosing = true }
+                            .buttonStyle(.borderedProminent)
+                            .frame(minHeight: 44)
+                        Button(word("shell.tryAgain")) { again() }
+                            .frame(minHeight: 44)
+                    } else {
+                        Button(word("shell.tryAgain")) { again() }
+                            .buttonStyle(.borderedProminent)
+                            .frame(minHeight: 44)
+                    }
                     Button(word("shell.changeServer")) { model.changeServer() }
                         .frame(minHeight: 44)
                 }
@@ -53,6 +66,14 @@ struct ShellView: View {
                 .background(Color("LaunchBackground").ignoresSafeArea())
             }
         }
+        .certificatePicker(isPresented: $choosing, origin: origin) { again() }
+    }
+
+    private func again() {
+        failed = false
+        certificate = false
+        offline = false
+        reload += 1
     }
 }
 
@@ -60,10 +81,11 @@ struct WebShell: UIViewRepresentable {
     let origin: String
     @Binding var pending: URL?
     @Binding var failed: Bool
+    @Binding var certificate: Bool
     @Binding var offline: Bool
     let reload: Int
 
-    func makeCoordinator() -> Coordinator { Coordinator(origin: origin, failed: $failed, offline: $offline) }
+    func makeCoordinator() -> Coordinator { Coordinator(origin: origin, failed: $failed, certificate: $certificate, offline: $offline) }
 
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
@@ -109,7 +131,11 @@ struct WebShell: UIViewRepresentable {
         let origin: String
         let originURL: URL
         @Binding var failed: Bool
+        @Binding var certificate: Bool
         @Binding var offline: Bool
+        /// The server asked for the phone's certificate since the app opened. Not kept by page: WebKit can tell of the
+        /// question before the page's start, and a connection left open is not asked again.
+        private var asked = false
         /// The page shown is the kept copy (Snapshot), not the server's.
         var showingCopy = false
         /// The last page loaded was the copy, so trying again loads the server's address, not the copy.
@@ -129,10 +155,11 @@ struct WebShell: UIViewRepresentable {
             return c
         }
 
-        init(origin: String, failed: Binding<Bool>, offline: Binding<Bool>) {
+        init(origin: String, failed: Binding<Bool>, certificate: Binding<Bool>, offline: Binding<Bool>) {
             self.origin = origin
             originURL = URL(string: origin)!
             _failed = failed
+            _certificate = certificate
             _offline = offline
             super.init()
             NotificationCenter.default.addObserver(self, selector: #selector(leaving),
@@ -187,6 +214,36 @@ struct WebShell: UIViewRepresentable {
             }
         }
 
+        // MARK: The certificate a server asks of the phone (ClientIdentity)
+
+        func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge,
+                     completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+            guard ClientIdentity.asked(challenge) else { return completionHandler(.performDefaultHandling, nil) }
+            let space = challenge.protectionSpace
+            if Origin.signature(scheme: "https", host: space.host, port: space.port) == Origin.signature(originURL) { asked = true }
+            guard let credential = ClientIdentity.credential(for: space) else { return completionHandler(.performDefaultHandling, nil) }
+            completionHandler(.useCredential, credential)
+        }
+
+        /// Whether a load failed for want of a good certificate. A connection that drops after a certificate was offered
+        /// is more likely the network's.
+        private func wantsCertificate(_ error: Error) -> Bool {
+            StatusCheck.classify(error: error, asked: asked) == .clientCertificate
+                && !((error as NSError).code == NSURLErrorNetworkConnectionLost && ClientIdentity.has(for: origin))
+        }
+
+        /// Whether the server's answer is a proxy's refusal: a page, after it asked for a certificate (nginx's 400).
+        func refused(_ response: URLResponse) -> Bool {
+            guard asked, let url = response.url, Origin.same(url, originURL), let http = response as? HTTPURLResponse else { return false }
+            return StatusCheck.refuses(http.statusCode)
+        }
+
+        private func showCertificate() {
+            offline = false
+            certificate = true
+            failed = true
+        }
+
         // MARK: Navigation
 
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, preferences: WKWebpagePreferences,
@@ -232,6 +289,10 @@ struct WebShell: UIViewRepresentable {
         /// An answer of the server that is a file (OPML, the memory's export, a backup) is saved, not shown.
         func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
                      decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+            if response.isForMainFrame, refused(response.response) {
+                decisionHandler(.cancel)
+                return showCertificate()
+            }
             guard let url = response.response.url,
                   Downloads.saves(response: url, server: originURL, isAttachment: Downloads.isAttachment(response.response),
                                   canShowMIMEType: response.canShowMIMEType) else { return decisionHandler(.allow) }
@@ -249,6 +310,7 @@ struct WebShell: UIViewRepresentable {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             guard let url = webView.url, Origin.same(url, originURL) else { return }
             failed = false
+            certificate = false
             if !showingCopy {
                 offline = false
                 wasCopy = false
@@ -258,6 +320,7 @@ struct WebShell: UIViewRepresentable {
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
             // A link that was cancelled (to Safari) is no failure.
             if (error as NSError).code == NSURLErrorCancelled || (error as NSError).code == 102 { return }
+            if wantsCertificate(error) { return showCertificate() }
             // Already on the copy, a link that needs the server stays where it is.
             if showingCopy { return }
             if !showCopy(in: webView) { failed = true }

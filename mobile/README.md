@@ -27,6 +27,8 @@ libraries. minSdk 26, targetSdk 36. Application id `app.opentodo.read` (debug bu
 - The widget "Your five": today's five as the page last told them, how many are left, each row opens its article.
 - Back closes an open article, then leaves the app.
 - Server down: a native page with "Try again" and "Change server" (also a launcher shortcut).
+- A server that asks for a certificate (mutual TLS): Android's picker of the ones installed on the phone; the app
+  keeps the name (`ClientCert.kt`).
 
 Build: `make android` (JDK 21 and the Android SDK with `platforms;android-36` and `build-tools;36.0.0`): unit tests,
 lint, the debug APK and the unsigned release APK and AAB. CI runs the same and keeps `app-debug.apk` as the
@@ -39,6 +41,8 @@ sharing the App Group `group.app.open-todo.read`. The Xcode project is generated
 committed: `brew install xcodegen`, then `make ios` (or `cd mobile/ios && xcodegen generate && open Read.xcodeproj`).
 
 - The same first screen, demo, origin lock and "Change server" page as on Android.
+- A server that asks for a certificate: the person's `.p12`, its key kept in the app's keychain (`ClientIdentity.swift`).
+  The tests talk to a server on the simulator that wants one; the certificates in `ReadTests/Certificates` are theirs.
 - The share extension leaves the shared page in the App Group and opens the app on `/share` (`opentodoread://share`).
 - The widget "Your five" (small, medium, large) reads what the bridge left in the App Group; a row opens
   `opentodoread://item/ID`, which the app turns into `/?item=ID`.

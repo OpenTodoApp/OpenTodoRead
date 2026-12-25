@@ -9,6 +9,9 @@ struct SetupView: View {
     @State private var address = ""
     @State private var note = ""
     @State private var checking = false
+    /// The server that asked for the phone's certificate, which the person can choose here.
+    @State private var asking: String?
+    @State private var choosing = false
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -32,6 +35,13 @@ struct SetupView: View {
                 if !note.isEmpty {
                     Text(note).font(.subheadline).foregroundStyle(.secondary).accessibilityAddTraits(.updatesFrequently)
                 }
+                if asking != nil {
+                    Button { choosing = true } label: {
+                        Text(word("certificate.choose")).frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(checking)
+                }
                 Button { check(address) } label: {
                     Text(checking ? word("setup.checking") : word("setup.connect")).frame(maxWidth: .infinity, minHeight: 44)
                 }
@@ -48,12 +58,14 @@ struct SetupView: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .background(Color("LaunchBackground").ignoresSafeArea())
+        .certificatePicker(isPresented: $choosing, origin: asking ?? "") { if let asking { check(asking) } }
         .onAppear {
             if address.isEmpty, let o = Prefs.origin { address = o }
         }
     }
 
     private func check(_ text: String) {
+        asking = nil
         switch ServerAddress.parse(text) {
         case .invalid:
             note = word("setup.invalid")
@@ -69,6 +81,9 @@ struct SetupView: View {
                 case .ok: model.connected(origin)
                 case .noNetwork: note = word("setup.noNetwork")
                 case .untrusted: note = word("setup.untrusted")
+                case .clientCertificate:
+                    note = word(ClientIdentity.has(for: origin) ? "certificate.refused" : "certificate.needed")
+                    asking = origin
                 case .notRead: note = word("setup.notRead")
                 }
             }

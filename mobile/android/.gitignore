@@ -7,3 +7,5 @@ keystore.properties
 *.jks
 *.keystore
 *.p12
+# Made for the unit tests only (StatusCheckTest).
+!app/src/test/resources/*.p12

@@ -8,6 +8,15 @@ The Read app for Android and iPhone opens your own server, with what only an app
 - **Try the demo** opens the public demo, with sample sources and no account.
 - To use another server, choose **Change server** when the server does not answer, or on Android hold the app's icon.
 
+## A server that asks for a certificate
+
+Some people put a proxy in front of their server that lets in only the devices with a certificate (mutual TLS). When yours asks, the app says so and shows **Choose certificate**.
+
+- **On Android** first install the certificate in the phone's settings: search there for "certificate", and choose the one for VPN and apps. Then pick it in the list that Android shows. Read keeps only its name.
+- **On iPhone** choose the `.p12` file, in Files or iCloud Drive, and type its password. An app cannot use the certificates installed in the iPhone's Settings, so Read needs the file once: it keeps the key in the phone's keychain, and neither the file nor the password.
+- When the certificate expires, the app says that the server did not accept it, and you choose the new one there.
+- **Change server** forgets it.
+
 ## Sharing to Read
 
 - In any app choose **Share**, then **Read**. The [share sheet](sources.md) offers to follow the site, to ask what you already know about the page, or to search.
@@ -28,4 +37,4 @@ The Read app for Android and iPhone opens your own server, with what only an app
 
 ## What the app keeps
 
-Only the server's address and the widget's five, on the phone. Nothing goes to anyone but your server.
+Only the server's address, the widget's five and the certificate you chose, on the phone. Nothing goes to anyone but your server.
