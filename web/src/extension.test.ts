@@ -51,6 +51,16 @@ describe('the browser extension', () => {
     expect(document.querySelector('script')).toBeTruthy() // the page itself is left alone
   })
 
+  it.each([
+    ['its own address', '/tides', `${location.origin}/tides`],
+    ["another site's", 'https://other.example/tides', location.href],
+    ['only the front page', '/', location.href],
+    ['no address', 'https://', location.href],
+  ])('takes a canonical address that is %s', (_, href, url) => {
+    document.head.innerHTML = `<title>Tides</title><link rel="canonical" href="${href}">`
+    expect(seen().url).toBe(url)
+  })
+
   describe('on the page of a video', () => {
     const segments = {
       'the transcript of today': `<transcript-segment-view-model><div class="ytwTranscriptSegmentViewModelTimestamp">1:02:03</div>

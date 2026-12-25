@@ -9,11 +9,12 @@ export function seen() {
     img.removeAttribute('srcset')
   })
   copy.querySelectorAll('script:not([type="application/ld+json"]), style, link[rel~="stylesheet"], noscript, svg, template, iframe[src^="about:"]').forEach((e) => e.remove())
-  const canonical = document.querySelector('link[rel="canonical"]')?.href
-  // The address a site gives for the page, unless it is another site's or only its front page.
-  const same = canonical && new URL(canonical).host === location.host && new URL(canonical).pathname !== '/'
+  const link = document.querySelector('link[rel="canonical"]')?.href
+  // The address a site gives for the page, unless it is no address, another site's or only its front page.
+  const canonical = URL.canParse(link) && new URL(link)
+  const same = canonical && canonical.host === location.host && canonical.pathname !== '/'
   return {
-    url: same ? canonical : location.href,
+    url: same ? canonical.href : location.href,
     title: (document.querySelector('meta[property="og:title"]')?.content || document.title).trim(),
     html: '<!doctype html>' + copy.outerHTML,
     selected: String(getSelection()).trim(),
