@@ -47,6 +47,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **The phone apps reach a server that asks for a certificate** (mutual TLS). When yours does, the app says so and lets you choose
   it: on Android among those installed on the phone, on iPhone from your `.p12` file. It is offered to your server only, and
   forgotten when you change server.
+- **Read without a server of your own.** InstaPods hosts it, from $3 a month: [how](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#instapods).
 
 ## 0.7.0 - 2026-12-24
 
