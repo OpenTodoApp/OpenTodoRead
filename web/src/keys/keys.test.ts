@@ -105,6 +105,20 @@ describe('a key', () => {
     expect(press(['j', '?', 'Escape']).ran).toEqual([])
   })
 
+  it('opens the command bar also from a field, not over a dialog', () => {
+    const k = { key: 'k', ctrlKey: true }
+    expect(press([k], 'article', add('<input>'))).toEqual({ ran: ['commands'], taken: [true] })
+    expect(
+      press([
+        { ...k, shiftKey: true },
+        { ...k, altKey: true },
+        { ...k, metaKey: true },
+      ]).ran,
+    ).toEqual([])
+    add('<dialog open></dialog>')
+    expect(press([k])).toEqual({ ran: [], taken: [false] })
+  })
+
   it('stands back for a control that uses it', () => {
     expect(press(['Enter'], 'list', add('<button></button>')).ran).toEqual([])
     const radio = add('<div role="radiogroup"><button data-here></button></div>')

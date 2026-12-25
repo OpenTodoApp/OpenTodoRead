@@ -63,6 +63,8 @@ The page of a YouTube video, from a channel you follow or saved in **Later**, is
 
 From anywhere, `/` searches, and `g` followed by a letter goes to a place: `t` Today, `h` Listen, `l` Later, `m` Memory, `e` Explore, `s` Settings. `?` shows all the keys, those of the screen you are on first.
 
+`⌘K`, or `Ctrl+K` when you are not on a Mac, opens the command bar, also while you write. Type part of a name to go to a source, a folder, a collection, a watcher, a screen or a section of the settings, or to add a source, save a page or make a watcher. The arrows choose and `Enter` runs. The last row searches your articles for the same words.
+
 ## From elsewhere
 
 `otr list` (with `-order oldest`), `otr later` and `otr keep`, the API and an agent over MCP do the same.

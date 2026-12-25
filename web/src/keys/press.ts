@@ -1,4 +1,4 @@
-import { scopeOf, shortcuts, type Scope, type ShortcutId } from './shortcuts'
+import { MOD, scopeOf, shortcuts, type Scope, type ShortcutId } from './shortcuts'
 
 /** What each key does now. One that answers false did nothing, and the key keeps its use in the browser. */
 export type Handlers = Partial<Record<ShortcutId, () => boolean | void>>
@@ -23,6 +23,12 @@ function keyOf(e: KeyboardEvent): string | undefined {
   return named[e.key] ?? e.key
 }
 
+/** Whether a letter is pressed with ⌘ on a Mac, or with Ctrl elsewhere, and nothing else. */
+function isMod(e: KeyboardEvent, letter: string): boolean {
+  const other = MOD.held === 'metaKey' ? e.ctrlKey : e.metaKey
+  return e[MOD.held] && !other && !e.altKey && !e.shiftKey && e.key.toLowerCase() === letter
+}
+
 /** Runs what a key does, in the scope a person is in and then everywhere. It remembers a g that waits for its letter. */
 export function keyPresses() {
   let since: number | undefined
@@ -32,7 +38,12 @@ export function keyPresses() {
     since = undefined
     const at = e.target instanceof Element ? e.target : null
     // A key a control has used, or one that writes a character with an input method, is not ours.
-    if (e.defaultPrevented || e.isComposing || at?.closest(TYPING) || document.querySelector('dialog[open]')) return
+    if (e.defaultPrevented || e.isComposing) return
+    if (isMod(e, 'k')) {
+      if (document.querySelector('dialog[open]') || !handlers.commands || handlers.commands() === false) return
+      return e.preventDefault()
+    }
+    if (at?.closest(TYPING) || document.querySelector('dialog[open]')) return
     const key = keyOf(e)
     if (!key) return
     if (named[e.key] && key !== 'Esc' && at?.closest(OWN_ARROWS)) return
