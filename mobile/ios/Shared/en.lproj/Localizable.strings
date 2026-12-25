@@ -21,3 +21,13 @@
 "widget.minutes" = "%@ · %d min";
 "share.saved" = "Opening Read…";
 "shell.lastSeen" = "Offline: what Read last showed";
+"certificate.needed" = "This server asks for a certificate. Choose your .p12 file.";
+"certificate.refused" = "The server did not accept this certificate. Choose another.";
+"certificate.choose" = "Choose certificate";
+"certificate.password" = "Certificate password";
+"certificate.passwordBody" = "The one of the .p12 file. Read does not keep it.";
+"certificate.wrongPassword" = "Wrong password, or a file made in a way iPhone cannot read.";
+"certificate.unreadable" = "This file is not a certificate with its key.";
+"certificate.use" = "Use certificate";
+"certificate.cancel" = "Cancel";
+"certificate.ok" = "OK";

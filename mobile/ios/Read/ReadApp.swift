@@ -24,7 +24,10 @@ final class AppModel: ObservableObject {
     /// An address for the web view to load, set by a link or a share; the shell clears it once loaded.
     @Published var pending: URL?
 
+    init() { ClientIdentity.forget(unlessFor: origin) }
+
     func connected(_ origin: String) {
+        ClientIdentity.forget(unlessFor: origin)
         Prefs.origin = origin
         WidgetCenter.shared.reloadAllTimelines()
         self.origin = origin
@@ -32,6 +35,7 @@ final class AppModel: ObservableObject {
 
     func changeServer() {
         Prefs.origin = nil
+        ClientIdentity.forget()
         Snapshot.clear()
         WidgetCenter.shared.reloadAllTimelines()
         origin = nil

@@ -21,3 +21,13 @@
 "widget.minutes" = "%@ · %d min";
 "share.saved" = "Apro Read…";
 "shell.lastSeen" = "Senza rete: quello che Read mostrava";
+"certificate.needed" = "Questo server chiede un certificato. Scegli il tuo file .p12.";
+"certificate.refused" = "Il server non ha accettato questo certificato. Scegline un altro.";
+"certificate.choose" = "Scegli certificato";
+"certificate.password" = "Password del certificato";
+"certificate.passwordBody" = "Quella del file .p12. Read non la conserva.";
+"certificate.wrongPassword" = "Password sbagliata, o un file fatto in un modo che iPhone non sa leggere.";
+"certificate.unreadable" = "Questo file non è un certificato con la sua chiave.";
+"certificate.use" = "Usa certificato";
+"certificate.cancel" = "Annulla";
+"certificate.ok" = "OK";

@@ -7,11 +7,13 @@ import android.os.Bundle
 import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import java.net.URL
 import kotlin.concurrent.thread
 
 /**
@@ -22,6 +24,8 @@ class SetupActivity : Activity() {
     private lateinit var field: EditText
     private lateinit var note: TextView
     private lateinit var connect: Button
+    /** Shows when the server asks for the phone's certificate. */
+    private lateinit var choose: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,6 +64,11 @@ class SetupActivity : Activity() {
             minHeight = dp(48)
             setOnClickListener { check() }
         }
+        choose = Button(this).apply {
+            setText(R.string.certificate_choose)
+            minHeight = dp(48)
+            visibility = View.GONE
+        }
         // The public demo: Read with sample sources, no account, emptied every day.
         val demo = Button(this, null, android.R.attr.borderlessButtonStyle).apply {
             setText(R.string.setup_demo)
@@ -73,7 +82,7 @@ class SetupActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(24), dp(24), dp(24), dp(24))
-            listOf(title, body, label, field, note, connect, demo).forEach { addView(it) }
+            listOf(title, body, label, field, note, choose, connect, demo).forEach { addView(it) }
             setOnApplyWindowInsetsListener { v, insets ->
                 @Suppress("DEPRECATION")
                 v.setPadding(dp(24), dp(24) + insets.systemWindowInsetTop, dp(24), dp(24) + insets.systemWindowInsetBottom)
@@ -84,6 +93,7 @@ class SetupActivity : Activity() {
     }
 
     private fun check() {
+        choose.visibility = View.GONE
         when (val r = ServerAddress.parse(field.text.toString())) {
             ServerAddress.Result.Invalid -> note.setText(R.string.setup_invalid)
             is ServerAddress.Result.NeedsHttps -> note.text = getString(R.string.setup_needs_https, r.suggestion)
@@ -91,7 +101,8 @@ class SetupActivity : Activity() {
                 note.setText(if (r.insecure) R.string.setup_insecure else R.string.setup_checking)
                 connect.isEnabled = false
                 thread {
-                    val outcome = StatusCheck.run(r.origin)
+                    val offer = ClientCert.offer(this, ClientCert.server(URL(r.origin)))
+                    val outcome = StatusCheck.run(r.origin, Offering(offer))
                     runOnUiThread {
                         connect.isEnabled = true
                         when (outcome) {
@@ -102,6 +113,11 @@ class SetupActivity : Activity() {
                             }
                             StatusCheck.Outcome.NO_NETWORK -> note.setText(R.string.setup_no_network)
                             StatusCheck.Outcome.UNTRUSTED -> note.setText(R.string.setup_untrusted)
+                            StatusCheck.Outcome.CLIENT_CERT -> {
+                                note.setText(if (offer != null) R.string.certificate_refused else R.string.certificate_needed)
+                                choose.visibility = View.VISIBLE
+                                choose.setOnClickListener { ClientCert.choose(this, r.origin) { check() } }
+                            }
                             StatusCheck.Outcome.NOT_READ -> note.setText(R.string.setup_not_read)
                         }
                     }

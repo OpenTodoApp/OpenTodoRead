@@ -121,6 +121,15 @@ final class DownloadSaver: NSObject, WKDownloadDelegate, UIDocumentPickerDelegat
         completionHandler(file)
     }
 
+    /// A download opens connections of its own: the server asks each for the phone's certificate.
+    func download(_ download: WKDownload, didReceive challenge: URLAuthenticationChallenge,
+                  completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        guard let credential = ClientIdentity.credential(for: challenge.protectionSpace) else {
+            return completionHandler(.performDefaultHandling, nil)
+        }
+        completionHandler(.useCredential, credential)
+    }
+
     func downloadDidFinish(_ download: WKDownload) {
         guard let entry = running.removeValue(forKey: ObjectIdentifier(download)) else { return }
         finished.append((entry.file, entry.preview))

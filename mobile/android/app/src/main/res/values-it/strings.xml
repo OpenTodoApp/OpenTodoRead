@@ -26,4 +26,7 @@
     <string name="widget_empty">Apri Read per vedere qui i cinque di oggi.</string>
     <string name="widget_no_server">Apri Read e collegalo al tuo server.</string>
     <string name="widget_source_minutes">%1$s · %2$d min</string>
+    <string name="certificate_needed">Questo server chiede un certificato. Scegli quello installato su questo telefono. Se non l\'hai ancora installato, fallo nelle impostazioni di Android: cerca lì “certificato”.</string>
+    <string name="certificate_refused">Il server non ha accettato questo certificato. Scegline un altro.</string>
+    <string name="certificate_choose">Scegli certificato</string>
 </resources>

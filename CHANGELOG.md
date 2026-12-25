@@ -44,6 +44,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **The page no longer zooms by accident on a phone.** Pressing a field on an iPhone does not enlarge the page any more. In the
   app, or with Read on the home screen, neither do two fingers: who wants it turns on **Zoom with two fingers** in Settings ›
   Appearance. An article's text size is where it was.
+- **The phone apps reach a server that asks for a certificate** (mutual TLS). When yours does, the app says so and lets you choose
+  it: on Android among those installed on the phone, on iPhone from your `.p12` file. It is offered to your server only, and
+  forgotten when you change server.
 
 ## 0.7.0 - 2026-12-24
 

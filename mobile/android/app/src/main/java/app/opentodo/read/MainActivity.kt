@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
+import android.webkit.ClientCertRequest
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -24,6 +25,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import java.net.URL
+import kotlin.concurrent.thread
 
 /**
  * The app: the person's own Read server in a full-screen web view, as OpenTodo's shell does with OpenTodo. The web app
@@ -36,6 +39,10 @@ class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
     private lateinit var origin: String
     private lateinit var failed: View
+    private lateinit var reason: TextView
+    private lateinit var choose: Button
+    /** The server wants the phone's certificate, and has none or not a good one: the page says so until tried again. */
+    private var refused = false
     private lateinit var root: FrameLayout
     private var choosing: ValueCallback<Array<Uri>>? = null
     private val saver = Saver(this, SAVE)
@@ -137,6 +144,7 @@ class MainActivity : ComponentActivity() {
 
     private fun changeServer() {
         Bridge.forget(applicationContext)
+        ClientCert.forget(applicationContext)
         startActivity(Intent(this, SetupActivity::class.java))
         finish()
     }
@@ -165,13 +173,44 @@ class MainActivity : ComponentActivity() {
         }
 
         override fun onPageFinished(view: WebView, url: String) {
-            if (sameOrigin(Uri.parse(url))) failed.visibility = View.GONE
+            if (!refused && sameOrigin(Uri.parse(url))) failed.visibility = View.GONE
+        }
+
+        /** Asked once by each server until the app closes: the web view keeps the answer. */
+        override fun onReceivedClientCertRequest(view: WebView, request: ClientCertRequest) {
+            ClientCert.answer(this@MainActivity, request)
+            if (ClientCert.server(request.host, request.port) == ClientCert.server(URL(origin))) checkCertificate()
         }
 
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
             // The web app's offline copy answers when it can; only a page that could not open at all shows this.
             if (request.isForMainFrame) failed.visibility = View.VISIBLE
         }
+    }
+
+    /**
+     * Whether the server takes the certificate, or can do without. A refusal reaches the web view in many ways, and not
+     * at all when the web app opens from its offline copy, so the app asks the server itself.
+     */
+    private fun checkCertificate() {
+        thread {
+            val offer = ClientCert.offer(this, ClientCert.server(URL(origin)))
+            if (StatusCheck.run(origin, Offering(offer)) != StatusCheck.Outcome.CLIENT_CERT) return@thread
+            runOnUiThread {
+                refused = true
+                reason.setText(if (offer != null) R.string.certificate_refused else R.string.certificate_needed)
+                choose.visibility = View.VISIBLE
+                failed.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    /** Loads the page again; the web view forgets its answer to a server that asked for a certificate. */
+    private fun again() {
+        refused = false
+        reason.setText(R.string.unreachable)
+        choose.visibility = View.GONE
+        WebView.clearClientCertPreferences { if (!isDestroyed) web.reload() }
     }
 
     private inner class Chrome : WebChromeClient() {
@@ -207,21 +246,29 @@ class MainActivity : ComponentActivity() {
             setBackgroundResource(bg.resourceId)
             isClickable = true
             visibility = View.GONE
-            addView(TextView(context).apply {
+            reason = TextView(context).apply {
                 setText(R.string.unreachable)
                 setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
                 gravity = Gravity.CENTER
                 setPadding(0, 0, 0, dp(8))
-            })
+            }
+            addView(reason)
             addView(TextView(context).apply {
                 text = origin
                 gravity = Gravity.CENTER
                 setPadding(0, 0, 0, dp(24))
             })
+            choose = Button(context).apply {
+                setText(R.string.certificate_choose)
+                minHeight = dp(48)
+                visibility = View.GONE
+                setOnClickListener { ClientCert.choose(this@MainActivity, origin) { again() } }
+            }
+            addView(choose)
             addView(Button(context).apply {
                 setText(R.string.try_again)
                 minHeight = dp(48)
-                setOnClickListener { web.reload() }
+                setOnClickListener { again() }
             })
             addView(Button(context).apply {
                 setText(R.string.change_server)

@@ -74,6 +74,7 @@ class Saver(private val activity: Activity, private val request: Int) {
     private fun fetch(url: String, userAgent: String?, dir: File): File? {
         dir.mkdirs()
         val c = URL(url).openConnection() as HttpURLConnection
+        ClientCert.secure(activity, c)
         c.instanceFollowRedirects = false
         c.connectTimeout = 15_000
         c.readTimeout = 60_000

@@ -55,6 +55,21 @@ final class ReadTests: XCTestCase {
         XCTAssertEqual(StatusCheck.classify(error: NSError(domain: NSURLErrorDomain, code: NSURLErrorCannotFindHost)), .noNetwork)
     }
 
+    func testAServerThatAsksForACertificate() {
+        func failed(_ code: Int, asked: Bool) -> StatusCheck.Outcome {
+            StatusCheck.classify(error: NSError(domain: NSURLErrorDomain, code: code), asked: asked)
+        }
+        XCTAssertEqual(failed(NSURLErrorClientCertificateRequired, asked: false), .clientCertificate)
+        XCTAssertEqual(failed(NSURLErrorSecureConnectionFailed, asked: true), .clientCertificate)
+        XCTAssertEqual(failed(NSURLErrorSecureConnectionFailed, asked: false), .untrusted)
+        XCTAssertEqual(failed(NSURLErrorServerCertificateUntrusted, asked: true), .untrusted)
+        XCTAssertEqual(failed(NSURLErrorNetworkConnectionLost, asked: true), .clientCertificate)
+        XCTAssertEqual(failed(NSURLErrorTimedOut, asked: true), .noNetwork)
+        XCTAssertEqual(StatusCheck.classify(status: 400, body: nil, asked: true), .clientCertificate)
+        XCTAssertEqual(StatusCheck.classify(status: 400, body: nil), .notRead)
+        XCTAssertEqual(StatusCheck.classify(status: 200, body: Data(#"{"version":"1"}"#.utf8), asked: true), .ok)
+    }
+
     func testFilesAreSavedOnlyFromTheServer() {
         let server = URL(string: "https://read.example.com")!
         XCTAssertTrue(Downloads.fromServer(URL(string: "https://read.example.com/api/v1/opml")!, server: server))
