@@ -53,6 +53,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   `/api/v1/ai/wait`, `otr wait`, the MCP tools `get_ai_wait` and `set_ai_wait`; with `Prefer: respond-async`, what asks the AI answers
   `202` within a minute while it works, and the same request again waits for the same work.
 - **Read without a server of your own.** InstaPods hosts it, from $3 a month: [how](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#instapods).
+- **Folders in the sidebar, if you want them.** Who follows many sources can see again where something is new: turn on **Folders,
+  sources and unread counts** in Settings › Appearance, and every folder is in the sidebar with how many articles are unread, and opens to its sources
+  with an arrow. Off, as it is at first, the sidebar stays as it was. *For scripts and agents:* `sidebarFolders` in
+  `/api/v1/appearance` and in the MCP tool `set_appearance`, `otr theme -folders on`.
 
 ## 0.7.0 - 2026-12-24
 

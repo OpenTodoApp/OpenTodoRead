@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
@@ -22,6 +23,8 @@ func (s *Server) appearanceRoutes() {
 	s.handle("DELETE /api/v1/appearance/themes/{id}", signedIn, s.removeTheme)
 }
 
+const sidebarFoldersSetting = "sidebar_folders"
+
 type themeView struct {
 	ID     string `json:"id"`
 	Name   string `json:"name"`
@@ -36,8 +39,10 @@ type appearanceView struct {
 	Light string `json:"light"`
 	Dark  string `json:"dark"`
 	// Accent is the person's own, #rrggbb; empty is each theme's.
-	Accent string      `json:"accent"`
-	Themes []themeView `json:"themes"`
+	Accent string `json:"accent"`
+	// SidebarFolders is whether the sidebar lists the folders and sources with their unread counts.
+	SidebarFolders bool        `json:"sidebarFolders"`
+	Themes         []themeView `json:"themes"`
 }
 
 func (s *Server) appearanceOf(ctx context.Context) (appearanceView, error) {
@@ -45,7 +50,11 @@ func (s *Server) appearanceOf(ctx context.Context) (appearanceView, error) {
 	if err != nil {
 		return appearanceView{}, err
 	}
-	out := appearanceView{Mode: a.Mode, Light: cmp.Or(a.Light, "builtin:opentodo-light"), Dark: cmp.Or(a.Dark, "builtin:opentodo-dark"), Accent: a.Accent}
+	folders, err := s.Store.Setting(ctx, sidebarFoldersSetting)
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		return appearanceView{}, err
+	}
+	out := appearanceView{Mode: a.Mode, Light: cmp.Or(a.Light, "builtin:opentodo-light"), Dark: cmp.Or(a.Dark, "builtin:opentodo-dark"), Accent: a.Accent, SidebarFolders: string(folders) == "true"}
 	for _, t := range themes.Builtin {
 		out.Themes = append(out.Themes, themeView{"builtin:" + t.ID, t.Name, t.Author, t.Kind, nil})
 	}
@@ -76,6 +85,8 @@ type look struct {
 	Light  *string `json:"light"`
 	Dark   *string `json:"dark"`
 	Accent *string `json:"accent"`
+
+	SidebarFolders *bool `json:"sidebarFolders"`
 }
 
 func (s *Server) change(ctx context.Context, in look) (appearanceView, error) {
@@ -94,6 +105,11 @@ func (s *Server) change(ctx context.Context, in look) (appearanceView, error) {
 		return appearanceView{}, errAccent
 	} else if err != nil {
 		return appearanceView{}, err
+	}
+	if in.SidebarFolders != nil {
+		if err := s.Store.SetSetting(ctx, sidebarFoldersSetting, strconv.AppendBool(nil, *in.SidebarFolders)); err != nil {
+			return appearanceView{}, err
+		}
 	}
 	return s.appearanceOf(ctx)
 }

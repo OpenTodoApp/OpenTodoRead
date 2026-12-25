@@ -111,6 +111,16 @@ describe('Appearance', () => {
     expect(screen.queryByRole('button', { name: en.themeAlso('Solarized Light', false) })).toBeNull()
   })
 
+  it('puts the folders in the sidebar only for who asks', async () => {
+    server()
+    history.replaceState(null, '', '/settings/appearance')
+    app()
+    const folders = await screen.findByRole('switch', { name: en.sidebarFolders })
+    expect(folders.getAttribute('aria-checked')).toBe('false')
+    fireEvent.click(folders)
+    await waitFor(() => expect(kept.sidebarFolders).toBe(true))
+  })
+
   it('goes back to what the server has when it refuses', async () => {
     server()
     refuse = true

@@ -18,7 +18,8 @@ import { useWide } from './route'
 /** The server keeps as many of the person's own (internal/store, MaxThemes). */
 const MAX = 20
 
-/** Settings › Appearance, as OpenTodo's: the mode, a theme for each side, and themes made elsewhere. */
+/** Settings › Appearance, as OpenTodo's: the mode, a theme for each side, what the sidebar shows, and themes
+ * made elsewhere. */
 export function Appearance({ words, onNote, onFail }: PageProps) {
   const looks = useAppearance()
   const night = useWide('(prefers-color-scheme: dark)')
@@ -72,16 +73,6 @@ export function Appearance({ words, onNote, onFail }: PageProps) {
           <Accents words={words} value={looks.accent} onChange={(accent) => change({ accent })} />
         </div>
       </SettingsSection>
-      {touch && (
-        <SettingsSection title={words.thisDevice}>
-          <SettingRow
-            label={words.pinchZoom}
-            htmlFor="pinch-zoom"
-            control={<Switch id="pinch-zoom" checked={zoom} onChange={setZoom} label={words.pinchZoom} hideLabel />}
-            inline
-          />
-        </SettingsSection>
-      )}
       <MoreThemes
         words={words}
         looks={looks}
@@ -92,6 +83,30 @@ export function Appearance({ words, onNote, onFail }: PageProps) {
           if (!used) onNote(words.themeAdded(docs.map((d) => d.name).join(', ')))
         }}
       />
+      <SettingsSection title={words.sidebar}>
+        <SettingRow
+          label={words.sidebarFolders}
+          control={
+            <Switch
+              checked={!!looks.sidebarFolders}
+              onChange={(sidebarFolders) => change({ sidebarFolders })}
+              label={words.sidebarFolders}
+              hideLabel
+            />
+          }
+          inline
+        />
+      </SettingsSection>
+      {touch && (
+        <SettingsSection title={words.thisDevice}>
+          <SettingRow
+            label={words.pinchZoom}
+            htmlFor="pinch-zoom"
+            control={<Switch id="pinch-zoom" checked={zoom} onChange={setZoom} label={words.pinchZoom} hideLabel />}
+            inline
+          />
+        </SettingsSection>
+      )}
     </>
   )
 }
