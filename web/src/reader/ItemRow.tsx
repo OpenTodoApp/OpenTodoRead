@@ -7,7 +7,7 @@ import { CollectMenu, LaterMenu, Popover } from './DecideMenus'
 import { isEpisode, minutesOf } from './episodes'
 import { putOff, when } from './place'
 import { plain } from './plain'
-import { Reasons } from './Reasons'
+import { ReasonList } from './ReasonList'
 import { reasonsOf } from './reasons'
 import { Swipe } from './Swipe'
 import { useHold } from './useHold'
@@ -351,7 +351,7 @@ function Badge({
           up ? 'bottom-full mb-1' : 'top-full'
         }`}
       >
-        <Reasons reasons={reasons} />
+        <ReasonList reasons={reasons} />
       </span>
     </span>
   )

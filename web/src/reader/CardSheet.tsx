@@ -6,7 +6,7 @@ import { CollectMenu, LaterMenu } from './DecideMenus'
 import { putOff } from './place'
 import { Dialog } from './Dialog'
 import type { Decide } from './ItemRow'
-import { Reasons } from './Reasons'
+import { ReasonList } from './ReasonList'
 import type { Reason } from './reasons'
 
 /** What a card has no room for: every reason the article is here, and its actions by name. On a phone it comes from the
@@ -60,7 +60,7 @@ export function CardSheet({
   ]
   return (
     <Dialog title={item.title} words={words} onClose={onClose} sheet>
-      {reasons.length > 0 && <Reasons reasons={reasons} />}
+      {reasons.length > 0 && <ReasonList reasons={reasons} />}
       {item.why && onCorrect && (
         <p className="text-meta text-muted">
           {words.thumbLess(item.source)} {words.thumbMore(item.source)}
