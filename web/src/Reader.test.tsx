@@ -1277,6 +1277,73 @@ describe('Reader', () => {
     )
   })
 
+  describe('collections from a card', () => {
+    /** Opens the collections in the sheet of the article, as on a phone. */
+    async function menu() {
+      await inList()
+      fireEvent.click((await screen.findAllByRole('button', { name: en.whyAndActions('Go 2') }))[0])
+      const sheet = within(screen.getByRole('dialog', { name: 'Go 2' }))
+      fireEvent.click(sheet.getByRole('button', { name: en.toCollection }))
+      return sheet
+    }
+    const ticked = (sheet: Awaited<ReturnType<typeof menu>>, name: string) =>
+      sheet.queryByRole('menuitemcheckbox', { name })?.getAttribute('aria-checked')
+    const sent = (calls: ReturnType<typeof server>, method: string) =>
+      calls.filter((c) => c.method === method && c.url.includes('/labels/')).map((c) => c.url)
+
+    it('adds a new one with a button, and ticks it', async () => {
+      const calls = server()
+      render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+      const sheet = await menu()
+      fireEvent.change(sheet.getByLabelText(en.newLabel), { target: { value: ' Weekend ' } })
+      fireEvent.click(sheet.getByRole('button', { name: en.add }))
+      await waitFor(() => expect(ticked(sheet, 'Weekend')).toBe('true'))
+      expect(sent(calls, 'PUT')).toEqual(['/api/v1/items/1/labels/Weekend'])
+    })
+
+    it('shows those it is in, and takes it out and back in', async () => {
+      const calls = server()
+      render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+      const sheet = await menu()
+      expect(ticked(sheet, 'later')).toBe('true')
+      fireEvent.click(sheet.getByRole('menuitemcheckbox', { name: 'later' }))
+      await waitFor(() => expect(ticked(sheet, 'later')).toBe('false'))
+      expect(sent(calls, 'DELETE')).toEqual(['/api/v1/items/1/labels/later'])
+      // The same name in other capitals is that collection.
+      fireEvent.change(sheet.getByLabelText(en.newLabel), { target: { value: 'LATER' } })
+      fireEvent.click(sheet.getByRole('button', { name: en.add }))
+      await waitFor(() => expect(ticked(sheet, 'later')).toBe('true'))
+      expect(sent(calls, 'PUT')).toEqual(['/api/v1/items/1/labels/later'])
+    })
+
+    it('goes back to what it was when it is not saved, and says why', async () => {
+      server()
+      const answer = fetch
+      vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) =>
+        init.method === 'DELETE' && url.includes('/labels/')
+          ? new Response(JSON.stringify({ error: { code: 'label', message: 'No such label.' } }), { status: 400 })
+          : answer(url, init),
+      )
+      render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+      const sheet = await menu()
+      fireEvent.click(sheet.getByRole('menuitemcheckbox', { name: 'later' }))
+      expect(await screen.findByText('No such label.')).toBeTruthy()
+      expect(screen.queryByRole('dialog', { name: 'Go 2' })).toBeNull()
+      expect(ticked(await menu(), 'later')).toBe('true')
+    })
+
+    it('adds one at the end of the article with a button', async () => {
+      const calls = server()
+      render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+      await inList()
+      fireEvent.click((await screen.findAllByRole('button', { name: /^Go 2/ }))[0])
+      fireEvent.change(await screen.findByLabelText(en.newLabel), { target: { value: 'Weekend' } })
+      fireEvent.click(screen.getByRole('button', { name: en.add }))
+      expect(await screen.findByRole('button', { name: en.removeLabel('Weekend') })).toBeTruthy()
+      expect(sent(calls, 'PUT')).toEqual(['/api/v1/items/1/labels/Weekend'])
+    })
+  })
+
   it('says when an article follows up something kept', async () => {
     server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)

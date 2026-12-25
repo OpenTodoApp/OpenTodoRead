@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { Words } from '../i18n/words'
-import { hueOf } from '../ui'
+import { Button, hueOf, Icon } from '../ui'
+import { sameName } from './collections'
 import { laterChoices } from './place'
 
 /** A small menu under the bar; a click outside or Escape closes it. */
@@ -42,16 +43,33 @@ export function Popover({
   )
 }
 
-function MenuItem({ children, hint, onClick }: { children: ReactNode; hint?: string; onClick: () => void }) {
+function MenuItem({
+  children,
+  hint,
+  on,
+  name,
+  onClick,
+}: {
+  children: ReactNode
+  hint?: string
+  /** For one that is on or off: a tick when it is on. */
+  on?: boolean
+  /** What a list finds its row by. */
+  name?: string
+  onClick: () => void
+}) {
   return (
     <button
       type="button"
-      role="menuitem"
+      role={on === undefined ? 'menuitem' : 'menuitemcheckbox'}
+      aria-checked={on}
+      data-name={name}
       onClick={onClick}
-      className="flex w-full cursor-pointer items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-meta text-default hover:bg-hover focus-visible:bg-hover"
+      className="flex w-full cursor-pointer items-center gap-2 rounded-control px-2.5 py-1.5 text-left text-meta text-default hover:bg-hover focus-visible:bg-hover pointer-coarse:min-h-11"
     >
       <span className="flex-1 truncate">{children}</span>
       {hint && <span className="shrink-0 text-hint text-muted tabular-nums">{hint}</span>}
+      {on && <Icon name="check" size="sm" className="shrink-0 text-accent" />}
     </button>
   )
 }
@@ -79,40 +97,73 @@ export function LaterMenu({
   )
 }
 
+/** Every collection, ticked when the article is in it, and a new one. It stays open, as an article can be in many; it
+ * closes when a change is not saved, since the page under it says why. */
 export function CollectMenu({
   words,
   collections,
-  onPick,
+  chosen,
+  onChoose,
+  onClose,
 }: {
   words: Words
   collections: string[]
-  onPick: (c: string) => void
+  /** Those the article is in. */
+  chosen: string[]
+  /** Puts it in or takes it out, and says whether that was saved. */
+  onChoose: (c: string, on: boolean) => Promise<boolean>
+  onClose: () => void
 }) {
   const [name, setName] = useState('')
+  // One left empty is gone from the collections: it stays here, to be put back.
+  const [touched, setTouched] = useState<string[]>([])
+  // The one just written is brought into sight, or a long list would hide that it was saved.
+  const [added, setAdded] = useState<{ name: string }>()
+  const list = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const row = [...(list.current?.children ?? [])].find((r) => r.getAttribute('data-name') === added?.name)
+    row?.scrollIntoView?.({ block: 'nearest' })
+  }, [added])
+  const all = [...new Set([...collections, ...chosen, ...touched])].sort((a, b) => a.localeCompare(b))
+  async function choose(c: string, on: boolean) {
+    setTouched((list) => [...list, c])
+    if (!(await onChoose(c, on))) onClose()
+  }
   function add(e: FormEvent) {
     e.preventDefault()
-    if (name.trim()) onPick(name.trim())
+    const c = sameName(all, name)
+    if (!c) return
+    setName('')
+    setAdded({ name: c })
+    if (!chosen.includes(c)) void choose(c, true)
   }
   return (
     <div role="menu" aria-label={words.toCollection}>
-      {collections.map((c) => (
-        <MenuItem key={c} onClick={() => onPick(c)}>
-          <span className="inline-flex items-center gap-2">
-            <span aria-hidden="true" data-hue={hueOf(c)} className="size-2 rounded-full bg-hue-solid" />
-            {c}
-          </span>
-        </MenuItem>
-      ))}
-      <form onSubmit={add} className={collections.length ? 'mt-1 border-t border-soft pt-1' : ''}>
+      {/* The new one stays in sight under many. */}
+      <div ref={list} role="presentation" className="max-h-[45dvh] overflow-y-auto lg:max-h-56">
+        {all.map((c) => (
+          <MenuItem key={c} name={c} on={chosen.includes(c)} onClick={() => void choose(c, !chosen.includes(c))}>
+            <span className="flex items-center gap-2">
+              <span aria-hidden="true" data-hue={hueOf(c)} className="size-2 shrink-0 rounded-full bg-hue-solid" />
+              <span className="truncate">{c}</span>
+            </span>
+          </MenuItem>
+        ))}
+      </div>
+      <form onSubmit={add} className={`flex items-center gap-1 ${all.length ? 'mt-1 border-t border-soft pt-1' : ''}`}>
         <input
           value={name}
           onChange={(e) => setName(e.target.value)}
           placeholder={`+ ${words.newLabel}`}
           aria-label={words.newLabel}
           maxLength={40}
-          autoFocus
-          className="w-full rounded-control bg-transparent px-2.5 py-1.5 text-meta outline-none placeholder:text-faint focus:bg-sunken"
+          // On a phone the keyboard would cover the collections.
+          autoFocus={!globalThis.matchMedia?.('(pointer: coarse)').matches}
+          className="min-w-0 flex-1 rounded-control border border-input bg-transparent px-2.5 py-1.5 text-meta outline-none placeholder:text-faint focus:bg-sunken pointer-coarse:min-h-11"
         />
+        <Button type="submit" size="sm" disabled={!name.trim()} className="pointer-coarse:min-h-11">
+          {words.add}
+        </Button>
       </form>
     </div>
   )

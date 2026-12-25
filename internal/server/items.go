@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
@@ -572,7 +573,7 @@ func (s *Server) label(on bool) handler {
 			return err
 		}
 		label := strings.TrimSpace(r.PathValue("label"))
-		if label == "" || len(label) > labelMost {
+		if label == "" || utf8.RuneCountInString(label) > labelMost {
 			return errLabel
 		}
 		if err := s.Store.SetLabel(r.Context(), id, label, on, s.Now()); errors.Is(err, store.ErrNotFound) {

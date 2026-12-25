@@ -4,7 +4,7 @@ A collection is a name you give to articles that belong together for you, such a
 
 ## Filling one
 
-- By hand, with the collection button on a row or on an article.
+- By hand, with the collection button on a row, or on a phone with the dots of a card: a tick marks those the article is in, a press puts it in or takes it out, and **Add** makes a new one. At the end of an article you can do the same.
 - With a [rule](rules.md), which puts there every new article with certain words.
 - With [the AI](ai.md), if you turn on **Put new articles in your collections** in **Settings › AI**. It reads the start of each new article and puts it in the collections it fits, or in none.
 

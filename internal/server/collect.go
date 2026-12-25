@@ -32,7 +32,8 @@ const (
 	newADay = 2
 	// shelfMost is how many collections the model is told of.
 	shelfMost = 100
-	// labelMost is how long the name of a collection is, in bytes, at most.
+	// labelMost is how long the name of a collection is, at most: in characters for the person's, in bytes for one the
+	// AI makes.
 	labelMost = 40
 )
 

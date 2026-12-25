@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/readlater"
@@ -1692,7 +1693,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		in.Label = strings.TrimSpace(in.Label)
-		if len(in.IDs) == 0 || len(in.IDs) > 200 || in.Label == "" || len(in.Label) > 40 {
+		if len(in.IDs) == 0 || len(in.IDs) > 200 || in.Label == "" || utf8.RuneCountInString(in.Label) > labelMost {
 			return nil, &failure{http.StatusBadRequest, "label", "Give 1 to 200 article ids and a label of up to 40 characters."}
 		}
 		done, missing := 0, []int64{}

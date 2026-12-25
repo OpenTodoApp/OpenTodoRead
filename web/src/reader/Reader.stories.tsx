@@ -15,6 +15,7 @@ import {
 } from '../proposals/api-fixtures'
 import { AnswerPanel } from './AnswerPanel'
 import { ArticleView } from './ArticleView'
+import { CollectMenu } from './DecideMenus'
 import { CardSheet } from './CardSheet'
 import { DropPanel } from './DropPanel'
 import { EditionView } from './EditionView'
@@ -1005,7 +1006,7 @@ const deciding = (selected: boolean): Decide => ({
   selected,
   collections: labels.map((l) => l.label),
   onLater: nothing,
-  onCollect: nothing,
+  onCollect: async () => true,
   onSkip: nothing,
 })
 
@@ -1140,6 +1141,21 @@ export const CardReasons: StoryObj = {
       onCorrect={nothing}
       onClose={nothing}
     />
+  ),
+}
+
+// The collections of an article, in the sheet or under the bar of its card.
+export const Collections: StoryObj = {
+  render: () => (
+    <div className="w-72 rounded-card bg-pop p-1">
+      <CollectMenu
+        words={words}
+        collections={labels.map((l) => l.label)}
+        chosen={[labels[0].label]}
+        onChoose={async () => true}
+        onClose={nothing}
+      />
+    </div>
   ),
 }
 

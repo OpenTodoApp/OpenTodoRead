@@ -7,6 +7,7 @@ import { Episode } from './Episode'
 import { imagesWait } from '../offline/copy'
 import { holdSound } from '../offline/sounds'
 import type { AskAbout } from '../memory/AskPassage'
+import { sameName } from './collections'
 import { EpisodeText } from './EpisodeText'
 import { isEpisode, minutesOf } from './episodes'
 import { Dialog } from './Dialog'
@@ -155,8 +156,8 @@ export function ArticleView({
   const edge = useEdgeBack(onBack)
   function addLabel(e: FormEvent) {
     e.preventDefault()
-    const l = label.trim()
-    if (l) onLabel(item.id, l, true)
+    const l = sameName([...item.labels, ...labels], label)
+    if (l && !item.labels.includes(l)) onLabel(item.id, l, true)
     setLabel('')
   }
   const minutes = minutesOf(item)
@@ -348,7 +349,7 @@ export function ArticleView({
                   type="button"
                   aria-label={by ? `${words.removeLabel(l)} (${by})` : words.removeLabel(l)}
                   onClick={() => onLabel(item.id, l, false)}
-                  className="inline-flex cursor-pointer max-lg:py-1.5"
+                  className="inline-flex cursor-pointer items-center max-lg:py-1.5 pointer-coarse:min-h-11"
                 >
                   <Chip hue={hueOf(l)} temporary={ai?.temporary} title={by}>
                     {ai && <Icon name="sparkles" size="xs" />}
@@ -357,15 +358,22 @@ export function ArticleView({
                 </button>
               )
             })}
-            <input
-              value={label}
-              onChange={(e) => setLabel(e.target.value)}
-              placeholder={`+ ${words.addLabel}`}
-              aria-label={words.newLabel}
-              list="labels"
-              maxLength={40}
-              className="w-24 rounded-chip bg-transparent px-1 py-0.5 text-meta outline-none placeholder:text-faint focus:bg-sunken"
-            />
+            <span className="flex min-w-48 flex-1 items-center gap-1 max-lg:basis-full">
+              <input
+                value={label}
+                onChange={(e) => setLabel(e.target.value)}
+                placeholder={`+ ${words.addLabel}`}
+                aria-label={words.newLabel}
+                list="labels"
+                maxLength={40}
+                className="w-full max-w-72 rounded-control bg-transparent px-1 py-1.5 text-meta text-default outline-none pointer-coarse:min-h-11 max-lg:max-w-none placeholder:text-faint focus:bg-sunken"
+              />
+              {label.trim() && (
+                <Button type="submit" size="sm" className="pointer-coarse:min-h-11">
+                  {words.add}
+                </Button>
+              )}
+            </span>
             <datalist id="labels">
               {labels.map((l) => (
                 <option key={l} value={l} />
