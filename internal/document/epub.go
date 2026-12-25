@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"path"
 	"regexp"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -102,7 +103,7 @@ func readEPUB(f io.ReaderAt, size int64) (*Document, error) {
 	left := int64(mostText)
 	for _, o := range p.Order {
 		m, ok := files[o.ID]
-		if !ok || o.Linear == "no" || (m.kind != "application/xhtml+xml" && m.kind != "text/html") {
+		if !ok || (m.kind != "application/xhtml+xml" && m.kind != "text/html") {
 			continue
 		}
 		if len(d.Parts) == mostParts {
@@ -120,13 +121,14 @@ func readEPUB(f io.ReaderAt, size int64) (*Document, error) {
 				page, _ = io.ReadAll(r)
 			}
 		}
-		d.Parts = append(d.Parts, Part{Dir: path.Dir(m.name), HTML: bodyOf(string(page))})
+		d.Parts = append(d.Parts, Part{Name: m.name, HTML: bodyOf(string(page)), Aside: o.Linear == "no"})
 	}
-	if len(d.Parts) == 0 {
+	first := slices.IndexFunc(d.Parts, func(p Part) bool { return !p.Aside })
+	if first < 0 {
 		return nil, ErrBroken
 	}
 	// The cover is often drawn by a page that shows nothing once cleaned: it is put first by itself.
-	if cover != "" && !strings.Contains(d.Parts[0].HTML, "<img") {
+	if cover != "" && !strings.Contains(d.Parts[first].HTML, "<img") {
 		d.Parts = append([]Part{{HTML: `<img src="/` + (&url.URL{Path: cover}).EscapedPath() + `" alt="">`}}, d.Parts...)
 	}
 	return d, nil
@@ -137,10 +139,11 @@ var (
 	alone = regexp.MustCompile(`<([a-zA-Z][\w:-]*)((?:\s+[\w:-]+\s*=\s*(?:"[^"]*"|'[^']*'))*\s*)/>`)
 	void  = map[string]bool{"br": true, "hr": true, "img": true, "col": true, "wbr": true, "area": true, "source": true, "input": true,
 		"meta": true, "link": true, "base": true, "embed": true, "track": true}
-	opens = regexp.MustCompile(`(?i)<body(\s[^>]*)?>`)
+	opens  = regexp.MustCompile(`(?i)<body(\s[^>]*)?>`)
+	bodyID = regexp.MustCompile(`(?i)\sid\s*=\s*("[^"]*"|'[^']*')`)
 )
 
-// bodyOf is what a page of a book shows, as HTML.
+// bodyOf is what a page of a book shows, as HTML. A link may go to the body itself, whose id is then an anchor in it.
 func bodyOf(page string) string {
 	page = alone.ReplaceAllStringFunc(page, func(tag string) string {
 		m := alone.FindStringSubmatch(tag)
@@ -150,7 +153,11 @@ func bodyOf(page string) string {
 		return "<" + m[1] + m[2] + "></" + m[1] + ">"
 	})
 	if at := opens.FindStringIndex(page); at != nil {
-		page = page[at[1]:]
+		id := ""
+		if m := bodyID.FindStringSubmatch(page[at[0]:at[1]]); m != nil {
+			id = "<a id=" + m[1] + "></a>"
+		}
+		page = id + page[at[1]:]
 	}
 	if end := strings.LastIndex(strings.ToLower(page), "</body>"); end >= 0 && end <= len(page) {
 		page = page[:end]

@@ -84,6 +84,15 @@ export function Prose({
     return () => document.removeEventListener('selectionchange', show)
   }, [onMark])
 
+  function click(e: React.MouseEvent) {
+    const link = (e.target as HTMLElement).closest('a[href^="#"]')
+    if (link) {
+      // A place in this same text: a chapter from the contents, a note and back. The address of the app stays.
+      e.preventDefault()
+      goTo(text.current, link.getAttribute('href')!.slice(1))
+    } else clickMark(e)
+  }
+
   function clickMark(e: React.MouseEvent) {
     const el = (e.target as HTMLElement).closest('mark[data-mark], [data-beside]') as HTMLElement | null
     const m = el && marks.find((x) => String(x.id) === (el.dataset.mark ?? el.dataset.beside))
@@ -114,7 +123,7 @@ export function Prose({
       <div
         ref={text}
         className={`article relative text-default ${quotes ? 'article--quotes' : ''}`}
-        onClick={clickMark}
+        onClick={click}
         dangerouslySetInnerHTML={{ __html: html }}
       />
       {bar && (
@@ -252,4 +261,23 @@ export function Prose({
       {from && picture && <QuotePicture words={words} quote={picture} from={from} onClose={() => setPicture('')} />}
     </div>
   )
+}
+
+/** Goes to the element of a text with an id, and the keyboard and what reads the screen with it. */
+function goTo(root: HTMLElement | null, id: string) {
+  const to = [...(root?.querySelectorAll<HTMLElement>('[id]') ?? [])].find((el) => el.id === id)
+  if (!to) return
+  to.scrollIntoView({ block: amid(to) ? 'center' : 'start' })
+  if (!to.matches('a[href]')) to.tabIndex = -1
+  to.focus({ preventScroll: true })
+}
+
+/** Whether an element is amid the words of a paragraph, as the number of a note is: going back to it shows its sentence too. */
+function amid(el: HTMLElement) {
+  const block = el.closest('p, li, dd, td')
+  if (!block || block === el) return false
+  const before = document.createRange()
+  before.setStart(block, 0)
+  before.setEndBefore(el)
+  return before.toString().trim() !== ''
 }

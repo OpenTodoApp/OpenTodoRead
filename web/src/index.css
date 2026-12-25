@@ -810,6 +810,13 @@
   & * {
     scroll-margin-top: calc(4.5rem + env(safe-area-inset-top));
   }
+  /* A note's number is narrower than a finger: it can be pressed around it. A long link may wrap a word sooner. */
+  & a[href^='#'] {
+    @media (pointer: coarse) {
+      margin-inline: -0.75rem;
+      padding: 0.375rem 0.75rem;
+    }
+  }
   /* Many sources wrap their text in a box or two: the paragraphs in it keep their space. */
   & > * + *,
   & * + :is(p, div, section, article, ul, ol, dl, figure, blockquote, pre, table, hr) {

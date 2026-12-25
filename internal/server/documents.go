@@ -87,7 +87,6 @@ func (s *Server) addFile(ctx context.Context, name, kind, hash string, file []by
 		s.Log.Info("document", "type", kind, "err", err)
 		return nil, errDocumentBroken
 	}
-	var safe, text []string
 	page := content.Page{}
 	if kind == document.HTML { // the article in it, when it has one
 		at, _ := url.Parse("https://" + hash + ".file.invalid/")
@@ -99,13 +98,13 @@ func (s *Server) addFile(ctx context.Context, name, kind, hash string, file []by
 			d.Parts = []document.Part{{HTML: page.Safe}}
 		}
 	}
-	for _, p := range d.Parts {
-		if h, t := content.CleanFile(p.HTML, hash, p.Dir, kind == document.EPUB, s.Signer); h != "" {
-			safe, text = append(safe, h), append(text, t)
-		}
+	pieces := make([]content.Piece, len(d.Parts))
+	for i, p := range d.Parts {
+		pieces[i] = content.Piece(p)
 	}
+	safe, text := content.CleanFile(pieces, hash, kind == document.EPUB, s.Signer)
 	in := store.NewItem{GUID: "file:" + hash, Title: content.Line(d.Title, 300), Author: content.Line(d.Author, 200), Published: s.Now(),
-		Content: strings.Join(safe, "\n<hr>\n"), Text: content.Shorten(strings.TrimSpace(strings.Join(text, " ")), content.MaxText), EnclosureType: kind}
+		Content: safe, Text: text, EnclosureType: kind}
 	if in.Title == "" {
 		in.Title = document.Name(name)
 	}

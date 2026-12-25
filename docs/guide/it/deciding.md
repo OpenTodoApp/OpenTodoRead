@@ -51,7 +51,7 @@ La pagina di un video di YouTube, di un canale che segui o salvata in **Più tar
 
 ## Libri e documenti
 
-**+** in **Più tardi** prende anche un file: un libro (EPUB), un PDF, Markdown, testo o una pagina web salvata, fino a 50 MB. Si legge come ogni articolo: Read ricorda dove sei, ne trova le parole e tiene le tue sottolineature. Un PDF diventa testo che si adatta allo schermo, quindi figure e formule non ci sono: apri l’originale con `v` o dalla fine del testo. Il file resta come l’hai dato, anche nei tuoi backup. Un libro bloccato dal negozio, o un PDF con una password, non si può leggere; un PDF fatto di immagini di pagine è salvato senza testo.
+**+** in **Più tardi** prende anche un file: un libro (EPUB), un PDF, Markdown, testo o una pagina web salvata, fino a 50 MB. Si legge come ogni articolo: Read ricorda dove sei, ne trova le parole e tiene le tue sottolineature. In un libro, premi una riga dell’indice per andare al suo capitolo, o il numero di una nota per andare alla nota; il link della nota ti riporta indietro. Un PDF diventa testo che si adatta allo schermo, quindi figure e formule non ci sono: apri l’originale con `v` o dalla fine del testo. Il file resta come l’hai dato, anche nei tuoi backup. Un libro bloccato dal negozio, o un PDF con una password, non si può leggere; un PDF fatto di immagini di pagine è salvato senza testo.
 
 ## Più tardi o conserva?
 
