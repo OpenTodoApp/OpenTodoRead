@@ -4,7 +4,7 @@ Una raccolta è un nome che dai ad articoli che per te stanno insieme, come Week
 
 ## Riempirla
 
-- A mano, con il pulsante delle raccolte su una riga o su un articolo.
+- A mano, con il pulsante delle raccolte su una riga, o sul telefono con i puntini di una scheda: la spunta segna quelle in cui è l’articolo, un tocco ce lo mette o lo toglie, e **Aggiungi** ne crea una nuova. Alla fine di un articolo puoi fare lo stesso.
 - Con una [regola](rules.md), che ci mette ogni nuovo articolo con certe parole.
 - Con [la AI](ai.md), se accendi **Metti i nuovi articoli nelle tue raccolte** in **Impostazioni › AI**. Legge l’inizio di ogni nuovo articolo e lo mette nelle raccolte adatte, o in nessuna.
 

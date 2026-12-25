@@ -6,7 +6,7 @@ const full = 6
 
 /** Every reason of an article in whole sentences; those the signals weighed have a bar as long
  * as their weight, red when it pushed the article down. */
-export function Reasons({ reasons }: { reasons: Reason[] }) {
+export function ReasonList({ reasons }: { reasons: Reason[] }) {
   const top = Math.max(full, ...reasons.map((r) => Math.abs(r.weight ?? 0)))
   return (
     <ul className="flex flex-col gap-2">

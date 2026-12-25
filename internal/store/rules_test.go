@@ -55,6 +55,7 @@ func TestRuleCheck(t *testing.T) {
 		"no values":           {When: []Condition{{Field: "source", Values: []string{" "}}}, Then: read},
 		"read and later":      {When: []Condition{word}, Then: []Action{{Do: "read"}, {Do: "later"}}},
 		"twice the same":      {When: []Condition{word}, Then: []Action{{Do: "label", Label: "A"}, {Do: "label", Label: "a"}}},
+		"a label too long":    {When: []Condition{word}, Then: []Action{{Do: "label", Label: strings.Repeat("é", 41)}}},
 		"a label's name":      {When: []Condition{word}, Then: []Action{{Do: "label", Label: " "}}},
 		"until when":          {When: []Condition{word}, Then: []Action{{Do: "later", Until: "never"}}},
 		"short, later":        {Field: "title", Words: []string{"x"}, Action: "later"},
