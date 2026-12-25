@@ -1332,13 +1332,14 @@ export function Reader({
                         ai={aiReady}
                         summary={article.summary}
                         summing={article.summing}
+                        summaryWriting={demo ? undefined : article.summaryWriting}
                         failed={article.problem}
                         page={article.page}
                         onPage={demo ? undefined : () => void article.takePage(open.id)}
                         onFeed={() => void article.leavePage(open.id)}
                         onWritten={demo ? undefined : () => void article.fill(open.id).catch(() => {})}
                         similar={article.similar}
-                        onSummarise={() => void article.summarise()}
+                        onSummarise={article.summarise}
                         translation={article.translation}
                         onTranslate={() => void article.translate()}
                         onAsk={async (ask) => (await api.passage({ item: open.id }, ask, lang)).text}

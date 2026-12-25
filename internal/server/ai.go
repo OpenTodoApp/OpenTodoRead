@@ -468,13 +468,11 @@ func (s *Server) summary(w http.ResponseWriter, r *http.Request, v *visitor) err
 	if err != nil {
 		return err
 	}
-	var in struct {
-		Lang string `json:"lang"`
-	}
+	var in summaryIn
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	out, err := s.summaryOf(r.Context(), v, id, in.Lang)
+	out, err := s.summaryOf(r.Context(), v, id, in)
 	if err != nil {
 		return err
 	}
@@ -482,9 +480,19 @@ func (s *Server) summary(w http.ResponseWriter, r *http.Request, v *visitor) err
 	return nil
 }
 
+// summaryIn is how a summary is asked for: in the language of the app (Lang), unless the person's instructions name another,
+// or in one chosen by name (Language), which wins over them. Refresh makes it again.
+type summaryIn struct {
+	Lang     string `json:"lang"`
+	Language string `json:"language,omitempty"`
+	Refresh  bool   `json:"refresh,omitempty"`
+}
+
 // summaryOf is a short summary of an article, made by the AI once per language and kept until its instructions change.
-func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, language string) (string, error) {
-	l := lang(language)
+func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, in summaryIn) (string, error) {
+	if in.Language != "" && summaryLanguages[in.Language] == "" {
+		return "", errSummaryLanguage
+	}
 	if _, err := s.Store.Item(ctx, id); errors.Is(err, store.ErrNotFound) {
 		return "", errNotFound
 	} else if err != nil {
@@ -494,10 +502,16 @@ func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, language s
 	if err != nil {
 		return "", err
 	}
-	if text, err := s.Store.Summary(ctx, id, l, prompt.mark()); err == nil {
-		return text, nil
-	} else if !errors.Is(err, store.ErrNotFound) {
-		return "", err
+	system, kept := prompt.system(lang(in.Lang)), lang(in.Lang)
+	if in.Language != "" {
+		system, kept = prompt.systemIn(in.Language), prompt.keptIn(in.Language)
+	}
+	if !in.Refresh {
+		if text, err := s.Store.Summary(ctx, id, kept, prompt.mark()); err == nil {
+			return text, nil
+		} else if !errors.Is(err, store.ErrNotFound) {
+			return "", err
+		}
 	}
 	m, c, err := s.model(ctx, v)
 	if err != nil {
@@ -516,7 +530,7 @@ func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, language s
 		text = it.Summary
 	}
 	out, err := s.complete(ctx, m, ai.Prompt{
-		System: prompt.system(l),
+		System: system,
 		Data:   ai.Article{Title: it.Title, Text: text}.String(),
 		Ask:    "Summarise the article.",
 		Quick:  true,
@@ -525,7 +539,7 @@ func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, language s
 	if err != nil {
 		return "", err
 	}
-	if err := s.Store.SetSummary(ctx, id, l, prompt.mark(), out, c.Model, s.Now()); err != nil {
+	if err := s.Store.SetSummary(ctx, id, kept, prompt.mark(), out, c.Model, s.Now()); err != nil {
 		return "", err
 	}
 	return out, nil

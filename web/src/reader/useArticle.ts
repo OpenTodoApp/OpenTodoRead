@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, Refusal, type Item, type Kept, type Mark, type OTDItem, type Translation } from '../api'
 import type { Words } from '../i18n/words'
 import type { PageWork } from './WholeText'
+import type { SummaryWriting } from './Summary'
+import { summaryDefault, type SummaryChoice } from './summaryLanguage'
 import { articleOpened, closeArticle, useArticleBack } from './route'
 
 /** Something that belongs to one article, so that it is never shown beside another. */
@@ -16,11 +18,12 @@ export function useArticle(words: Words, lang: string) {
   const [otd, setOtd] = useState<Of<OTDItem> | null>(null)
   const [known, setKnown] = useState<Of<Kept[]> | null>(null)
   const [marks, setMarks] = useState<Of<Mark[]> | null>(null)
-  const [summary, setSummary] = useState<Of<string> | null>(null)
+  const [summary, setSummary] = useState<Of<{ text: string; language: SummaryChoice }> | null>(null)
   const [translation, setTranslation] = useState<Of<Translation | null> | null>(null)
   const translating = useRef(0)
   const [similar, setSimilar] = useState<Of<Item[]> | null>(null)
-  const [summing, setSumming] = useState(false)
+  /** The language of the summary being made. */
+  const [summing, setSumming] = useState<SummaryChoice>()
   const [page, setPage] = useState<Of<PageWork> | null>(null)
   const [problem, setProblem] = useState('')
   const id = open?.id
@@ -98,18 +101,25 @@ export function useArticle(words: Words, lang: string) {
     }
   }
 
-  async function summarise() {
-    if (!open) return
-    if (summary?.id === open.id) return setSummary(null)
+  function summarise() {
+    if (open && summary?.id === open.id) setSummary(null)
+    else void writeSummary(summaryDefault())
+  }
+
+  /** The summary in a language, or once more in the same. The one on screen stays until it comes, and when it fails. */
+  async function writeSummary(language: SummaryChoice, again = false) {
+    if (!open || summing) return
     const itemId = open.id
-    setSumming(true)
+    setSumming(language)
     setProblem('')
     try {
-      setSummary({ id: itemId, value: (await api.summary(itemId, lang)).summary })
+      const named = language === 'interface' ? undefined : language
+      const { summary: text } = await api.summary(itemId, lang, named, again)
+      setSummary({ id: itemId, value: { text, language } })
     } catch (err) {
       setProblem(err instanceof Refusal && err.message ? err.message : words.offline)
     } finally {
-      setSumming(false)
+      setSumming(undefined)
     }
   }
 
@@ -168,6 +178,14 @@ export function useArticle(words: Words, lang: string) {
     )
   }
 
+  const shown = at(summary, id)
+  const summaryWriting: SummaryWriting = {
+    language: summing ?? shown?.language ?? 'interface',
+    busy: !!summing,
+    onLanguage: (language) => void writeSummary(language),
+    onRegenerate: () => void writeSummary(shown?.language ?? 'interface', true),
+  }
+
   return {
     open,
     setOpen,
@@ -177,9 +195,10 @@ export function useArticle(words: Words, lang: string) {
     otd: at(otd, id),
     known: at(known, id) ?? [],
     marks: at(marks, id) ?? [],
-    summary: at(summary, id),
+    summary: shown?.text,
+    summaryWriting,
     similar: at(similar, id) ?? [],
-    summing,
+    summing: !!summing,
     translation: at(translation, id),
     translate,
     page: at(page, id),

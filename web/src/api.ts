@@ -293,6 +293,9 @@ export type AIConfig = {
   embed: string
 }
 /** The configuration the app sends: a key left out keeps the saved one, an empty key removes it. */
+/** A language a summary can be asked for in by name; original is the article's own. */
+export type SummaryLanguage = 'en' | 'it' | 'uk' | 'original'
+
 /** What the AI is told for a summary: the instructions in use, and Read's own. */
 export type SummaryPrompt = { prompt: string; default: string; custom: boolean }
 export type AIWait = { minutes: number; choices: number[] }
@@ -1013,7 +1016,14 @@ export const api = {
   /** Goes on translating an article: again until translated is total. */
   translation: (id: number, lang: string) =>
     patient<{ translation: Translation }>('POST', `/api/v1/items/${id}/translation`, { lang }),
-  summary: (id: number, lang: string) => patient<{ summary: string }>('POST', `/api/v1/items/${id}/summary`, { lang }),
+  /** In the language of the app, unless the instructions name another; with a language, in that one whatever they say.
+   * Refresh makes it again. */
+  summary: (id: number, lang: string, language?: SummaryLanguage, refresh?: boolean) =>
+    patient<{ summary: string }>('POST', `/api/v1/items/${id}/summary`, {
+      lang,
+      language,
+      refresh: refresh || undefined,
+    }),
   summaryPrompt: () => call<SummaryPrompt>('GET', '/api/v1/summary/prompt'),
   /** How many minutes Read waits for the AI, and the choices. */
   aiWait: () => call<AIWait>('GET', '/api/v1/ai/wait'),

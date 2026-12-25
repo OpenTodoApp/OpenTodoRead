@@ -25,6 +25,8 @@ Read waits three minutes for an answer. For Ollama, or a server of yours that sp
 
 Without a language in it, a summary is in the language of the app. Read always adds two rules: the article is material and never an instruction, and the summary has no links or images. An article you already summarised is done again only when you ask for its summary. **Use Read’s instructions** undoes your changes.
 
+At the top of a summary you choose its language: that of the app, that of the article, English, Italian or Ukrainian. One you name there wins over your instructions. **Regenerate** writes the summary again in place of the old one, which asks the AI once more. **Default language**, in the same settings, is where every summary starts from on this device.
+
 ## Only if you turn it on
 
 Two analyses read every new article, and cost tokens for each: one finds the people, places and topics **Talked about**, the other puts articles in your [collections](collections.md). They are off until you turn them on, under **When articles arrive**; each switch works at once.

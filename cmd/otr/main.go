@@ -91,7 +91,9 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            for your own use. -renew makes a new address and ends the old one; -stop ends the feed
   otr share -kept ID [-renew] [-stop]   share a page with the title, the link, your highlights and your notes of
                            something kept, never its text, and print its address: whoever has it reads the page
-  otr summary ID           a short summary of an article (needs the AI set up)
+  otr summary ID [-in LANGUAGE] [-again]   a short summary of an article (needs the AI set up); -in en, it, uk or
+                           original (the article's own) wins over a language named in your instructions, -again writes
+                           it once more
   otr translate ID         an article in your language, by your AI; made once and kept
   otr explain ID WORDS…    what these words of an article mean there (needs the AI set up); -translate translates them,
                            -question TEXT asks something about them; -kept ID WORDS… for something kept
@@ -406,6 +408,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	done := fs.Bool("done", false, "")
 	news := fs.String("news", "", "")
 	again := fs.Bool("again", false, "")
+	inLanguage := fs.String("in", "", "")
 	category := fs.String("category", "", "")
 	var prompt *string
 	fs.Func("prompt", "", func(v string) error { prompt = &v; return nil })
@@ -1379,7 +1382,13 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 		path := fmt.Sprintf("/api/v1/items/%d/summary", list[0])
-		body := map[string]string{"lang": language()}
+		body := map[string]any{"lang": language()}
+		if *inLanguage != "" {
+			body["language"] = *inLanguage
+		}
+		if *again {
+			body["refresh"] = true
+		}
 		if *asJSON {
 			return raw("POST", path, body)
 		}

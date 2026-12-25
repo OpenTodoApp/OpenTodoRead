@@ -728,6 +728,9 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 	if out := do("summary", "7"); out != "• One file.\n" || sent[0] != `POST /api/v1/items/7/summary {"lang":"it"}` || len(sent) != 2 || sent[1] != sent[0] {
 		t.Fatalf("summary: %q %v", out, sent)
 	}
+	if do("summary", "7", "-in", "uk", "-again"); sent[0] != `POST /api/v1/items/7/summary {"lang":"it","language":"uk","refresh":true}` {
+		t.Fatalf("summary again in Ukrainian: %v", sent)
+	}
 	if do("fetch"); sent[0] != "POST /api/v1/sources/refresh " {
 		t.Fatalf("fetch: %v", sent)
 	}

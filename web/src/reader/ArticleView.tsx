@@ -13,7 +13,7 @@ import { isEpisode, minutesOf } from './episodes'
 import { Dialog } from './Dialog'
 import { Piece } from './Piece'
 import { Similar } from './Similar'
-import { Summary } from './Summary'
+import { Summary, type SummaryWriting } from './Summary'
 import { TextLookMenu } from './TextLookMenu'
 import { putOff } from './place'
 import { originalOf } from './original'
@@ -32,6 +32,7 @@ export function ArticleView({
   ai,
   summary,
   summing,
+  summaryWriting,
   failed,
   page,
   onPage,
@@ -71,6 +72,8 @@ export function ArticleView({
   ai: boolean
   summary?: string
   summing?: boolean
+  /** Its language, and writing it again. Absent on the demo, whose AI pretends. */
+  summaryWriting?: SummaryWriting
   failed?: string
   /** What is happening with the article's page, reading the whole text from it, and going back to the feed's. */
   page?: PageWork
@@ -282,7 +285,9 @@ export function ArticleView({
         )}
         <Problem>{failed}</Problem>
         {known.length > 0 && <Known words={words} lang={lang} known={known} onOpen={onOpenKept} />}
-        {summary !== undefined && <Summary key={item.id} words={words} source={summary} item={item} />}
+        {summary !== undefined && (
+          <Summary key={item.id} words={words} source={summary} item={item} writing={summaryWriting} />
+        )}
         <Episode words={words} item={item} />
         {item.video && (
           <Video

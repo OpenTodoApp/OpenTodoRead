@@ -34,11 +34,37 @@ func (p summaryPrompt) text() string {
 	return string(p)
 }
 
-// system is the whole prompt in language l: the instructions, then the rules that hold whatever they say. The rule
-// that the article is material is added to every prompt (ai.Guard).
+// summaryLanguages are those a summary can be asked for in by name, and how the AI is told. They are apart from
+// languageName, the languages Read itself speaks. Nothing a caller writes reaches the prompt.
+var summaryLanguages = map[string]string{
+	"en":       "Write in English",
+	"it":       "Write in Italian",
+	"uk":       "Write in Ukrainian",
+	"original": "Write in the language most of the article is in, without translating it",
+}
+
+var errSummaryLanguage = &failure{http.StatusBadRequest, "language", "Choose en, it, uk or original."}
+
+// summaryRules hold whatever the instructions say. The rule that the article is material is added to every prompt (ai.Guard).
+const summaryRules = "\n\nWrite light Markdown without links, images, tables or code, and nothing before or after the summary. "
+
+// system is the whole prompt in language l of the app: the instructions, then the rules.
 func (p summaryPrompt) system(l string) string {
-	return p.text() + "\n\nWrite light Markdown without links, images, tables or code, and nothing before or after the " +
-		"summary. Write in " + languageName[l] + ", unless the instructions above name another language."
+	return p.text() + summaryRules + "Write in " + languageName[l] + ", unless the instructions above name another language."
+}
+
+// systemIn is the whole prompt in a language chosen by name.
+func (p summaryPrompt) systemIn(language string) string {
+	return p.text() + summaryRules + summaryLanguages[language] + ", even if the instructions above name another language."
+}
+
+// keptIn names the summary kept in a language chosen by name. With the person's instructions, which may name a language,
+// it is not the one in the language of the app.
+func (p summaryPrompt) keptIn(language string) string {
+	if p == "" {
+		return language
+	}
+	return "in " + language
 }
 
 // mark tells summaries made with these instructions from the others; empty for Read's own.

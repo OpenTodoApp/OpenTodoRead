@@ -25,6 +25,8 @@ Read aspetta una risposta per tre minuti. Con Ollama, o con un tuo server che pa
 
 Se non dici una lingua, il riassunto è nella lingua dell’app. Read aggiunge sempre due regole: l’articolo è materiale e mai un’istruzione, e il riassunto non ha link né immagini. Un articolo già riassunto viene rifatto solo quando ne chiedi il riassunto. **Usa le istruzioni di Read** annulla le tue modifiche.
 
+In cima a un riassunto scegli la sua lingua: quella dell’app, quella dell’articolo, inglese, italiano o ucraino. Una che scegli lì vale più delle tue istruzioni. **Rigenera** riscrive il riassunto al posto di quello vecchio, e chiede alla AI un’altra volta. **Lingua predefinita**, nelle stesse impostazioni, è quella da cui parte ogni riassunto su questo dispositivo.
+
 ## Solo se lo accendi
 
 Due analisi leggono ogni nuovo articolo, e per ognuno consumano token: una trova le persone, i luoghi e i temi di cui **Se ne parla**, l’altra mette gli articoli nelle tue [raccolte](collections.md). Sono spente finché non le accendi, sotto **Quando arrivano gli articoli**; ogni interruttore vale subito.

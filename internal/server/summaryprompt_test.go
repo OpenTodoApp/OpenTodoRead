@@ -53,6 +53,24 @@ func TestSummaryPrompt(t *testing.T) {
 		t.Fatalf("made once and kept, but %d more requests", n)
 	}
 
+	// A language chosen by name wins over one in the instructions, and is kept apart from what they make.
+	for _, again := range []bool{false, true} {
+		before := calls.Load()
+		in := map[string]any{"id": id, "lang": "it", "language": "it", "refresh": again}
+		if out, failed := tool(t, agent, "summarize_article", in); failed {
+			t.Fatalf("summary %v", out)
+		}
+		if sent := last.Load().(string); calls.Load() != before+1 || !strings.Contains(sent, mine) || !strings.Contains(sent, "Write in Italian, even if") {
+			t.Fatalf("in Italian by name, again %t: %s", again, sent)
+		}
+	}
+	if n, _ := summarise(); n != 0 {
+		t.Fatalf("the one by the instructions was lost: %d", n)
+	}
+	if _, failed := tool(t, agent, "summarize_article", map[string]any{"id": id, "language": "xx"}); !failed {
+		t.Fatal("a language that is not there")
+	}
+
 	// Turning the AI off keeps the instructions.
 	b.must(204, "DELETE", "/api/v1/ai", nil)
 	if got, _ := tool(t, agent, "get_summary_prompt", map[string]any{}); got["prompt"] != mine {

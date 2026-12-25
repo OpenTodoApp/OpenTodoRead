@@ -4,6 +4,23 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { en as words } from '../i18n/words'
 import { Summary } from './Summary'
 
+test('changes the summary language and requests a new summary', () => {
+  const onLanguage = vi.fn()
+  const onRegenerate = vi.fn()
+  render(
+    <Summary
+      words={words}
+      source="One."
+      item={{ id: 7, url: '' }}
+      writing={{ language: 'en', busy: false, onLanguage, onRegenerate }}
+    />,
+  )
+  fireEvent.change(screen.getByRole('combobox', { name: 'Summary language' }), { target: { value: 'uk' } })
+  expect(onLanguage).toHaveBeenCalledWith('uk')
+  fireEvent.click(screen.getByRole('button', { name: 'Regenerate' }))
+  expect(onRegenerate).toHaveBeenCalledOnce()
+})
+
 const item = { id: 7, url: 'https://example.org/a_(b)' }
 
 afterEach(() => {
