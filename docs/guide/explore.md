@@ -15,6 +15,8 @@ Your five are for a few minutes a day. Explore is for when you want more, or som
 
 The pin above the list of a source, a folder, a collection or a watcher puts it in the sidebar, under **Pinned**; choose it again to take it out. Until you choose, your watchers and folders are there. On your phone the sidebar opens from the menu, or from your picture in Today.
 
+If you follow many sources, you may want to see where something is new. Turn on **Folders, sources and unread counts** in **Settings › Appearance**: every folder is in the sidebar too, with how many articles you have not read. The arrow opens it to its sources, and a name lists its articles. It is off until you ask for it.
+
 ## From elsewhere
 
-`otr explore` shows the same, `otr pins` lists what is at hand and changes it, and so do the API and an agent over MCP.
+`otr explore` shows the same, `otr pins` lists what is at hand and changes it, and `otr theme -folders on` puts the folders in the sidebar; so do the API and an agent over MCP.

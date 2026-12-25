@@ -17,6 +17,8 @@ export function useFollowed(onOut: () => void) {
   // Whether the sources were read at least once: before that, none is not an answer.
   const [known, setKnown] = useState(false)
   const [pins, setPins] = useState<Pin[]>([])
+  // Until the person pins something, places stand in for the pins.
+  const [chosen, setChosen] = useState(false)
   const [labels, setLabels] = useState<LabelCount[]>([])
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [talked, setTalked] = useState<EntityCount[]>([])
@@ -37,6 +39,7 @@ export function useFollowed(onOut: () => void) {
       setWatchers(w.watchers)
       setLabels(l.labels)
       setPins(p.pins)
+      setChosen(p.chosen)
       setSuggestions(g.suggestions)
       setTalked(e.entities.slice(0, 8))
     } catch (e) {
@@ -59,6 +62,8 @@ export function useFollowed(onOut: () => void) {
     known,
     pins,
     setPins,
+    chosen,
+    setChosen,
     labels,
     setLabels,
     suggestions,

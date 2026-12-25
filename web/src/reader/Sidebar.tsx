@@ -3,13 +3,15 @@ import type { Words } from '../i18n/words'
 import { BrandLine, Button, Face, Icon, Logo, SidebarGroup, SidebarItem, type IconName } from '../ui'
 import { pinOf, samePin } from './pins'
 import { plain, type Place } from './place'
+import { SidebarFolders } from './SidebarFolders'
 
 /** The places always in the sidebar and in the phone's bar ("La soglia", Proposals/calm), without counts: Read is not a
  * list to empty. */
 export type Home = 'today' | 'listen' | 'later' | 'memory' | 'explore'
 
 /** The app's sidebar, as OpenTodo's (design A, chosen by the maintainer): the logo and name at the top, the places, what
- * the person pinned, and the account with the brand line at the foot. Every source, collection and watcher is in Explore.
+ * the person pinned, the folders for who wants them, and the account with the brand line at the foot. Every source,
+ * collection and watcher is in Explore.
  * Always there on a computer; on a phone the person's picture opens it as a drawer. */
 export function Sidebar({
   words,
@@ -20,6 +22,7 @@ export function Sidebar({
   pins,
   sources,
   watchers,
+  folders = false,
   settings = false,
   onPlace,
   onHome,
@@ -38,6 +41,8 @@ export function Sidebar({
   pins: Pin[]
   sources: Source[]
   watchers: Watcher[]
+  /** Whether every folder and source is there too, with how many articles are unread: the person's choice. */
+  folders?: boolean
   /** Whether the settings are what is shown. */
   settings?: boolean
   onPlace: (p: Place) => void
@@ -52,6 +57,7 @@ export function Sidebar({
 }) {
   const at = place && !plain(place) ? pinOf(place) : undefined
   const pinned = pins.some((p) => samePin(p, at))
+  const inFolders = folders && (at?.kind === 'folder' || at?.kind === 'source')
   const homes: { id: Home; icon: IconName; label: string }[] = [
     { id: 'today', icon: 'sparkles', label: words.tabToday },
     { id: 'listen', icon: 'headphones', label: words.listen },
@@ -67,7 +73,7 @@ export function Sidebar({
           iconOnly={strip}
           icon={h.icon}
           label={h.label}
-          active={home === h.id && !pinned}
+          active={home === h.id && !pinned && !inFolders}
           onClick={() => onHome(h.id)}
         />
       ))}
@@ -142,6 +148,9 @@ export function Sidebar({
       <div className="min-h-0 flex-1 overflow-y-auto px-3 pt-2 pb-2 [scrollbar-gutter:stable]">
         {destinations}
         {pins.length > 0 && <SidebarGroup title={words.pinned}>{pins.map(pin)}</SidebarGroup>}
+        {folders && sources.length > 0 && (
+          <SidebarFolders words={words} sources={sources} at={pinned ? undefined : at} onPlace={onPlace} />
+        )}
       </div>
       <div className="shrink-0 px-3 pt-2 pb-3">
         <div className="flex items-center gap-0.5">

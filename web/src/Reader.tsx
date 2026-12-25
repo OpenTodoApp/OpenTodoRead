@@ -37,6 +37,7 @@ import { TabBar, tabBarRoom } from './reader/TabBar'
 import { ListenPage, useListen, withoutHeard } from './reader/ListenPage'
 import { ExplorePage, inExplore, useExplore } from './reader/ExplorePage'
 import { pinOf, samePin, togglePin } from './reader/pins'
+import { useAppearance } from './theme/appearance'
 import { isEpisode } from './reader/episodes'
 import { useArticle } from './reader/useArticle'
 import { useColumns, width } from './reader/useColumns'
@@ -116,9 +117,13 @@ export function Reader({
     talked,
     watchers,
     setWatchers,
-    pins,
     setPins,
+    chosen,
+    setChosen,
   } = followed
+  // With the folders in the sidebar, those that stand in for the pins would be there twice.
+  const folderTree = !!useAppearance()?.sidebarFolders
+  const pins = folderTree && !chosen ? followed.pins.filter((p) => p.kind !== 'folder') : followed.pins
   const [place, setPlaceOnly] = useState<Place>(placeAt)
   const watcherSeen = useCallback(
     (w: Watcher) => {
@@ -847,12 +852,15 @@ export function Reader({
   const pinHere = place.q ? undefined : pinOf(place)
   function pin(name: string) {
     if (!pinHere) return
-    const was = pins
-    setPins(togglePin(was, { ...pinHere, name }))
-    api.setPins(togglePin(was, { ...pinHere, name })).then(
+    const was = followed.pins
+    const next = togglePin(pins, { ...pinHere, name })
+    setPins(next)
+    setChosen(true)
+    api.setPins(next).then(
       (r) => setPins(r.pins),
       () => {
         setPins(was)
+        setChosen(chosen)
         setProblem(words.offline)
       },
     )
@@ -912,6 +920,7 @@ export function Reader({
       pins={pins}
       sources={sources}
       watchers={watchers}
+      folders={folderTree}
       settings={over}
       onPlace={setPlace}
       onHome={goHome}

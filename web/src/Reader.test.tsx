@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act as settle, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from './i18n/words'
 import { still } from './player/still'
 import { PlayerContext } from './player/usePlayer'
 import { Reader } from './Reader'
+import { forgetAppearance, refreshAppearance } from './theme/appearance'
 
 afterEach(() => {
   cleanup()
@@ -952,6 +953,68 @@ describe('Reader', () => {
       kind: 'source',
       ref: expect.any(String),
     })
+  })
+
+  it('has the folders with their unread counts for who turned them on, in the drawer too', async () => {
+    server()
+    const plain = fetch
+    const source = { url: '', title: '', siteUrl: '', every: 0 }
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 })
+      if (url === '/api/v1/sources')
+        return json({
+          sources: [
+            { ...source, id: 's1', name: 'Go', folder: '', unread: 2 },
+            { ...source, id: 's2', name: 'Nature', folder: 'Science', unread: 3 },
+            { ...source, id: 's3', name: 'Quanta', folder: 'Science', unread: 4 },
+          ],
+        })
+      if (url === '/api/v1/pins')
+        return json({
+          pins: [
+            { kind: 'watcher', ref: 'w1', name: 'SQLite' },
+            { kind: 'folder', ref: 'Science', name: 'Science' },
+          ],
+          chosen: false,
+        })
+      if (url === '/api/v1/appearance')
+        return json({
+          mode: 'system',
+          light: 'builtin:opentodo-light',
+          dark: 'builtin:opentodo-dark',
+          accent: '',
+          themes: [],
+          sidebarFolders: true,
+        })
+      return plain(url, init)
+    })
+    await settle(refreshAppearance)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    const tree = within(await sidebar().findByRole('navigation', { name: en.sources }))
+    const names = () => tree.getAllByRole('button').map((b) => b.textContent || b.getAttribute('aria-label'))
+    expect(names()).toEqual([en.openFolder('Science'), 'Science7', 'Go2'])
+    // The folder does not stand in for a pin as well.
+    expect(within(sidebar().getByRole('navigation', { name: en.pinned })).getAllByRole('button')).toHaveLength(1)
+    fireEvent.click(tree.getByRole('button', { name: en.openFolder('Science') }))
+    expect(names()).toEqual([en.closeFolder('Science'), 'Science7', 'Nature3', 'Quanta4', 'Go2'])
+    fireEvent.click(tree.getByRole('button', { name: /^Quanta/ }))
+    expect(tree.getByRole('button', { name: /^Quanta/ }).getAttribute('aria-current')).toBe('page')
+    expect(sidebar().getByRole('button', { name: en.explore }).getAttribute('aria-current')).toBeNull()
+
+    // Closed, the folder is marked for the source it holds.
+    fireEvent.click(tree.getByRole('button', { name: en.closeFolder('Science') }))
+    expect(tree.getByRole('button', { name: /^Science/ }).getAttribute('aria-current')).toBe('page')
+    fireEvent.click(tree.getByRole('button', { name: en.openFolder('Science') }))
+
+    // In the drawer it is open as left, and its arrow does not close the drawer.
+    fireEvent.click(await screen.findByRole('button', { name: en.menu }))
+    const drawer = within(await screen.findByRole('dialog', { name: en.menu }))
+    fireEvent.click(drawer.getByRole('button', { name: en.closeFolder('Science') }))
+    fireEvent.click(drawer.getByRole('button', { name: en.openFolder('Science') }))
+    fireEvent.click(drawer.getByRole('button', { name: /^Nature/ }))
+    expect(screen.queryByRole('dialog', { name: en.menu })).toBeNull()
+    localStorage.clear()
+    settle(forgetAppearance)
   })
 
   it('looks around in Explore, and comes back to it from an article', async () => {

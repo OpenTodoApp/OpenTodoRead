@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { api, type Appearance, type Mode, type Side } from '../api'
+import { api, type Appearance, type AppearanceChange, type Mode, type Side } from '../api'
 import type { Look } from './derive'
 import type { ThemeDocument } from './kit/theme-kit.js'
 import { measure } from './measure'
@@ -93,7 +93,7 @@ export async function refreshAppearance(): Promise<void> {
 }
 
 /** Changes the appearance on the screen first and then on the server; a refusal puts back what the server has. */
-export async function changeAppearance(change: Partial<Pick<Appearance, 'mode' | 'accent' | Side>>): Promise<void> {
+export async function changeAppearance(change: AppearanceChange): Promise<void> {
   if (!now) return
   const mine = ++turn
   const shown = show({ ...now, ...change }, mine)

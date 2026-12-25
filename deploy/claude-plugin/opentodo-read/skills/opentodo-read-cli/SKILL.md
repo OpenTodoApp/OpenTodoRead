@@ -189,6 +189,7 @@ otr theme -json                    # the mode, the theme of each side, every the
 otr theme nord dark -json          # use Nord for its side, and always dark; system goes back to the device's mode
 otr theme '#3263c3' -json         # an accent of your own in every theme; the word accent goes back to the theme's
 otr theme -file mine.opentodo-theme.json -json   # add a theme exported from OpenTodo and use it; -rm ID removes it
+otr theme -folders on -json         # the folders and sources in the app's sidebar, with unread counts; off takes them away
 ```
 
 Only when the user asks.

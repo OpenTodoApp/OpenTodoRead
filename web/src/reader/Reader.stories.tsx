@@ -749,6 +749,29 @@ export const Sidebar: StoryObj = {
   ),
 }
 
+// The same with the folders and the unread counts, for who turned them on (change sidebar-folders).
+export const SidebarWithFolders: StoryObj = {
+  render: () => (
+    <div className="h-dvh w-60 bg-sidebar">
+      <AppSidebar
+        words={words}
+        me={{ email: 'ada@example.com', name: 'Ada' }}
+        version="0.4.0"
+        place={{ show: 'unread', source: sources[0].id }}
+        home="explore"
+        pins={pins.slice(0, 1)}
+        sources={sources}
+        watchers={watchers}
+        folders
+        onPlace={nothing}
+        onHome={nothing}
+        onSearch={nothing}
+        onSettings={nothing}
+      />
+    </div>
+  ),
+}
+
 const explorePage = (explore: ComponentProps<typeof ExplorePage>['explore']) => (
   <div className="min-h-dvh bg-surface">
     <ExplorePage

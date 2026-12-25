@@ -187,6 +187,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr theme                how Read looks: the mode, the theme for light and the one for dark, and every theme
   otr theme ID…            use a theme for its side, such as nord; or system, light or dark for the mode
   otr theme -file FILE     add a theme exported from OpenTodo and use it; -rm ID removes one you added
+  otr theme -folders on|off   the folders and sources in the app's sidebar, with how many articles are unread
   otr mcp                  the settings for an MCP client, such as Claude
   otr skill [-mcp]         the guide for an AI agent that uses otr (or, with -mcp, the MCP server); no sign-in needed
   otr version              this otr's version
@@ -485,6 +486,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	into := fs.String("into", "", "")
 	check := fs.Bool("check", false, "")
 	themeFile := fs.String("file", "", "")
+	folders := fs.String("folders", "", "")
 	saidFile := fs.String("transcript", "", "")
 	mcp := fs.Bool("mcp", false, "")
 	period := fs.String("period", "30", "")
@@ -636,7 +638,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		fmt.Fprintf(out, "%s <%s>, on %s\n", st.Me.Name, st.Me.Email, c.URL)
 		return nil
 	case "theme":
-		return theme(ctx, c, words, *themeFile, *rm, *asJSON, out)
+		return theme(ctx, c, words, *themeFile, *rm, *folders, *asJSON, out)
 	case "sources":
 		path, body := "/api/v1/sources", any(nil)
 		if folder != nil || every != nil || weight != nil || pages != nil || proxy != nil || *unfollow {

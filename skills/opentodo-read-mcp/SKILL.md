@@ -98,7 +98,7 @@ A route is a question or a subject the person carries ("Do simple things last lo
 
 ## How it looks
 
-`appearance` lists the themes, OpenTodo's own, and what is used by day and by night; `set_appearance` changes it. `add_theme` takes an OpenTodo theme: to make one from a wish ("warm, like old paper"), four `seeds` are enough and the rest is derived with enough contrast; `remove_theme` takes one of theirs away. Say what you changed, and only when they ask.
+`appearance` lists the themes, OpenTodo's own, and what is used by day and by night; `set_appearance` changes it, and with `sidebarFolders` puts the folders and sources in the sidebar with their unread counts. `add_theme` takes an OpenTodo theme: to make one from a wish ("warm, like old paper"), four `seeds` are enough and the rest is derived with enough contrast; `remove_theme` takes one of theirs away. Say what you changed, and only when they ask.
 
 ## Backups
 
