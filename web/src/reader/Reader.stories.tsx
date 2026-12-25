@@ -352,6 +352,90 @@ export const Article: StoryObj = {
   ),
 }
 
+/** A PDF of drawn pages: without letters, so that it looks the same whatever fonts a computer has. */
+function drawnPDF(pages: number): string {
+  const lines = (from: number, n: number) =>
+    Array.from(
+      { length: n },
+      (_, i) => `72 ${from - i * 18} m ${i % 5 === 4 ? 330 : 523 - ((i * 37) % 23)} ${from - i * 18} l S`,
+    )
+  const curve = Array.from({ length: 90 }, (_, i) => `${72 + i * 5} ${Math.round(400 + 60 * Math.sin(i / 9))} l`)
+  const page = [
+    '0.15 G 14 w 72 740 m 330 740 l S 0.45 G 5 w',
+    ...lines(690, 11),
+    '0.1 0.5 0.4 RG 2 w 72 400 m',
+    ...curve,
+    'S 0.45 G 5 w',
+    ...lines(290, 12),
+  ].join('\n')
+  const kids = Array.from({ length: pages }, (_, i) => i + 4)
+  const objects = [
+    '<</Type/Catalog/Pages 2 0 R>>',
+    `<</Type/Pages/Count ${pages}/MediaBox[0 0 595 842]/Kids[${kids.map((n) => `${n} 0 R`).join(' ')}]>>`,
+    `<</Length ${page.length}>>stream\n${page}\nendstream`,
+    ...kids.map(() => '<</Type/Page/Parent 2 0 R/Resources<<>>/Contents 3 0 R>>'),
+  ]
+  let file = '%PDF-1.7\n'
+  const at = objects.map((o, i) => {
+    const from = file.length
+    file += `${i + 1} 0 obj\n${o}\nendobj\n`
+    return from
+  })
+  const table = at.map((n) => `${String(n).padStart(10, '0')} 00000 n \n`).join('')
+  return `${file}xref\n0 ${at.length + 1}\n0000000000 65535 f \n${table}trailer<</Size ${at.length + 1}/Root 1 0 R>>\nstartxref\n${file.length}\n%%EOF`
+}
+
+/** The server gives the file of any article. */
+const withFile = () => {
+  const real = window.fetch
+  window.fetch = (input, init) =>
+    /\/api\/v1\/items\/\d+\/file$/.test(input instanceof Request ? input.url : String(input))
+      ? Promise.resolve(new Response(drawnPDF(2), { headers: { 'Content-Type': 'application/pdf' } }))
+      : real(input, init)
+  return () => {
+    window.fetch = real
+  }
+}
+
+const reading = (item: Item) => (
+  <article className="bg-surface">
+    <ArticleView
+      words={words}
+      item={item}
+      lang="it"
+      labels={[]}
+      similar={[]}
+      ai={false}
+      onSummarise={nothing}
+      onAbout={nothing}
+      onOpen={nothing}
+      onBack={nothing}
+      onPatch={nothing}
+      onLabel={nothing}
+      onRemoveAILabels={nothing}
+      onKeep={nothing}
+      onMark={nothing}
+      onMarkNote={nothing}
+      onUnmark={nothing}
+    />
+  </article>
+)
+
+const paper: Item = {
+  ...article,
+  id: 78,
+  title: 'How tides work',
+  author: 'Ada Sample',
+  source: 'Saved',
+  url: '',
+  file: 'application/pdf',
+  content:
+    '<p>Twice a day the water climbs the shore and twice a day it leaves, pulled by the moon and, with less than half the strength, by the sun.</p><p>Figure 1. The height of the water over two weeks, in metres.</p>',
+}
+
+// A PDF is read as text; the switch above it shows its pages as they are.
+export const Document: StoryObj = { beforeEach: withFile, render: () => reading(paper) }
+
 /** Stands for an article's own picture. */
 const picture = (from: string, to: string) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="${from}"/><stop offset="1" stop-color="${to}"/></linearGradient></defs><rect width="400" height="300" fill="url(#g)"/><circle cx="290" cy="105" r="46" fill="white" opacity=".55"/></svg>`)}`
@@ -952,8 +1036,9 @@ export const Book: StoryObj = {
   render: () => <Brought content={article.content} />,
 }
 
-/** A PDF made of pictures of its pages: there is only the file. */
+/** A PDF made of pictures of its pages: there is only the file, which opens on them. */
 export const PicturesOfPages: StoryObj = {
+  beforeEach: withFile,
   render: () => <Brought content="" />,
 }
 

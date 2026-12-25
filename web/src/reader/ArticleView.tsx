@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type PointerEvent, type ReactNode } from 'react'
 import type { Entity, Item, Kept, Mark, OTDItem, Translation } from '../api'
 import type { Words } from '../i18n/words'
 import { usePlayer, useShown } from '../player/usePlayer'
-import { Button, Chip, hueOf, Icon, Problem, type IconName } from '../ui'
+import { Button, Chip, hueOf, Icon, Problem, SegmentedControl, type IconName } from '../ui'
 import { Episode } from './Episode'
 import { imagesWait } from '../offline/copy'
 import { holdSound } from '../offline/sounds'
@@ -15,9 +15,10 @@ import { Similar } from './Similar'
 import { Summary } from './Summary'
 import { TextLookMenu } from './TextLookMenu'
 import { putOff } from './place'
-import { originalOf } from './original'
+import { fileOf, hasPages, originalOf } from './original'
+import { PdfPages } from './PdfPages'
 import { Video } from './Video'
-import { isTimed, placeIn, secondIn, usePlace } from './usePlace'
+import { isTimed, paragraphOf, placeIn, secondIn, usePlace } from './usePlace'
 import { WholeText, type PageWork } from './WholeText'
 import { MakeSpeech, WriteSaid } from './SoundWork'
 
@@ -130,17 +131,34 @@ export function ArticleView({
   const playing = mine && (now.state === 'playing' || now.state === 'loading')
   const timed = plays.episodes && isTimed(item)
   const at = mine ? now.at : (item.position ?? 0)
+  /** The pages of a PDF in place of its text, as the person chose for this article; the page, and the place in the text,
+   * to go back to. */
+  const [chosen, setChosen] = useState<{ id: number; pages: boolean; page: number; place: number }>()
+  const look = chosen?.id === item.id ? chosen : { id: item.id, pages: false, page: 1, place: 0 }
+  /** Only pictures of pages: there is no text to choose. */
+  const blank = hasPages(item) && !item.content && !item.summary
+  const pages = blank || look.pages
+  // Opening what was put off does not mark it read: reading it to its end does.
+  const onEnd = item.read || !putOff(item) || isEpisode(item) ? undefined : () => onPatch(item.id, { read: true })
   const text = usePlace(
     item,
-    // A translation has places of its own.
-    (playing && (timed || !isEpisode(item))) || !!translation,
+    // A translation has places of its own, and the pages are not the text.
+    (playing && (timed || !isEpisode(item))) || !!translation || pages,
     player && timed ? { at, onRead: (second, over) => player.readTo(item, second, over) } : undefined,
-    // Opening what was put off does not mark it read: reading it to its end does.
-    item.read || !putOff(item) || isEpisode(item) ? undefined : () => onPatch(item.id, { read: true }),
+    onEnd,
   )
+  const showPages = (on: boolean) => setChosen({ ...look, pages: on, place: on ? placeIn(text.current!) : look.place })
+  // Back to the text where it was left.
+  useLayoutEffect(() => {
+    if (chosen && !chosen.pages && chosen.place > 0 && text.current)
+      paragraphOf(text.current, chosen.place)?.scrollIntoView()
+    // oxlint-disable-next-line react/exhaustive-deps
+  }, [chosen?.pages])
   /** From the paragraph at the top of the page. */
   const hear = () =>
-    timed ? player?.play(item, secondIn(text.current!, at)) : player?.say(item, placeIn(text.current!))
+    timed
+      ? player?.play(item, secondIn(text.current!, at))
+      : player?.say(item, pages ? look.place : placeIn(text.current!))
   // The whole text may come while the feed's is being said.
   useEffect(() => player?.text(item), [player, item])
   // Its sound is at hand before the press that plays it, and stays on the device to be heard without a network.
@@ -193,6 +211,18 @@ export function ArticleView({
             <Icon name={columns.one ? 'panel-left-open' : 'panel-left-close'} />
           </Tool>
         )}
+        {hasPages(item) && !blank && (
+          <SegmentedControl
+            label={words.fileView}
+            options={[
+              { id: 'text', label: words.fileText },
+              { id: 'pages', label: words.filePages },
+            ]}
+            value={pages ? 'pages' : 'text'}
+            onChange={(v) => showPages(v === 'pages')}
+            className="max-lg:[&>button]:min-h-11"
+          />
+        )}
         <div className="ml-auto flex items-center gap-1">
           {player &&
             item.content &&
@@ -215,7 +245,7 @@ export function ArticleView({
           >
             <Icon name="bookmark" className={item.kept ? 'fill-current text-accent' : ''} />
           </Tool>
-          <TextLookMenu words={words} onWidth={onTextWidth} />
+          {!pages && <TextLookMenu words={words} onWidth={onTextWidth} />}
           {/* The rest is in one sheet, by name. */}
           <Tool label={words.moreActions} onClick={() => setMore(true)}>
             <Icon name="ellipsis" />
@@ -289,7 +319,20 @@ export function ArticleView({
             onPlay={(from) => setVideo(from === undefined ? undefined : { id: item.id, from })}
           />
         )}
-        <div ref={text} className="mt-10">
+        {pages && (
+          <div className="mt-5">
+            <PdfPages
+              key={item.id}
+              words={words}
+              url={fileOf(item.id)}
+              page={look.page}
+              away={on}
+              onPage={(page) => page !== look.page && setChosen({ ...look, page })}
+              onEnd={() => onEnd?.()}
+            />
+          </div>
+        )}
+        <div ref={text} hidden={pages} className="mt-10">
           <EpisodeText
             item={item}
             onSecond={item.video ? (from) => setVideo({ id: item.id, from }) : undefined}
@@ -399,7 +442,7 @@ export function ArticleView({
         kept={!!item.kept}
         how={how}
         onKeep={onKeep}
-        onHighlight={() => setHow(true)}
+        onHighlight={pages ? undefined : () => setHow(true)}
         onLater={onLater}
         away={on}
       />
@@ -422,14 +465,15 @@ function PhoneActions({
   kept: boolean
   how: boolean
   onKeep: () => void
-  onHighlight: () => void
+  /** Absent over the pages of a file: words are selected in its text. */
+  onHighlight?: () => void
   onLater?: () => void
   /** The person reads on: the bar leaves with the tools above, and is back with them. */
   away: boolean
 }) {
   const actions: { label: string; icon: IconName; on?: boolean; run?: () => void }[] = [
     { label: kept ? words.kept : words.keep, icon: 'bookmark', on: kept, run: onKeep },
-    { label: words.highlight, icon: 'highlighter', run: onHighlight },
+    ...(onHighlight ? [{ label: words.highlight, icon: 'highlighter' as const, run: onHighlight }] : []),
     { label: words.readLater, icon: 'clock', run: onLater },
   ]
   return (
@@ -438,10 +482,12 @@ function PhoneActions({
       data-reading
       className={`pointer-events-none fixed inset-x-0 bottom-0 z-bar transition-[translate,opacity] duration-(--duration-emphasis) ease-calm focus-within:translate-y-0 focus-within:opacity-100 motion-reduce:transition-none lg:hidden ${away && !how ? 'translate-y-full opacity-0' : ''}`}
     >
-      <div
-        aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 h-[calc(7rem+env(safe-area-inset-bottom))] bg-linear-to-t from-surface via-surface/80 to-transparent"
-      />
+      {onHighlight && (
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0 h-[calc(7rem+env(safe-area-inset-bottom))] bg-linear-to-t from-surface via-surface/80 to-transparent"
+        />
+      )}
       <div className="relative mx-auto flex max-w-[30rem] flex-col items-center gap-2 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {how && (
           <p role="status" className="rounded-full bg-pop px-3 py-1.5 text-hint text-default shadow-2">

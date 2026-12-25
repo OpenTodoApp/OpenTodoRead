@@ -205,10 +205,13 @@ A feed, a site, or whoever controls its DNS.
   it. What is in it goes through `content.Clean`; its own links are dropped and its pictures come through the signed image route,
   from the stored file. A PDF is read by the server's own program started again (`opentodoread read-pdf`), without the server's
   settings, for at most two minutes and 1 GB, because its reader is a library and a file can be made to keep it busy. The original is
-  given back only to who is signed in, sandboxed and as a download, except a PDF, which the browser's own viewer opens. Closed on the
-  demo. Verified by `TestDocuments` (`internal/server/documents_test.go`), `TestEPUBTooLong`, `TestApart` and `FuzzPDF`
+  given back only to who is signed in, sandboxed and as a download, except a PDF, which the browser's own viewer opens. The pages of a
+  PDF are also drawn in the app (`web/src/reader/pdf.ts`) by PDF.js, served by Read, in a worker and under the app's own content
+  security policy, which it did not loosen: no `eval`, no WebAssembly, nothing asked of another server. Only pictures of the pages are
+  made: the scripts, forms and links of a PDF are not run or shown. Closed on the demo. Verified by `TestDocuments` (`internal/server/documents_test.go`), `TestEPUBTooLong`, `TestApart` and `FuzzPDF`
   (`internal/document/document_test.go`). Not defended: a flaw in the library that runs code would have the rights of the server's
-  user; a flaw in the browser's PDF viewer.
+  user; a flaw in the browser's PDF viewer; a flaw in PDF.js that runs code would act as the app, within its
+  content security policy.
   A web page kept by its address (`internal/server/keep_page.go`) is read the same way, once each time the person or an
   agent of theirs asks: only http(s), without the name and password an address may carry; one on a private network is
   kept as a link and never asked for.

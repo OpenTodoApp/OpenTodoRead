@@ -16,6 +16,10 @@ for (const story of stories(root).filter(visual))
         );
         await page.locator("#storybook-root > *").first().waitFor();
         await page.evaluate(() => document.fonts.ready);
+        // What is drawn after it opens, as the pages of a PDF, says so until it is there.
+        await expect(
+          page.locator('#storybook-root [aria-busy="true"]'),
+        ).toHaveCount(0);
         await expect(page.locator("#storybook-root")).toHaveScreenshot(
           `${story.id}--${theme}-${width}.png`,
         );

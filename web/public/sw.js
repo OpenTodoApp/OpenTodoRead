@@ -44,6 +44,8 @@ self.addEventListener('fetch', (e) => {
   if (req.mode === 'navigate' && /^\/(feed|api|shared)\//.test(url.pathname)) return
   // An episode's sound is read in parts, for hours: the browser's own to load, and never kept.
   if (url.pathname.startsWith('/api/v1/items/') && url.pathname.endsWith('/audio')) return
+  // The file an article came from is up to 50 MB, and its pages are drawn as they arrive: not kept either.
+  if (/^\/api\/v1\/items\/\d+\/file$/.test(url.pathname)) return
   if (req.mode === 'navigate') e.respondWith(networkFirst(req, SHELL, '/'))
   else if (url.pathname.startsWith('/assets/')) e.respondWith(cacheFirst(req))
   else if (url.pathname === '/api/v1/image')

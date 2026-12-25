@@ -42,6 +42,7 @@
   --font-serif: ui-serif, 'Iowan Old Style', 'Charter', Georgia, serif;
   --color-canvas: var(--ot-canvas);
   --color-surface: var(--ot-surface);
+  --color-paper: var(--ot-paper);
   --color-raised: var(--ot-raised);
   --color-pop: var(--ot-pop);
   --color-hover: var(--ot-hover);
@@ -153,6 +154,7 @@
 :root,
 [data-theme='light'] {
   /* Calma "Luce" (calm-mobile D7): a near-white canvas and ink text. */
+  --ot-paper: #ffffff; /* the page of a document: paper, also in dark */
   --ot-canvas: oklch(0.9789 0.0029 264.54);
   /* The phone's ground (phone-look): a step darker than the canvas, from it, so a theme's canvas carries over. */
   --ot-ground: color-mix(in oklab, var(--ot-canvas) 93%, var(--ot-muted));
