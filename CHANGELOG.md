@@ -24,8 +24,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   agents:* `POST /api/v1/saved`, `otr later ADDRESS`, the MCP tool `save_for_later`.
 - **Books and documents.** With + in Later, bring an EPUB, a PDF, a Markdown, text or HTML file, up to 50 MB: it becomes an
   article to read, search, highlight and keep, and its original stays beside it, also in your backups. The contents of a book
-  open its chapters, and the number of a note goes to the note and back. A PDF becomes text that fits your screen; its figures and
-  formulas are in the original, one press away. Books locked by their shop cannot be read. *For scripts and agents:* `POST /api/v1/files`, `GET /api/v1/items/{id}/file`, `otr later FILE`, `otr read ID -o FILE`, the MCP tool
+  open its chapters, and the number of a note goes to the note and back. A PDF becomes text that fits your screen; **Pages**,
+  above it, shows its pages as they are, with their figures and formulas, and a PDF of scanned pages opens on them. Books locked
+  by their shop cannot be read. *For scripts and agents:* `POST /api/v1/files`, `GET /api/v1/items/{id}/file`,
+  `otr later FILE`, `otr read ID -o FILE`, the MCP tool
   `save_document`.
 - **Understand what you read, in your language.** Select words and ask your AI to explain or translate them, or ask it a question;
   the answer can become your note. Or have the whole article translated in its place, with its images and links: once, and kept.

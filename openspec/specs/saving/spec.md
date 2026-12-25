@@ -78,7 +78,7 @@ place in the same file SHALL go to that place, and one to a place it does not ha
 #### Scenario: Pictures of pages
 
 - **WHEN** a PDF has no text
-- **THEN** it is saved with its title, says that it has none, and its original opens
+- **THEN** it is saved with its title, it opens on its pages, and its original opens
 
 #### Scenario: Locked
 
@@ -94,6 +94,38 @@ place in the same file SHALL go to that place, and one to a place it does not ha
 
 - **WHEN** a person presses the number of a note, then the note's link back
 - **THEN** the text goes to the note, then back to the number with its sentence in sight, also when the book keeps its notes on pages out of its order
+
+### Requirement: The pages of a PDF
+
+A PDF with text SHALL open as text, and a person SHALL be able to see its original pages in its place, in the app, and go back to
+where they were in the text. The pages SHALL have their number, a way to go to one, and a zoom that stays at the same
+height of the same page. A PDF without text SHALL open on its pages. What draws them SHALL be asked for only when the pages are shown, SHALL come
+from Read's own server, and SHALL NOT run what a PDF carries.
+
+#### Scenario: A figure
+
+- **WHEN** a person reading a PDF as text chooses its pages
+- **THEN** they see its pages, figures and formulas included, and choosing the text again puts them back where they were
+
+#### Scenario: Text only
+
+- **WHEN** a person reads a PDF as text and never chooses its pages
+- **THEN** nothing that draws pages is loaded
+
+#### Scenario: Another file
+
+- **WHEN** an article is not a PDF
+- **THEN** there is nothing to choose
+
+#### Scenario: To the end
+
+- **WHEN** a person who put a PDF off reaches the end of its last page
+- **THEN** it is read, as when they reach the end of its text
+
+#### Scenario: It cannot be drawn
+
+- **WHEN** the file cannot be opened or the server does not answer
+- **THEN** the app says that the pages cannot be shown
 
 ### Requirement: The original is kept
 

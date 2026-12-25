@@ -127,6 +127,11 @@ An article is read with nothing around (same proposal): the window is one `Sheet
 and leave while the page goes down, the rest is in the sheet of the three dots, and what it is about comes after its text.
 A note is beside its highlight (`layBeside` in `web/src/memory/marks.ts`), in the margin where 16rem are free.
 
+A PDF is read as text, and "Text / Pages" among its tools shows its pages (`PdfPages.tsx`, #222): on `bg-paper`, white in dark
+too, as wide as the text and, larger, as the window; edge to edge on a phone; with one floating pill for the page and the zoom. What
+acts on words (their look, Highlight) is not there. Without text there is no
+switch and the pages open. It was built without a proposal in the workbench, from the issue.
+
 Going back over highlights is "Una seduta" (proposal A of `Proposals/review`, chosen on 2026-12-24;
 `web/src/memory/Sitting.tsx`): the whole window, one highlight at a time, three answers and an end. It never says how many wait or
 how many days were missed.
