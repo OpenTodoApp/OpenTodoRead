@@ -41,6 +41,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   the channels you follow, and one added by its address, play in the article too; their words come only from your browser, as YouTube
   gives them to nobody else. *For scripts and agents:* `transcript` in `POST /api/v1/saved` and in `save_for_later`, `otr later
   ADDRESS -transcript FILE`, `video` in an article.
+- **The page no longer zooms by accident on a phone.** Pressing a field on an iPhone does not enlarge the page any more. In the
+  app, or with Read on the home screen, neither do two fingers: who wants it turns on **Zoom with two fingers** in Settings ›
+  Appearance. An article's text size is where it was.
 
 ## 0.7.0 - 2026-12-24
 

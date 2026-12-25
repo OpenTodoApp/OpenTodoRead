@@ -596,6 +596,25 @@
     *::after {
       touch-action: manipulation;
     }
+    /* No pinch either, where the person has it off (theme/zoom.ts). */
+    [data-no-zoom],
+    [data-no-zoom] * {
+      touch-action: pan-x pan-y;
+    }
+    /* Safari on iOS zooms the page into a field with text under 16 px, and leaves it zoomed. As in OpenTodo, the small
+       type steps are 16 px on a field (a utility such as text-meta reads them on the element itself), and one with no
+       step inherits at least that. scripts/ui-check/fields.mjs fails on a smaller one. */
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file'], [type='hidden']),
+    textarea,
+    select,
+    [contenteditable]:not([contenteditable='false']) {
+      --ot-text-hint: max(16px, 0.71875rem);
+      --ot-text-meta: max(16px, 0.78125rem);
+      --ot-text-list: max(16px, var(--ot-field-list));
+      --ot-text-prose: max(16px, 0.9375rem);
+      --ot-text-h3: max(16px, 0.875rem);
+      font-size: max(16px, 1em);
+    }
   }
   /* Touch like an app, as in OpenTodo (spec phone-app, "Touch like an app"). The browser's grey flash on a tap is off:
      a control shows its own pressed state. On a touch screen the page never bounces or glows past its end; lists and

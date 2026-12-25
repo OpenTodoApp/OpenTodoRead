@@ -1,0 +1,4 @@
+- [x] 1.1 Fields of 16 px on touch screens, checked on every story by `scripts/ui-check/fields.mjs`
+- [x] 1.2 The switch and what it starts from (`theme/zoom.test.ts`)
+- [x] 1.3 The Android app follows the page's viewport
+- [x] 1.4 The guide, in English and Italian, and the changelog

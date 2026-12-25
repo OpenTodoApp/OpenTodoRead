@@ -21,6 +21,11 @@ The Read app for Android and iPhone opens your own server, with what only an app
 
 - The app is not notified. To be told when a [watcher](watchers.md) finds something, open Read in the phone's browser and allow it there.
 
+## Zoom
+
+- In the app, and with Read on the home screen, two fingers do not enlarge the page. To have it, turn on **Zoom with two fingers** in **Settings › Appearance**, on that phone. In a browser it is on until you turn it off.
+- To read with larger text, choose **Aa** in an article.
+
 ## What the app keeps
 
 Only the server's address and the widget's five, on the phone. Nothing goes to anyone but your server.
