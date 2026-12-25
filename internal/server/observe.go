@@ -142,7 +142,7 @@ func (s *Server) watch(w http.ResponseWriter, r *http.Request) (_ http.ResponseW
 		}
 		span.End(failed)
 		level := slog.LevelDebug
-		if took >= slowRequest {
+		if took >= slowRequest && out.status != http.StatusAccepted { // 202 waited on purpose (patient.go)
 			level = slog.LevelWarn
 		}
 		if out.status >= 500 {

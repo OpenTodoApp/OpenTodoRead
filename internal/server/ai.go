@@ -7,6 +7,7 @@ import (
 	"html"
 	"net/http"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -21,13 +22,15 @@ func (s *Server) aiRoutes() {
 	s.handle("GET /api/v1/ai", signedIn, s.aiConfig)
 	s.handle("PUT /api/v1/ai", signedIn.demoDenied().humansOnly(), s.setAIConfig)
 	s.handle("DELETE /api/v1/ai", signedIn.demoDenied().humansOnly(), s.deleteAIConfig)
-	s.handle("POST /api/v1/ai/test", signedIn.demoDenied().humansOnly(), s.testAI)
-	s.handle("POST /api/v1/ai/try", signedIn.demoDenied().humansOnly(), s.tryAI)
-	s.handle("POST /api/v1/ask", signedIn, s.ask)
-	s.handle("POST /api/v1/items/{id}/summary", signedIn, s.summary)
+	s.handle("POST /api/v1/ai/test", signedIn.demoDenied().humansOnly(), s.patiently(s.testAI))
+	s.handle("POST /api/v1/ai/try", signedIn.demoDenied().humansOnly(), s.patiently(s.tryAI))
+	s.handle("GET /api/v1/ai/wait", signedIn, s.getModelWait)
+	s.handle("PUT /api/v1/ai/wait", signedIn.demoDenied(), s.putModelWait)
+	s.handle("POST /api/v1/ask", signedIn, s.patiently(s.ask))
+	s.handle("POST /api/v1/items/{id}/summary", signedIn, s.patiently(s.summary))
 	s.handle("GET /api/v1/summary/prompt", signedIn, s.getSummaryPrompt)
 	s.handle("PUT /api/v1/summary/prompt", signedIn, s.putSummaryPrompt)
-	s.handle("POST /api/v1/rules/draft", signedIn, s.draftRule)
+	s.handle("POST /api/v1/rules/draft", signedIn, s.patiently(s.draftRule))
 }
 
 const aiSetting = "ai"
@@ -88,10 +91,12 @@ func (s *Server) newModel(c ai.Config) (*ai.Model, error) {
 }
 
 func (s *Server) complete(ctx context.Context, m *ai.Model, p ai.Prompt) (string, error) {
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
-	defer cancel()
-	out, err := m.Complete(ctx, p)
+	out, err := s.askModel(ctx, m, p)
+	var f *failure
 	switch {
+	case errors.As(err, &f):
+		s.Log.Warn("ai", "err", err)
+		return "", f
 	case errors.Is(err, ai.ErrDeclined):
 		return "", errDeclined
 	case err != nil:
@@ -212,14 +217,20 @@ type tried struct {
 	Answer  string `json:"answer,omitempty"`
 	Dims    int    `json:"dims,omitempty"`
 	Problem string `json:"problem,omitempty"`
-	// Why, when it is known: key (refused), model (not found), limit (too many requests or no credit), unreachable.
+	// Why, when it is known: key (refused), model (not found), limit (too many requests or no credit), slow (no answer
+	// in the time the person waits), unreachable.
 	Why string `json:"why,omitempty"`
 }
 
 // failed fills in what went wrong, and why when the error says it.
 func (t *tried) failed(err error) {
-	t.Problem = content.Shorten(err.Error(), 300)
+	var f *failure
+	if (errors.As(err, &f) && f.Code == "ai_slow") || errors.Is(err, context.DeadlineExceeded) {
+		t.Why = "slow" // which says it all
+		return
+	}
 	msg := err.Error()
+	t.Problem = content.Shorten(msg, 300)
 	switch {
 	case strings.Contains(msg, "answered 401"), strings.Contains(msg, "answered 403"):
 		t.Why = "key"
@@ -228,15 +239,18 @@ func (t *tried) failed(err error) {
 	case strings.Contains(msg, "answered 429"), strings.Contains(msg, "answered 402"):
 		t.Why = "limit"
 	case strings.Contains(msg, "connection refused"), strings.Contains(msg, "no such host"), strings.Contains(msg, "timeout"),
-		strings.Contains(msg, "deadline exceeded"), strings.Contains(msg, "not allowed"):
+		strings.Contains(msg, "not allowed"):
 		t.Why = "unreachable"
 	}
 }
 
 // tryAI tries the configuration on screen, saved or not, without saving it: the model, and the embedding model when
-// one is named. A key left out is the saved one.
+// one is named. A key left out is the saved one, and so is the wait.
 func (s *Server) tryAI(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	var in aiInput
+	var in struct {
+		aiInput
+		Wait int `json:"wait"` // minutes
+	}
 	if err := read(r, &in); err != nil {
 		return err
 	}
@@ -251,13 +265,19 @@ func (s *Server) tryAI(w http.ResponseWriter, r *http.Request, v *visitor) error
 	if !s.aiLimit.allow("ai", s.Now()) {
 		return errAILimit
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), time.Minute)
-	defer cancel()
+	ctx := r.Context()
+	wait := s.modelWait(ctx)
+	if in.Wait != 0 {
+		if !slices.Contains(aiWaits, in.Wait) {
+			return errAIWait
+		}
+		wait = time.Duration(in.Wait) * s.minute
+	}
 	out := map[string]tried{}
 	chat := tried{Model: c.Model}
 	if m, err := s.newModel(c); err != nil {
 		chat.failed(err)
-	} else if answer, err := m.Complete(ctx, ai.Prompt{System: "You check that a connection works.", Ask: "Answer with the word OK.", Quick: true, Task: ai.TaskTest}); err != nil {
+	} else if answer, err := s.askWithin(ctx, m, ai.Prompt{System: "You check that a connection works.", Ask: "Answer with the word OK.", Quick: true, Task: ai.TaskTest}, wait); err != nil {
 		chat.failed(err)
 	} else {
 		chat.OK, chat.Answer = true, content.Shorten(answer, 200)
@@ -267,7 +287,7 @@ func (s *Server) tryAI(w http.ResponseWriter, r *http.Request, v *visitor) error
 		vec := tried{Model: c.EmbedModel}
 		if e, err := embed.NewRemote(c.EmbedConfig(), s.ModelHTTP); err != nil {
 			vec.failed(err)
-		} else if got, err := e.Embed(ctx, []string{"OpenTodo Read"}); err != nil {
+		} else if got, err := s.embedPatiently(ctx, e, []string{"OpenTodo Read"}); err != nil {
 			vec.failed(err)
 		} else {
 			vec.OK, vec.Dims = true, len(got[0])

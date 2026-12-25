@@ -568,7 +568,18 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 		case r.URL.Path == "/api/v1/summary/prompt":
 			_, _ = io.WriteString(w, `{"prompt":"One sentence.","default":"Points.","custom":true}`)
 		case strings.HasSuffix(r.URL.Path, "/summary"):
+			if r.Header.Get("Prefer") == "respond-async" && len(sent) == 1 { // a slow AI
+				w.Header().Set("Preference-Applied", "respond-async")
+				w.WriteHeader(http.StatusAccepted)
+				return
+			}
 			_, _ = io.WriteString(w, `{"summary":"• One file."}`)
+		case r.URL.Path == "/api/v1/ai/wait":
+			if r.Method == "PUT" {
+				_, _ = io.WriteString(w, `{"minutes":30}`)
+			} else {
+				_, _ = io.WriteString(w, `{"minutes":3}`)
+			}
 		case r.URL.Path == "/api/v1/health":
 			_, _ = io.WriteString(w, `{"version":"0.2.0","uptimeSeconds":3661,"ready":false,"checks":{"database":"ok","fetcher":"late"},
 				"requests":{"count":12,"failed":1,"medianMs":4.2,"p95Ms":80},"database":{"bytes":2097152,"walBytes":0,"articles":900,"kept":7},
@@ -708,7 +719,13 @@ func TestCLIRulesLaterLabels(t *testing.T) {
 	if out := do("summary", "-prompt", "One sentence."); out != "One sentence.\n" || sent[0] != `PUT /api/v1/summary/prompt {"prompt":"One sentence."}` {
 		t.Fatalf("summary -prompt %q %v", out, sent)
 	}
-	if out := do("summary", "7"); out != "• One file.\n" || sent[0] != `POST /api/v1/items/7/summary {"lang":"it"}` {
+	if out := do("wait"); out != "Read waits up to 3 minutes for the AI.\n" || sent[0] != "GET /api/v1/ai/wait " {
+		t.Fatalf("wait: %q %v", out, sent)
+	}
+	if out := do("wait", "30"); !strings.Contains(out, "30 minutes") || sent[0] != `PUT /api/v1/ai/wait {"minutes":30}` {
+		t.Fatalf("wait 30: %q %v", out, sent)
+	}
+	if out := do("summary", "7"); out != "• One file.\n" || sent[0] != `POST /api/v1/items/7/summary {"lang":"it"}` || len(sent) != 2 || sent[1] != sent[0] {
 		t.Fatalf("summary: %q %v", out, sent)
 	}
 	if do("fetch"); sent[0] != "POST /api/v1/sources/refresh " {

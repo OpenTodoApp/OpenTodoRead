@@ -25,7 +25,7 @@ func (s *Server) correctRoutes() {
 	s.handle("GET /api/v1/today/feedback", signedIn, s.feedbacks)
 	s.handle("GET /api/v1/today/ideas", signedIn, s.proposals)
 	s.handle("POST /api/v1/today/ideas/{key}", signedIn, s.answerProposal)
-	s.handle("POST /api/v1/today/prompt/draft", signedIn, s.draftPrompt)
+	s.handle("POST /api/v1/today/prompt/draft", signedIn, s.patiently(s.draftPrompt))
 }
 
 // feedbackWindow is how far back corrections count.

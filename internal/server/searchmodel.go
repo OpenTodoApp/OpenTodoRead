@@ -258,9 +258,7 @@ func (s *Server) trySearchModel(w http.ResponseWriter, r *http.Request, _ *visit
 			return nil
 		}
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), time.Minute)
-	defer cancel()
-	if got, err := e.Embed(ctx, []string{"OpenTodo Read"}); err != nil {
+	if got, err := s.embedPatiently(r.Context(), e, []string{"OpenTodo Read"}); err != nil {
 		out.failed(err)
 	} else {
 		out.OK, out.Dims = true, len(got[0])

@@ -97,6 +97,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            -question TEXT asks something about them; -kept ID WORDS… for something kept
   otr summary [-prompt TEXT]   the instructions the AI gets for a summary; -prompt changes them, -prompt "" goes back
                            to Read's own
+  otr wait [MINUTES]       how long Read waits for your AI to answer: 3, 10, 30 or 60 minutes, for a slow model at home
   otr fetch [SOURCE_ID]    fetch your sources now, or one
   otr add URL              follow a site or a feed
   otr edition [-done]      today's edition: the news most sources cover first; -done marks it read
@@ -275,15 +276,24 @@ func (c *client) download(ctx context.Context, path, to string) (int64, error) {
 }
 
 func (c *client) call(ctx context.Context, method, path string, body, out any) error {
-	if body == nil {
-		return c.send(ctx, method, path, "", nil, out)
+	kind, raw := "", []byte(nil)
+	if body != nil {
+		var err error
+		if raw, err = json.Marshal(body); err != nil {
+			return err
+		}
+		kind = "application/json"
 	}
-	raw, err := json.Marshal(body)
-	if err != nil {
-		return err
+	for {
+		// A slow AI is asked for again until it is done: no proxy holds a request open that long.
+		if err := c.send(ctx, method, path, kind, bytes.NewReader(raw), out); !errors.Is(err, errWaiting) {
+			return err
+		}
 	}
-	return c.send(ctx, method, path, "application/json", bytes.NewReader(raw), out)
 }
+
+// errWaiting says that the server is still at work: the same request again waits for the same work.
+var errWaiting = errors.New("the server is still at work")
 
 // upload sends a file as it is.
 func (c *client) upload(ctx context.Context, path, file string, out any) error {
@@ -305,6 +315,9 @@ func (c *client) send(ctx context.Context, method, path, kind string, body io.Re
 	req.Header.Set("Authorization", "Bearer "+c.Token)
 	req.Header.Set("User-Agent", "otr/"+version)
 	req.Header.Set("Accept", "application/json")
+	if method != http.MethodGet {
+		req.Header.Set("Prefer", "respond-async")
+	}
 	if kind != "" {
 		req.Header.Set("Content-Type", kind)
 	}
@@ -325,6 +338,9 @@ func (c *client) send(ctx context.Context, method, path, kind string, body io.Re
 			return errors.New(e.Error.Message)
 		}
 		return fmt.Errorf("the server answered %s", resp.Status)
+	}
+	if resp.StatusCode == http.StatusAccepted && resp.Header.Get("Preference-Applied") != "" {
+		return errWaiting
 	}
 	if out == nil || resp.StatusCode == http.StatusNoContent {
 		return nil
@@ -1370,6 +1386,24 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			return err
 		}
 		fmt.Fprintln(out, r.Summary)
+		return nil
+	case "wait":
+		method, body := "GET", any(nil)
+		if len(words) > 0 {
+			n, err := strconv.Atoi(words[0])
+			if err != nil || len(words) > 1 {
+				return errors.New("otr wait [MINUTES]")
+			}
+			method, body = "PUT", map[string]int{"minutes": n}
+		}
+		if *asJSON {
+			return raw(method, "/api/v1/ai/wait", body)
+		}
+		var r struct{ Minutes int }
+		if err := c.call(ctx, method, "/api/v1/ai/wait", body, &r); err != nil {
+			return err
+		}
+		fmt.Fprintf(out, "Read waits up to %d minutes for the AI.\n", r.Minutes)
 		return nil
 	case "backups", "backup":
 		if len(words) > 0 {

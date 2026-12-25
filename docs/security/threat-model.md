@@ -414,7 +414,11 @@ A feed, a site, or whoever controls its DNS.
   tag when the owner turned that on); answers are parsed as data and checked (ids that exist, categories, at most what
   was asked); what a tried request for the five gets back passes the same checks and changes nothing (`TestToday`).
   `outbound.ForModel` and `ForSound` follow a redirect only on the same site.
-- **Verified by:** `TestAKeyNeverFollowsARedirectElsewhere`, `TestOnItsSite` (`internal/outbound/onsite_test.go`).
+  A provider that never answers holds a request for as long as the owner chose, an hour at most (`internal/server/aiwait.go`). An answer
+  made apart from its connection (`internal/server/patient.go`) is given only to the same request, signed in the same kind of way: every
+  request passes the route's policy again. At most 20 are under way or waiting to be taken, for 10 minutes, in memory only.
+- **Verified by:** `TestAKeyNeverFollowsARedirectElsewhere`, `TestOnItsSite` (`internal/outbound/onsite_test.go`), `TestAISlow`,
+  `TestPatient` and `TestPatientSurvivesAPanicAndIsBounded` (`internal/server/patient_test.go`).
 - **Not defended:** the provider sees the text of those articles and the questions people ask. The owner chooses the
   provider; `ForModel` may reach the local network because the owner may run Ollama at home.
 

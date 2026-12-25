@@ -37,7 +37,7 @@ const (
 )
 
 func (s *Server) collectRoutes() {
-	s.handle("POST /api/v1/items/{id}/ai-labels", signedIn, s.collectItem)
+	s.handle("POST /api/v1/items/{id}/ai-labels", signedIn, s.patiently(s.collectItem))
 	s.handle("DELETE /api/v1/items/{id}/ai-labels", signedIn, s.uncollectItem)
 	s.handle("POST /api/v1/labels/{label}/keep", signedIn, s.keepLabel)
 }
@@ -90,9 +90,7 @@ func (s *Server) collect(ctx context.Context, m *ai.Model, batch []store.ToTag, 
 	for i, it := range batch {
 		data.WriteString(ai.Article{N: i + 1, Title: it.Title, Text: content.Text(it.Content, collectText)}.String())
 	}
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
-	defer cancel()
-	out, err := m.Complete(ctx, ai.Prompt{System: collectSystem, Data: data.String(), Ask: "Put the articles in collections.",
+	out, err := s.askModel(ctx, m, ai.Prompt{System: collectSystem, Data: data.String(), Ask: "Put the articles in collections.",
 		MaxTokens: 8000, Quick: true, Task: ai.TaskCollect})
 	if err != nil && !errors.Is(err, ai.ErrDeclined) {
 		return err // the provider is down or the key is wrong: the articles wait for the next pass

@@ -7,6 +7,7 @@ import (
 	"slices"
 	"sort"
 	"strconv"
+	"time"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/embed"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
@@ -109,7 +110,9 @@ func (s *Server) waysOn(ctx context.Context, q *store.Route, steps []store.Step,
 	}
 	if len(from) == 0 {
 		// Without a model that answers, what the words found is all there is.
-		if v, err := e.Embed(ctx, []string{q.Title}); err == nil && len(v) == 1 {
+		ectx, cancel := context.WithTimeout(ctx, 30*time.Second)
+		defer cancel()
+		if v, err := e.Embed(ectx, []string{q.Title}); err == nil && len(v) == 1 {
 			from = v
 		}
 	}

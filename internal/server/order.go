@@ -22,7 +22,7 @@ import (
 // linked to the kept things closest to them; and a new article close to something kept is an echo of it, which the
 // list says and the five of today favour.
 func (s *Server) orderRoutes() {
-	s.handle("POST /api/v1/memory/order", signedIn, s.orderNow)
+	s.handle("POST /api/v1/memory/order", signedIn, s.patiently(s.orderNow))
 	s.handle("GET /api/v1/memory/echoes", signedIn, s.echoes)
 	s.handle("GET /api/v1/memory/{id}/related", signedIn, s.related)
 }
@@ -58,7 +58,7 @@ func (s *Server) memoryPass(ctx context.Context) (int, error) {
 		for i, k := range batch {
 			texts[i] = articleText{k.Title, k.Text}
 		}
-		docs, passages, err := embedArticles(ctx, e, texts, keptPassagesMost)
+		docs, passages, err := s.embedArticles(ctx, e, texts, keptPassagesMost)
 		if err != nil {
 			return 0, err
 		}
@@ -93,8 +93,11 @@ func (s *Server) placeUnordered(ctx context.Context, e embed.Embedder) (int, err
 	if err != nil {
 		return 0, err
 	}
-	placed := 0
+	placed, slow := 0, false
 	for _, k := range todo {
+		if slow { // the rest wait for the next pass, rather than each as long as this one
+			break
+		}
 		var me []float32
 		for _, x := range kept {
 			if x.ID == k.ID {
@@ -114,6 +117,8 @@ func (s *Server) placeUnordered(ctx context.Context, e embed.Embedder) (int, err
 		if category == "" {
 			if category, err = s.placeByAI(ctx, k); err != nil {
 				s.Log.Warn("placing by the AI", "error", err)
+				var f *failure
+				slow = errors.As(err, &f) && f.Code == "ai_slow"
 			} else if category != "" {
 				by = "ai"
 			}

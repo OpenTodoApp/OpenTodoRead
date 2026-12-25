@@ -300,7 +300,11 @@ func handlerBodies() (map[string]map[string]any, error) {
 			case *ast.CallExpr:
 				if sel, ok := n.Fun.(*ast.SelectorExpr); ok && sel.Sel.Name == "handle" && len(n.Args) == 3 {
 					lit, ok1 := n.Args[0].(*ast.BasicLit)
-					h, ok2 := n.Args[2].(*ast.SelectorExpr)
+					with := n.Args[2]
+					if wrap, ok := with.(*ast.CallExpr); ok && len(wrap.Args) == 1 { // s.patiently(s.ask)
+						with = wrap.Args[0]
+					}
+					h, ok2 := with.(*ast.SelectorExpr)
 					if ok1 && ok2 {
 						routes[strings.Trim(lit.Value, `"`)] = h.Sel.Name
 					}

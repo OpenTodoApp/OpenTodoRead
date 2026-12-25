@@ -61,6 +61,7 @@ otr summary 42                     # three to five points (needs the AI)
 otr explain 42 herd immunity       # words of an article, by their AI; -translate, or -question TEXT
 otr translate 42                   # the whole article in their language, by their AI, kept in Read; it may cost them
 otr summary -json                  # the instructions for summaries; -prompt TEXT changes them, only when they ask
+otr wait 30                        # how long Read waits for a slow AI, in minutes; only when they ask
 otr ask "what was said about SQLite this week?"   # an answer with its sources (needs the AI)
 otr edition -json                  # what is unread since the last catch-up, as stories
 ```

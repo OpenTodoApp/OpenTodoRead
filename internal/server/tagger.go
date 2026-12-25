@@ -98,9 +98,7 @@ func (s *Server) tagBatch(ctx context.Context, m *ai.Model, model string, batch 
 		texts[i] = it.Title + "\n" + content.Text(it.Content, 2500)
 		data.WriteString(ai.Article{N: i + 1, Title: it.Title, Text: content.Text(it.Content, 2500)}.String())
 	}
-	ctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
-	defer cancel()
-	out, err := m.Complete(ctx, ai.Prompt{System: tagSystem, Data: data.String(), Ask: "Index the articles.", MaxTokens: 8000, Quick: true, Task: ai.TaskTag})
+	out, err := s.askModel(ctx, m, ai.Prompt{System: tagSystem, Data: data.String(), Ask: "Index the articles.", MaxTokens: 8000, Quick: true, Task: ai.TaskTag})
 	if err != nil && !errors.Is(err, ai.ErrDeclined) {
 		return err // the provider is down or the key is wrong: the articles wait for the next pass
 	}

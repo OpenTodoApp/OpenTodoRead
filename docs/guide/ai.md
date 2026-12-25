@@ -6,6 +6,8 @@ Read works without an AI: your five, the memory, routes and rules need none. Wit
 
 In **Settings › AI** choose a provider, a model and your key. **Try it** checks them before you save, and says what is wrong if they do not work. With Ollama there is no key, and articles stay on your machines.
 
+Read waits three minutes for an answer. For Ollama, or a server of yours that speaks the OpenAI protocol, **Wait for an answer** makes it 10, 30 or 60, for a slow model or one with a queue. You can go on reading meanwhile. When the AI that chooses your five is slow, Today opens with five by your signals, and the AI’s take their place when it has chosen.
+
 ## What it does
 
 - **Summary**, on an article: its heart, then the main points.

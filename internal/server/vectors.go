@@ -5,6 +5,7 @@ import (
 	"slices"
 	"sort"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
@@ -74,12 +75,22 @@ func (s *Server) wakeVectors() {
 func (s *Server) vectorizer(ctx context.Context) {
 	tick := time.NewTicker(vecEvery)
 	defer tick.Stop()
+	// The memory is ordered beside the vectors: a slow model that places what is kept does not hold up new articles.
+	var ordering sync.WaitGroup
+	defer ordering.Wait()
+	var busy atomic.Bool
+	order := func() {
+		defer busy.Store(false)
+		if err := s.Observe.Run(ctx, jobMemory, func(ctx context.Context) error { _, err := s.memoryPass(ctx); return err }); err != nil && ctx.Err() == nil {
+			s.Log.Warn("ordering the memory", "error", err)
+		}
+	}
 	for {
 		if err := s.Observe.Run(ctx, jobVectors, func(ctx context.Context) error { _, err := s.vectorPass(ctx); return err }); err != nil && ctx.Err() == nil {
 			s.Log.Warn("making vectors", "error", err)
 		}
-		if err := s.Observe.Run(ctx, jobMemory, func(ctx context.Context) error { _, err := s.memoryPass(ctx); return err }); err != nil && ctx.Err() == nil {
-			s.Log.Warn("ordering the memory", "error", err)
+		if busy.CompareAndSwap(false, true) {
+			ordering.Go(order)
 		}
 		select {
 		case <-ctx.Done():
@@ -123,7 +134,7 @@ func (s *Server) vectorPass(ctx context.Context) (int, error) {
 		for i, it := range batch {
 			texts[i] = articleText{it.Title, content.Bare(content.Text(it.Content, vecRead))}
 		}
-		docs, passages, err := embedArticles(ctx, e, texts, passagesMost)
+		docs, passages, err := s.embedArticles(ctx, e, texts, passagesMost)
 		if err != nil {
 			return done, err
 		}
@@ -156,12 +167,19 @@ func (s *Server) vectorPass(ctx context.Context) (int, error) {
 	return done, nil
 }
 
+// embedPatiently asks for vectors nobody is searching with, waiting for a busy model as long as the person does.
+func (s *Server) embedPatiently(ctx context.Context, e embed.Embedder, texts []string) ([][]float32, error) {
+	ctx, cancel := context.WithTimeout(ctx, s.modelWait(ctx))
+	defer cancel()
+	return e.Embed(ctx, texts)
+}
+
 // articleText is what an article's vectors are made of.
 type articleText struct{ title, text string }
 
 // embedArticles makes the vector of each whole article, of its title and the start of its text, and those of its
 // passages when it has more than one, at most most of them.
-func embedArticles(ctx context.Context, e embed.Embedder, articles []articleText, most int) ([][]float32, []embed.Packed, error) {
+func (s *Server) embedArticles(ctx context.Context, e embed.Embedder, articles []articleText, most int) ([][]float32, []embed.Packed, error) {
 	var texts []string
 	starts := make([]int, len(articles)+1)
 	for i, a := range articles {
@@ -174,9 +192,7 @@ func embedArticles(ctx context.Context, e embed.Embedder, articles []articleText
 	vecs := make([][]float32, 0, len(texts))
 	for len(vecs) < len(texts) {
 		batch := texts[len(vecs):min(len(texts), len(vecs)+vecBatch)]
-		ectx, cancel := context.WithTimeout(ctx, 2*time.Minute)
-		got, err := e.Embed(ectx, batch)
-		cancel()
+		got, err := s.embedPatiently(ctx, e, batch)
 		if err != nil {
 			return nil, nil, err
 		}
