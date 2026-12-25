@@ -34,8 +34,9 @@ import { originalOf } from './reader/original'
 import { SavePage } from './reader/SavePage'
 import { ShareSheet, sharedFrom, type Shared } from './reader/ShareSheet'
 import { TabBar, tabBarRoom } from './reader/TabBar'
-import { ListenPage, useListen, withoutHeard } from './reader/ListenPage'
+import { inToHear, ListenPage, useListen, withoutHeard } from './reader/ListenPage'
 import { ExplorePage, inExplore, useExplore } from './reader/ExplorePage'
+import { sameName } from './reader/collections'
 import { pinOf, samePin, togglePin } from './reader/pins'
 import { useAppearance } from './theme/appearance'
 import { isEpisode } from './reader/episodes'
@@ -351,21 +352,39 @@ export function Reader({
     api.dismiss(g.key).catch(() => setProblem(words.offline))
   }
 
-  function setLabel(id: number, label: string, on: boolean) {
-    const change = (i: Item) =>
-      i.id !== id
-        ? i
-        : {
-            ...i,
-            labels: on ? [...new Set([...i.labels, label])] : i.labels.filter((l) => l !== label),
-            aiLabels: i.aiLabels?.filter((l) => l.label !== label),
-          }
-    setItems((list) => list.map(change))
-    setOpen((o) => (o ? change(o) : o))
-    api.label(id, label, on).then(
-      () => api.labels().then((r) => setLabels(r.labels)),
+  /** Puts an article in a collection or takes it out, and says whether that was saved: if not, it is as it was, and the
+   * page says why. */
+  async function setLabel(item: Item, label: string, on: boolean): Promise<boolean> {
+    const set = (within: boolean, ai: Item['aiLabels'] = []) => {
+      const change = (i: Item) =>
+        i.id !== item.id
+          ? i
+          : {
+              ...i,
+              labels: within ? [...new Set([...i.labels, label])] : i.labels.filter((l) => l !== label),
+              aiLabels: i.aiLabels && [...i.aiLabels.filter((l) => l.label !== label), ...ai],
+            }
+      setItems((list) => list.map(change))
+      setOpen((o) => (o ? change(o) : o))
+      setExplore((e) => e && inExplore(e, (list) => list.map(change)))
+      setToHear((t) => t && inToHear(t, (list) => list.map(change)))
+    }
+    set(on)
+    try {
+      await api.label(item.id, label, on)
+    } catch (err) {
+      set(
+        item.labels.includes(label),
+        item.aiLabels?.filter((l) => l.label === label),
+      )
+      setProblem(err instanceof Refusal && err.message ? err.message : words.offline)
+      return false
+    }
+    api.labels().then(
+      (r) => setLabels(r.labels),
       () => setProblem(words.offline),
     )
+    return true
   }
 
   function removeAILabels(id: number) {
@@ -542,29 +561,33 @@ export function Reader({
     else if (kind === 'read' && !item.read) skip(item)
     else if (kind === 'read') patch(item.id, { read: false })
     else if (kind === 'new-label') setNaming(item)
-    else if (kind === 'label') collect(item, value)
+    else if (kind === 'label') void collect(item, value)
     else if (kind === 'memory') void remember(item, value)
   }
 
   /** Puts an article in a collection, or takes it out of one it is in. From the list of a collection it moves: it
    * leaves that one. */
-  function collect(item: Item, label: string) {
+  async function collect(item: Item, label: string): Promise<boolean> {
     const on = !item.labels.includes(label)
     const from = on && place.label && item.labels.includes(place.label) ? place.label : undefined
     const before = items
-    setLabel(item.id, label, on)
-    if (from) setLabel(item.id, from, false)
+    const saved = [setLabel(item, label, on), ...(from ? [setLabel(item, from, false)] : [])]
     if (from || (!on && place.label === label)) setItems((l) => l.filter((i) => i.id !== item.id))
-    list.setUndo({
+    const undo = {
       text: from ? words.movedCollection(from, label) : (on ? words.inCollection : words.outOfCollection)(label),
       go: on ? () => setPlace({ show: 'all', label }) : undefined,
       run: () => {
-        setLabel(item.id, label, !on)
-        if (from) setLabel(item.id, from, true)
+        void setLabel(item, label, !on)
+        if (from) void setLabel(item, from, true)
         setItems(before)
         list.setUndo(null)
       },
-    })
+    }
+    list.setUndo(undo)
+    if ((await Promise.all(saved)).every(Boolean)) return true
+    list.setUndo((u) => (u === undo ? null : u))
+    setItems((l) => (l.some((i) => i.id === item.id) ? l : before))
+    return false
   }
 
   /** Keeps an article under a category; one kept already moves there. */
@@ -766,7 +789,8 @@ export function Reader({
     leaving: list.leaving[item.id],
     collections: labels.map((l) => l.label),
     onLater: later,
-    onCollect: (it, c) => setLabel(it.id, c, true),
+    // Out of the collection looked at, its card goes, with a way back.
+    onCollect: (it, c, on) => (!on && place.label === c ? collect(it, c) : setLabel(it, c, on)),
     onSkip: skip,
     onGrab: grab,
   })
@@ -1323,7 +1347,7 @@ export function Reader({
                         onBack={article.close}
                         onPatch={patch}
                         onCorrect={(more) => void list.correct(open, more)}
-                        onLabel={setLabel}
+                        onLabel={(_, label, on) => void setLabel(open, label, on)}
                         onRemoveAILabels={removeAILabels}
                         marks={article.marks}
                         onKeep={() => (open.kept ? goMemory({ kept: open.kept }) : keepOpen(open))}
@@ -1385,7 +1409,8 @@ export function Reader({
           onClose={() => setNaming(null)}
           onName={(name) => {
             setNaming(null)
-            if (!naming.labels.includes(name)) collect(naming, name)
+            const meant = sameName([...naming.labels, ...labels.map((l) => l.label)], name)
+            if (!naming.labels.includes(meant)) void collect(naming, meant)
           }}
         />
       )}

@@ -149,7 +149,7 @@ func (a *Action) check() error {
 		a.Do = "keep"
 	case "read", "keep":
 	case "label":
-		if a.Label == "" || len(a.Label) > 40 {
+		if a.Label == "" || utf8.RuneCountInString(a.Label) > 40 {
 			return ErrRule
 		}
 	case "later":

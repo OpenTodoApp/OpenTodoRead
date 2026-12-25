@@ -52,6 +52,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   given up long before, and Today opens at once with five by your signals until the AI has chosen. *For scripts and agents:*
   `/api/v1/ai/wait`, `otr wait`, the MCP tools `get_ai_wait` and `set_ai_wait`; with `Prefer: respond-async`, what asks the AI answers
   `202` within a minute while it works, and the same request again waits for the same work.
+- **Collections work from a phone.** The menu of an article shows every collection, with a tick on those it is in: a press puts it
+  in or takes it out, and **Add** saves a new one, which only the keyboard's Enter did. Accented letters count as one of the 40 of a
+  name, also on the API, in rules and over MCP. When something is not saved, the page says why.
 - **Read without a server of your own.** InstaPods hosts it, from $3 a month: [how](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#instapods).
 - **Folders in the sidebar, if you want them.** Who follows many sources can see again where something is new: turn on **Folders,
   sources and unread counts** in Settings › Appearance, and every folder is in the sidebar with how many articles are unread, and opens to its sources

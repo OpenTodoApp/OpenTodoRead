@@ -142,6 +142,14 @@ func TestMCP(t *testing.T) {
 	}
 	tool(t, agent, "keep_articles", map[string]any{"ids": []any{id}})
 	tool(t, agent, "label_articles", map[string]any{"ids": []any{id}, "label": "Databases"})
+	accents := strings.Repeat("é", labelMost)
+	if _, isErr := tool(t, agent, "label_articles", map[string]any{"ids": []any{id}, "label": accents}); isErr {
+		t.Fatal("40 accented letters refused")
+	}
+	tool(t, agent, "label_articles", map[string]any{"ids": []any{id}, "label": accents, "remove": true})
+	if _, isErr := tool(t, agent, "label_articles", map[string]any{"ids": []any{id}, "label": accents + "é"}); !isErr {
+		t.Fatal("41 letters accepted")
+	}
 	item := b.must(200, "GET", fmt.Sprintf("/api/v1/items/%v", id), nil)["item"].(map[string]any)
 	if item["read"] != true || item["kept"] == nil || item["labels"].([]any)[0] != "Databases" {
 		t.Fatalf("the agent's changes: %v", item)

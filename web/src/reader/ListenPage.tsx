@@ -201,12 +201,16 @@ function GoOn({
 
 /** The same page without one of its things. */
 export function withoutHeard(t: ToHear, id: number): ToHear {
-  const left = (list: Item[]) => list.filter((i) => i.id !== id)
+  return inToHear(t, (list) => list.filter((i) => i.id !== id))
+}
+
+/** Changes the articles of every part of it. */
+export function inToHear(t: ToHear, change: (list: Item[]) => Item[]): ToHear {
   return {
-    goOn: t.goOn?.id === id ? undefined : t.goOn,
-    started: left(t.started),
-    episodes: left(t.episodes),
-    articles: left(t.articles),
+    goOn: t.goOn && change([t.goOn])[0],
+    started: change(t.started),
+    episodes: change(t.episodes),
+    articles: change(t.articles),
   }
 }
 
