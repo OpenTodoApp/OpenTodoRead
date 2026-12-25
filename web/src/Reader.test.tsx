@@ -930,6 +930,53 @@ describe('Reader', () => {
     expect(calls.filter((c) => c.url === '/api/v1/memory' && c.method === 'POST').length).toBe(1)
   })
 
+  it('goes to a place with g, and shows the keys of the screen first with ?', async () => {
+    server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await screen.findAllByText('Go 2')
+    fireEvent.keyDown(document.body, { key: '?' })
+    const sheet = within(await screen.findByRole('dialog', { name: en.allKeys }))
+    expect(sheet.getAllByRole('heading', { level: 3 })[0].textContent).toBe(en.shortcutSections.list + en.shortcutsHere)
+    // The keys belong to the sheet while it is open.
+    fireEvent.keyDown(document.body, { key: 'g' })
+    fireEvent.keyDown(document.body, { key: 'l' })
+    expect(location.search).not.toContain('later')
+    fireEvent.click(sheet.getByRole('button', { name: en.close }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    const here = () =>
+      within(sidebar().getByRole('navigation', { name: en.show }))
+        .getAllByRole('button')
+        .find((b) => b.getAttribute('aria-current'))?.textContent
+    for (const [key, place] of [
+      ['l', en.later],
+      ['h', en.listen],
+      ['e', en.explore],
+      ['m', en.memory],
+      ['t', en.tabToday],
+    ]) {
+      fireEvent.keyDown(document.body, { key: 'g' })
+      fireEvent.keyDown(document.body, { key })
+      await waitFor(() => expect(here()).toBe(place))
+    }
+  })
+
+  it('goes to a place and runs a command from the command bar', async () => {
+    server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await screen.findAllByText('Go 2')
+    const ask = (text: string) => {
+      fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true })
+      const field = screen.getByRole('combobox', { name: en.commandBar.title })
+      fireEvent.change(field, { target: { value: text } })
+      fireEvent.keyDown(field, { key: 'Enter' })
+      expect(screen.queryByRole('combobox', { name: en.commandBar.title })).toBeNull()
+    }
+    ask(en.stats.title)
+    await waitFor(() => expect(location.pathname).toBe('/statistics'))
+    ask(en.newWatcher)
+    expect(await screen.findByRole('dialog', { name: en.newWatcher })).toBeTruthy()
+  })
+
   it('has five places without a count, and what is pinned', async () => {
     const calls = server(12, true, 2)
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)

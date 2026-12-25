@@ -59,7 +59,11 @@ The page of a YouTube video, from a channel you follow or saved in **Later**, is
 
 ## With the keyboard
 
-`j` and `k` move, `Enter` opens, `d` puts off, `x` skips. In an article `m` marks it read or unread, `s` keeps it and `v` opens the original.
+`j` and `k`, or the arrows, move; `Enter` opens, `d` puts off, `x` skips. In an article `j` and `k` go to the next and the previous one, `m` marks it read or unread, `s` keeps it, `v` opens the original and `Esc` goes back; the arrows scroll the text.
+
+From anywhere, `/` searches, and `g` followed by a letter goes to a place: `t` Today, `h` Listen, `l` Later, `m` Memory, `e` Explore, `s` Settings. `?` shows all the keys, those of the screen you are on first.
+
+`⌘K`, or `Ctrl+K` when you are not on a Mac, opens the command bar, also while you write. Type part of a name to go to a source, a folder, a collection, a watcher, a screen or a section of the settings, or to add a source, save a page or make a watcher. The arrows choose and `Enter` runs. To search your articles, press `/`.
 
 ## From elsewhere
 
