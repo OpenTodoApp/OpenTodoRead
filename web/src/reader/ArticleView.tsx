@@ -15,6 +15,8 @@ import { Piece } from './Piece'
 import { Similar } from './Similar'
 import { Summary, type SummaryWriting } from './Summary'
 import { TextLookMenu } from './TextLookMenu'
+import { useChapters } from './contents'
+import { ContentsMenu } from './ContentsMenu'
 import { putOff } from './place'
 import { fileOf, hasPages, originalOf } from './original'
 import { PdfPages } from './PdfPages'
@@ -153,6 +155,9 @@ export function ArticleView({
     player && timed ? { at, onRead: (second, over) => player.readTo(item, second, over) } : undefined,
     onEnd,
   )
+  const html = translation?.content ?? item.content ?? `<p>${item.summary}</p>`
+  const chapters = useChapters(text, html, isEpisode(item) || item.video ? 0 : item.minutes)
+  const contents = !pages && chapters.length > 0
   const showPages = (on: boolean) => setChosen({ ...look, pages: on, place: on ? placeIn(text.current!) : look.place })
   // Back to the text where it was left.
   useLayoutEffect(() => {
@@ -165,6 +170,15 @@ export function ArticleView({
     timed
       ? player?.play(item, secondIn(text.current!, at))
       : player?.say(item, pages ? look.place : placeIn(text.current!))
+  const listen =
+    player &&
+    item.content &&
+    !item.video &&
+    !translation &&
+    (isEpisode(item) ? timed : plays.articles || (item.spoken && plays.episodes))
+      ? { label: playing ? words.pause : words.listen, on: mine }
+      : undefined
+  const pressListen = () => (playing ? player?.pause() : mine ? player?.play(item) : hear())
   // The whole text may come while the feed's is being said.
   useEffect(() => player?.text(item), [player, item])
   // Its sound is at hand before the press that plays it, and stays on the device to be heard without a network.
@@ -230,19 +244,16 @@ export function ArticleView({
           />
         )}
         <div className="ml-auto flex items-center gap-1">
-          {player &&
-            item.content &&
-            !item.video &&
-            !translation &&
-            (isEpisode(item) ? timed : plays.articles || (item.spoken && plays.episodes)) && (
-              <Tool
-                label={playing ? words.pause : words.listen}
-                pressed={mine}
-                onClick={() => (playing ? player.pause() : mine ? player.play(item) : hear())}
-              >
+          {/* The tools are five at most: with the contents, listening is in the sheet. */}
+          {contents ? (
+            <ContentsMenu key={item.id} words={words} chapters={chapters} text={text} />
+          ) : (
+            listen && (
+              <Tool label={listen.label} pressed={listen.on} onClick={pressListen}>
                 <Icon name="headphones" />
               </Tool>
-            )}
+            )
+          )}
           <Tool
             label={item.kept ? words.kept : words.keep}
             pressed={!!item.kept}
@@ -265,6 +276,8 @@ export function ArticleView({
           ai={ai}
           summary={summary}
           summing={summing}
+          listen={contents ? listen : undefined}
+          onListen={pressListen}
           translated={translation !== undefined}
           onTranslate={onTranslate}
           otd={otd}
@@ -349,7 +362,7 @@ export function ArticleView({
             onSecond={item.video ? watch : undefined}
             video={video?.id === item.id ? video : undefined}
             words={words}
-            html={translation?.content ?? item.content ?? `<p>${item.summary}</p>`}
+            html={html}
             marks={translation ? undefined : marks}
             cite={[item.title, item.file ? item.author : item.source, item.url].filter(Boolean).join(', ')}
             from={{ title: item.title, source: item.file ? item.author : item.source }}
@@ -716,6 +729,8 @@ function MoreSheet({
   ai,
   summary,
   summing,
+  listen,
+  onListen,
   translated,
   onTranslate,
   otd,
@@ -731,6 +746,9 @@ function MoreSheet({
   ai: boolean
   summary?: string
   summing?: boolean
+  /** Hearing the article, or pausing it, when the bar has no room for it. */
+  listen?: { label: string; on: boolean }
+  onListen: () => void
   translated: boolean
   onTranslate?: () => void
   otd?: OTDItem
@@ -748,6 +766,7 @@ function MoreSheet({
     run()
   }
   const acts: { icon: IconName; label: string; run: () => void; on?: boolean; off?: boolean }[] = [
+    ...(listen ? [{ ...listen, icon: 'headphones' as const, run: after(onListen) }] : []),
     ...(ai
       ? [
           {

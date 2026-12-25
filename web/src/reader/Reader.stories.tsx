@@ -1061,6 +1061,34 @@ export const Book: StoryObj = {
   render: () => <Brought content={article.content} />,
 }
 
+// The contents of a book, with a part and its chapters; the one being read is marked.
+const lines = (n: number) => `<p>${'Twice a day the water climbs the shore, and twice a day it leaves. '.repeat(n)}</p>`
+const book: Item = {
+  ...paper,
+  id: 79,
+  title: 'The lighthouse keeper',
+  file: 'application/epub+zip',
+  minutes: 212,
+  content:
+    `<h2>Preface</h2>${lines(4)}<h2>Part one: The rock</h2><h3>1. A boat before dawn</h3>${lines(14)}` +
+    `<h3>2. The hundred and forty steps</h3>${lines(20)}<h3>3. What the keeper wrote down every evening, and why nobody read it</h3>${lines(12)}` +
+    `<h2>Part two: The storm</h2><h3>4. Three days of fog</h3>${lines(18)}<h3>5. The lamp goes out</h3>${lines(16)}<h2>Notes</h2>${lines(6)}`,
+}
+export const Contents: StoryObj = {
+  render: () => <PlayerContext value={still(null)}>{reading(book)}</PlayerContext>,
+  play: async ({ canvasElement }) => {
+    const drawn = () => new Promise((done) => setTimeout(done, 100))
+    await document.fonts.ready
+    // In the second chapter; the tools are back after a little way up.
+    canvasElement.querySelectorAll('.article h3')[1].scrollIntoView()
+    window.scrollBy(0, 200)
+    await drawn()
+    window.scrollBy(0, -80)
+    await drawn()
+    canvasElement.querySelector<HTMLElement>(`[aria-label="${words.contents}"]`)!.click()
+  },
+}
+
 /** A PDF made of pictures of its pages: there is only the file, which opens on them. */
 export const PicturesOfPages: StoryObj = {
   beforeEach: withFile,
