@@ -1,4 +1,5 @@
 import Network
+import SwiftUI
 import WebKit
 import XCTest
 @testable import Read
@@ -74,6 +75,22 @@ final class ClientIdentityTests: XCTestCase {
         XCTAssertEqual(web.title, "Read behind a certificate")
     }
 
+    /// The app's own web view delegate, against a server that refuses: it says that the certificate is missing.
+    func testTheAppSaysThatTheServerAsksForOne() async throws {
+        var certificate = false
+        var failed = false
+        let shell = WebShell.Coordinator(origin: server.origin, failed: Binding(get: { failed }, set: { failed = $0 }),
+                                         certificate: Binding(get: { certificate }, set: { certificate = $0 }), offline: .constant(false))
+        let web = WKWebView(frame: .zero)
+        let page = Page(done: expectation(description: "the refusal"), shell: shell)
+        web.navigationDelegate = page
+        web.load(URLRequest(url: URL(string: server.origin + "/")!))
+        await fulfillment(of: [page.done], timeout: 30)
+        XCTAssertTrue(page.asked)
+        XCTAssertTrue(failed)
+        XCTAssertTrue(certificate, "\(String(describing: page.error))")
+    }
+
     /// The test server's own certificate is trusted here, and only here.
     private final class TrustingVisit: StatusCheck.Visit {
         override func urlSession(_ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge,
@@ -87,21 +104,32 @@ final class ClientIdentityTests: XCTestCase {
         let done: XCTestExpectation
         var asked = false
         var error: Error?
-        init(done: XCTestExpectation) { self.done = done }
+        /// Told everything but the test server's trust.
+        let shell: WebShell.Coordinator?
+        init(done: XCTestExpectation, shell: WebShell.Coordinator? = nil) {
+            self.done = done
+            self.shell = shell
+        }
 
         func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge,
                      completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
             if let trust = challenge.protectionSpace.serverTrust { return completionHandler(.useCredential, URLCredential(trust: trust)) }
             if ClientIdentity.asked(challenge) { asked = true }
+            if let shell { return shell.webView(webView, didReceive: challenge, completionHandler: completionHandler) }
             guard let credential = ClientIdentity.credential(for: challenge.protectionSpace) else {
                 return completionHandler(.performDefaultHandling, nil)
             }
             completionHandler(.useCredential, credential)
         }
 
+        func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
+            shell?.webView(webView, didStartProvisionalNavigation: navigation)
+        }
+
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { done.fulfill() }
         func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
             self.error = error
+            shell?.webView(webView, didFailProvisionalNavigation: navigation, withError: error)
             done.fulfill()
         }
     }
@@ -134,12 +162,10 @@ final class ClientIdentityTests: XCTestCase {
                 }
             }
             try await withCheckedThrowingContinuation { (ready: CheckedContinuation<Void, Error>) in
-                var answered = false
                 listener.stateUpdateHandler = { state in
-                    guard !answered else { return }
                     switch state {
-                    case .ready: answered = true; ready.resume()
-                    case .failed(let error): answered = true; ready.resume(throwing: error)
+                    case .ready: listener.stateUpdateHandler = nil; ready.resume()
+                    case .failed(let error): listener.stateUpdateHandler = nil; ready.resume(throwing: error)
                     default: break
                     }
                 }
