@@ -47,7 +47,7 @@ L’estensione per il browser salva la pagina come la vedi, anche dietro un acce
 
 ## Video
 
-La pagina di un video di YouTube, di un canale che segui o salvata in **Più tardi**, è un articolo con il suo lettore video. YouTube non sa nulla finché non lo premi. Salva il video con l’estensione per il browser e arriva anche la trascrizione: leggila, sottolineala, ritrovane le parole più avanti. Premi un paragrafo per guardare da lì. YouTube mostra la trascrizione solo a chi è sulla pagina, quindi un video aggiunto dal suo indirizzo non ce l’ha, e alcuni video non ne hanno affatto. Spesso le parole le scrive una macchina, e possono essere sbagliate.
+La pagina di un video di YouTube, di un canale che segui o salvata in **Più tardi**, è un articolo con il suo lettore video. YouTube non sa nulla finché non lo premi. Salva il video con l’estensione per il browser e arriva anche la trascrizione: leggila, sottolineala, ritrovane le parole più avanti. Premi un paragrafo per guardare da lì; mentre il video va, il testo lo segue. YouTube mostra la trascrizione solo a chi è sulla pagina, quindi un video aggiunto dal suo indirizzo non ce l’ha, e alcuni video non ne hanno affatto. Spesso le parole le scrive una macchina, e possono essere sbagliate.
 
 ## Libri e documenti
 

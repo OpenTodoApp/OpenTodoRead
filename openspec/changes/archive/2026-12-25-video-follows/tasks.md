@@ -1,0 +1,4 @@
+- [x] 1.1 The player says where it is, and only its own frame is heard (`Video.test.tsx`)
+- [x] 1.2 The paragraph being said stands out and stays in view under the player (`Video.test.tsx`)
+- [x] 1.3 The same paragraph again goes back to it
+- [x] 1.4 The guide, in English and Italian, the threat model, the design system

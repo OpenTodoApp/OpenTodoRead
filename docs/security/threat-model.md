@@ -149,7 +149,9 @@ for people who run Read and the disclosure policy.
   address the server builds from an identifier of eleven letters (`content.VideoID`). It is another site's frame, the only one the
   policy allows (`frame-src https://www.youtube-nocookie.com`, `internal/server/server.go`); no script of YouTube's runs in the app, and
   an article cannot bring a frame of its own (`content.Clean`). A transcript is read into plain paragraphs and escaped
-  (`internal/transcript`). A video added by its address asks YouTube for its title alone, from the server.
+  (`internal/transcript`). A video added by its address asks YouTube for its title alone, from the server. To follow the video, the app
+  hears the messages of that frame alone, from YouTube's address alone, and takes from them a number of seconds and whether it plays; it
+  sends the frame one fixed message, that it listens.
 - **Verified by:** `TestSaveAVideo` (`internal/server/save_test.go`), `TestVideoID` (`internal/content/video_test.go`),
   `web/src/reader/Video.test.tsx`.
 - **Not defended:** once pressed, YouTube sees the person's address, their browser, the video, and the address of this server, without
