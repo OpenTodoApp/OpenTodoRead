@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Go anywhere from the keyboard.** Press `g` and then a letter: `t` Today, `h` Listen, `l` Later, `m` Memory, `e` Explore, `s`
+  Settings. In a list the arrows move as `j` and `k` do. Press `?` for all the keys, those of the screen you are on first. The keys
+  you know stay as they were.
 - **Choose the language of a summary.** At the top of a summary: the language of the app, that of the article, English,
   Italian or Ukrainian. **Regenerate** writes it again, and Settings › AI has the language each summary starts from.
   Thanks to Oleksandr (@kryvets). *For scripts and agents:* `language` and `refresh` on
