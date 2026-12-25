@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { Mail } from '../api'
-import { it as words } from '../i18n/words'
+import { en, it as words } from '../i18n/words'
 import { NOW } from '../proposals/api-fixtures'
 import { AddSource } from './AddSource'
 
@@ -20,6 +20,7 @@ const connected: Mail = {
   folder: 'INBOX',
   mode: 'senders',
   checkedAt: ago(0),
+  addresses: [],
   senders: [
     {
       address: 'email@stratechery.com',
@@ -65,7 +66,7 @@ const add = { words, folders, onClose: nothing, onAdded: nothing, tab: 'mail' as
 
 export const Connect: StoryObj = {
   name: 'Collega la posta',
-  render: () => <AddSource {...add} mail={{ connected: false, senders: [] }} />,
+  render: () => <AddSource {...add} mail={{ connected: false, addresses: [], senders: [] }} />,
 }
 export const Senders: StoryObj = {
   name: 'Scegli chi leggere',
@@ -75,7 +76,49 @@ export const NoneYet: StoryObj = {
   name: 'Nessuna newsletter',
   render: () => <AddSource {...add} mail={{ ...connected, senders: [] }} />,
 }
+// The addresses whose letters come in by themselves.
+export const Addresses: StoryObj = {
+  name: 'Addresses for Read',
+  render: () => (
+    <AddSource
+      {...add}
+      words={en}
+      folders={['News', 'Newsletter']}
+      mail={{
+        ...connected,
+        address: 'ada@example.com',
+        host: 'imap.example.com:993',
+        login: 'ada@example.com',
+        addresses: [
+          { address: 'ada+news@example.com', for: 'newsletters' },
+          { address: 'ada+reading@example.com', for: 'later' },
+        ],
+        senders: [
+          {
+            address: 'hello@harbour.example',
+            name: 'Harbour Weekly',
+            perWeek: 1,
+            lastSubject: 'Five small ports worth a detour',
+            lastAt: ago(1),
+            following: true,
+            sourceId: 'harbour',
+            dismissed: false,
+          },
+          {
+            address: 'letters@kitchen.example',
+            name: 'The Slow Kitchen',
+            perWeek: 2,
+            lastSubject: 'Bread for people who forget about bread',
+            lastAt: ago(2),
+            following: false,
+            dismissed: false,
+          },
+        ],
+      }}
+    />
+  ),
+}
 export const Demo: StoryObj = {
   name: 'Sul demo',
-  render: () => <AddSource {...add} demo mail={{ connected: false, senders: [] }} />,
+  render: () => <AddSource {...add} demo mail={{ connected: false, addresses: [], senders: [] }} />,
 }

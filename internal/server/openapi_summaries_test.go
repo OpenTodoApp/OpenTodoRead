@@ -226,6 +226,7 @@ var apiDocs = map[string]apiDoc{
 	"DELETE /api/v1/mail":              {"Mail", "Disconnects the mailbox and forgets its password; what was read stays."},
 	"GET /api/v1/mail/server":          {"Mail", "The IMAP server of an address, guessed."},
 	"GET /api/v1/mail/folders":         {"Mail", "The folders of the connected mailbox."},
+	"PUT /api/v1/mail/addresses":       {"Mail", "Replaces the person's own addresses whose letters are taken, for newsletters or for Later; the last 30 days of a new one are read at once."},
 	"POST /api/v1/mail/senders":        {"Mail", "Follows senders (their last 30 days are read at once) and refuses others."},
 	"POST /api/v1/mail/check":          {"Mail", "Reads the mailbox now."},
 }

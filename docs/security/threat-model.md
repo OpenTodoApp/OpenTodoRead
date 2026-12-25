@@ -398,21 +398,29 @@ A feed, a site, or whoever controls its DNS.
 
 - **Defended:** Read changing or deleting mail; the password being shown again, or read or changed by a token; a
   connection without TLS; using the mailbox setting to reach the local network (unless `OTR_ALLOW_PRIVATE`); the demo
-  connecting to any mailbox; mail that is not a newsletter being kept.
+  connecting to any mailbox; mail being kept that is neither a newsletter nor sent to an address the person gave Read;
+  a letter for Later writing over what is kept.
 - **Mechanism:** `internal/mail` speaks only `EXAMINE`, `UID SEARCH` and `UID FETCH BODY.PEEK`, refuses a server
-  without TLS (port 993, or `STARTTLS`) and reads at most 10 MB a letter; the connection is dialled by `outbound`
-  (`Client.Dial`, same address rules); the password lives in `<data>/secrets/mail.json`, never in the database or in an
-  answer; connecting and disconnecting are `humansOnly()` and `demoDenied()`, choosing senders and checking are
-  `demoDenied()` (`internal/server/mail.go`); in "senders" mode only letters with `List-Id` or `List-Unsubscribe` from
-  senders the person chose are fetched; a letter's HTML goes through `content.Clean` like any article, and its images
-  through the image proxy; mail sources (`mail:<address>`) are never fetched as feeds.
+  without TLS (port 993, or `STARTTLS`) and reads at most 10 MB a newsletter and 35 MB a letter for Later; the
+  connection is dialled by `outbound` (`Client.Dial`, same address rules); the password lives in
+  `<data>/secrets/mail.json`, never in the database or in an answer; connecting, disconnecting and changing the
+  addresses are `humansOnly()` and `demoDenied()`, choosing senders and checking are `demoDenied()`
+  (`internal/server/mail.go`); in "senders" mode only letters with `List-Id` or `List-Unsubscribe` from senders the
+  person chose are fetched, and those sent to an address they gave (at most 20), known by the whole address in `To`,
+  `Cc`, `Delivered-To` or `X-Original-To` (`internal/server/mail_addresses.go`); of a letter for Later at most 10
+  files are taken, only PDF and EPUB, each read as one the person brings (as in "A file a person brings" above); it is kept once by its
+  `Message-ID` under a name of its own and never replaces another; a letter's HTML goes through `content.Clean` like
+  any article, and its images through the image proxy; mail sources (`mail:<address>`) are never fetched as feeds.
 - **Verified by:** `TestReadsWithoutChanging`, `TestWrongPassword` (`internal/mail/mail_test.go`),
-  `TestNewslettersFromTheMailbox`, `TestMailboxOfAWholeFolder`, `TestMailClosedToTokensAndTheDemo`
-  (`internal/server/mail_test.go`), `TestMailboxPasswordIsASecret` (`internal/store/store_test.go`).
+  `TestRecipientsAndFiles`, `TestNewslettersFromTheMailbox`, `TestMailboxOfAWholeFolder`,
+  `TestMailClosedToTokensAndTheDemo` (`internal/server/mail_test.go`), `TestLettersSentToTheAddressesOfThePerson`
+  (`internal/server/mail_addresses_test.go`), `TestMailboxPasswordIsASecret` (`internal/store/store_test.go`).
 - **Not defended:** whoever can read `/data/secrets` can read the whole mailbox with the password (the file is not
   encrypted): a person should give Read an app password, never their main one. Read sees the senders and subjects of
-  the last 30 days of the folder it reads, to find newsletters. A newsletter's text is shown and may reach the AI like
-  any article (as data, never as an instruction).
+  the last 30 days of the folder it reads, to find newsletters. Whoever learns an address given to Read can send
+  letters and files to it, as many as the mailbox takes: there is no list of who may write, because who a letter says
+  it is from can be forged. The person removes the address and makes up another. A newsletter's text is shown and may
+  reach the AI like any article (as data, never as an instruction).
 
 ### Malicious or compromised AI provider
 

@@ -19,8 +19,12 @@ import (
 	"unicode/utf8"
 )
 
-// MaxBytes is the largest message read; a larger one is left alone.
-const MaxBytes = 10 << 20
+// The largest messages read; larger ones are left alone. A letter the person sends to Read brings its files, and mail
+// servers take 25 MB of them, a third more once written as text.
+const (
+	MaxBytes = 10 << 20
+	MaxSent  = 35 << 20
+)
 
 // Dialer connects to an address; outbound.Client.Dial is the real one, which refuses addresses the server may not reach.
 type Dialer func(ctx context.Context, network, address string) (net.Conn, error)
@@ -55,7 +59,13 @@ type Header struct {
 	Date    time.Time
 	// List says that the message carries List-Id or List-Unsubscribe: the sign of a newsletter, not a person.
 	List bool
+	// To are the addresses it was sent to, lowercased, as its header names them (recipientFields).
+	To []string
 }
+
+// recipientFields are where a letter names whom it was sent to: To and Cc as its writer wrote them, the others as mail
+// servers add them, such as for a list or a blind copy.
+var recipientFields = []string{"To", "Cc", "Delivered-To", "X-Original-To"}
 
 // ErrSignIn says that the server refused the user name or the password.
 var ErrSignIn = errors.New("the mail server refused the user name or the password")
@@ -248,6 +258,14 @@ func (c *Conn) Since(t time.Time, from string) ([]uint32, error) {
 	return c.search(args...)
 }
 
+// SinceTo lists the messages that arrived on or after the day of t and may have been sent to an address, oldest first:
+// a server also finds an address inside a longer one, so the caller looks at Header.To.
+func (c *Conn) SinceTo(t time.Time, to string) ([]uint32, error) {
+	a := astring(to)
+	return c.search("UID SEARCH SINCE "+t.UTC().Format("2-Jan-2006")+" OR OR OR TO", a, "CC", a,
+		"HEADER Delivered-To", a, "HEADER X-Original-To", a)
+}
+
 // After lists the messages with a UID above uid, oldest first.
 func (c *Conn) After(uid uint32) ([]uint32, error) {
 	uids, err := c.search("UID SEARCH UID " + strconv.FormatUint(uint64(uid)+1, 10) + ":*")
@@ -285,7 +303,8 @@ func (c *Conn) Headers(uids []uint32) ([]Header, error) {
 		return nil, nil
 	}
 	resps, err := c.run("UID FETCH " + uidSet(uids) +
-		" (UID RFC822.SIZE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE LIST-ID LIST-UNSUBSCRIBE)])")
+		" (UID RFC822.SIZE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE LIST-ID LIST-UNSUBSCRIBE " +
+		strings.ToUpper(strings.Join(recipientFields, " ")) + ")])")
 	if err != nil {
 		return nil, err
 	}
@@ -439,7 +458,7 @@ func shorten(s string, n int) string {
 
 const (
 	maxLineBytes    = 4 << 20
-	maxLiteralBytes = MaxBytes + 1<<20
+	maxLiteralBytes = MaxSent + 1<<20
 )
 
 var reLiteral = regexp.MustCompile(`\{(\d+)\+?\}$`)
@@ -463,8 +482,13 @@ func (c *Conn) readResp() (resp, error) {
 			return r, errors.New("literal too large")
 		}
 		buf := make([]byte, n)
-		if _, err := io.ReadFull(c.r, buf); err != nil {
-			return r, err
+		for rest := buf; len(rest) > 0; { // each part has its own time: a large letter on a slow line arrives
+			part := rest[:min(len(rest), 1<<20)]
+			if _, err := io.ReadFull(c.r, part); err != nil {
+				return r, err
+			}
+			rest = rest[len(part):]
+			c.deadline()
 		}
 		r.lits = append(r.lits, buf)
 	}

@@ -16,7 +16,9 @@ import (
 	"net/mail"
 	"net/textproto"
 	"net/url"
+	"path"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 )
@@ -32,6 +34,14 @@ type Letter struct {
 	HTML      string
 	// Unsubscribe is the https address of List-Unsubscribe, if the sender gave one.
 	Unsubscribe string
+	// Files are the PDF and EPUB files it brings, as it names them: what they are is for the reader of files to say.
+	Files []File
+}
+
+// File is a file attached to a letter.
+type File struct {
+	Name string
+	Data []byte
 }
 
 // ErrMalformed says that the message's header cannot be read.
@@ -40,6 +50,7 @@ var ErrMalformed = errors.New("malformed message")
 const (
 	maxDepth = 12  // multipart in multipart
 	maxParts = 500 // parts walked in one message
+	maxFiles = 10  // files taken from one message
 )
 
 var wordDecoder = &mime.WordDecoder{CharsetReader: charsetReader}
@@ -49,6 +60,17 @@ func decodeHeader(v string) string {
 		v = d
 	}
 	return strings.Join(strings.Fields(v), " ")
+}
+
+var anyAddr = regexp.MustCompile(`[^\s@<>"(),;:\\\[\]]+@[^\s@<>"(),;:\\\[\]]+`)
+
+// Address is an address as the person wrote it, lowercased, or empty when it is not one a letter could name.
+func Address(v string) string {
+	v = strings.ToLower(strings.TrimSpace(v))
+	if len(v) > 254 || anyAddr.FindString(v) != v || !strings.Contains(v[strings.LastIndex(v, "@")+1:], ".") {
+		return ""
+	}
+	return v
 }
 
 var angleAddr = regexp.MustCompile(`<([^<>@\s]+@[^<>\s]+)>`)
@@ -79,6 +101,15 @@ func headerOf(raw []byte) Header {
 	h.From, h.Name = sender(msg.Header)
 	h.Subject = decodeHeader(msg.Header.Get("Subject"))
 	h.Date, _ = msg.Header.Date()
+	for _, f := range recipientFields {
+		for _, v := range msg.Header[f] {
+			for _, a := range anyAddr.FindAllString(v, -1) {
+				if a = strings.ToLower(a); !slices.Contains(h.To, a) {
+					h.To = append(h.To, a)
+				}
+			}
+		}
+	}
 	h.List = msg.Header.Get("List-Id") != "" || msg.Header.Get("List-Unsubscribe") != ""
 	return h
 }
@@ -86,8 +117,8 @@ func headerOf(raw []byte) Header {
 // Parse reads a message: who sent it, its subject and date, and its HTML (the plain text made into paragraphs when
 // it has no HTML). Content is never run or loaded here; it is only text.
 func Parse(raw []byte) (*Letter, error) {
-	if len(raw) > MaxBytes {
-		return nil, errors.New("message larger than 10 MB")
+	if len(raw) > MaxSent {
+		return nil, errors.New("message larger than 35 MB")
 	}
 	msg, err := mail.ReadMessage(bytes.NewReader(raw))
 	if err != nil {
@@ -100,7 +131,7 @@ func Parse(raw []byte) (*Letter, error) {
 	l.Unsubscribe = unsubscribe(msg.Header.Get("List-Unsubscribe"))
 	w := &walker{}
 	w.walk(textproto.MIMEHeader(msg.Header), msg.Body, 0)
-	l.HTML = w.html()
+	l.HTML, l.Files = w.html(), w.files
 	return l, nil
 }
 
@@ -130,6 +161,7 @@ func unsubscribe(v string) string {
 
 type walker struct {
 	plain, rich []string
+	files       []File
 	parts       int
 }
 
@@ -156,7 +188,7 @@ func (w *walker) walk(h textproto.MIMEHeader, body io.Reader, depth int) {
 	if err != nil || ct == "" {
 		ct, params = "text/plain", map[string]string{}
 	}
-	disp, _, _ := mime.ParseMediaType(h.Get("Content-Disposition"))
+	disp, how, _ := mime.ParseMediaType(h.Get("Content-Disposition"))
 	if strings.HasPrefix(ct, "multipart/") {
 		boundary := params["boundary"]
 		if boundary == "" {
@@ -174,6 +206,18 @@ func (w *walker) walk(h textproto.MIMEHeader, body io.Reader, depth int) {
 			}
 		}
 	}
+	name := decodeHeader(how["filename"])
+	if name == "" {
+		name = decodeHeader(params["name"])
+	}
+	if isFile(ct, name) {
+		if len(w.files) < maxFiles {
+			if data, err := io.ReadAll(decodeTransfer(h.Get("Content-Transfer-Encoding"), body)); err == nil {
+				w.files = append(w.files, File{Name: name, Data: data})
+			}
+		}
+		return
+	}
 	if disp == "attachment" || (ct != "text/plain" && ct != "text/html") {
 		return
 	}
@@ -184,6 +228,15 @@ func (w *walker) walk(h textproto.MIMEHeader, body io.Reader, depth int) {
 	} else {
 		w.plain = append(w.plain, s)
 	}
+}
+
+// isFile says whether a part is a PDF or an EPUB, by its type or, as many senders give a general one, by its name.
+func isFile(ct, name string) bool {
+	switch strings.ToLower(path.Ext(name)) {
+	case ".pdf", ".epub":
+		return true
+	}
+	return ct == "application/pdf" || ct == "application/epub+zip"
 }
 
 func decodeTransfer(cte string, r io.Reader) io.Reader {

@@ -602,6 +602,11 @@ var migrations = []string{
 	   id TEXT NOT NULL UNIQUE, -- the half of the address that finds it (share.go)
 	   shared_at INTEGER NOT NULL
 	 );`,
+	// 54: the person's own addresses whose letters Read takes from the mailbox, whoever sends them.
+	`CREATE TABLE mail_addresses (
+	   address TEXT NOT NULL UNIQUE, -- lowercased
+	   purpose TEXT NOT NULL CHECK (purpose IN ('newsletters', 'later'))
+	 ) STRICT;`,
 }
 
 const databaseFile = "read.db"

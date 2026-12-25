@@ -2594,6 +2594,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			Connected                      bool
 			Address, Folder, Mode, Problem string
 			CheckedAt                      *time.Time
+			Addresses                      []struct{ Address, For string }
 			Senders                        []struct {
 				Address, Name, LastSubject string
 				PerWeek                    float64
@@ -2614,6 +2615,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		fmt.Fprintln(out)
 		if v.Problem != "" {
 			fmt.Fprintln(out, v.Problem)
+		}
+		for _, x := range v.Addresses {
+			fmt.Fprintf(out, "→ %s  for %s\n", x.Address, x.For)
 		}
 		for _, x := range v.Senders {
 			mark := "  "

@@ -160,6 +160,8 @@ export type MailSender = {
   sourceId?: string
   dismissed: boolean
 }
+/** An address of the person's own whose letters come in by themselves: each newsletter as a source, or each letter in Later. */
+export type MailAddress = { address: string; for: 'newsletters' | 'later' }
 /** The person's mailbox, read for newsletters; the password is never in it. */
 export type Mail = {
   connected: boolean
@@ -170,6 +172,7 @@ export type Mail = {
   mode?: 'senders' | 'folder'
   checkedAt?: string
   problem?: string
+  addresses: MailAddress[]
   senders: MailSender[]
 }
 export type MailInput = { address: string; host?: string; login?: string; password?: string; folder?: string }
@@ -773,6 +776,7 @@ export const api = {
   disconnectMail: () => call<Mail>('DELETE', '/api/v1/mail'),
   mailServer: (address: string) =>
     call<{ host: string }>('GET', `/api/v1/mail/server?address=${encodeURIComponent(address)}`),
+  mailAddresses: (addresses: MailAddress[]) => call<Mail>('PUT', '/api/v1/mail/addresses', { addresses }),
   mailSenders: (follow: string[], dismiss: string[], folder: string) =>
     call<Mail>('POST', '/api/v1/mail/senders', { follow, dismiss, folder }),
   previewSource: (url: string, login?: Login) =>

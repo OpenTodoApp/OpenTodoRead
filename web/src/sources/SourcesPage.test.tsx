@@ -49,7 +49,7 @@ const preview = {
 
 function server(
   sources: unknown[] = [],
-  mail: unknown = { connected: false, senders: [] },
+  mail: unknown = { connected: false, addresses: [], senders: [] },
   proxy = false,
   seen: unknown = preview,
 ) {
@@ -85,6 +85,7 @@ describe('SourcesPage', () => {
     const mail = {
       connected: true,
       address: 'me@example.com',
+      addresses: [],
       senders: [sender('a@news.test', 'Alpha'), sender('b@news.test', 'Beta')],
     }
     const calls = server([go], mail)

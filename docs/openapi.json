@@ -3784,6 +3784,9 @@
                           },
                           "type": "array"
                         },
+                        "file": {
+                          "type": "string"
+                        },
                         "id": {
                           "type": "integer"
                         },
@@ -6076,6 +6079,10 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "addresses": {
+                      "items": {},
+                      "type": "array"
+                    },
                     "connected": {
                       "type": "boolean"
                     },
@@ -6085,6 +6092,7 @@
                     }
                   },
                   "required": [
+                    "addresses",
                     "connected",
                     "senders"
                   ],
@@ -6134,6 +6142,10 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "addresses": {
+                      "items": {},
+                      "type": "array"
+                    },
                     "connected": {
                       "type": "boolean"
                     },
@@ -6143,6 +6155,7 @@
                     }
                   },
                   "required": [
+                    "addresses",
                     "connected",
                     "senders"
                   ],
@@ -6207,6 +6220,10 @@
                     "address": {
                       "type": "string"
                     },
+                    "addresses": {
+                      "items": {},
+                      "type": "array"
+                    },
                     "checkedAt": {
                       "format": "date-time",
                       "type": "string"
@@ -6271,6 +6288,7 @@
                   },
                   "required": [
                     "address",
+                    "addresses",
                     "checkedAt",
                     "connected",
                     "folder",
@@ -6327,10 +6345,37 @@
         ]
       }
     },
-    "/api/v1/mail/check": {
-      "post": {
-        "description": "Signed in, with a session or a token. Closed on the public demo.",
-        "operationId": "postMailCheck",
+    "/api/v1/mail/addresses": {
+      "put": {
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
+        "operationId": "putMailAddresses",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "addresses": {
+                    "items": {
+                      "properties": {
+                        "address": {
+                          "type": "string"
+                        },
+                        "for": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "content": {
@@ -6339,6 +6384,24 @@
                   "properties": {
                     "address": {
                       "type": "string"
+                    },
+                    "addresses": {
+                      "items": {
+                        "properties": {
+                          "address": {
+                            "type": "string"
+                          },
+                          "for": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "address",
+                          "for"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     },
                     "checkedAt": {
                       "format": "date-time",
@@ -6404,6 +6467,169 @@
                   },
                   "required": [
                     "address",
+                    "addresses",
+                    "checkedAt",
+                    "connected",
+                    "folder",
+                    "host",
+                    "login",
+                    "mode",
+                    "senders"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `mail_addresses`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `mail_none`"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Replaces the person's own addresses whose letters are taken, for newsletters or for Later; the last 30 days of a new one are read at once.",
+        "tags": [
+          "Mail"
+        ]
+      }
+    },
+    "/api/v1/mail/check": {
+      "post": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "postMailCheck",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "address": {
+                      "type": "string"
+                    },
+                    "addresses": {
+                      "items": {
+                        "properties": {
+                          "address": {
+                            "type": "string"
+                          },
+                          "for": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "address",
+                          "for"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "checkedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "connected": {
+                      "type": "boolean"
+                    },
+                    "folder": {
+                      "type": "string"
+                    },
+                    "host": {
+                      "type": "string"
+                    },
+                    "login": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "senders": {
+                      "items": {
+                        "properties": {
+                          "address": {
+                            "type": "string"
+                          },
+                          "dismissed": {
+                            "type": "boolean"
+                          },
+                          "following": {
+                            "type": "boolean"
+                          },
+                          "lastAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "lastSubject": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "perWeek": {
+                            "type": "number"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "address",
+                          "dismissed",
+                          "following",
+                          "lastAt",
+                          "lastSubject",
+                          "name",
+                          "perWeek"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "address",
+                    "addresses",
                     "checkedAt",
                     "connected",
                     "folder",
@@ -6548,6 +6774,10 @@
                     "address": {
                       "type": "string"
                     },
+                    "addresses": {
+                      "items": {},
+                      "type": "array"
+                    },
                     "checkedAt": {
                       "format": "date-time",
                       "type": "string"
@@ -6612,6 +6842,7 @@
                   },
                   "required": [
                     "address",
+                    "addresses",
                     "checkedAt",
                     "connected",
                     "folder",

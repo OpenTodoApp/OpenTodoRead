@@ -19,8 +19,8 @@ import (
 // Newsletters from the person's own mailbox, read over IMAP as OpenTodo reads mail. Read only reads: the folder is
 // examined, never selected, and nothing in the mailbox is flagged, moved or deleted. A person picks the senders to
 // follow among those that send newsletters (List-Id or List-Unsubscribe), or reads a whole folder; each followed
-// sender is a source of its own, theirs alone. The password is in the secrets file "mail", never in the database or
-// an answer.
+// sender is a source of its own, theirs alone. Letters sent to an address the person gave Read are taken whoever sends
+// them (mail_addresses.go). The password is in the secrets file "mail", never in the database or an answer.
 
 const (
 	mailEvery  = 10 * time.Minute // how often the mailboxes are read
@@ -35,6 +35,7 @@ func (s *Server) mailRoutes() {
 	s.handle("DELETE /api/v1/mail", signedIn.humansOnly(), s.mailDisconnect)
 	s.handle("GET /api/v1/mail/server", signedIn, s.mailServer)
 	s.handle("GET /api/v1/mail/folders", signedIn.demoDenied(), s.mailFolders)
+	s.handle("PUT /api/v1/mail/addresses", signedIn.demoDenied().humansOnly(), s.mailAddresses)
 	s.handle("POST /api/v1/mail/senders", signedIn.demoDenied(), s.mailSenders)
 	s.handle("POST /api/v1/mail/check", signedIn.demoDenied(), s.mailCheck)
 }
@@ -51,19 +52,20 @@ type senderView struct {
 }
 
 type mailView struct {
-	Connected bool         `json:"connected"`
-	Address   string       `json:"address,omitempty"`
-	Host      string       `json:"host,omitempty"`
-	Login     string       `json:"login,omitempty"`
-	Folder    string       `json:"folder,omitempty"`
-	Mode      string       `json:"mode,omitempty"`
-	CheckedAt *time.Time   `json:"checkedAt,omitempty"`
-	Problem   string       `json:"problem,omitempty"`
-	Senders   []senderView `json:"senders"`
+	Connected bool          `json:"connected"`
+	Address   string        `json:"address,omitempty"`
+	Host      string        `json:"host,omitempty"`
+	Login     string        `json:"login,omitempty"`
+	Folder    string        `json:"folder,omitempty"`
+	Mode      string        `json:"mode,omitempty"`
+	CheckedAt *time.Time    `json:"checkedAt,omitempty"`
+	Problem   string        `json:"problem,omitempty"`
+	Addresses []mailAddress `json:"addresses"`
+	Senders   []senderView  `json:"senders"`
 }
 
 func (s *Server) mailViewOf(ctx context.Context) (mailView, error) {
-	v := mailView{Senders: []senderView{}}
+	v := mailView{Addresses: []mailAddress{}, Senders: []senderView{}}
 	m, err := s.Store.Mailbox(ctx)
 	if errors.Is(err, store.ErrNotFound) {
 		return v, nil
@@ -74,6 +76,13 @@ func (s *Server) mailViewOf(ctx context.Context) (mailView, error) {
 	if !m.CheckedAt.IsZero() {
 		at := m.CheckedAt.UTC()
 		v.CheckedAt = &at
+	}
+	addresses, err := s.Store.MailAddresses(ctx)
+	if err != nil {
+		return v, err
+	}
+	for _, a := range addresses {
+		v.Addresses = append(v.Addresses, mailAddress{Address: a.Address, For: a.Purpose})
 	}
 	senders, err := s.Store.Senders(ctx)
 	if err != nil {
@@ -208,7 +217,7 @@ func (s *Server) mailConnect(w http.ResponseWriter, r *http.Request, v *visitor)
 	if err := s.Store.SetMailbox(ctx, m, s.Now()); err != nil {
 		return err
 	}
-	if err := s.mailPass(ctx, nil); err != nil {
+	if err := s.mailPass(ctx, nil, nil); err != nil {
 		return err
 	}
 	return s.mailGet(w, r, v)
@@ -302,7 +311,7 @@ func (s *Server) chooseSenders(ctx context.Context, in sendersInput) error {
 	if len(followed) == 0 {
 		return nil
 	}
-	return s.mailPass(ctx, followed)
+	return s.mailPass(ctx, followed, nil)
 }
 
 // checkMail reads the mailbox now.
@@ -315,7 +324,7 @@ func (s *Server) checkMail(ctx context.Context) error {
 	} else if err != nil {
 		return err
 	}
-	return s.mailPass(ctx, nil)
+	return s.mailPass(ctx, nil, nil)
 }
 
 func (s *Server) mailCheck(w http.ResponseWriter, r *http.Request, v *visitor) error {
@@ -331,7 +340,7 @@ func (s *Server) mailReader(ctx context.Context) {
 	tick := time.NewTicker(mailEvery)
 	defer tick.Stop()
 	for {
-		if err := s.Observe.Run(ctx, jobMail, func(ctx context.Context) error { return s.mailPass(ctx, nil) }); err != nil && ctx.Err() == nil {
+		if err := s.Observe.Run(ctx, jobMail, func(ctx context.Context) error { return s.mailPass(ctx, nil, nil) }); err != nil && ctx.Err() == nil {
 			s.Log.Warn("reading the mailbox", "error", err)
 		}
 		select {
@@ -342,9 +351,10 @@ func (s *Server) mailReader(ctx context.Context) {
 	}
 }
 
-// mailPass reads what is new in the mailbox, when there is one, and the last 30 days of the senders in backfill. What went
-// wrong with the mail server is noted on the mailbox and its sources, not returned: only the store's own errors are.
-func (s *Server) mailPass(ctx context.Context, backfill []string) error {
+// mailPass reads what is new in the mailbox, when there is one, and the last 30 days from the senders and to
+// the addresses given. What went wrong with the mail server is noted on the mailbox and its sources, not returned: only
+// the store's own errors are.
+func (s *Server) mailPass(ctx context.Context, from, to []string) error {
 	s.mailMu.Lock()
 	defer s.mailMu.Unlock()
 	m, err := s.Store.Mailbox(ctx)
@@ -354,7 +364,7 @@ func (s *Server) mailPass(ctx context.Context, backfill []string) error {
 		return err
 	}
 	now := s.Now()
-	validity, last, readErr := s.readMailbox(ctx, m, backfill, now)
+	validity, last, readErr := s.readMailbox(ctx, m, from, to, now)
 	problem := ""
 	if readErr != nil {
 		var f *failure
@@ -380,7 +390,9 @@ func isStoreErr(err error) bool {
 	return errors.As(err, &e)
 }
 
-func (s *Server) readMailbox(ctx context.Context, m *store.Mailbox, backfill []string, now time.Time) (validity, last uint32, err error) {
+// readMailbox gives how far the folder was read: as far as before when something went wrong on the way, so that no letter is
+// passed over. One read twice is kept once.
+func (s *Server) readMailbox(ctx context.Context, m *store.Mailbox, from, to []string, now time.Time) (validity, last uint32, err error) {
 	validity, last = m.Validity, m.LastUID
 	c, err := s.openMailbox(ctx, *m)
 	if err != nil {
@@ -405,79 +417,34 @@ func (s *Server) readMailbox(ctx context.Context, m *store.Mailbox, backfill []s
 	if err != nil {
 		return validity, last, err
 	}
-	if len(uids) > mailMost {
-		uids = uids[len(uids)-mailMost:] // the newest; older ones are not news
-	}
-	senders, err := s.Store.Senders(ctx)
+	p, err := s.newMailSorter(ctx, m, now)
 	if err != nil {
 		return validity, last, storeErr{err}
 	}
-	sources := map[string]string{} // followed sender -> its source
-	dismissed := map[string]bool{}
-	for _, x := range senders {
-		if x.Following {
-			sources[x.Address] = x.SourceID
-		}
-		dismissed[x.Address] = x.Dismissed
+	reached, err := p.look(ctx, c, uids, nil)
+	if err != nil {
+		return validity, last, err
 	}
-	type wanted struct {
-		h      mail.Header
-		source string
-	}
-	var take []wanted
-	for start := 0; start < len(uids); start += mailBatch {
-		hs, err := c.Headers(uids[start:min(start+mailBatch, len(uids))])
+	for _, a := range to {
+		older, err := c.SinceTo(since, a)
 		if err != nil {
 			return validity, last, err
 		}
-		for _, h := range hs {
-			last = max(last, h.UID)
-			if h.From == "" || (m.Mode == store.MailSenders && !h.List) {
-				continue // a person, not a newsletter: nothing of it is kept
-			}
-			at := h.Date
-			if at.IsZero() || at.After(now) {
-				at = now
-			}
-			if err := s.Store.SeenLetter(ctx, h.From, h.Name, h.Subject, at, now); err != nil {
-				return validity, last, storeErr{err}
-			}
-			if _, ok := sources[h.From]; !ok && m.Mode == store.MailFolder && !dismissed[h.From] {
-				src, err := s.Store.FollowSender(ctx, h.From, mailFolder, now)
-				if err != nil {
-					return validity, last, storeErr{err}
-				}
-				sources[h.From] = src.ID
-			}
-			if id, ok := sources[h.From]; ok {
-				take = append(take, wanted{h, id})
-			}
+		if _, err := p.look(ctx, c, older, func(h mail.Header) bool { return slices.Contains(h.To, a) }); err != nil {
+			return validity, last, err
 		}
 	}
-	for _, a := range backfill {
-		id, ok := sources[a]
-		if !ok {
-			continue
-		}
+	for _, a := range from {
 		older, err := c.Since(since, a)
 		if err != nil {
 			return validity, last, err
 		}
-		hs, err := c.Headers(older)
-		if err != nil {
+		if _, err := p.look(ctx, c, older, func(h mail.Header) bool { return h.From == a }); err != nil {
 			return validity, last, err
 		}
-		for _, h := range hs {
-			if h.From == a && !slices.ContainsFunc(take, func(x wanted) bool { return x.h.UID == h.UID }) {
-				take = append(take, wanted{h, id})
-			}
-		}
 	}
-	for _, t := range take {
-		if t.h.Size > mail.MaxBytes {
-			continue
-		}
-		raw, err := c.Fetch(t.h.UID)
+	for _, t := range p.take {
+		raw, err := c.Fetch(t.uid)
 		if err != nil {
 			return validity, last, err
 		}
@@ -485,11 +452,16 @@ func (s *Server) readMailbox(ctx context.Context, m *store.Mailbox, backfill []s
 		if err != nil {
 			continue
 		}
-		if err := s.keepLetter(ctx, t.source, l, now); err != nil {
+		if t.source == "" {
+			err = s.keepLetterForLater(ctx, l, now)
+		} else {
+			err = s.keepLetter(ctx, t.source, l, now)
+		}
+		if err != nil {
 			return validity, last, storeErr{err}
 		}
 	}
-	return validity, last, nil
+	return validity, max(last, reached), nil
 }
 
 // keepLetter keeps a newsletter as an article of its sender's source. Its markup is cleaned like any fetched

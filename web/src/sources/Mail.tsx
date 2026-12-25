@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { api, Refusal, type Mail, type MailSender } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Field, Icon, Notice, Problem, type IconName } from '../ui'
+import { MailAddresses } from './MailAddresses'
 import { SourceAvatar } from './parts'
 
 /** Newsletters from the person's own mailbox (design A, "Chi ti scrive"): connect the mailbox with an app password,
@@ -60,6 +61,7 @@ export function mailProblem(words: Words, err: unknown): string {
     mail_unreachable: words.mailUnreachable,
     mail_folder: words.mailFolderMissing,
     mail_input: words.mailInput,
+    mail_addresses: words.mailAddressesWrong,
   }
   return known[err.code] ?? (err.message || words.offline)
 }
@@ -213,6 +215,8 @@ export function MailSenders({
   )
   const [folder, setFolder] = useState('Newsletter')
   const [busy, setBusy] = useState(false)
+  // Those followed in the meantime, by an address of the person's, are no longer to choose.
+  const chosen = picked.filter((a) => mail.senders.some((s) => s.address === a && !s.following))
   const toggle = (a: string) => setPicked((p) => (p.includes(a) ? p.filter((x) => x !== a) : [...p, a]))
 
   async function follow() {
@@ -221,11 +225,11 @@ export function MailSenders({
       // The new senders not picked were shown and left out: they are not proposed again.
       const dismiss = list.filter((s) => !s.following && !s.dismissed && !picked.includes(s.address))
       await api.mailSenders(
-        picked,
+        chosen,
         dismiss.map((s) => s.address),
         folder.trim(),
       )
-      onFollowed(picked.length)
+      onFollowed(chosen.length)
     } catch (err) {
       onFail(err)
       setBusy(false)
@@ -252,6 +256,7 @@ export function MailSenders({
         </Button>
       </p>
       {mail.problem && <Problem>{`${words.mailLastRead} ${mail.problem}`}</Problem>}
+      <MailAddresses words={words} mail={mail} onChanged={onChanged} />
       <p className="text-body text-default">
         {list.length === 0 ? words.mailNoSenders : words.mailSendersLead(list.length)}
       </p>
@@ -297,8 +302,8 @@ export function MailSenders({
           </datalist>
           <div className="flex justify-end gap-2">
             <Button onClick={onClose}>{words.cancel}</Button>
-            <Button variant="primary" disabled={busy || picked.length === 0} onClick={() => void follow()}>
-              {words.mailFollowN(picked.length)}
+            <Button variant="primary" disabled={busy || chosen.length === 0} onClick={() => void follow()}>
+              {words.mailFollowN(chosen.length)}
             </Button>
           </div>
         </>

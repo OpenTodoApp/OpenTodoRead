@@ -77,11 +77,14 @@ func (s *Store) SetMailbox(ctx context.Context, m Mailbox, now time.Time) error 
 	return err
 }
 
-// RemoveMailbox disconnects the mailbox and forgets its senders and password. The newsletters already read
-// stay, as do their sources, until the person stops following them.
+// RemoveMailbox disconnects the mailbox and forgets its senders, addresses and password. The newsletters already
+// read stay, as do their sources, until the person stops following them.
 func (s *Store) RemoveMailbox(ctx context.Context) error {
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, "DELETE FROM mail_senders"); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, "DELETE FROM mail_addresses"); err != nil {
 			return err
 		}
 		r, err := tx.ExecContext(ctx, "DELETE FROM mailbox")
@@ -104,6 +107,48 @@ func (s *Store) MailboxRead(ctx context.Context, validity, lastUID uint32, at ti
 	_, err := s.db.ExecContext(ctx, "UPDATE mailbox SET validity = ?, last_uid = ?, checked_at = ?, problem = ?",
 		int64(validity), int64(lastUID), at.Unix(), problem)
 	return err
+}
+
+// What the letters sent to an address of the person's are for.
+const (
+	MailToSources = "newsletters" // each newsletter becomes a source by itself
+	MailToLater   = "later"       // each letter is put in Later, with its files
+)
+
+// MailAddress is an address of the person's own whose letters Read takes, whoever sends them.
+type MailAddress struct{ Address, Purpose string }
+
+// MailAddresses are those addresses, in the order the person wrote them.
+func (s *Store) MailAddresses(ctx context.Context) ([]MailAddress, error) {
+	rows, err := s.rd.QueryContext(ctx, "SELECT address, purpose FROM mail_addresses ORDER BY rowid")
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var out []MailAddress
+	for rows.Next() {
+		var a MailAddress
+		if err := rows.Scan(&a.Address, &a.Purpose); err != nil {
+			return nil, err
+		}
+		out = append(out, a)
+	}
+	return out, rows.Err()
+}
+
+// SetMailAddresses replaces them all.
+func (s *Store) SetMailAddresses(ctx context.Context, list []MailAddress) error {
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM mail_addresses"); err != nil {
+			return err
+		}
+		for _, a := range list {
+			if _, err := tx.ExecContext(ctx, "INSERT INTO mail_addresses VALUES (?, ?)", a.Address, a.Purpose); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 // Sender is someone who sends newsletters to the mailbox.

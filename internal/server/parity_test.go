@@ -51,6 +51,7 @@ var ways = map[string]way{
 	"POST /api/v1/opentodo/try":    {only: "tries an OpenTodo token"},
 	"PUT /api/v1/mail":             {only: "connects a mailbox with its password"},
 	"DELETE /api/v1/mail":          {only: "disconnects the mailbox"},
+	"PUT /api/v1/mail/addresses":   {only: "decides which of the person's mail is read; mail_newsletters and otr mail show them"},
 	"GET /api/v1/mail/server":      {only: "finds the mail server while connecting, in the app"},
 	"GET /api/v1/mail/folders":     {only: "lists folders while connecting, in the app"},
 	"GET /api/v1/backups/{name}":   {only: "a backup holds every secret: downloaded by a person"},

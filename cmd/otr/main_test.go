@@ -779,7 +779,7 @@ func TestCLIMail(t *testing.T) {
 		raw, _ := io.ReadAll(r.Body)
 		sent = append(sent, r.Method+" "+r.URL.Path+" "+strings.TrimSpace(string(raw)))
 		_, _ = io.WriteString(w, `{"connected":true,"address":"me@example.com","folder":"INBOX","mode":"senders",
-			"senders":[{"address":"email@stratechery.com","name":"Stratechery","perWeek":4,"lastSubject":"Apple","following":true},
+			"addresses":[{"address":"me+news@example.com","for":"newsletters"}],"senders":[{"address":"email@stratechery.com","name":"Stratechery","perWeek":4,"lastSubject":"Apple","following":true},
 			{"address":"crew@morningbrew.com","name":"Morning Brew","perWeek":5,"lastSubject":"Mercato","dismissed":true}]}`)
 	}))
 	t.Cleanup(srv.Close)
@@ -797,6 +797,7 @@ func TestCLIMail(t *testing.T) {
 		return out.String()
 	}
 	if got := do("mail"); !strings.Contains(got, "✓ Stratechery <email@stratechery.com>  4.0 a week  «Apple»") ||
+		!strings.Contains(got, "→ me+news@example.com  for newsletters") ||
 		!strings.Contains(got, "× Morning Brew") || sent[0] != "GET /api/v1/mail " {
 		t.Fatalf("mail: %q %v", got, sent)
 	}

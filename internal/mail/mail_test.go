@@ -97,6 +97,50 @@ func TestPlainTextAndCharsets(t *testing.T) {
 	}
 }
 
+func TestRecipientsAndFiles(t *testing.T) {
+	s := mailtest.New(t)
+	raw := "From: Ada <ada@example.com>\r\nTo: \"Read, mine\" <Me+Later@example.com>, other@example.com\r\nCc: me+news@example.com\r\n" +
+		"Delivered-To: me@example.com\r\nDelivered-To: box@example.com\r\nX-Original-To: me+blind@example.com\r\nSubject: Two files\r\n" +
+		"Date: " + time.Now().UTC().Format(time.RFC1123Z) + "\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n" +
+		"--b\r\nContent-Type: text/plain\r\n\r\nHere they are.\r\n" +
+		"--b\r\nContent-Type: application/pdf\r\nContent-Disposition: attachment; filename=\"=?UTF-8?Q?Caf=C3=A9.pdf?=\"\r\nContent-Transfer-Encoding: base64\r\n\r\nJVBERi0=\r\n" +
+		"--b\r\nContent-Type: application/octet-stream; name=book.EPUB\r\n\r\nPK\r\n" +
+		"--b\r\nContent-Type: application/zip\r\nContent-Disposition: attachment; filename=other.zip\r\n\r\nPK\r\n--b--\r\n"
+	s.Add("INBOX", 1, raw)
+	s.Add("INBOX", 2, mailtest.Letter("A <a@news.example>", "To nobody here", time.Now(), "<p>x</p>"))
+	c, err := mail.Open(context.Background(), dial, mail.Account{Addr: s.Addr(), User: s.User, Password: s.Password, TLSConfig: s.Client})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = c.Close() }()
+	if _, err := c.Examine("INBOX"); err != nil {
+		t.Fatal(err)
+	}
+	uids, err := c.SinceTo(time.Now().Add(-24*time.Hour), "me+blind@example.com")
+	if err != nil || len(uids) != 1 || uids[0] != 1 {
+		t.Fatalf("sent to an address: %v, %v", uids, err)
+	}
+	hs, err := c.Headers(uids)
+	want := "me+later@example.com other@example.com me+news@example.com me@example.com box@example.com me+blind@example.com"
+	if err != nil || len(hs) != 1 || strings.Join(hs[0].To, " ") != want {
+		t.Fatalf("recipients: %+v, %v", hs, err)
+	}
+	l, err := mail.Parse([]byte(raw))
+	if err != nil || len(l.Files) != 2 || l.Files[0].Name != "Café.pdf" || string(l.Files[0].Data) != "%PDF-" || l.Files[1].Name != "book.EPUB" ||
+		l.HTML != "<p>Here they are.</p>\n" {
+		t.Fatalf("letter = %+v, %v", l, err)
+	}
+}
+
+func TestAddress(t *testing.T) {
+	for in, want := range map[string]string{" Me+Any.thing@Example.com ": "me+any.thing@example.com", "me@localhost": "", "me": "",
+		"a@b.example, c@d.example": "", "Me <me@example.com>": "", "a b@example.com": ""} {
+		if got := mail.Address(in); got != want {
+			t.Errorf("Address(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
 func TestServer(t *testing.T) {
 	for address, want := range map[string]string{
 		"a@gmail.com": "imap.gmail.com:993", "a@Fastmail.com": "imap.fastmail.com:993", "a@example.org": "imap.example.org:993",

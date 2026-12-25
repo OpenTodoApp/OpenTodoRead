@@ -190,12 +190,20 @@ func (s *Store) MoveList(ctx context.Context, sourceID, list string) error {
 // Unsubscribe stops following a source. Items saved from it stay readable until the source is removed,
 // at the next clean-up. Its name and password are forgotten at once.
 func (s *Store) Unsubscribe(ctx context.Context, sourceID string) error {
-	res, err := s.db.ExecContext(ctx, "DELETE FROM subscriptions WHERE source_id = ?", sourceID)
+	err := s.inTx(ctx, func(tx *sql.Tx) error {
+		res, err := tx.ExecContext(ctx, "DELETE FROM subscriptions WHERE source_id = ?", sourceID)
+		if err != nil {
+			return err
+		}
+		if n, _ := res.RowsAffected(); n == 0 {
+			return ErrNotFound
+		}
+		// A sender of the mailbox is refused with it, or its next letter would make it a source again.
+		_, err = tx.ExecContext(ctx, "UPDATE mail_senders SET dismissed_at = max(last_at, 1) WHERE source_id = ?", sourceID)
+		return err
+	})
 	if err != nil {
 		return err
-	}
-	if n, _ := res.RowsAffected(); n == 0 {
-		return ErrNotFound
 	}
 	return s.sourceLogins.Delete(sourceID)
 }

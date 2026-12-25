@@ -148,5 +148,6 @@ func TestMailClosedToTokensAndTheDemo(t *testing.T) {
 	b := &browser{t: t, s: s}
 	b.must(200, "POST", "/api/v1/demo", nil)
 	b.must(403, "PUT", "/api/v1/mail", map[string]any{"address": "me@example.com", "password": "x"})
+	b.must(403, "PUT", "/api/v1/mail/addresses", map[string]any{"addresses": []any{}})
 	b.must(403, "POST", "/api/v1/mail/check", nil)
 }

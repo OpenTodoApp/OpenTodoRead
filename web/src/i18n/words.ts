@@ -1294,7 +1294,7 @@ export const en = {
   newsletter: 'Newsletter',
   site: 'A site',
   mailLead:
-    'Newsletters arrive by mail. Read reads your mailbox over IMAP, as OpenTodo does, and each newsletter becomes a source.',
+    'Newsletters arrive by mail. Read reads a mailbox over IMAP, the one you use or one only for Read, and each newsletter becomes a source.',
   mailDemo: 'Mail is off on the demo: on your own Read you connect your mailbox here.',
   mailAddress: 'Address',
   mailServerFound: 'Server found:',
@@ -1327,6 +1327,13 @@ export const en = {
   mailUnreachable: 'The mail server could not be reached. Check its name.',
   mailFolderMissing: 'There is no such folder in the mailbox.',
   mailInput: 'Write the address and the app password.',
+  mailAddresses: 'Your addresses for Read',
+  mailAddressesLead:
+    'What is sent to them comes in by itself: each newsletter as a source, or each letter in Later with its PDF and EPUB files.',
+  mailAddressAdd: 'Add an address',
+  mailAddressFor: (address: string) => (address ? `What ${address} is for` : 'What the address is for'),
+  mailAddressRemove: (address: string) => (address ? `Remove ${address}` : 'Remove the address'),
+  mailAddressesWrong: 'Write each address once and in full, such as name+news@example.com. There can be 20.',
   // Statistics: every article that came in, what the person did with it, and what stands out.
   galaxy: {
     title: 'Galaxy',
@@ -2800,7 +2807,7 @@ export const it: Words = {
   newsletter: 'Newsletter',
   site: 'Un sito',
   mailLead:
-    'Le newsletter arrivano per posta. Read legge la tua casella con IMAP, come fa OpenTodo, e ogni newsletter diventa una fonte.',
+    'Le newsletter arrivano per posta. Read legge una casella con IMAP, quella che usi o una solo per Read, e ogni newsletter diventa una fonte.',
   mailDemo: 'Sul demo la posta è spenta: sul tuo Read colleghi qui la tua casella.',
   mailAddress: 'Indirizzo',
   mailServerFound: 'Server trovato:',
@@ -2836,6 +2843,14 @@ export const it: Words = {
   mailUnreachable: 'Il server di posta non risponde. Controlla il nome.',
   mailFolderMissing: 'Nella casella non c’è una cartella con questo nome.',
   mailInput: 'Scrivi l’indirizzo e la password per le app.',
+  mailAddresses: 'I tuoi indirizzi per Read',
+  mailAddressesLead:
+    'Quello che ricevono entra da solo: ogni newsletter come fonte, oppure ogni lettera in Più tardi con i suoi file PDF ed EPUB.',
+  mailAddressAdd: 'Aggiungi un indirizzo',
+  mailAddressFor: (address: string) => (address ? `A cosa serve ${address}` : 'A cosa serve l’indirizzo'),
+  mailAddressRemove: (address: string) => (address ? `Togli ${address}` : 'Togli l’indirizzo'),
+  mailAddressesWrong:
+    'Scrivi ogni indirizzo una volta sola e per intero, come nome+news@example.com. Possono essere 20.',
   galaxy: {
     title: 'Galassia',
     sky: 'La mappa dei tuoi articoli: trascina per muoverti, scorri per ingrandire. Frecce, + e − fanno lo stesso.',

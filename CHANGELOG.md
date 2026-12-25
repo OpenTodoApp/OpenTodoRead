@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Addresses of your own for Read.** Connect the mailbox you use, or one only for Read, and write addresses such as
+  `name+news@example.com`. Subscribe with one and each newsletter becomes a source by itself; forward a letter to another and it is
+  in Later, with its PDF and EPUB files as documents. No filter or folder to make at your mail provider, and choosing senders by
+  hand stays. A newsletter you unfollow no longer comes back. *For scripts and agents:* `addresses` in `GET /api/v1/mail`, in
+  `mail_newsletters` and in `otr mail`; only a person changes them, with `PUT /api/v1/mail/addresses`.
 - **Choose the language of a summary.** At the top of a summary: the language of the app, that of the article, English,
   Italian or Ukrainian. **Regenerate** writes it again, and Settings › AI has the language each summary starts from.
   Thanks to Oleksandr (@kryvets). *For scripts and agents:* `language` and `refresh` on

@@ -208,13 +208,13 @@ func (s *Server) serve(conn net.Conn) {
 					var keep []string
 					for l := range strings.SplitSeq(head, "\r\n") {
 						k, _, _ := strings.Cut(l, ":")
-						if slices.Contains([]string{"FROM", "SUBJECT", "DATE", "LIST-ID", "LIST-UNSUBSCRIBE"}, strings.ToUpper(k)) {
+						if slices.Contains(strings.Fields(reFields.FindStringSubmatch(items)[1]), strings.ToUpper(k)) {
 							keep = append(keep, l)
 						}
 					}
 					h := strings.Join(keep, "\r\n") + "\r\n\r\n"
-					_, _ = fmt.Fprintf(w, "* %d FETCH (UID %d RFC822.SIZE %d BODY[HEADER.FIELDS (FROM SUBJECT DATE LIST-ID LIST-UNSUBSCRIBE)] {%d}\r\n",
-						i+1, uid, len(raw), len(h))
+					_, _ = fmt.Fprintf(w, "* %d FETCH (UID %d RFC822.SIZE %d BODY[HEADER.FIELDS (%s)] {%d}\r\n",
+						i+1, uid, len(raw), reFields.FindStringSubmatch(items)[1], len(h))
 					_, _ = w.WriteString(h + ")\r\n")
 				}
 			}
@@ -283,7 +283,10 @@ func uid(s string) uint32 {
 var (
 	reSince = regexp.MustCompile(`(?i)SINCE (\S+)`)
 	reFrom  = regexp.MustCompile(`(?i)FROM "((?:[^"\\]|\\.)*)"`)
-	reUIDs  = regexp.MustCompile(`(?i)SEARCH UID (\S+)`)
+	reTo    = regexp.MustCompile(`(?i) OR OR OR TO "((?:[^"\\]|\\.)*)"`)
+	// The fields asked for of a header.
+	reFields = regexp.MustCompile(`HEADER\.FIELDS \(([^)]*)\)`)
+	reUIDs   = regexp.MustCompile(`(?i)SEARCH UID (\S+)`)
 )
 
 func (s *Server) search(folder, rest string) []string {
@@ -306,6 +309,11 @@ func (s *Server) search(folder, rest string) []string {
 			}
 		}
 		if m := reFrom.FindStringSubmatch(rest); m != nil && !strings.Contains(strings.ToLower(msg.Header.Get("From")), strings.ToLower(m[1])) {
+			continue
+		}
+		if m := reTo.FindStringSubmatch(rest); m != nil && !slices.ContainsFunc([]string{"To", "Cc", "Delivered-To", "X-Original-To"}, func(f string) bool {
+			return strings.Contains(strings.ToLower(msg.Header.Get(f)), strings.ToLower(m[1]))
+		}) {
 			continue
 		}
 		out = append(out, strconv.FormatUint(uint64(u), 10))
