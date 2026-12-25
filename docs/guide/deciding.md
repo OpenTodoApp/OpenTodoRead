@@ -47,7 +47,7 @@ The browser extension saves the page as you see it, also behind a sign-in, and t
 
 ## Videos
 
-The page of a YouTube video, from a channel you follow or saved in **Later**, is an article with its player. YouTube is told nothing until you press it. Save the video with the browser extension and its transcript comes too: read it, highlight it, find its words later. Press a paragraph to watch from there. YouTube shows a transcript only to who is on the page, so a video added by its address has none, and some videos have none at all. The words are often written by a machine, and can be wrong.
+The page of a YouTube video, from a channel you follow or saved in **Later**, is an article with its player. YouTube is told nothing until you press it. Save the video with the browser extension and its transcript comes too: read it, highlight it, find its words later. Press a paragraph to watch from there; while the video plays, the text follows. YouTube shows a transcript only to who is on the page, so a video added by its address has none, and some videos have none at all. The words are often written by a machine, and can be wrong.
 
 ## Books and documents
 

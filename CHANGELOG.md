@@ -37,10 +37,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   changed, never over your edits. *For scripts and agents:* `since` on `/api/v1/memory/export`, with `cursor` and `gone` in the
   answer, `PUT` and `DELETE /api/v1/memory/{id}/page`, `otr share -kept`, the MCP tool `share_kept`.
 - **Videos you can read.** The browser extension saves a YouTube video with what is said in it: read it, search it, highlight it, and
-  press a paragraph to watch from there. The player is loaded only when you press it: until then YouTube is told nothing. The videos of
-  the channels you follow, and one added by its address, play in the article too; their words come only from your browser, as YouTube
-  gives them to nobody else. *For scripts and agents:* `transcript` in `POST /api/v1/saved` and in `save_for_later`, `otr later
-  ADDRESS -transcript FILE`, `video` in an article.
+  press a paragraph to watch from there. While the video plays, the text follows it. The player is loaded only when you press it: until
+  then YouTube is told nothing. The videos of the channels you follow, and one added by its address, play in the article too; their words
+  come only from your browser, as YouTube gives them to nobody else. *For scripts and agents:* `transcript` in `POST /api/v1/saved` and in
+  `save_for_later`, `otr later ADDRESS -transcript FILE`, `video` in an article.
 - **The page no longer zooms by accident on a phone.** Pressing a field on an iPhone does not enlarge the page any more. In the
   app, or with Read on the home screen, neither do two fingers: who wants it turns on **Zoom with two fingers** in Settings ›
   Appearance. An article's text size is where it was.
