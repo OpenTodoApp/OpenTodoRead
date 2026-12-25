@@ -60,6 +60,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   sources and unread counts** in Settings › Appearance, and every folder is in the sidebar with how many articles are unread, and opens to its sources
   with an arrow. Off, as it is at first, the sidebar stays as it was. *For scripts and agents:* `sidebarFolders` in
   `/api/v1/appearance` and in the MCP tool `set_appearance`, `otr theme -folders on`.
+- **Move in every podcast episode.** With some podcasts the sound played, but the bar and the skips did nothing, because their
+  host does not let a player start from the middle. Your server now does that part itself. A jump far ahead can take a moment
+  with those.
 
 ## 0.7.0 - 2026-12-24
 

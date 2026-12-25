@@ -1,0 +1,4 @@
+- [x] 1.1 The part made by the server, with and without a size (`internal/server/audio_part.go`, `TestAudioFromAHostWithoutParts`)
+- [x] 1.2 One name for MP3, and `no-transform`
+- [x] 1.3 Tried in a browser at 1280 px and as a phone: the bar, both skips and the pause, with three kinds of host
+- [x] 1.4 The threat model and the changelog
