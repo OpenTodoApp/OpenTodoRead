@@ -11,8 +11,10 @@ A person SHALL search the articles of the sources they follow and the articles t
 the text, ignoring case and accents: every word must be there, and the last one may be the start of a word. Words in
 quotes SHALL match only together and in that order. A dash before a word or a quote SHALL leave out what has it.
 `title:`, `author:` or `source:`, also in Italian, before a word or a quote SHALL look only there. Filters, with words or alone, SHALL ask for a kind
-(`kind:`), a state (`is:`), a length in minutes (`minutes:`) and days (`before:`, `after:`, a date or the last days), also in
-Italian; a length that is not known SHALL NOT be found; a dash SHALL turn a filter around. The search field SHALL offer them. A search
+(`kind:`, also a book, a PDF or a video, which are articles too), a state (`is:`, also what was started and not finished), a
+collection by its whole name (`collection:`), the site of its address and the parts of that site (`site:`), a length in minutes
+(`minutes:`) and days (`before:`, `after:`, a date or the last days), also in Italian; a length that is not known SHALL NOT be
+found; a dash SHALL turn a filter around, and commas between kinds, states, collections or sites SHALL ask for any of them. The search field SHALL offer them. A search
 that names nothing SHALL leave out what is muted. Anything else a person
 types SHALL be read as text. The lists, the API, MCP and `otr` SHALL read a search the same way.
 
@@ -45,6 +47,21 @@ types SHALL be read as text. The lists, the API, MCP and `otr` SHALL read a sear
 
 - **WHEN** a person searches `before:sunset`
 - **THEN** the results are the articles with the words "before" and "sunset"
+
+#### Scenario: Books and PDFs
+
+- **WHEN** a person searches `kind:book,pdf`
+- **THEN** the results are what came from an EPUB or a PDF, and nothing else
+
+#### Scenario: Unread in a collection
+
+- **WHEN** a person searches `collection:"to cite" is:unread`
+- **THEN** the results are the unread articles of the collection "To cite", and none of "To cite later"
+
+#### Scenario: One site
+
+- **WHEN** a person searches `site:arxiv.org`
+- **THEN** an article at `export.arxiv.org` is in the results, and one at `notarxiv.org` is not
 
 ### Requirement: Labels
 

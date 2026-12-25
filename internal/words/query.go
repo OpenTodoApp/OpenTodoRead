@@ -37,7 +37,8 @@ func isWord(r rune) bool { return unicode.IsLetter(r) || unicode.IsDigit(r) }
 func isQuote(r rune) bool { return strings.ContainsRune(quotes, r) }
 
 // Parse reads a search: words, "exact words", -word for what must not be there, title:, author: or source: before any
-// of them, and filters (filter.go), such as kind:podcast. Everything else a person types is only text: a colon after another word, a dash alone or inside a word.
+// of them, and filters (filter.go), such as kind:podcast. Everything else a person types is only text: a colon after
+// another word, a dash alone or inside a word.
 // The last word asked for may be the start of one, unless it is in closed quotes, so that a list follows the typing.
 func Parse(typed string) Query {
 	var q Query
@@ -60,11 +61,9 @@ func Parse(typed string) Query {
 		if n < len(rest) && rest[n] == ':' {
 			name := strings.ToLower(string(rest[:n]))
 			if of := filters[Fold(name)]; of != "" {
-				end := n + 1
-				for end < len(rest) && !unicode.IsSpace(rest[end]) {
-					end++
-				}
-				f, begun := readFilter(of, Fold(string(rest[n+1:end])))
+				parts, end, open := filterValue(rest[n+1:])
+				end += n + 1
+				f, begun := readFilter(of, parts, open)
 				if f != nil {
 					q, rest = append(q, Term{Not: t.Not, Filter: f}), rest[end:]
 					continue

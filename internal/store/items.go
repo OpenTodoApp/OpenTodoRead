@@ -254,10 +254,13 @@ type Query struct {
 const itemContent = "coalesce(nullif(p.content, ''), i.content)"
 
 // What an item i is, with its source s and its state st: an episode, as HasAudio says; an issue of a newsletter, as
-// kindOf says; put off to read later, and unread.
+// kindOf says; put off to read later, and unread; started and not finished, halfwayPlace being the argument; and come
+// from a file of the type given.
 const (
-	isAudio = "(i.enclosure_url != '' AND lower(i.enclosure_type) LIKE 'audio/%')"
-	isLater = "(coalesce(st.read_at, 0) = 0 AND coalesce(st.later_at, 0) > 0)"
+	isAudio   = "(i.enclosure_url != '' AND lower(i.enclosure_type) LIKE 'audio/%')"
+	isLater   = "(coalesce(st.read_at, 0) = 0 AND coalesce(st.later_at, 0) > 0)"
+	isStarted = "(coalesce(st.read_at, 0) = 0 AND (coalesce(st.heard, 0) > 0 OR coalesce(st.place, 0) >= ?))"
+	isFile    = "EXISTS (SELECT 1 FROM item_files f WHERE f.item_id = i.id AND f.type = ?)"
 )
 
 const isMail = "(s.url LIKE '" + MailSourcePrefix + "%')"
