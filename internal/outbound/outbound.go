@@ -346,12 +346,23 @@ func (c *Client) Open(ctx context.Context, r Request) (*http.Response, error) {
 	return slow.Do(req)
 }
 
-// Get fetches r.URL. A 304 has no body.
+// Get fetches r.URL. A 304 has no body. An answer whose compression is broken is asked for once more, without any.
 func (c *Client) Get(ctx context.Context, r Request) (*Answer, error) {
+	a, err := c.get(ctx, r, "gzip")
+	if errors.Is(err, ErrCompression) {
+		if plain, again := c.get(ctx, r, "identity"); again == nil {
+			return plain, nil
+		}
+	}
+	return a, err
+}
+
+func (c *Client) get(ctx context.Context, r Request, encoding string) (*Answer, error) {
 	req, client, err := c.ask(ctx, r)
 	if err != nil {
 		return nil, err
 	}
+	req.Header.Set("Accept-Encoding", encoding)
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
@@ -370,7 +381,17 @@ func (c *Client) Get(ctx context.Context, r Request) (*Answer, error) {
 	if resp.ContentLength > limit {
 		return nil, ErrTooLarge
 	}
-	a.Body, err = io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(raw)) > limit {
+		return nil, ErrTooLarge
+	}
+	a.Body, err = unzipped(resp, raw, limit)
+	if err != nil && resp.StatusCode >= 400 {
+		return a, nil // the status says what is wrong
+	}
 	if err != nil {
 		return nil, err
 	}

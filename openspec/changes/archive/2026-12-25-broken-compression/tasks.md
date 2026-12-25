@@ -1,0 +1,4 @@
+- [x] 1.1 Gzip is unpacked in `Get`, within the same limit of size (`internal/outbound/gzip_test.go`)
+- [x] 1.2 One more request without compression, never after an error status
+- [x] 1.3 The error says what the server sent
+- [x] 1.4 The threat model, the changelog
