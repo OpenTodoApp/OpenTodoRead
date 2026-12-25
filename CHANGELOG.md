@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The contents of a book.** A book, or a long article with headings, has its chapters behind a button above it, with the minutes each
+  takes and the one you are in. Press one to go there. In those texts **Listen** is behind the three dots.
 - **Choose the language of a summary.** At the top of a summary: the language of the app, that of the article, English,
   Italian or Ukrainian. **Regenerate** writes it again, and Settings › AI has the language each summary starts from.
   Thanks to Oleksandr (@kryvets). *For scripts and agents:* `language` and `refresh` on
