@@ -4,7 +4,8 @@
   `ClientIdentityTests.testAFileOfOpenSSL3AndAnOlderOne`, `testAWrongPasswordAndAnotherFile`, `testOnlyForItsServerAndForgotten`
 - [x] 1.2 Offer it in the check, the web view and downloads, against a server that wants one:
   `ClientIdentityTests.testTheCheckIsRefusedWithoutItAndPassesWithIt`, `testTheWebViewShowsThePageWithIt`
-- [x] 1.3 Name the refusal and offer "Choose certificate": `ReadTests.testAServerThatAsksForACertificate`
+- [x] 1.3 Name the refusal and offer "Choose certificate": `ReadTests.testAServerThatAsksForACertificate`,
+  `ClientIdentityTests.testTheAppSaysThatTheServerAsksForOne`, `testARefusalThatIsAPage`
 
 ## 2. Android
 
