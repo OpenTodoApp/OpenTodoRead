@@ -37,6 +37,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   the memory, the last days. Save a search of filters as a view, such as the unread under 5 minutes, find it in Explore and pin it.
   You can write them too, everywhere a search is read: `is:unread minutes:<5 -kind:newsletter after:7d`. A mute now needs at least
   one word. *For scripts and agents:* the same in `q` and `query`, `otr list`, `otr memory` and `otr watch`.
+- **More filters for a search.** Books, PDFs, videos and what you left in the middle are in the panel. You can also write
+  `collection:shortlist`, `site:arxiv.org`, and commas for any of a few, as in `kind:book,pdf`. *For scripts and agents:* the same
+  wherever a search is read.
 - **Take your notes with you.** From something kept: copy its highlights as Markdown, or share a page with the title, your highlights
   and your notes, never the text, at an address you can change or end. Any highlight becomes a picture. The whole memory can be
   exported in Settings, and `otr export -into FOLDER` keeps a folder of Markdown files, such as one of Obsidian, up to date: only what

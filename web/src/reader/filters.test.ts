@@ -20,6 +20,17 @@ describe('the filters of a search', () => {
     expect(readFilters(en, '-is:read minutes:<12')).toEqual({ words: '', names: ['-is:read', 'minutes:<12'] })
   })
 
+  it('reads commas and quotes as the server does', () => {
+    const typed = 'go collection:"to cite" kind:book,pdf'
+    expect(readFilters(en, typed)).toEqual({ words: 'go', names: ['collection:"to cite"', 'Books, PDFs'] })
+    expect(turnFilter(typed, kind, 'kind:video')).toBe('go collection:"to cite" kind:video')
+    expect(turnFilter(typed, kind, 'kind:pdf')).toBe('go collection:"to cite"')
+    expect(readFilters(en, 'site:go.dev collection:“to cite')).toEqual({
+      words: '',
+      names: ['site:go.dev', 'collection:“to cite'],
+    })
+  })
+
   it('offers the same filters in every language', () => {
     expect(italian.filterGroups.map((g) => g.options.length)).toEqual(en.filterGroups.map((g) => g.options.length))
   })

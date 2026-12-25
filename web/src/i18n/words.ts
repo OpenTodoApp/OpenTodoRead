@@ -990,6 +990,9 @@ export const en = {
         ['kind:article', 'Articles'],
         ['kind:podcast', 'Podcasts'],
         ['kind:newsletter', 'Newsletters'],
+        ['kind:book', 'Books'],
+        ['kind:pdf', 'PDFs'],
+        ['kind:video', 'Videos'],
       ],
     },
     {
@@ -1004,6 +1007,7 @@ export const en = {
       name: 'State',
       options: [
         ['is:unread', 'Unread'],
+        ['is:started', 'Started'],
         ['is:later', 'Later'],
         ['is:kept', 'In the memory'],
       ],
@@ -2494,6 +2498,9 @@ export const it: Words = {
         ['tipo:articolo', 'Articoli'],
         ['tipo:podcast', 'Podcast'],
         ['tipo:newsletter', 'Newsletter'],
+        ['tipo:libro', 'Libri'],
+        ['tipo:pdf', 'PDF'],
+        ['tipo:video', 'Video'],
       ],
     },
     {
@@ -2508,6 +2515,7 @@ export const it: Words = {
       name: 'Stato',
       options: [
         ['stato:nuovo', 'Da leggere'],
+        ['stato:iniziato', 'Iniziati'],
         ['stato:dopo', 'Più tardi'],
         ['stato:tenuto', 'In memoria'],
       ],

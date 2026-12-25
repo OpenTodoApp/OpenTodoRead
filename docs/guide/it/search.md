@@ -18,14 +18,16 @@ Vanno insieme: `apple -ricetta -"comunicato stampa" fonte:verge`. L’ultima par
 
 I cursori nel campo di ricerca aprono i filtri. Premerne uno lo scrive nel campo, e puoi scriverli anche tu, con delle parole o da soli:
 
-- `tipo:podcast`, `tipo:newsletter` o `tipo:articolo`.
+- `tipo:podcast`, `tipo:newsletter`, `tipo:libro`, `tipo:pdf`, `tipo:video` o `tipo:articolo`. Libri, PDF e video sono anche tra gli articoli.
 - `minuti:<15`, `minuti:>20` o `minuti:5-15`: quanto ci vuole a leggere o ad ascoltare. Quello che non ha una durata nota non si trova.
-- `stato:nuovo` per quello che è da leggere, `stato:letto`, `stato:dopo` o `stato:tenuto`.
+- `stato:nuovo` per quello che è da leggere, `stato:letto`, `stato:dopo`, `stato:tenuto`, o `stato:iniziato` per quello che hai lasciato a metà.
+- `raccolta:tesi`, o `raccolta:"da citare"` quando il nome ha degli spazi: quello che è in quella raccolta. Scrivi il nome intero.
+- `sito:arxiv.org`: quello che ha l’indirizzo su quel sito, da qualunque fonte arrivi.
 - `dal:7g` per gli ultimi 7 giorni, o una data: `dal:2026-06`, `prima:2026-12-01`.
 
-Un trattino ne rovescia uno: `-tipo:newsletter`. Per una lettura breve prova `stato:nuovo minuti:<5`. **Salva vista** tiene una lista così in [Esplora](explore.md), e la puoi fissare.
+Un trattino ne rovescia uno: `-tipo:newsletter`. Le virgole chiedono uno qualsiasi tra alcuni: `tipo:libro,pdf`. Per una lettura breve prova `stato:nuovo minuti:<5`. **Salva vista** tiene una lista così in [Esplora](explore.md), e la puoi fissare.
 
-Nella memoria valgono `minuti:`, `prima:` e `dal:`, e i giorni si contano da quando l’hai tenuto.
+Nella memoria valgono `sito:`, `minuti:`, `prima:` e `dal:`, e i giorni si contano da quando l’hai tenuto.
 
 ## Quale modello
 
