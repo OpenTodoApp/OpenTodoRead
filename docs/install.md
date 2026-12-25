@@ -169,8 +169,8 @@ a domain on port 8080, and `OTR_SETUP_CODE` and `OTR_PUBLIC_URL=https://$(PRIMAR
 
 Hosted for you, from $3 a month: a server with Read and https. Deploy, open your pod and enter the setup code InstaPods
 emails you. To update, use your pod's page: it copies your data first, and goes back if the new version does not start.
-InstaPods keeps the last daily backup. For an address of your own, add it under **Domains**, then press **Use for OpenTodo
-Read**.
+InstaPods keeps the last daily backup, or the last five on the $7 plan. For an address of your own, add it under
+**Domains**, then press **Use for OpenTodo Read**.
 
 The button is a referral link: InstaPods gives the OpenTodo project a share of what you pay.
 
