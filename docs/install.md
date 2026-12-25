@@ -7,7 +7,7 @@ Read is one program with its database inside. Pick the row that is yours.
 | A computer or server with Docker | [Docker](#docker), [Podman](#podman), [Portainer](#portainer) |
 | A home server | [Umbrel](#umbrel), [CasaOS](#casaos), [Unraid](#unraid), [TrueNAS](#truenas), [Synology](#synology), [Runtipi](#runtipi), [Cosmos](#cosmos), [Home Assistant](#home-assistant) |
 | A server panel | [Coolify](#coolify), [Dokploy](#dokploy), [CapRover](#caprover), [Easypanel](#easypanel) |
-| A cloud account and no server | [Render](#render), [Railway](#railway), [Fly.io](#flyio) |
+| No server | [InstaPods](#instapods), hosted for you, or a cloud account: [Render](#render), [Railway](#railway), [Fly.io](#flyio) |
 | A Kubernetes cluster | [Kubernetes](#kubernetes) |
 | No Docker | [Linux packages](#linux-packages), [Homebrew](#homebrew), [Uberspace](#uberspace), [Windows](#windows), [the program alone](#the-program-alone) |
 
@@ -162,6 +162,17 @@ shows the setup code and how to turn on https.
 
 *Not in the templates yet.* Add an **App** with the image `ghcr.io/opentodoapp/opentodoread:latest`, a volume on `/data`,
 a domain on port 8080, and `OTR_SETUP_CODE` and `OTR_PUBLIC_URL=https://$(PRIMARY_DOMAIN)` in **Environment**.
+
+## InstaPods
+
+[![Deploy on InstaPods](https://instapods.com/deploy-button.svg)](https://instapods.com/apps/opentodo-read/?r=opentodo)
+
+Hosted for you, from $3 a month: a server with Read and https. Deploy, open your pod and enter the setup code InstaPods
+emails you. To update, use your pod's page: it copies your data first, and goes back if the new version does not start.
+InstaPods keeps the last daily backup. For an address of your own, add it under **Domains**, then press **Use for OpenTodo
+Read**.
+
+The button is a referral link: InstaPods gives the OpenTodo project a share of what you pay.
 
 ## Render
 
