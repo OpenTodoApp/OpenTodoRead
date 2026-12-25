@@ -136,8 +136,8 @@ func (s *Segments) Join(texts map[int]string) string {
 				put(n)
 			}
 		}
-		for n, o := range r.own { // a picture is not lost for having been forgotten
-			if o.Data == "img" && !used[n+1] {
+		for n, o := range r.own { // a picture, or a place that links go to, is not lost for having been forgotten
+			if (o.Data == "img" || o.Data == "a" && o.FirstChild == nil) && !used[n+1] {
 				put(&html.Node{Type: o.Type, Data: o.Data, DataAtom: o.DataAtom, Attr: o.Attr})
 			}
 		}

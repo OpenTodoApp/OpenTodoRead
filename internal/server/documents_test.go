@@ -20,8 +20,9 @@ func TestDocuments(t *testing.T) {
 	for _, f := range [][2]string{
 		{"mimetype", "application/epub+zip"},
 		{"META-INF/container.xml", `<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>`},
-		{"book.opf", `<package><metadata><title>The Harbour</title><creator>Ada Reyes</creator></metadata><manifest><item id="a" href="text/a.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/></spine></package>`},
-		{"text/a.xhtml", `<html><body><p>Boats at <a href="b.xhtml#n1">dawn</a>, <a href="https://example.org/">elsewhere</a>.</p><img src="../pic.png" onerror="alert(1)"/><script>alert(2)</script></body></html>`},
+		{"book.opf", `<package><metadata><title>The Harbour</title><creator>Ada Reyes</creator></metadata><manifest><item id="a" href="text/a.xhtml" media-type="application/xhtml+xml"/><item id="n" href="text/notes.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/><itemref idref="n" linear="no"/></spine></package>`},
+		{"text/a.xhtml", `<html><body><p>Boats at <a href="b.xhtml#n1">dawn</a>, <a href="https://example.org/">elsewhere</a><a id="r1" href="notes.xhtml#n1">1</a>.</p><img src="../pic.png" onerror="alert(1)"/><script>alert(2)</script></body></html>`},
+		{"text/notes.xhtml", `<html><body><p id="n1">At six. <a href="a.xhtml#r1">Back</a></p></body></html>`},
 		{"pic.png", "\x89PNG\r\n\x1a\nharbour"},
 	} {
 		w, err := z.CreateHeader(&zip.FileHeader{Name: f[0], Method: zip.Store})
@@ -53,6 +54,12 @@ func TestDocuments(t *testing.T) {
 		it["enclosureType"] != nil || strings.Contains(html, "alert") || strings.Contains(html, "b.xhtml") || !strings.Contains(html, `href="https://example.org/"`) {
 		t.Fatalf("saved %v", it)
 	}
+	// A note's number goes to the note, and the note back to it.
+	for _, want := range []string{`<a href="#in-1" id="in-2"`, `<p id="in-1">At six. <a href="#in-2"`} {
+		if !strings.Contains(html, want) {
+			t.Errorf("no %s in %s", want, html)
+		}
+	}
 	src := regexp.MustCompile(`src="([^"]+)"`).FindStringSubmatch(html)
 	if src == nil {
 		t.Fatalf("no picture in %s", html)
@@ -79,6 +86,10 @@ func TestDocuments(t *testing.T) {
 	_, out = send("Tide_table.md", []byte("High at six. <script>alert(1)</script> ![](map.png)\n"))
 	if it := out["item"].(map[string]any); it["title"] != "Tide table" || strings.Contains(it["content"].(string), "alert") || strings.Contains(it["content"].(string), "<img") {
 		t.Errorf("markdown %v", it)
+	}
+	_, out = send("notes.md", []byte("High at six.[^1]\n\n[^1]: In summer.\n"))
+	if html := out["item"].(map[string]any)["content"].(string); strings.Count(html, `href="#in-`) != 2 || strings.Count(html, `id="in-`) != 2 {
+		t.Errorf("markdown's notes: %s", html)
 	}
 	for name, file := range map[string]string{"a.zip": "PK\x03\x04", "a.pdf": "%PDF-1.4 no", "a.csv": "a,b"} {
 		if code, out := send(name, []byte(file)); code < 400 || code >= 500 {

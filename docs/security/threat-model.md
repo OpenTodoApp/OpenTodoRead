@@ -202,11 +202,13 @@ A feed, a site, or whoever controls its DNS.
   never in the feed of a shared collection.
   A file a person brings (`internal/document`, `internal/server/documents.go`) is anyone's too: at most 50 MB, one at a time; of a
   book at most 16 MB of text once unpacked and 10 MB a picture, read by name inside the archive and never written to the disk under
-  it. What is in it goes through `content.Clean`; its own links are dropped and its pictures come through the signed image route,
-  from the stored file. A PDF is read by the server's own program started again (`opentodoread read-pdf`), without the server's
+  it. What is in it goes through `content.CleanFile`, with the rules of any page; its pictures come through the signed image route,
+  from the stored file. A link to a place in the same file stays, as `#` and a name Read makes; the names in the file never reach
+  the page, so it cannot take the name of something in the app, and the app looks for the place only inside that text. A PDF is read by the server's own program started again (`opentodoread read-pdf`), without the server's
   settings, for at most two minutes and 1 GB, because its reader is a library and a file can be made to keep it busy. The original is
   given back only to who is signed in, sandboxed and as a download, except a PDF, which the browser's own viewer opens. Closed on the
-  demo. Verified by `TestDocuments` (`internal/server/documents_test.go`), `TestEPUBTooLong`, `TestApart` and `FuzzPDF`
+  demo. Verified by `TestDocuments` (`internal/server/documents_test.go`), `TestCleanFile` (`internal/content/file_test.go`),
+  `TestEPUBTooLong`, `TestApart` and `FuzzPDF`
   (`internal/document/document_test.go`). Not defended: a flaw in the library that runs code would have the rights of the server's
   user; a flaw in the browser's PDF viewer.
   A web page kept by its address (`internal/server/keep_page.go`) is read the same way, once each time the person or an

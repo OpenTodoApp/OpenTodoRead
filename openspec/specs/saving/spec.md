@@ -62,7 +62,8 @@ selected. It SHALL see no other page, and SHALL talk only to the server the pers
 A person SHALL be able to put an EPUB, PDF, Markdown, text or HTML file of up to 50 MB in Later, in the app, on the API and with `otr`;
 an agent SHALL be able to do so with a text. It SHALL be an article of the source of saved pages, with the title and the author the
 file names, or else the file's name. The same file again SHALL be the same article. What is in a file SHALL be cleaned as any fetched
-page, and nothing it names SHALL be asked of another server but images of the web, through the image route. The demo SHALL take no file.
+page, and nothing it names SHALL be asked of another server but images of the web, through the image route. A link to a
+place in the same file SHALL go to that place, and one to a place it does not have SHALL be only words. The demo SHALL take no file.
 
 #### Scenario: A book
 
@@ -83,6 +84,16 @@ page, and nothing it names SHALL be asked of another server but images of the we
 
 - **WHEN** a file has a password or the lock of its shop
 - **THEN** the answer says so and nothing is saved
+
+#### Scenario: The contents of a book
+
+- **WHEN** a person presses a chapter in the contents of a book
+- **THEN** the text goes to the start of that chapter, and the article stays open at the same address
+
+#### Scenario: A note
+
+- **WHEN** a person presses the number of a note, then the note's link back
+- **THEN** the text goes to the note, then back to the number with its sentence in sight, also when the book keeps its notes on pages out of its order
 
 ### Requirement: The original is kept
 

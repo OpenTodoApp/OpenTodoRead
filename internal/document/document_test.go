@@ -58,7 +58,7 @@ func TestEPUB(t *testing.T) {
 	if d.Title != "The Harbour" || d.Author != "Ada Reyes, Lin Park" || len(d.Parts) != 3 {
 		t.Fatalf("read %+v", d)
 	}
-	if d.Parts[0].HTML != `<img src="/OEBPS/cover.png" alt="">` || d.Parts[1].Dir != "OEBPS/text" ||
+	if d.Parts[0].HTML != `<img src="/OEBPS/cover.png" alt="">` || d.Parts[1].Name != "OEBPS/text/two.xhtml" ||
 		d.Parts[1].HTML != `<a id="p1"></a><h1>First</h1><p>Before<br/>dawn.</p><script src="x.js"></script><p>After.</p>` || d.Parts[2].HTML != "<p>Last.</p>" {
 		t.Errorf("parts %+v", d.Parts)
 	}
@@ -69,6 +69,26 @@ func TestEPUB(t *testing.T) {
 		if img, err := Image(bytes.NewReader(file), int64(len(file)), name); err == nil {
 			t.Errorf("%q gave %q", name, img)
 		}
+	}
+}
+
+// Pages out of the book's order are given as such, and a page keeps the id of its body, which links go to.
+func TestEPUBAside(t *testing.T) {
+	files := harbour()
+	files["OEBPS/book.opf"] = strings.Replace(files["OEBPS/book.opf"], `<itemref idref="two"/>`, `<itemref idref="two" linear="no"/>`, 1)
+	files["OEBPS/text/one a.xhtml"] = `<html><body class="c" id='ch1'><p>Last.</p></body></html>`
+	file := book(t, files)
+	d, err := Read(EPUB, bytes.NewReader(file), int64(len(file)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(d.Parts) != 3 || d.Parts[0].Aside || !d.Parts[1].Aside || d.Parts[2].Aside || d.Parts[2].HTML != "<a id='ch1'></a><p>Last.</p>" {
+		t.Errorf("parts %+v", d.Parts)
+	}
+	files["OEBPS/book.opf"] = strings.Replace(files["OEBPS/book.opf"], `<itemref idref="one"/>`, "", 1)
+	file = book(t, files)
+	if _, err := Read(EPUB, bytes.NewReader(file), int64(len(file))); !errors.Is(err, ErrBroken) {
+		t.Errorf("nothing in its order: %v", err)
 	}
 }
 

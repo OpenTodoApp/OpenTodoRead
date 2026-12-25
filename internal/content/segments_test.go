@@ -23,6 +23,10 @@ func TestSegments(t *testing.T) {
 		`<ul><li>One<ul><li>Due</li></ul></li></ul><pre><code>go run</code></pre><p>12:30</p><figure><img src="/y"/><figcaption>Quay</figcaption></figure>` {
 		t.Errorf("%s", got)
 	}
+	// Nor is a place that links go to lost for having been forgotten.
+	if got := Split(`<p><a id="in-1"></a>The tide</p>`).Join(map[int]string{0: "La marea"}); got != `<p>La marea<a id="in-1"></a></p>` {
+		t.Errorf("%s", got)
+	}
 	if s := Split(""); len(s.Texts) != 0 || s.Join(nil) != "" {
 		t.Error("nothing is nothing")
 	}

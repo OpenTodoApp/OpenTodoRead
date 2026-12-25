@@ -57,3 +57,31 @@ describe('the bar of a selection', () => {
     expect(screen.queryByRole('button', { name: en.askSelection })).toBeNull()
   })
 })
+
+describe('the links inside a text', () => {
+  it('go to their place in it, and leave the address of the app as it is', () => {
+    const went: string[] = []
+    Element.prototype.scrollIntoView = function (how) {
+      went.push(`${this.id} ${(how as ScrollIntoViewOptions).block}`)
+    }
+    const { container } = render(
+      <>
+        <p id="in-2">Not in the text.</p>
+        <Prose
+          words={en}
+          html={`<p>Tide<a id="in-1" href="#in-2">1</a> <a href="#in-9">gone</a></p><p id="in-2">A note. <a href="#in-1">Back</a></p>`}
+          cite=""
+        />
+      </>,
+    )
+    const at = location.href
+    // The click is the app's: fireEvent says false when its default was prevented.
+    expect(fireEvent.click(screen.getByText('1'))).toBe(false)
+    expect(document.activeElement).toBe(container.querySelectorAll('#in-2')[1])
+    fireEvent.click(screen.getByText('Back'))
+    expect(document.activeElement).toBe(screen.getByText('1'))
+    expect(fireEvent.click(screen.getByText('gone'))).toBe(false)
+    expect(went).toEqual(['in-2 start', 'in-1 center'])
+    expect(location.href).toBe(at)
+  })
+})

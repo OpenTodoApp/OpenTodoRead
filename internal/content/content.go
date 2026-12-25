@@ -83,26 +83,6 @@ func Direct(safe string) string {
 	return buf.String()
 }
 
-// InFile is the address of something inside a file the person brought: its host, which is nowhere, names the file.
-var InFile = regexp.MustCompile(`^https://([0-9a-f]{64})\.file\.invalid/`)
-
-var (
-	linkInFile  = regexp.MustCompile(` href="https://[0-9a-f]{64}\.file\.invalid[^"]*"`)
-	imageInFile = regexp.MustCompile(`<img [^>]*file\.invalid[^>]*>`)
-)
-
-// CleanFile is Clean of a text from inside a file with this hash, in its folder dir. What it links to inside the file has
-// no address, so only the words stay; its images do when the file has them inside (images).
-func CleanFile(text, hash, dir string, images bool, signer Signer) (safe, plain string) {
-	base := &url.URL{Scheme: "https", Host: hash + ".file.invalid", Path: strings.TrimSuffix("/"+strings.Trim(dir, "/."), "/") + "/"}
-	safe, plain = Clean(text, base, signer)
-	safe = linkInFile.ReplaceAllString(safe, "")
-	if !images {
-		safe = imageInFile.ReplaceAllString(safe, "")
-	}
-	return safe, plain
-}
-
 // viaImage is an address of ImagePath in HTML that Clean made safe.
 var viaImage = regexp.MustCompile(`(src|poster)="/api/v1/image\?u=([^"&]*)&amp;s=([\w-]+)"`)
 
@@ -139,6 +119,13 @@ func Clean(content string, base *url.URL, signer Signer) (safe, text string) {
 	if err != nil {
 		return "", ""
 	}
+	return clean(doc, base, signer)
+}
+
+// clean is Clean of a page already parsed, which it changes. A link to a place in the page itself (#in-1) stays one when
+// base is a file, whose links CleanFile wrote.
+func clean(doc *html.Node, base *url.URL, signer Signer) (safe, text string) {
+	inFile := base != nil && InFile.MatchString(base.String())
 	var plain strings.Builder
 	var walk func(*html.Node)
 	walk = func(n *html.Node) {
@@ -152,6 +139,7 @@ func Clean(content string, base *url.URL, signer Signer) (safe, text string) {
 				switch {
 				case a.Key == "srcset" || strings.HasPrefix(a.Key, "on") || a.Key == "style":
 					continue // srcset would load images directly; scripts and styles are not shown
+				case inFile && a.Key == "href" && strings.HasPrefix(a.Val, "#"):
 				case a.Key == "href" || a.Key == "src" || a.Key == "poster":
 					u := absolute(base, a.Val)
 					if u == "" {

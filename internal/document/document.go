@@ -39,13 +39,16 @@ var (
 type Document struct {
 	Type          string
 	Title, Author string
-	// Parts are its chapters, or all of it, in order. Part.Dir is what the addresses in one are relative to, inside the
-	// file.
+	// Parts are its chapters, or all of it, in order.
 	Parts []Part
 }
 
-// Part is a piece of a document as HTML.
-type Part struct{ Dir, HTML string }
+// Part is a piece of a document as HTML. Name is that of its file inside the document, which its addresses are relative
+// to; Aside says that the document has it out of its order, as notes may be, to be read from a link.
+type Part struct {
+	Name, HTML string
+	Aside      bool
+}
 
 // Kind is the type of a file by how it begins and, for text, which has no beginning of its own, by its name; empty when
 // it is none of those read here.

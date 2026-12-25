@@ -51,7 +51,7 @@ The page of a YouTube video, from a channel you follow or saved in **Later**, is
 
 ## Books and documents
 
-**+** in **Later** also takes a file: a book (EPUB), a PDF, Markdown, text or a saved web page, up to 50 MB. It is read like any article: Read remembers where you are, finds its words and keeps your highlights. A PDF becomes text that fits your screen, so its figures and formulas are not there: open the original with `v` or from the end of the text. The file is kept as you gave it, also in your backups. A book locked by its shop, or a PDF with a password, cannot be read; a PDF made of pictures of pages is saved without text.
+**+** in **Later** also takes a file: a book (EPUB), a PDF, Markdown, text or a saved web page, up to 50 MB. It is read like any article: Read remembers where you are, finds its words and keeps your highlights. In a book, press a line of the contents to go to its chapter, or the number of a note to go to the note; the note’s own link takes you back. A PDF becomes text that fits your screen, so its figures and formulas are not there: open the original with `v` or from the end of the text. The file is kept as you gave it, also in your backups. A book locked by its shop, or a PDF with a password, cannot be read; a PDF made of pictures of pages is saved without text.
 
 ## Later or keep?
 
