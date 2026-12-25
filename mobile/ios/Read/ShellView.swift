@@ -232,6 +232,12 @@ struct WebShell: UIViewRepresentable {
                 && !((error as NSError).code == NSURLErrorNetworkConnectionLost && ClientIdentity.has(for: origin))
         }
 
+        /// Whether the server's answer is a proxy's refusal: a page, after it asked for a certificate (nginx's 400).
+        func refused(_ response: URLResponse) -> Bool {
+            guard asked, let url = response.url, Origin.same(url, originURL), let http = response as? HTTPURLResponse else { return false }
+            return StatusCheck.refuses(http.statusCode)
+        }
+
         private func showCertificate() {
             offline = false
             certificate = true
@@ -283,8 +289,7 @@ struct WebShell: UIViewRepresentable {
         /// An answer of the server that is a file (OPML, the memory's export, a backup) is saved, not shown.
         func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
                      decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
-            if response.isForMainFrame, asked, let url = response.response.url, Origin.same(url, originURL),
-               let status = (response.response as? HTTPURLResponse)?.statusCode, StatusCheck.refuses(status) {
+            if response.isForMainFrame, refused(response.response) {
                 decisionHandler(.cancel)
                 return showCertificate()
             }

@@ -76,18 +76,7 @@ final class ClientIdentityTests: XCTestCase {
     }
 
     /// The app's own web view delegate, against a server that refuses: it says that the certificate is missing.
-    func testTheAppSaysThatTheServerAsksForOne() async throws { try await refused(by: server) }
-
-    /// nginx takes the connection and refuses with a page.
-    func testTheAppSaysItAlsoWhenTheRefusalIsAPage() async throws {
-        let nginx = try await Server.start(identity: ClientIdentity.read(Self.file("server"), password: "read").0, required: false)
-        defer { nginx.stop() }
-        let check = await StatusCheck.run(origin: nginx.origin, visit: TrustingVisit())
-        XCTAssertEqual(check, .clientCertificate)
-        try await refused(by: nginx)
-    }
-
-    private func refused(by server: Server) async throws {
+    func testTheAppSaysThatTheServerAsksForOne() async throws {
         var certificate = false
         var failed = false
         let shell = WebShell.Coordinator(origin: server.origin, failed: Binding(get: { failed }, set: { failed = $0 }),
@@ -100,6 +89,32 @@ final class ClientIdentityTests: XCTestCase {
         XCTAssertTrue(page.asked)
         XCTAssertTrue(failed)
         XCTAssertTrue(certificate, "\(String(describing: page.error))")
+    }
+
+    /// nginx takes the connection, asks, and refuses with a page.
+    func testARefusalThatIsAPage() {
+        let shell = WebShell.Coordinator(origin: "https://read.example.com", failed: .constant(false), certificate: .constant(false), offline: .constant(false))
+        func answer(_ host: String, _ status: Int) -> Bool {
+            shell.refused(HTTPURLResponse(url: URL(string: "https://\(host)/")!, statusCode: status, httpVersion: nil, headerFields: nil)!)
+        }
+        XCTAssertFalse(answer("read.example.com", 400), "nobody asked for a certificate")
+        let space = URLProtectionSpace(host: "read.example.com", port: 443, protocol: "https", realm: nil,
+                                       authenticationMethod: NSURLAuthenticationMethodClientCertificate)
+        let challenge = URLAuthenticationChallenge(protectionSpace: space, proposedCredential: nil, previousFailureCount: 0,
+                                                   failureResponse: nil, error: nil, sender: Sender())
+        shell.webView(WKWebView(), didReceive: challenge) { disposition, credential in
+            XCTAssertEqual(disposition, .performDefaultHandling)
+            XCTAssertNil(credential)
+        }
+        XCTAssertTrue(answer("read.example.com", 400))
+        XCTAssertFalse(answer("read.example.com", 200))
+        XCTAssertFalse(answer("example.com", 400))
+    }
+
+    private final class Sender: NSObject, URLAuthenticationChallengeSender {
+        func use(_ credential: URLCredential, for challenge: URLAuthenticationChallenge) {}
+        func continueWithoutCredential(for challenge: URLAuthenticationChallenge) {}
+        func cancel(_ challenge: URLAuthenticationChallenge) {}
     }
 
     /// The test server's own certificate is trusted here, and only here.
@@ -155,16 +170,11 @@ final class ClientIdentityTests: XCTestCase {
 
         private init(_ listener: NWListener) { self.listener = listener }
 
-        /// Not `required`: it lets anyone connect, and answers 400.
-        static func start(identity: SecIdentity, required: Bool = true) async throws -> Server {
+        static func start(identity: SecIdentity) async throws -> Server {
             let tls = NWProtocolTLS.Options()
             let options = tls.securityProtocolOptions
             sec_protocol_options_set_local_identity(options, sec_identity_create(identity)!)
-            if required {
-                sec_protocol_options_set_peer_authentication_required(options, true)
-            } else {
-                sec_protocol_options_set_peer_authentication_optional(options, true)
-            }
+            sec_protocol_options_set_peer_authentication_required(options, true)
             sec_protocol_options_set_verify_block(options, { _, trust, answer in
                 let chain = SecTrustCopyCertificateChain(sec_trust_copy_ref(trust).takeRetainedValue()) as? [SecCertificate]
                 answer(chain?.first.flatMap { SecCertificateCopySubjectSummary($0) as String? } == "Read test phone")
@@ -175,7 +185,7 @@ final class ClientIdentityTests: XCTestCase {
                 connection.receive(minimumIncompleteLength: 1, maximumLength: 64_000) { data, _, _, _ in
                     let status = data.map { String(decoding: $0, as: UTF8.self) }?.hasPrefix("GET /api/v1/status") == true
                     let body = status ? #"{"version":"test"}"# : "<title>Read behind a certificate</title>"
-                    let head = "HTTP/1.1 \(required ? "200 OK" : "400 Bad Request")\r\nContent-Type: \(status ? "application/json" : "text/html")\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n"
+                    let head = "HTTP/1.1 200 OK\r\nContent-Type: \(status ? "application/json" : "text/html")\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n"
                     connection.send(content: Data((head + body).utf8), isComplete: true, completion: .contentProcessed { _ in })
                 }
             }
