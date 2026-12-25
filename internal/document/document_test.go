@@ -120,7 +120,8 @@ func TestKind(t *testing.T) {
 	}
 }
 
-// written is a PDF with these pages, each the operators that write it, in Courier (every letter 0.6 of its size wide).
+// written is a PDF with these pages, each the operators that write it, in Courier (every letter 0.6 of its size wide), or in
+// a composite font, G, whose letters are two bytes each and whose widths the library does not give.
 func written(pages ...string) []byte {
 	var out bytes.Buffer
 	var at []int
@@ -137,9 +138,12 @@ func written(pages ...string) []byte {
 	object(fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count %d >>", kids, len(pages)))
 	object("<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding /FirstChar 32 /LastChar 126 /Widths [" + strings.Repeat("600 ", 95) + "] >>")
 	for i, p := range pages {
-		object(fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F 3 0 R >> >> /Contents %d 0 R >>", 5+2*i))
+		object(fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F 3 0 R /G %d 0 R >> >> /Contents %d 0 R >>", 4+2*len(pages), 5+2*i))
 		object(fmt.Sprintf("<< /Length %d >>\nstream\n%s\nendstream", len(p), p))
 	}
+	object(fmt.Sprintf("<< /Type /Font /Subtype /Type0 /BaseFont /Composite /Encoding /Identity-H /ToUnicode %d 0 R >>", len(at)+2))
+	letters := "1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n1 beginbfrange\n<0020> <007E> <0020>\nendbfrange"
+	object(fmt.Sprintf("<< /Length %d >>\nstream\n%s\nendstream", len(letters), letters))
 	xref := out.Len()
 	fmt.Fprintf(&out, "xref\n0 %d\n0000000000 65535 f \n", len(at)+1)
 	for _, o := range at {
@@ -151,6 +155,37 @@ func written(pages ...string) []byte {
 
 func write(size, x, y int, text string) string {
 	return fmt.Sprintf("BT /F %d Tf %d %d Td (%s) Tj ET\n", size, x, y, text)
+}
+
+// composite writes in the font G, as the programs that make such files do.
+func composite(size, x, y int, text string) string {
+	hex := ""
+	for _, c := range text {
+		hex += fmt.Sprintf("%04X", c)
+	}
+	return fmt.Sprintf("BT /G %d Tf %d %d Td [<%s>] TJ ET\n", size, x, y, hex)
+}
+
+func TestPDFCompositeFont(t *testing.T) {
+	alone := "" // each letter in its own place, the spaces too
+	for i, c := range "A calm sea." {
+		alone += composite(10, 72+6*i, 700, string(c))
+	}
+	for name, c := range map[string]struct{ page, want string }{
+		"a word in two runs": {composite(10, 72, 700, "The har") + composite(10, 105, 700, "bour is ") + composite(10, 140, 700, "open."), "<p>The harbour is open.</p>\n"},
+		"letters one by one": {alone, "<p>A calm sea.</p>\n"},
+		"wide letters":       {composite(10, 72, 700, "MW") + composite(10, 90, 700, "M."), "<p>MWM.</p>\n"},
+		"two columns":        {composite(10, 72, 700, "Boats.") + composite(10, 320, 700, "Tides."), "<p>Boats.</p>\n<p>Tides.</p>\n"},
+		"then another font":  {composite(10, 72, 700, "The har") + write(10, 105, 700, "bour.") + write(10, 141, 700, "Open."), "<p>The harbour. Open.</p>\n"},
+	} {
+		file := written(c.page)
+		d, err := Read(PDF, bytes.NewReader(file), int64(len(file)))
+		if err != nil || len(d.Parts) != 1 {
+			t.Errorf("%s: %+v %v", name, d, err)
+		} else if d.Parts[0].HTML != c.want {
+			t.Errorf("%s: %q", name, d.Parts[0].HTML)
+		}
+	}
 }
 
 func TestPDF(t *testing.T) {
