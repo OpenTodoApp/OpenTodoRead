@@ -65,6 +65,7 @@ final class ReadTests: XCTestCase {
         XCTAssertEqual(failed(NSURLErrorServerCertificateUntrusted, asked: true), .untrusted)
         XCTAssertEqual(failed(NSURLErrorNetworkConnectionLost, asked: true), .clientCertificate)
         XCTAssertEqual(failed(NSURLErrorTimedOut, asked: true), .noNetwork)
+        XCTAssertEqual(failed(NSURLErrorCannotConnectToHost, asked: true), .noNetwork)
         XCTAssertEqual(StatusCheck.classify(status: 400, body: nil, asked: true), .clientCertificate)
         XCTAssertEqual(StatusCheck.classify(status: 400, body: nil), .notRead)
         XCTAssertEqual(StatusCheck.classify(status: 200, body: Data(#"{"version":"1"}"#.utf8), asked: true), .ok)

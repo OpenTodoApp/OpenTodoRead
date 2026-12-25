@@ -76,7 +76,18 @@ final class ClientIdentityTests: XCTestCase {
     }
 
     /// The app's own web view delegate, against a server that refuses: it says that the certificate is missing.
-    func testTheAppSaysThatTheServerAsksForOne() async throws {
+    func testTheAppSaysThatTheServerAsksForOne() async throws { try await refused(by: server) }
+
+    /// nginx takes the connection and refuses with a page.
+    func testTheAppSaysItAlsoWhenTheRefusalIsAPage() async throws {
+        let nginx = try await Server.start(identity: ClientIdentity.read(Self.file("server"), password: "read").0, required: false)
+        defer { nginx.stop() }
+        let check = await StatusCheck.run(origin: nginx.origin, visit: TrustingVisit())
+        XCTAssertEqual(check, .clientCertificate)
+        try await refused(by: nginx)
+    }
+
+    private func refused(by server: Server) async throws {
         var certificate = false
         var failed = false
         let shell = WebShell.Coordinator(origin: server.origin, failed: Binding(get: { failed }, set: { failed = $0 }),
@@ -122,8 +133,10 @@ final class ClientIdentityTests: XCTestCase {
             completionHandler(.useCredential, credential)
         }
 
-        func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-            shell?.webView(webView, didStartProvisionalNavigation: navigation)
+        func webView(_ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
+                     decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void) {
+            guard let shell else { return decisionHandler(.allow) }
+            shell.webView(webView, decidePolicyFor: response, decisionHandler: decisionHandler)
         }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) { done.fulfill() }
@@ -142,11 +155,16 @@ final class ClientIdentityTests: XCTestCase {
 
         private init(_ listener: NWListener) { self.listener = listener }
 
-        static func start(identity: SecIdentity) async throws -> Server {
+        /// Not `required`: it lets anyone connect, and answers 400.
+        static func start(identity: SecIdentity, required: Bool = true) async throws -> Server {
             let tls = NWProtocolTLS.Options()
             let options = tls.securityProtocolOptions
             sec_protocol_options_set_local_identity(options, sec_identity_create(identity)!)
-            sec_protocol_options_set_peer_authentication_required(options, true)
+            if required {
+                sec_protocol_options_set_peer_authentication_required(options, true)
+            } else {
+                sec_protocol_options_set_peer_authentication_optional(options, true)
+            }
             sec_protocol_options_set_verify_block(options, { _, trust, answer in
                 let chain = SecTrustCopyCertificateChain(sec_trust_copy_ref(trust).takeRetainedValue()) as? [SecCertificate]
                 answer(chain?.first.flatMap { SecCertificateCopySubjectSummary($0) as String? } == "Read test phone")
@@ -157,7 +175,7 @@ final class ClientIdentityTests: XCTestCase {
                 connection.receive(minimumIncompleteLength: 1, maximumLength: 64_000) { data, _, _, _ in
                     let status = data.map { String(decoding: $0, as: UTF8.self) }?.hasPrefix("GET /api/v1/status") == true
                     let body = status ? #"{"version":"test"}"# : "<title>Read behind a certificate</title>"
-                    let head = "HTTP/1.1 200 OK\r\nContent-Type: \(status ? "application/json" : "text/html")\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n"
+                    let head = "HTTP/1.1 \(required ? "200 OK" : "400 Bad Request")\r\nContent-Type: \(status ? "application/json" : "text/html")\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n"
                     connection.send(content: Data((head + body).utf8), isComplete: true, completion: .contentProcessed { _ in })
                 }
             }

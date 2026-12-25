@@ -28,7 +28,7 @@ enum StatusCheck {
             return .clientCertificate
         case NSURLErrorSecureConnectionFailed:
             return asked ? .clientCertificate : .untrusted
-        case NSURLErrorNetworkConnectionLost, NSURLErrorCannotConnectToHost:
+        case NSURLErrorNetworkConnectionLost:
             return asked ? .clientCertificate : .noNetwork
         default:
             return .noNetwork

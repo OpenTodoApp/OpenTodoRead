@@ -133,7 +133,8 @@ struct WebShell: UIViewRepresentable {
         @Binding var failed: Bool
         @Binding var certificate: Bool
         @Binding var offline: Bool
-        /// The server asked for the phone's certificate since the page began to load.
+        /// The server asked for the phone's certificate since the app opened. Not kept by page: WebKit can tell of the
+        /// question before the page's start, and a connection left open is not asked again.
         private var asked = false
         /// The page shown is the kept copy (Snapshot), not the server's.
         var showingCopy = false
@@ -223,8 +224,6 @@ struct WebShell: UIViewRepresentable {
             guard let credential = ClientIdentity.credential(for: space) else { return completionHandler(.performDefaultHandling, nil) }
             completionHandler(.useCredential, credential)
         }
-
-        func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) { asked = false }
 
         /// Whether a load failed for want of a good certificate. A connection that drops after a certificate was offered
         /// is more likely the network's.
