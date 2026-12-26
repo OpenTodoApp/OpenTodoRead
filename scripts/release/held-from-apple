@@ -1,0 +1,3 @@
+# Releases whose iPhone app is not sent to Apple by their tag, so that the version Apple is reviewing keeps its place.
+# One a line, the tag and then why. The next release not named here sends the app, if it changed since the last one sent.
+v0.8.0 0.6.0 is in review, its answers just sent

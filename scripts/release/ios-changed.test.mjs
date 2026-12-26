@@ -25,6 +25,12 @@ test('a release sends the iPhone app only when the app changed', () => {
     assert.equal(release('v0.3.0', 'mobile/ios/store/app-store.md'), 'false')
     assert.equal(release('v0.4.0-rc.1', 'mobile/ios/Read/ShellView.swift'), 'true')
     assert.equal(release('v0.4.0', 'web/src/App.tsx'), 'true') // compared with 0.3.0, not with the candidate
+    // Held: its app changed and stays here, and the next release sends it although it changed nothing itself.
+    mkdirSync(join(dir, 'scripts/release'), { recursive: true })
+    writeFileSync(join(dir, 'scripts/release/held-from-apple'), '# why\nv0.5.0 0.4.0 is in review\n')
+    assert.equal(release('v0.5.0', 'mobile/ios/Read/ShellView.swift'), 'false')
+    assert.equal(release('v0.6.0', 'web/src/App.tsx'), 'true')
+    assert.equal(release('v0.7.0', 'web/src/App.tsx'), 'false')
     assert.throws(() => run(script, 'v9.9.9'))
   } finally {
     rmSync(dir, { recursive: true, force: true })

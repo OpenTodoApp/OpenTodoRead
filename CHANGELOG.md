@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+## 0.8.0 - 2026-12-26
+
+- **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no
+  going back without one.** 0.7.0 does not open data that 0.8.0 has opened. The backup is in `/data/backups` (without
+  Docker, `opentodoread backup`). To return, [restore it](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md#restoring-and-a-drill)
+  with 0.7.0. Backups made after the update do not open in 0.7.0.
 - **Choose the language of a summary.** At the top of a summary: the language of the app, that of the article, English,
   Italian or Ukrainian. **Regenerate** writes it again, and Settings › AI has the language each summary starts from.
   Thanks to Oleksandr (@kryvets). *For scripts and agents:* `language` and `refresh` on
@@ -26,7 +32,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
   article to read, search, highlight and keep, and its original stays beside it, also in your backups. The contents of a book
   open its chapters, and the number of a note goes to the note and back. A PDF becomes text that fits your screen; **Pages**,
   above it, shows its pages as they are, with their figures and formulas, and a PDF of scanned pages opens on them. Books locked
-  by their shop cannot be read. *For scripts and agents:* `POST /api/v1/files`, `GET /api/v1/items/{id}/file`,
+  by their shop cannot be read. Thanks to giba0 (@giba0) for the links, the pages and the PDFs with unusual fonts. *For scripts and agents:* `POST /api/v1/files`, `GET /api/v1/items/{id}/file`,
   `otr later FILE`, `otr read ID -o FILE`, the MCP tool
   `save_document`.
 - **Understand what you read, in your language.** Select words and ask your AI to explain or translate them, or ask it a question;
@@ -45,7 +51,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Videos you can read.** The browser extension saves a YouTube video with what is said in it: read it, search it, highlight it, and
   press a paragraph to watch from there. While the video plays, the text follows it. The player is loaded only when you press it: until
   then YouTube is told nothing. The videos of the channels you follow, and one added by its address, play in the article too; their words
-  come only from your browser, as YouTube gives them to nobody else. *For scripts and agents:* `transcript` in `POST /api/v1/saved` and in
+  come only from your browser, as YouTube gives them to nobody else. Thanks to @giba0 for the text that follows. *For scripts and agents:* `transcript` in `POST /api/v1/saved` and in
   `save_for_later`, `otr later ADDRESS -transcript FILE`, `video` in an article.
 - **The page no longer zooms by accident on a phone.** Pressing a field on an iPhone does not enlarge the page any more. In the
   app, or with Read on the home screen, neither do two fingers: who wants it turns on **Zoom with two fingers** in Settings ›
@@ -60,7 +66,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
   `202` within a minute while it works, and the same request again waits for the same work.
 - **Collections work from a phone.** The menu of an article shows every collection, with a tick on those it is in: a press puts it
   in or takes it out, and **Add** saves a new one, which only the keyboard's Enter did. Accented letters count as one of the 40 of a
-  name, also on the API, in rules and over MCP. When something is not saved, the page says why.
+  name, also on the API, in rules and over MCP. When something is not saved, the page says why. Thanks to @giba0.
 - **Read without a server of your own.** InstaPods hosts it, from $3 a month: [how](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#instapods).
 - **Folders in the sidebar, if you want them.** Who follows many sources can see again where something is new: turn on **Folders,
   sources and unread counts** in Settings › Appearance, and every folder is in the sidebar with how many articles are unread, and opens to its sources
@@ -72,6 +78,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Feeds with untidy compression are read.** A source could fail with `gzip: invalid header`, now and then or always, because its
   site adds stray bytes after the feed. Read ignores them, as browsers do. When what comes is really broken, Read asks once more
   without compression, and the error of the source says what the site sent.
+- **What we have not tried yet.** Explaining and translating with a real AI (only with a pretend one), the extension on
+  YouTube's own page and in Firefox, moving in a podcast on Safari and on an iPhone, and a certificate on a real phone. If one of them
+  does not work for you, [tell us](https://github.com/OpenTodoApp/OpenTodoRead/issues).
+- **On iPhone, the app itself stays as it is for now.** What is above comes from your server and is there too; choosing a certificate
+  comes to the iPhone with a later version of the app.
 
 ## 0.7.0 - 2026-12-24
 
