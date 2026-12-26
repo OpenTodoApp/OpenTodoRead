@@ -580,7 +580,7 @@ func buildOpenAPI(routes []route) (map[string]any, []string) {
 			"version": openAPIDevVersion,
 			"license": map[string]any{"name": "AGPL-3.0-only", "identifier": "AGPL-3.0-only"},
 			"description": "The REST API of an OpenTodo Read server: everything the app does, scripts, the CLI (`otr`) and " +
-				"agents can do too (agents may prefer the MCP server at `/mcp`). Send a token made in Settings › Tokens as " +
+				"agents can do too (agents may prefer the MCP server at `/mcp`). Send a token made in Settings › Connected apps as " +
 				"`Authorization: Bearer otr_…`, or use the session cookie of the app. Bodies are JSON; unknown fields are " +
 				"refused. Every error is `{\"error\":{\"code\",\"message\"}}`: rely on the code, not the message. This " +
 				"description is recorded from the server's own tests, so it says what the server really does; a field " +
@@ -592,7 +592,7 @@ func buildOpenAPI(routes []route) (map[string]any, []string) {
 		"paths":   paths,
 		"components": map[string]any{
 			"securitySchemes": map[string]any{
-				"token":   map[string]any{"type": "http", "scheme": "bearer", "description": "An API token, `otr_…`, made in Settings › Tokens or with `otr login`."},
+				"token":   map[string]any{"type": "http", "scheme": "bearer", "description": "An API token, `otr_…`, made in Settings › Connected apps or with `otr login`."},
 				"session": map[string]any{"type": "apiKey", "in": "cookie", "name": "__Host-read", "description": "The app's session cookie (`read` over plain http)."},
 			},
 			"schemas": map[string]any{"Error": map[string]any{

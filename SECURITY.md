@@ -66,7 +66,7 @@ The full picture, attacker by attacker, with the code and the tests behind each 
   signs in: never the first to come, nor one with the same email address. `OTR_OIDC_SSO_ONLY` refuses the password while one
   is connected. The provider is asked only when someone signs in with it or connects it, and gets nothing of Read's but its
   address. The client secret is only in the server's variables.
-- Tokens (Settings → Tokens) are random secrets stored hashed and shown once. A token acts as the owner for reading
+- Tokens (Settings → Connected apps) are random secrets stored hashed and shown once. A token acts as the owner for reading
   and ordering, and is refused on every route that changes the account, the AI or tokens (`humansOnly`).
 - A password for another RSS app (same page) is stored and shown the same way, and opens only the Google Reader API:
   not `/api/v1`, not `/mcp`. The account's password and tokens do not open that API.

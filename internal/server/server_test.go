@@ -118,6 +118,20 @@ func TestChangesFromAnotherSiteAreRefused(t *testing.T) {
 	}
 }
 
+// A client asks /mcp once without a token, from its own servers, and must hear 401; the app's cookie changes nothing,
+// not even from the app's own page.
+func TestMCPNeedsAToken(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	b := &browser{t: t, s: s}
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "Ada", "password": "a long password"})
+	b.must(401, "POST", "/mcp", nil)
+	for _, origin := range []string{"", "https://claude.ai", "http://localhost:8080"} {
+		if w := do(s, "POST", "/mcp", origin); w.Code != http.StatusUnauthorized || !strings.Contains(w.Body.String(), "no_token") {
+			t.Fatalf("from %q: %d %s", origin, w.Code, w.Body)
+		}
+	}
+}
+
 func TestAppFiles(t *testing.T) {
 	s := newServer(t, "http://localhost:8080", false)
 	w := do(s, "GET", "/", "")

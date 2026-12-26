@@ -37,4 +37,4 @@ Il testo di un articolo arriva al modello come materiale, mai come istruzione. S
 
 ## Senza chiave
 
-Un assistente che hai già può fare lo stesso lavoro via MCP: vedi [Token e agenti](agents.md).
+Un assistente che hai già può fare lo stesso lavoro via MCP: vedi [App collegate](agents.md).

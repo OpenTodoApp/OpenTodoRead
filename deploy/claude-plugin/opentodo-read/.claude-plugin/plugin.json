@@ -21,7 +21,7 @@
     "token": {
       "type": "string",
       "title": "Token",
-      "description": "A token from Settings → Tokens in OpenTodo Read.",
+      "description": "A token from Settings → Connected apps in OpenTodo Read (Tokens up to 0.8.0).",
       "required": true,
       "sensitive": true
     }

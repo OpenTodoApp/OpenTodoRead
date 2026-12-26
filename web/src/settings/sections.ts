@@ -92,7 +92,7 @@ export function groups(words: Words, demo: boolean): Group[] {
               },
               {
                 id: 'tokens' as const,
-                icon: 'key-round' as const,
+                icon: 'plug' as const,
                 label: words.tokens,
                 line: words.tokensLine,
                 lead: words.tokensBody,

@@ -323,6 +323,7 @@ func (s *Server) Run(ctx context.Context) {
 var (
 	errToken     = &failure{http.StatusUnauthorized, "token", "This token is not valid any more. Make a new one in Settings."}
 	errHumans    = &failure{http.StatusForbidden, "humans_only", "This is done in the app, not with a token."}
+	errNoToken   = &failure{http.StatusUnauthorized, "no_token", "Send a token, made in Settings › Connected apps, as Authorization: Bearer."}
 	errTokenName = &failure{http.StatusBadRequest, "token_name", "Name the token, in up to 60 characters, such as “laptop CLI”."}
 )
 
