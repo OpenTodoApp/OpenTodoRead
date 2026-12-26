@@ -10,6 +10,14 @@ until 1.0, a new 0.x may need a step, and it is written here.
   ([how](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#sign-in-with-your-own-provider)), then connect it
   in Settings › Account: only the identity you connect can come in. `OTR_OIDC_SSO_ONLY=true` turns the password off from then on.
   If the provider is ever lost, `opentodoread reset-password` disconnects it and gives you a password. Not in the phone apps yet.
+- **Move your whole Readwise Reader library here.** In the memory, choose + and then the two files Reader gives, the `.csv` and the
+  `.zip`, together. What was still to read goes under Later with its tags, what you had archived in the memory, with the texts,
+  PDFs, EPUBs and newsletters. What only passed through your feeds stays out, nothing is there twice, and the same files again bring
+  in only what is new. *For scripts and agents:* `otr import FILE FILE`, `multipart/form-data` with both files on
+  `POST /api/v1/memory/import`, and `later` and `feed` in its answer.
+- **More filters for a search.** Books, PDFs, videos and what you left in the middle are in the panel. You can also write
+  `collection:shortlist`, `site:arxiv.org`, and commas for any of a few, as in `kind:book,pdf`. *For scripts and agents:* the same
+  wherever a search is read.
 - **PDFs that came in as unreadable characters are read**, such as pages saved with Chrome when their site uses a variable font.
   Others come in with fewer words cut in two or joined by a stray space, above all papers and books with formulas. A PDF you
   already brought in keeps the text it has; **Pages** above it shows it as it is.

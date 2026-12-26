@@ -21,6 +21,8 @@ type browser struct {
 	token string
 	// prefer is the Prefer header, when set.
 	prefer string
+	// kind is the Content-Type header, when set.
+	kind string
 }
 
 // keep holds a cookie as a browser does: in the place of the one of the same name, or not at all once it is over.
@@ -55,6 +57,9 @@ func (b *browser) call(method, target string, body any) (*httptest.ResponseRecor
 	}
 	if b.prefer != "" {
 		r.Header.Set("Prefer", b.prefer)
+	}
+	if b.kind != "" {
+		r.Header.Set("Content-Type", b.kind)
 	}
 	w := httptest.NewRecorder()
 	b.s.ServeHTTP(w, r)
