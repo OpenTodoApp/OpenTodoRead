@@ -11,6 +11,10 @@ Per quasi tutti gli articoli basta il titolo per decidere, senza aprirli. Ogni r
 
 I pulsanti compaiono quando passi sopra una riga. Sul telefono i suoi tre puntini li aprono per nome; oppure fai scorrere la riga a destra per più tardi e a sinistra per saltarla. Ogni scelta si può annullare per qualche secondo. Ciò che hai rimandato torna subito con **Più tardi › Adesso**.
 
+## Schede o righe
+
+Ogni lista parte come righe. Il pulsante a griglia in cima a una lista la trasforma in schede con l’immagine, come in Oggi ed Esplora, e poi di nuovo in righe. La scelta resta su questo dispositivo e vale anche sul telefono, dove le schede vanno su una sola colonna. Una scheda fa quello che fa una riga: premila per aprire l’articolo, i suoi tre puntini (o un dito che la tiene premuta) mostrano i motivi e le azioni, con un dito la fai scorrere a destra per più tardi e a sinistra per saltarla, e i pulsanti compaiono quando passi sopra la scheda.
+
 ## Prima i più vecchi
 
 Le liste partono dal più nuovo. Le due frecce in cima a una lista la girano, per leggere un blog o una serie nell’ordine in cui è stata scritta. Una fonte e una cartella se lo ricordano, su ogni dispositivo; le altre liste la volta dopo ripartono dal più nuovo. **Oggi** ha un ordine suo.

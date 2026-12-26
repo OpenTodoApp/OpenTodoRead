@@ -5,6 +5,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Lists as cards.** The grid button at the top of a list shows its articles as the picture cards of Today and Explore, and back to rows. The choice is kept on the device; a card decides as a row does, and on a phone it takes one column.
 - **PDFs that came in as unreadable characters are read**, such as pages saved with Chrome when their site uses a variable font.
   Others come in with fewer words cut in two or joined by a stray space, above all papers and books with formulas. A PDF you
   already brought in keeps the text it has; **Pages** above it shows it as it is.
