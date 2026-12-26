@@ -1,13 +1,4 @@
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-  type PointerEvent,
-} from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { flushSync } from 'react-dom'
 import { api, Refusal, type Category, type Chosen, type Item, type Person, type Suggestion, type Watcher } from './api'
 import type { Words } from './i18n/words'
@@ -19,6 +10,8 @@ import { DropPanel } from './reader/DropPanel'
 import { NewCollection } from './reader/NewCollection'
 import { ItemRow, type Decide } from './reader/ItemRow'
 import { Keys } from './reader/Keys'
+import { KeySheet } from './keys/KeySheet'
+import { useKeys } from './keys/useKeys'
 import { viewName } from './reader/filters'
 import { ListHeader } from './reader/ListHeader'
 import { EmptyList, placeTitle, ProposalNote, SourceErrorNote, SuggestionNote } from './reader/ListNotes'
@@ -207,6 +200,7 @@ export function Reader({
   const [naming, setNaming] = useState<Item | null>(null)
   // "Mark all read" waits for a yes, which says how many.
   const [marking, setMarking] = useState(false)
+  const [keysShown, setKeysShown] = useState(false)
   const [typed, setTyped] = useState('')
   const [aiReady, setAIReady] = useState(false)
   const listRef = useRef<HTMLUListElement>(null)
@@ -683,56 +677,39 @@ export function Reader({
     }
   }
 
-  // j and k move, m marks read, s keeps, v opens the original: as in most readers. The keys follow what is on the screen
-  // at once: a second s right after the first finds the article kept.
-  useLayoutEffect(() => {
-    function onKey(e: KeyboardEvent) {
-      const busy = adding || menu || marking
-      const typing =
-        e.target instanceof Element && e.target.closest('input, textarea, select, dialog, [contenteditable]')
-      if (e.key === '/' && !typing && !busy) {
-        e.preventDefault()
-        search()
-        return
-      }
-      // [ folds the sidebar and ] gives one column the room. Many keyboards write them with AltGr or Option, so those
-      // are let through.
-      if ((e.key === '[' || e.key === ']') && !typing && !e.metaKey && !(e.ctrlKey && !e.altKey)) {
-        if (busy || editing || sharing || shared) return
-        e.preventDefault()
-        setColumns(e.key === '[' ? { strip: !columns.strip } : { one: !columns.one })
-        return
-      }
-      if (typing || e.metaKey || e.ctrlKey || e.altKey || busy) return
-      // On a page of its own (the memory, the routes…) there is no list to move in.
-      if (memory || page || settings) return
-      if (!open) {
-        // Deciding in the list: j and k move between rows, Enter reads one, d puts it off, x skips it.
-        const at = shown.findIndex((i) => i.id === peek)
-        const it = shown[at]
-        if (e.key === 'j' && at < shown.length - 1) setPeek(shown[at + 1].id)
-        else if (e.key === 'j' && at === -1 && shown[0]) setPeek(shown[0].id)
-        else if (e.key === 'k' && at > 0) setPeek(shown[at - 1].id)
-        else if (e.key === 'Enter' && it && !(e.target instanceof HTMLButtonElement)) void show(it)
-        else if (e.key === 'd' && it) later(it, 'someday')
-        else if (e.key === 'x' && it) skip(it)
-        else if (e.key === 'Escape' && it) setPeek(null)
-        else return
-        e.preventDefault()
-        return
-      }
-      const at = shown.findIndex((i) => i.id === open.id)
-      if (e.key === 'j' && at < shown.length - 1) void show(shown[at + 1])
-      else if (e.key === 'k' && at > 0) void show(shown[at - 1])
-      else if (e.key === 'm') patch(open.id, { read: !open.read })
-      else if (e.key === 's' && !open.kept) keepOpen(open)
-      else if (e.key === 'v' && originalOf(open)) window.open(originalOf(open), '_blank', 'noopener,noreferrer')
-      else if (e.key === 'Escape') article.close()
-      else return
-      e.preventDefault()
-    }
-    addEventListener('keydown', onKey)
-    return () => removeEventListener('keydown', onKey)
+  // What each key does here (keys/shortcuts.ts has them all). On a page of its own (the memory, the routes…) there is no
+  // list to move in.
+  const scope = memory || page || settings ? 'everywhere' : open ? 'article' : 'list'
+  const at = shown.findIndex((i) => i.id === (open?.id ?? peek))
+  const peeked = open ? undefined : shown[at]
+  useKeys(scope, {
+    search,
+    sidebar: () => setColumns({ strip: !columns.strip }),
+    columns: () => setColumns({ one: !columns.one }),
+    help: () => setKeysShown(true),
+    goToday: () => goHome('today'),
+    goListen: () => goHome('listen'),
+    goLater: () => goHome('later'),
+    goMemory: () => goHome('memory'),
+    goExplore: () => goHome('explore'),
+    goSettings: () => go({ view: 'settings' }),
+    // Deciding in the list: the keys move between rows, and act on the one they are on.
+    next: () => (shown[at + 1] ? setPeek(shown[at + 1].id) : false),
+    previous: () => (at > 0 ? setPeek(shown[at - 1].id) : false),
+    open: () => (peeked ? void show(peeked) : false),
+    later: () => (peeked ? later(peeked, 'someday') : false),
+    skip: () => (peeked ? skip(peeked) : false),
+    leave: () => (peeked ? setPeek(null) : false),
+    nextArticle: () => (at < shown.length - 1 ? void show(shown[at + 1]) : false),
+    previousArticle: () => (at > 0 ? void show(shown[at - 1]) : false),
+    markRead: () => (open ? patch(open.id, { read: !open.read }) : false),
+    keep: () => (open && !open.kept ? keepOpen(open) : false),
+    original: () => {
+      const url = open && originalOf(open)
+      if (!url) return false
+      window.open(url, '_blank', 'noopener,noreferrer')
+    },
+    close: () => article.close(),
   })
 
   useEffect(() => {
@@ -1484,6 +1461,7 @@ export function Reader({
           onClose={() => setMarking(false)}
         />
       )}
+      {keysShown && <KeySheet words={words} here={scope} onClose={() => setKeysShown(false)} />}
       {sharing && (
         <ShareFeed
           words={words}
