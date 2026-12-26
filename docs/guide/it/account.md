@@ -13,6 +13,16 @@ Premi **Cambia** accanto alla tua immagine. **Iniziali e disegni** ha le tue ini
 - I dispositivi già dentro restano dentro. Se hai sbagliato a scrivere l’indirizzo, cambialo di nuovo da uno di quelli.
 - I tuoi token e le altre app RSS continuano come prima.
 
+## Il tuo provider
+
+Se il tuo server ha un provider OpenID Connect, come Authentik o Keycloak, sotto la password trovi **Accesso con un provider**. Premi **Collega**, scrivi la password e accedi lì. Da allora la pagina di accesso ha **Accedi con** e il suo nome, ed entra solo l’identità che hai collegato.
+
+- Chi gestisce il server può togliere la password. Finché il provider è collegato, entri solo con quello.
+- **Scollega** chiede la password, con cui poi entri, e fa uscire gli altri dispositivi.
+- Le app per il telefono non possono ancora usare un provider: apri Read nel browser del telefono.
+
+Per dare un provider al tuo server, vedi [Installare Read](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#sign-in-with-your-own-provider).
+
 ## Se non riesci a entrare
 
-Sul computer che fa girare Read, `opentodoread reset-password` stampa il tuo indirizzo email e una nuova password. Vedi [Installare Read](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md).
+Sul computer che fa girare Read, `opentodoread reset-password` stampa il tuo indirizzo email e una nuova password, e scollega il provider. Vedi [Installare Read](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md).

@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Person } from '../api'
 import { en } from '../i18n/words'
@@ -10,7 +10,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function page(answer: (path: string, body: Record<string, string>) => [number, unknown], demo = false) {
+function page(answer: (path: string, body: Record<string, string>) => [number, unknown], demo = false, who = me) {
   const calls: [string, string, unknown][] = []
   vi.stubGlobal('fetch', async (path: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body ?? '{}')) as Record<string, string>
@@ -20,7 +20,7 @@ function page(answer: (path: string, body: Record<string, string>) => [number, u
   })
   const onMe = vi.fn()
   const onNote = vi.fn()
-  render(<Account words={en} me={me} demo={demo} onMe={onMe} onNote={onNote} onOut={() => {}} />)
+  render(<Account words={en} me={who} demo={demo} onMe={onMe} onNote={onNote} onOut={() => {}} />)
   return { calls, onMe, onNote }
 }
 const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
@@ -74,6 +74,24 @@ describe('Account', () => {
     fireEvent.change(screen.getByLabelText(en.choosePhoto), { target: { files: [new File(['x'], 'x.txt')] } })
     expect((await screen.findByRole('alert')).textContent).toBe(en.photoUnread)
     expect(screen.getByRole('button', { name: en.save })).toHaveProperty('disabled', true)
+  })
+
+  it('disconnects the provider with the password, and connects it on the provider’s page', async () => {
+    const sso = { name: 'Authentik', only: true, connected: true, as: 'ada@home.example' }
+    const { calls, onMe } = page(() => [200, { me }], false, { ...me, sso })
+    expect(screen.getByText('Authentik, as ada@home.example')).toBeTruthy()
+    press(en.disconnectSSO('Authentik'))
+    write(en.yourPassword, 'right password')
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: en.ssoDisconnect }))
+    await waitFor(() => expect(onMe).toHaveBeenCalledWith(me))
+    expect(calls).toEqual([['POST', '/api/v1/oidc/disconnect', { password: 'right password' }]])
+  })
+
+  it('says once how the trip to the provider ended', () => {
+    history.replaceState(null, '', '/settings/account?signin=sso_failed')
+    page(() => [200, {}], false, { ...me, sso: { name: 'Authentik', only: false, connected: false } })
+    expect(screen.getByRole('alert').textContent).toBe(en.ssoEnded.sso_failed)
+    expect(location.search).toBe('')
   })
 
   it('has nothing to change on the demo', () => {

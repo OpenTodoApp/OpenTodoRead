@@ -9821,6 +9821,299 @@
         ]
       }
     },
+    "/api/v1/oidc/callback": {
+      "get": {
+        "description": "No sign-in needed (the provider sends the browser back here). Closed on the public demo.",
+        "operationId": "getOidcCallback",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "code",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "See Other"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          }
+        },
+        "security": [],
+        "summary": "Where the provider sends the browser back, to register there as the redirect URI. Signs in the one identity the owner connected.",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/api/v1/oidc/connect": {
+      "post": {
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
+        "operationId": "postOidcConnect",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "url": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "url"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`, `wrong_password`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Too Many Requests: `slow_down`"
+          },
+          "502": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Gateway: `sso_failed`"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Starts connecting the provider to the owner, with their password: the browser goes to `url`. In the app: a token cannot.",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/api/v1/oidc/disconnect": {
+      "post": {
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
+        "operationId": "postOidcDisconnect",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "me": {
+                      "properties": {
+                        "email": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "sso": {
+                          "properties": {
+                            "connected": {
+                              "type": "boolean"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "only": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "connected",
+                            "name",
+                            "only"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "email",
+                        "name",
+                        "sso"
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "me"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`, `wrong_password`"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Disconnects the provider, with the password; other sessions end. In the app: a token cannot.",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
+    "/api/v1/oidc/start": {
+      "get": {
+        "description": "No sign-in needed (signing in with the owner's provider starts before anyone is signed in). Closed on the public demo.",
+        "operationId": "getOidcStart",
+        "responses": {
+          "303": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              }
+            },
+            "description": "See Other"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          }
+        },
+        "security": [],
+        "summary": "Sends the browser to the owner's OpenID Connect provider to sign in; back at the app, `signin` in the address says what went wrong.",
+        "tags": [
+          "Account"
+        ]
+      }
+    },
     "/api/v1/openapi.json": {
       "get": {
         "description": "No sign-in needed (the API's description: it describes routes, not anyone's data).",
@@ -13446,6 +13739,25 @@
                         },
                         "name": {
                           "type": "string"
+                        },
+                        "sso": {
+                          "properties": {
+                            "connected": {
+                              "type": "boolean"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "only": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "connected",
+                            "name",
+                            "only"
+                          ],
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -13538,6 +13850,28 @@
                         },
                         "name": {
                           "type": "string"
+                        },
+                        "sso": {
+                          "properties": {
+                            "as": {
+                              "type": "string"
+                            },
+                            "connected": {
+                              "type": "boolean"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "only": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "connected",
+                            "name",
+                            "only"
+                          ],
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -13574,11 +13908,11 @@
                 }
               }
             },
-            "description": "Forbidden: `demo`"
+            "description": "Forbidden: `demo`, `sso_only`"
           }
         },
         "security": [],
-        "summary": "Signs in with email and password; the answer sets the session cookie.",
+        "summary": "Signs in with email and password; the answer sets the session cookie. 403 `sso_only` when only the owner's provider signs in.",
         "tags": [
           "Account"
         ]
@@ -16642,6 +16976,28 @@
                         },
                         "name": {
                           "type": "string"
+                        },
+                        "sso": {
+                          "properties": {
+                            "as": {
+                              "type": "string"
+                            },
+                            "connected": {
+                              "type": "boolean"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "only": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "connected",
+                            "name",
+                            "only"
+                          ],
+                          "type": "object"
                         }
                       },
                       "required": [
@@ -16652,6 +17008,21 @@
                     },
                     "setup": {
                       "type": "boolean"
+                    },
+                    "sso": {
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "only": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "only"
+                      ],
+                      "type": "object"
                     },
                     "version": {
                       "type": "string"
@@ -16670,7 +17041,7 @@
           }
         },
         "security": [],
-        "summary": "What this server is (name, demo, whether it is set up) and who is signed in.",
+        "summary": "What this server is (name, demo, whether it is set up) who is signed in, and to whoever is not, the provider they can sign in with (`sso`).",
         "tags": [
           "Server"
         ]

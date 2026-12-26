@@ -1,0 +1,52 @@
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import type { Status } from './api'
+import { Gate } from './Gate'
+import { en } from './i18n/words'
+
+afterEach(() => {
+  cleanup()
+  delete window.ReadApp
+  history.replaceState(null, '', '/')
+})
+
+const status: Status = { version: '1', demo: false, setup: false }
+const gate = (sso?: Status['sso']) => render(<Gate words={en} status={{ ...status, sso }} onIn={() => {}} />)
+const link = () => screen.queryByRole('link', { name: en.signInWith('Authentik') })
+
+describe('Gate', () => {
+  it('offers the provider only when the server has one', () => {
+    gate()
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('offers the provider beside the password', () => {
+    gate({ name: 'Authentik', only: false })
+    expect(link()?.getAttribute('href')).toBe('/api/v1/oidc/start')
+    expect(screen.getByLabelText(en.password)).toBeTruthy()
+  })
+
+  it('asks for no password when only the provider signs in', () => {
+    gate({ name: 'Authentik', only: true })
+    expect(link()).toBeTruthy()
+    expect(screen.queryByLabelText(en.password)).toBeNull()
+  })
+
+  it('says why signing in did not work, and only in words of its own', () => {
+    history.replaceState(null, '', '/?signin=sso_stranger')
+    gate({ name: 'Authentik', only: false })
+    expect(screen.getByRole('alert').textContent).toBe(en.ssoEnded.sso_stranger)
+    expect(location.search).toBe('')
+    cleanup()
+    history.replaceState(null, '', '/?signin=constructor')
+    gate({ name: 'Authentik', only: false })
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('sends whoever is in a phone app to the browser', () => {
+    window.ReadApp = { postMessage: () => {} }
+    gate({ name: 'Authentik', only: true })
+    expect(link()).toBeNull()
+    expect(screen.getByText(en.ssoInBrowser('Authentik'))).toBeTruthy()
+  })
+})

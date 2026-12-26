@@ -21,6 +21,7 @@ for people who run Read and the disclosure policy.
 | The memory: kept articles with their full text, highlights, notes, categories | `<data>/read.db` (`memory`, `marks`) | A person's long-term notes |
 | The galaxy: where each article is on the map and the words that name its themes, taken from titles | `<data>/index/galaxy.json` | What a person follows |
 | The statistics: how many articles arrived, were opened or searched for, by the hour and the source; no titles, no searches, no questions | `<data>/read.db` (`activity`) | When a person reads, and which sources |
+| Who the owner is to their provider: issuer, subject, and the address shown; the client secret is only in the server's variables | `settings` (`identity`) in `<data>/read.db` | Whoever changes it signs in as the owner |
 | Account credentials | `owner` (argon2id), `sessions`, `tokens` (SHA-256 of random secrets) | Account takeover |
 | The AI provider's keys | `<data>/secrets/ai.json` (0600); the address and model in the `ai` setting | Spending the owner's AI account; a pivot to their provider |
 | The keys of the services that write and speak | `<data>/secrets/ai.json` (0600), beside the AI's; its address and model in the `sound` setting | Spending the owner's account there |
@@ -42,6 +43,8 @@ for people who run Read and the disclosure policy.
 | Server → the internet | `internal/outbound`: feeds, sites, images, watcher hooks, push services, previews, article pages | Any server a source or a person names, and whoever controls its DNS |
 | Server → a person's OpenTodo | `internal/opentodo` through `outbound` | The OpenTodo the person linked, with their token |
 | Server → a person's mailbox | `internal/mail` through `outbound.Dial`, TLS only, read-only | The IMAP server the person named, with their app password |
+| Server → the owner's OpenID Connect provider | `internal/oidc` through `outbound.ForSignIn` | The provider in `OTR_OIDC_ISSUER`, only when someone signs in with it or connects it |
+| Browser → the owner's OpenID Connect provider and back | `/api/v1/oidc/start`, `/api/v1/oidc/callback` | Anyone with an account there |
 | Server → trace collector | `internal/observe` through `outbound.ForCollector` | The collector in `OTR_OTLP_URL`, only when the owner sets it |
 | Server → AI provider | `internal/ai`, `internal/embed` through `outbound.ForModel` | The provider the owner configured; the external search model, only when the owner chose one (the built-in model makes no request) |
 | Server → speech services | `internal/sound` through `outbound.ForSound` | The services the owner configured, only for an episode someone asked to have written or an article to have said |
@@ -85,9 +88,34 @@ for people who run Read and the disclosure policy.
   again, so its metadata is not kept; it is served signed in, sandboxed. Verified by `TestNameAndEmail`, `TestFace`,
   `TestDemoKeepsItsFace`, `TestResetPassword`.
 - **Not defended:** a new address is not checked with a message, because Read sends none; whoever reads the output of that command, such as a log that keeps it, has the password until the owner
-  changes it, and so does whoever reads the server's variables while `OTR_NEW_PASSWORD` is there; many networks can still try many passwords; there is no per-account lockout, no second factor and no passkeys yet. Behind a
+  changes it, and so does whoever reads the server's variables while `OTR_NEW_PASSWORD` is there; many networks can still try many passwords; there is no per-account lockout, and no second factor or passkeys but those of the owner's provider. Behind a
   proxy on a private network, the last `X-Forwarded-For` hop is believed from any private address, so a client that can
   reach the server directly from a private network can choose its address for the limit.
+
+### Somebody else at the owner's provider, or whoever meddles with a sign-in there
+
+- **Defended:** coming in as anyone but the identity the owner connected, by being the first or by having the owner's email
+  address; connecting an identity from a browser left open, with a token, or by making the owner's browser do it; using an
+  answer of the provider twice, in another browser, or meant for another app; a forged identity token; sending the
+  provider's answer, or the client secret, elsewhere; locking the owner out.
+- **Mechanism:** the identity is an issuer and a subject, kept only when it comes back to the session that asked, after the
+  password (`oidcConnect`, `oidcBack` in `internal/server/oidc.go`); `humansOnly()` and the `Origin` check on connecting and
+  disconnecting; the authorization-code flow with PKCE (S256), a `state` and a `nonce` in an `HttpOnly`, `SameSite=Lax` cookie
+  signed with a key of the process, for ten minutes and once (`internal/oidc/state.go`); the token's signature checked with
+  the provider's published keys, RS, PS, ES256 and EdDSA only, then issuer, audience, `azp`, times and nonce
+  (`internal/oidc/jwt.go`); the way back made from `OTR_PUBLIC_URL`, never from the request; no redirect followed and no
+  proxy used for the provider (`outbound.ForSignIn`), https alone; ten attempts a minute per address on all four routes, and
+  ten seconds between two questions to a provider that fails or for a key it does not have. What went wrong is told as one of
+  a few codes, whose words the app has; the rest is in the log.
+  `OTR_OIDC_SSO_ONLY` counts only while an identity of that issuer is connected, and `reset-password` disconnects it.
+- **Verified by:** `internal/server/oidc_test.go` (`TestTheOwnerSignsInWithTheirProvider`,
+  `TestASignInBelongsToWhoStartedIt`, `TestAProviderThatFails`, `TestOnlyTheProvider`, `TestProviderCookiesAndLimits`,
+  `TestNoProviderOnTheDemo`), `internal/oidc/oidc_test.go` and `FuzzVerifyIDToken`, `TestSignInFollowsNoRedirect`,
+  `TestSettingsProvider`, `TestResetPassword`.
+- **Not defended:** whoever runs the provider, or takes the owner's account there, comes in: the provider's own second factor
+  is what protects it. A sign-in in Read outlives the one at the provider, until it is not used for 90 days: closing the account there
+  signs no device out; disconnecting does. With `OTR_OIDC_SSO_ONLY` the password still confirms changes to the account. Whoever
+  can write the database can connect an identity, as they can change the password.
 
 ### Whoever reads the metrics, traces or log
 
@@ -495,7 +523,7 @@ An operator, a backup, a stolen disk.
 | Risk | Why accepted now | Plan |
 | --- | --- | --- |
 | The secrets files are not encrypted | Whoever has `/data` has the articles too; a key for them would sit beside them | Encrypt them if a key can live elsewhere |
-| No second factor, passkeys or audit log | One person's server | Follow OpenTodo |
+| No second factor or passkeys of Read's own, no audit log | One person's server; the owner's OpenID Connect provider brings its own | Follow OpenTodo |
 | Tokens have no scopes and no expiry | One person's own scripts and agents | Read-only tokens |
 | Rate limit per address only, untested | One account, argon2id | Per-account lockout and a test |
 | A copy of the reading data stays on the device for offline, with the articles kept, put off or of sources read whole, and their images (`web/public/sw.js`, `web/src/offline/copy.ts`) | Reading without a network is the point; it is the person's own device | Deleted on signing out, on any 401 and with the switch in the settings; a shared computer should sign out |

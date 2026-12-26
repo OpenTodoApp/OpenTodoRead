@@ -22,6 +22,7 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/document"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/fetch"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/observe"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/oidc"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/server"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
@@ -103,9 +104,13 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	if err != nil {
 		return err
 	}
+	var sso *oidc.Provider
+	if set.sso != nil {
+		sso = oidc.New(*set.sso, outbound.ForSignIn("OpenTodoRead/"+version), time.Now)
+	}
 	app := server.New(server.Config{Program: program, PublicURL: set.publicURL, Demo: set.demo, Backups: backups, Version: version, SetupCode: code, Store: st,
 		Fetcher: fetcher, Client: client, ModelHTTP: outbound.ForModel("OpenTodoRead/" + version), SoundHTTP: outbound.ForSound("OpenTodoRead/" + version), Signer: signer, App: web.App(),
-		Log: log, Observe: watch, MetricsToken: set.metricsToken, Now: time.Now})
+		Log: log, Observe: watch, MetricsToken: set.metricsToken, SSO: sso, Now: time.Now})
 	fetcher.Added = app.Added
 	if set.demo {
 		if err := app.PrepareDemo(ctx); err != nil {
@@ -128,7 +133,7 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	if set.publicURL != nil {
 		address = set.publicURL.String()
 	}
-	log.Info("ready", "address", address, "listening", listener.Addr().String(), "demo", set.demo, "traces", set.otlpURL != nil, "proxy", set.proxy != nil)
+	log.Info("ready", "address", address, "listening", listener.Addr().String(), "demo", set.demo, "traces", set.otlpURL != nil, "proxy", set.proxy != nil, "sso", set.sso != nil)
 	if has, err := st.HasOwner(ctx); err != nil {
 		return err
 	} else if !has && !set.demo {
@@ -229,6 +234,16 @@ func resetPassword(ctx context.Context, getenv func(string) string, out io.Write
 		said = "New password: " + password + "\nEvery device is signed out. Sign in with it, then choose your own in the settings.\n"
 	} else if !server.PasswordFits(password) {
 		return errors.New("OTR_NEW_PASSWORD must have at least 10 characters")
+	}
+	// Only the provider may sign in (OTR_OIDC_SSO_ONLY), and it may be what does not work any more: without its identity
+	// the password does again.
+	if _, err := st.Identity(ctx); err == nil {
+		said += "Your provider (OpenID Connect) is disconnected: connect it again in the settings.\n"
+	} else if !errors.Is(err, store.ErrNotFound) {
+		return err
+	}
+	if err := st.ForgetIdentity(ctx, nil); err != nil {
+		return err
 	}
 	if err := st.SetPassword(ctx, password, nil); err != nil {
 		return err

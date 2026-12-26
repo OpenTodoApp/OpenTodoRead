@@ -3,6 +3,7 @@ import { api, Refusal, type Person } from '../api'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
 import { Button, Face, Field, Problem, SettingRow, SettingsSection } from '../ui'
+import { canLeave, useEnded } from '../signin'
 import { FaceDialog } from './FaceDialog'
 import type { PageProps } from './page'
 
@@ -18,12 +19,15 @@ function why(e: unknown, words: Words): string {
 function Change({
   title,
   words,
+  action = words.save,
   onSave,
   onClose,
   children,
 }: {
   title: string
   words: Words
+  /** What the button that makes the change says. */
+  action?: string
   onSave: (values: Record<string, string>) => Promise<void>
   onClose: () => void
   children: ReactNode
@@ -51,7 +55,7 @@ function Change({
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>{words.cancel}</Button>
           <Button variant="primary" type="submit" disabled={busy}>
-            {words.save}
+            {action}
           </Button>
         </div>
       </form>
@@ -70,7 +74,9 @@ export function Account({
   onNote,
   onOut,
 }: Omit<PageProps, 'onFail'> & { onMe: (me: Person) => void; onOut: () => void }) {
-  const [changing, setChanging] = useState<'face' | 'name' | 'email' | 'password'>()
+  const [changing, setChanging] = useState<'face' | 'name' | 'email' | 'password' | 'sso'>()
+  const { sso } = me
+  const ended = useEnded(words)
   const close = () => setChanging(undefined)
   const change = (what: typeof changing, label: string) => (
     <Button size="sm" aria-label={label} onClick={() => setChanging(what)}>
@@ -110,6 +116,30 @@ export function Account({
               control={change('password', words.changePassword)}
               inline
             />
+            {sso && (
+              <SettingRow
+                label={words.sso}
+                description={
+                  <>
+                    <Value>{sso.connected ? words.ssoAs(sso.name, sso.as) : words.ssoOff(sso.name)}</Value>
+                    {sso.connected && sso.only && <span className="block">{words.ssoOnly}</span>}
+                    {ended && <Problem>{words.ssoEnded[ended]}</Problem>}
+                  </>
+                }
+                control={
+                  (sso.connected || canLeave()) && (
+                    <Button
+                      size="sm"
+                      aria-label={(sso.connected ? words.disconnectSSO : words.connectSSO)(sso.name)}
+                      onClick={() => setChanging('sso')}
+                    >
+                      {sso.connected ? words.ssoDisconnect : words.ssoConnect}
+                    </Button>
+                  )
+                }
+                inline
+              />
+            )}
           </>
         )}
       </SettingsSection>
@@ -172,6 +202,28 @@ export function Account({
             type="password"
             autoComplete="current-password"
             required
+          />
+        </Change>
+      )}
+      {changing === 'sso' && sso && (
+        <Change
+          title={(sso.connected ? words.disconnectSSO : words.connectSSO)(sso.name)}
+          words={words}
+          action={sso.connected ? words.ssoDisconnect : words.ssoConnect}
+          onClose={close}
+          onSave={async (v) => {
+            if (sso.connected) changed((await api.disconnectSSO(v.password)).me, words.ssoDisconnected)
+            else location.assign((await api.connectSSO(v.password)).url)
+          }}
+        >
+          <Field
+            label={words.yourPassword}
+            hint={sso.connected ? words.disconnectSSOHint : words.connectSSOHint}
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            data-focus
           />
         </Change>
       )}

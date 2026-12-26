@@ -9,7 +9,9 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
+	"github.com/OpenTodoApp/OpenTodoRead/internal/oidc"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 )
 
@@ -30,6 +32,8 @@ type settings struct {
 	// otlpURL is the collector traces go to, with otlpHeader; nil sends none.
 	otlpURL    *url.URL
 	otlpHeader http.Header
+	// sso is the OpenID Connect provider the owner signs in with; nil without one.
+	sso *oidc.Config
 }
 
 // readSettings reads the OTR_ variables through getenv and names every one that is wrong. None is required.
@@ -118,6 +122,27 @@ func readSettings(getenv func(string) string) (settings, error) {
 				break
 			}
 			s.otlpHeader.Set(name, strings.TrimSpace(value))
+		}
+	}
+	sso := oidc.Config{Issuer: strings.TrimSpace(getenv("OTR_OIDC_ISSUER")), ClientID: strings.TrimSpace(getenv("OTR_OIDC_CLIENT_ID")),
+		ClientSecret: strings.TrimSpace(getenv("OTR_OIDC_CLIENT_SECRET")), Name: or(strings.TrimSpace(getenv("OTR_OIDC_DISPLAY_NAME")), "SSO"),
+		Only: flag("OTR_OIDC_SSO_ONLY")}
+	switch {
+	case sso.Issuer == "" && sso.ClientID == "" && sso.ClientSecret == "":
+	case sso.Issuer == "" || sso.ClientID == "":
+		errs = append(errs, errors.New("OTR_OIDC_ISSUER and OTR_OIDC_CLIENT_ID are needed together"))
+	default:
+		if err := oidc.ValidateIssuer(sso.Issuer); err != nil {
+			errs = append(errs, fmt.Errorf("OTR_OIDC_ISSUER %w", err))
+		}
+		if getenv("OTR_PUBLIC_URL") == "" {
+			errs = append(errs, errors.New("OTR_OIDC_ISSUER needs OTR_PUBLIC_URL, the address the provider sends you back to"))
+		}
+		if utf8.RuneCountInString(sso.Name) > 60 {
+			errs = append(errs, errors.New("OTR_OIDC_DISPLAY_NAME must have at most 60 characters"))
+		}
+		if !s.demo { // nobody signs in to the demo
+			s.sso = &sso
 		}
 	}
 	return s, errors.Join(errs...)

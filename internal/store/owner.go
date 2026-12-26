@@ -7,6 +7,7 @@ import (
 	"crypto/subtle"
 	"database/sql"
 	"encoding/base64"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -145,6 +146,46 @@ func (s *Store) SetEmail(ctx context.Context, email string) error {
 func (s *Store) SetPassword(ctx context.Context, password string, keep []byte) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, "UPDATE owner SET password = ?", HashPassword(password)); err != nil {
+			return err
+		}
+		_, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE hash IS NOT ?", keep)
+		return err
+	})
+}
+
+// Identity is who the owner is to their OpenID Connect provider: the issuer and the subject say it, and Label, an
+// address or a name, only shows it.
+type Identity struct {
+	Issuer  string `json:"issuer"`
+	Subject string `json:"subject"`
+	Label   string `json:"label"`
+}
+
+const identitySetting = "identity"
+
+// Identity is the one connected to the owner, or ErrNotFound.
+func (s *Store) Identity(ctx context.Context) (*Identity, error) {
+	kept, err := s.Setting(ctx, identitySetting)
+	if err != nil {
+		return nil, err
+	}
+	var id Identity
+	return &id, json.Unmarshal(kept, &id)
+}
+
+// SetIdentity connects an identity to the owner, in the place of the one there was.
+func (s *Store) SetIdentity(ctx context.Context, id Identity) error {
+	kept, err := json.Marshal(id)
+	if err != nil {
+		return err
+	}
+	return s.SetSetting(ctx, identitySetting, kept)
+}
+
+// ForgetIdentity disconnects the owner's identity and ends every sign-in but the one to keep.
+func (s *Store) ForgetIdentity(ctx context.Context, keep []byte) error {
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, "DELETE FROM settings WHERE name = ?", identitySetting); err != nil {
 			return err
 		}
 		_, err := tx.ExecContext(ctx, "DELETE FROM sessions WHERE hash IS NOT ?", keep)

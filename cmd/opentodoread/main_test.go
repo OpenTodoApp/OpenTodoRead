@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"maps"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -64,6 +65,34 @@ func TestSettingsProxy(t *testing.T) {
 	for _, bad := range []string{"proxy:3128", "ftp://me:s3cret@proxy", "http://", "http://me:s3cret@proxy/path", "http://me:s3cret@pro xy"} {
 		if _, err := readSettings(env(map[string]string{"OTR_PROXY": bad})); err == nil || strings.Contains(err.Error(), "s3cret") {
 			t.Errorf("%s: %v", bad, err)
+		}
+	}
+}
+
+func TestSettingsProvider(t *testing.T) {
+	whole := map[string]string{"OTR_PUBLIC_URL": "https://read.example.com", "OTR_OIDC_ISSUER": "https://sso.example.com/realms/home", "OTR_OIDC_CLIENT_ID": "read", "OTR_OIDC_CLIENT_SECRET": "s3cret"}
+	with := func(name, value string) func(string) string {
+		m := maps.Clone(whole)
+		m[name] = value
+		return env(m)
+	}
+	s, err := readSettings(env(whole))
+	if err != nil || s.sso == nil || s.sso.Name != "SSO" || s.sso.Only || s.sso.ClientSecret != "s3cret" {
+		t.Fatalf("%+v %v", s.sso, err)
+	}
+	if s, err := readSettings(with("OTR_OIDC_SSO_ONLY", "true")); err != nil || !s.sso.Only {
+		t.Errorf("only: %v", err)
+	}
+	if s, err := readSettings(with("OTR_DEMO", "true")); err != nil || s.sso != nil {
+		t.Errorf("the demo has a provider: %v", err)
+	}
+	if s, err := readSettings(env(map[string]string{"OTR_OIDC_SSO_ONLY": "true"})); err != nil || s.sso != nil {
+		t.Errorf("without a provider: %v", err)
+	}
+	for name, value := range map[string]string{"OTR_PUBLIC_URL": "", "OTR_OIDC_CLIENT_ID": "", "OTR_OIDC_ISSUER": "http://sso.example.com", "OTR_OIDC_SSO_ONLY": "maybe",
+		"OTR_OIDC_DISPLAY_NAME": strings.Repeat("x", 61)} {
+		if _, err := readSettings(with(name, value)); err == nil || !strings.Contains(err.Error(), name) || strings.Contains(err.Error(), "s3cret") {
+			t.Errorf("%s=%s: %v", name, value, err)
 		}
 	}
 }
@@ -136,8 +165,15 @@ func TestResetPassword(t *testing.T) {
 		t.Fatalf("a refused reset signed out: %v", err)
 	}
 
+	// The provider may be what does not work any more, and the only way in: the new password is one again.
+	if err := st.SetIdentity(ctx, store.Identity{Issuer: "https://sso.example.com", Subject: "ada"}); err != nil {
+		t.Fatal(err)
+	}
 	if err := resetPassword(ctx, e, &out); err != nil {
 		t.Fatal(err)
+	}
+	if _, err := st.Identity(ctx); !errors.Is(err, store.ErrNotFound) || !strings.Contains(out.String(), "disconnected") {
+		t.Errorf("the provider is still connected: %v, %q", err, out.String())
 	}
 	found := regexp.MustCompile(`(?m)^New password: ((?:[A-Z2-9]{4}-){4}[A-Z2-9]{4})$`).FindStringSubmatch(out.String())
 	if found == nil {

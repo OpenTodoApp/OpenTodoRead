@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 
@@ -20,6 +21,15 @@ type browser struct {
 	token string
 	// prefer is the Prefer header, when set.
 	prefer string
+}
+
+// keep holds a cookie as a browser does: in the place of the one of the same name, or not at all once it is over.
+func (b *browser) keep(c *http.Cookie) {
+	kept := slices.DeleteFunc(strings.Split(b.cookie, "; "), func(k string) bool { return k == "" || strings.HasPrefix(k, c.Name+"=") })
+	if c.MaxAge >= 0 {
+		kept = append(kept, c.Name+"="+c.Value)
+	}
+	b.cookie = strings.Join(kept, "; ")
 }
 
 func (b *browser) call(method, target string, body any) (*httptest.ResponseRecorder, map[string]any) {
@@ -50,7 +60,7 @@ func (b *browser) call(method, target string, body any) (*httptest.ResponseRecor
 	b.s.ServeHTTP(w, r)
 	record(b.s, r, []byte(sent), w)
 	for _, c := range w.Result().Cookies() {
-		b.cookie = c.Name + "=" + c.Value
+		b.keep(c)
 	}
 	out := map[string]any{}
 	_ = json.Unmarshal(w.Body.Bytes(), &out)

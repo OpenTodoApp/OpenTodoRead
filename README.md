@@ -73,6 +73,9 @@ Homebrew, Uberspace and more: **[the install guide](docs/install.md)** has a sec
 | `OTR_DEMO` | `false` | `true` on the public demo: a temporary Read per visitor, a fixed list of feeds, a pretend AI. |
 | `OTR_SETUP_CODE` | in the log | The code that makes your account. Without it, a new one is in the log at each start. |
 | `OTR_NEW_PASSWORD` | none | The password `reset-password` sets, instead of making one ([how](docs/install.md#if-you-forgot-the-password)). Remove it once used. |
+| `OTR_OIDC_ISSUER`, `OTR_OIDC_CLIENT_ID`, `OTR_OIDC_CLIENT_SECRET` | none | Your OpenID Connect provider, to sign in with it ([how](docs/install.md#sign-in-with-your-own-provider)). Needs `OTR_PUBLIC_URL`. |
+| `OTR_OIDC_DISPLAY_NAME` | `SSO` | What the button calls it: **Sign in with …** |
+| `OTR_OIDC_SSO_ONLY` | `false` | `true` refuses the password once you connected the provider. |
 | `OTR_ALLOW_PRIVATE` | `false` | `true` lets the server read feeds on its own network, such as a home server's. |
 | `OTR_PROXY` | none | A proxy, HTTP or SOCKS5, for the sources you choose to read through it, when a site refuses your server ([how](docs/install.md#sites-that-refuse-your-server)). |
 | `OTR_BACKUPS` | `7` | How many daily backups to keep in `/data/backups`; `0` turns them off ([backups](docs/backups.md)). |

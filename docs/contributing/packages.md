@@ -17,6 +17,7 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | `internal/transcript` | What is said in an episode, from the files podcasts publish (WebVTT, SubRip, JSON, HTML, plain text), as paragraphs with who and when. |
 | `internal/content` | Makes a source's HTML safe to show (allow-list). |
 | `internal/outbound` | The only way out to another server: refuses private and local addresses unless `OTR_ALLOW_PRIVATE`. A source the person chose is read through `OTR_PROXY` (`proxy.go`). |
+| `internal/oidc` | Signing in with the owner's OpenID Connect provider: discovery, the code flow with PKCE, the identity token's checks, with the standard library alone. Ported from OpenTodo's package of the same name; a fix there belongs here too. `oidctest` is a provider for tests. |
 | `internal/themes` | Checks a theme document as OpenTodo does; its code and examples are copied by `scripts/sync-themes.mjs`. |
 | `internal/opml` | OPML in and out. |
 | `internal/words` | Splits text into the words search, rules and vectors share. |

@@ -52,6 +52,33 @@ episode plays from its own address, straight to your browser. Read looks up each
 proxy for a private address, so `.onion` names do not work. Whoever runs the proxy sees which of these sites you read: use
 one you trust.
 
+### Sign in with your own provider
+
+Read can sign you in with Authentik, Keycloak, Authelia, Zitadel, Pocket ID or any other OpenID Connect provider, with its
+second factor and passkeys.
+
+1. At the provider, make a client (authorization code, PKCE S256) with this redirect URI:
+   `https://read.example.com/api/v1/oidc/callback`, with your own address.
+2. Give Read these variables and start it again:
+   - `OTR_PUBLIC_URL`: Read's address, as in the redirect URI.
+   - `OTR_OIDC_ISSUER`: the provider's https address, such as `https://auth.example.com/application/o/read/` (Authentik) or
+     `https://sso.example.com/realms/home` (Keycloak).
+   - `OTR_OIDC_CLIENT_ID` and `OTR_OIDC_CLIENT_SECRET`. A public client has no secret.
+   - `OTR_OIDC_DISPLAY_NAME`: what the button calls it.
+3. In Read, open **Settings › Account** and press **Connect**. Only the identity you connect there can come in, whoever else
+   the provider knows.
+
+To refuse the password from then on, set `OTR_OIDC_SSO_ONLY=true`. It counts only while your identity is connected, so you can
+set it from the start. The `otr` command, agents and other RSS apps go on with their own tokens and passwords. The phone apps
+cannot sign in with a provider yet: open Read in the phone's browser, or leave the password on.
+
+**The provider is gone, or no longer knows you?** Set `OTR_OIDC_SSO_ONLY=false` and start Read again, or run
+[`reset-password`](#if-you-forgot-the-password): it disconnects the provider and gives you a new password.
+
+Read calls the provider directly, never through `OTR_PROXY`, and follows no redirect. If the provider's certificate is from an
+authority of your own, name its file in `SSL_CERT_FILE`, together with the public ones. When something fails, the sign-in page
+says so and the log says why, on the line `signing in with the provider`.
+
 ## Docker
 
 ```sh
@@ -289,8 +316,8 @@ To keep it running on a Linux with systemd, copy the program to `/usr/bin/opento
 
 ## If you forgot the password
 
-Run `reset-password` on the server, while Read runs. It prints a new password and signs every device out; your articles,
-settings, tokens and app passwords stay.
+Run `reset-password` on the server, while Read runs. It prints a new password, signs every device out and disconnects your
+provider, if you sign in with one; your articles, settings, tokens and app passwords stay.
 
 ```sh
 docker exec <container> /opentodoread reset-password

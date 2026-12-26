@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Sign in with your own provider.** Authentik, Keycloak, Authelia, Pocket ID or any other OpenID Connect provider, with its second
+  factor and passkeys. Name it in `OTR_OIDC_ISSUER`, `OTR_OIDC_CLIENT_ID` and `OTR_OIDC_CLIENT_SECRET`
+  ([how](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#sign-in-with-your-own-provider)), then connect it
+  in Settings › Account: only the identity you connect can come in. `OTR_OIDC_SSO_ONLY=true` turns the password off from then on.
+  If the provider is ever lost, `opentodoread reset-password` disconnects it and gives you a password. Not in the phone apps yet.
 - **PDFs that came in as unreadable characters are read**, such as pages saved with Chrome when their site uses a variable font.
   Others come in with fewer words cut in two or joined by a stray space, above all papers and books with formulas. A PDF you
   already brought in keeps the text it has; **Pages** above it shows it as it is.

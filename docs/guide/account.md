@@ -13,6 +13,16 @@ It is what you sign in with, so changing it asks for your password. Read sends n
 - The devices already signed in stay signed in. If you wrote the address wrong, change it again from one of them.
 - Your tokens and the other RSS apps go on as before.
 
+## Your own provider
+
+If your server has an OpenID Connect provider, such as Authentik or Keycloak, **Sign-in with a provider** is under your password. Press **Connect**, write your password and sign in there. From then on the sign-in page has **Sign in with** and its name, and only the identity you connected can come in.
+
+- Whoever runs the server can turn the password off. While the provider is connected, only it signs you in.
+- **Disconnect** asks for your password, which you then sign in with, and signs your other devices out.
+- The phone apps cannot use a provider yet: open Read in the phone's browser.
+
+To give your server a provider, see [Installing Read](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#sign-in-with-your-own-provider).
+
 ## If you cannot sign in
 
-On the computer that runs Read, `opentodoread reset-password` prints your email address and a new password. See [Installing Read](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md).
+On the computer that runs Read, `opentodoread reset-password` prints your email address and a new password, and disconnects your provider. See [Installing Read](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md).
