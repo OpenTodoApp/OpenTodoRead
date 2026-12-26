@@ -75,3 +75,38 @@ func TestAudioFromAHostWithoutParts(t *testing.T) {
 		t.Errorf("the host without a size was asked %d times", n)
 	}
 }
+
+// A host that fails while its episode is counted is asked again the next time: the episode is not a broadcast for good.
+func TestAudioSizeAfterAFailure(t *testing.T) {
+	var asked atomic.Int32
+	pod := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/feed" {
+			_, _ = w.Write([]byte(`<rss version="2.0"><channel><title>Pod</title><item><title>one</title><guid>one</guid><enclosure url="/one.mp3" type="audio/mpeg" length="7"/></item></channel></rss>`))
+			return
+		}
+		if asked.Add(1) == 2 { // the first answer is to the player, the second is counted
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		w.Header().Set("Content-Type", "audio/mpeg")
+		_, _ = w.Write([]byte("01234"))
+		w.(http.Flusher).Flush()
+		_, _ = w.Write([]byte("56789"))
+	}))
+	t.Cleanup(pod.Close)
+	s := newServer(t, "http://localhost:8080", false)
+	b, at, _ := listener(t, s, pod.URL+"/feed")
+	for i, want := range []struct {
+		status int
+		body   string
+	}{{200, "0123456789"}, {206, "3456789"}} {
+		r := httptest.NewRequest("GET", at["one"]+"/audio", nil)
+		r.Header.Set("Cookie", b.cookie)
+		r.Header.Set("Range", "bytes=3-")
+		w := httptest.NewRecorder()
+		s.ServeHTTP(w, r)
+		if w.Code != want.status || w.Body.String() != want.body {
+			t.Errorf("request %d: %d %q", i+1, w.Code, w.Body.String())
+		}
+	}
+}

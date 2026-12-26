@@ -65,22 +65,22 @@ func partOf(header string, size int64) (p soundPart, ok bool) {
 }
 
 // soundSize is the size of the sound at an address whose host does not say it, counted by reading it through once with
-// open; -1 when it has no end in sight. It is remembered until the server stops.
+// open; -1 when it has no end in sight. It is remembered until the server stops, unless the host failed: it may not next time.
 func (s *Server) soundSize(ctx context.Context, address string, open func(context.Context) (*http.Response, error)) int64 {
 	if n, ok := s.soundSizes.Load(address); ok {
 		return n.(int64)
 	}
 	within, cancel := context.WithTimeout(ctx, countWait)
 	defer cancel()
-	size := int64(-1)
+	size, read := int64(-1), false
 	if a, err := open(within); err == nil {
 		n, err := io.Copy(io.Discard, io.LimitReader(a.Body, countMost))
 		_ = a.Body.Close()
-		if err == nil && a.StatusCode == http.StatusOK && n < countMost {
+		if read = err == nil && a.StatusCode == http.StatusOK; read && n < countMost {
 			size = n
 		}
 	}
-	if ctx.Err() == nil { // else the listener went, and it is not known
+	if ctx.Err() == nil && (read || within.Err() != nil) { // else the listener went, or the host failed: it is not known
 		s.soundSizes.Store(address, size)
 	}
 	return size
