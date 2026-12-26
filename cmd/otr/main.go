@@ -1,5 +1,5 @@
 // Command otr reads OpenTodo Read from a terminal: the sources, the articles, an article's text, marking and saving,
-// and questions to the AI. It signs in with a token made in Settings → Tokens.
+// and questions to the AI. It signs in with a token made in Settings → Connected apps.
 //
 //	otr login https://read.example.com otr_…
 //	otr list                 unread articles
@@ -38,7 +38,7 @@ import (
 
 const usage = `otr reads OpenTodo Read from a terminal.
 
-  otr login URL TOKEN      remember the server and a token from Settings → Tokens
+  otr login URL TOKEN      remember the server and a token from Settings → Connected apps
   otr whoami               who the token signs in as
   otr sources [-care GROUP]   the sources you follow: articles last week, opened in 30 days, care group
       GROUP: broken (fetch fails), quiet (nothing in 30 days), never (never opened), loved
@@ -2765,7 +2765,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			"headers": map[string]string{"Authorization": "Bearer " + c.Token},
 		}}}
 		raw, _ := json.MarshalIndent(snippet, "", "  ")
-		fmt.Fprintf(out, "%s\n\nWith Claude Code: claude mcp add --transport http opentodoread %s/mcp --header \"Authorization: Bearer %s\"\n",
+		fmt.Fprintf(out, "%s\n\nWith Claude Code: claude mcp add --transport http --scope user opentodoread %s/mcp --header \"Authorization: Bearer %s\"\n",
 			raw, strings.TrimRight(c.URL, "/"), c.Token)
 		return nil
 	}

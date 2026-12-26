@@ -62,7 +62,7 @@ The full picture, attacker by attacker, with the code and the tests behind each 
   choose it); after that no route makes another. There are no invitations, members or roles.
 - Signing in, setting up and the routes that fetch an address a person typed allow 10 attempts a minute per
   address.
-- Tokens (Settings → Tokens) are random secrets stored hashed and shown once. A token acts as the owner for reading
+- Tokens (Settings → Connected apps) are random secrets stored hashed and shown once. A token acts as the owner for reading
   and ordering, and is refused on every route that changes the account, the AI or tokens (`humansOnly`).
 - A password for another RSS app (same page) is stored and shown the same way, and opens only the Google Reader API:
   not `/api/v1`, not `/mcp`. The account's password and tokens do not open that API.

@@ -9,7 +9,7 @@ OpenTodo Read is a self-hosted reader of the OpenTodo family. It fetches the sit
 
 ## Setup (once, done by the user)
 
-The user makes a token in **Settings → Tokens** and signs in:
+The user makes a token in **Settings → Connected apps** and signs in:
 
 ```bash
 otr login https://read.example.com otr_…

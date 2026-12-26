@@ -3,7 +3,7 @@
   "save": { "message": "Save in Read" },
   "address": { "message": "Address of your Read" },
   "token": { "message": "Token" },
-  "tokenHint": { "message": "Make one in Read, in Settings › Tokens." },
+  "tokenHint": { "message": "Make one in Read, in Settings › Connected apps." },
   "connect": { "message": "Connect" },
   "saving": { "message": "Saving…" },
   "saved": { "message": "Saved under Later" },
