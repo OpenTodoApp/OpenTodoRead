@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The contents of a book.** A book, or a long article with headings, has its chapters behind a button above it, with the minutes each
+  takes and the one you are in. Press one to go there. In those texts **Listen** is behind the three dots.
 - **Move your whole Readwise Reader library here.** In the memory, choose + and then the two files Reader gives, the `.csv` and the
   `.zip`, together. What was still to read goes under Later with its tags, what you had archived in the memory, with the texts,
   PDFs, EPUBs and newsletters. What only passed through your feeds stays out, nothing is there twice, and the same files again bring
@@ -24,8 +26,6 @@ until 1.0, a new 0.x may need a step, and it is written here.
   going back without one.** 0.7.0 does not open data that 0.8.0 has opened. The backup is in `/data/backups` (without
   Docker, `opentodoread backup`). To return, [restore it](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md#restoring-and-a-drill)
   with 0.7.0. Backups made after the update do not open in 0.7.0.
-- **The contents of a book.** A book, or a long article with headings, has its chapters behind a button above it, with the minutes each
-  takes and the one you are in. Press one to go there. In those texts **Listen** is behind the three dots.
 - **Choose the language of a summary.** At the top of a summary: the language of the app, that of the article, English,
   Italian or Ukrainian. **Regenerate** writes it again, and Settings › AI has the language each summary starts from.
   Thanks to Oleksandr (@kryvets). *For scripts and agents:* `language` and `refresh` on
