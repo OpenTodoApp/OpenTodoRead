@@ -30,6 +30,7 @@ export function ListHeader({
   onKeep,
   onShare,
   pin,
+  cards,
   filtersOpen = false,
   help,
   phone = {},
@@ -69,6 +70,8 @@ export function ListHeader({
   onShare?: { on: boolean; run: () => void }
   /** Whether what is shown is in the sidebar, and changing it; absent for what cannot be. */
   pin?: { on: boolean; run: () => void }
+  /** Whether the list shows cards instead of rows, and changing it; absent where only rows fit. */
+  cards?: { on: boolean; run: () => void }
   /** Whether the filters of the search are open at first. */
   filtersOpen?: boolean
   /** The page of the guide about what is shown. */
@@ -182,6 +185,18 @@ export function ListHeader({
               onClick={onMarkAll}
             >
               <Icon name="list-checks" />
+            </Button>
+          )}
+          {cards && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className={`ui-btn--icon ${cards.on ? 'text-accent' : ''}`}
+              aria-label={words.cardsView}
+              aria-pressed={cards.on}
+              onClick={cards.run}
+            >
+              <Icon name={cards.on ? 'list' : 'layout-grid'} />
             </Button>
           )}
           {columns && !columns.away && (

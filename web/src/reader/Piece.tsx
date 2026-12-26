@@ -19,6 +19,7 @@ export function Piece({
   words,
   lang,
   large = false,
+  active = false,
   decide,
   onOpen,
   onListen,
@@ -29,6 +30,8 @@ export function Piece({
   words: Words
   lang: string
   large?: boolean
+  /** The article open beside the list. */
+  active?: boolean
   decide?: Decide
   onOpen: (item: Item) => void
   /** Hears it at once; absent where it cannot be heard. */
@@ -70,6 +73,7 @@ export function Piece({
     <button
       type="button"
       onClick={() => onOpen(item)}
+      aria-current={active}
       className="cursor-pointer text-left outline-none after:absolute after:-inset-3 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-focus"
     >
       {item.title}

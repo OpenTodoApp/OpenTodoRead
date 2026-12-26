@@ -1664,3 +1664,39 @@ describe('dragging an article', () => {
     await waitFor(() => expect(screen.queryByText('Go 2')).toBeNull())
   })
 })
+
+describe('the cards view', () => {
+  afterEach(() => localStorage.clear())
+  const reader = () => render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+  const row = () => document.querySelector('li[data-id="1"]')!
+
+  it('turns a list into cards, decides from a card, and remembers the choice', async () => {
+    const calls = server(3)
+    reader()
+    await inList()
+    await screen.findAllByText('Go 2')
+    expect(row().querySelector('article')).toBeNull()
+    const toggle = () => screen.getByRole('button', { name: en.cardsView })
+    expect(toggle().getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(toggle())
+    expect(toggle().getAttribute('aria-pressed')).toBe('true')
+    expect(row().querySelector('article')).toBeTruthy()
+    expect(localStorage.getItem('otr.cards')).toBe('true')
+    // The dots of a card open its reasons and actions; skip marks it read without opening it.
+    fireEvent.click(screen.getByRole('button', { name: en.whyAndActions('Go 2') }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Go 2' })).getByRole('button', { name: en.skip }))
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === 'PATCH' && c.body === JSON.stringify({ read: true }))).toBe(true),
+    )
+    // Kept on the device: the list is still cards when Read is opened again.
+    cleanup()
+    reader()
+    await inList()
+    await screen.findAllByText('Article 2')
+    expect(toggle().getAttribute('aria-pressed')).toBe('true')
+    expect(row().querySelector('article')).toBeTruthy()
+    fireEvent.click(toggle())
+    expect(row().querySelector('article')).toBeNull()
+    expect(localStorage.getItem('otr.cards')).toBe('false')
+  })
+})

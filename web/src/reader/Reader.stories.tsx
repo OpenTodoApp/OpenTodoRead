@@ -22,6 +22,7 @@ import { EditionView } from './EditionView'
 import { ExplorePage } from './ExplorePage'
 import { FirstSource } from './FirstSource'
 import { ItemRow, type Decide } from './ItemRow'
+import { Piece } from './Piece'
 import { Keys } from './Keys'
 import { ListenPage } from './ListenPage'
 import { ListHeader } from './ListHeader'
@@ -84,6 +85,35 @@ export const List: StoryObj = {
             onOpen={nothing}
             onCorrect={nothing}
           />
+        ))}
+      </ul>
+    </section>
+  ),
+}
+
+// A list as cards, with the toggle at the top of the list (the proposal of reader-cards, built).
+export const Cards: StoryObj = {
+  render: () => (
+    <section className="w-full max-w-[56rem]">
+      <ListHeader
+        help="deciding"
+        words={words}
+        title={words.tabToday}
+        count={30}
+        typed=""
+        canAsk
+        asking={false}
+        onTyped={nothing}
+        onAsk={nothing}
+        onMenu={nothing}
+        onMarkAll={nothing}
+        cards={{ on: true, run: nothing }}
+      >
+        <Pills place={{ show: 'unread' }} talked={talked} words={words} onPlace={nothing} />
+      </ListHeader>
+      <ul className="grid content-start gap-x-12 gap-y-8 px-4 pb-6 pt-2 lg:grid-cols-2 lg:px-8">
+        {items.map((it, i) => (
+          <Piece key={it.id} item={it} words={words} lang="it" active={i === 1} onOpen={nothing} onCorrect={nothing} />
         ))}
       </ul>
     </section>
