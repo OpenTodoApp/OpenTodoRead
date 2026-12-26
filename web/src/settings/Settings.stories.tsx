@@ -196,7 +196,7 @@ const connected = (name: string): StoryObj => ({
   render: () => page(words.tokens, <TokensPage {...props} />),
   play: async ({ canvas, userEvent }) => {
     await userEvent.click(await canvas.findByText(name))
-    await userEvent.click(await canvas.findByRole('button', { name: words.makeToken }))
+    await userEvent.click(await canvas.findByRole('button', { name: words.connectIt }))
     await canvas.findByText(words.tokenOnce)
   },
 })

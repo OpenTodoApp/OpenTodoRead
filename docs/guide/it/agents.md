@@ -1,23 +1,23 @@
-# Token e agenti
+# App collegate
 
-Un token è una chiave che dai a un programma perché possa usare il tuo Read: il comando `otr`, uno script, o un assistente come Claude. Ognuno ha il suo, così puoi toglierne uno senza toccare gli altri.
+Un assistente come Claude, un’altra app RSS, il comando `otr` o uno script possono usare il tuo Read. Ognuno ha una chiave sua, che si chiama token, così puoi toglierne uno senza toccare gli altri.
 
-## Crearne uno
+## Collegarne uno
 
-In **Impostazioni › Token** scegli che cosa collegare, dagli un nome e scegli **Crea un token**. Read mostra che cosa copiare, ogni cosa con il suo pulsante. Copialo subito: non viene mostrato di nuovo.
+In **Impostazioni › App collegate** scegli che cosa collegare, dagli un nome e scegli **Collega**. Read mostra i passi da seguire, e che cosa copiare a ognuno. Copia subito il token: non viene mostrato di nuovo.
 
 - **Claude**, sul web, sul computer e sul telefono, e **Claude Code**: vedi qui sotto.
 - **Un altro assistente**: l’indirizzo e il token, per qualsiasi parli MCP.
 - **La riga di comando**: `otr login`, con l’indirizzo e il token.
 - **Uno script**: il token, e una prima richiesta da provare.
 
-Sotto **Collegati** c’è chi usa il tuo Read, quando l’hai aggiunto e quando è stato usato l’ultima volta.
+In cima alla pagina c’è quello che è collegato, con quando l’hai aggiunto e quando è stato usato l’ultima volta. **Rimuovi** lo ferma subito.
 
 ## Claude sul web, sul computer e sul telefono
 
 Aggiungi Read una volta sola, sul web o nell’app per computer, e lo trovi anche sul telefono.
 
-1. Crea un token per **Claude** in **Impostazioni › Token**, e tieni aperta quella pagina.
+1. In **Impostazioni › App collegate** scegli **Claude** e **Collega**, e tieni aperta quella pagina.
 2. Apri [i connettori di Claude](https://claude.ai/customize/connectors) e scegli **Add**, poi **Add custom connector**.
 3. Incolla l’indirizzo che Read mostra, che finisce con `/mcp`, e continua.
 4. Per l’accesso scegli **API key**, incolla il token e mandalo come **Authorization: Bearer**. Se non c’è **API key**, scegli **No sign-in**, apri **Request headers** (può essere in **Advanced**) e aggiungi `authorization` con il valore che Read mostra sotto **Non c’è API key**, che comincia con `Bearer`.
@@ -29,7 +29,7 @@ Claude chiama il tuo Read dai suoi server, quindi l’indirizzo deve aprirsi da 
 
 ## Claude Code
 
-Crea un token per **Claude Code**, poi scegli uno dei due modi:
+Scegli **Claude Code** e **Collega**, poi scegli uno dei due modi:
 
 - **Con un comando**: esegui in un terminale quello che Read mostra. In Claude Code, `/mcp` mostra poi `opentodoread` collegato.
 - **Con il plugin**: scrivi i due comandi in Claude Code, e dagli l’indirizzo e il token quando li chiede. Aggiunge anche `/opentodo-read:today`, `/opentodo-read:know` e `/opentodo-read:sources`.

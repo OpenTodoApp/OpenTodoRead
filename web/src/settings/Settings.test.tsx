@@ -464,24 +464,26 @@ describe('Settings', () => {
     render(<App words={en} load={status} />)
     fireEvent.click(await screen.findByRole('button', { name: new RegExp(en.connect.app.name) }))
     fireEvent.change(screen.getByLabelText(en.connectName), { target: { value: 'Reeder' } })
-    fireEvent.click(screen.getByRole('button', { name: en.makePassword }))
+    fireEvent.click(screen.getByRole('button', { name: en.connectIt }))
     const value = (name: string) => (screen.getByRole('textbox', { name }) as HTMLInputElement).value
     expect(await screen.findByText(en.connectSteps.app)).toBeTruthy()
     expect(value(en.rssAppAddress)).toBe(`${location.origin}/api/greader.php`)
     expect(value(en.rssAppUser)).toBe(me.email)
     expect(value(en.rssAppPassword)).toBe('abcd-efgh-jkmn-pqrs-tvwx')
-    expect(screen.getByText(new RegExp(`^${en.rssApp} · .* · ${en.neverUsed}$`))).toBeTruthy()
     expect(calls).toContain('POST /api/v1/tokens {"name":"Reeder","app":true}')
     fireEvent.click(screen.getByRole('button', { name: en.done }))
+    // Then it is among what is connected, above what else can be.
+    expect(screen.getByText(new RegExp(`^${en.rssApp} · .* · ${en.neverUsed}$`))).toBeTruthy()
+    expect(screen.getByRole('heading', { name: en.connectMore })).toBeTruthy()
     // The command line has its own command instead.
     fireEvent.click(screen.getByRole('button', { name: new RegExp(en.connect.otr.name) }))
-    fireEvent.click(screen.getByRole('button', { name: en.makeToken }))
+    fireEvent.click(screen.getByRole('button', { name: en.connectIt }))
     expect(await screen.findByDisplayValue(/^otr login .* otr_secret$/)).toBeTruthy()
     expect(calls).toContain(`POST /api/v1/tokens {"name":"${en.connect.otr.example}"}`)
     fireEvent.click(screen.getByRole('button', { name: en.done }))
     // Claude has its steps in order: the address, the token, and the whole header for the older form.
     fireEvent.click(screen.getByRole('button', { name: new RegExp(en.connect.claude.line) }))
-    fireEvent.click(screen.getByRole('button', { name: en.makeToken }))
+    fireEvent.click(screen.getByRole('button', { name: en.connectIt }))
     expect((await screen.findByRole('link', { name: en.claudeSteps.openLink })).getAttribute('href')).toBe(
       'https://claude.ai/customize/connectors',
     )
@@ -491,11 +493,12 @@ describe('Settings', () => {
     fireEvent.click(screen.getByRole('button', { name: en.done }))
     // Claude Code has a command, or the plugin, which asks for the server's own address.
     fireEvent.click(screen.getByRole('button', { name: new RegExp(en.connect.claudeCode.line) }))
-    fireEvent.click(screen.getByRole('button', { name: en.makeToken }))
+    fireEvent.click(screen.getByRole('button', { name: en.connectIt }))
     expect(
       await screen.findByDisplayValue(/^claude mcp add .*\/mcp --header "Authorization: Bearer otr_secret"$/),
     ).toBeTruthy()
     expect(value(en.mcpAddress)).toBe(location.origin)
+    fireEvent.click(screen.getByRole('button', { name: en.done }))
     // Removing asks once more.
     fireEvent.click(screen.getAllByRole('button', { name: en.remove })[0])
     expect(calls.some((c) => c.startsWith('DELETE /api/v1/tokens/'))).toBe(false)

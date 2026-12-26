@@ -129,7 +129,7 @@ function waysFor(words: Words, kind: Kind, secret: string, email: string): Way[]
   }
 }
 
-/** Settings › Tokens: choose what to connect, name it, and copy what it needs; then what is connected already. */
+/** Settings › Connected apps: what is connected, then what else can be: choose it, name it and follow its steps. */
 export function Tokens({ words, me, onFail }: PageProps) {
   const [tokens, setTokens] = useState<Token[] | null>(null)
   const [kind, setKind] = useState<Kind | null>(null)
@@ -138,7 +138,7 @@ export function Tokens({ words, me, onFail }: PageProps) {
   useEffect(() => {
     api.tokens().then(
       (r) => setTokens(r.tokens),
-      () => {},
+      () => setTokens([]),
     )
   }, [])
 
@@ -153,58 +153,56 @@ export function Tokens({ words, me, onFail }: PageProps) {
     }
   }
 
+  // Connecting takes the whole page, until its steps are done.
+  if (made) return <Steps words={words} made={made} email={me.email} onDone={() => setMade(null)} />
+  if (kind)
+    return (
+      <Name
+        words={words}
+        kind={kind}
+        taken={(tokens ?? []).map((t) => t.name)}
+        onMake={(name) => make(kind, name)}
+        onBack={() => setKind(null)}
+      />
+    )
+  if (!tokens) return null
   return (
     <>
+      {tokens.length > 0 && (
+        <SettingsSection title={words.connected}>
+          {tokens.map((t) => (
+            <Connected
+              key={t.id}
+              words={words}
+              token={t}
+              onRemove={() =>
+                api.deleteToken(t.id).then(() => setTokens((list) => (list ?? []).filter((x) => x.id !== t.id)), onFail)
+              }
+            />
+          ))}
+        </SettingsSection>
+      )}
       <section aria-labelledby="connect">
         <h2
           id="connect"
           className="px-0.5 text-body font-semibold text-strong max-lg:px-1 max-lg:text-meta max-lg:text-muted"
         >
-          {words.connectTitle}
+          {tokens.length > 0 ? words.connectMore : words.connectFirst}
         </h2>
-        {made ? (
-          <Steps words={words} made={made} email={me.email} onDone={() => setMade(null)} />
-        ) : kind ? (
-          <Name
-            words={words}
-            kind={kind}
-            taken={(tokens ?? []).map((t) => t.name)}
-            onMake={(name) => make(kind, name)}
-            onBack={() => setKind(null)}
-          />
-        ) : (
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {kinds.map((k) => (
-              <button
-                key={k.id}
-                type="button"
-                onClick={() => setKind(k.id)}
-                className="flex cursor-pointer items-center gap-3 rounded-card border border-soft bg-surface p-4 text-start transition-colors hover:border-strong max-lg:rounded-phone-card max-lg:border-0"
-              >
-                <Tile icon={k.icon} />
-                <What words={words} kind={k.id} />
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {kinds.map((k) => (
+            <button
+              key={k.id}
+              type="button"
+              onClick={() => setKind(k.id)}
+              className="flex cursor-pointer items-center gap-3 rounded-card border border-soft bg-surface p-4 text-start transition-colors hover:border-strong max-lg:rounded-phone-card max-lg:border-0"
+            >
+              <Tile icon={k.icon} />
+              <What words={words} kind={k.id} />
+            </button>
+          ))}
+        </div>
       </section>
-
-      <SettingsSection title={words.connected}>
-        {tokens?.length === 0 && <p className="py-4 text-meta text-muted">{words.noTokens}</p>}
-        {tokens?.map((t) => (
-          <Connected
-            key={t.id}
-            words={words}
-            token={t}
-            onRemove={() =>
-              api.deleteToken(t.id).then(() => {
-                setTokens((list) => (list ?? []).filter((x) => x.id !== t.id))
-                setMade((m) => (m?.token.id === t.id ? null : m))
-              }, onFail)
-            }
-          />
-        ))}
-      </SettingsSection>
     </>
   )
 }
@@ -259,13 +257,13 @@ function Name({
   return (
     <form
       onSubmit={submit}
-      className="settings-in mt-3 flex flex-wrap items-end gap-x-3 gap-y-4 rounded-card border border-accent bg-surface p-4 max-lg:rounded-phone-card"
+      className="settings-in flex flex-wrap items-end gap-x-3 gap-y-4 rounded-card border border-accent bg-surface p-4 max-lg:rounded-phone-card"
     >
       <div className="flex w-full items-center gap-3">
         <Tile icon={iconOf(kind)} />
         <What words={words} kind={kind} />
       </div>
-      <div className="min-w-0 flex-1 basis-56">
+      <div className="min-w-0 flex-1 basis-56 max-sm:basis-full">
         <label htmlFor={id} className="mb-1.5 block text-meta font-medium text-default">
           {words.connectName}
         </label>
@@ -280,7 +278,7 @@ function Name({
         />
       </div>
       <Button type="submit" variant="primary" disabled={busy || !name.trim()}>
-        {kind === 'app' ? words.makePassword : words.makeToken}
+        {words.connectIt}
       </Button>
       <Button variant="ghost" onClick={onBack}>
         {words.cancel}
@@ -358,7 +356,7 @@ function Steps({ words, made, email, onDone }: { words: Words; made: Made; email
     )
   return (
     <div
-      className="settings-in mt-3 rounded-card border border-accent bg-surface p-4 max-lg:rounded-phone-card"
+      className="settings-in rounded-card border border-accent bg-surface p-4 max-lg:rounded-phone-card"
       data-holds-notice
     >
       <div className="flex items-center gap-3">
@@ -436,7 +434,7 @@ function Connected({ words, token: t, onRemove }: { words: Words; token: Token; 
   return (
     <div className="flex items-center gap-3 py-3">
       <span className="text-muted">
-        <Icon name={t.app ? 'rss' : 'key-round'} />
+        <Icon name={t.app ? 'rss' : 'plug'} />
       </span>
       <div className="min-w-0 flex-1">
         <p className="truncate text-body font-medium text-strong">{t.name}</p>

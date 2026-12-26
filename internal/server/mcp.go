@@ -19,7 +19,7 @@ import (
 )
 
 // The MCP server: the Streamable HTTP transport without sessions or streams, answering each JSON-RPC request with one
-// JSON answer. An agent signs in with a token (Settings → Tokens) and works as that person.
+// JSON answer. An agent signs in with a token (Settings → Connected apps) and works as that person.
 
 func (s *Server) mcpRoutes() {
 	s.handle("POST /mcp", signedIn, s.mcp)

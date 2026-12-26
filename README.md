@@ -118,7 +118,7 @@ network), not `localhost`.
 
 ### For agents and scripts
 
-Make a token in Settings → Tokens. It reads and orders your articles (sources, articles, marking, saving, labels,
+Make a token in Settings → Connected apps. It reads and orders your articles (sources, articles, marking, saving, labels,
 rules, questions, the five of today, the memory) and cannot change your account, the AI or tokens. Everything the
 app does is also in the API, the MCP server and the CLI.
 

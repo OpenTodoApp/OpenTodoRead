@@ -2,11 +2,13 @@
 
 ## Why
 
-Settings › Tokens did not say how to add Read to Claude: a command for Claude Code appeared only once a token was made, and
+Settings › Tokens was named after the key, not after what people come to do, and did not say how to add Read to Claude: a command for Claude Code appeared only once a token was made, and
 nothing covered Claude on the web, computer and phone.
 
 ## What Changes
 
+- The page is **Connected apps**: what is connected comes first, then what else can be. The word token stays where the key is
+  shown, and the address of the page does not change.
 - Claude and Claude Code are choices of their own, beside another assistant.
 - Once the token is made, the page shows numbered steps, with what to copy at each one. For Claude: a custom connector with the
   token as its API key, or as a request header where the dialog has no API key. For Claude Code: the command, or the plugin.

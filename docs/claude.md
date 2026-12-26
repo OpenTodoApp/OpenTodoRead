@@ -6,7 +6,7 @@ app at once.
 
 ## Claude Code: the plugin
 
-1. In Read, make a token in **Settings → Tokens**.
+1. In Read, open **Settings → Connected apps** (**Tokens** up to 0.8.0), choose **Claude Code** and connect it to get a token.
 2. In Claude Code:
 
    ```
@@ -41,7 +41,7 @@ claude mcp add --transport http --scope user opentodoread https://<your server>/
 Read is added as a custom connector, which every plan has (one on Free). It must open from the internet, over `https` on port
 443: Claude calls it from Anthropic's servers, not from your device.
 
-1. In Read, make a token in **Settings → Tokens**, for Claude.
+1. In Read, open **Settings → Connected apps** (**Tokens** up to 0.8.0), choose **Claude** and connect it to get a token.
 2. On the web or in the desktop app, open [Claude's connectors](https://claude.ai/customize/connectors) and choose **Add**,
    then **Add custom connector**.
 3. Paste `https://<your server>/mcp` and continue. Up to 0.8.0 Claude says there that the server returned HTTP 403: it asked

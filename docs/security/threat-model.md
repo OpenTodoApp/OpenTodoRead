@@ -129,7 +129,7 @@ for people who run Read and the disclosure policy.
 - **Verified by:** `TestTokens`, `TestTokensOnTheDemo`, `TestMCP` (`internal/server/agents_test.go`), `TestSearchModel`
   (`internal/server/searchmodel_test.go`).
 - **Not defended:** a token has no scopes: it reads and orders everything its person can (sources, memory, rules,
-  watchers, the five). It does not expire; revoke it in Settings → Tokens.
+  watchers, the five). It does not expire; revoke it in Settings → Connected apps.
 
 ### The browser extension
 
