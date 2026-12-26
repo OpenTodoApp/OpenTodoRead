@@ -116,8 +116,9 @@ its highlight.
 
 Today is "La soglia" (proposal A of `Proposals/calm`, chosen on 2026-12-24 over two columns with the first article open and
 over a choice by the time one has; it replaces "La giornata accanto"): a page that begins and ends (`TodayPage.tsx`), on the
-surface and in the serif of the articles. It holds one article large and the others small (`Piece.tsx`), one highlight on the
-highlighter's colour, and an end. It counts nothing. The article is the only large thing: the greeting is
+surface and in the serif of the articles. It holds one article large and the others small (`Piece.tsx`), and an end. It gave back
+one highlight until 2026-12-26, when the maintainer found it out of place: it stayed there all day. Highlights come back in the
+memory. It counts nothing. The article is the only large thing: the greeting is
 a quiet line. What explains the choice is in a dialog behind "Why these?" (`Day.tsx`): each of the five with one reason, never
 what waits beyond them.
 A `Piece` shows a source, the minutes, a title and the article's own picture; its actions are in `CardSheet`, behind dots that

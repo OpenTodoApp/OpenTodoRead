@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Today is only for what is new to read.** It no longer gives back something you highlighted: your highlights, and going back
+  over a few, are where the memory opens.
+- **The logo takes you to Today**, from anywhere in the app. On a phone it is at the top of the menu.
 - **Move your whole Readwise Reader library here.** In the memory, choose + and then the two files Reader gives, the `.csv` and the
   `.zip`, together. What was still to read goes under Later with its tags, what you had archived in the memory, with the texts,
   PDFs, EPUBs and newsletters. What only passed through your feeds stays out, nothing is there twice, and the same files again bring

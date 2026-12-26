@@ -1141,7 +1141,6 @@ const todayPage = (picks: Item[], more: boolean) => (
       now={NOW}
       picks={picks}
       halfway={picks.some((p) => !p.read) ? { ...items[1], title: 'Le case in cui siamo cresciuti' } : undefined}
-      marks={marks}
       more={more}
       decide={(it) => deciding(it.id === picks[2].id && !it.read)}
       onOpen={nothing}
@@ -1149,8 +1148,6 @@ const todayPage = (picks: Item[], more: boolean) => (
       onCorrect={nothing}
       onResume={nothing}
       onLetGo={nothing}
-      onOpenKept={nothing}
-      onGoBackOver={() => {}}
       onMore={nothing}
       onExplore={nothing}
       onWhy={nothing}
