@@ -49,9 +49,9 @@ OpenTodo Read is a reader for the sites, blogs, newsletters and podcasts a perso
 3. HOW TO TRY IT
 - On the first screen enter https://review-read.open-todo.app and tap Connect.
 - Sign in with the email and password in the Sign-In Information.
-- Bottom bar, from left: Today (the five articles), Everything, Memory, Sources. The round button asks or searches.
+- Bottom bar, from left: Today, Listen, Later, Memory, Explore. The round button asks or searches.
 - Open an article and tap Keep: it is now in Memory.
-- In Sources, add a source: type the address of a site to follow it.
+- In Explore, open Sources and add a source: type the address of a site to follow it.
 - In Safari, tap Share, then Read, to send a link to the app.
 - Add the "Your five" widget from the Home Screen.
 "Try the demo" on the first screen also works, without an account. It opens a temporary private copy that is deleted after a day. AI answers there are built-in samples.

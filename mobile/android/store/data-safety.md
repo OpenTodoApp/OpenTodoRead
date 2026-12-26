@@ -20,13 +20,18 @@ Kept next to the code, so a change to what the app does changes them in the same
 
 ## App access
 
-The app needs a Read server. Reviewers use the public demo, which needs no account. Paste into App content → App
-access → All or some functionality is restricted → Add instructions:
+The app needs a Read server. Reviewers use the review server https://review-read.open-todo.app (a real Read on
+Coolify, not the demo, with the public sources of `review-sources.opml`), as for the iPhone app. In App content → App
+access choose "All or some functionality is restricted" → Add instructions: name "Review server", username
+`appreview@open-todo.app`, and the password, which the owner keeps and types there, never in this repository. Paste
+into "Any other information required to access your app":
 
-> OpenTodo Read is a client for a self-hosted server. For review, tap "Try the demo" on the first screen: it opens
-> the public demo server (demo-read.open-todo.app) with sample sources and no account. Every feature is there: the
-> five of today, an article, Keep, the memory, Sources. Share a link from Chrome to Read to see the share sheet. The
-> widget: long-press the home screen → Widgets → Read, after opening the app once.
+> OpenTodo Read is a client for a self-hosted Read server; each server has one account, its owner's. On the first
+> screen enter https://review-read.open-todo.app, tap Connect, and sign in with the username and password above. The
+> bottom bar, from left: Today, Listen, Later, Memory, Explore; the round button asks or searches. Open an article and
+> tap Keep: it is now in Memory. Explore → Sources adds a site to follow. Share a link from Chrome to Read to see the
+> share sheet. The widget: long-press the home screen → Widgets → Read, after opening the app once. "Try the demo" on
+> the first screen also works without an account: a temporary private copy, deleted after a day.
 
 ## Content rating
 
