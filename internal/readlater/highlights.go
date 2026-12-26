@@ -321,13 +321,22 @@ func (f *File) highlightList(r io.Reader) error {
 }
 
 // readerList reads the CSV Readwise Reader gives of a library: the links, with their tags and the day they were saved.
+// It lists every article of its feeds too, which nobody saved: those are only counted.
 func (f *File) readerList(r io.Reader) error {
 	err := csvRows(r, func(has func(string) bool) bool { return has("url") && has("saved date") },
 		func(field func(...string) string) error {
 			if field("url") == "" {
 				return nil
 			}
-			return f.add(Link{URL: field("url"), Title: field("title"), Saved: someDay(field("saved date")), Tags: tagList(field("document tags"))})
+			l := Link{URL: readerAddress(field("url")), Title: field("title"), ID: field("id"), Saved: someDay(field("saved date")), Tags: tagList(field("document tags"))}
+			switch strings.ToLower(field("location")) {
+			case "feed":
+				f.Feed++
+				return nil
+			case "new", "later", "shortlist":
+				l.Unread = true
+			}
+			return f.add(l)
 		})
 	if err == nil {
 		f.From = Readwise

@@ -2,6 +2,7 @@ package readlater
 
 import (
 	"errors"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -74,8 +75,78 @@ func TestReadwise(t *testing.T) {
 		t.Errorf("%+v", f)
 	}
 	f = open(t, "Title,URL,ID,Document tags,Saved date,Reading progress,Location,Seen\nA page,https://a.example/2,x,\"['go', 'sea ports']\",2024-05-06 07:08:09+00:00,0.5,later,True\n")
-	if l := f.Links[0]; f.From != Readwise || l.Title != "A page" || strings.Join(l.Tags, "|") != "go|sea ports" || l.Saved.Year() != 2024 {
+	if l := f.Links[0]; f.From != Readwise || f.Feed != 0 || l.Title != "A page" || strings.Join(l.Tags, "|") != "go|sea ports" || l.Saved.Year() != 2024 {
 		t.Errorf("%+v", l)
+	}
+}
+
+// The articles of a Reader's feeds are counted, not brought in, and are not too many.
+func TestReaderFeeds(t *testing.T) {
+	head := "Title,URL,ID,Document tags,Saved date,Reading progress,Location,Seen\n"
+	var rows strings.Builder
+	for _, at := range []string{"new", "later", "shortlist", "archive", "feed", "Feed", ""} {
+		rows.WriteString("A,https://a.example/" + at + ",x,,2024-05-06 07:08:09+00:00,0,\"" + at + "\",True\n")
+	}
+	f := open(t, head+rows.String())
+	var got []string
+	for _, l := range f.Links {
+		got = append(got, strings.TrimPrefix(l.URL, "https://a.example/"))
+	}
+	if strings.Join(got, "|") != "new|later|shortlist|archive|" || f.Feed != 2 {
+		t.Errorf("%v, %d of feeds", got, f.Feed)
+	}
+	f = open(t, head+strings.Repeat("A,https://a.example/1,x,,,0,feed,True\n", MaxLinks+1))
+	if len(f.Links) != 0 || f.Feed != MaxLinks+1 {
+		t.Errorf("%d links, %d of feeds", len(f.Links), f.Feed)
+	}
+}
+
+// The list and the zip of a Reader library, in any order; the zip says nothing without the list.
+func TestReaderLibrary(t *testing.T) {
+	const a, b, c = "01habcdefghjkmnpqrstvwxyz0", "01habcdefghjkmnpqrstvwxyz1", "01habcdefghjkmnpqrstvwxyz2"
+	list := "Title,URL,ID,Document tags,Saved date,Reading progress,Location,Seen\n" +
+		"One,https://a.example/1," + a + ",,,0,new,True\nTwo,private://read/2," + b + ",,,0,archive,True\nThree,https://a.example/3," + c + ",,,0,feed,True\n"
+	z := pack(t, "Library/One ("+a+").html", "<p>One</p>", "Library/Two (part (1)) ("+b+").epub", "PK two", "Feed/Three ("+c+").html", "<p>Three</p>", "Library/Four.html", "x")
+	files := io.NewSectionReader(z, 0, z.Size())
+	rows := io.NewSectionReader(strings.NewReader(list), 0, int64(len(list)))
+	for _, two := range [][2]*io.SectionReader{{rows, files}, {files, rows}} {
+		f, err := OpenLibrary(two[0], two[1])
+		if err != nil || len(f.Links) != 2 || f.Feed != 1 {
+			t.Fatalf("%+v %v", f, err)
+		}
+		one, two := &f.Links[0], &f.Links[1]
+		if !one.Unread || one.HasFile() || f.Page(one) != "<p>One</p>" || two.Unread || two.HasPage() || !two.HasFile() {
+			t.Errorf("%+v %+v", one, two)
+		}
+		if name, file, err := f.Original(two, 100); err != nil || !strings.HasSuffix(name, ".epub") || string(file) != "PK two" {
+			t.Errorf("%q %q %v", name, file, err)
+		}
+		if _, _, err := f.Original(two, 3); err == nil {
+			t.Error("a file larger than allowed")
+		}
+	}
+	if _, err := Open(z, z.Size()); !errors.Is(err, ErrNoList) {
+		t.Errorf("alone: %v", err)
+	}
+	for _, two := range [][2]*io.SectionReader{{rows, rows}, {files, files}} {
+		if _, err := OpenLibrary(two[0], two[1]); !errors.Is(err, ErrUnknown) {
+			t.Errorf("two of a kind: %v", err)
+		}
+	}
+}
+
+func TestReaderAddress(t *testing.T) {
+	for in, want := range map[string]string{
+		"https://a.example/1":                               "https://a.example/1",
+		"https://a.example/1?__readwiseLocation=":           "https://a.example/1",
+		"https://a.example/1?rw_tt_thread=True&id=2#part":   "https://a.example/1?id=2#part",
+		"https://a.example/1?id=2&rw_yt_language=en&page=3": "https://a.example/1?id=2&page=3",
+		"https://a.example/1?rw_a=1&rw_b=2":                 "https://a.example/1",
+		"https://a.example/1?crw_a=1":                       "https://a.example/1?crw_a=1",
+	} {
+		if got := readerAddress(in); got != want {
+			t.Errorf("%s: %s, want %s", in, got, want)
+		}
 	}
 }
 

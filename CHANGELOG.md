@@ -5,6 +5,14 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Move your whole Readwise Reader library here.** In the memory, choose + and then the two files Reader gives, the `.csv` and the
+  `.zip`, together. What was still to read goes under Later with its tags, what you had archived in the memory, with the texts,
+  PDFs, EPUBs and newsletters. What only passed through your feeds stays out, nothing is there twice, and the same files again bring
+  in only what is new. *For scripts and agents:* `otr import FILE FILE`, `multipart/form-data` with both files on
+  `POST /api/v1/memory/import`, and `later` and `feed` in its answer.
+- **More filters for a search.** Books, PDFs, videos and what you left in the middle are in the panel. You can also write
+  `collection:shortlist`, `site:arxiv.org`, and commas for any of a few, as in `kind:book,pdf`. *For scripts and agents:* the same
+  wherever a search is read.
 - **PDFs that came in as unreadable characters are read**, such as pages saved with Chrome when their site uses a variable font.
   Others come in with fewer words cut in two or joined by a stray space, above all papers and books with formulas. A PDF you
   already brought in keeps the text it has; **Pages** above it shows it as it is.
@@ -15,6 +23,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   run in. *For scripts:* `otr mcp` prints the same command.
 - **Claude no longer says “The server returned HTTP 403”** when you give it the address of Read, before it has the token.
 - **The number beside a category of the memory** is how many things are in that category, no longer in the whole memory.
+
+- **Follow someone on Mastodon or Bluesky by their name.** In **Add a source**, write `@name@server` or `@name.bsky.social`: their
+  public posts arrive as any other source's. The address of their page worked already. *For scripts and agents:* the same wherever a
+  source is added.
 
 ## 0.8.0 - 2026-12-26
 
@@ -54,9 +66,6 @@ until 1.0, a new 0.x may need a step, and it is written here.
   the memory, the last days. Save a search of filters as a view, such as the unread under 5 minutes, find it in Explore and pin it.
   You can write them too, everywhere a search is read: `is:unread minutes:<5 -kind:newsletter after:7d`. A mute now needs at least
   one word. *For scripts and agents:* the same in `q` and `query`, `otr list`, `otr memory` and `otr watch`.
-- **More filters for a search.** Books, PDFs, videos and what you left in the middle are in the panel. You can also write
-  `collection:shortlist`, `site:arxiv.org`, and commas for any of a few, as in `kind:book,pdf`. *For scripts and agents:* the same
-  wherever a search is read.
 - **Take your notes with you.** From something kept: copy its highlights as Markdown, or share a page with the title, your highlights
   and your notes, never the text, at an address you can change or end. Any highlight becomes a picture. The whole memory can be
   exported in Settings, and `otr export -into FOLDER` keeps a folder of Markdown files, such as one of Obsidian, up to date: only what
