@@ -158,7 +158,7 @@ func (p *Provider) authorize(w http.ResponseWriter, r *http.Request) {
 		v.Set("code", code)
 	}
 	back.RawQuery = v.Encode()
-	http.Redirect(w, r, back.String(), http.StatusFound)
+	http.Redirect(w, r, back.String(), http.StatusFound) // #nosec G710 -- a provider for tests, which sends a test back to itself
 }
 
 func (p *Provider) token(w http.ResponseWriter, r *http.Request) {
