@@ -57,6 +57,10 @@ La pagina di un video di YouTube, di un canale che segui o salvata in **Più tar
 
 **Più tardi** è per ciò che non hai ancora letto. **Conserva** è per ciò che vuoi ritrovare: ne mette una copia nella tua [memoria](memory.md) per sempre, con le tue sottolineature e note, anche se il sito lo toglie.
 
+## Quello che hai già letto
+
+Una fonte o una cartella si apre su ciò che è da leggere. Sopra il suo elenco, **Tutti** mostra anche ciò che hai letto, e **Più tardi** ciò che hai rimandato. Quando non c’è niente da leggere, **Mostra quelli già letti** fa lo stesso.
+
 ## Con la tastiera
 
 `j` e `k` si spostano, `Invio` apre, `d` rimanda, `x` salta. In un articolo `m` lo segna letto o da leggere, `s` lo conserva e `v` apre l’originale.

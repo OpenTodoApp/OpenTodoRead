@@ -1054,6 +1054,31 @@ describe('Reader', () => {
     settle(forgetAppearance)
   })
 
+  it('shows what was read of a source with nothing unread', async () => {
+    const calls = server()
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+      url.startsWith('/api/v1/items?') && url.includes('source=') && !url.includes('show=all')
+        ? (calls.push({ url } as (typeof calls)[number]), new Response(JSON.stringify({ items: [] })))
+        : url === '/api/v1/pins'
+          ? new Response(JSON.stringify({ pins: [{ kind: 'source', ref: 's1', name: 'Go' }], chosen: true }))
+          : url === '/api/v1/sources'
+            ? new Response(
+                JSON.stringify({
+                  sources: [
+                    { id: 's1', name: 'Go', folder: '', unread: 0, url: '', title: 'Go', siteUrl: '', every: 0 },
+                  ],
+                }),
+              )
+            : answer(url, init),
+    )
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await sidebar().findByRole('button', { name: /^Go/ }))
+    fireEvent.click(await screen.findByRole('button', { name: en.showRead }))
+    await waitFor(() => expect(calls.some((c) => c.url.includes('source=s1') && c.url.includes('show=all'))).toBe(true))
+    expect(screen.getByRole('button', { name: en.all }).getAttribute('aria-pressed')).toBe('true')
+  })
+
   it('looks around in Explore, and comes back to it from an article', async () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)

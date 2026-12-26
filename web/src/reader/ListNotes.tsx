@@ -96,6 +96,7 @@ export function EmptyList({
   noSources,
   onAdd,
   onImport,
+  onAll,
 }: {
   words: Words
   place: Place
@@ -103,6 +104,8 @@ export function EmptyList({
   onAdd: () => void
   /** Where an OPML file is brought in. */
   onImport: () => void
+  /** Shows the articles already read too, of a source or a folder with nothing unread. */
+  onAll?: () => void
 }) {
   const [title, body] = noSources
     ? [words.noSources, words.noSourcesBody]
@@ -142,6 +145,11 @@ export function EmptyList({
           </Button>
           <Button onClick={onImport}>{words.importFile}</Button>
         </div>
+      )}
+      {!noSources && onAll && (
+        <Button className="mt-2" onClick={onAll}>
+          {words.showRead}
+        </Button>
       )}
     </div>
   )

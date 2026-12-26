@@ -57,6 +57,10 @@ The page of a YouTube video, from a channel you follow or saved in **Later**, is
 
 **Later** is for what you have not read yet. **Keep** is for what you want to find again: it puts a copy in your [memory](memory.md) for good, with your highlights and notes, even if the site takes it down.
 
+## What you have already read
+
+A source or a folder opens on what is unread. Above its list, **All** shows what you have read too, and **Later** what you put off. When nothing is unread, **Show what you have read** does the same.
+
 ## With the keyboard
 
 `j` and `k` move, `Enter` opens, `d` puts off, `x` skips. In an article `m` marks it read or unread, `s` keeps it and `v` opens the original.

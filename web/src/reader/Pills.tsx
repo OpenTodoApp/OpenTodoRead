@@ -30,8 +30,11 @@ export function Pills({
     </button>
   )
   return (
-    // On a computer the sidebar holds the same places, so the pills are for phones.
-    <nav aria-label={words.show} className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 lg:hidden">
+    // On a computer the sidebar holds the plain places, so there the pills are for one source or one folder.
+    <nav
+      aria-label={words.show}
+      className={`-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 ${place.source || place.folder ? '' : 'lg:hidden'}`}
+    >
       {pill('unread', plain(place) ? words.tabToday : words.unread, !place.entity && place.show === 'unread', {
         ...keep,
         show: 'unread',
