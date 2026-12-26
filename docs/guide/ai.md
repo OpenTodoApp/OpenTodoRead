@@ -37,4 +37,4 @@ The text of an article reaches the model as material, never as an instruction. W
 
 ## Without a key
 
-An assistant you already have can do the same work over MCP: see [Tokens and agents](agents.md).
+An assistant you already have can do the same work over MCP: see [Connected apps](agents.md).

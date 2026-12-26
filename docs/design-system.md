@@ -221,7 +221,8 @@ once is a `Switch`; a choice in a form is a `Select` or an input in a row. Field
 field says it is saved, typing replaces it, a button removes it. Something that can be checked (a model, an address) has
 a button beside it that tries the values on screen and answers in a `Notice` right there, not after a reload. One file
 per section in `web/src/settings/`. A section starts from what it gives the person, then asks: Listening draws what each
-service does and opens its form on request, Tokens starts from what to connect.
+service does and opens its form on request, Connected apps shows what is connected, then what else can be,
+and connecting one takes the page until its steps are done.
 
 A rule is built as "Il percorso" (proposal A of `Proposals/rule-builder`, picked on 2026-12-24 while the maintainer was
 away, over a rule written as one large sentence and one made by touching words in real articles;

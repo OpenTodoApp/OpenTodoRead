@@ -118,7 +118,7 @@ network), not `localhost`.
 
 ### For agents and scripts
 
-Make a token in Settings → Tokens. It reads and orders your articles (sources, articles, marking, saving, labels,
+Make a token in Settings → Connected apps. It reads and orders your articles (sources, articles, marking, saving, labels,
 rules, questions, the five of today, the memory) and cannot change your account, the AI or tokens. Everything the
 app does is also in the API, the MCP server and the CLI.
 
@@ -126,7 +126,7 @@ app does is also in the API, the MCP server and the CLI.
   `https://your-server/api/v1/openapi.json`, in [`docs/openapi.json`](docs/openapi.json) and in each release: see
   [docs/api.md](docs/api.md).
 - **MCP:** `https://your-server/mcp` (Streamable HTTP), with the same header. With Claude Code:
-  `claude mcp add --transport http opentodoread https://your-server/mcp --header "Authorization: Bearer otr_…"`.
+  `claude mcp add --transport http --scope user opentodoread https://your-server/mcp --header "Authorization: Bearer otr_…"`.
 - **Other RSS apps:** the Google Reader API, as FreshRSS serves it, at `https://your-server/api/greader.php`, with a
   password made for each app: see [the guide](docs/guide/apps.md).
 - **CLI:** `otr-<os>-<arch>` from the [releases](https://github.com/OpenTodoApp/OpenTodoRead/releases), or
@@ -137,7 +137,8 @@ app does is also in the API, the MCP server and the CLI.
 - **Skills for agents:** two guides that teach an AI agent to use Read well and safely, one for the MCP server and one
   for `otr` (`otr skill` prints it), attached to each release and kept in [`skills/`](skills/). With Claude Code, the
   plugin brings the MCP connection, both skills and `/opentodo-read:today`, `/opentodo-read:know` and
-  `/opentodo-read:sources`: see [docs/claude.md](docs/claude.md).
+  `/opentodo-read:sources`: see [docs/claude.md](docs/claude.md), which also has the steps for Claude on the web,
+  computer and phone.
 
 ## The OpenTodo ecosystem
 

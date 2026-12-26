@@ -61,7 +61,8 @@ for people who run Read and the disclosure policy.
 - **Mechanism:** every route registered with `s.handle(pattern, policy, handler)` (`internal/server/server.go`), public
   only with a written reason; argon2id passwords and hashed session and token secrets
   (`internal/store/owner.go`, `tokens.go`); an `owner` table of at most one row; 10 attempts a minute per address on setup, sign-in, the demo and fetching
-  routes (`internal/server/limit.go`); the `Origin` check for every non-GET request with a cookie; `SameSite=Lax`
+  routes (`internal/server/limit.go`); the `Origin` check for every non-GET request without a token; `/mcp` refuses
+  those with 401 whatever their `Origin`, before the cookie is looked at (`TestMCPNeedsAToken`); `SameSite=Lax`
   cookies; `frame-ancestors 'none'`.
 - **Public by design:** `GET /api/v1/openapi.json`, the API's description: routes and shapes, no one's data; without a
   session or token it says the API's version (1), not the server's (`TestOpenAPIServed`).
@@ -128,7 +129,7 @@ for people who run Read and the disclosure policy.
 - **Verified by:** `TestTokens`, `TestTokensOnTheDemo`, `TestMCP` (`internal/server/agents_test.go`), `TestSearchModel`
   (`internal/server/searchmodel_test.go`).
 - **Not defended:** a token has no scopes: it reads and orders everything its person can (sources, memory, rules,
-  watchers, the five). It does not expire; revoke it in Settings → Tokens.
+  watchers, the five). It does not expire; revoke it in Settings → Connected apps.
 
 ### The browser extension
 

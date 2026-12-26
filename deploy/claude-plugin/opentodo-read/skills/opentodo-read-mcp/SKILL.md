@@ -9,7 +9,7 @@ OpenTodo Read is a self-hosted reader of the OpenTodo family. It fetches the sit
 
 ## Setup (once, done by the user)
 
-The connection is `https://<their server>/mcp` over Streamable HTTP with `Authorization: Bearer <token>`. The user makes the token in **Settings → Tokens**; `otr mcp` prints the settings for a client. A token reads and orders their reading (sources, articles, rules, the five, the memory) and can never change the account, the AI or tokens. The public demo makes no tokens.
+The connection is `https://<their server>/mcp` over Streamable HTTP with `Authorization: Bearer <token>`. The user makes the token in **Settings → Connected apps**; `otr mcp` prints the settings for a client. A token reads and orders their reading (sources, articles, rules, the five, the memory) and can never change the account, the AI or tokens. The public demo makes no tokens.
 
 ## Which tool for which question
 

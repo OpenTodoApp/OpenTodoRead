@@ -91,7 +91,7 @@ func withoutAppBase(r *http.Request) *http.Request {
 
 var (
 	errAppPassword = &failure{http.StatusUnauthorized, "app_password",
-		"Sign in with an app password, made in Read under Settings › Tokens. Your account's password and tokens do not work here."}
+		"Sign in with an app password, made in Read under Settings › Connected apps. Your account's password and tokens do not work here."}
 	errCollectionHere = &failure{http.StatusBadRequest, "collection", "Folders can be renamed and removed from here, collections only in Read."}
 )
 
