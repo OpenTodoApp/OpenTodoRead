@@ -74,8 +74,29 @@ func TestReadwise(t *testing.T) {
 		t.Errorf("%+v", f)
 	}
 	f = open(t, "Title,URL,ID,Document tags,Saved date,Reading progress,Location,Seen\nA page,https://a.example/2,x,\"['go', 'sea ports']\",2024-05-06 07:08:09+00:00,0.5,later,True\n")
-	if l := f.Links[0]; f.From != Readwise || l.Title != "A page" || strings.Join(l.Tags, "|") != "go|sea ports" || l.Saved.Year() != 2024 {
+	if l := f.Links[0]; f.From != Readwise || f.Feed != 0 || l.Title != "A page" || strings.Join(l.Tags, "|") != "go|sea ports" || l.Saved.Year() != 2024 {
 		t.Errorf("%+v", l)
+	}
+}
+
+// The articles of a Reader's feeds are counted, not brought in, and are not too many.
+func TestReaderFeeds(t *testing.T) {
+	head := "Title,URL,ID,Document tags,Saved date,Reading progress,Location,Seen\n"
+	var rows strings.Builder
+	for _, at := range []string{"new", "later", "shortlist", "archive", "feed", "Feed", ""} {
+		rows.WriteString("A,https://a.example/" + at + ",x,,2024-05-06 07:08:09+00:00,0,\"" + at + "\",True\n")
+	}
+	f := open(t, head+rows.String())
+	var got []string
+	for _, l := range f.Links {
+		got = append(got, strings.TrimPrefix(l.URL, "https://a.example/"))
+	}
+	if strings.Join(got, "|") != "new|later|shortlist|archive|" || f.Feed != 2 {
+		t.Errorf("%v, %d of feeds", got, f.Feed)
+	}
+	f = open(t, head+strings.Repeat("A,https://a.example/1,x,,,0,feed,True\n", MaxLinks+1))
+	if len(f.Links) != 0 || f.Feed != MaxLinks+1 {
+		t.Errorf("%d links, %d of feeds", len(f.Links), f.Feed)
 	}
 }
 

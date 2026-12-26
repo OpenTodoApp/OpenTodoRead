@@ -295,6 +295,31 @@ export const ImportAFile: StoryObj = {
         added: 2990,
         withText: 0,
         skipped: 0,
+        feed: 0,
+        waiting: 0,
+        books: 0,
+        booksAdded: 0,
+        highlightsAdded: 0,
+      }}
+      onImported={nothing}
+      onClose={nothing}
+    />
+  ),
+}
+
+/** A Reader library: what only passed through its feeds stays out. */
+export const ImportALibrary: StoryObj = {
+  render: () => (
+    <ImportSaved
+      words={words}
+      file={new File([], 'library.csv')}
+      found={{
+        from: 'Readwise',
+        found: 412,
+        added: 397,
+        withText: 0,
+        skipped: 0,
+        feed: 9120,
         waiting: 0,
         books: 0,
         booksAdded: 0,
@@ -318,6 +343,7 @@ export const ImportClippings: StoryObj = {
         added: 0,
         withText: 0,
         skipped: 0,
+        feed: 0,
         waiting: 0,
         books: 41,
         booksAdded: 38,

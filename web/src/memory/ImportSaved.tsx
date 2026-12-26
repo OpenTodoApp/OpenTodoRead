@@ -74,9 +74,10 @@ export function ImportSaved({
             {(found.found > 0 || found.books === 0) && (
               <>
                 <p className="font-semibold text-strong">{words.importFound(found.from, found.found)}</p>
-                <p>{words.importNew(found.added, found.found)}</p>
+                {found.found > 0 && <p>{words.importNew(found.added, found.found)}</p>}
               </>
             )}
+            {found.feed > 0 && <p>{words.importFeed(found.feed)}</p>}
             {found.added > found.withText && <p className="text-muted">{words.importTexts}</p>}
           </div>
         ) : (

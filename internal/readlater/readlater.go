@@ -62,7 +62,9 @@ type File struct {
 	From  string
 	Links []Link
 	Books []Book
-	left  int64 // how much may still be unpacked
+	// Feed is how many lines of a Reader library only passed through its feeds: they are not in Links.
+	Feed int
+	left int64 // how much may still be unpacked
 }
 
 // Open reads a file: the zip Pocket or Omnivore gave, one of the CSV files in Pocket's, those of Readwise, or the

@@ -1149,6 +1149,10 @@ export const en = {
       : n === 0
         ? 'All of them are in your memory already.'
         : `${n.toLocaleString('en')} new, ${(found - n).toLocaleString('en')} in your memory already.`,
+  importFeed: (n: number) =>
+    n === 1
+      ? '1 article that only passed through your feeds is left out.'
+      : `${n.toLocaleString('en')} articles that only passed through your feeds are left out.`,
   importTexts: 'Texts that are not in the file are read from their pages, a few at a time. It can take hours.',
   importNotTheirs:
     'This is not a file Read knows. Choose the .zip from Pocket or Omnivore as it was given, the .csv from Readwise, or My Clippings.txt from a Kindle.',
@@ -2661,6 +2665,10 @@ export const it: Words = {
       : n === 0
         ? 'Sono già tutti nella tua memoria.'
         : `${n.toLocaleString('it')} nuovi, ${(found - n).toLocaleString('it')} già nella tua memoria.`,
+  importFeed: (n: number) =>
+    n === 1
+      ? '1 articolo solo passato dai tuoi feed resta fuori.'
+      : `${n.toLocaleString('it')} articoli solo passati dai tuoi feed restano fuori.`,
   importTexts: 'I testi che non sono nel file vengono letti dalle loro pagine, pochi alla volta. Possono volerci ore.',
   importNotTheirs:
     'Non è un file che Read conosce. Scegli lo .zip di Pocket o Omnivore così come ti è stato dato, il .csv di Readwise, o My Clippings.txt di un Kindle.',

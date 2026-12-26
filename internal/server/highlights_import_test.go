@@ -63,6 +63,69 @@ func TestImportHighlights(t *testing.T) {
 	}
 }
 
+// A Reader library brings what the person saved, not what passed through its feeds; a page that is an article here already
+// is that article, however its address is written.
+func TestImportReader(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	b := &browser{t: t, s: s}
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "A", "password": "a long password"})
+	text := "<p>" + strings.Repeat("The boats leave before the light. ", 20) + "</p>"
+	it := b.must(200, "POST", "/api/v1/saved", map[string]any{"url": "https://coast.example/boats", "title": "The boats", "html": text})["item"].(map[string]any)
+
+	file := "Title,URL,ID,Document tags,Saved date,Reading progress,Location,Seen\n" +
+		"Boats,http://coast.example/boats/?utm_source=x,a,\"['sea', 'work']\",2024-05-06 07:08:09+00:00,0.5,new,True\n" +
+		"Boats again,https://coast.example/boats,b,,2024-05-07 07:08:09+00:00,0,later,True\n" +
+		"The pier,https://coast.example/pier,c,,2024-05-06 07:08:09+00:00,1,archive,True\n" +
+		"A letter,mailto:reader-forwarded-email/1,d,,2024-05-06 07:08:09+00:00,0,new,True\n" +
+		"Passing by,https://coast.example/passing,e,,2024-05-06 07:08:09+00:00,0,feed,False\n" +
+		"Passing too,https://coast.example/passing-too,f,,2024-05-06 07:08:09+00:00,0,feed,False\n"
+	is := func(got map[string]any, added, waiting float64) {
+		t.Helper()
+		if got["from"] != "Readwise" || got["found"] != 3.0 || got["added"] != added || got["feed"] != 2.0 || got["skipped"] != 1.0 || got["waiting"] != waiting {
+			t.Fatalf("%v", got)
+		}
+	}
+	list := func() map[string]map[string]any {
+		t.Helper()
+		all := map[string]map[string]any{}
+		for _, k := range b.must(200, "GET", "/api/v1/memory", nil)["kept"].([]any) {
+			k := k.(map[string]any)
+			all[k["url"].(string)] = k
+		}
+		return all
+	}
+	is(b.must(200, "POST", importPath+"/preview", file), 2, 0)
+	is(b.must(200, "POST", importPath, file), 2, 1)
+	all := list()
+	k := all["https://coast.example/boats"]
+	if len(all) != 2 || k["itemId"] != it["id"] || k["title"] != "The boats" || k["category"] != "Readwise/sea" || k["note"] != "#sea #work" ||
+		k["waiting"] != nil || !strings.HasPrefix(k["keptAt"].(string), "2024-05-06") || all["https://coast.example/pier"]["waiting"] != true {
+		t.Fatalf("kept %v", all)
+	}
+	one := func() map[string]any {
+		return b.must(200, "GET", fmt.Sprintf("/api/v1/memory/%v", k["id"]), nil)["kept"].(map[string]any)
+	}
+	if !strings.Contains(one()["content"].(string), "before the light") {
+		t.Fatalf("its text: %v", one())
+	}
+	if got := b.must(200, "GET", fmt.Sprintf("/api/v1/items/%v", it["id"]), nil)["item"].(map[string]any); got["later"] == nil || got["read"] != false {
+		t.Fatalf("still for later, and unread: %v", got)
+	}
+
+	// Again, after the person changed it: nothing moves.
+	b.must(204, "PATCH", fmt.Sprintf("/api/v1/memory/%v", k["id"]), map[string]any{"category": "Mine", "note": "My words"})
+	is(b.must(200, "POST", importPath, file), 0, 1)
+	if k := one(); len(list()) != 2 || k["category"] != "Mine" || k["note"] != "My words" {
+		t.Fatalf("again: %v", k)
+	}
+
+	// Its highlights, from Readwise's other file, go in the article's text.
+	b.must(200, "POST", importPath, "Highlight,Title,URL\nboats leave before the light,Boats,https://coast.example/boats\n")
+	if marks := one()["marks"].([]any); len(list()) != 2 || len(marks) != 1 {
+		t.Fatalf("highlights: %v", marks)
+	}
+}
+
 func TestAnAgentImportsHighlights(t *testing.T) {
 	s := newServer(t, "http://localhost:8080", false)
 	b := &browser{t: t, s: s}

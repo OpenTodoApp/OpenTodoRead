@@ -31,7 +31,7 @@ type Imported struct {
 const ImportTries = 3
 
 // Import keeps what is not in the memory yet, and says which were: the others only get what they lack, a text and
-// highlights, so that the same file twice changes nothing.
+// highlights, so that the same file twice changes nothing. A link to an article that is here already keeps that article.
 func (s *Store) Import(ctx context.Context, list []Imported, now time.Time) (added int, err error) {
 	err = s.inTx(ctx, func(tx *sql.Tx) error {
 		for _, in := range list {
@@ -39,13 +39,27 @@ func (s *Store) Import(ctx context.Context, list []Imported, now time.Time) (add
 			if err != nil {
 				return err
 			}
-			if len(known) > 0 {
+			var it *Item
+			if len(known) == 0 {
+				if it, err = articleAt(ctx, tx, in.URL); err != nil {
+					return err
+				}
+				if it != nil && it.Kept > 0 { // kept when its address was another
+					known = []int64{it.Kept}
+				}
+			}
+			switch {
+			case len(known) > 0:
 				if err := importAgain(ctx, tx, known[0], in, now); err != nil {
 					return err
 				}
 				continue
+			case it != nil:
+				err = importArticle(ctx, tx, it, in, now)
+			default:
+				err = importNew(ctx, tx, in, now)
 			}
-			if err := importNew(ctx, tx, in, now); err != nil {
+			if err != nil {
 				return err
 			}
 			added++
@@ -55,15 +69,60 @@ func (s *Store) Import(ctx context.Context, list []Imported, now time.Time) (add
 	return added, err
 }
 
+// articleAt is the article the person may see whose page is at address; nil when there is none.
+func articleAt(ctx context.Context, tx *sql.Tx, address string) (*Item, error) {
+	ids, err := sameAddress(ctx, tx, "items", address)
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range ids {
+		it, err := itemIn(ctx, tx, id)
+		if errors.Is(err, ErrNotFound) { // of a source not followed any more
+			continue
+		}
+		return it, err
+	}
+	return nil, nil
+}
+
+// importArticle keeps an article for a link that leads to it, with what the person put on the link. The longer of the
+// two texts stays. from_saved: what was saved elsewhere is not sent to OpenTodo.
+func importArticle(ctx context.Context, tx *sql.Tx, it *Item, in Imported, now time.Time) error {
+	category, err := CleanCategory(in.Category)
+	if err != nil {
+		return err
+	}
+	id, err := keep(ctx, tx, it, category, "", in.savedBy(now))
+	if err != nil {
+		return err
+	}
+	var text string
+	if err := tx.QueryRowContext(ctx, `UPDATE memory SET note = ?, imported_at = ?, from_saved = 1 WHERE id = ? RETURNING text`,
+		addNote("", in.Note), now.Unix(), id).Scan(&text); err != nil {
+		return err
+	}
+	if own := in.plain(); len(own) > len(text) {
+		if err := retextKept(ctx, tx, id, in.Content, own); err != nil {
+			return err
+		}
+	}
+	return placeQuotes(ctx, tx, id, in.Quotes, now)
+}
+
+// savedBy is the day a link was saved, or now when that is not known.
+func (in Imported) savedBy(now time.Time) time.Time {
+	if in.SavedAt.IsZero() || in.SavedAt.After(now) {
+		return now
+	}
+	return in.SavedAt
+}
+
 func importNew(ctx context.Context, tx *sql.Tx, in Imported, now time.Time) error {
 	category, err := CleanCategory(in.Category)
 	if err != nil {
 		return err
 	}
-	text, saved := in.plain(), in.SavedAt
-	if saved.IsZero() || saved.After(now) {
-		saved = now
-	}
+	text, saved := in.plain(), in.savedBy(now)
 	res, err := tx.ExecContext(ctx, `INSERT INTO memory (url, title, author, source, published, content, text, category, note,
 		kept_at, imported_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, in.URL, in.Title, in.Author, in.Source,
 		secondsOf(in.Published), in.Content, text, category, addNote("", in.Note), saved.Unix(), now.Unix())

@@ -152,9 +152,9 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
         ],
       })
     if (url === '/api/v1/memory/import/preview')
-      return json({ from: 'Pocket', found: 3, added: 2, withText: 0, skipped: 0, waiting: 0, books: 0 })
+      return json({ from: 'Pocket', found: 3, added: 2, withText: 0, skipped: 0, feed: 40, waiting: 0, books: 0 })
     if (url === '/api/v1/memory/import' && init.method === 'POST')
-      return json({ from: 'Pocket', found: 3, added: 2, withText: 0, skipped: 0, waiting: 2, books: 0 })
+      return json({ from: 'Pocket', found: 3, added: 2, withText: 0, skipped: 0, feed: 40, waiting: 2, books: 0 })
     if (url === '/api/v1/memory/import') return json({ waiting: 0 })
     if (url === '/api/v1/memory/order') return json({ placed: 2, categories: [], unplaced: 0 })
     if (url === '/api/v1/memory/8') return json({ kept: { ...kept, id: 8, title: 'Kept Rust', marks: [] } })
@@ -907,6 +907,7 @@ describe('Reader', () => {
       target: { files: [new File(['PK'], 'pocket.zip')] },
     })
     expect(await screen.findByText('Pocket: 3 links')).toBeTruthy()
+    expect(screen.getByText(en.importFeed(40))).toBeTruthy()
     expect(screen.getByText('2 new, 1 in your memory already.')).toBeTruthy()
     const brought = () => calls.some((c) => c.method === 'POST' && c.url === '/api/v1/memory/import')
     expect(brought()).toBe(false)

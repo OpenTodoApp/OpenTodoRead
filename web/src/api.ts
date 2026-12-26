@@ -426,6 +426,8 @@ export type Imported = {
   added: number
   withText: number
   skipped: number
+  /** Articles of a Reader library that only passed through its feeds, and are left out. */
+  feed: number
   /** All the kept things whose text is still to be read. */
   waiting: number
   /** Things without an address, such as books, with what was highlighted in them. */

@@ -2210,7 +2210,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		var r struct {
 			From                                     string
 			Found, Added, WithText, Skipped, Waiting int
-			Books, BooksAdded, HighlightsAdded       int
+			Books, BooksAdded, HighlightsAdded, Feed int
 		}
 		if err := json.Unmarshal(answer, &r); err != nil {
 			return err
@@ -2231,6 +2231,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		if r.Skipped > 0 {
 			fmt.Fprintf(out, "%d are not addresses of web pages, and were left out.\n", r.Skipped)
+		}
+		if r.Feed > 0 {
+			fmt.Fprintf(out, "%d only passed through your feeds, and were left out.\n", r.Feed)
 		}
 		return nil
 	case "memory":

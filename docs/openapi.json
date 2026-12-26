@@ -8326,6 +8326,9 @@
                     "booksAdded": {
                       "type": "integer"
                     },
+                    "feed": {
+                      "type": "integer"
+                    },
                     "found": {
                       "type": "integer"
                     },
@@ -8349,6 +8352,7 @@
                     "added",
                     "books",
                     "booksAdded",
+                    "feed",
                     "found",
                     "from",
                     "highlightsAdded",
@@ -8418,6 +8422,9 @@
                     "booksAdded": {
                       "type": "integer"
                     },
+                    "feed": {
+                      "type": "integer"
+                    },
                     "found": {
                       "type": "integer"
                     },
@@ -8441,6 +8448,7 @@
                     "added",
                     "books",
                     "booksAdded",
+                    "feed",
                     "found",
                     "from",
                     "highlightsAdded",

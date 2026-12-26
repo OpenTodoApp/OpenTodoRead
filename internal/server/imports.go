@@ -54,6 +54,8 @@ type imported struct {
 	WithText int `json:"withText"`
 	// Skipped are not addresses of web pages.
 	Skipped int `json:"skipped"`
+	// Feed are the articles of a Reader library that only passed through its feeds, and are left out.
+	Feed int `json:"feed"`
 	// Waiting are the kept things whose text is still to be read, of this file or another.
 	Waiting int `json:"waiting"`
 	// Books are the things in the file that have no address, such as books, with what was highlighted in them; those new to
@@ -116,7 +118,7 @@ func (s *Server) savedFile(w http.ResponseWriter, r *http.Request, bring bool) e
 }
 
 func (s *Server) bringIn(ctx context.Context, f *readlater.File, bring bool) (*imported, error) {
-	out := &imported{From: f.From}
+	out := &imported{From: f.From, Feed: f.Feed}
 	var links []*readlater.Link
 	var addresses []string
 	for i := range f.Links {
@@ -161,6 +163,7 @@ func (s *Server) bringIn(ctx context.Context, f *readlater.File, bring bool) (*i
 		return nil, err
 	}
 	s.wakeVectors()
+	s.wakePages() // the rest of an article that was here already, when its feed cut it
 	s.wakeWaiting()
 	return out, nil
 }
