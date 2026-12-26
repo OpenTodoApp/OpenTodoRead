@@ -9,7 +9,7 @@ import { ImportSaved } from './ImportSaved'
 import { useWebPage } from './useWebPage'
 
 /** Any web page, kept in the memory by its address, whether or not its site is followed; or what was saved or
- * highlighted in another app, from the file it gave. */
+ * highlighted in another app, from the file it gave, or the two of a Reader library. */
 export function KeepPage({
   words,
   onKept,
@@ -22,7 +22,7 @@ export function KeepPage({
   onClose: () => void
 }) {
   const [url, setUrl] = useState('')
-  const [file, setFile] = useState<File>()
+  const [files, setFiles] = useState<File[]>()
   const { take, busy, problem } = useWebPage(words)
   function submit(e: FormEvent) {
     e.preventDefault()
@@ -31,7 +31,7 @@ export function KeepPage({
       (r) => onKept(r.kept),
     )
   }
-  if (file) return <ImportSaved words={words} file={file} onImported={onImported} onClose={onClose} />
+  if (files) return <ImportSaved words={words} files={files} onImported={onImported} onClose={onClose} />
   return (
     <Dialog
       title={words.keepPage}
@@ -62,7 +62,8 @@ export function KeepPage({
         label={words.importSaved}
         choose={words.importChoose}
         accept=".zip,.csv,.txt,application/zip,text/csv,text/plain"
-        onFile={setFile}
+        multiple
+        onFiles={setFiles}
       />
     </Dialog>
   )

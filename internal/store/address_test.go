@@ -22,12 +22,12 @@ func TestCleanAddress(t *testing.T) {
 		}
 	}
 	for _, same := range []string{"http://a.example/p/", "https://a.example/p?utm_medium=rss", "a.example/p#top"} {
-		if addressKey(same) != addressKey("https://a.example/p") {
+		if AddressKey(same) != AddressKey("https://a.example/p") {
 			t.Errorf("%q is another page", same)
 		}
 	}
 	for _, other := range []string{"https://a.example/p?id=1", "https://a.example/p/q", "https://b.example/p", "https://a.example/P"} {
-		if addressKey(other) == addressKey("https://a.example/p") {
+		if AddressKey(other) == AddressKey("https://a.example/p") {
 			t.Errorf("%q is the same page", other)
 		}
 	}

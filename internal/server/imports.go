@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"io"
+	"mime"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"os"
@@ -17,7 +19,7 @@ import (
 )
 
 // Bringing in what a person saved in Pocket or Omnivore, and what they highlighted on a Kindle or in Readwise (OpenSpec:
-// memory, "Bringing in saved links", "Bringing in highlights"). The links are kept at once, with the texts the file has; the other texts are read from their pages in the background, slowly.
+// memory, "Bringing in saved links", "Bringing in highlights"); library.go has what only a Reader library needs. The links are kept at once, with the texts the file has; the other texts are read from their pages in the background, slowly.
 const (
 	maxImport   = 500 << 20
 	importWait  = 15 * time.Minute // to send the file: a home's upload may be slow
@@ -38,7 +40,8 @@ func (s *Server) importRoutes() {
 }
 
 var (
-	errNotSaved   = &failure{http.StatusBadRequest, "not_saved_links", "This is not a file Read knows. Choose the .zip from Pocket or Omnivore as it was given, the .csv from Readwise, or My Clippings.txt from a Kindle."}
+	errNotSaved   = &failure{http.StatusBadRequest, "not_saved_links", "This is not a file Read knows. Choose the .zip from Pocket or Omnivore as it was given, the .csv from Readwise, with the .zip of a Reader library if you have it, or My Clippings.txt from a Kindle."}
+	errReaderList = &failure{http.StatusBadRequest, "reader_list", "This .zip has the files of a Reader library but not its list. Send it together with the .csv that Export Library as CSV gives in Reader."}
 	errSavedMany  = &failure{http.StatusRequestEntityTooLarge, "too_many_links", "This file holds more than Read brings in at once: 50,000 links and 100,000 highlights."}
 	errImportBusy = &failure{http.StatusConflict, "importing", "Another file is being brought in. Try again when it is done."}
 	errFrom       = &failure{http.StatusBadRequest, "from", "Say where the links come from in a few words, such as Instapaper."}
@@ -47,13 +50,17 @@ var (
 // imported says what a file holds and what came of it.
 type imported struct {
 	From string `json:"from"`
-	// Found are its links, each page once; Added those that were not in the memory, or would be added, in a preview.
+	// Found are its links; Added those that were not here, or would be added, in a preview.
 	Found int `json:"found"`
 	Added int `json:"added"`
 	// WithText are those whose text is in the file: the others are read from their pages.
 	WithText int `json:"withText"`
-	// Skipped are not addresses of web pages.
+	// Later are those of a Reader library that were still to read there, and go under Later; the others go in the memory.
+	Later int `json:"later"`
+	// Skipped have no address of a web page, and no text or file to keep in its place.
 	Skipped int `json:"skipped"`
+	// Feed are the articles of a Reader library that only passed through its feeds, and are left out.
+	Feed int `json:"feed"`
 	// Waiting are the kept things whose text is still to be read, of this file or another.
 	Waiting int `json:"waiting"`
 	// Books are the things in the file that have no address, such as books, with what was highlighted in them; those new to
@@ -80,25 +87,28 @@ func (s *Server) importSaved(w http.ResponseWriter, r *http.Request, _ *visitor)
 	return s.savedFile(w, r, true)
 }
 
-// savedFile reads the file sent from the disk, as it may be large, and brings it in or only says what is in it.
+// savedFile reads what was sent from the disk, as it may be large, and brings it in or only says what is in it. It is one
+// file, or as a form the two of a Reader library.
 func (s *Server) savedFile(w http.ResponseWriter, r *http.Request, bring bool) error {
 	if !s.importMu.TryLock() {
 		return errImportBusy
 	}
 	defer s.importMu.Unlock()
 	_ = http.NewResponseController(w).SetReadDeadline(s.Now().Add(importWait)) // a test's recorder has none
-	tmp, err := os.CreateTemp(s.Store.Dir(), ".import-")
+	sent, done, err := s.sentFiles(r)
+	defer done()
 	if err != nil {
 		return err
 	}
-	_ = os.Remove(tmp.Name()) // gone from the folder at once, and from the disk when closed, even after a crash
-	defer func() { _, _ = tmp.Close(), os.Remove(tmp.Name()) }()
-	size, err := io.Copy(tmp, r.Body)
-	if err != nil {
-		return err
+	var file *readlater.File
+	if len(sent) == 1 {
+		file, err = readlater.Open(sent[0], sent[0].Size())
+	} else {
+		file, err = readlater.OpenLibrary(sent[0], sent[1])
 	}
-	file, err := readlater.Open(tmp, size)
 	switch {
+	case errors.Is(err, readlater.ErrNoList):
+		return errReaderList
 	case errors.Is(err, readlater.ErrUnknown):
 		return errNotSaved
 	case errors.Is(err, readlater.ErrTooMany):
@@ -107,7 +117,7 @@ func (s *Server) savedFile(w http.ResponseWriter, r *http.Request, bring bool) e
 		return err
 	}
 	// The person may go on to something else meanwhile: what was sent is brought in all the same.
-	out, err := s.bringIn(context.WithoutCancel(r.Context()), file, bring)
+	out, err := s.bringIn(context.WithoutCancel(r.Context()), file, bring, savedName(r))
 	if err != nil {
 		return err
 	}
@@ -115,30 +125,92 @@ func (s *Server) savedFile(w http.ResponseWriter, r *http.Request, bring bool) e
 	return nil
 }
 
-func (s *Server) bringIn(ctx context.Context, f *readlater.File, bring bool) (*imported, error) {
-	out := &imported{From: f.From}
-	var links []*readlater.Link
+// sentFiles are the one or two files of a request, on the disk until done.
+func (s *Server) sentFiles(r *http.Request) (sent []*io.SectionReader, done func(), err error) {
+	var open []*os.File
+	done = func() {
+		for _, f := range open {
+			_, _ = f.Close(), os.Remove(f.Name())
+		}
+	}
+	take := func(from io.Reader) error {
+		tmp, err := os.CreateTemp(s.Store.Dir(), ".import-")
+		if err != nil {
+			return err
+		}
+		open = append(open, tmp)
+		_ = os.Remove(tmp.Name()) // gone from the folder at once, and from the disk when closed, even after a crash
+		size, err := io.Copy(tmp, from)
+		sent = append(sent, io.NewSectionReader(tmp, 0, size))
+		return err
+	}
+	if kind, _, _ := mime.ParseMediaType(r.Header.Get("Content-Type")); kind != "multipart/form-data" {
+		return sent, done, take(r.Body)
+	}
+	form, err := r.MultipartReader()
+	for err == nil {
+		var part *multipart.Part
+		if part, err = form.NextPart(); err == nil {
+			if len(sent) == 2 {
+				return nil, done, errNotSaved
+			}
+			err = take(part)
+		}
+	}
+	var large *http.MaxBytesError
+	if errors.As(err, &large) {
+		return nil, done, err
+	}
+	if !errors.Is(err, io.EOF) || len(sent) == 0 {
+		return nil, done, errNotSaved
+	}
+	return sent, done, nil
+}
+
+// bringIn brings in what a file holds, or only counts it. source is what the source of saved pages is called when this
+// makes it.
+func (s *Server) bringIn(ctx context.Context, f *readlater.File, bring bool, source string) (*imported, error) {
+	out := &imported{From: f.From, Feed: f.Feed}
+	var links, library []*readlater.Link
 	var addresses []string
 	for i := range f.Links {
 		l := &f.Links[i]
 		address, ok := store.CleanAddress(l.URL)
-		if !ok {
+		has := l.HasPage() || l.HasFile()
+		if !ok && !has {
 			out.Skipped++
 			continue
 		}
 		l.URL = address
-		links, addresses = append(links, l), append(addresses, address)
-		if l.HasPage() {
+		if has {
 			out.WithText++
 		}
+		if l.Unread {
+			out.Later++
+		}
+		here := false // as a PDF, which has no address of its own
+		if l.ID != "" {
+			_, err := s.Store.SavedItem(ctx, readerGUID(l))
+			if here = err == nil; !here && !errors.Is(err, store.ErrNotFound) {
+				return nil, err
+			}
+		}
+		if !ok || l.Unread || l.HasFile() || here {
+			library = append(library, l)
+			continue
+		}
+		links, addresses = append(links, l), append(addresses, address)
 	}
-	out.Found = len(links)
+	out.Found = len(links) + len(library)
 	err := s.bringBooks(ctx, f, bring, out)
 	if err != nil {
 		return nil, err
 	}
 	if !bring {
 		if out.Added, err = s.Store.NotKept(ctx, addresses); err != nil {
+			return nil, err
+		}
+		if err := s.bringLibrary(ctx, f, library, addresses, false, source, out); err != nil {
 			return nil, err
 		}
 		out.Waiting, err = s.Store.CountWaiting(ctx)
@@ -157,10 +229,14 @@ func (s *Server) bringIn(ctx context.Context, f *readlater.File, bring bool) (*i
 		out.Added += added
 		links = links[n:]
 	}
+	if err := s.bringLibrary(ctx, f, library, addresses, true, source, out); err != nil {
+		return nil, err
+	}
 	if out.Waiting, err = s.Store.CountWaiting(ctx); err != nil {
 		return nil, err
 	}
 	s.wakeVectors()
+	s.wakePages() // the rest of an article that was here already, when its feed cut it
 	s.wakeWaiting()
 	return out, nil
 }
@@ -205,8 +281,11 @@ func (s *Server) savedLink(f *readlater.File, l *readlater.Link) store.Imported 
 		in.Note = strings.TrimSpace("#" + strings.Join(l.Tags, " #") + "\n\n" + in.Note)
 	}
 	if page := f.Page(l); page != "" {
-		at, _ := url.Parse(l.URL) // CleanAddress made it
-		if safe, text := content.Clean(page, at, s.Signer); utf8.RuneCountInString(text) >= leastSaved {
+		var at *url.URL
+		if l.URL != "" {
+			at, _ = url.Parse(l.URL) // CleanAddress made it
+		}
+		if safe, text := content.Clean(page, at, s.Signer); l.URL == "" || utf8.RuneCountInString(text) >= leastSaved {
 			in.Content, in.Text = safe, text
 		}
 	}
@@ -325,5 +404,5 @@ func (s *Server) savedFrom(ctx context.Context, f *readlater.File, bring bool) (
 		return nil, errImportBusy
 	}
 	defer s.importMu.Unlock()
-	return s.bringIn(context.WithoutCancel(ctx), f, bring)
+	return s.bringIn(context.WithoutCancel(ctx), f, bring, "Saved")
 }

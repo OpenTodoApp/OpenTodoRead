@@ -70,11 +70,7 @@ func (s *Server) saveForLater(ctx context.Context, sent sentPage, source string)
 			return nil, errTranscript
 		}
 	}
-	at := []string{address}
-	if video := content.VideoID(address); video != "" { // one video, however its address is written
-		address = content.VideoAddress(video)
-		at = []string{address, content.VideoShort(video)}
-	}
+	address, at := onePage(address)
 	id, err := s.itemAt(ctx, at...)
 	if err != nil {
 		return nil, err
@@ -97,7 +93,7 @@ func (s *Server) saveForLater(ctx context.Context, sent sentPage, source string)
 	}
 	now := s.Now()
 	if id == 0 {
-		if id, err = s.addSaved(ctx, p, source); err != nil {
+		if id, err = s.addSaved(ctx, p, p.URL, now, source); err != nil {
 			return nil, err
 		}
 	} else if p.Text != "" && said == nil {
@@ -123,6 +119,15 @@ func (s *Server) saveForLater(ctx context.Context, sent sentPage, source string)
 	s.wakePages() // one whose text was not read is tried again
 	s.wakeLinker()
 	return s.Store.Item(ctx, id)
+}
+
+// onePage is the address a page is saved under and all those it may be here with: one video, however its is written.
+func onePage(address string) (string, []string) {
+	if video := content.VideoID(address); video != "" {
+		address = content.VideoAddress(video)
+		return address, []string{address, content.VideoShort(video)}
+	}
+	return address, []string{address}
 }
 
 // setSaid puts what is said in an article under the text it came with.
@@ -184,14 +189,9 @@ func (s *Server) pageSent(address, title, page string) store.Page {
 	return p
 }
 
-// addSaved makes a page an article of the source of saved pages, dated when it was saved, so that the last one saved is
-// the first in the list. Its site stands for an author it does not name.
-func (s *Server) addSaved(ctx context.Context, p store.Page, source string) (int64, error) {
-	now := s.Now()
-	src, err := s.Store.SavedSource(ctx, source, now)
-	if err != nil {
-		return 0, err
-	}
+// addSaved makes a page an article of the source of saved pages, which calls it guid, dated when it was saved, so that the
+// last one saved is the first in the list. Its site stands for an author it does not name.
+func (s *Server) addSaved(ctx context.Context, p store.Page, guid string, saved time.Time, source string) (int64, error) {
 	author := p.Author
 	if author == "" {
 		author = p.Source
@@ -200,10 +200,18 @@ func (s *Server) addSaved(ctx context.Context, p store.Page, source string) (int
 	if video := content.VideoID(p.URL); video != "" {
 		picture = s.Signer.ImagePath(content.VideoPicture(video))
 	}
-	if _, err := s.Store.AddItems(ctx, src.ID, []store.NewItem{{GUID: p.URL, URL: p.URL, Title: p.Title, Author: author, Content: p.Content,
-		Summary: content.Shorten(p.Text, 280), Text: p.Text, Published: now, Picture: picture}}, now); err != nil {
+	return s.addToSaved(ctx, store.NewItem{GUID: guid, URL: p.URL, Title: p.Title, Author: author, Content: p.Content,
+		Summary: content.Shorten(p.Text, 280), Text: p.Text, Published: saved, Picture: picture}, source)
+}
+
+func (s *Server) addToSaved(ctx context.Context, in store.NewItem, source string) (int64, error) {
+	src, err := s.Store.SavedSource(ctx, source, s.Now())
+	if err != nil {
+		return 0, err
+	}
+	if _, err := s.Store.AddItems(ctx, src.ID, []store.NewItem{in}, s.Now()); err != nil {
 		return 0, err
 	}
 	s.Added()
-	return s.itemAt(ctx, p.URL)
+	return s.Store.ItemOf(ctx, src.ID, in.GUID)
 }

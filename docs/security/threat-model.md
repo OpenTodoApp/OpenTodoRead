@@ -224,6 +224,10 @@ A feed, a site, or whoever controls its DNS.
   is anyone's: at most 500 MB, on the disk without a name while it is read, 50,000 links, 4 MB unpacked for a page and 2 GB in
   all; nothing in it is written under a name it gives; its pages are sanitised as fetched ones are, and its addresses are
   asked for as a kept page's, one at a time and at most five of a site in a pass. Closed on the demo.
+  A Readwise Reader library (`internal/server/library.go`) is two files sent as one form, within the same 500 MB and the same
+  limits. The names in its zip only say which row of the list a file is for; its PDFs and EPUBs, 50 MB at most, are read as
+  those a person sends are, one at a time, and one that is locked or damaged is passed over. Verified by `TestImportLibrary`
+  (`internal/server/library_test.go`) and `TestReaderLibrary` (`internal/readlater/highlights_test.go`).
   Highlights from a Kindle or Readwise (`internal/readlater/highlights.go`) come the same way, 100,000 at most, 64 MB of
   text; they are words, escaped, never HTML. Verified by `TestImportHighlights` (`internal/server/highlights_import_test.go`).
   Finding a feed asks a site for more than the address typed (`internal/fetch/find.go`): what its page names or links, the

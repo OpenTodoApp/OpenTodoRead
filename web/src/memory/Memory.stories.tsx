@@ -288,13 +288,15 @@ export const ImportAFile: StoryObj = {
   render: () => (
     <ImportSaved
       words={words}
-      file={new File([], 'pocket.zip')}
+      files={[new File([], 'pocket.zip')]}
       found={{
         from: 'Pocket',
         found: 3012,
         added: 2990,
         withText: 0,
+        later: 0,
         skipped: 0,
+        feed: 0,
         waiting: 0,
         books: 0,
         booksAdded: 0,
@@ -306,18 +308,63 @@ export const ImportAFile: StoryObj = {
   ),
 }
 
+/** A whole Reader library, from its two files: what was still to read goes under Later, and what only passed through its
+ * feeds stays out. */
+export const ImportALibrary: StoryObj = {
+  render: () => (
+    <ImportSaved
+      words={words}
+      files={[new File([], 'library.csv'), new File([], 'library.zip')]}
+      found={{
+        from: 'Readwise',
+        found: 412,
+        added: 397,
+        withText: 405,
+        later: 148,
+        skipped: 6,
+        feed: 9120,
+        waiting: 0,
+        books: 0,
+        booksAdded: 0,
+        highlightsAdded: 0,
+      }}
+      onImported={nothing}
+      onClose={nothing}
+    />
+  ),
+}
+
+/** Only the .zip of a Reader library was chosen: Read asks for the .csv that goes with it. */
+export const ImportNoList: StoryObj = {
+  beforeEach: () => {
+    const real = window.fetch
+    window.fetch = (input, init) =>
+      String(input).endsWith('/memory/import/preview')
+        ? Promise.resolve(Response.json({ error: { code: 'reader_list', message: '' } }, { status: 400 }))
+        : real(input, init)
+    return () => {
+      window.fetch = real
+    }
+  },
+  render: () => (
+    <ImportSaved words={words} files={[new File([], 'library.zip')]} onImported={nothing} onClose={nothing} />
+  ),
+}
+
 /** What the clippings of a Kindle hold. */
 export const ImportClippings: StoryObj = {
   render: () => (
     <ImportSaved
       words={words}
-      file={new File([], 'My Clippings.txt')}
+      files={[new File([], 'My Clippings.txt')]}
       found={{
         from: 'Kindle',
         found: 0,
         added: 0,
         withText: 0,
+        later: 0,
         skipped: 0,
+        feed: 0,
         waiting: 0,
         books: 41,
         booksAdded: 38,
