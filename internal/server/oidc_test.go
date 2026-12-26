@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -138,6 +139,10 @@ func TestASignInBelongsToWhoStartedIt(t *testing.T) {
 		t.Fatalf("twice: %s", at)
 	}
 
+	// One identity does not quietly take the place of another.
+	b.must(409, "POST", "/api/v1/oidc/connect", map[string]string{"password": ownPassword})
+	b.must(200, "POST", "/api/v1/oidc/disconnect", map[string]string{"password": ownPassword})
+
 	// The person signs out while the provider's page is open: who comes back is nobody, and connects nothing.
 	p.SetUser(oidctest.User{Subject: "eve"})
 	address := b.must(200, "POST", "/api/v1/oidc/connect", map[string]string{"password": ownPassword})["url"].(string)
@@ -146,7 +151,14 @@ func TestASignInBelongsToWhoStartedIt(t *testing.T) {
 	if at := b.follow(atProvider(t, p, address)); at != "/settings/account?signin=sso_stale" {
 		t.Fatalf("another session connected: %s", at)
 	}
-	if id, err := s.Store.Identity(t.Context()); err != nil || id.Subject != "ada" {
+	// Nor does a session that ends while the provider is asked who it is.
+	address = b.must(200, "POST", "/api/v1/oidc/connect", map[string]string{"password": ownPassword})["url"].(string)
+	back = atProvider(t, p, address)
+	p.MutateClaims = func(map[string]any) { _ = s.Store.ForgetIdentity(t.Context(), nil) }
+	if at := b.follow(back); at != "/settings/account?signin=sso_stale" || b.in() {
+		t.Fatalf("an ended session connected: %s", at)
+	}
+	if id, err := s.Store.Identity(t.Context()); !errors.Is(err, store.ErrNotFound) {
 		t.Fatalf("%+v %v", id, err)
 	}
 }
@@ -170,6 +182,7 @@ func TestAProviderThatFails(t *testing.T) {
 	if at := v.follow("/api/v1/oidc/start"); at != "/?signin=sso_failed" {
 		t.Fatalf("gone: %s", at)
 	}
+	b.must(200, "POST", "/api/v1/oidc/disconnect", map[string]string{"password": ownPassword})
 	b.must(502, "POST", "/api/v1/oidc/connect", map[string]string{"password": ownPassword})
 	v.must(200, "POST", "/api/v1/signin", map[string]string{"email": "a@example.com", "password": ownPassword})
 }
@@ -236,6 +249,13 @@ func TestProviderCookiesAndLimits(t *testing.T) {
 			t.Errorf("%s has no limit: %s", target, last)
 		}
 	}
+	// Another site's page cannot use up the attempts, or start anything, with a picture.
+	r = httptest.NewRequest("GET", "/api/v1/oidc/start", nil)
+	r.Header.Set("Sec-Fetch-Dest", "image")
+	w = httptest.NewRecorder()
+	if s.ServeHTTP(w, r); w.Code != 403 || len(w.Result().Cookies()) != 0 {
+		t.Errorf("a picture started a sign-in: %d", w.Code)
+	}
 	slow := 0
 	for range 12 {
 		if w, _ := b.call("POST", "/api/v1/oidc/connect", map[string]string{"password": "a guess of mine"}); w.Code == 429 {
@@ -252,9 +272,6 @@ func TestNoProviderOnTheDemo(t *testing.T) {
 	b := &browser{t: t, s: s}
 	b.must(403, "GET", "/api/v1/oidc/start", nil)
 	b.must(403, "GET", "/api/v1/oidc/callback", nil)
-	if err := s.Store.SetIdentity(t.Context(), store.Identity{Issuer: "x", Subject: "y"}); err != nil {
-		t.Fatal(err)
-	}
 	if st := b.must(200, "GET", "/api/v1/status", nil); st["sso"] != nil {
 		t.Fatalf("the demo offers %v", st["sso"])
 	}

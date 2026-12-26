@@ -135,7 +135,7 @@ func readSettings(getenv func(string) string) (settings, error) {
 		if err := oidc.ValidateIssuer(sso.Issuer); err != nil {
 			errs = append(errs, fmt.Errorf("OTR_OIDC_ISSUER %w", err))
 		}
-		if getenv("OTR_PUBLIC_URL") == "" {
+		if strings.TrimSpace(getenv("OTR_PUBLIC_URL")) == "" {
 			errs = append(errs, errors.New("OTR_OIDC_ISSUER needs OTR_PUBLIC_URL, the address the provider sends you back to"))
 		}
 		if utf8.RuneCountInString(sso.Name) > 60 {

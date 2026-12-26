@@ -6,7 +6,7 @@ With `OTR_OIDC_ISSUER` and `OTR_OIDC_CLIENT_ID`, the owner SHALL be able to sign
 through the authorization-code flow with PKCE. Only the identity the owner connected, by its issuer and subject, SHALL sign
 in: neither the first to come nor one with the owner's email address. Connecting and disconnecting SHALL need a session and
 the owner's password, at most ten tries a minute, and SHALL be refused to tokens. Disconnecting SHALL end every other
-sign-in. A sign-in SHALL count once, within ten minutes, and only in the browser that started it; one that connects, only in
+sign-in, and an identity SHALL be connected only while none is. A sign-in SHALL count once, within ten minutes, and only in the browser that started it; one that connects, only in
 the session that asked. The server SHALL not start with a provider that is not https, or without `OTR_PUBLIC_URL`. It
 SHALL ask the provider nothing until someone signs in with it or connects it. The demo SHALL have no provider.
 

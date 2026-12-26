@@ -9946,6 +9946,16 @@
             },
             "description": "Not Found: `not_found`"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `sso_connected`"
+          },
           "429": {
             "content": {
               "application/json": {

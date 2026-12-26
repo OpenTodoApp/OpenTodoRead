@@ -99,12 +99,12 @@ for people who run Read and the disclosure policy.
   answer of the provider twice, in another browser, or meant for another app; a forged identity token; sending the
   provider's answer, or the client secret, elsewhere; locking the owner out.
 - **Mechanism:** the identity is an issuer and a subject, kept only when it comes back to the session that asked, after the
-  password (`oidcConnect`, `oidcBack` in `internal/server/oidc.go`); `humansOnly()` and the `Origin` check on connecting and
+  password, and in the place of no other (`oidcConnect`, `oidcBack` in `internal/server/oidc.go`); `humansOnly()` and the `Origin` check on connecting and
   disconnecting; the authorization-code flow with PKCE (S256), a `state` and a `nonce` in an `HttpOnly`, `SameSite=Lax` cookie
   signed with a key of the process, for ten minutes and once (`internal/oidc/state.go`); the token's signature checked with
   the provider's published keys, RS, PS, ES256 and EdDSA only, then issuer, audience, `azp`, times and nonce
   (`internal/oidc/jwt.go`); the way back made from `OTR_PUBLIC_URL`, never from the request; no redirect followed and no
-  proxy used for the provider (`outbound.ForSignIn`), https alone; ten attempts a minute per address on all four routes, and
+  proxy used for the provider (`outbound.ForSignIn`), https alone; ten attempts a minute per address on all four routes, the two that a browser opens refusing to be anything but a page, and
   ten seconds between two questions to a provider that fails or for a key it does not have. What went wrong is told as one of
   a few codes, whose words the app has; the rest is in the log.
   `OTR_OIDC_SSO_ONLY` counts only while an identity of that issuer is connected, and `reset-password` disconnects it.
@@ -114,7 +114,9 @@ for people who run Read and the disclosure policy.
   `TestSettingsProvider`, `TestResetPassword`.
 - **Not defended:** whoever runs the provider, or takes the owner's account there, comes in: the provider's own second factor
   is what protects it. A sign-in in Read outlives the one at the provider, until it is not used for 90 days: closing the account there
-  signs no device out; disconnecting does. With `OTR_OIDC_SSO_ONLY` the password still confirms changes to the account. Whoever
+  signs no device out; disconnecting does. Signing out of Read does not sign out of the provider: on a shared computer, sign out
+  there too, or the next person comes in with one press. Whoever learned the password may have connected an identity of their own,
+  and a new password leaves it: the settings show whose it is, and disconnecting removes it. With `OTR_OIDC_SSO_ONLY` the password still confirms changes to the account. Whoever
   can write the database can connect an identity, as they can change the password.
 
 ### Whoever reads the metrics, traces or log

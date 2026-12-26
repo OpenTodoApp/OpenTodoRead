@@ -35,6 +35,7 @@ const (
 
 var (
 	errSSOOnly   = &failure{http.StatusForbidden, "sso_only", "This server is signed in to with its provider, not with a password."}
+	errSSOTaken  = &failure{http.StatusConflict, "sso_connected", "An identity is connected already. Disconnect it first."}
 	errSSOFailed = &failure{http.StatusBadGateway, ssoFailed, "The provider does not answer as it should. The server's log says why."}
 )
 
@@ -108,9 +109,21 @@ func goTo(w http.ResponseWriter, r *http.Request, v *visitor, what string) error
 	return nil
 }
 
+// aPage refuses what a browser says is not a page being opened: another site could use up the owner's attempts by naming
+// these addresses as pictures.
+func aPage(r *http.Request) error {
+	if d := r.Header.Get("Sec-Fetch-Dest"); d != "" && d != "document" {
+		return errOrigin
+	}
+	return nil
+}
+
 func (s *Server) oidcStart(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	if s.SSO == nil {
 		return errNotFound
+	}
+	if err := aPage(r); err != nil {
+		return err
 	}
 	if err := s.slow(r); err != nil {
 		return goTo(w, r, v, errSlowDown.Code)
@@ -156,6 +169,12 @@ func (s *Server) oidcConnect(w http.ResponseWriter, r *http.Request, v *visitor)
 	if err := s.ownPassword(r); err != nil {
 		return err
 	}
+	// One takes the place of another only in the open: disconnecting signs the other devices out.
+	if id, err := s.identity(r.Context()); err != nil {
+		return err
+	} else if id != nil {
+		return errSSOTaken
+	}
 	address, cookie, err := s.SSO.Begin(r.Context(), s.oidcRedirect(), oidc.Flow{Connect: v.session})
 	if err != nil {
 		s.Log.Warn("connecting the provider", "error", err)
@@ -186,6 +205,9 @@ func (s *Server) oidcBack(w http.ResponseWriter, r *http.Request, v *visitor) er
 	if s.SSO == nil {
 		return errNotFound
 	}
+	if err := aPage(r); err != nil {
+		return err
+	}
 	if err := s.slow(r); err != nil {
 		return goTo(w, r, v, errSlowDown.Code)
 	}
@@ -213,7 +235,9 @@ func (s *Server) oidcBack(w http.ResponseWriter, r *http.Request, v *visitor) er
 		return goTo(w, r, v, ssoFailed)
 	}
 	if connects {
-		if err := s.Store.SetIdentity(r.Context(), store.Identity{Issuer: claims.Issuer, Subject: claims.Subject, Label: claims.Label()}); err != nil {
+		if err := s.Store.SetIdentity(r.Context(), store.Identity{Issuer: claims.Issuer, Subject: claims.Subject, Label: claims.Label()}, attempt.Connect); errors.Is(err, store.ErrNotFound) {
+			return goTo(w, r, v, ssoStale)
+		} else if err != nil {
 			return err
 		}
 		s.Log.Info("the owner connected their provider", "issuer", claims.Issuer)

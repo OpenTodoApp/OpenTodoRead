@@ -19,6 +19,8 @@ Se il tuo server ha un provider OpenID Connect, come Authentik o Keycloak, sotto
 
 - Chi gestisce il server può togliere la password. Finché il provider è collegato, entri solo con quello.
 - **Scollega** chiede la password, con cui poi entri, e fa uscire gli altri dispositivi.
+- Uscire da Read non ti fa uscire dal provider. Su un computer non tuo, fai entrambe le cose.
+- Una nuova password non scollega il provider. Se qualcun altro conosceva la vecchia, guarda chi è collegato, e scollega chi non sei tu.
 - Le app per il telefono non possono ancora usare un provider: apri Read nel browser del telefono.
 
 Per dare un provider al tuo server, vedi [Installare Read](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#sign-in-with-your-own-provider).

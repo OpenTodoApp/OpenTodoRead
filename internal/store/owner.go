@@ -173,13 +173,15 @@ func (s *Store) Identity(ctx context.Context) (*Identity, error) {
 	return &id, json.Unmarshal(kept, &id)
 }
 
-// SetIdentity connects an identity to the owner, in the place of the one there was.
-func (s *Store) SetIdentity(ctx context.Context, id Identity) error {
+// SetIdentity connects an identity to the owner, as long as the session that asked for it is still signed in: a new
+// password, or disconnecting, may have ended it meanwhile. ErrNotFound when it is not.
+func (s *Store) SetIdentity(ctx context.Context, id Identity, session []byte) error {
 	kept, err := json.Marshal(id)
 	if err != nil {
 		return err
 	}
-	return s.SetSetting(ctx, identitySetting, kept)
+	return one(s.db.ExecContext(ctx, `INSERT INTO settings (name, value) SELECT ?, ? WHERE EXISTS (SELECT 1 FROM sessions WHERE hash = ?)
+		ON CONFLICT (name) DO UPDATE SET value = excluded.value`, identitySetting, kept, session))
 }
 
 // ForgetIdentity disconnects the owner's identity and ends every sign-in but the one to keep.

@@ -89,7 +89,7 @@ func TestSettingsProvider(t *testing.T) {
 	if s, err := readSettings(env(map[string]string{"OTR_OIDC_SSO_ONLY": "true"})); err != nil || s.sso != nil {
 		t.Errorf("without a provider: %v", err)
 	}
-	for name, value := range map[string]string{"OTR_PUBLIC_URL": "", "OTR_OIDC_CLIENT_ID": "", "OTR_OIDC_ISSUER": "http://sso.example.com", "OTR_OIDC_SSO_ONLY": "maybe",
+	for name, value := range map[string]string{"OTR_PUBLIC_URL": " ", "OTR_OIDC_CLIENT_ID": "", "OTR_OIDC_ISSUER": "http://sso.example.com", "OTR_OIDC_SSO_ONLY": "maybe",
 		"OTR_OIDC_DISPLAY_NAME": strings.Repeat("x", 61)} {
 		if _, err := readSettings(with(name, value)); err == nil || !strings.Contains(err.Error(), name) || strings.Contains(err.Error(), "s3cret") {
 			t.Errorf("%s=%s: %v", name, value, err)
@@ -166,7 +166,11 @@ func TestResetPassword(t *testing.T) {
 	}
 
 	// The provider may be what does not work any more, and the only way in: the new password is one again.
-	if err := st.SetIdentity(ctx, store.Identity{Issuer: "https://sso.example.com", Subject: "ada"}); err != nil {
+	kept, err := st.Session(ctx, session, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SetIdentity(ctx, store.Identity{Issuer: "https://sso.example.com", Subject: "ada"}, kept); err != nil {
 		t.Fatal(err)
 	}
 	if err := resetPassword(ctx, e, &out); err != nil {
