@@ -58,7 +58,7 @@ func TestCLI(t *testing.T) {
 		case strings.HasPrefix(r.URL.Path, "/api/v1/memory/import"):
 			raw, _ := io.ReadAll(r.Body)
 			patched = append(patched, r.URL.Path+" "+r.Header.Get("Content-Type")+" "+string(raw))
-			_, _ = io.WriteString(w, `{"from":"Pocket","found":3,"added":2,"withText":1,"skipped":1,"waiting":1}`)
+			_, _ = io.WriteString(w, `{"from":"Pocket","found":3,"added":2,"withText":1,"skipped":1,"feed":40,"waiting":1}`)
 		case r.URL.Path == "/api/v1/edition":
 			_, _ = io.WriteString(w, `{"since":"2026-12-19T12:00:00Z","stories":[{"story":3,"lead":{"id":8,"source":"Wire","title":"Rates cut"},"also":[{"id":9,"source":"Daily","title":"Bank cuts rates"}],"sources":2}],"more":4}`)
 		case r.URL.Path == "/api/v1/edition/done":
@@ -367,9 +367,14 @@ func TestCLI(t *testing.T) {
 	patched = nil
 	if out, err := do("import", saved, "-preview"); err != nil || !strings.Contains(out, "Pocket: 3 links, 1 with their text.\n2 are new. Nothing changed") || patched[0] != "/api/v1/memory/import/preview application/octet-stream PK the file" {
 		t.Errorf("import -preview: %q %v %v", out, err, patched)
+	} else if !strings.Contains(out, "40 only passed through your feeds") {
+		t.Errorf("import -preview: %q", out)
 	}
-	if out, err := do("import", saved); err != nil || !strings.Contains(out, "2 brought in; 1 wait") || !strings.Contains(out, "1 are not addresses") || !strings.HasPrefix(patched[1], "/api/v1/memory/import application") {
+	if out, err := do("import", saved); err != nil || !strings.Contains(out, "2 brought in; 1 wait") || !strings.Contains(out, "1 have no web address") || !strings.HasPrefix(patched[1], "/api/v1/memory/import application") {
 		t.Errorf("import: %q %v %v", out, err, patched)
+	}
+	if _, err := do("import", saved, saved); err != nil || !strings.HasPrefix(patched[2], "/api/v1/memory/import multipart/form-data; boundary=") || strings.Count(patched[2], "PK the file") != 2 {
+		t.Errorf("import, two files: %v %v", err, patched)
 	}
 	if out, err := do("import"); err != nil || out != "1 wait for their text.\n" {
 		t.Errorf("import, waiting: %q %v", out, err)

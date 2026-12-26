@@ -21,6 +21,7 @@ import (
 	"flag"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"os"
@@ -137,8 +138,9 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr today -weigh covered=1.5,recent=0   weigh signals from 0 (off) to 2 (twice): covered, echo, taste, rule, recent
   otr keep ID|ADDRESS… [-category PATH]   keep articles, or any web page by its address, for good in your memory, in a
                            category like Tecnologia/Database
-  otr import FILE [-preview]   bring in what you saved in Pocket or Omnivore (the .zip it gave you, or a .csv from
-                           Pocket's), or highlighted on a Kindle (My Clippings.txt) or in Readwise (its .csv);
+  otr import FILE [FILE] [-preview]   bring in what you saved in Pocket or Omnivore (the .zip it gave you, or a .csv
+                           from Pocket's), or highlighted on a Kindle (My Clippings.txt) or in Readwise (its .csv);
+                           a whole Reader library is its .csv and its .zip, given together;
                            -preview only says what is in it. Texts that are not in the file are read from
                            their pages later, slowly
   otr import               how many of them still wait for their text
@@ -298,16 +300,41 @@ func (c *client) call(ctx context.Context, method, path string, body, out any) e
 // errWaiting says that the server is still at work: the same request again waits for the same work.
 var errWaiting = errors.New("the server is still at work")
 
-// upload sends a file as it is.
-func (c *client) upload(ctx context.Context, path, file string, out any) error {
-	f, err := os.Open(file) // #nosec G304 G703 -- the person names the file on their own command line
-	if err != nil {
-		return err
+// upload sends a file as it is, or two as a form.
+func (c *client) upload(ctx context.Context, path string, files []string, out any) error {
+	var open []*os.File
+	for _, name := range files {
+		f, err := os.Open(name) // #nosec G304 G703 -- the person names the file on their own command line
+		if err != nil {
+			return err
+		}
+		defer func() { _ = f.Close() }()
+		open = append(open, f)
 	}
-	defer func() { _ = f.Close() }()
+	var body io.Reader = open[0]
+	kind := "application/octet-stream"
+	if len(open) > 1 {
+		r, w := io.Pipe()
+		defer func() { _ = r.Close() }() // ends the writing when the server answers before all is sent
+		form := multipart.NewWriter(w)
+		body, kind = r, form.FormDataContentType()
+		go func() {
+			for _, f := range open {
+				part, err := form.CreateFormFile("file", filepath.Base(f.Name()))
+				if err == nil {
+					_, err = io.Copy(part, f)
+				}
+				if err != nil {
+					_ = w.CloseWithError(err)
+					return
+				}
+			}
+			_ = w.CloseWithError(form.Close())
+		}()
+	}
 	slow := *c
 	slow.http = &http.Client{Timeout: 30 * time.Minute, Transport: c.http.Transport} // a large file, and what is done with it
-	return slow.send(ctx, http.MethodPost, path, "application/octet-stream", f, out)
+	return slow.send(ctx, http.MethodPost, path, kind, body, out)
 }
 
 func (c *client) send(ctx context.Context, method, path, kind string, body io.Reader, out any) error {
@@ -965,7 +992,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 				Item article `json:"item"`
 			}
 			if at, err := os.Stat(w); err == nil && at.Mode().IsRegular() { // #nosec G703 -- the person names the file on their own command line
-				if err := c.upload(ctx, "/api/v1/files?name="+url.QueryEscape(filepath.Base(w)), w, &r); err != nil {
+				if err := c.upload(ctx, "/api/v1/files?name="+url.QueryEscape(filepath.Base(w)), []string{w}, &r); err != nil {
 					return fmt.Errorf("%s: %w", w, err)
 				}
 				fmt.Fprintf(out, "%d\t%s\n", r.Item.ID, r.Item.Title)
@@ -2192,15 +2219,15 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(out, "%d wait for their text.\n", r.Waiting)
 			return nil
 		}
-		if len(words) > 1 {
-			return errors.New("otr import FILE [-preview]")
+		if len(words) > 2 {
+			return errors.New("otr import FILE [FILE] [-preview]")
 		}
 		path := "/api/v1/memory/import"
 		if *preview {
 			path += "/preview"
 		}
 		var answer json.RawMessage
-		if err := c.upload(ctx, path, words[0], &answer); err != nil {
+		if err := c.upload(ctx, path, words, &answer); err != nil {
 			return err
 		}
 		if *asJSON {
@@ -2210,7 +2237,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		var r struct {
 			From                                     string
 			Found, Added, WithText, Skipped, Waiting int
-			Books, BooksAdded, HighlightsAdded       int
+			Books, BooksAdded, HighlightsAdded, Feed int
+			Later                                    int
 		}
 		if err := json.Unmarshal(answer, &r); err != nil {
 			return err
@@ -2229,8 +2257,14 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		case r.Found > 0:
 			fmt.Fprintf(out, "%d brought in; %d wait for their text, read from their pages little by little.\n", r.Added, r.Waiting)
 		}
+		if r.Later > 0 {
+			fmt.Fprintf(out, "%d were still to read, and are for Later.\n", r.Later)
+		}
 		if r.Skipped > 0 {
-			fmt.Fprintf(out, "%d are not addresses of web pages, and were left out.\n", r.Skipped)
+			fmt.Fprintf(out, "%d have no web address and no file here, and were left out.\n", r.Skipped)
+		}
+		if r.Feed > 0 {
+			fmt.Fprintf(out, "%d only passed through your feeds, and were left out.\n", r.Feed)
 		}
 		return nil
 	case "memory":

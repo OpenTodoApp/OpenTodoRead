@@ -15,6 +15,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
   Italian or Ukrainian. **Regenerate** writes it again, and Settings › AI has the language each summary starts from.
   Thanks to Oleksandr (@kryvets). *For scripts and agents:* `language` and `refresh` on
   `POST /api/v1/items/{id}/summary` and in the MCP tool `summarize_article`, `otr summary ID -in uk -again`.
+- **Move your whole Readwise Reader library here.** In the memory, choose + and then the two files Reader gives, the `.csv` and the
+  `.zip`, together. What was still to read goes under Later with its tags, what you had archived in the memory, with the texts,
+  PDFs, EPUBs and newsletters. What only passed through your feeds stays out, nothing is there twice, and the same files again bring
+  in only what is new. *For scripts and agents:* `otr import FILE FILE`, `multipart/form-data` with both files on
+  `POST /api/v1/memory/import`, and `later` and `feed` in its answer.
 - **Bring in what you highlighted on a Kindle or in Readwise.** In the memory, choose + and then the file: `My Clippings.txt` from
   the device, or the `.csv` Readwise exports. Each book becomes one thing in your memory, made of its highlights with your notes,
   to search, ask about and be given back. The same file again adds only what is new. *For scripts and agents:* `otr import`, the

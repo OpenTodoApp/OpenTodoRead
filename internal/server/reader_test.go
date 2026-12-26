@@ -20,6 +20,8 @@ type browser struct {
 	token string
 	// prefer is the Prefer header, when set.
 	prefer string
+	// kind is the Content-Type header, when set.
+	kind string
 }
 
 func (b *browser) call(method, target string, body any) (*httptest.ResponseRecorder, map[string]any) {
@@ -45,6 +47,9 @@ func (b *browser) call(method, target string, body any) (*httptest.ResponseRecor
 	}
 	if b.prefer != "" {
 		r.Header.Set("Prefer", b.prefer)
+	}
+	if b.kind != "" {
+		r.Header.Set("Content-Type", b.kind)
 	}
 	w := httptest.NewRecorder()
 	b.s.ServeHTTP(w, r)

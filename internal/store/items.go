@@ -477,7 +477,13 @@ func matchQuery(typed string) string {
 
 // Item reads one item with its content, if the person may see it.
 func (s *Store) Item(ctx context.Context, id int64) (*Item, error) {
-	return scanItem(s.rd.QueryRowContext(ctx, "SELECT "+itemColumns+`
+	return itemIn(ctx, s.rd, id)
+}
+
+func itemIn(ctx context.Context, db interface {
+	QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
+}, id int64) (*Item, error) {
+	return scanItem(db.QueryRowContext(ctx, "SELECT "+itemColumns+`
 		FROM items i `+itemJoins+`
 		WHERE i.id = ? AND `+visible, id))
 }

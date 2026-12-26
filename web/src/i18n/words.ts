@@ -1147,11 +1147,26 @@ export const en = {
     n === found
       ? 'All of them are new.'
       : n === 0
-        ? 'All of them are in your memory already.'
-        : `${n.toLocaleString('en')} new, ${(found - n).toLocaleString('en')} in your memory already.`,
+        ? 'All of them are here already.'
+        : `${n.toLocaleString('en')} new, ${(found - n).toLocaleString('en')} here already.`,
+  importFeed: (n: number) =>
+    n === 1
+      ? '1 article that only passed through your feeds is left out.'
+      : `${n.toLocaleString('en')} articles that only passed through your feeds are left out.`,
+  importLater: (n: number) =>
+    n === 1
+      ? '1 was still to read, and is for Later.'
+      : `${n.toLocaleString('en')} were still to read, and are for Later.`,
+  importSkipped: (n: number) =>
+    n === 1
+      ? '1 has no web address and no file here, and is left out.'
+      : `${n.toLocaleString('en')} have no web address and no file here, and are left out.`,
   importTexts: 'Texts that are not in the file are read from their pages, a few at a time. It can take hours.',
   importNotTheirs:
-    'This is not a file Read knows. Choose the .zip from Pocket or Omnivore as it was given, the .csv from Readwise, or My Clippings.txt from a Kindle.',
+    'This is not a file Read knows. Choose the .zip from Pocket or Omnivore as it was given, the .csv from Readwise (with the .zip of a Reader library, if you have it), or My Clippings.txt from a Kindle.',
+  importNoList:
+    'This .zip has the texts of your Reader library, but not which are yours and which came from your feeds. That is in the .csv: in Reader, choose “Export Library as CSV”, then add that file here.',
+  importChooseList: 'Choose the .csv',
   importDo: 'Bring them in',
   textsWaiting: (n: number) =>
     n === 1 ? 'One text still to read from its page' : `${n.toLocaleString('en')} texts still to read from their pages`,
@@ -2646,7 +2661,7 @@ export const it: Words = {
   importSaved: 'Da Pocket, Omnivore, Readwise o un Kindle',
   importChoose: 'Scegli il file',
   importReading: 'Leggo il file…',
-  importing: 'Porto tutto nella memoria…',
+  importing: 'Porto tutto qui…',
   importFound: (from: string, n: number) => `${from}: ${n.toLocaleString('it')} link`,
   importBooks: (from: string, n: number) => `${from}: ${n.toLocaleString('it')} ${n === 1 ? 'libro' : 'libri'}`,
   importHighlights: (n: number) =>
@@ -2659,12 +2674,27 @@ export const it: Words = {
     n === found
       ? 'Sono tutti nuovi.'
       : n === 0
-        ? 'Sono già tutti nella tua memoria.'
-        : `${n.toLocaleString('it')} nuovi, ${(found - n).toLocaleString('it')} già nella tua memoria.`,
+        ? 'Sono già tutti qui.'
+        : `${n.toLocaleString('it')} nuovi, ${(found - n).toLocaleString('it')} già qui.`,
+  importFeed: (n: number) =>
+    n === 1
+      ? '1 articolo solo passato dai tuoi feed resta fuori.'
+      : `${n.toLocaleString('it')} articoli solo passati dai tuoi feed restano fuori.`,
+  importLater: (n: number) =>
+    n === 1
+      ? '1 era ancora da leggere, e va in Più tardi.'
+      : `${n.toLocaleString('it')} erano ancora da leggere, e vanno in Più tardi.`,
+  importSkipped: (n: number) =>
+    n === 1
+      ? '1 non ha un indirizzo web né un file qui, e resta fuori.'
+      : `${n.toLocaleString('it')} non hanno un indirizzo web né un file qui, e restano fuori.`,
   importTexts: 'I testi che non sono nel file vengono letti dalle loro pagine, pochi alla volta. Possono volerci ore.',
   importNotTheirs:
-    'Non è un file che Read conosce. Scegli lo .zip di Pocket o Omnivore così come ti è stato dato, il .csv di Readwise, o My Clippings.txt di un Kindle.',
-  importDo: 'Porta nella memoria',
+    'Non è un file che Read conosce. Scegli lo .zip di Pocket o Omnivore così come ti è stato dato, il .csv di Readwise (con lo .zip di una libreria di Reader, se ce l’hai), o My Clippings.txt di un Kindle.',
+  importNoList:
+    'Questo .zip ha i testi della tua libreria di Reader, ma non dice quali sono tuoi e quali sono arrivati dai feed. Lo dice il .csv: in Reader scegli “Export Library as CSV”, poi aggiungi qui quel file.',
+  importChooseList: 'Scegli il .csv',
+  importDo: 'Portali qui',
   textsWaiting: (n: number) =>
     n === 1
       ? 'Un testo ancora da leggere dalla sua pagina'

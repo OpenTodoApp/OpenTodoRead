@@ -138,7 +138,7 @@ func (s *Store) Followed(ctx context.Context) (map[string]bool, error) {
 func (s *Store) AddEcho(ctx context.Context, keptID, itemID int64, score float32, now time.Time) error {
 	var kept, item string
 	err := s.rd.QueryRowContext(ctx, "SELECT m.url, i.url FROM memory m, items i WHERE m.id = ? AND i.id = ?", keptID, itemID).Scan(&kept, &item)
-	if errors.Is(err, sql.ErrNoRows) || (err == nil && kept != "" && addressKey(kept) == addressKey(item)) {
+	if errors.Is(err, sql.ErrNoRows) || (err == nil && kept != "" && AddressKey(kept) == AddressKey(item)) {
 		return nil
 	} else if err != nil {
 		return err

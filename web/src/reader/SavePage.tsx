@@ -60,7 +60,7 @@ export function SavePage({
         choose={busy && file ? words.importReading : words.importChoose}
         accept=".epub,.pdf,.md,.markdown,.txt,.html,.htm,application/epub+zip,application/pdf,text/markdown,text/plain,text/html"
         disabled={busy}
-        onFile={bring}
+        onFiles={([f]) => bring(f)}
       />
     </Dialog>
   )
