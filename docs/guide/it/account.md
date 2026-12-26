@@ -15,7 +15,7 @@ Premi **Cambia** accanto alla tua immagine. **Iniziali e disegni** ha le tue ini
 
 ## Il tuo provider
 
-Se il tuo server ha un provider OpenID Connect, come Authentik o Keycloak, sotto la password trovi **Accesso con un provider**. Premi **Collega**, scrivi la password e accedi lì. Da allora la pagina di accesso ha **Accedi con** e il suo nome, ed entra solo l’identità che hai collegato.
+Se il tuo server ha un provider OpenID Connect, come Authentik o Keycloak, sotto la password trovi **Accedi con** e il suo nome. Premi **Collega**, scrivi la password e accedi lì. Da allora la pagina di accesso ha lo stesso pulsante, ed entra solo l’account che hai collegato.
 
 - Chi gestisce il server può togliere la password. Finché il provider è collegato, entri solo con quello.
 - **Scollega** chiede la password, con cui poi entri, e fa uscire gli altri dispositivi.

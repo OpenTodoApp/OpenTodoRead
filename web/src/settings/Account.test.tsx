@@ -79,7 +79,8 @@ describe('Account', () => {
   it('disconnects the provider with the password, and connects it on the provider’s page', async () => {
     const sso = { name: 'Authentik', only: true, connected: true, as: 'ada@home.example' }
     const { calls, onMe } = page(() => [200, { me }], false, { ...me, sso })
-    expect(screen.getByText('Authentik, as ada@home.example')).toBeTruthy()
+    expect(screen.getByText('ada@home.example')).toBeTruthy()
+    expect(screen.getByText(en.ssoOnly('Authentik'))).toBeTruthy()
     press(en.disconnectSSO('Authentik'))
     write(en.yourPassword, 'right password')
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: en.ssoDisconnect }))

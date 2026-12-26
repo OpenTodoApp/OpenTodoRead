@@ -152,7 +152,7 @@ SHALL ask the provider nothing until someone signs in with it or connects it. Th
 #### Scenario: Somebody else of the same provider
 
 - **WHEN** another identity of the provider signs in, with the owner's email address
-- **THEN** nobody is signed in, and the sign-in page says that the identity is not the owner's
+- **THEN** nobody is signed in, and the sign-in page says that it is not the account connected to the server
 
 #### Scenario: Nothing is connected
 

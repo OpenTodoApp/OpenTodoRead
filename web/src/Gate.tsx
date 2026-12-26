@@ -43,7 +43,8 @@ export function Gate({ words, status, onIn }: { words: Words; status: Status; on
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const ended = useEnded(words)
-  const [problem, setProblem] = useState(ended ? words.ssoEnded[ended] : '')
+  const [problem, setProblem] = useState('')
+  const fromProvider = ended && !problem ? words.ssoEnded[ended] : ''
   const [busy, setBusy] = useState(false)
 
   async function run(e: FormEvent | null, step: () => Promise<{ me: Person }>) {
@@ -119,9 +120,9 @@ export function Gate({ words, status, onIn }: { words: Words; status: Status; on
   if (sso?.only) {
     return (
       <Frame words={words} title={words.signInTitle}>
-        <Problem>{problem}</Problem>
+        <Problem>{fromProvider}</Problem>
         {canLeave() ? (
-          <a className="ui-btn ui-btn--primary ui-btn--md" href={START}>
+          <a className="ui-btn ui-btn--primary ui-btn--lg" href={START}>
             {words.signInWith(sso.name)}
           </a>
         ) : (
@@ -151,12 +152,13 @@ export function Gate({ words, status, onIn }: { words: Words; status: Status; on
           required
         />
         <Problem>{problem}</Problem>
-        <Button variant="primary" type="submit" disabled={busy}>
+        <Button variant="primary" size="lg" type="submit" disabled={busy}>
           {words.signIn}
         </Button>
       </form>
+      <Problem>{fromProvider}</Problem>
       {sso && canLeave() && (
-        <a className="ui-btn ui-btn--secondary ui-btn--md" href={START}>
+        <a className="ui-btn ui-btn--secondary ui-btn--lg" href={START}>
           {words.signInWith(sso.name)}
         </a>
       )}

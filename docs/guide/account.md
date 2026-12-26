@@ -15,7 +15,7 @@ It is what you sign in with, so changing it asks for your password. Read sends n
 
 ## Your own provider
 
-If your server has an OpenID Connect provider, such as Authentik or Keycloak, **Sign-in with a provider** is under your password. Press **Connect**, write your password and sign in there. From then on the sign-in page has **Sign in with** and its name, and only the identity you connected can come in.
+If your server has an OpenID Connect provider, such as Authentik or Keycloak, **Sign in with** and its name is under your password. Press **Connect**, write your password, and sign in there. From then on the sign-in page has the same button, and only the account you connected can come in.
 
 - Whoever runs the server can turn the password off. While the provider is connected, only it signs you in.
 - **Disconnect** asks for your password, which you then sign in with, and signs your other devices out.

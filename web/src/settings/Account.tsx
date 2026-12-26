@@ -112,17 +112,16 @@ export function Account({
             />
             <SettingRow
               label={words.password}
-              description={words.passwordLine}
+              description={sso?.connected && sso.only ? words.ssoOnly(sso.name) : words.passwordLine}
               control={change('password', words.changePassword)}
               inline
             />
             {sso && (
               <SettingRow
-                label={words.sso}
+                label={words.signInWith(sso.name)}
                 description={
                   <>
-                    <Value>{sso.connected ? words.ssoAs(sso.name, sso.as) : words.ssoOff(sso.name)}</Value>
-                    {sso.connected && sso.only && <span className="block">{words.ssoOnly}</span>}
+                    <Value>{sso.connected ? sso.as || words.ssoOn : words.ssoOff}</Value>
                     {ended && <Problem>{words.ssoEnded[ended]}</Problem>}
                   </>
                 }
@@ -209,7 +208,7 @@ export function Account({
         <Change
           title={(sso.connected ? words.disconnectSSO : words.connectSSO)(sso.name)}
           words={words}
-          action={sso.connected ? words.ssoDisconnect : words.ssoConnect}
+          action={sso.connected ? words.ssoDisconnect : words.continueWith(sso.name)}
           onClose={close}
           onSave={async (v) => {
             if (sso.connected) changed((await api.disconnectSSO(v.password)).me, words.ssoDisconnected)
@@ -218,7 +217,7 @@ export function Account({
         >
           <Field
             label={words.yourPassword}
-            hint={sso.connected ? words.disconnectSSOHint : words.connectSSOHint}
+            hint={sso.connected ? words.disconnectSSOHint : undefined}
             name="password"
             type="password"
             autoComplete="current-password"
