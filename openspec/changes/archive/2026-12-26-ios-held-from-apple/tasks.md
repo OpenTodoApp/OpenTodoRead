@@ -1,0 +1,2 @@
+- [x] The list, the script and its test
+- [x] mobile/README.md
