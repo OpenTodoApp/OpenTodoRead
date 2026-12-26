@@ -16,13 +16,18 @@ export type Mode = 'system' | 'light' | 'dark'
 export type Side = 'light' | 'dark'
 export type Theme = { id: string; name: string; author: string; kind: Side; theme?: ThemeDocument }
 /** What can be changed of the appearance; what is left out stays. */
-export type AppearanceChange = Partial<Pick<Appearance, 'mode' | 'accent' | 'sidebarFolders' | Side>>
+export type AppearanceChange = Partial<
+  Pick<Appearance, 'mode' | 'accent' | 'sidebarFolders' | 'fiveAtATime' | 'suggestions' | Side>
+>
 export type Appearance = {
   mode: Mode
   light: string
   dark: string
   accent: string
   sidebarFolders?: boolean
+  /** On until the person says otherwise; one kept on the device before they existed has neither. */
+  fiveAtATime?: boolean
+  suggestions?: boolean
   themes: Theme[]
 }
 export type Source = {

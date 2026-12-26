@@ -106,7 +106,8 @@ the next five, and stopping SHALL hide the list for the rest of the person's day
 The count of unread SHALL leave out what is put off, as the list does. The next five SHALL include
 articles that arrived since the list was read. When none is left, it SHALL say so and SHALL NOT offer the next five.
 The articles not in view SHALL stay unread and the pause SHALL say how many there are. A search, a watcher and the
-other lists SHALL show every article.
+other lists SHALL show every article. A person SHALL be able to turn the stops off, for every device, in Settings › Appearance, through the
+API, over MCP and with `otr`: a list to read then SHALL show every unread article, with no question, and Today SHALL stay five.
 
 #### Scenario: Five, then a question
 
@@ -123,6 +124,11 @@ other lists SHALL show every article.
 
 - **WHEN** a person has gone through the five and every other unread article is put off
 - **THEN** the page says that this was everything, and does not offer five more
+
+#### Scenario: Without stops
+
+- **WHEN** a person turns the stops off and opens a source with twelve unread articles
+- **THEN** all twelve are in the list, and nothing asks whether to go on
 
 ### Requirement: Five of today
 

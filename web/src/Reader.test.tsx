@@ -731,6 +731,35 @@ describe('Reader', () => {
     expect(screen.getByRole('dialog', { name: en.addSource })).toBeTruthy()
   })
 
+  it('goes on without stops or proposals for who turned them off', async () => {
+    localStorage.clear()
+    server(12)
+    const plain = fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+      url === '/api/v1/appearance'
+        ? new Response(
+            JSON.stringify({
+              mode: 'system',
+              light: 'builtin:opentodo-light',
+              dark: 'builtin:opentodo-dark',
+              accent: '',
+              themes: [],
+              fiveAtATime: false,
+              suggestions: false,
+            }),
+          )
+        : plain(url, init),
+    )
+    await settle(refreshAppearance)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await inList()
+    expect(await screen.findByText('Article 12')).toBeTruthy()
+    await goThrough()
+    expect(screen.queryByRole('button', { name: en.enough })).toBeNull()
+    expect(screen.queryByText(en.suggestion('sponsor', 'Go', 6))).toBeNull()
+    settle(forgetAppearance)
+  })
+
   it('brings with five more what arrived since the list was read', async () => {
     localStorage.clear()
     server(12)

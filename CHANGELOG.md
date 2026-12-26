@@ -36,6 +36,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **See again what you have read of a source.** On a computer too, above the list of a source or a folder you choose between what is
   unread, all and later; and when all is read, one press shows it.
 
+- **Read at your own pace, without being asked.** In Settings › Appearance, under Lists, turn off **Stop every five articles**, so that a list
+  to read goes on until its end, or **Suggest rules from what I skip**. Both are on, as until now, and Today stays five. *For scripts and
+  agents:* `fiveAtATime` and `suggestions` in `/api/v1/appearance` and in the MCP tool `set_appearance`, `otr theme -five off -suggest off`.
+
 ## 0.8.0 - 2026-12-26
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no

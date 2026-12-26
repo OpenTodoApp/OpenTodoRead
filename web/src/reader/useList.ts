@@ -15,6 +15,7 @@ export function isPaced(p: Place): boolean {
  * the row open in place to decide, and the last decision, which can be undone for a while. */
 export function useList({
   place,
+  five,
   words,
   onOut,
   onWatcherSeen,
@@ -22,6 +23,8 @@ export function useList({
   onSaid,
 }: {
   place: Place
+  /** Whether the lists to read stop every five articles; Today always does. */
+  five: boolean
   words: Words
   onOut: () => void
   onWatcherSeen: (w: Watcher) => void
@@ -45,7 +48,7 @@ export function useList({
   const [undo, setUndo] = useState<{ text: string; run: () => void; go?: () => void } | null>(null)
   const [problem, setProblem] = useState('')
   const [loaded, setLoaded] = useState(false)
-  const paced = isPaced(place)
+  const paced = isPaced(place) && (five || isToday(place))
   const shown = paced ? items.filter((i) => batch.includes(i.id)) : items
 
   const load = useCallback(
