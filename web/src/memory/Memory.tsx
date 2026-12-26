@@ -289,6 +289,8 @@ export function Memory({
     }
   }
 
+  // How many are in what is shown, as beside it in the tree.
+  const shown = category === '' ? total : category === '-' ? unplaced : categories.find((c) => c.path === category)?.n
   const tops = categories.filter((c) => !c.path.includes('/'))
   const pill = (key: string, label: string) => (
     <button
@@ -437,8 +439,8 @@ export function Memory({
                 <h1 className="text-h1 text-strong max-lg:order-10 max-lg:mt-1 max-lg:basis-full max-lg:text-display">
                   {category === '-' ? words.unplaced : category.split('/').at(-1) || words.memoryAll}
                 </h1>
-                {total !== undefined && total > 0 && (
-                  <span className="mt-1 text-meta text-muted tabular-nums max-lg:hidden">{total}</span>
+                {shown !== undefined && shown > 0 && (
+                  <span className="mt-1 text-meta text-muted tabular-nums max-lg:hidden">{shown}</span>
                 )}
                 <HelpLink words={words} page="memory" topic={words.memory} className="max-lg:order-2 max-lg:-me-2" />
                 <span className="ml-auto flex items-center gap-1 max-lg:order-1">

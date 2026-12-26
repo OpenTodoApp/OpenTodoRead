@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **PDFs that came in as unreadable characters are read**, such as pages saved with Chrome when their site uses a variable font.
+  Others come in with fewer words cut in two or joined by a stray space, above all papers and books with formulas. A PDF you
+  already brought in keeps the text it has; **Pages** above it shows it as it is.
+- **The number beside a category of the memory** is how many things are in that category, no longer in the whole memory.
+
 ## 0.8.0 - 2026-12-26
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no

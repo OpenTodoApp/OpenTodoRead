@@ -77,12 +77,6 @@ func allPages(f io.ReaderAt, size int64, count int) [][]line {
 	return pages
 }
 
-// pageText is what is written on a page; nothing when that page is broken, as the others may not be.
-func pageText(r *pdf.Reader, n int) (text []pdf.Text) {
-	defer func() { _ = recover() }()
-	return r.Page(n).Content().Text
-}
-
 func oneLine(s string) string {
 	return strings.Join(strings.FieldsFunc(s, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }), " ")
 }
@@ -93,7 +87,7 @@ func linesOf(letters []pdf.Text) []line {
 	var cur strings.Builder
 	var sizes map[float64]int
 	var at line
-	// The library does not know how wide the letters of composite fonts are, and puts those of a run all where it begins:
+	// How wide the letters of composite fonts are is not read, which puts those of a run all where it begins:
 	// blind counts them.
 	blind := 0
 	end := func() {
@@ -110,15 +104,11 @@ func linesOf(letters []pdf.Text) []line {
 		}
 		cur.Reset()
 	}
-	for i, l := range letters {
+	for _, l := range letters {
 		if l.S == "" || l.FontSize <= 0 {
 			continue
 		}
-		// The library writes a line break after each run of letters, which the symbol fonts of TeX show as one of these.
-		if (l.S == "Ω" || l.S == "⊗") && strings.HasPrefix(l.Font, "CM") && (i+1 == len(letters) || letters[i+1].S != l.S) {
-			continue
-		}
-		// That line break again, in a composite font, which has no letter for it.
+		// A letter that a composite font does not say.
 		if l.S == "\uFFFD" && l.W == 0 {
 			continue
 		}
