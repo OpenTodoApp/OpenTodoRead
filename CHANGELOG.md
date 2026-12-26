@@ -8,8 +8,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Sign in with your own provider.** Authentik, Keycloak, Authelia, Pocket ID or any other OpenID Connect provider, with its second
   factor and passkeys. Name it in `OTR_OIDC_ISSUER`, `OTR_OIDC_CLIENT_ID` and `OTR_OIDC_CLIENT_SECRET`
   ([how](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#sign-in-with-your-own-provider)), then connect it
-  in Settings › Account: only the identity you connect can come in. `OTR_OIDC_SSO_ONLY=true` turns the password off from then on.
+  in Settings › Account: only the account you connect can come in. `OTR_OIDC_SSO_ONLY=true` turns the password off from then on.
   If the provider is ever lost, `opentodoread reset-password` disconnects it and gives you a password. Not in the phone apps yet.
+- **The contents of a book.** A book, or a long article with headings, has its chapters behind a button above it, with the minutes each
+  takes and the one you are in. Press one to go there. In those texts **Listen** is behind the three dots.
 - **Move your whole Readwise Reader library here.** In the memory, choose + and then the two files Reader gives, the `.csv` and the
   `.zip`, together. What was still to read goes under Later with its tags, what you had archived in the memory, with the texts,
   PDFs, EPUBs and newsletters. What only passed through your feeds stays out, nothing is there twice, and the same files again bring
@@ -22,6 +24,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   Others come in with fewer words cut in two or joined by a stray space, above all papers and books with formulas. A PDF you
   already brought in keeps the text it has; **Pages** above it shows it as it is.
 - **The number beside a category of the memory** is how many things are in that category, no longer in the whole memory.
+
+- **Follow someone on Mastodon or Bluesky by their name.** In **Add a source**, write `@name@server` or `@name.bsky.social`: their
+  public posts arrive as any other source's. The address of their page worked already. *For scripts and agents:* the same wherever a
+  source is added.
 
 ## 0.8.0 - 2026-12-26
 

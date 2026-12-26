@@ -2,6 +2,7 @@ package feed
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -102,5 +103,36 @@ func TestPodcastsThatDoNotNameTheirFeed(t *testing.T) {
 	}
 	if got := InPage([]byte(`"soundcloud:users:6780821"`), at(t, "https://soundcloud.com/theverge")); got != "https://feeds.soundcloud.com/users/soundcloud:users:6780821/sounds.rss" {
 		t.Error(got)
+	}
+}
+
+func TestAccount(t *testing.T) {
+	for written, want := range map[string][2]string{
+		"@Gargron@mastodon.social": {"https://mastodon.social/@Gargron", "https://mastodon.social/.well-known/webfinger?resource=acct%3AGargron%40mastodon.social"},
+		"@Ada.bsky.social":         {"https://bsky.app/profile/ada.bsky.social", ""},
+		"ada@example.com":          {},
+		"@ada":                     {},
+		"@ada@localhost":           {},
+		"@ada@10.0.0.1":            {},
+		"@ada@example.com:8080":    {},
+		"@ada@example.com/feed":    {},
+		"https://@ada@example.com": {},
+	} {
+		if page, asks := Account(written); page != want[0] || asks != want[1] {
+			t.Errorf("%s: %q, %q", written, page, asks)
+		}
+	}
+}
+
+func TestAccountPage(t *testing.T) {
+	const page = `{"links":[{"rel":"self","href":"https://a.example/users/ada"},{"rel":"http://webfinger.net/rel/profile-page","href":"%s"}]}`
+	for answer, want := range map[string]string{
+		strings.Replace(page, "%s", "https://social.a.example/@ada", 1): "https://social.a.example/@ada",
+		strings.Replace(page, "%s", "file:///etc/passwd", 1):            "",
+		"<p>Not found</p>": "",
+	} {
+		if got := AccountPage([]byte(answer)); got != want {
+			t.Errorf("%s: %q", answer, got)
+		}
 	}
 }

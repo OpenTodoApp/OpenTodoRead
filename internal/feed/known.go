@@ -97,6 +97,44 @@ func ApplePodcast(u *url.URL) string {
 
 var appleID = regexp.MustCompile(`/id(\d{5,12})$`)
 
+// Account is the page of an account written as its network writes it, and where its server says which page is the right
+// one, when it says: `@name@server` on Mastodon and what speaks with it, `@name.bsky.social` on Bluesky. Both are empty
+// for anything else.
+func Account(written string) (page, asks string) {
+	if m := fediverse.FindStringSubmatch(written); m != nil {
+		q := url.Values{"resource": {"acct:" + m[1] + "@" + m[2]}}
+		return "https://" + m[2] + "/@" + m[1], "https://" + m[2] + "/.well-known/webfinger?" + q.Encode()
+	}
+	if m := bluesky.FindStringSubmatch(written); m != nil {
+		return "https://bsky.app/profile/" + strings.ToLower(m[1]), ""
+	}
+	return "", ""
+}
+
+var (
+	fediverse = regexp.MustCompile(`^@([\w.-]{1,64})@((?:[A-Za-z0-9-]{1,63}\.)+[A-Za-z][A-Za-z0-9-]{1,62})$`)
+	bluesky   = regexp.MustCompile(`^@((?:[A-Za-z0-9-]{1,63}\.)+[A-Za-z][A-Za-z0-9-]{1,62})$`)
+)
+
+// AccountPage is the page of an account in its server's WebFinger answer (RFC 7033).
+func AccountPage(answer []byte) string {
+	var a struct {
+		Links []struct {
+			Rel  string `json:"rel"`
+			Href string `json:"href"`
+		} `json:"links"`
+	}
+	if json.Unmarshal(answer, &a) != nil {
+		return ""
+	}
+	for _, l := range a.Links {
+		if l.Rel == "http://webfinger.net/rel/profile-page" && strings.HasPrefix(l.Href, "https://") {
+			return l.Href
+		}
+	}
+	return ""
+}
+
 // PodcastFeed is the podcast's feed in Apple's answer.
 func PodcastFeed(answer []byte) string {
 	var a struct {

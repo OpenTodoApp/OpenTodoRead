@@ -237,7 +237,9 @@ A feed, a site, or whoever controls its DNS.
   book at most 16 MB of text once unpacked and 10 MB a picture, read by name inside the archive and never written to the disk under
   it. What is in it goes through `content.CleanFile`, with the rules of any page; its pictures come through the signed image route,
   from the stored file. A link to a place in the same file stays, as `#` and a name Read makes; the names in the file never reach
-  the page, so it cannot take the name of something in the app, and the app looks for the place only inside that text. A PDF is read by the server's own program started again (`opentodoread read-pdf`), without the server's
+  the page, so it cannot take the name of something in the app, and the app looks for the place only inside that text. The contents of
+  a long text (`web/src/reader/contents.ts`) take only the words of its headings, shown as text: at most 120 characters each, 300 of
+  them, three levels; each leads to its own heading and never to an address (`web/src/reader/Contents.test.tsx`). A PDF is read by the server's own program started again (`opentodoread read-pdf`), without the server's
   settings, for at most two minutes and 1 GB, because its reader is a library and a file can be made to keep it busy. The original is
   given back only to who is signed in, sandboxed and as a download, except a PDF, which the browser's own viewer opens. The pages of a
   PDF are also drawn in the app (`web/src/reader/pdf.ts`) by PDF.js, served by Read, in a worker and under the app's own content
@@ -263,7 +265,8 @@ A feed, a site, or whoever controls its DNS.
   Finding a feed asks a site for more than the address typed (`internal/fetch/find.go`): what its page names or links, the
   usual addresses, its blog. Each request goes through the same client, so none reaches a private address whatever a page
   says; at most 24 in 20 seconds, three at a time, 16 MB each, none after a 429. Only a person who is signed in starts it.
-  For a podcast on Apple Podcasts, Apple is asked for its feed. Verified by `TestFindIsPolite` (`internal/fetch/find_test.go`).
+  For a podcast on Apple Podcasts, Apple is asked for its feed; for `@name@server`, that server is asked where the account's page is, and only an https
+  address is believed. Verified by `TestAccountPage` and `TestFindIsPolite` (`internal/fetch/find_test.go`).
   An episode's sound is passed on by `GET /api/v1/items/{id}/audio` (`internal/server/audio.go`), so that its host and the
   counters in front of it see the server and never the listener. The route takes an article's id, not an address; the
   same client checks the address and every redirect; only what says it is sound comes back, with `nosniff` and a policy of
