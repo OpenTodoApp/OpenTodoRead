@@ -478,6 +478,24 @@ describe('Settings', () => {
     fireEvent.click(screen.getByRole('button', { name: en.makeToken }))
     expect(await screen.findByDisplayValue(/^otr login .* otr_secret$/)).toBeTruthy()
     expect(calls).toContain(`POST /api/v1/tokens {"name":"${en.connect.otr.example}"}`)
+    fireEvent.click(screen.getByRole('button', { name: en.done }))
+    // Claude has its steps in order: the address, the token, and the whole header for the older form.
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(en.connect.claude.line) }))
+    fireEvent.click(screen.getByRole('button', { name: en.makeToken }))
+    expect((await screen.findByRole('link', { name: en.claudeSteps.openLink })).getAttribute('href')).toBe(
+      'https://claude.ai/customize/connectors',
+    )
+    expect(value(en.mcpAddress)).toBe(`${location.origin}/mcp`)
+    expect(value(en.tokenValue)).toBe('otr_secret')
+    expect(value('authorization')).toBe('Bearer otr_secret')
+    fireEvent.click(screen.getByRole('button', { name: en.done }))
+    // Claude Code has a command, or the plugin, which asks for the server's own address.
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(en.connect.claudeCode.line) }))
+    fireEvent.click(screen.getByRole('button', { name: en.makeToken }))
+    expect(
+      await screen.findByDisplayValue(/^claude mcp add .*\/mcp --header "Authorization: Bearer otr_secret"$/),
+    ).toBeTruthy()
+    expect(value(en.mcpAddress)).toBe(location.origin)
     // Removing asks once more.
     fireEvent.click(screen.getAllByRole('button', { name: en.remove })[0])
     expect(calls.some((c) => c.startsWith('DELETE /api/v1/tokens/'))).toBe(false)

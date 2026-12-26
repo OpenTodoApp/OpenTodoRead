@@ -303,7 +303,14 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		// A browser sends the cookie by itself, so a change must come from this app's page. A token is sent only by
 		// the program that holds it, and a request with one ignores the cookie (visitor), so it needs no Origin.
 		// Nor does what other RSS apps call, which never looks at the cookie (rssApp).
-		if _, bearer := bearerToken(r); !bearer && !forApps(r) && !s.ownOrigin(r) {
+		_, bearer := bearerToken(r)
+		if !bearer && r.URL.Path == "/mcp" {
+			// Only a token signs in there. Clients ask once without one, to learn how to: a 401 says so, and the cookie
+			// is not looked at.
+			s.fail(w, r, errNoToken)
+			return
+		}
+		if !bearer && !forApps(r) && !s.ownOrigin(r) {
 			s.fail(w, r, errOrigin)
 			return
 		}

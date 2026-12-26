@@ -8,6 +8,7 @@ export const LINKS = {
   issues: 'https://github.com/OpenTodoApp/OpenTodoRead/issues',
   discord: 'https://discord.gg/mmSsuCRduD',
   x: 'https://x.com/opentodoapp',
+  claudeConnectors: 'https://claude.ai/customize/connectors',
   coffee: 'https://buymeacoffee.com/pixari',
   sponsors: 'https://github.com/sponsors/pixari',
 } as const

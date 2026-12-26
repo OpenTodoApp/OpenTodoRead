@@ -46,7 +46,7 @@ type rpcError struct {
 
 func (s *Server) mcp(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	if !v.token {
-		return errToken // the app does not speak MCP; an agent signs in with a token, never with a person's cookie
+		return errNoToken // the app does not speak MCP; an agent signs in with a token, never with a person's cookie
 	}
 	var req rpcRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.JSONRPC != "2.0" || req.Method == "" {

@@ -181,3 +181,24 @@ export const Tokens: StoryObj = {
   },
   render: () => page(words.tokens, <TokensPage {...props} />),
 }
+
+/** Chooses one of the kinds and makes its token, with a made-up secret. */
+const connected = (name: string): StoryObj => ({
+  beforeEach: () => {
+    const was = { tokens: api.tokens, addToken: api.addToken }
+    api.tokens = () => Promise.resolve({ tokens: [] })
+    api.addToken = (name) =>
+      Promise.resolve({ token: { id: 't1', name, created: '2026-12-26T10:00:00Z' }, secret: 'otr_an-example-token' })
+    return () => {
+      Object.assign(api, was)
+    }
+  },
+  render: () => page(words.tokens, <TokensPage {...props} />),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByText(name))
+    await userEvent.click(await canvas.findByRole('button', { name: words.makeToken }))
+    await canvas.findByText(words.tokenOnce)
+  },
+})
+export const TokensClaude = connected(words.connect.claude.name)
+export const TokensClaudeCode = connected(words.connect.claudeCode.name)

@@ -8,6 +8,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **PDFs that came in as unreadable characters are read**, such as pages saved with Chrome when their site uses a variable font.
   Others come in with fewer words cut in two or joined by a stray space, above all papers and books with formulas. A PDF you
   already brought in keeps the text it has; **Pages** above it shows it as it is.
+- **How to add Read to Claude, step by step.** Settings › Tokens now has Claude (web, computer and phone) and Claude Code, each
+  with its steps and what to copy at each one. The command for Claude Code now works in every folder, not only in the one it was
+  run in. *For scripts:* `otr mcp` prints the same command.
+- **Claude no longer says “The server returned HTTP 403”** when you give it the address of Read, before it has the token.
 - **The number beside a category of the memory** is how many things are in that category, no longer in the whole memory.
 
 ## 0.8.0 - 2026-12-26
