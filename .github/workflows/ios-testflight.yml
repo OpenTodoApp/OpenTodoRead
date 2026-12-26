@@ -41,10 +41,10 @@ on:
         options: [skip, dry-run, submit, submit-only]
         default: skip
       runner:
-        description: The Mac to build on; another one when GitHub has no free macos-latest and drops the job unstarted
+        description: The Mac to build on; another one when GitHub has no free xcode-27 and drops the job unstarted
         type: choice
-        options: [macos-latest, macos-26, macos-26-intel]
-        default: macos-latest
+        options: [xcode-27, macos-26, macos-26-intel]
+        default: xcode-27
 
 permissions:
   contents: read
@@ -57,8 +57,9 @@ concurrency:
 jobs:
   ios-testflight:
     name: iOS (TestFlight upload)
-    # A dispatch can pick another Mac (inputs.runner); a release always asks for macos-latest.
-    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    # A dispatch can pick another Mac (inputs.runner); a release always asks for xcode-27: the iOS 27 SDK,
+    # which Apple asks for from April 2027.
+    runs-on: ${{ inputs.runner || 'xcode-27' }}
     timeout-minutes: 100
     environment: release
     env:
