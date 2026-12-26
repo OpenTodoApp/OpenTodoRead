@@ -1,0 +1,4 @@
+- [x] 1.1 The chapters of a text from its headings, with their limits (`contents.ts`, `Contents.test.tsx`)
+- [x] 1.2 The button, the menu and the sheet (`ContentsMenu.tsx`, `Contents.test.tsx`)
+- [x] 1.3 Listen in the sheet where there are contents (`Contents.test.tsx`)
+- [x] 1.4 Stories, the guide in English and Italian, the threat model, the design system
