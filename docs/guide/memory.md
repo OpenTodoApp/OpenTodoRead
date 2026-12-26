@@ -34,11 +34,16 @@ A `.csv` you make yourself works too, with the columns `Highlight`, `Title`, `Au
 
 ## From Readwise Reader
 
-Reader gives your whole library in two files, from its settings: a `.csv` with the list and a `.zip` with the texts, PDFs and EPUBs. In **Keep a web page**, under **From Pocket, Omnivore, Readwise or a Kindle**, choose both at once.
+Reader gives your library in two files, and both are needed. In its settings, under **Export account data**, choose:
+
+- **Export Library as CSV**: a `.csv` with the list. It says what is yours and what only came from your feeds, with the addresses, the tags and the days.
+- **Export Full Files and Articles**: a `.zip` with the texts, PDFs and EPUBs, without any of that.
+
+Then, in **Keep a web page**, under **From Pocket, Omnivore, Readwise or a Kindle**, choose both at once. If you choose only the `.zip`, Read asks for the `.csv`. This is what happens to them:
 
 - What was still to read there goes under **Later**, with its tags as [collections](collections.md). What you had archived goes in the memory, in a category named after its first tag.
 - PDFs, EPUBs and newsletters come from the `.zip`, and so do the texts of web pages, also of those that are gone.
-- What only passed through your feeds is left out, and Read says how many there were. To follow the same feeds, import Reader’s OPML file from [Sources](sources.md).
+- What only passed through your feeds is left out, and Read says how many there were. To follow the same feeds, choose **Export Feeds as OPML** in Reader and import that file from [Sources](sources.md).
 - Something that is here already, by its address or as the same file, is not there twice. The same files again bring in only what is new: what you read here, or took out of Later, stays so.
 - How far you had read is not kept. A PDF that is locked or damaged is left out, or stays as a link when it has an address.
 

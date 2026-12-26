@@ -542,6 +542,7 @@ possible in the app, on the API and the CLI. The demo SHALL bring in nothing.
 
 - **WHEN** only the zip is chosen
 - **THEN** the server answers 400, says that the CSV is needed with it, and nothing is kept
+- **AND** the app says which export of Reader gives the CSV and asks for that file alone, keeping the zip
 
 #### Scenario: A damaged file
 

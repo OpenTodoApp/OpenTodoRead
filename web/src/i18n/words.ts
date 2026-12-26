@@ -1165,7 +1165,8 @@ export const en = {
   importNotTheirs:
     'This is not a file Read knows. Choose the .zip from Pocket or Omnivore as it was given, the .csv from Readwise (with the .zip of a Reader library, if you have it), or My Clippings.txt from a Kindle.',
   importNoList:
-    'This .zip has the files of your Reader library, but not its list. Choose it together with the .csv Reader gives, both at once.',
+    'This .zip has the texts of your Reader library, but not which are yours and which came from your feeds. That is in the .csv: in Reader, choose “Export Library as CSV”, then add that file here.',
+  importChooseList: 'Choose the .csv',
   importDo: 'Bring them in',
   textsWaiting: (n: number) =>
     n === 1 ? 'One text still to read from its page' : `${n.toLocaleString('en')} texts still to read from their pages`,
@@ -2691,7 +2692,8 @@ export const it: Words = {
   importNotTheirs:
     'Non è un file che Read conosce. Scegli lo .zip di Pocket o Omnivore così come ti è stato dato, il .csv di Readwise (con lo .zip di una libreria di Reader, se ce l’hai), o My Clippings.txt di un Kindle.',
   importNoList:
-    'Questo .zip ha i file della tua libreria di Reader, ma non il suo elenco. Sceglilo insieme al .csv che dà Reader, tutti e due in una volta.',
+    'Questo .zip ha i testi della tua libreria di Reader, ma non dice quali sono tuoi e quali sono arrivati dai feed. Lo dice il .csv: in Reader scegli “Export Library as CSV”, poi aggiungi qui quel file.',
+  importChooseList: 'Scegli il .csv',
   importDo: 'Portali qui',
   textsWaiting: (n: number) =>
     n === 1

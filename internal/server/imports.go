@@ -41,7 +41,7 @@ func (s *Server) importRoutes() {
 
 var (
 	errNotSaved   = &failure{http.StatusBadRequest, "not_saved_links", "This is not a file Read knows. Choose the .zip from Pocket or Omnivore as it was given, the .csv from Readwise, with the .zip of a Reader library if you have it, or My Clippings.txt from a Kindle."}
-	errReaderList = &failure{http.StatusBadRequest, "reader_list", "This .zip has the files of a Reader library but not its list. Choose it together with the .csv Reader gives."}
+	errReaderList = &failure{http.StatusBadRequest, "reader_list", "This .zip has the files of a Reader library but not its list. Send it together with the .csv that Export Library as CSV gives in Reader."}
 	errSavedMany  = &failure{http.StatusRequestEntityTooLarge, "too_many_links", "This file holds more than Read brings in at once: 50,000 links and 100,000 highlights."}
 	errImportBusy = &failure{http.StatusConflict, "importing", "Another file is being brought in. Try again when it is done."}
 	errFrom       = &failure{http.StatusBadRequest, "from", "Say where the links come from in a few words, such as Instapaper."}

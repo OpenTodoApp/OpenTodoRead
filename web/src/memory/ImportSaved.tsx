@@ -4,12 +4,13 @@ import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
 import { Button, Problem } from '../ui'
+import { FileButton } from './FileRow'
 
 /** The links saved in another app, or what was highlighted in books there, from the file it gave: first what is in it, then, if the person says so, into
  * the memory. */
 export function ImportSaved({
   words,
-  files,
+  files: chosen,
   found: known,
   onImported,
   onClose,
@@ -21,13 +22,14 @@ export function ImportSaved({
   onImported: (r: Imported) => void
   onClose: () => void
 }) {
+  const [files, setFiles] = useState(chosen)
+  const [noList, setNoList] = useState(false) // the .zip of a Reader library came without its .csv
   const [found, setFound] = useState(known)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const reason = useCallback(
     (e: unknown) => {
       if (!(e instanceof Refusal)) return words.offline
-      if (e.code === 'reader_list') return words.importNoList
       return e.code === 'not_saved_links' ? words.importNotTheirs : e.message || words.offline
     },
     [words],
@@ -38,12 +40,23 @@ export function ImportSaved({
     let gone = false
     api.importSaved(files, true).then(
       (r) => !gone && setFound(r),
-      (e: unknown) => !gone && setProblem(reason(e)),
+      (e: unknown) => {
+        if (gone) return
+        if (e instanceof Refusal && e.code === 'reader_list') setNoList(true)
+        else setProblem(reason(e))
+      },
     )
     return () => {
       gone = true
     }
   }, [files, known, reason])
+
+  const reading = !found && !problem && !(noList && files.length === 1)
+
+  function addList([list]: File[]) {
+    setProblem('')
+    setFiles([chosen[0], list])
+  }
 
   async function bring() {
     setBusy(true)
@@ -85,21 +98,32 @@ export function ImportSaved({
           </div>
         ) : (
           !problem && (
-            <p role="status" className="text-body text-muted">
-              {words.importReading}
+            <p role="status" className={`text-body ${reading ? 'text-muted' : 'text-default'}`}>
+              {reading ? words.importReading : words.importNoList}
             </p>
           )
         )}
         <Problem>{problem}</Problem>
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>{words.cancel}</Button>
-          <Button
-            variant="primary"
-            disabled={!found || found.found + found.books === 0 || busy}
-            onClick={() => void bring()}
-          >
-            {busy ? words.importing : words.importDo}
-          </Button>
+          {noList && !found ? (
+            <FileButton
+              className="ui-btn--primary ui-btn--md"
+              accept=".csv,text/csv"
+              disabled={reading}
+              onFiles={addList}
+            >
+              {words.importChooseList}
+            </FileButton>
+          ) : (
+            <Button
+              variant="primary"
+              disabled={!found || found.found + found.books === 0 || busy}
+              onClick={() => void bring()}
+            >
+              {busy ? words.importing : words.importDo}
+            </Button>
+          )}
         </div>
       </div>
     </Dialog>

@@ -334,6 +334,23 @@ export const ImportALibrary: StoryObj = {
   ),
 }
 
+/** Only the .zip of a Reader library was chosen: Read asks for the .csv that goes with it. */
+export const ImportNoList: StoryObj = {
+  beforeEach: () => {
+    const real = window.fetch
+    window.fetch = (input, init) =>
+      String(input).endsWith('/memory/import/preview')
+        ? Promise.resolve(Response.json({ error: { code: 'reader_list', message: '' } }, { status: 400 }))
+        : real(input, init)
+    return () => {
+      window.fetch = real
+    }
+  },
+  render: () => (
+    <ImportSaved words={words} files={[new File([], 'library.zip')]} onImported={nothing} onClose={nothing} />
+  ),
+}
+
 /** What the clippings of a Kindle hold. */
 export const ImportClippings: StoryObj = {
   render: () => (

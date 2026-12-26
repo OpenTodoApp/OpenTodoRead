@@ -34,11 +34,16 @@ Va bene anche un `.csv` fatto da te, con le colonne `Highlight`, `Title`, `Autho
 
 ## Da Readwise Reader
 
-Reader dà tutta la tua libreria in due file, dalle sue impostazioni: un `.csv` con l’elenco e uno `.zip` con i testi, i PDF e gli EPUB. In **Conserva una pagina web**, sotto **Da Pocket, Omnivore, Readwise o un Kindle**, scegli tutti e due insieme.
+Reader dà la tua libreria in due file, e servono tutti e due. Nelle sue impostazioni, sotto **Export account data**, scegli:
+
+- **Export Library as CSV**: un `.csv` con l’elenco. Dice che cosa è tuo e che cosa è solo arrivato dai feed, con gli indirizzi, le etichette e i giorni.
+- **Export Full Files and Articles**: uno `.zip` con i testi, i PDF e gli EPUB, senza niente di tutto questo.
+
+Poi, in **Conserva una pagina web**, sotto **Da Pocket, Omnivore, Readwise o un Kindle**, scegli tutti e due insieme. Se scegli solo lo `.zip`, Read ti chiede il `.csv`. Ecco che cosa ne fa:
 
 - Quello che lì era ancora da leggere va in **Più tardi**, con le sue etichette come [raccolte](collections.md). Quello che avevi archiviato va nella memoria, in una categoria con il nome della sua prima etichetta.
 - I PDF, gli EPUB e le newsletter arrivano dallo `.zip`, e così i testi delle pagine web, anche di quelle che non ci sono più.
-- Quello che è solo passato dai tuoi feed resta fuori, e Read ti dice quanti erano. Per seguire gli stessi feed, importa il file OPML di Reader dalle [Fonti](sources.md).
+- Quello che è solo passato dai tuoi feed resta fuori, e Read ti dice quanti erano. Per seguire gli stessi feed, scegli **Export Feeds as OPML** in Reader e importa quel file dalle [Fonti](sources.md).
 - Una cosa che è già qui, per il suo indirizzo o perché è lo stesso file, non c’è due volte. Gli stessi file un’altra volta portano solo quello che è nuovo: quello che hai letto qui, o tolto da Più tardi, resta così.
 - Il punto a cui eri arrivato non resta. Un PDF bloccato o rovinato resta fuori, oppure resta come link se ha un indirizzo.
 
