@@ -18,6 +18,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
   already brought in keeps the text it has; **Pages** above it shows it as it is.
 - **The number beside a category of the memory** is how many things are in that category, no longer in the whole memory.
 
+- **Follow someone on Mastodon or Bluesky by their name.** In **Add a source**, write `@name@server` or `@name.bsky.social`: their
+  public posts arrive as any other source's. The address of their page worked already. *For scripts and agents:* the same wherever a
+  source is added.
+
 ## 0.8.0 - 2026-12-26
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no

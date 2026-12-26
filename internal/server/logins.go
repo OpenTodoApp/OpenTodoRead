@@ -8,6 +8,7 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/OpenTodoApp/OpenTodoRead/internal/feed"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/fetch"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
@@ -43,6 +44,9 @@ func (l *login) at(address *url.URL) (*outbound.Login, error) {
 // the one kept for the source followed there. It answers with the address without them. An address that cannot be read is
 // left for the fetcher to refuse.
 func (s *Server) loginFor(ctx context.Context, address string, given *login) (string, *outbound.Login, error) {
+	if page, _ := feed.Account(address); page != "" {
+		return address, nil, nil // @name@server: what is before the server is not a name to sign in with
+	}
 	full := address
 	if !strings.Contains(full, "://") {
 		full = "https://" + full

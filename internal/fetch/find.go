@@ -1,6 +1,7 @@
 package fetch
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -68,6 +69,9 @@ func (f *Fetcher) Find(ctx context.Context, address, list string, login *outboun
 
 func (f *Fetcher) find(ctx context.Context, address, list string, login *outbound.Login, proxy bool) (*Found, error) {
 	address = strings.TrimSpace(address)
+	if page, asks := feed.Account(address); page != "" {
+		address = f.accountPage(ctx, page, asks, proxy)
+	}
 	if !strings.Contains(address, "://") {
 		address = "https://" + address
 	}
@@ -115,6 +119,19 @@ func (f *Fetcher) find(ctx context.Context, address, list string, login *outboun
 		return nil, err
 	}
 	return s.site(ctx, a)
+}
+
+// accountPage is where the server of an account says its page is, often under another name than the account's; page when
+// it does not say.
+func (f *Fetcher) accountPage(ctx context.Context, page, asks string, proxy bool) string {
+	if asks == "" {
+		return page
+	}
+	a, err := f.Client.Get(ctx, outbound.Request{URL: asks, Accept: "application/jrd+json, application/json", Proxy: proxy, Limit: 1 << 20})
+	if err != nil || a.Status != 200 {
+		return page
+	}
+	return cmp.Or(feed.AccountPage(a.Body), page)
 }
 
 // search is one look for a site's feed: it asks for no address twice, and for a few in all.
