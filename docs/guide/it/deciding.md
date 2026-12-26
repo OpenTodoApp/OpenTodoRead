@@ -61,6 +61,10 @@ La pagina di un video di YouTube, di un canale che segui o salvata in **Più tar
 
 Una fonte o una cartella si apre su ciò che è da leggere. Sopra il suo elenco, **Tutti** mostra anche ciò che hai letto, e **Più tardi** ciò che hai rimandato. Quando non c’è niente da leggere, **Mostra quelli già letti** fa lo stesso.
 
+## L’indice di un testo lungo
+
+Un libro, o un articolo di almeno dieci minuti con tre titoli o più, ha in alto un bottone con una lista: **Indice**. Mostra i capitoli, i minuti di ognuno e quello in cui sei; premine uno per andarci. **Ascolta** è allora dietro i tre puntini. I nomi sono i titoli nel testo: un libro che non segna i capitoli come titoli qui non ha un indice.
+
 ## Con la tastiera
 
 `j` e `k` si spostano, `Invio` apre, `d` rimanda, `x` salta. In un articolo `m` lo segna letto o da leggere, `s` lo conserva e `v` apre l’originale.

@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The contents of a book.** A book, or a long article with headings, has its chapters behind a button above it, with the minutes each
+  takes and the one you are in. Press one to go there. In those texts **Listen** is behind the three dots.
 - **Move your whole Readwise Reader library here.** In the memory, choose + and then the two files Reader gives, the `.csv` and the
   `.zip`, together. What was still to read goes under Later with its tags, what you had archived in the memory, with the texts,
   PDFs, EPUBs and newsletters. What only passed through your feeds stays out, nothing is there twice, and the same files again bring
