@@ -10,10 +10,10 @@ The Read app for Android and iPhone opens your own server, with what only an app
 
 ## A server that asks for a certificate
 
-Some people put a proxy in front of their server that lets in only the devices with a certificate (mutual TLS). When yours asks, the app says so and shows **Choose certificate**.
+Some people put a proxy in front of their server that lets in only the devices with a certificate (mutual TLS). When yours asks, the Android app says so and shows **Choose certificate**.
 
 - **On Android** first install the certificate in the phone's settings: search there for "certificate", and choose the one for VPN and apps. Then pick it in the list that Android shows. Read keeps only its name.
-- **On iPhone** choose the `.p12` file, in Files or iCloud Drive, and type its password. An app cannot use the certificates installed in the iPhone's Settings, so Read needs the file once: it keeps the key in the phone's keychain, and neither the file nor the password.
+- **On iPhone** this comes with a later version of the app, where you will choose your `.p12` file. Until then, install the certificate in the iPhone's Settings and open Read in Safari.
 - When the certificate expires, the app says that the server did not accept it, and you choose the new one there.
 - **Change server** forgets it.
 

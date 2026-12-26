@@ -31,7 +31,7 @@ else too.
 
 **Https.** Put a reverse proxy with a certificate in front (Caddy, Traefik, Nginx Proxy Manager) and set
 `OTR_PUBLIC_URL`. It must pass the `Host` header. Installing Read as an app on a phone and reading offline need https.
-If the proxy asks each device for a certificate (mutual TLS), the phone apps [can offer one](guide/phone.md).
+If the proxy asks each device for a certificate (mutual TLS), the Android app [can offer one](guide/phone.md); the iPhone app will with a later version.
 
 ### Sites that refuse your server
 

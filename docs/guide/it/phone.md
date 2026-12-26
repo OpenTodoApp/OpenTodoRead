@@ -10,10 +10,10 @@ L'app Read per Android e iPhone apre il tuo server, con ciò che solo un'app pu�
 
 ## Un server che chiede un certificato
 
-C'è chi mette davanti al server un proxy che lascia entrare solo i dispositivi con un certificato (mutual TLS). Quando il tuo lo chiede, l'app lo dice e mostra **Scegli certificato**.
+C'è chi mette davanti al server un proxy che lascia entrare solo i dispositivi con un certificato (mutual TLS). Quando il tuo lo chiede, l'app per Android lo dice e mostra **Scegli certificato**.
 
 - **Su Android** installa prima il certificato nelle impostazioni del telefono: cerca lì "certificato", e scegli quello per VPN e app. Poi sceglilo nell'elenco che mostra Android. Read ne tiene solo il nome.
-- **Su iPhone** scegli il file `.p12`, in File o iCloud Drive, e scrivi la sua password. Un'app non può usare i certificati installati nelle Impostazioni dell'iPhone, quindi a Read serve il file una volta: tiene la chiave nel portachiavi del telefono, e non il file né la password.
+- **Su iPhone** arriva con una prossima versione dell'app, dove sceglierai il tuo file `.p12`. Fino ad allora installa il certificato nelle Impostazioni dell'iPhone e apri Read in Safari.
 - Quando il certificato scade, l'app dice che il server non l'ha accettato, e lì scegli quello nuovo.
 - **Cambia server** lo dimentica.
 

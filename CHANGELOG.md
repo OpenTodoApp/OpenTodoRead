@@ -61,9 +61,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **The page no longer zooms by accident on a phone.** Pressing a field on an iPhone does not enlarge the page any more. In the
   app, or with Read on the home screen, neither do two fingers: who wants it turns on **Zoom with two fingers** in Settings ›
   Appearance. An article's text size is where it was.
-- **The phone apps reach a server that asks for a certificate** (mutual TLS). When yours does, the app says so and lets you choose
-  it: on Android among those installed on the phone, on iPhone from your `.p12` file. It is offered to your server only, and
-  forgotten when you change server.
+- **The Android app reaches a server that asks for a certificate** (mutual TLS). When yours does, the app says so and lets you
+  choose it among those installed on the phone. It is offered to your server only, and forgotten when you change server. On iPhone
+  it comes with a later version of the app.
 - **A slow AI at home can take its time.** Read waited three minutes for the AI. For Ollama and compatible servers, Settings › AI
   now lets it wait 10, 30 or 60, for everything it asks. The answer also arrives when your browser or a proxy would have
   given up long before, and Today opens at once with five by your signals until the AI has chosen. *For scripts and agents:*
