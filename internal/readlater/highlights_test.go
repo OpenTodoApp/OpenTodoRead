@@ -2,6 +2,7 @@ package readlater
 
 import (
 	"errors"
+	"io"
 	"strings"
 	"testing"
 	"time"
@@ -97,6 +98,55 @@ func TestReaderFeeds(t *testing.T) {
 	f = open(t, head+strings.Repeat("A,https://a.example/1,x,,,0,feed,True\n", MaxLinks+1))
 	if len(f.Links) != 0 || f.Feed != MaxLinks+1 {
 		t.Errorf("%d links, %d of feeds", len(f.Links), f.Feed)
+	}
+}
+
+// The list and the zip of a Reader library, in any order; the zip says nothing without the list.
+func TestReaderLibrary(t *testing.T) {
+	const a, b, c = "01habcdefghjkmnpqrstvwxyz0", "01habcdefghjkmnpqrstvwxyz1", "01habcdefghjkmnpqrstvwxyz2"
+	list := "Title,URL,ID,Document tags,Saved date,Reading progress,Location,Seen\n" +
+		"One,https://a.example/1," + a + ",,,0,new,True\nTwo,private://read/2," + b + ",,,0,archive,True\nThree,https://a.example/3," + c + ",,,0,feed,True\n"
+	z := pack(t, "Library/One ("+a+").html", "<p>One</p>", "Library/Two (part (1)) ("+b+").epub", "PK two", "Feed/Three ("+c+").html", "<p>Three</p>", "Library/Four.html", "x")
+	files := io.NewSectionReader(z, 0, z.Size())
+	rows := io.NewSectionReader(strings.NewReader(list), 0, int64(len(list)))
+	for _, two := range [][2]*io.SectionReader{{rows, files}, {files, rows}} {
+		f, err := OpenLibrary(two[0], two[1])
+		if err != nil || len(f.Links) != 2 || f.Feed != 1 {
+			t.Fatalf("%+v %v", f, err)
+		}
+		one, two := &f.Links[0], &f.Links[1]
+		if !one.Unread || one.HasFile() || f.Page(one) != "<p>One</p>" || two.Unread || two.HasPage() || !two.HasFile() {
+			t.Errorf("%+v %+v", one, two)
+		}
+		if name, file, err := f.Original(two, 100); err != nil || !strings.HasSuffix(name, ".epub") || string(file) != "PK two" {
+			t.Errorf("%q %q %v", name, file, err)
+		}
+		if _, _, err := f.Original(two, 3); err == nil {
+			t.Error("a file larger than allowed")
+		}
+	}
+	if _, err := Open(z, z.Size()); !errors.Is(err, ErrNoList) {
+		t.Errorf("alone: %v", err)
+	}
+	for _, two := range [][2]*io.SectionReader{{rows, rows}, {files, files}} {
+		if _, err := OpenLibrary(two[0], two[1]); !errors.Is(err, ErrUnknown) {
+			t.Errorf("two of a kind: %v", err)
+		}
+	}
+}
+
+func TestReaderAddress(t *testing.T) {
+	for in, want := range map[string]string{
+		"https://a.example/1":                               "https://a.example/1",
+		"https://a.example/1?__readwiseLocation=":           "https://a.example/1",
+		"https://a.example/1?rw_tt_thread=True&id=2#part":   "https://a.example/1?id=2#part",
+		"https://a.example/1?id=2&rw_yt_language=en&page=3": "https://a.example/1?id=2&page=3",
+		"https://a.example/1?rw_a=1&rw_b=2":                 "https://a.example/1",
+		"https://a.example/1?crw_a=1":                       "https://a.example/1?crw_a=1",
+	} {
+		if got := readerAddress(in); got != want {
+			t.Errorf("%s: %s, want %s", in, got, want)
+		}
 	}
 }
 

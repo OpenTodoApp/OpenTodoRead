@@ -47,8 +47,8 @@ func counts(name string) bool {
 	return strings.HasPrefix(name, "utm_")
 }
 
-// addressKey is the same for the addresses of one page: with http or https, with or without the last slash.
-func addressKey(address string) string {
+// AddressKey is the same for the addresses of one page: with http or https, with or without the last slash.
+func AddressKey(address string) string {
 	clean, ok := CleanAddress(address)
 	if !ok {
 		return ""
@@ -66,9 +66,9 @@ type querier interface {
 }
 
 // sameAddress finds the rows of a table whose url is the page at address, oldest first. The index on url narrows the
-// rows to the addresses that begin the same; addressKey then compares them.
+// rows to the addresses that begin the same; AddressKey then compares them.
 func sameAddress(ctx context.Context, db querier, table, address string) ([]int64, error) {
-	key := addressKey(address)
+	key := AddressKey(address)
 	if key == "" {
 		return nil, nil
 	}
@@ -87,7 +87,7 @@ func sameAddress(ctx context.Context, db querier, table, address string) ([]int6
 		if err := rows.Scan(&id, &found); err != nil {
 			return nil, err
 		}
-		if addressKey(found) == key {
+		if AddressKey(found) == key {
 			ids = append(ids, id)
 		}
 	}

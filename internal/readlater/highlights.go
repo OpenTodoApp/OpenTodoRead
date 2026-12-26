@@ -328,11 +328,15 @@ func (f *File) readerList(r io.Reader) error {
 			if field("url") == "" {
 				return nil
 			}
-			if strings.EqualFold(field("location"), "feed") {
+			l := Link{URL: readerAddress(field("url")), Title: field("title"), ID: field("id"), Saved: someDay(field("saved date")), Tags: tagList(field("document tags"))}
+			switch strings.ToLower(field("location")) {
+			case "feed":
 				f.Feed++
 				return nil
+			case "new", "later", "shortlist":
+				l.Unread = true
 			}
-			return f.add(Link{URL: field("url"), Title: field("title"), Saved: someDay(field("saved date")), Tags: tagList(field("document tags"))})
+			return f.add(l)
 		})
 	if err == nil {
 		f.From = Readwise

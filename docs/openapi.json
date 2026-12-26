@@ -3784,6 +3784,9 @@
                           },
                           "type": "array"
                         },
+                        "file": {
+                          "type": "string"
+                        },
                         "id": {
                           "type": "integer"
                         },
@@ -8338,6 +8341,9 @@
                     "highlightsAdded": {
                       "type": "integer"
                     },
+                    "later": {
+                      "type": "integer"
+                    },
                     "skipped": {
                       "type": "integer"
                     },
@@ -8356,6 +8362,7 @@
                     "found",
                     "from",
                     "highlightsAdded",
+                    "later",
                     "skipped",
                     "waiting",
                     "withText"
@@ -8374,7 +8381,7 @@
                 }
               }
             },
-            "description": "Bad Request: `not_saved_links`"
+            "description": "Bad Request: `not_saved_links`, `reader_list`"
           },
           "401": {
             "content": {
@@ -8397,7 +8404,7 @@
             "description": "Forbidden: `demo`"
           }
         },
-        "summary": "Brings in the links saved in Pocket or Omnivore, and what was highlighted on a Kindle or in Readwise: the body is the file (.zip, up to 500 MB, a .csv, or My Clippings.txt), as application/octet-stream. Highlights of something without an address, such as a book, become one kept thing (onlyHighlights). Titles, tags, days, highlights and the texts in the file are kept; the other texts are read from their pages in the background. What is in the memory already is not kept twice.",
+        "summary": "Brings in the links saved in Pocket or Omnivore, and what was highlighted on a Kindle or in Readwise: the body is the file (.zip, up to 500 MB, a .csv, or My Clippings.txt), as application/octet-stream. Highlights of something without an address, such as a book, become one kept thing (onlyHighlights). Titles, tags, days, highlights and the texts in the file are kept; the other texts are read from their pages in the background. What is in the memory already is not kept twice. A Readwise Reader library is its .csv and its .zip, sent together as multipart/form-data, in any order: what was still to read goes under Later (later), the rest in the memory, and what only passed through its feeds is left out (feed). skipped have no web address and no file.",
         "tags": [
           "Memory"
         ]
@@ -8434,6 +8441,9 @@
                     "highlightsAdded": {
                       "type": "integer"
                     },
+                    "later": {
+                      "type": "integer"
+                    },
                     "skipped": {
                       "type": "integer"
                     },
@@ -8452,6 +8462,7 @@
                     "found",
                     "from",
                     "highlightsAdded",
+                    "later",
                     "skipped",
                     "waiting",
                     "withText"
@@ -8461,6 +8472,16 @@
               }
             },
             "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `reader_list`"
           },
           "401": {
             "content": {
@@ -8483,7 +8504,7 @@
             "description": "Forbidden: `demo`"
           }
         },
-        "summary": "Says what bringing in the same file would do, and changes nothing: how many links it has, how many are new (added) and how many have their text in it.",
+        "summary": "Says what bringing in the same file would do, and changes nothing: how many links it has, how many are new (added), how many have their text or file in it, and how many go under Later.",
         "tags": [
           "Memory"
         ]

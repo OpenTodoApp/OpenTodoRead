@@ -9,13 +9,13 @@ import { Button, Problem } from '../ui'
  * the memory. */
 export function ImportSaved({
   words,
-  file,
+  files,
   found: known,
   onImported,
   onClose,
 }: {
   words: Words
-  file: File
+  files: File[]
   /** What is in the file, when it is known already. */
   found?: Imported
   onImported: (r: Imported) => void
@@ -27,6 +27,7 @@ export function ImportSaved({
   const reason = useCallback(
     (e: unknown) => {
       if (!(e instanceof Refusal)) return words.offline
+      if (e.code === 'reader_list') return words.importNoList
       return e.code === 'not_saved_links' ? words.importNotTheirs : e.message || words.offline
     },
     [words],
@@ -35,20 +36,20 @@ export function ImportSaved({
   useEffect(() => {
     if (known) return
     let gone = false
-    api.importSaved(file, true).then(
+    api.importSaved(files, true).then(
       (r) => !gone && setFound(r),
       (e: unknown) => !gone && setProblem(reason(e)),
     )
     return () => {
       gone = true
     }
-  }, [file, known, reason])
+  }, [files, known, reason])
 
   async function bring() {
     setBusy(true)
     setProblem('')
     try {
-      onImported(await api.importSaved(file, false))
+      onImported(await api.importSaved(files, false))
     } catch (e) {
       setProblem(reason(e))
       setBusy(false)
@@ -77,7 +78,9 @@ export function ImportSaved({
                 {found.found > 0 && <p>{words.importNew(found.added, found.found)}</p>}
               </>
             )}
+            {found.later > 0 && <p>{words.importLater(found.later)}</p>}
             {found.feed > 0 && <p>{words.importFeed(found.feed)}</p>}
+            {found.skipped > 0 && <p>{words.importSkipped(found.skipped)}</p>}
             {found.added > found.withText && <p className="text-muted">{words.importTexts}</p>}
           </div>
         ) : (

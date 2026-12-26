@@ -419,15 +419,18 @@ export type Kept = {
   /** Where its highlights and notes are shared; only on something read on its own. */
   page?: SharedPage
 }
-/** What a file of Pocket or Omnivore holds, and how much of it is new. */
+/** What a file of another app holds, and how much of it is new. */
 export type Imported = {
   from: string
   found: number
   added: number
   withText: number
+  /** Those with no web address, and no text or file to keep in its place. */
   skipped: number
   /** Articles of a Reader library that only passed through its feeds, and are left out. */
   feed: number
+  /** Those of a Reader library that were still to read there, and go under Later. */
+  later: number
   /** All the kept things whose text is still to be read. */
   waiting: number
   /** Things without an address, such as books, with what was highlighted in them. */
@@ -602,13 +605,15 @@ async function call<T>(
   method: string,
   path: string,
   body?: unknown,
-  raw?: string | Blob,
+  raw?: string | Blob | FormData,
   more?: Record<string, string>,
   keepalive?: boolean,
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', ...more }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
-  if (raw !== undefined) headers['Content-Type'] = typeof raw === 'string' ? 'text/xml' : 'application/octet-stream'
+  // The browser writes a form's own, with what parts it.
+  if (raw !== undefined && !(raw instanceof FormData))
+    headers['Content-Type'] = typeof raw === 'string' ? 'text/xml' : 'application/octet-stream'
   let r: Response
   try {
     r = await fetch(path, {
@@ -892,9 +897,16 @@ export const api = {
     call<{ item: Item }>('POST', `/api/v1/files?name=${encodeURIComponent(file.name)}`, undefined, file),
   /** Any web page, by its address; again for one without its text, tries to read it again. */
   keepPage: (url: string, title = '') => call<{ kept: Kept }>('POST', '/api/v1/memory', { url, title }),
-  /** Brings in the links of a file Pocket or Omnivore gave; with preview, only says what is in it. */
-  importSaved: (file: Blob, preview: boolean) =>
-    call<Imported>('POST', `/api/v1/memory/import${preview ? '/preview' : ''}`, undefined, file),
+  /** Brings in the links of a file another app gave, or of the two of a Reader library; with preview, only says what is
+   * in them. */
+  importSaved: (files: Blob[], preview: boolean) => {
+    let sent: Blob | FormData = files[0]
+    if (files.length > 1) {
+      sent = new FormData()
+      for (const f of files) sent.append('file', f)
+    }
+    return call<Imported>('POST', `/api/v1/memory/import${preview ? '/preview' : ''}`, undefined, sent)
+  },
   importing: () => call<{ waiting: number }>('GET', '/api/v1/memory/import'),
   kept: async (id: number) => {
     const { kept, page } = await call<{ kept: Kept; page?: SharedPage | null }>('GET', `/api/v1/memory/${id}`)

@@ -370,8 +370,11 @@ func TestCLI(t *testing.T) {
 	} else if !strings.Contains(out, "40 only passed through your feeds") {
 		t.Errorf("import -preview: %q", out)
 	}
-	if out, err := do("import", saved); err != nil || !strings.Contains(out, "2 brought in; 1 wait") || !strings.Contains(out, "1 are not addresses") || !strings.HasPrefix(patched[1], "/api/v1/memory/import application") {
+	if out, err := do("import", saved); err != nil || !strings.Contains(out, "2 brought in; 1 wait") || !strings.Contains(out, "1 have no web address") || !strings.HasPrefix(patched[1], "/api/v1/memory/import application") {
 		t.Errorf("import: %q %v %v", out, err, patched)
+	}
+	if _, err := do("import", saved, saved); err != nil || !strings.HasPrefix(patched[2], "/api/v1/memory/import multipart/form-data; boundary=") || strings.Count(patched[2], "PK the file") != 2 {
+		t.Errorf("import, two files: %v %v", err, patched)
 	}
 	if out, err := do("import"); err != nil || out != "1 wait for their text.\n" {
 		t.Errorf("import, waiting: %q %v", out, err)

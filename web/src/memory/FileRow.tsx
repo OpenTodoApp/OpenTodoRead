@@ -4,13 +4,15 @@ export function FileRow({
   choose,
   accept,
   disabled,
-  onFile,
+  multiple,
+  onFiles,
 }: {
   label: string
   choose: string
   accept: string
   disabled?: boolean
-  onFile: (f: File) => void
+  multiple?: boolean
+  onFiles: (files: File[]) => void
 }) {
   return (
     <div className="mt-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-default pt-4">
@@ -25,9 +27,10 @@ export function FileRow({
           aria-label={`${choose}: ${label}`}
           className="sr-only"
           disabled={disabled}
+          multiple={multiple}
           onChange={(e) => {
-            const f = e.target.files?.[0]
-            if (f) onFile(f)
+            const files = [...(e.target.files ?? [])]
+            if (files.length > 0) onFiles(files)
             e.target.value = '' // so that the same one can be chosen again
           }}
         />

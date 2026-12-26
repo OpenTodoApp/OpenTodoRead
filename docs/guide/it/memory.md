@@ -26,11 +26,23 @@ Non resta scritto se avevi letto o archiviato un link: la memoria non fa questa 
 Anche quello che hai sottolineato nei libri può stare qui. In **Conserva una pagina web**, sotto **Da Pocket, Omnivore, Readwise o un Kindle**, scegli uno di questi:
 
 - **Kindle**: il file `My Clippings.txt`, nella cartella `documents` del dispositivo collegato al computer con un cavo.
-- **Readwise**: il `.csv` con tutte le tue sottolineature, dalla sua pagina di esportazione. Va bene anche il `.csv` di una libreria di Reader: i suoi link vengono conservati come quelli di Pocket.
+- **Readwise**: il `.csv` con tutte le tue sottolineature, dalla sua pagina di esportazione.
 
 Ogni libro diventa una cosa sola nella memoria, fatta delle sue sottolineature con accanto le tue note. Si cercano, rispondono alle domande e tornano da te come quelle di un articolo. Read ti dice prima quante sono nuove. Scegli di nuovo lo stesso file dopo il prossimo libro: entra solo quello che è nuovo, e quello che hai tolto non torna.
 
 Va bene anche un `.csv` fatto da te, con le colonne `Highlight`, `Title`, `Author`, `URL`, `Note` e `Date`; servono solo le prime due. Per un libro di carta, dai a un assistente [collegato a Read](agents.md) la foto di una pagina sottolineata e chiedigli di portare qui le parole.
+
+## Da Readwise Reader
+
+Reader dà tutta la tua libreria in due file, dalle sue impostazioni: un `.csv` con l’elenco e uno `.zip` con i testi, i PDF e gli EPUB. In **Conserva una pagina web**, sotto **Da Pocket, Omnivore, Readwise o un Kindle**, scegli tutti e due insieme.
+
+- Quello che lì era ancora da leggere va in **Più tardi**, con le sue etichette come [raccolte](collections.md). Quello che avevi archiviato va nella memoria, in una categoria con il nome della sua prima etichetta.
+- I PDF, gli EPUB e le newsletter arrivano dallo `.zip`, e così i testi delle pagine web, anche di quelle che non ci sono più.
+- Quello che è solo passato dai tuoi feed resta fuori, e Read ti dice quanti erano. Per seguire gli stessi feed, importa il file OPML di Reader dalle [Fonti](sources.md).
+- Una cosa che è già qui, per il suo indirizzo o perché è lo stesso file, non c’è due volte. Gli stessi file un’altra volta portano solo quello che è nuovo: quello che hai letto qui, o tolto da Più tardi, resta così.
+- Il punto a cui eri arrivato non resta. Un PDF bloccato o rovinato resta fuori, oppure resta come link se ha un indirizzo.
+
+Va bene anche il `.csv` da solo: i testi si leggono allora dalle loro pagine, e quello che non ha un indirizzo web resta fuori. Per le tue sottolineature, esporta anche il `.csv` di Readwise e sceglilo dopo.
 
 ## Il suo posto
 

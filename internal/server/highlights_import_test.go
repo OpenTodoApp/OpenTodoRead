@@ -73,7 +73,7 @@ func TestImportReader(t *testing.T) {
 	it := b.must(200, "POST", "/api/v1/saved", map[string]any{"url": "https://coast.example/boats", "title": "The boats", "html": text})["item"].(map[string]any)
 
 	file := "Title,URL,ID,Document tags,Saved date,Reading progress,Location,Seen\n" +
-		"Boats,http://coast.example/boats/?utm_source=x,a,\"['sea', 'work']\",2024-05-06 07:08:09+00:00,0.5,new,True\n" +
+		"Boats,http://coast.example/boats/?utm_source=x,a,\"['sea', 'work']\",2024-05-06 07:08:09+00:00,0.5,archive,True\n" +
 		"Boats again,https://coast.example/boats,b,,2024-05-07 07:08:09+00:00,0,later,True\n" +
 		"The pier,https://coast.example/pier,c,,2024-05-06 07:08:09+00:00,1,archive,True\n" +
 		"A letter,mailto:reader-forwarded-email/1,d,,2024-05-06 07:08:09+00:00,0,new,True\n" +

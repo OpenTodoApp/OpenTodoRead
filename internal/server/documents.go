@@ -77,6 +77,19 @@ func (s *Server) readDocument(ctx context.Context, name string, file []byte, sou
 }
 
 func (s *Server) addFile(ctx context.Context, name, kind, hash string, file []byte, source string) (*store.Item, error) {
+	in, err := s.fileText(ctx, name, kind, hash, file)
+	if err != nil {
+		return nil, err
+	}
+	id, err := s.storeFile(ctx, *in, name, hash, file, source)
+	if err != nil {
+		return nil, err
+	}
+	return s.Store.Item(ctx, id)
+}
+
+// fileText reads a file as the article it becomes.
+func (s *Server) fileText(ctx context.Context, name, kind, hash string, file []byte) (*store.NewItem, error) {
 	d, err := document.Apart(ctx, s.Program, kind, file)
 	switch {
 	case ctx.Err() != nil:
@@ -112,22 +125,16 @@ func (s *Server) addFile(ctx context.Context, name, kind, hash string, file []by
 		in.Title = "File"
 	}
 	in.Summary, in.Picture = content.Shorten(in.Text, 280), content.Picture(in.Content)
-	src, err := s.Store.SavedSource(ctx, source, s.Now())
+	return &in, nil
+}
+
+// storeFile makes that article one of the source of saved pages, with the file beside it.
+func (s *Server) storeFile(ctx context.Context, in store.NewItem, name, hash string, file []byte, source string) (int64, error) {
+	id, err := s.addToSaved(ctx, in, source)
 	if err != nil {
-		return nil, err
+		return 0, err
 	}
-	if _, err := s.Store.AddItems(ctx, src.ID, []store.NewItem{in}, s.Now()); err != nil {
-		return nil, err
-	}
-	id, err := s.Store.ItemOf(ctx, src.ID, in.GUID)
-	if err != nil {
-		return nil, err
-	}
-	if err := s.Store.SetFile(ctx, id, name, kind, hash, file); err != nil {
-		return nil, err
-	}
-	s.Added()
-	return s.Store.Item(ctx, id)
+	return id, s.Store.SetFile(ctx, id, name, in.EnclosureType, hash, file)
 }
 
 // itemFile gives the original back.

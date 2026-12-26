@@ -85,6 +85,55 @@ func articleAt(ctx context.Context, tx *sql.Tx, address string) (*Item, error) {
 	return nil, nil
 }
 
+// ImportItem keeps an article made of something brought in, as Import does a link, and says whether it was not in the
+// memory. read marks it read: it was made just now, and only to be kept.
+func (s *Store) ImportItem(ctx context.Context, item int64, in Imported, read bool, now time.Time) (added bool, err error) {
+	err = s.inTx(ctx, func(tx *sql.Tx) error {
+		it, err := itemIn(ctx, tx, item)
+		if err != nil {
+			return err
+		}
+		if it.Kept > 0 {
+			return importAgain(ctx, tx, it.Kept, in, now)
+		}
+		if read {
+			if _, err := tx.ExecContext(ctx, "INSERT INTO item_states (item_id, read_at) VALUES (?, ?) ON CONFLICT DO NOTHING", item, now.Unix()); err != nil {
+				return err
+			}
+		}
+		added = true
+		return importArticle(ctx, tx, it, in, now)
+	})
+	return added, err
+}
+
+// ImportLater puts an article off to read later since a day, unless the person did something with it already: what they
+// read here, or took off the list, stays so. Its labels are for one that has none. fresh says that it was made just now, so
+// that only a rule or a muted word can have touched it.
+func (s *Store) ImportLater(ctx context.Context, item int64, labels []string, saved time.Time, fresh bool, now time.Time) error {
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO item_states (item_id, later_at) VALUES (?, ?)
+			ON CONFLICT DO UPDATE SET later_at = excluded.later_at, read_at = 0 WHERE ?`,
+			item, Imported{SavedAt: saved}.savedBy(now).Unix(), fresh); err != nil {
+			return err
+		}
+		var has bool
+		if err := tx.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM item_labels WHERE item_id = ? AND by_ai = 0)", item).Scan(&has); err != nil || (has && !fresh) {
+			return err
+		}
+		for _, label := range labels {
+			if _, err := tx.ExecContext(ctx, `INSERT INTO item_labels (item_id, label, added_at) VALUES (?, ?, ?)
+				ON CONFLICT DO UPDATE SET by_ai = 0`, item, label, now.Unix()); err != nil {
+				return err
+			}
+			if err := ownLabel(ctx, tx, label, now); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
 // importArticle keeps an article for a link that leads to it, with what the person put on the link. The longer of the
 // two texts stays. from_saved: what was saved elsewhere is not sent to OpenTodo.
 func importArticle(ctx context.Context, tx *sql.Tx, it *Item, in Imported, now time.Time) error {
@@ -348,7 +397,7 @@ func lettersOf(s string) (string, []int) {
 func (s *Store) NotKept(ctx context.Context, addresses []string) (int, error) {
 	seen, n := map[string]bool{}, 0
 	for _, a := range addresses {
-		key := addressKey(a)
+		key := AddressKey(a)
 		if key == "" || seen[key] {
 			continue
 		}
