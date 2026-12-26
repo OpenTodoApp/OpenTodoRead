@@ -325,3 +325,11 @@ func TestWithoutLogin(t *testing.T) {
 		}
 	}
 }
+
+// The name in @name@server says whose posts to follow; it is not one to sign in to the server with.
+func TestAnAccountIsNotALogin(t *testing.T) {
+	address, login, err := (&Server{}).loginFor(t.Context(), "@ada@social.example", nil)
+	if address != "@ada@social.example" || login != nil || err != nil {
+		t.Errorf("%q, %v, %v", address, login, err)
+	}
+}

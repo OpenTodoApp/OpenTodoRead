@@ -347,6 +347,10 @@ it SHALL NOT take the feed of the whole site found by guessing. The search SHALL
 the page itself, each with the rules of every request to a source, and SHALL stop at a site that answers 429. It SHALL NOT
 disguise the server as a browser.
 
+An account written as `@name@server` or `@name.bsky.social` SHALL be taken as the address of its page. For the first, the server
+named SHALL be asked where that page is (WebFinger), and an answer that is not an https address SHALL be passed over. Neither SHALL be
+read as a name to sign in with.
+
 #### Scenario: A feed at a usual address
 
 - **WHEN** a person types `example.com`, whose page names no feed and which has one at `/feed/`
@@ -366,6 +370,11 @@ disguise the server as a browser.
 
 - **WHEN** a person types the address of a show, whose page has a list of episodes and no feed, on a site with a feed at `/feed/`
 - **THEN** the preview shows the page's episodes, not the feed of the whole site
+
+#### Scenario: An account by its name
+
+- **WHEN** a person types `@name@example.com`, and example.com says that the page of the account is on social.example.com
+- **THEN** the preview shows the account's posts from there
 
 ### Requirement: Following a page without a feed
 

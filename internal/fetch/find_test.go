@@ -156,3 +156,14 @@ func TestOtherName(t *testing.T) {
 		}
 	}
 }
+
+// The server of an account says where its page is; when it says nothing, the page is where most servers keep it.
+func TestAccountPage(t *testing.T) {
+	p, f, _, _ := newPage(t)
+	p.write("/finger", `{"links":[{"rel":"http://webfinger.net/rel/profile-page","href":"https://social.example/@ada"}]}`)
+	for asks, want := range map[string]string{"/finger": "https://social.example/@ada", "/gone": "https://example.com/@ada"} {
+		if got := f.accountPage(t.Context(), "https://example.com/@ada", p.URL+asks, false); got != want {
+			t.Errorf("%s: %s", asks, got)
+		}
+	}
+}
