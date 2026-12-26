@@ -18,14 +18,16 @@ They go together: `apple -recipe -"press release" source:verge`. The last word c
 
 The sliders in the search field open the filters. Pressing one writes it in the field, and you can write them yourself, with words or alone:
 
-- `kind:podcast`, `kind:newsletter` or `kind:article`.
+- `kind:podcast`, `kind:newsletter`, `kind:book`, `kind:pdf`, `kind:video` or `kind:article`. Books, PDFs and videos are among the articles too.
 - `minutes:<15`, `minutes:>20` or `minutes:5-15`: how long it takes to read or to hear. What has no known length is not found.
-- `is:unread`, `is:read`, `is:later` or `is:kept`.
+- `is:unread`, `is:read`, `is:later`, `is:kept`, or `is:started` for what you left in the middle.
+- `collection:shortlist`, or `collection:"to cite"` when its name has spaces: what is in that collection. Write its whole name.
+- `site:arxiv.org`: what has its address on that site, whichever source brought it.
 - `after:7d` for the last 7 days, or a date: `after:2026-06`, `before:2026-12-01`.
 
-A dash turns one around: `-kind:newsletter`. For a short read, try `is:unread minutes:<5`. **Save view** keeps such a list in [Explore](explore.md), and you can pin it.
+A dash turns one around: `-kind:newsletter`. Commas ask for any of a few: `kind:book,pdf`. For a short read, try `is:unread minutes:<5`. **Save view** keeps such a list in [Explore](explore.md), and you can pin it.
 
-In the memory, `minutes:`, `before:` and `after:` work, and the days count from when you kept it.
+In the memory, `site:`, `minutes:`, `before:` and `after:` work, and the days count from when you kept it.
 
 ## Which model
 

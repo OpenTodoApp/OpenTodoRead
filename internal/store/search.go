@@ -8,11 +8,19 @@ import (
 
 	"modernc.org/sqlite"
 
+	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/document"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/words"
 )
 
-// hasWords is the SQL function has_words(text, phrase, start): words.Has, for the names that are in no index.
-const hasWords = "has_words"
+// SQL functions made of Go ones: has_words(text, phrase, start) is words.Has, for the names that are in no index;
+// folded(text) is words.Fold; on_site(address, site) is words.OnSite; is_video(address) is content.VideoID finding one.
+const (
+	hasWords = "has_words"
+	folded   = "folded"
+	onSite   = "on_site"
+	isVideo  = "is_video"
+)
 
 func init() {
 	sqlite.MustRegisterDeterministicScalarFunction(hasWords, 3, func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
@@ -23,6 +31,24 @@ func init() {
 			return nil, errors.New(hasWords + " takes a text, a phrase and 0 or 1")
 		}
 		return words.Has(text, phrase, start == 1), nil
+	})
+	ofTexts(folded, 1, func(s []string) driver.Value { return words.Fold(s[0]) })
+	ofTexts(onSite, 2, func(s []string) driver.Value { return words.OnSite(s[0], s[1]) })
+	ofTexts(isVideo, 1, func(s []string) driver.Value { return content.VideoID(s[0]) != "" })
+}
+
+// ofTexts makes a SQL function of n texts.
+func ofTexts(name string, n int32, of func([]string) driver.Value) {
+	sqlite.MustRegisterDeterministicScalarFunction(name, n, func(_ *sqlite.FunctionContext, args []driver.Value) (driver.Value, error) {
+		texts := make([]string, len(args))
+		for i, a := range args {
+			s, ok := a.(string)
+			if !ok {
+				return nil, errors.New(name + " takes texts")
+			}
+			texts[i] = s
+		}
+		return of(texts), nil
 	})
 }
 
@@ -46,23 +72,27 @@ var (
 func itemFilter(f *words.Filter, now time.Time) (string, []any) {
 	switch f.Field {
 	case "kind":
-		switch f.Value {
-		case "podcast":
-			return isAudio, nil
-		case "newsletter":
-			return "(NOT " + isAudio + " AND " + isMail + ")", nil
-		}
-		return "(NOT " + isAudio + " AND NOT " + isMail + ")", nil
+		return anyOf(f.Values, itemKind)
 	case "is":
-		switch f.Value {
-		case "unread":
-			return "(" + unreadNow + ")", []any{now.Unix()}
-		case "read":
-			return "coalesce(st.read_at, 0) > 0", nil
-		case "later":
-			return isLater, nil
-		}
-		return isKept, nil
+		return anyOf(f.Values, func(state string) (string, any) {
+			switch state {
+			case "unread":
+				return "(" + unreadNow + ")", now.Unix()
+			case "read":
+				return "coalesce(st.read_at, 0) > 0", nil
+			case "later":
+				return isLater, nil
+			case "started":
+				return isStarted, halfwayPlace
+			}
+			return isKept, nil
+		})
+	case "collection":
+		return anyOf(f.Values, func(name string) (string, any) {
+			return "EXISTS (SELECT 1 FROM item_labels l WHERE l.item_id = i.id AND " + folded + "(l.label) = ?)", name
+		})
+	case "site":
+		return anyOf(f.Values, func(site string) (string, any) { return onSite + "(i.url, ?)", site })
 	case "minutes":
 		return "iif(" + isAudio + ", (i.enclosure_seconds + 59) / 60, length(" + itemContent + ") / 7 / 230) BETWEEN max(1, ?) AND ?",
 			[]any{f.Min, f.Max}
@@ -72,14 +102,46 @@ func itemFilter(f *words.Filter, now time.Time) (string, []any) {
 	return "i.published >= ?", []any{f.When(now).Unix()}
 }
 
+// anyOf is the condition that one of values holds, as is says it, with the argument it takes if any.
+func anyOf(values []string, is func(string) (string, any)) (string, []any) {
+	var conds []string
+	var args []any
+	for _, v := range values {
+		cond, arg := is(v)
+		if conds = append(conds, cond); arg != nil {
+			args = append(args, arg)
+		}
+	}
+	return "(" + strings.Join(conds, " OR ") + ")", args
+}
+
+// itemKind is the condition that item i is of a kind. A book, a PDF and a video are articles too.
+func itemKind(kind string) (string, any) {
+	switch kind {
+	case "podcast":
+		return isAudio, nil
+	case "newsletter":
+		return "(NOT " + isAudio + " AND " + isMail + ")", nil
+	case "book":
+		return isFile, document.EPUB
+	case "pdf":
+		return isFile, document.PDF
+	case "video": // LIKE is quick, and leaves few addresses to read
+		return "(NOT " + isAudio + " AND i.url LIKE '%youtu%' AND " + isVideo + "(i.url))", nil
+	}
+	return "(NOT " + isAudio + " AND NOT " + isMail + ")", nil
+}
+
 // memoryFilter is the condition of a filter on what is kept, whose day is the one it was kept. What is only of an
-// article in the lists, its kind and its state, nothing kept has.
+// article in the lists, its kind, its state and its collections, nothing kept has.
 func memoryFilter(f *words.Filter, now time.Time) (string, []any) {
 	switch f.Field {
 	case "minutes":
 		return "length(m.content) / 7 / 230 BETWEEN max(1, ?) AND ?", []any{f.Min, f.Max}
 	case "before":
 		return "m.kept_at < ?", []any{f.When(now).Unix()}
+	case "site":
+		return anyOf(f.Values, func(site string) (string, any) { return onSite + "(m.url, ?)", site })
 	case "after":
 		return "m.kept_at >= ?", []any{f.When(now).Unix()}
 	}
