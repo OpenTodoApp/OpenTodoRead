@@ -141,7 +141,8 @@ func TestKind(t *testing.T) {
 }
 
 // written is a PDF with these pages, each the operators that write it, in Courier (every letter 0.6 of its size wide), or in
-// a composite font, G, whose letters are two bytes each and whose widths the library does not give.
+// a composite font, G, whose letters are two bytes each and whose widths the library does not give, or in T, whose drawings have
+// names that say nothing.
 func written(pages ...string) []byte {
 	var out bytes.Buffer
 	var at []int
@@ -158,11 +159,14 @@ func written(pages ...string) []byte {
 	object(fmt.Sprintf("<< /Type /Pages /Kids [%s] /Count %d >>", kids, len(pages)))
 	object("<< /Type /Font /Subtype /Type1 /BaseFont /Courier /Encoding /WinAnsiEncoding /FirstChar 32 /LastChar 126 /Widths [" + strings.Repeat("600 ", 95) + "] >>")
 	for i, p := range pages {
-		object(fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F 3 0 R /G %d 0 R >> >> /Contents %d 0 R >>", 4+2*len(pages), 5+2*i))
+		object(fmt.Sprintf("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F 3 0 R /G %d 0 R /T %d 0 R >> >> /Contents %d 0 R >>", 4+2*len(pages), 6+2*len(pages), 5+2*i))
 		object(fmt.Sprintf("<< /Length %d >>\nstream\n%s\nendstream", len(p), p))
 	}
 	object(fmt.Sprintf("<< /Type /Font /Subtype /Type0 /BaseFont /Composite /Encoding /Identity-H /ToUnicode %d 0 R >>", len(at)+2))
 	letters := "1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n1 beginbfrange\n<0020> <007E> <0020>\nendbfrange"
+	object(fmt.Sprintf("<< /Length %d >>\nstream\n%s\nendstream", len(letters), letters))
+	object(fmt.Sprintf("<< /Type /Font /Subtype /Type3 /FontMatrix [.0005 0 0 -.0005 0 0] /FirstChar 1 /LastChar 66 /Widths [%s] /Encoding << /Differences [0 /g0 /g1 /g2 /A /B /g5 /g6] >> /ToUnicode %d 0 R >>", strings.Repeat("1000 ", 66), len(at)+2))
+	letters = "1 begincodespacerange\n<00> <FF>\nendcodespacerange\n2 beginbfchar\n<01> <0054>\n<06> <FB01>\nendbfchar\n2 beginbfrange\n<02> <03> [<0069> <0064>]\n<04> <04> <0065>\nendbfrange\n1 beginbfchar\n<05> <0073>\nendbfchar"
 	object(fmt.Sprintf("<< /Length %d >>\nstream\n%s\nendstream", len(letters), letters))
 	xref := out.Len()
 	fmt.Fprintf(&out, "xref\n0 %d\n0000000000 65535 f \n", len(at)+1)
@@ -205,6 +209,20 @@ func TestPDFCompositeFont(t *testing.T) {
 		} else if d.Parts[0].HTML != c.want {
 			t.Errorf("%s: %q", name, d.Parts[0].HTML)
 		}
+	}
+}
+
+// What a font says its letters are comes before the names of their drawings, which Chrome makes up for a variable font, and
+// its widths are in its own unit.
+func TestPDFLettersAFontSays(t *testing.T) {
+	file := written("BT /T 10 Tf 72 700 Td (\\001\\002) Tj 11 0 Td [(\\003)-100(\\004)] TJ 12 0 Td (\\005\\006) Tj 15 0 Td (AB) Tj ET\n" +
+		write(10, 72, 688, "It stops.")) // 5 points a letter
+	d, err := Read(PDF, bytes.NewReader(file), int64(len(file)))
+	if err != nil || len(d.Parts) != 1 {
+		t.Fatalf("%+v %v", d, err)
+	}
+	if want := "<p>Tidesfi AB It stops.</p>\n"; d.Parts[0].HTML != want {
+		t.Errorf("%q", d.Parts[0].HTML)
 	}
 }
 
@@ -260,5 +278,6 @@ func TestApart(t *testing.T) {
 
 func FuzzPDF(f *testing.F) {
 	f.Add(written(write(10, 72, 700, "The end.")))
+	f.Add(written("BT /T 10 Tf 72 700 Td [(\\001\\002)-100(\\003)] TJ T* (\\004) ' ET"))
 	f.Fuzz(func(_ *testing.T, file []byte) { _, _ = Read(PDF, bytes.NewReader(file), int64(len(file))) })
 }

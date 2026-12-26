@@ -126,7 +126,7 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
           { path: 'Tech', n: 1 },
           { path: 'Tech/Go', n: 1 },
         ],
-        unplaced: 0,
+        unplaced: 2,
       })
     if (url === '/api/v1/memory' && init.method === 'POST') return json({ kept })
     if (url.startsWith('/api/v1/memory?')) return json({ kept: [kept] })
@@ -1152,6 +1152,9 @@ describe('Reader', () => {
     expect(await screen.findByText(en.ordered(2))).toBeTruthy()
     fireEvent.click(screen.getAllByRole('button', { name: /Tech/ })[0])
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/memory?category=Tech')).toBe(true))
+    // The number beside the title is of what it names, not of the whole memory.
+    const title = screen.getByRole('heading', { level: 1, name: 'Tech' })
+    expect(title.nextElementSibling?.textContent).toBe('1')
   })
 
   it('goes back a step at a time in the memory, and never out of it at once', async () => {
