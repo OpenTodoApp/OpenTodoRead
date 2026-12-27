@@ -254,6 +254,7 @@ export const en = {
   nextAt: (when: string) => `next ${when}`,
   /** What each key does, by its id in keys/shortcuts.ts. */
   shortcuts: {
+    commands: 'Command bar',
     search: 'Search',
     sidebar: 'Fold or open the sidebar',
     columns: 'Show or hide the article column',
@@ -283,6 +284,18 @@ export const en = {
   keyThen: 'then',
   keyOr: 'or',
   keyEnter: 'Enter',
+  commandBar: {
+    title: 'Command bar',
+    hint: 'Go to, or do…',
+    groups: { go: 'Go to', follow: 'What you follow', do: 'Do' },
+    choose: 'Choose',
+    run: 'Run',
+    mail: 'Follow the newsletters in your mailbox',
+    folder: 'Folder',
+    collection: 'Collection',
+    source: 'Source',
+    watcher: 'Watcher',
+  },
   // Finding and ordering
   search: 'Search',
   searchHint: 'Search what you follow',
@@ -1844,6 +1857,7 @@ export const it: Words = {
     n === 0 ? 'Era già tutto aggiornato.' : n === 1 ? 'Sto scaricando una fonte.' : `Sto scaricando ${n} fonti.`,
   nextAt: (when: string) => `prossima ${when}`,
   shortcuts: {
+    commands: 'Barra dei comandi',
     search: 'Cerca',
     sidebar: 'Riduci o apri la barra laterale',
     columns: 'Mostra o nascondi la colonna dell’articolo',
@@ -1873,6 +1887,18 @@ export const it: Words = {
   keyThen: 'poi',
   keyOr: 'o',
   keyEnter: 'Invio',
+  commandBar: {
+    title: 'Barra dei comandi',
+    hint: 'Vai a, o fai…',
+    groups: { go: 'Vai a', follow: 'Quello che segui', do: 'Fai' },
+    choose: 'Scegli',
+    run: 'Esegui',
+    mail: 'Segui le newsletter della tua casella',
+    folder: 'Cartella',
+    collection: 'Raccolta',
+    source: 'Fonte',
+    watcher: 'Osservatore',
+  },
   search: 'Cerca',
   searchHint: 'Cerca in quello che segui',
   noResults: 'Non ho trovato niente',

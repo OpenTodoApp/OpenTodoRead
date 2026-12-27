@@ -15,6 +15,8 @@ interface Declared {
 }
 
 export const shortcuts = [
+  // Mod is ⌘ on a Mac and Ctrl elsewhere. The only one that works while the person writes.
+  { id: 'commands', keys: ['Mod+K'], section: 'everywhere' },
   { id: 'search', keys: ['/'], section: 'everywhere' },
   { id: 'sidebar', keys: ['['], section: 'everywhere' },
   { id: 'columns', keys: [']'], section: 'everywhere' },
@@ -49,6 +51,11 @@ export type ShortcutId = Shortcut['id']
 export function scopeOf(s: Shortcut): Scope {
   return s.section === 'go' ? 'everywhere' : s.section
 }
+
+/** The key held for a command of the app. */
+export const MOD: { label: string; held: 'metaKey' | 'ctrlKey' } = /Mac|iPhone|iPad/.test(navigator.platform)
+  ? { label: '⌘', held: 'metaKey' }
+  : { label: 'Ctrl', held: 'ctrlKey' }
 
 /** The sections in the order a person needs them: where they are, what works everywhere, then the rest. */
 export function sectionsFrom(here?: Scope): Section[] {

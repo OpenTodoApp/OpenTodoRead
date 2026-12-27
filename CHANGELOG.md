@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Do anything from one field.** `⌘K`, or `Ctrl+K`, opens the command bar: type part of a name to go to a source, a folder, a
+  collection, a watcher or any screen, or to add a source, save a page or make a watcher.
 - **Today is only for what is new to read.** It no longer gives back something you highlighted: your highlights, and going back
   over a few, are where the memory opens.
 - **The logo takes you to Today**, from anywhere in the app. On a phone it is at the top of the menu.

@@ -10,8 +10,10 @@ import { DropPanel } from './reader/DropPanel'
 import { NewCollection } from './reader/NewCollection'
 import { ItemRow, type Decide } from './reader/ItemRow'
 import { Keys } from './reader/Keys'
+import { CommandBar } from './keys/CommandBar'
 import { KeySheet } from './keys/KeySheet'
 import { useKeys } from './keys/useKeys'
+import { barCommands } from './reader/barCommands'
 import { viewName } from './reader/filters'
 import { ListHeader } from './reader/ListHeader'
 import { EmptyList, placeTitle, ProposalNote, SourceErrorNote, SuggestionNote } from './reader/ListNotes'
@@ -200,6 +202,7 @@ export function Reader({
   // "Mark all read" waits for a yes, which says how many.
   const [marking, setMarking] = useState(false)
   const [keysShown, setKeysShown] = useState(false)
+  const [commanding, setCommanding] = useState(false)
   const [typed, setTyped] = useState('')
   const [aiReady, setAIReady] = useState(false)
   const listRef = useRef<HTMLUListElement>(null)
@@ -682,6 +685,7 @@ export function Reader({
   const at = shown.findIndex((i) => i.id === (open?.id ?? peek))
   const peeked = open ? undefined : shown[at]
   useKeys(scope, {
+    commands: () => setCommanding(true),
     search,
     sidebar: () => setColumns({ strip: !columns.strip }),
     columns: () => setColumns({ one: !columns.one }),
@@ -1449,6 +1453,28 @@ export function Reader({
           count={count}
           onYes={() => void markAll()}
           onClose={() => setMarking(false)}
+        />
+      )}
+      {commanding && (
+        <CommandBar
+          words={words}
+          commands={barCommands({
+            words,
+            demo,
+            sources,
+            folders,
+            labels,
+            watchers,
+            onHome: goHome,
+            onPage: openPage,
+            onPlace: setPlace,
+            onSettings: (section) => go({ view: 'settings', section }),
+            onAdd: setAdding,
+            onSave: () => setSaving(true),
+            onNewWatcher: () => setEditing({}),
+            onKeys: () => setKeysShown(true),
+          })}
+          onClose={() => setCommanding(false)}
         />
       )}
       {keysShown && <KeySheet words={words} here={scope} onClose={() => setKeysShown(false)} />}
