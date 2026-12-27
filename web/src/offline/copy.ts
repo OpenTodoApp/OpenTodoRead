@@ -1,5 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { api, type Copy, type Item, type Kept } from '../api'
+import { onReach, reach } from './reach'
 import { forgetReads, sendReads } from './reads'
 
 /** The copy on this device: whole articles, with their images, to read without a network (OpenSpec: shell, "Reading
@@ -273,9 +274,9 @@ async function run() {
 function start() {
   started = true
   const soon = () => refreshCopy()
-  const back = () => refreshCopy(0)
+  const back = () => reach() === 'server' && refreshCopy(0)
   const seen = () => document.visibilityState === 'visible' && Date.now() - last > EVERY && refreshCopy()
-  addEventListener('online', back)
+  const stop = onReach(back)
   document.addEventListener('visibilitychange', seen)
   navigator.serviceWorker.addEventListener('controllerchange', soon)
   const every = setInterval(seen, EVERY)
@@ -286,7 +287,7 @@ function start() {
     session++
     clearTimeout(timer)
     clearInterval(every)
-    removeEventListener('online', back)
+    stop()
     document.removeEventListener('visibilitychange', seen)
     navigator.serviceWorker.removeEventListener('controllerchange', soon)
   }

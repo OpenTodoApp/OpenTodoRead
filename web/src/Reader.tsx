@@ -40,7 +40,6 @@ import { useColumns, width } from './reader/useColumns'
 import { useAsk } from './reader/useAsk'
 import { useFollowed } from './reader/useFollowed'
 import { useList } from './reader/useList'
-import { useOnline } from './reader/useOnline'
 import { ShareFeed } from './reader/ShareFeed'
 import { clearShown } from './notify/device'
 import { MuteDialog } from './reader/MuteDialog'
@@ -49,7 +48,8 @@ import { Memory } from './memory/Memory'
 import { feel, useTodayForApp } from './appShell'
 import { PullToRefresh } from './reader/PullToRefresh'
 import { WhyThese } from './reader/WhyThese'
-import { readOffline, tellPlace } from './offline/reads'
+import { useReach } from './offline/reach'
+import { readOffline, sendReads, tellPlace } from './offline/reads'
 import { refreshCopy } from './offline/copy'
 import { FirstSource } from './reader/FirstSource'
 import { TodayPage } from './reader/TodayPage'
@@ -97,7 +97,7 @@ export function Reader({
   onOut: () => void
 }) {
   const lang = document.documentElement.lang || 'en'
-  const online = useOnline()
+  const reached = useReach()
   const player = usePlayer()
   const { plays, now: inPlayer } = useShown(player)
   const [columns, setColumns] = useColumns()
@@ -456,6 +456,15 @@ export function Reader({
     void openById(wanted)
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted])
+
+  // The server is back: what the device's copy showed gives way to what is there now, and what was read meanwhile stays read.
+  useEffect(() => {
+    if (reached !== 'server' || !list.copied) return
+    void sendReads()
+      .catch(() => {}) // told later
+      .then(() => Promise.all([list.reload(), followed.reload()]))
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [reached])
 
   /** A page just saved is the first under Later: there it is seen. */
   function savedPage() {
@@ -945,9 +954,9 @@ export function Reader({
     <div
       className={`flex min-h-dvh flex-col lg:bg-sidebar ${laidPage || (memory && memoryFront && !page && !over) || ((open || todayPage) && !over && !memory && !page) ? 'max-lg:bg-surface' : 'max-lg:bg-ground'} lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 ${open || route || over ? '' : tabBarRoom}`}
     >
-      {!online && (
+      {reached !== 'server' && (
         <p role="status" className="bg-info-soft px-4 py-1.5 text-center text-meta text-on-info-soft">
-          {words.offlineCopy}
+          {reached === 'no-network' ? words.offlineCopy : words.serverCopy}
         </p>
       )}
       {demo && (

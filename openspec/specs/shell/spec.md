@@ -58,7 +58,10 @@ button at the top of a screen SHALL open the sidebar as a drawer, for what is pi
 
 ### Requirement: Reading offline
 
-The app SHALL open and read without a network, with a line that says it is the copy on the device. While Read is open
+The app SHALL open and read without a network, with a line that says it is the copy on the device. It SHALL do the same
+when the device has a network but the server does not answer, and the line SHALL say that the server does not. The
+sidebar SHALL keep its sources, pins and collections. When the server answers again, by itself and within half a minute,
+the line SHALL go and the list SHALL show what is there now. While Read is open
 and online it SHALL copy to the device, whole and with their images: the five, what is put off, the 500 things kept
 last, and the unread of the last 30 days of the sources read whole as soon as they arrive, at most 300 articles, with
 the lists that lead to them. Lists and articles opened on the device SHALL be there too. It SHALL take again only what
@@ -77,6 +80,16 @@ the person signs out or the server answers that the session is over.
 
 - **WHEN** a person had Read open this morning and opens it again without a network
 - **THEN** the five are shown, each opens whole with its images, and a line says this is the copy on the device
+
+#### Scenario: The server is away
+
+- **WHEN** a person's phone has a network, their server is off or behind a VPN that is, and they open Read
+- **THEN** the copy on the device opens, a line says that the server does not answer, and the menu has their pins
+
+#### Scenario: The server is back
+
+- **WHEN** the server answers again while the person looks at the copy
+- **THEN** the line goes and the list is read again, without the person doing anything
 
 #### Scenario: A whole source
 

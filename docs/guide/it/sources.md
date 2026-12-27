@@ -39,7 +39,7 @@ Molti feed danno solo le prime righe. Apri una fonte qui e scegli **Leggi il tes
 - **Appena arriva, anche offline**: ogni articolo nuovo viene letto intero e copiato sui tuoi dispositivi con le immagini, per leggerlo in treno o in aereo.
 - **Mai**: solo quello che dà il feed.
 
-I tuoi 5, quello che rimandi e quello che conservi vengono sempre copiati. Apri Read una volta con la rete prima di partire. Le impostazioni, in **Fonti**, dicono quanto c’è su questo dispositivo e permettono di spegnerlo. Le pagine dietro un accesso o un abbonamento restano come le dà il feed.
+I tuoi 5, quello che rimandi e quello che conservi vengono sempre copiati. Apri Read una volta con la rete prima di partire. Quando il tuo server non risponde, Read apre la stessa copia, con una riga in alto che lo dice. Le impostazioni, in **Fonti**, dicono quanto c’è su questo dispositivo e permettono di spegnerlo. Le pagine dietro un accesso o un abbonamento restano come le dà il feed.
 
 ## Podcast
 

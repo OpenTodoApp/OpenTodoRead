@@ -51,6 +51,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
   to read goes on until its end, or **Suggest rules from what I skip**. Both are on, as until now, and Today stays five. *For scripts and
   agents:* `fiveAtATime` and `suggestions` in `/api/v1/appearance` and in the MCP tool `set_appearance`, `otr theme -five off -suggest off`.
 
+- **Read says when your server does not answer.** It opened the copy on your device without a word if the phone had a network but the
+  server was off, or behind a VPN that was. Now a line at the top says so, the menu keeps what you pinned, and the list is read again
+  by itself once the server is back.
+- **The Android widget shows all five.** At its usual size the fifth was cut off. Made taller, it also has where each one is from.
+
 ## 0.8.0 - 2026-12-26
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no

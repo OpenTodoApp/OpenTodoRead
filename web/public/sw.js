@@ -1,7 +1,7 @@
 // Read's service worker: the app opens and reads without a network (OpenSpec: shell, "Reading offline").
 // The app's files: the page and the icons from the network first, then the last copy; the hashed assets from the
-// copy, as they never change. The reading data (the five, the lists, the articles opened, the memory, the sources): from the network
-// first, and the last answer when there is none. Writes always go to the network. Signing out, or any answer that says
+// copy, as they never change. The reading data (the five, the lists, the articles opened, the memory, the sources, the pins): from the
+// network first, and the last answer when there is none, marked as a copy for the page to say so (web/src/offline/reach.ts). Writes always go to the network. Signing out, or any answer that says
 // the session is over, deletes the reading data from the device.
 const SHELL = 'otr-shell-1'
 const DATA = 'otr-data-1'
@@ -9,7 +9,7 @@ const DATA = 'otr-data-1'
 const IMAGES = 'otr-images-1'
 // The sounds made of articles: the app puts and plays them (web/src/offline/sounds.ts).
 const SOUNDS = 'otr-sounds-1'
-const READING = /^\/api\/v1\/(status|today|items|memory|routes|sources|labels|watchers|entities)(\/|$)/
+const READING = /^\/api\/v1\/(status|today|items|memory|routes|sources|pins|labels|watchers|entities)(\/|$)/
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(['/', '/appearance.js', '/manifest.json', '/icon.svg'])))
@@ -137,8 +137,11 @@ async function networkFirst(req, name, fallback) {
     return res
   } catch (err) {
     const copy = await cache.match(fallback ?? req)
-    if (copy) return copy
-    throw err
+    if (!copy) throw err
+    if (name !== DATA) return copy
+    const headers = new Headers(copy.headers)
+    headers.set('Otr-Copy', '1')
+    return new Response(copy.body, { status: copy.status, headers })
   }
 }
 

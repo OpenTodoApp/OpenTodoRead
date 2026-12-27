@@ -23,7 +23,7 @@ Some people put a proxy in front of their server that lets in only the devices w
 
 ## The widget
 
-- Add **Your five** from the phone's widgets. It shows [your five](five.md) as the app last saw them, the ones read in a quieter colour, and how many are left.
+- Add **Your five** from the phone's widgets. It shows [your five](five.md) as the app last saw them, the ones read in a quieter colour, and how many are left. Made taller, it also has where each one is from.
 - A title opens its article in the app. Signing out empties the widget.
 
 ## Notifications
