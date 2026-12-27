@@ -306,7 +306,8 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
           summary: '',
           content: '<p>Go is two.</p>',
           published: '2026-12-20T10:00:00Z',
-          read: true,
+          read: !later,
+          later,
           labels: byAI ? ['later', 'Space'] : [],
           aiLabels: byAI ? [{ label: 'Space', temporary: true }] : undefined,
           entities: [{ id: 7, kind: 'org', name: 'Google' }],
@@ -532,6 +533,49 @@ describe('Reader', () => {
     fireEvent.click((await screen.findAllByText('Go 2'))[0])
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items/1' && c.method === 'GET')).toBe(true))
     expect(calls.some((c) => c.method === 'PATCH')).toBe(false)
+  })
+
+  it('takes out of Later what was read to its end, on going back', async () => {
+    const calls = server(1, false, 1, false, false, 'someday')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await inList()
+    fireEvent.click(sidebar().getByRole('button', { name: new RegExp(`^${en.later}`) }))
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=later')).toBe(true))
+    fireEvent.click((await screen.findAllByText('Go 2'))[0])
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items/1' && c.method === 'GET')).toBe(true))
+    // Here every text ends in view: being still after a scroll is reaching the end.
+    await waitFor(() => expect(document.querySelector('.article')).toBeTruthy())
+    fireEvent.scroll(document)
+    await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ read: true }))).toBe(true))
+    fireEvent.click(screen.getByRole('button', { name: en.back }))
+    await waitFor(() => expect(screen.queryAllByText('Go 2')).toHaveLength(0))
+  })
+
+  it('marks read from the bar and goes back; on what is read it takes that back', async () => {
+    const calls = server(1, false, 1, false, false, 'someday')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await inList()
+    fireEvent.click(sidebar().getByRole('button', { name: new RegExp(`^${en.later}`) }))
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=later')).toBe(true))
+    fireEvent.click((await screen.findAllByText('Go 2'))[0])
+    const read = async () =>
+      within(await screen.findByRole('toolbar', { name: en.articleActions })).getByRole('button', { name: en.isRead })
+    expect((await read()).getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(await read())
+    await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ read: true }))).toBe(true))
+    await waitFor(() => expect(screen.queryAllByText('Go 2')).toHaveLength(0))
+  })
+
+  it('makes unread again from the bar, and stays', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await inList()
+    fireEvent.click((await screen.findAllByText('Go 2'))[0])
+    const bar = within(await screen.findByRole('toolbar', { name: en.articleActions }))
+    await waitFor(() => expect(bar.getByRole('button', { name: en.isRead }).getAttribute('aria-pressed')).toBe('true'))
+    fireEvent.click(bar.getByRole('button', { name: en.isRead }))
+    await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ read: false }))).toBe(true))
+    expect(bar.getByRole('button', { name: en.isRead }).getAttribute('aria-pressed')).toBe('false')
   })
 
   it('lists a watcher’s finds, and they are no longer new', async () => {
@@ -1337,7 +1381,7 @@ describe('Reader', () => {
     fireEvent.click((await screen.findAllByText('Go 2'))[0])
     const bar = await screen.findByRole('toolbar', { name: en.articleActions })
     expect(screen.queryByRole('navigation', { name: en.places })).toBeNull()
-    expect(within(bar).getAllByRole('button')).toHaveLength(3)
+    expect(within(bar).getAllByRole('button')).toHaveLength(4)
   })
 
   it('opens the memory: the categories, what is kept with its highlight, and a kept page', async () => {
