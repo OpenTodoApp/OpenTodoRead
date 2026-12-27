@@ -1,3 +1,4 @@
+import AuthenticationServices
 import SwiftUI
 import UIKit
 import WebKit
@@ -91,7 +92,7 @@ struct WebShell: UIViewRepresentable {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
         config.allowsInlineMediaPlayback = true
-        config.applicationNameForUserAgent = "OpenTodoRead-iOS/" + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev")
+        config.applicationNameForUserAgent = "OpenTodoRead-iOS/" + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev") + SystemSignIn.mark
         // The bridge; the coordinator is held weakly so the web view does not keep it alive.
         config.userContentController.add(WeakHandler(context.coordinator), name: Coordinator.bridge)
         let web = WKWebView(frame: .zero, configuration: config)
@@ -147,6 +148,8 @@ struct WebShell: UIViewRepresentable {
         }
         var lastReload = 0
         private var saver: DownloadSaver?
+        /// Signing in with the owner's provider, while Safari's sheet is open.
+        private var signIn: ASWebAuthenticationSession?
 
         /// The view controller a save sheet is shown from: the topmost one over the web view.
         private func top() -> UIViewController? {
@@ -244,6 +247,40 @@ struct WebShell: UIViewRepresentable {
             failed = true
         }
 
+        // MARK: Signing in with the owner's provider (SystemSignIn)
+
+        private let anchor = SignInAnchor()
+
+        private func beginSignIn() {
+            guard signIn == nil else { return }
+            let p = SystemSignIn.pending()
+            let session = ASWebAuthenticationSession(url: SystemSignIn.startURL(origin, p), callbackURLScheme: AppLink.scheme) { [weak self] url, _ in
+                DispatchQueue.main.async { self?.endSignIn(url, p) }
+            }
+            anchor.web = web
+            session.presentationContextProvider = anchor
+            signIn = session
+            if !session.start() { signIn = nil }
+        }
+
+        /// The sheet closed. The code and its verifier go only to a page of the server.
+        private func endSignIn(_ url: URL?, _ p: SystemSignIn.Pending) {
+            signIn = nil
+            guard let web, let url else { return }
+            switch SystemSignIn.outcome(url, state: p.state) {
+            case .code(let code):
+                guard let at = web.url, Origin.same(at, originURL), !web.isLoading, !showingCopy else {
+                    web.load(URLRequest(url: SystemSignIn.errorURL(origin, "sso_failed")))
+                    return
+                }
+                web.evaluateJavaScript(SystemSignIn.redeemScript(code: code, verifier: p.verifier))
+            case .error(let code):
+                web.load(URLRequest(url: SystemSignIn.errorURL(origin, code)))
+            case .cancelled, .invalid:
+                break
+            }
+        }
+
         // MARK: Navigation
 
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, preferences: WKWebpagePreferences,
@@ -267,6 +304,10 @@ struct WebShell: UIViewRepresentable {
             }
             // An article's embedded frames (a video, a post) load as they are; only the page itself is held to the server.
             if action.targetFrame?.isMainFrame == false { return decisionHandler(.allow) }
+            if SystemSignIn.isStart(url, server: originURL) {
+                decisionHandler(.cancel)
+                return beginSignIn()
+            }
             if Origin.same(url, originURL) || url.scheme == "about" { return decisionHandler(.allow) }
             openOutside(url)
             decisionHandler(.cancel)
@@ -327,6 +368,12 @@ struct WebShell: UIViewRepresentable {
         }
 
         func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+    }
+
+    /// The sheet signing in with the owner's provider is shown from the web view's window.
+    final class SignInAnchor: NSObject, ASWebAuthenticationPresentationContextProviding {
+        weak var web: WKWebView?
+        func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor { web?.window ?? ASPresentationAnchor() }
     }
 
     /// WKUserContentController keeps its handlers strongly; this breaks the cycle with the coordinator.

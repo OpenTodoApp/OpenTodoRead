@@ -25,6 +25,8 @@ var ErrState = errors.New("oidc: the sign-in was not started here, or is over")
 type Flow struct {
 	// Connect is the session, as the store names it, that connects the identity to the owner; empty signs in.
 	Connect []byte `json:"c,omitempty"`
+	// App is the phone app that started it; empty in a browser.
+	App
 }
 
 // Attempt is one sign-in under way.

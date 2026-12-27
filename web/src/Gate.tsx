@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { api, Refusal, type Person, type Status } from './api'
 import type { Words } from './i18n/words'
-import { canLeave, START, useEnded } from './signin'
+import { canSignIn, START, useEnded } from './signin'
 import { Button, Field, Logo, Problem } from './ui'
 
 function message(e: unknown, words: Words): string {
@@ -121,7 +121,7 @@ export function Gate({ words, status, onIn }: { words: Words; status: Status; on
     return (
       <Frame words={words} title={words.signInTitle}>
         <Problem>{fromProvider}</Problem>
-        {canLeave() ? (
+        {canSignIn() ? (
           <a className="ui-btn ui-btn--primary ui-btn--lg" href={START}>
             {words.signInWith(sso.name)}
           </a>
@@ -157,7 +157,7 @@ export function Gate({ words, status, onIn }: { words: Words; status: Status; on
         </Button>
       </form>
       <Problem>{fromProvider}</Problem>
-      {sso && canLeave() && (
+      {sso && canSignIn() && (
         <a className="ui-btn ui-btn--secondary ui-btn--lg" href={START}>
           {words.signInWith(sso.name)}
         </a>

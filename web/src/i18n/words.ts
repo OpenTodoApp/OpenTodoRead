@@ -23,8 +23,7 @@ export const en = {
   signIn: 'Sign in',
   signInTitle: 'Sign in',
   signInWith: (name: string) => `Sign in with ${name}`,
-  ssoInBrowser: (name: string) =>
-    `To sign in with ${name}, open this server in your browser: the app cannot do it yet.`,
+  ssoInBrowser: (name: string) => `To sign in with ${name}, update the app, or open this server in your browser.`,
   ssoEnded: {
     sso_failed: 'Signing in did not work. The server’s log says why.',
     sso_stale: 'The sign-in took too long, or was started elsewhere. Try again.',
@@ -1620,7 +1619,7 @@ export const it: Words = {
   signIn: 'Accedi',
   signInTitle: 'Accedi',
   signInWith: (name) => `Accedi con ${name}`,
-  ssoInBrowser: (name) => `Per accedere con ${name}, apri questo server nel browser: l’app non può ancora.`,
+  ssoInBrowser: (name) => `Per accedere con ${name}, aggiorna l’app, o apri questo server nel browser.`,
   ssoEnded: {
     sso_failed: 'L’accesso non è riuscito. Il log del server dice perché.',
     sso_stale: 'L’accesso è scaduto o è iniziato altrove. Riprova.',

@@ -3,7 +3,7 @@ import { api, Refusal, type Person } from '../api'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
 import { Button, Face, Field, Problem, SettingRow, SettingsSection } from '../ui'
-import { canLeave, useEnded } from '../signin'
+import { canConnect, useEnded } from '../signin'
 import { FaceDialog } from './FaceDialog'
 import type { PageProps } from './page'
 
@@ -126,7 +126,7 @@ export function Account({
                   </>
                 }
                 control={
-                  (sso.connected || canLeave()) && (
+                  (sso.connected || canConnect()) && (
                     <Button
                       size="sm"
                       aria-label={(sso.connected ? words.disconnectSSO : words.connectSSO)(sso.name)}

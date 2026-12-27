@@ -21,7 +21,7 @@ If your server has an OpenID Connect provider, such as Authentik or Keycloak, **
 - **Disconnect** asks for your password, which you then sign in with, and signs your other devices out.
 - Signing out of Read does not sign you out of the provider. On a computer that is not yours, do both.
 - A new password does not disconnect the provider. If somebody else knew the old one, look at who is connected, and disconnect who is not you.
-- The phone apps cannot use a provider yet: open Read in the phone's browser.
+- The phone apps open the provider in the phone's browser, ask you to confirm and come back signed in. Connect it in a browser first.
 
 To give your server a provider, see [Installing Read](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#sign-in-with-your-own-provider).
 

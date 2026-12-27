@@ -47,9 +47,14 @@ func (s *Server) savePage(w http.ResponseWriter, r *http.Request, _ *visitor) er
 	return s.answerItem(w, r, it)
 }
 
+// italian says whether the person reads Italian, for the few words the server writes itself; all others get English.
+func italian(r *http.Request) bool {
+	return strings.HasPrefix(strings.ToLower(r.Header.Get("Accept-Language")), "it")
+}
+
 // savedName is what the source of what is saved is called when it is made, in the person's language.
 func savedName(r *http.Request) string {
-	if strings.HasPrefix(strings.ToLower(r.Header.Get("Accept-Language")), "it") {
+	if italian(r) {
 		return "Salvati"
 	}
 	return "Saved"
