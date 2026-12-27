@@ -7,8 +7,11 @@ content and plain text that stays when the article or its source is gone. Keepin
 thing. A kept thing MAY be in a category and MAY have a note.
 
 Keeping SHALL never leave the article. Once it is kept, its bookmark SHALL open over the article what the memory holds
-of it: its note, its category, adding it to a route, sharing its highlights and taking it out. An article read in the memory
-SHALL have a way to its page in the reader, with everything that can be done there.
+of it: its note, its category, its routes and adding it to one, its highlights, sharing them and taking it out.
+
+A kept article SHALL have one page, the article's own: opened from the memory, a route, the galaxy or a cited source, it SHALL
+open there with everything that can be done, and Back SHALL be where it was opened from, as it was. What is kept
+without an article, such as a web page or a book, SHALL have a page in the memory; so SHALL an article that cannot be read now.
 
 #### Scenario: Kept twice
 
@@ -27,8 +30,13 @@ SHALL have a way to its page in the reader, with everything that can be done the
 
 #### Scenario: From the memory to the article
 
-- **WHEN** a person reading a kept article in the memory chooses "Open the article"
-- **THEN** its page in the reader opens, and Back is on the memory
+- **WHEN** a person searches the memory and opens an article found there
+- **THEN** its own page opens with all of its actions, and Back is on what was found
+
+#### Scenario: A web page kept by its address
+
+- **WHEN** a person opens a web page they kept, which is no article of their sources
+- **THEN** its page in the memory opens beside the list
 
 #### Scenario: Not there
 
