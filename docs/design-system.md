@@ -126,6 +126,9 @@ show under the pointer. An article without a picture has only words: nothing is 
 
 An article is read with nothing around (same proposal): the window is one `Sheet` with `whole`, the tools are five at most
 and leave while the page goes down, the rest is in the sheet of the three dots, and what it is about comes after its text.
+Keeping does not leave the article either: once kept, the bookmark opens `KeptMenu.tsx`, a `Popover` on a computer and a
+`Dialog` with `sheet` on a phone (pixari, 2026-12-27: before, it went to the same article in the memory, with fewer actions). A kept article has that one page: opened from
+the memory it lies over it, as from Explore, and the list there has the room to itself. `KeptView` is for what is no article.
 A note is beside its highlight (`layBeside` in `web/src/memory/marks.ts`), in the margin where 16rem are free.
 
 A long text has its contents behind a button among the tools (proposal A of issue #229, chosen by pixari over a column beside the text

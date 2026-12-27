@@ -15,14 +15,15 @@ import { MemoryFront } from './MemoryFront'
 import { KeptView } from './KeptView'
 
 /** The memory as a library (design A, "Biblioteca", chosen by the maintainer): on a computer the categories as a tree
- * beside the list and the kept page on the right; on a phone the top categories as pills above the list, and the page
- * over it. It takes the place of the list and the article. */
+ * beside the list, on a phone the top categories as pills above it. A kept article opens as the article it is, over all
+ * of this; what is none (a web page, a book) has a page of its own, beside the list or over it. */
 export function Memory({
   words,
   lang,
   ai = false,
   demo = false,
   at,
+  away = false,
   onAt,
   onMenu,
   onOut,
@@ -39,12 +40,14 @@ export function Memory({
   demo?: boolean
   /** What it shows, which its address says. */
   at: MemoryAt
+  /** An article is open over it. */
+  away?: boolean
   /** Goes elsewhere in it, a step in the history, or instead of the step the person is on. */
   onAt: (to: MemoryAt, instead?: boolean) => void
   onMenu: () => void
   onOut: () => void
-  /** Opens an article in the reader. */
-  onOpenItem?: (id: number) => void
+  /** Opens an article over the memory, which goes to `under` first when given; says whether it could. */
+  onOpenItem: (id: number, under?: MemoryAt) => Promise<boolean>
   /** Opens a route. */
   onRoute: (id: number) => void
   /** The other ways through the memory. */
@@ -177,7 +180,39 @@ export function Memory({
   /** From a kept thing or a subject, the way the person came; else the list or the first page under it. */
   const leave = () => stepBack(() => onAt({ category: at.category }, true))
   /** Beside the list, another kept thing takes the place of the open one; elsewhere it is a step. */
-  const show = (id: number, instead = false) => onAt({ category: at.category, kept: id }, instead)
+  const page = (id: number, instead = false) => onAt({ category: at.category, kept: id }, instead)
+  // What was opened as an article, to read again on coming back: it may have been changed or taken out there.
+  const opened = useRef<number>(undefined)
+  /** Opens something kept: the article it is, or else its page. */
+  async function show(id: number, instead = false) {
+    const known = list.find((k) => k.id === id)
+    if (known && !known.itemId) return page(id, instead)
+    try {
+      const itemId = known?.itemId ?? (await api.kept(id)).kept.itemId
+      opened.current = id
+      if (itemId && (await onOpenItem(itemId))) return
+    } catch {
+      // its page says what is wrong
+    }
+    page(id, instead)
+  }
+  const openItem = async (id: number) => {
+    if (!(await onOpenItem(id))) setProblem(words.offline)
+  }
+  useEffect(() => {
+    const id = opened.current
+    if (away || !id) return
+    opened.current = undefined
+    const held = (k: Kept) =>
+      !category || (category === '-' ? !k.category : `${k.category}/`.startsWith(`${category}/`))
+    api.kept(id).then(
+      ({ kept }) => setList((l) => l.flatMap((k) => (k.id !== id ? [k] : held(kept) ? [kept] : []))),
+      (e) => e instanceof Refusal && e.status === 404 && setList((l) => l.filter((k) => k.id !== id)),
+    )
+    void loadCategories()
+    // Only on coming back.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [away])
   /** In the list, another category takes the place of the one shown, so that Back is on the first page. */
   const choose = (to: string) => onAt({ category: to }, at.category !== undefined && !at.kept && !asking)
 
@@ -188,13 +223,21 @@ export function Memory({
       api.related(id).catch(() => ({ related: [], echoes: [] })),
       api.routesFor(id).catch(() => ({ routes: [] })),
     ])
-    return () => {
-      setRead(k.kept)
-      setLinks(l)
-      setIts(q.routes.filter((r) => r.in))
-      setContinuing(false)
+    return {
+      itemId: k.kept.itemId,
+      put: () => {
+        setRead(k.kept)
+        setLinks(l)
+        setIts(q.routes.filter((r) => r.in))
+        setContinuing(false)
+      },
     }
   }, [])
+  // An address may name a kept article: it opens as such, over the list it is in.
+  const asArticle = useRef((_: number): Promise<boolean> => Promise.resolve(false))
+  useEffect(() => {
+    asArticle.current = (itemId) => onOpenItem(itemId, { category: at.category })
+  })
   const missing = useRef((_: unknown) => {})
   useEffect(() => {
     missing.current = (e) => {
@@ -207,7 +250,10 @@ export function Memory({
     if (!at.kept) return
     let gone = false
     look(at.kept).then(
-      (put) => gone || put(),
+      async ({ itemId, put }) => {
+        if (gone || (itemId && (await asArticle.current(itemId)))) return
+        if (!gone) put()
+      },
       (e) => gone || missing.current(e),
     )
     return () => {
@@ -250,7 +296,7 @@ export function Memory({
     try {
       const r = await api.orderMemory()
       setOrdered(r.placed === 0 && r.unplaced > 0 ? words.orderedNone : words.ordered(r.placed))
-      await Promise.all([load(), loadCategories(), open && look(open.id).then((put) => put())])
+      await Promise.all([load(), loadCategories(), open && look(open.id).then(({ put }) => put())])
     } catch (e) {
       failed(e)
     } finally {
@@ -313,7 +359,7 @@ export function Memory({
       kept={k}
       lang={lang}
       active={at.kept === k.id}
-      onOpen={() => show(k.id, !!at.kept)}
+      onOpen={() => void show(k.id, !!at.kept)}
       onGrab={(e) => startDrag(e, k.title, { onDrop: (c) => c !== k.category && void move(k, c) })}
     />
   ))
@@ -340,7 +386,7 @@ export function Memory({
       }}
       onKept={(k) => {
         setKeeping(false)
-        show(k.id)
+        void show(k.id)
         void Promise.all([load(), loadCategories()])
       }}
     />
@@ -351,7 +397,7 @@ export function Memory({
       category={sitting}
       onRead={(id) => {
         setSitting(undefined)
-        show(id)
+        void show(id)
       }}
       onClose={() => setSitting(undefined)}
     />
@@ -370,7 +416,7 @@ export function Memory({
           found={q && typed.trim() ? found : undefined}
           onAsk={ask}
           onShelf={choose}
-          onOpenKept={(id) => show(id)}
+          onOpenKept={(id) => void show(id)}
           onKeep={() => setKeeping(true)}
           onGoBackOver={() => setSitting('')}
           onRoutes={onRoutes}
@@ -415,15 +461,15 @@ export function Memory({
           onAnswer={() => void answer(asking)}
           onBack={leave}
           onMenu={onMenu}
-          onOpenKept={(id) => show(id)}
-          onOpenItem={onOpenItem}
+          onOpenKept={(id) => void show(id)}
+          onOpenItem={(id) => void openItem(id)}
           onCategory={choose}
         />
       ) : (
         <>
           <section
             aria-label={words.memory}
-            className={`w-full flex-col lg:flex lg:min-h-0 lg:w-[24rem] lg:flex-none lg:overflow-y-auto lg:border-r lg:border-default ${at.kept ? 'hidden' : 'flex'}`}
+            className={`w-full flex-col lg:flex lg:min-h-0 lg:overflow-y-auto ${at.kept ? 'hidden lg:w-[24rem] lg:flex-none lg:border-r lg:border-default' : 'flex lg:*:w-full lg:*:max-w-[56rem]'}`}
           >
             <header className="flex flex-col gap-3 px-4 pt-4 pb-3 max-lg:px-5 max-lg:pt-[env(safe-area-inset-top)] lg:px-6 lg:pt-6">
               {/* On a phone: the bar with the menu, the actions and the help, then the title large (phone-look). */}
@@ -542,9 +588,9 @@ export function Memory({
           </section>
           <article
             aria-label={open?.title}
-            className={`min-w-0 flex-1 overflow-y-auto bg-surface lg:block lg:min-h-0 lg:min-w-0 lg:flex-1 ${at.kept ? 'block' : 'hidden'}`}
+            className={`min-w-0 flex-1 overflow-y-auto bg-surface lg:min-h-0 ${at.kept ? '' : 'hidden'}`}
           >
-            {open ? (
+            {open && (
               <KeptView
                 key={open.id}
                 words={words}
@@ -573,13 +619,9 @@ export function Memory({
                 routes={its}
                 onRoute={onRoute}
                 onContinue={() => setContinuing(true)}
-                onOpenKept={(id) => show(id)}
-                onOpenItem={onOpenItem}
+                onOpenKept={(id) => void show(id)}
+                onOpenItem={(id) => void openItem(id)}
               />
-            ) : (
-              <p className="flex h-full items-center justify-center p-10 text-center text-meta text-faint">
-                {!at.kept && list.length > 0 && words.openKept}
-              </p>
             )}
           </article>
           {keepDialog}

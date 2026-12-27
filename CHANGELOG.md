@@ -15,6 +15,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
   in Settings › Account: only the account you connect can come in. `OTR_OIDC_SSO_ONLY=true` turns the password off from then on.
   If the provider is ever lost, `opentodoread reset-password` disconnects it and gives you a password. The Android app
   signs in with it too, in the phone's browser, once it is updated.
+- **Keeping an article never takes you away from it.** Press the bookmark of an article you kept and its note, its category, its
+  routes, its highlights, sharing and taking it out are there, over the article.
+- **An article you kept is the same page wherever you open it**, from the memory and the routes too: you can listen to it, summarise
+  it, translate it and put it in a collection there. Going back leaves you where you were. Web pages and books you kept have
+  their own page, as before.
 - **Do anything from one field.** `⌘K`, or `Ctrl+K`, opens the command bar: type part of a name to go to a source, a folder, a
   collection, a watcher or any screen, or to add a source, save a page or make a watcher. Thanks to giba0 (@giba0).
 - **Go anywhere from the keyboard.** Press `g` and then a letter: `t` Today, `h` Listen, `l` Later, `m` Memory, `e` Explore, `s`

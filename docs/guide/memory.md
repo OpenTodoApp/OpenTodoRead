@@ -6,6 +6,8 @@ What you read is soon forgotten, and links stop working. The memory holds the ar
 
 Choose **Keep** on an article, or highlight words in it: that keeps it too. The copy stays when the site takes the article down, and when you unfollow the source.
 
+You stay on the article. Press **Kept** there to write a note on the whole, choose its category, see its [routes](routes.md) or add it to one, go to a highlight, share your highlights or take it out of the memory. Opened from the memory it is the same page, with everything you can do on an article, and going back leaves you where you were.
+
 A note stays beside the words you highlighted: in the margin on a computer, under the paragraph on a phone.
 
 For a page from anywhere else, choose **Keep a web page** and paste its address, or share it to Read from your phone. Its whole text is kept, and its site does not become a source. When the text cannot be read, as behind a sign-in, Read keeps the title and the link and says so; you can try again later.
