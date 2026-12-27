@@ -48,6 +48,12 @@ export type Source = {
   siteUrl: string
   folder: string
   unread: number
+  /** How many of the unread are episodes: they are in no list of articles, but in the podcasts' own place. */
+  episodes?: number
+  /** It is a podcast, with its cover and what it says of itself. */
+  podcast?: boolean
+  picture?: string
+  about?: string
   lastFetch?: string
   nextFetch?: string
   /** Minutes the person chose for this source; 0 follows their default. */

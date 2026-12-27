@@ -26,7 +26,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | The rest of a long text | `read_article` or `read_kept` again, with `from` set to the `next` of the last answer |
 | A blog or a series from its first article | `list_articles` with `source` and `order: "oldest"`; `set_list_order` when they want the app to list it so from now on |
 | Podcast episodes they left half heard, and where | `list_articles` with `show: "listening"` (`position` and `duration` in seconds) |
-| New podcast episodes | `list_articles` with `show: "episodes"` |
+| New podcast episodes, which are in no list of articles | `list_articles` with `show: "episodes"`; all of them with `query: "kind:podcast"`, or a podcast's with its `source` |
 | The same news elsewhere | `similar_articles` |
 | What is unread since they last caught up, as stories | `get_edition` |
 | Their sources, folders and labels | `list_sources`, `list_labels` |

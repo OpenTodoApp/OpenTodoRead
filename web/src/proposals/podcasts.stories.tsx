@@ -57,7 +57,7 @@ const episodes: Episode[] = [
 const serif = 'font-serif text-strong'
 const heading = `${serif} text-[1.375rem] leading-tight`
 
-const words = { ...it, listen: 'Podcast' }
+const words = it
 const none = () => {}
 
 /** The app around a page, with the place of the podcasts as the current one. */
@@ -70,7 +70,7 @@ function Frame({ children, whole = false }: { children: ReactNode; whole?: boole
             <Sidebar
               words={words}
               me={{ id: 'u', email: 'ada@example.org', name: 'Ada' } as never}
-              home="listen"
+              home="podcasts"
               pins={[
                 { kind: 'folder', ref: 'Città', name: 'Città' },
                 { kind: 'label', ref: 'Da citare', name: 'Da citare' },
@@ -86,7 +86,7 @@ function Frame({ children, whole = false }: { children: ReactNode; whole?: boole
         )}
         <Sheet whole={whole}>{children}</Sheet>
       </div>
-      {!whole && <TabBar words={words} current="listen" page onTab={none} onAsk={none} />}
+      {!whole && <TabBar words={words} current="podcasts" page onTab={none} onAsk={none} />}
     </div>
   )
 }
@@ -420,7 +420,7 @@ export const InAscolto: StoryObj = {
                 <span>−{clock(length - at)}</span>
               </p>
               <div className="mt-3 grid grid-cols-5 place-items-center">
-                <button type="button" aria-label="Velocità" className="size-11 cursor-pointer text-body text-strong">
+                <button type="button" className="size-11 cursor-pointer text-body text-strong">
                   1×
                 </button>
                 <button

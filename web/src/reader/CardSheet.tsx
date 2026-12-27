@@ -19,6 +19,7 @@ export function CardSheet({
   reasons,
   decide,
   onCorrect,
+  onLetGo,
   onClose,
 }: {
   item: Item
@@ -27,6 +28,8 @@ export function CardSheet({
   reasons: Reason[]
   decide?: Decide
   onCorrect?: (item: Item, more: boolean) => void
+  /** Forgets where the person stopped in it. */
+  onLetGo?: () => void
   onClose: () => void
 }) {
   const [menu, setMenu] = useState<'later' | 'collect' | null>(null)
@@ -42,6 +45,7 @@ export function CardSheet({
           { icon: 'x' as const, label: words.skip, run: after(() => decide.onSkip(item)) },
         ]
       : []),
+    ...(onLetGo ? [{ icon: 'rotate-ccw' as const, label: words.letGo, run: after(onLetGo) }] : []),
     ...(onCorrect
       ? [
           {

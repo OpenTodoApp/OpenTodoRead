@@ -33,13 +33,19 @@ func (s *Server) sourceRoutes() {
 }
 
 type sourceView struct {
-	ID        string `json:"id"`
-	URL       string `json:"url"`
-	Name      string `json:"name"`
-	Title     string `json:"title"`
-	SiteURL   string `json:"siteUrl"`
-	Folder    string `json:"folder"`
-	Unread    int    `json:"unread"`
+	ID      string `json:"id"`
+	URL     string `json:"url"`
+	Name    string `json:"name"`
+	Title   string `json:"title"`
+	SiteURL string `json:"siteUrl"`
+	Folder  string `json:"folder"`
+	Unread  int    `json:"unread"`
+	// Episodes is how many of the unread are episodes, which are in no list of articles; Podcast says that the source is
+	// one, Picture where this server gives its cover (add &w=640 for a small one) and About what it says of itself.
+	Episodes  int    `json:"episodes,omitempty"`
+	Podcast   bool   `json:"podcast,omitempty"`
+	Picture   string `json:"picture,omitempty"`
+	About     string `json:"about,omitempty"`
 	LastFetch string `json:"lastFetch,omitempty"`
 	NextFetch string `json:"nextFetch,omitempty"`
 	// Every is how often the person chose, in minutes; 0 follows their default.
@@ -66,7 +72,7 @@ type sourceView struct {
 }
 
 func viewOf(sub store.Subscription) sourceView {
-	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread, Pages: pagesName(sub.Pages), Proxy: sub.Proxy, List: sub.List, Login: loginState(sub)}
+	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread, Episodes: sub.Episodes, Podcast: sub.Podcast, Picture: sub.Picture, About: sub.About, Pages: pagesName(sub.Pages), Proxy: sub.Proxy, List: sub.List, Login: loginState(sub)}
 	if !sub.LastFetch.IsZero() {
 		v.LastFetch = sub.LastFetch.UTC().Format("2006-01-02T15:04:05Z")
 		v.NextFetch = sub.NextFetch.UTC().Format("2006-01-02T15:04:05Z")

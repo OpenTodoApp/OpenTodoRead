@@ -8,6 +8,7 @@ import {
   type Item,
   type Person,
   type State,
+  type Source,
   type Suggestion,
   type Watcher,
 } from './api'
@@ -33,6 +34,7 @@ import { Pills } from './reader/Pills'
 import { isToday, plain, putOff, type Place } from './reader/place'
 import {
   placeAt,
+  stepBack,
   takeItem,
   takeWatcher,
   usePage,
@@ -52,7 +54,9 @@ import { originalOf } from './reader/original'
 import { SavePage } from './reader/SavePage'
 import { ShareSheet, sharedFrom, type Shared } from './reader/ShareSheet'
 import { TabBar, tabBarRoom } from './reader/TabBar'
-import { inToHear, ListenPage, useListen, withoutHeard } from './reader/ListenPage'
+import { PodcastsPage } from './podcasts/PodcastsPage'
+import { ShowPage } from './podcasts/ShowPage'
+import { usePodcasts } from './podcasts/usePodcasts'
 import { ExplorePage, inExplore, useExplore } from './reader/ExplorePage'
 import { sameName } from './reader/collections'
 import { pinOf, samePin, togglePin } from './reader/pins'
@@ -177,9 +181,11 @@ export function Reader({
     page: under,
     tab,
     memory: remembered,
+    podcast: podcastAt,
     go: setPage,
     goLibrary: setLibrary,
     goMemory: setMemory,
+    goPodcast: setPodcast,
     goArticle,
   } = usePage((p) => {
     if (JSON.stringify(p) === JSON.stringify(place)) return
@@ -187,8 +193,8 @@ export function Reader({
     setTyped(p.q ?? '')
   })
   usePlaceKept(place, !under && !remembered && !settings, open?.id)
-  // An article opened from the library, Explore, Listen or the memory lies over the page, and Back gives it back as it was.
-  const laid = under === '/library' || under === '/explore' || under === '/listen' || !!remembered
+  // An article opened from the library, Explore, the podcasts or the memory lies over the page, and Back gives it back as it was.
+  const laid = under === '/library' || under === '/explore' || under === '/podcasts' || !!remembered
   const memory = open ? undefined : remembered
   const page = laid && open ? null : under
   const sourcesPage = page === '/sources'
@@ -197,7 +203,14 @@ export function Reader({
   const laidPage = laid && !!page
   // Read again once an article put off or skipped there cannot be had back, for the one that takes its place.
   const [explore, setExplore] = useExplore(under === '/explore' && !list.undo)
-  const [toHear, setToHear] = useListen(under === '/listen' && !list.undo)
+  const podcasts = usePodcasts(under === '/podcasts' ? (podcastAt ?? '') : undefined, words)
+  const podcastsRef = useRef<HTMLInputElement>(null)
+  // Those that gave most of their last items as episodes: each has its page there, and is no list of articles.
+  const shows = useMemo(
+    () => sources.filter((s) => s.podcast).sort((a, b) => (b.last ?? '').localeCompare(a.last ?? '')),
+    [sources],
+  )
+  const podcastShown = shows.find((s) => s.id === podcastAt)
   const library = useLibrary(under === '/library' ? tab : undefined, words)
   const libraryRef = useRef<HTMLInputElement>(null)
   // Keeping a web page by its address, from what is kept.
@@ -357,7 +370,37 @@ export function Reader({
     window.scrollTo({ top: 0 })
   }
 
+  /** Opens the page of a podcast; the first one of the podcasts without an id. */
+  function openPodcast(id = '', instead?: boolean) {
+    setMenu(false)
+    setOpen(null)
+    podcasts.setTyped(undefined)
+    setPodcast(id, instead)
+    window.scrollTo({ top: 0 })
+  }
+
+  /** The podcast a list would be of; its folder's, when it holds nothing else: the first page of the podcasts. */
+  function podcastOf(p: Place): string | undefined {
+    if (p.q) return
+    if (p.source) return shows.find((s) => s.id === p.source)?.id
+    const inside = p.folder && sources.filter((s) => s.folder === p.folder)
+    return inside && inside.length > 0 && inside.every((s) => s.podcast) ? '' : undefined
+  }
+
+  // A podcast just followed, or named in the address, is known to be one only once the sources are read.
+  const strayed = under || remembered || settings || openID ? undefined : podcastOf(place)
+  useEffect(() => {
+    if (strayed === undefined) return
+    // The list under the page is today's, so that Back does not come here again.
+    // oxlint-disable-next-line react/set-state-in-effect
+    setPlaceOnly({ show: 'unread' })
+    openPodcast(strayed, true)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [strayed])
+
   function setPlace(p: Place) {
+    const podcast = podcastOf(p)
+    if (podcast !== undefined) return openPodcast(podcast)
     setPage(null)
     setPlaceOnly(p)
     cameFrom.current = 0
@@ -435,7 +478,7 @@ export function Reader({
       setItems((list) => list.map(change))
       setOpen((o) => (o ? change(o) : o))
       setExplore((e) => e && inExplore(e, (list) => list.map(change)))
-      setToHear((t) => t && inToHear(t, (list) => list.map(change)))
+      podcasts.change((list) => list.map(change))
     }
     set(on)
     try {
@@ -485,8 +528,15 @@ export function Reader({
 
   const folders = useMemo(() => [...new Set(sources.map((s) => s.folder))].filter(Boolean), [sources])
 
-  function countUnread(source: string, by: number) {
-    setSources((list) => list.map((s) => (s.id === source ? { ...s, unread: Math.max(0, s.unread + by) } : s)))
+  function countUnread(of: Item, by: number) {
+    const add = (n = 0) => Math.max(0, n + by)
+    setSources((list) =>
+      list.map((s) =>
+        s.id === of.sourceId
+          ? { ...s, unread: add(s.unread), episodes: isEpisode(of) ? add(s.episodes) : s.episodes }
+          : s,
+      ),
+    )
   }
 
   /** Changes an article everywhere it is shown; not in the list when it is told apart (list.decided). */
@@ -495,13 +545,13 @@ export function Reader({
     const all = (list: Item[]) => list.map(set)
     if (inList) setItems(all)
     setExplore((e) => e && inExplore(e, all))
-    setToHear((t) => t && inToHear(t, all))
+    podcasts.change(all)
     library.setItems(all)
     setOpen((o) => (o ? set(o) : o))
     // What is read or put off is not among the unread.
     const counts = (i: Item) => Number(!i.read && !putOff(i))
     const by = counts({ ...item, ...change }) - counts(item)
-    if (by) countUnread(item.sourceId, by)
+    if (by) countUnread(item, by)
   }
 
   /** Where an article is now, as told to the server; without it, what was read is told later. */
@@ -511,7 +561,7 @@ export function Reader({
 
   /** The end of an article was reached, or the person says that it is read, or is not. */
   function patch(id: number, { read }: Pick<Item, 'read'>) {
-    const item = open?.id === id ? open : [...items, ...library.items].find((i) => i.id === id)
+    const item = open?.id === id ? open : [...items, ...library.items, ...podcasts.items].find((i) => i.id === id)
     const state = read ? 'read' : 'started'
     if (item) put(item, moved(state))
     tell(id, state, { state })
@@ -538,6 +588,7 @@ export function Reader({
     const got = 'place' in at ? { place: at.place } : { position: at.finished ? undefined : at.position }
     const set = (i: Item) => (i.id === id ? { ...i, ...got } : i)
     setItems((list) => list.map(set))
+    podcasts.change((list) => list.map(set))
     setOpen((o) => (o ? set(o) : o))
     if (at.finished) patch(id, { read: true })
   }
@@ -597,7 +648,7 @@ export function Reader({
         put({ ...item, ...change }, asIt(item, change), false)
         tell(item.id, stateOf(item), backTo(item))
       },
-      until ? () => openLibrary('toread') : undefined,
+      until ? () => (isEpisode(item) ? openPodcast() : openLibrary('toread')) : undefined,
     )
     put(item, change, false)
     api.setItem(item.id, { later: until }).then(
@@ -770,8 +821,12 @@ export function Reader({
   async function markAll() {
     setMarking(false)
     try {
-      await api.markRead({ source: place.source, folder: place.folder, upTo: list.upTo })
-      await Promise.all([list.reload(), followed.reload()])
+      await api.markRead(
+        podcastShown
+          ? { source: podcastShown.id, upTo: podcasts.show?.upTo ?? 0 }
+          : { source: place.source, folder: place.folder, upTo: list.upTo },
+      )
+      await Promise.all([podcastShown ? podcasts.reload() : list.reload(), followed.reload()])
     } catch {
       setProblem(words.offline)
     }
@@ -792,6 +847,17 @@ export function Reader({
     }
   }
 
+  /** Turns the list of the podcast shown, which remembers it. */
+  async function turnPodcast(source: string) {
+    const order = podcasts.show?.order === 'oldest' ? 'newest' : 'oldest'
+    try {
+      await api.setListOrder({ source, order })
+      await podcasts.reload()
+    } catch {
+      setProblem(words.offline)
+    }
+  }
+
   // What each key does here (keys/shortcuts.ts has them all). On a page of its own (the memory, the sources…) there is no
   // list to move in.
   const inLibrary = under === '/library' && (!!open || !library.typed.trim() || library.loaded)
@@ -806,7 +872,7 @@ export function Reader({
     columns: () => setColumns({ one: !columns.one }),
     help: () => setKeysShown(true),
     goToday: () => goHome('today'),
-    goListen: () => goHome('listen'),
+    goPodcasts: () => goHome('podcasts'),
     goLibrary: () => goHome('library'),
     goKept: () => openLibrary('kept'),
     goExplore: () => goHome('explore'),
@@ -841,9 +907,9 @@ export function Reader({
   const count = currentSource
     ? currentSource.unread
     : place.folder
-      ? sources.filter((s) => s.folder === place.folder).reduce((n, s) => n + s.unread, 0)
+      ? articlesIn(sources.filter((s) => s.folder === place.folder))
       : plain(place) && !place.q
-        ? sources.reduce((n, s) => n + s.unread, 0)
+        ? articlesIn(sources)
         : 0
   // Unread beyond those in view: what "the rest stays here" counts.
   const unreadShown = shown.filter((i) => !i.read && !putOff(i)).length
@@ -869,7 +935,7 @@ export function Reader({
 
   // Next after the open article: the next of those in view (the five first) not yet read nor put off, then any.
   function nextAfter(it: Item): Item | undefined {
-    if (under === '/listen' || remembered) return undefined
+    if (under === '/podcasts' || remembered) return undefined
     if (under === '/library') {
       const at = library.items.findIndex((i) => i.id === it.id)
       return tab === 'toread' && !library.q ? library.items.slice(at + 1).find((i) => !i.read) : undefined
@@ -894,11 +960,10 @@ export function Reader({
     onSkip: skip,
     onGrab: grab,
   })
-  /** What a card of Explore or Listen can decide: gone at once, as it is nowhere else on the page. */
+  /** What a card of Explore can decide: gone at once, as it is nowhere else on the page. */
   const exploring = (item: Item): Decide => {
     const gone = (it: Item) => {
       setExplore((e) => e && inExplore(e, (list) => list.filter((i) => i.id !== it.id)))
-      setToHear((t) => t && withoutHeard(t, it.id))
     }
     return {
       ...deciding(item),
@@ -921,7 +986,7 @@ export function Reader({
   }
   function letGo(it: Item) {
     setHalfway((list) => list.filter((x) => x.id !== it.id))
-    setToHear((t) => t && withoutHeard(t, it.id))
+    if (isEpisode(it)) put(it, { position: undefined })
     const start = isEpisode(it) ? api.hear(it.id, { position: 0 }) : tellPlace(it.id, 0)
     start.catch(() => setProblem(words.offline))
   }
@@ -955,8 +1020,8 @@ export function Reader({
     ? undefined
     : page === '/library' || galaxyPage || memory
       ? 'library'
-      : page === '/listen'
-        ? 'listen'
+      : page === '/podcasts'
+        ? 'podcasts'
         : page
           ? 'explore'
           : isToday(place)
@@ -967,11 +1032,13 @@ export function Reader({
   function goHome(to: Home) {
     if (to === 'library') return openLibrary()
     if (to === 'today') setPlace({ show: 'unread' })
-    else openPage(to === 'explore' ? '/explore' : '/listen')
+    else if (to === 'podcasts') openPodcast()
+    else openPage('/explore')
     window.scrollTo({ top: 0 })
   }
   // What is shown, as it would be pinned.
-  const pinHere = place.q ? undefined : pinOf(place)
+  const here: Place = podcastShown ? { show: 'all', source: podcastShown.id } : place
+  const pinHere = here.q ? undefined : pinOf(here)
   function pin(name: string) {
     if (!pinHere) return
     const was = followed.pins
@@ -1011,12 +1078,21 @@ export function Reader({
 
   /** Goes to the search of the list shown, over an article that is in its place; from anywhere else, to the library's. */
   function search() {
+    if (page === '/podcasts' && !over) {
+      flushSync(() => {
+        if (podcastAt) openPodcast()
+        podcasts.setTyped(podcasts.typed ?? '')
+      })
+      return podcastsRef.current?.focus()
+    }
     if (laid || page || settings || onToday) return atOnce(find)
     flushSync(() => {
       if (open && whole) setOpen(null)
     })
     searchRef.current?.focus()
   }
+  /** What an episode does on the pages of the podcasts. */
+  const episodes = { onOpen: (it: Item) => void show(it), onListen: listenTo, decide: deciding, onLetGo: letGo }
   /** What the button that says where an article is does with it. */
   const moves = {
     onMove: move,
@@ -1029,7 +1105,7 @@ export function Reader({
       strip={!onClose && columns.strip}
       words={words}
       me={me}
-      place={page || memory || over ? undefined : place}
+      place={memory || over || (page && !podcastShown) ? undefined : here}
       home={home}
       pins={pins}
       sources={sources}
@@ -1129,19 +1205,36 @@ export function Reader({
               />
             </div>
           )}
-          {under === '/listen' && !over && (
+          {under === '/podcasts' && !over && (
             <div className={open ? 'hidden' : 'contents'}>
-              <ListenPage
-                toHear={toHear}
-                words={words}
-                lang={lang}
-                decide={exploring}
-                onOpen={(it) => void show(it)}
-                onListen={listenTo}
-                onLetGo={letGo}
-                onAdd={() => setAdding('site')}
-                onMenu={() => setMenu(true)}
-              />
+              {podcastAt ? (
+                podcastShown && (
+                  <ShowPage
+                    key={podcastAt}
+                    source={podcastShown}
+                    podcasts={podcasts}
+                    words={words}
+                    lang={lang}
+                    pin={{ on: pins.some((p) => samePin(p, pinHere)), run: () => pin(podcastShown.name) }}
+                    onBack={() => stepBack(() => openPodcast('', true), '/podcasts')}
+                    onTurn={() => void turnPodcast(podcastShown.id)}
+                    onMarkAll={podcastShown.unread > 0 ? () => setMarking(true) : undefined}
+                    {...episodes}
+                  />
+                )
+              ) : (
+                <PodcastsPage
+                  podcasts={podcasts}
+                  shows={shows}
+                  words={words}
+                  lang={lang}
+                  fieldRef={podcastsRef}
+                  onShow={openPodcast}
+                  onAdd={() => setAdding('site')}
+                  onMenu={() => setMenu(true)}
+                  {...episodes}
+                />
+              )}
             </div>
           )}
           {under === '/explore' && !over && (
@@ -1416,6 +1509,9 @@ export function Reader({
                   >
                     {open ? (
                       <ArticleView
+                        onSource={
+                          shows.some((s) => s.id === open.sourceId) ? () => openPodcast(open.sourceId) : undefined
+                        }
                         words={words}
                         columns={onToday || laid ? undefined : room}
                         whole={whole}
@@ -1580,6 +1676,7 @@ export function Reader({
       {marking && (
         <MarkAllDialog
           words={words}
+          podcast={podcastShown}
           // From Today it marks every unread article there is, not the five alone: it says so.
           title={plain(place) ? words.everything : title}
           count={count}
@@ -1684,6 +1781,9 @@ export function Reader({
     </div>
   )
 }
+
+/** The unread articles of some sources: episodes are in the podcasts' own place. */
+const articlesIn = (list: Source[]) => list.reduce((n, s) => n + s.unread - (s.episodes ?? 0), 0)
 
 /** A column's chosen width, for its style: `--col-w` stays unset, and the usual width holds, until one is chosen. */
 function wide(rem?: number): CSSProperties | undefined {

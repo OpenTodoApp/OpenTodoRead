@@ -21,6 +21,7 @@ import { EpisodeText } from './EpisodeText'
 import { isEpisode, minutesOf } from './episodes'
 import { Dialog } from './Dialog'
 import { KeptMenu } from './KeptMenu'
+import { Cover, Glow } from '../podcasts/Cover'
 import { Piece } from './Piece'
 import { Similar } from './Similar'
 import { Summary, type SummaryWriting } from './Summary'
@@ -80,6 +81,7 @@ export function ArticleView({
   whole = false,
   next,
   onTextWidth,
+  onSource,
 }: {
   words: Words
   item: Item
@@ -142,6 +144,8 @@ export function ArticleView({
   next?: Item
   /** The person chose how wide the text is: its column makes room for it. */
   onTextWidth?: () => void
+  /** Of an episode: opens the page of its podcast. */
+  onSource?: () => void
 }) {
   const [label, setLabel] = useState('')
   /** The second the video plays from, of the article it was pressed in, and where it is now. */
@@ -229,10 +233,177 @@ export function ArticleView({
     if (l && !item.labels.includes(l)) onLabel(item.id, l, true)
     setLabel('')
   }
+  const episode = isEpisode(item)
+  const cover = { name: item.source, picture: item.picture }
   const minutes = minutesOf(item)
+  // What is left of an episode is in its player.
+  const length = minutesOf({ ...item, position: undefined })
   const date = new Date(item.published).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' })
+  /** The room under the text for what lies at the foot of a phone. */
+  const foot = `pb-16 ${similar.length > 0 ? '' : 'max-lg:pb-[calc(8rem+var(--player-room,0px)+env(safe-area-inset-bottom))]'}`
+  const body = (
+    <>
+      {translation !== undefined && onTranslate && (
+        <Translated words={words} at={translation} onOriginal={onTranslate} />
+      )}
+      {otd?.sent && otd.task && (
+        <a
+          href={otd.task}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-4 inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-meta text-accent"
+        >
+          <Icon name={otd.closed ? 'check' : 'list-checks'} size="xs" />
+          {otd.closed ? words.otdDone : otd.digest ? words.otdInDigest : words.otdIn(otd.project ?? '')}
+          <Icon name="external-link" size="xs" />
+        </a>
+      )}
+      <Problem>{failed}</Problem>
+      {known.length > 0 && <Known words={words} known={known} onOpen={onOpenKept} />}
+      {summary !== undefined && (
+        <Summary key={item.id} words={words} source={summary} item={item} writing={summaryWriting} />
+      )}
+      {!episode && <Episode words={words} item={item} />}
+      {item.video && (
+        <Video
+          // Each press is a player of its own: the same paragraph again goes back to it.
+          key={`${item.id} ${video?.press}`}
+          words={words}
+          item={item}
+          from={video?.id === item.id ? video.from : undefined}
+          onPlay={(from) => (from === undefined ? setVideo(undefined) : watch(from))}
+          onTime={(at) => setVideo((v) => v && { ...v, at, begun: true })}
+        />
+      )}
+      {pages && (
+        <div className="mt-5">
+          <PdfPages
+            key={item.id}
+            words={words}
+            url={fileOf(item.id)}
+            page={look.page}
+            away={on}
+            onPage={(page) => page !== look.page && setChosen({ ...look, page })}
+            onEnd={() => onEnd?.()}
+          />
+        </div>
+      )}
+      <div ref={text} hidden={pages} className="mt-10">
+        <EpisodeText
+          item={item}
+          onSecond={item.video ? watch : undefined}
+          video={video?.id === item.id ? video : undefined}
+          words={words}
+          html={html}
+          marks={translation ? undefined : marks}
+          cite={[item.title, item.file ? item.author : item.source, item.url].filter(Boolean).join(', ')}
+          from={{ title: item.title, source: item.file ? item.author : item.source }}
+          onMark={translation ? undefined : onMark}
+          onAsk={ai ? onAsk : undefined}
+          onNote={onMarkNote}
+          onUnmark={onUnmark}
+        />
+      </div>
+      <WholeText words={words} item={item} work={page} onPage={translation ? undefined : onPage} onFeed={onFeed} />
+      {onWritten && isEpisode(item) && !item.transcript && item.page !== 'said' && (
+        <WriteSaid key={item.id} words={words} item={item} onWritten={onWritten} />
+      )}
+      {onWritten && !isEpisode(item) && !item.video && item.content && (
+        <MakeSpeech
+          key={`${item.id} ${!!item.spoken}`}
+          words={words}
+          item={item}
+          playing={playing}
+          onListen={() => (playing ? player?.pause() : mine ? player?.play(item) : player?.say(item, 0))}
+          onChange={onWritten}
+          onRemove={() => mine && player?.close()}
+        />
+      )}
+      {/* What it is about and its collections are for who has read it. */}
+      <div className="-ms-1 mt-10 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-meta text-muted">
+        {item.entities && item.entities.length > 0 && (
+          <ul aria-label={words.about} className="contents">
+            {item.entities.map((e) => (
+              <li key={e.id}>
+                <button
+                  type="button"
+                  data-tip={words[e.kind]}
+                  onClick={() => onAbout(e)}
+                  className="cursor-pointer rounded-chip px-1 hover:bg-hover hover:text-strong"
+                >
+                  {e.kind === 'topic' ? `#${e.name}` : e.name}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        <form className="contents" onSubmit={addLabel}>
+          {item.labels.length > 0 && <span className="basis-full" />}
+          {item.labels.map((l) => {
+            const ai = item.aiLabels?.find((a) => a.label === l)
+            const by = ai && (ai.temporary ? words.temporaryLabel : words.labelByAI)
+            return (
+              <button
+                key={l}
+                type="button"
+                aria-label={by ? `${words.removeLabel(l)} (${by})` : words.removeLabel(l)}
+                onClick={() => onLabel(item.id, l, false)}
+                className="inline-flex cursor-pointer items-center max-lg:py-1.5 pointer-coarse:min-h-11"
+              >
+                <Chip hue={hueOf(l)} temporary={ai?.temporary} title={by}>
+                  {ai && <Icon name="sparkles" size="xs" />}
+                  {l} <span aria-hidden>×</span>
+                </Chip>
+              </button>
+            )
+          })}
+          <span className="flex min-w-48 flex-1 items-center gap-1 max-lg:basis-full">
+            <input
+              value={label}
+              onChange={(e) => setLabel(e.target.value)}
+              placeholder={`+ ${words.addLabel}`}
+              aria-label={words.newLabel}
+              list="labels"
+              maxLength={200}
+              className="w-full max-w-72 rounded-control bg-transparent px-1 py-1.5 text-meta text-default outline-none pointer-coarse:min-h-11 max-lg:max-w-none placeholder:text-faint focus:bg-sunken"
+            />
+            {label.trim() && (
+              <Button type="submit" size="sm" className="pointer-coarse:min-h-11">
+                {words.add}
+              </Button>
+            )}
+          </span>
+          <datalist id="labels">
+            {labels.map((l) => (
+              <option key={l} value={l} />
+            ))}
+          </datalist>
+          {!!item.aiLabels?.length && (
+            <button
+              type="button"
+              onClick={() => onRemoveAILabels(item.id)}
+              className="cursor-pointer rounded-chip px-1 text-meta text-muted max-lg:py-1.5 hover:bg-hover hover:text-strong"
+            >
+              {words.removeAILabels}
+            </button>
+          )}
+        </form>
+      </div>
+      {next && (
+        <section aria-labelledby="then" className="mt-12 border-t border-soft pt-8">
+          <h2 id="then" className="text-meta text-muted">
+            {words.thenIfYouLike}
+          </h2>
+          <ul className="mt-5">
+            <Piece item={next} words={words} lang={lang} onOpen={onOpen} />
+          </ul>
+        </section>
+      )}
+    </>
+  )
   return (
-    <div {...edge} className="flex min-h-full touch-pan-y touch-pinch-zoom flex-col max-lg:min-h-dvh">
+    <div {...edge} className="relative flex min-h-full touch-pan-y touch-pinch-zoom flex-col max-lg:min-h-dvh">
+      {episode && <Glow of={cover} />}
       <div
         role="progressbar"
         aria-label={words.readSoFar(read)}
@@ -248,7 +419,7 @@ export function ArticleView({
       </div>
       {/* The few tools of reading leave while one reads on, and are back with the first move up, or the keys on them. */}
       <div
-        className={`sticky top-0 z-10 flex h-12 items-center gap-1 bg-surface/95 px-3 backdrop-blur transition-[translate,opacity] duration-(--duration-emphasis) ease-calm focus-within:translate-y-0 focus-within:opacity-100 max-lg:box-content max-lg:pt-[env(safe-area-inset-top)] motion-reduce:transition-none ${on ? '-translate-y-full opacity-0' : ''}`}
+        className={`sticky top-0 z-10 flex h-12 items-center gap-1 px-3 transition-[translate,opacity] duration-(--duration-emphasis) ease-calm focus-within:translate-y-0 focus-within:opacity-100 max-lg:box-content max-lg:pt-[env(safe-area-inset-top)] motion-reduce:transition-none ${episode && read === 0 ? '' : 'bg-surface/95 backdrop-blur'} ${on ? '-translate-y-full opacity-0' : ''}`}
       >
         <Tool label={words.back} className={whole ? '' : 'lg:hidden'} onClick={onBack}>
           <Icon name="arrow-left" />
@@ -340,185 +511,62 @@ export function ArticleView({
           onClose={() => setMore(false)}
         />
       )}
-      <div
-        className={`mx-auto w-full max-w-[var(--read-width,38rem)] px-5 pt-4 pb-16 lg:px-8 lg:pt-6 ${similar.length > 0 ? '' : 'max-lg:pb-[calc(8rem+var(--player-room,0px)+env(safe-area-inset-bottom))]'}`}
-      >
-        <p className="flex items-center gap-1.5 text-meta text-muted">
-          {isEpisode(item) ? (
-            <Icon name="headphones" size="xs" label={words.episode} />
-          ) : (
-            !item.url && (
+      {episode ? (
+        <div
+          className={`relative mx-auto w-full px-5 pt-4 ${foot} ${whole ? 'max-w-[72rem] lg:grid lg:grid-cols-[22rem_minmax(0,1fr)] lg:gap-20 lg:px-12 lg:pt-10' : 'max-w-[var(--read-width,38rem)] lg:px-8 lg:pt-6'}`}
+        >
+          {/* Beside the text on a computer, where it stays in view: what is heard and what is said go on together. */}
+          <header className={`mx-auto w-full max-w-96 ${whole ? 'lg:sticky lg:top-16 lg:self-start' : ''}`}>
+            <Cover
+              eager
+              of={cover}
+              className="mx-auto w-full max-w-[min(18rem,42dvh)] rounded-surface shadow-3 lg:max-w-[min(100%,46dvh)]"
+            />
+            <h1 className="mt-7 font-serif text-[1.625rem] leading-[1.16] tracking-[-0.01em] break-words text-strong">
+              {translation?.title ?? item.title}
+            </h1>
+            <p className="mt-2 text-body text-default">
+              {onSource ? (
+                <button type="button" onClick={onSource} className="cursor-pointer text-left hover:underline">
+                  {item.source}
+                </button>
+              ) : (
+                item.source
+              )}
+            </p>
+            <p className="mt-0.5 text-meta text-default">
+              <time dateTime={item.published}>{date}</time>
+              {item.author && item.author !== item.source ? ` · ${item.author}` : ''}
+              {length ? ` · ${words.minutes(length)}` : ''}
+            </p>
+            <Episode words={words} item={item} />
+          </header>
+          <div
+            className={`mx-auto w-full max-w-[var(--read-width,38rem)] min-w-0 max-lg:mt-8 ${whole ? 'lg:mx-0 lg:*:first:mt-0' : 'lg:mt-8'}`}
+          >
+            {body}
+          </div>
+        </div>
+      ) : (
+        <div className={`mx-auto w-full max-w-[var(--read-width,38rem)] px-5 pt-4 lg:px-8 lg:pt-6 ${foot}`}>
+          <p className="flex items-center gap-1.5 text-meta text-muted">
+            {!item.url && (
               <Icon
                 name={item.file ? 'file-text' : 'mail'}
                 size="xs"
                 label={item.file ? words.document : words.newsletter}
               />
-            )
-          )}
-          <span>
-            {item.source} — <time dateTime={item.published}>{date}</time>
-            {item.author ? ` · ${item.author}` : ''}
-            {minutes ? ` · ${(item.position ? words.minutesLeft : words.minutes)(minutes)}` : ''}
-          </span>
-        </p>
-        <h1 className="article-title mt-4 text-strong">{translation?.title ?? item.title}</h1>
-        {translation !== undefined && onTranslate && (
-          <Translated words={words} at={translation} onOriginal={onTranslate} />
-        )}
-        {otd?.sent && otd.task && (
-          <a
-            href={otd.task}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-4 inline-flex items-center gap-2 rounded-full bg-accent-soft px-3 py-1 text-meta text-accent"
-          >
-            <Icon name={otd.closed ? 'check' : 'list-checks'} size="xs" />
-            {otd.closed ? words.otdDone : otd.digest ? words.otdInDigest : words.otdIn(otd.project ?? '')}
-            <Icon name="external-link" size="xs" />
-          </a>
-        )}
-        <Problem>{failed}</Problem>
-        {known.length > 0 && <Known words={words} known={known} onOpen={onOpenKept} />}
-        {summary !== undefined && (
-          <Summary key={item.id} words={words} source={summary} item={item} writing={summaryWriting} />
-        )}
-        <Episode words={words} item={item} />
-        {item.video && (
-          <Video
-            // Each press is a player of its own: the same paragraph again goes back to it.
-            key={`${item.id} ${video?.press}`}
-            words={words}
-            item={item}
-            from={video?.id === item.id ? video.from : undefined}
-            onPlay={(from) => (from === undefined ? setVideo(undefined) : watch(from))}
-            onTime={(at) => setVideo((v) => v && { ...v, at, begun: true })}
-          />
-        )}
-        {pages && (
-          <div className="mt-5">
-            <PdfPages
-              key={item.id}
-              words={words}
-              url={fileOf(item.id)}
-              page={look.page}
-              away={on}
-              onPage={(page) => page !== look.page && setChosen({ ...look, page })}
-              onEnd={() => onEnd?.()}
-            />
-          </div>
-        )}
-        <div ref={text} hidden={pages} className="mt-10">
-          <EpisodeText
-            item={item}
-            onSecond={item.video ? watch : undefined}
-            video={video?.id === item.id ? video : undefined}
-            words={words}
-            html={html}
-            marks={translation ? undefined : marks}
-            cite={[item.title, item.file ? item.author : item.source, item.url].filter(Boolean).join(', ')}
-            from={{ title: item.title, source: item.file ? item.author : item.source }}
-            onMark={translation ? undefined : onMark}
-            onAsk={ai ? onAsk : undefined}
-            onNote={onMarkNote}
-            onUnmark={onUnmark}
-          />
-        </div>
-        <WholeText words={words} item={item} work={page} onPage={translation ? undefined : onPage} onFeed={onFeed} />
-        {onWritten && isEpisode(item) && !item.transcript && item.page !== 'said' && (
-          <WriteSaid key={item.id} words={words} item={item} onWritten={onWritten} />
-        )}
-        {onWritten && !isEpisode(item) && !item.video && item.content && (
-          <MakeSpeech
-            key={`${item.id} ${!!item.spoken}`}
-            words={words}
-            item={item}
-            playing={playing}
-            onListen={() => (playing ? player?.pause() : mine ? player?.play(item) : player?.say(item, 0))}
-            onChange={onWritten}
-            onRemove={() => mine && player?.close()}
-          />
-        )}
-        {/* What it is about and its collections are for who has read it. */}
-        <div className="-ms-1 mt-10 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-meta text-muted">
-          {item.entities && item.entities.length > 0 && (
-            <ul aria-label={words.about} className="contents">
-              {item.entities.map((e) => (
-                <li key={e.id}>
-                  <button
-                    type="button"
-                    data-tip={words[e.kind]}
-                    onClick={() => onAbout(e)}
-                    className="cursor-pointer rounded-chip px-1 hover:bg-hover hover:text-strong"
-                  >
-                    {e.kind === 'topic' ? `#${e.name}` : e.name}
-                  </button>
-                </li>
-              ))}
-            </ul>
-          )}
-          <form className="contents" onSubmit={addLabel}>
-            {item.labels.length > 0 && <span className="basis-full" />}
-            {item.labels.map((l) => {
-              const ai = item.aiLabels?.find((a) => a.label === l)
-              const by = ai && (ai.temporary ? words.temporaryLabel : words.labelByAI)
-              return (
-                <button
-                  key={l}
-                  type="button"
-                  aria-label={by ? `${words.removeLabel(l)} (${by})` : words.removeLabel(l)}
-                  onClick={() => onLabel(item.id, l, false)}
-                  className="inline-flex cursor-pointer items-center max-lg:py-1.5 pointer-coarse:min-h-11"
-                >
-                  <Chip hue={hueOf(l)} temporary={ai?.temporary} title={by}>
-                    {ai && <Icon name="sparkles" size="xs" />}
-                    {l} <span aria-hidden>×</span>
-                  </Chip>
-                </button>
-              )
-            })}
-            <span className="flex min-w-48 flex-1 items-center gap-1 max-lg:basis-full">
-              <input
-                value={label}
-                onChange={(e) => setLabel(e.target.value)}
-                placeholder={`+ ${words.addLabel}`}
-                aria-label={words.newLabel}
-                list="labels"
-                maxLength={200}
-                className="w-full max-w-72 rounded-control bg-transparent px-1 py-1.5 text-meta text-default outline-none pointer-coarse:min-h-11 max-lg:max-w-none placeholder:text-faint focus:bg-sunken"
-              />
-              {label.trim() && (
-                <Button type="submit" size="sm" className="pointer-coarse:min-h-11">
-                  {words.add}
-                </Button>
-              )}
-            </span>
-            <datalist id="labels">
-              {labels.map((l) => (
-                <option key={l} value={l} />
-              ))}
-            </datalist>
-            {!!item.aiLabels?.length && (
-              <button
-                type="button"
-                onClick={() => onRemoveAILabels(item.id)}
-                className="cursor-pointer rounded-chip px-1 text-meta text-muted max-lg:py-1.5 hover:bg-hover hover:text-strong"
-              >
-                {words.removeAILabels}
-              </button>
             )}
-          </form>
+            <span>
+              {item.source} — <time dateTime={item.published}>{date}</time>
+              {item.author ? ` · ${item.author}` : ''}
+              {minutes ? ` · ${words.minutes(minutes)}` : ''}
+            </span>
+          </p>
+          <h1 className="article-title mt-4 text-strong">{translation?.title ?? item.title}</h1>
+          {body}
         </div>
-        {next && (
-          <section aria-labelledby="then" className="mt-12 border-t border-soft pt-8">
-            <h2 id="then" className="text-meta text-muted">
-              {words.thenIfYouLike}
-            </h2>
-            <ul className="mt-5">
-              <Piece item={next} words={words} lang={lang} onOpen={onOpen} />
-            </ul>
-          </section>
-        )}
-      </div>
+      )}
       {similar.length > 0 && <Similar words={words} lang={lang} items={similar} onOpen={onOpen} />}
       <PhoneActions
         words={words}

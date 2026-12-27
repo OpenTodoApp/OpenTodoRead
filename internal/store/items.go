@@ -60,7 +60,8 @@ type Item struct {
 	FromPage      bool
 	Page          PageState
 	TranscriptURL string
-	// Picture is where the app asks for the picture that stands for it; empty when it has none.
+	// Picture is where the app asks for the picture that stands for it, an episode's or its podcast's; empty when it has
+	// none.
 	Picture string
 	// key is its place in the list it came in, for the page after it.
 	key int64
@@ -288,11 +289,20 @@ type Query struct {
 	After                         int64 // only items stored after this one (by id)
 	// Oldest lists the oldest first, instead of the newest.
 	Oldest bool
+	// WithEpisodes lists podcast episodes among the articles, for the other RSS apps, which have one list (see apart).
+	WithEpisodes bool
 	// ByPlace lists a collection that has an order of its own (OwnOrder) in that order; Label says which one.
 	ByPlace bool
 	// Before lists the items that come after this one in the list, by its Cursor, for the next page.
 	Before *Cursor
 	Limit  int
+}
+
+// apart says that the list is of articles alone: podcasts have a place of their own (OpenSpec change podcast-area). Their
+// episodes are in their source and in the lists of episodes, and where something finds them or the person put them: a
+// search, a subject, a collection, what is kept.
+func (q Query) apart() bool {
+	return q.SourceID == "" && q.Label == "" && q.Entity == 0 && !q.Kept && !q.Heard && !q.Episodes && !q.WithEpisodes && q.Search == ""
 }
 
 // Cursor is the place of an item in a list.
@@ -377,7 +387,8 @@ var itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, '
 	 WHERE e.item_id = i.id ORDER BY e.score DESC LIMIT 1), ''), coalesce(st.opened_at, 0),
 	(SELECT f.more FROM pick_feedback f WHERE f.item_id = i.id),
 	coalesce(p.content, '') != '', coalesce(p.said, 0), coalesce(p.said_by, ''), i.transcript_url, coalesce(p.tries, 0), coalesce(p.tried_at, 0), coalesce(p.refused, 0), coalesce(sub.pages, ''), coalesce(sub.proxy, 0),
-	i.enclosure_seconds, coalesce(st.heard, 0), coalesce(st.heard_at, 0), coalesce(st.place, 0), i.fetched_at, i.picture`
+	i.enclosure_seconds, coalesce(st.heard, 0), coalesce(st.heard_at, 0), coalesce(st.place, 0), i.fetched_at,
+	CASE WHEN i.picture = '' AND ` + isAudio + ` THEN (SELECT f.picture FROM sources f WHERE f.id = i.source_id) ELSE i.picture END`
 
 // UnreadAt says whether the article is among the unread at now, as unreadNow does: not read, nor put off until later.
 func (it *Item) UnreadAt(now time.Time) bool {
@@ -471,6 +482,9 @@ func (q Query) where() (string, []any) {
 		where = append(where, "i.id IN (SELECT item_id FROM item_entities WHERE entity_id = ?)")
 		args = append(args, q.Entity)
 	}
+	if q.apart() {
+		where = append(where, "NOT "+isAudio)
+	}
 	asked := words.Parse(q.Search)
 	if q.Untouched {
 		where = append(where, "NOT "+chosenByHand)
@@ -553,10 +567,11 @@ func (s *Store) CountItems(ctx context.Context, q Query) (int, error) {
 	return n, err
 }
 
-// Arrived counts the articles published since then in the sources followed, read or not, and those sources.
+// Arrived counts the articles published since then in the sources followed, read or not, and those sources; episodes
+// are no articles.
 func (s *Store) Arrived(ctx context.Context, since time.Time) (articles, sources int, err error) {
 	err = s.rd.QueryRowContext(ctx, `SELECT count(*), count(DISTINCT i.source_id) FROM items i
-		JOIN subscriptions sub ON sub.source_id = i.source_id WHERE i.published >= ?`, since.Unix()).Scan(&articles, &sources)
+		JOIN subscriptions sub ON sub.source_id = i.source_id WHERE i.published >= ? AND NOT `+isAudio, since.Unix()).Scan(&articles, &sources)
 	return articles, sources, err
 }
 
@@ -712,7 +727,8 @@ func (s *Store) CountLater(ctx context.Context) (n int, err error) {
 	return n, err
 }
 
-// MarkAllRead marks read every item that q lists (without its limit) up to and including the newest one shown.
+// MarkAllRead marks read every item that q lists (without its limit) up to and including the newest one shown: the
+// episodes of a podcast only when it is the source.
 func (s *Store) MarkAllRead(ctx context.Context, q Query, upTo int64, now time.Time) (int64, error) {
 	var where []string
 	args := []any{now.Unix(), upTo, now.Unix()}
@@ -723,6 +739,9 @@ func (s *Store) MarkAllRead(ctx context.Context, q Query, upTo int64, now time.T
 	if q.Folder != "" {
 		where = append(where, "sub.folder = ?")
 		args = append(args, q.Folder)
+	}
+	if q.apart() {
+		where = append(where, "NOT "+isAudio)
 	}
 	extra := ""
 	if len(where) > 0 {

@@ -68,7 +68,7 @@ var apiDocs = map[string]apiDoc{
 	"DELETE /api/v1/tokens/{id}":   {"Account", "Revokes an API token."},
 	"POST /api/v1/demo":            {"Account", "On the public demo, gives a visitor a sandbox of their own and signs them in."},
 
-	"GET /api/v1/sources":               {"Sources", "The sources the person follows, with their folder, last fetch and its error. `later` is how many articles are put off and still to read."},
+	"GET /api/v1/sources":               {"Sources", "The sources the person follows, with their folder, last fetch and its error. `later` is how many articles are put off and still to read. `podcast` says that a source is one, `episodes` how many of its unread are episodes, and `picture` where its cover is (with `&w=640`, a small one)."},
 	"POST /api/v1/sources":              {"Sources", "Follows a site or a feed: the feed is found from a site's address, then fetched at once. A page without a feed is followed by one of the lists of links its preview gives: send it as `list`; again with another list, it changes it. A site that wants a name and a password answers 422 `login_wanted`, with the address that asks in `url`: send `login` with that address."},
 	"PATCH /api/v1/sources/{id}":        {"Sources", "Renames a source or moves it to a folder, for this person."},
 	"DELETE /api/v1/sources/{id}":       {"Sources", "Unfollows a source."},
@@ -84,7 +84,7 @@ var apiDocs = map[string]apiDoc{
 	"POST /api/v1/sources/bulk":         {"Sources", "One change to up to 500 sources at once: folder, interval, weight in the five, when their articles are read whole, or unfollow."},
 	"POST /api/v1/sources/preview":      {"Sources", "What following an address would bring, without following it: the feed, its pace, its last articles, where it fits. A page without a feed gives `lists`, the parts of it that may be its articles, the most likely first. `login` is the name and password of a site that asks for them (`login_wanted`)."},
 
-	"GET /api/v1/items":                        {"Articles", "Articles, newest first: unread by default, or all, later, listening (episodes half heard), episodes (unread and not started), of a source, a folder, a label or with words; by pages. `show` also gives the lists of the library: recent, what the person did something with, the last touched first; toread, what they put off or opened and did not finish; read; and new, what they never opened. `order` is newest, oldest, or chosen: the one remembered for the source or folder, or a collection's own (own). The answer says the order, and `upTo` for marking all of them read."},
+	"GET /api/v1/items":                        {"Articles", "Articles, newest first: unread by default, or all, later, listening (episodes half heard), episodes (unread and not started), of a source, a folder, a label or with words; by pages. `show` also gives the lists of the library: recent, what the person did something with, the last touched first; toread, what they put off or opened and did not finish; read; and new, what they never opened. Episodes of podcasts are apart: a list over several sources has none, unless it is one of episodes, a label, or a search (`q=kind:podcast` finds them all). `order` is newest, oldest, or chosen: the one remembered for the source or folder, or a collection's own (own). The answer says the order, and `upTo` for marking all of them read."},
 	"PUT /api/v1/items/order":                  {"Articles", "Remembers the order, newest or oldest first, of the list of a source or of a folder; the app lists it so on every device."},
 	"GET /api/v1/items/{id}":                   {"Articles", "One article with its safe content, its state, its story and what it echoes."},
 	"POST /api/v1/items/{id}/page":             {"Articles", "Reads the whole text of an article from its own page and keeps it, when its feed cut it (page is wanted) or on request. Of an episode with a transcript, reads what is said in it (page is then said)."},
@@ -100,7 +100,7 @@ var apiDocs = map[string]apiDoc{
 	"GET /api/v1/items/{id}/audio":             {"Articles", "The sound of a podcast's episode, through the server, so that no source sees who listens, or the one made of an article; with `Range`, a part of it. Not on the demo."},
 	"GET /api/v1/items/{id}/similar":           {"Articles", "Articles similar to one, by their vectors."},
 	"POST /api/v1/items/read":                  {"Articles", "Marks many articles read at once: those of a list (`source`, `folder`, up to the number `upTo`), or up to 5000 by their `ids`, which `read: false` marks unread again."},
-	"GET /api/v1/image":                        {"Articles", "An image of an article, through the server, so that no source sees who reads it."},
+	"GET /api/v1/image":                        {"Articles", "An image of an article or the cover of a podcast, through the server, so that no source sees who reads it; `w=640` gives a large one no larger than that."},
 	"PUT /api/v1/items/{id}/labels/{label}":    {"Articles", "Puts a label (a collection) on an article."},
 	"DELETE /api/v1/items/{id}/labels/{label}": {"Articles", "Takes a label off an article."},
 	"POST /api/v1/items/{id}/ai-labels":        {"Articles", "Asks the AI to put an article in the labels (collections) it belongs in; rarely in a new, temporary one."},

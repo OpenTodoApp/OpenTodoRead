@@ -29,7 +29,12 @@ type Subscription struct {
 	Source
 	// Name is the person's own name for it, or the source's title.
 	Name, Folder string
-	Unread       int
+	// Unread is how many of its items are unread, and Episodes how many of those are episodes to listen to.
+	Unread, Episodes int
+	// Podcast says that most of its last items are episodes. Picture is where the app asks for its cover, and About what
+	// it says of itself.
+	Podcast        bool
+	Picture, About string
 	// Chosen is how often the person wants this source fetched; 0 follows their default.
 	Chosen time.Duration
 	// Since is when the person followed it.
@@ -181,6 +186,12 @@ func (s *Store) SeePageLinks(ctx context.Context, sourceID string, urls []string
 	})
 }
 
+// SetFace keeps what a source shows of itself: where the app asks for its picture, and its description.
+func (s *Store) SetFace(ctx context.Context, sourceID, picture, about string) error {
+	_, err := s.db.ExecContext(ctx, "UPDATE sources SET picture = ?1, about = ?2 WHERE id = ?3 AND (picture != ?1 OR about != ?2)", picture, about, sourceID)
+	return err
+}
+
 // MoveList says where the list followed on a page is now. What was seen in it stays seen.
 func (s *Store) MoveList(ctx context.Context, sourceID, list string) error {
 	_, err := s.db.ExecContext(ctx, "UPDATE sources SET list = ? WHERE id = ?", list, sourceID)
@@ -291,9 +302,13 @@ func (s *Store) Subscriptions(ctx context.Context, now time.Time) ([]Subscriptio
 	var chosen, since int64
 	rows, err := s.rd.QueryContext(ctx, "SELECT "+sourceColumns+`, sub.title, sub.folder, sub.every, sub.pages, sub.created_at,
 		(SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id
-		 WHERE i.source_id = s.id AND `+listedNow+`)
+		 WHERE i.source_id = s.id AND `+listedNow+`),
+		(SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id
+		 WHERE i.source_id = s.id AND `+isAudio+` AND `+listedNow+`),
+		coalesce((SELECT avg(audio) >= 0.5 FROM (SELECT `+isAudio+` AS audio FROM items i
+		 WHERE i.source_id = s.id ORDER BY i.published DESC LIMIT 10)), 0), s.picture, s.about
 		FROM subscriptions sub JOIN sources s ON s.id = sub.source_id
-		ORDER BY sub.folder COLLATE NOCASE, coalesce(nullif(sub.title, ''), s.title) COLLATE NOCASE`, now.Unix())
+		ORDER BY sub.folder COLLATE NOCASE, coalesce(nullif(sub.title, ''), s.title) COLLATE NOCASE`, now.Unix(), now.Unix())
 	if err != nil {
 		return nil, err
 	}
@@ -301,7 +316,7 @@ func (s *Store) Subscriptions(ctx context.Context, now time.Time) ([]Subscriptio
 	var all []Subscription
 	for rows.Next() {
 		var sub Subscription
-		src, err := scanSource(rows, &sub.Name, &sub.Folder, &chosen, &sub.Pages, &since, &sub.Unread)
+		src, err := scanSource(rows, &sub.Name, &sub.Folder, &chosen, &sub.Pages, &since, &sub.Unread, &sub.Episodes, &sub.Podcast, &sub.Picture, &sub.About)
 		if err != nil {
 			return nil, err
 		}

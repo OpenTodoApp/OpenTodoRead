@@ -26,7 +26,7 @@ func TestHalfway(t *testing.T) {
 		t.Fatal(err)
 	}
 	at := map[string]string{}
-	for _, it := range b.must(200, "GET", "/api/v1/items?show=all", nil)["items"].([]any) {
+	for _, it := range b.must(200, "GET", "/api/v1/items?show=all&source="+src, nil)["items"].([]any) {
 		m := it.(map[string]any)
 		at[m["title"].(string)] = fmt.Sprintf("/api/v1/items/%v", m["id"])
 	}

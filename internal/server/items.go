@@ -552,7 +552,16 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request, _ *visitor) error
 	if u == "" || !s.Signer.Of(source).Valid(u, sig) {
 		return errNotFound
 	}
+	small := r.URL.Query().Get("w") == strconv.Itoa(coverSide) // a small copy, for a page with many covers
+	if small {
+		if ct, body, ok := s.images.get(smallName(u)); ok {
+			return serveImage(w, ct, body)
+		}
+	}
 	if ct, body, ok := s.images.get(u); ok {
+		if small {
+			return s.smallImage(w, u, ct, body)
+		}
 		return serveImage(w, ct, body)
 	}
 	if content.InFile.MatchString(u) {
@@ -575,6 +584,9 @@ func (s *Server) image(w http.ResponseWriter, r *http.Request, _ *visitor) error
 	}
 	if err != nil || a.Status != 200 {
 		return errImage
+	}
+	if ct := imageType(a.ContentType, a.Body); small && ct != "" {
+		return s.smallImage(w, u, ct, a.Body)
 	}
 	return s.keepImage(w, u, imageType(a.ContentType, a.Body), a.Body)
 }

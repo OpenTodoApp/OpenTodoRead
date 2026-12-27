@@ -62,7 +62,8 @@ func listener(t *testing.T, s *Server, feed string) (b *browser, at map[string]s
 	refresh = func() { b.must(200, "POST", "/api/v1/sources/"+src["id"].(string)+"/refresh", nil) }
 	refresh()
 	at = map[string]string{}
-	for _, it := range b.must(200, "GET", "/api/v1/items?show=all", nil)["items"].([]any) {
+	all := b.must(200, "GET", "/api/v1/items?show=all", nil)["items"].([]any)
+	for _, it := range append(all, b.must(200, "GET", "/api/v1/items?show=episodes", nil)["items"].([]any)...) {
 		it := it.(map[string]any)
 		at[it["title"].(string)] = fmt.Sprintf("/api/v1/items/%v", it["id"])
 	}

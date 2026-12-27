@@ -1,6 +1,6 @@
 # Libreria
 
-Ogni articolo è qui, qualunque cosa tu ne abbia fatto. Ne hai aperto uno mercoledì e non lo ritrovi, o ne hai rimandato uno a una sera tranquilla: questo è l’unico posto in cui guardare.
+Ogni articolo è qui, qualunque cosa tu ne abbia fatto; gli episodi sono in [Podcast](listen.md), e una ricerca qui trova anche loro. Ne hai aperto uno mercoledì e non lo ritrovi, o ne hai rimandato uno a una sera tranquilla: questo è l’unico posto in cui guardare.
 
 ## Le sue parti
 

@@ -23,7 +23,7 @@ Se lasci un articolo a metà, la volta dopo si apre allo stesso paragrafo, anche
 
 ## Ascoltare un articolo
 
-Le cuffie sopra un articolo lo leggono ad alta voce, dal paragrafo a cui sei. Il lettore è quello dei [podcast](sources.md): va avanti mentre fai altro, si mette in pausa, salta e cambia velocità. Il paragrafo che si sta leggendo si distingue; premine un altro per ascoltare da lì. Se ti fermi, l’articolo si apre in quel punto su ogni dispositivo. Ascoltato fino in fondo, è segnato come letto. Il codice è saltato.
+Le cuffie sopra un articolo lo leggono ad alta voce, dal paragrafo a cui sei. Il lettore è quello dei [podcast](listen.md): va avanti mentre fai altro, si mette in pausa, salta e cambia velocità. Il paragrafo che si sta leggendo si distingue; premine un altro per ascoltare da lì. Se ti fermi, l’articolo si apre in quel punto su ogni dispositivo. Ascoltato fino in fondo, è segnato come letto. Il codice è saltato.
 
 La voce è quella del tuo dispositivo, nella lingua dell’articolo: sotto il titolo ne scegli un’altra. Read lascia fuori le voci che manderebbero il testo a chi le produce, quindi niente esce dal dispositivo e funziona anche senza rete. Se le cuffie non ci sono, il dispositivo o il suo browser non ha una voce così; quasi tutti i sistemi ne fanno aggiungere dalle impostazioni. I tempi sono una stima dalla lunghezza del testo.
 
@@ -71,7 +71,7 @@ Un libro, o un articolo di almeno dieci minuti con tre titoli o più, ha in alto
 
 `j` e `k`, o le frecce, si spostano; `Invio` apre, `d` rimanda, `x` salta. In un articolo `j` e `k` vanno al successivo e al precedente, `m` lo segna letto o da leggere, `s` lo conserva, `v` apre l’originale ed `Esc` torna indietro; le frecce scorrono il testo.
 
-Da ogni posto `/` cerca, e `g` seguito da una lettera va in un posto: `t` Oggi, `h` Ascolta, `l` Libreria, `m` ciò che hai conservato, `e` Esplora, `s` Impostazioni. `?` mostra tutti i tasti, prima quelli della schermata in cui sei.
+Da ogni posto `/` cerca, e `g` seguito da una lettera va in un posto: `t` Oggi, `h` Podcast, `l` Libreria, `m` ciò che hai conservato, `e` Esplora, `s` Impostazioni. `?` mostra tutti i tasti, prima quelli della schermata in cui sei.
 
 `⌘K`, o `Ctrl+K` se non sei su un Mac, apre la barra dei comandi, anche mentre scrivi. Scrivi parte di un nome per andare a una fonte, una cartella, una raccolta, un osservatore, una schermata o una sezione delle impostazioni, o per aggiungere una fonte, salvare una pagina o creare un osservatore. Le frecce scelgono e `Invio` esegue. Per cercare nei tuoi articoli premi `/`.
 

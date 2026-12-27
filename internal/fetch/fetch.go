@@ -97,13 +97,23 @@ func firstNonEmpty(a, b string) string {
 	return b
 }
 
-// Keep keeps the items of a feed that was just read.
+// aboutLimit is how much of a source's description is read at most.
+const aboutLimit = 4000
+
+// Keep keeps the items of a feed that was just read, and what the feed shows of itself.
 func (f *Fetcher) Keep(ctx context.Context, sourceID string, parsed *feed.Feed, base *url.URL) (int, error) {
 	signer := f.Signer
 	if login, err := f.Store.SourceLogin(sourceID); err != nil {
 		return 0, err
 	} else if login != nil {
 		signer = signer.Of(sourceID)
+	}
+	face := ""
+	if parsed.Picture != "" {
+		face = signer.ImagePath(parsed.Picture)
+	}
+	if err := f.Store.SetFace(ctx, sourceID, face, content.Shorten(content.Text(parsed.Description, aboutLimit), 600)); err != nil {
+		return 0, err
 	}
 	items := make([]store.NewItem, 0, len(parsed.Items))
 	for _, it := range parsed.Items {

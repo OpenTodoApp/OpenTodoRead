@@ -225,7 +225,9 @@ A feed, a site, or whoever controls its DNS.
   non-http(s) schemes and user info, follows at most 5 redirects and checks each, ignores the environment's proxies, and limits time and
   size, before and after unpacking gzip (`internal/outbound/gzip.go`: only data that passes its checksum is read, and a broken
   answer is asked for once more, without compression); `internal/content` sanitises with bluemonday's user-content policy and rewrites images to the signed image
-  route (as is the picture a feed names beside an article); the image route serves only `image/*` and an SVG opened alone runs in a sandbox; the AI gets fetched text only
+  route (as are the picture a feed names beside an article and a podcast's cover); the image route serves only `image/*` and an SVG opened alone runs in a sandbox;
+  with `w=640` it draws a large JPEG or PNG again, smaller (`internal/server/covers.go`): one at a time, its size read before
+  its pixels and none over 4096 by 4096, by Go's own decoders, only for an address the server signed; the AI gets fetched text only
   inside `<material>`, which it cannot close, each article written by `ai.Article` (every value escaped), with
   `ai.Guard` in every system prompt; an Atom `xml:base` only ever resolves to an http(s) address, and the images it
   points at still go through the signed image route; the Markdown of a summary is drawn without links, images or HTML

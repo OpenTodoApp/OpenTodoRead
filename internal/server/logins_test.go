@@ -128,7 +128,7 @@ func TestASourceWithANameAndPassword(t *testing.T) {
 	b.must(200, "POST", "/api/v1/sources/preview", map[string]any{"url": feed})
 
 	// The page, the images and the sound of its articles, from its own site; another site gets nothing.
-	it := b.must(200, "GET", "/api/v1/items?show=all", nil)["items"].([]any)[0].(map[string]any)
+	it := b.must(200, "GET", "/api/v1/items?show=all&source="+id, nil)["items"].([]any)[0].(map[string]any)
 	at := fmt.Sprintf("/api/v1/items/%.0f", it["id"])
 	_, html := item(b.must(200, "GET", at, nil))
 	images := strings.Split(html, `src="`)[1:]

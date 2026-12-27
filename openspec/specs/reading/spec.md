@@ -628,14 +628,13 @@ always come last.
 
 ### Requirement: What was left halfway
 
-Today SHALL offer, in one line, the last thing a person started in the last two weeks and left before its end, an
-episode or an article, and SHALL let it go when told to. What was put off, or said to be read, SHALL not be there. The API, MCP and `otr` SHALL
-list what was left halfway.
+Today SHALL offer, in one line, the last article a person started in the last two weeks and left before its end, and SHALL let it go when told to. What was put off, or said to be read, SHALL not be there. The API, MCP and `otr` SHALL
+list what was left halfway, episodes too, which in the app are in the podcasts' place.
 
 #### Scenario: Going on
 
-- **WHEN** a person stopped an episode halfway yesterday and chooses its line on Today
-- **THEN** it is heard from where it was left
+- **WHEN** a person left an article halfway yesterday and chooses its line on Today
+- **THEN** it opens where it was left
 
 #### Scenario: Letting go
 
@@ -731,7 +730,7 @@ collection only in capitals SHALL be that collection. When a change is not saved
 
 Each key SHALL be declared once, and what shows the keys SHALL read them there. In a list the down and up arrows SHALL
 move as `j` and `k` do; in an article they SHALL scroll it. `g` followed within a moment by `t`, `h`, `l`, `m`, `e` or
-`s` SHALL go to Today, Listen, Later, the memory, Explore or the settings, from any screen. `?` SHALL open the list of
+`s` SHALL go to Today, the podcasts, the library, what is kept, Explore or the settings, from any screen. `?` SHALL open the list of
 all the keys, those of the screen the person is on first. A key SHALL do nothing of its own while the person writes in
 a field, while a dialog is open, when it is held with a key that gives it another use, or when the control under the
 keyboard uses it.

@@ -23,7 +23,7 @@ Leave an article half read and it opens at the same paragraph the next time, on 
 
 ## Listening to an article
 
-The headphones above an article read it aloud, from the paragraph you are at. It is the player of the [podcasts](sources.md): it goes on while you do something else, pauses, skips and changes speed. The paragraph being said stands out; press another to hear from there. Stop, and the article opens at that point on every device. Heard to its end, it is marked read. Code is left out.
+The headphones above an article read it aloud, from the paragraph you are at. It is the player of the [podcasts](listen.md): it goes on while you do something else, pauses, skips and changes speed. The paragraph being said stands out; press another to hear from there. Stop, and the article opens at that point on every device. Heard to its end, it is marked read. Code is left out.
 
 The voice is your device's own, in the article's language: choose another under the title. Read leaves out voices that would send the text to whoever makes them, so nothing leaves the device and it works without a network. If the headphones are not there, the device or its browser has no such voice; most systems let you add some in their settings. The times are a guess from the length of the text.
 
@@ -71,7 +71,7 @@ A book, or an article of ten minutes or more with at least three headings, has a
 
 `j` and `k`, or the arrows, move; `Enter` opens, `d` puts off, `x` skips. In an article `j` and `k` go to the next and the previous one, `m` marks it read or unread, `s` keeps it, `v` opens the original and `Esc` goes back; the arrows scroll the text.
 
-From anywhere, `/` searches, and `g` followed by a letter goes to a place: `t` Today, `h` Listen, `l` Library, `m` what you kept, `e` Explore, `s` Settings. `?` shows all the keys, those of the screen you are on first.
+From anywhere, `/` searches, and `g` followed by a letter goes to a place: `t` Today, `h` Podcasts, `l` Library, `m` what you kept, `e` Explore, `s` Settings. `?` shows all the keys, those of the screen you are on first.
 
 `⌘K`, or `Ctrl+K` when you are not on a Mac, opens the command bar, also while you write. Type part of a name to go to a source, a folder, a collection, a watcher, a screen or a section of the settings, or to add a source, save a page or make a watcher. The arrows choose and `Enter` runs. To search your articles, press `/`.
 

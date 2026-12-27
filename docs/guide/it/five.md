@@ -28,7 +28,7 @@ Se la lasci vuota, scelgono solo i segnali.
 
 Un articolo è grande e gli altri sono piccoli: leggi quello che vuoi, nell’ordine che vuoi. Letto il primo, il prossimo prende il posto grande. Dopo di loro la pagina finisce: **Altri 5** se ti va, oppure **Esplora il resto**.
 
-Quello che hai lasciato a metà nelle ultime due settimane, un articolo o un episodio, è una riga in cima. La croce lo lascia andare.
+L’articolo che hai lasciato a metà nelle ultime due settimane è una riga in cima. La croce lo lascia andare. Gli episodi sono in [Podcast](listen.md).
 
 **Perché queste?**, in fondo, dice il motivo di ognuna e fra quanti articoli sono state scelte. Da lì puoi cambiare che cosa conta, o farle scegliere di nuovo.
 
