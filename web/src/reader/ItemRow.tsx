@@ -41,6 +41,7 @@ export type Decide = {
 export function ItemRow({
   item,
   number,
+  within,
   words,
   lang,
   active = false,
@@ -52,6 +53,8 @@ export function ItemRow({
   item: Item
   /** Its place in a collection that has an order of its own. */
   number?: number
+  /** The collection whose list it is in: its name is over the list. */
+  within?: string
   words: Words
   lang: string
   active?: boolean
@@ -67,7 +70,7 @@ export function ItemRow({
   const started = stateOf(item) === 'started'
   const reasons = reasonsOf(item, words, lang)
   const why = reasons.length > 0 && !item.read
-  const chips = item.labels.filter((l) => l !== item.byRule)
+  const chips = item.labels.filter((l) => l !== item.byRule && l !== within)
   const temporary = new Set(item.aiLabels?.filter((l) => l.temporary).map((l) => l.label))
   // On a phone a card shows a few words of the article under its title, as a reader's list does.
   const excerpt = useMemo(() => plain(item.summary), [item.summary])

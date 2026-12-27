@@ -164,4 +164,14 @@ describe('the place in an article', () => {
     rerender(<Page item={item({ id: 2 })} />)
     expect(tell.mock.calls).toEqual([[1, 15]])
   })
+
+  it('is not at the end for being brought back near it: only for scrolling there', () => {
+    const onEnd = vi.fn()
+    Element.prototype.scrollIntoView = () => (scrolled = 1400) as never
+    render(<Page item={item({ place: 16 })} onEnd={onEnd} />)
+    scroll(1400)
+    expect(onEnd).not.toHaveBeenCalled()
+    scroll(1410)
+    expect(onEnd).toHaveBeenCalled()
+  })
 })

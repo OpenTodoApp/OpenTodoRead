@@ -949,8 +949,8 @@ export function Reader({
   )
   // Reading, an article has the window to itself: the sidebar and the list are gone until it is closed.
   const reading = !!open && whole && !memory && !page && !over
-  // Which of the places always at hand what is shown belongs to: the memory and the galaxy are part of the library, and
-  // whatever is not Today is part of Explore.
+  // Which of the places always at hand what is shown belongs to: the memory, the galaxy and the collections are part of
+  // the library, and whatever else is not Today is part of Explore.
   const home: Home | undefined = over
     ? undefined
     : page === '/library' || galaxyPage || memory
@@ -961,7 +961,9 @@ export function Reader({
           ? 'explore'
           : isToday(place)
             ? 'today'
-            : 'explore'
+            : place.label
+              ? 'library'
+              : 'explore'
   function goHome(to: Home) {
     if (to === 'library') return openLibrary()
     if (to === 'today') setPlace({ show: 'unread' })
@@ -1354,6 +1356,7 @@ export function Reader({
                       {(resting || (onToday && !typed) ? [] : shown).map((item, i) => (
                         <ItemRow
                           number={list.order === 'own' ? i + 1 : undefined}
+                          within={place.label}
                           key={item.id}
                           item={item}
                           words={words}

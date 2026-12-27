@@ -1176,7 +1176,7 @@ export const en = {
   goOn: 'Go on',
   // Memory
   memory: 'Memory',
-  memoryAll: 'All the memory',
+  memoryAll: 'All you kept',
   unplaced: 'To place',
   searchMemory: 'Search texts, highlights and notes',
   keptOn: (when: string) => `kept ${when}`,
@@ -2763,7 +2763,7 @@ export const it: Words = {
   // Memory
   goOn: 'Prosegui',
   memory: 'Memoria',
-  memoryAll: 'Tutta la memoria',
+  memoryAll: 'Tutti i conservati',
   unplaced: 'Da sistemare',
   searchMemory: 'Cerca nel testo, nelle sottolineature e nelle note',
   keptOn: (when: string) => `conservato ${when}`,
@@ -2845,7 +2845,7 @@ export const it: Words = {
   orderedNone: 'Niente era abbastanza vicino. Collocane uno tu, e i simili lo seguono.',
   forget: 'Togli dalla memoria',
   forgetSure: 'Sì, toglilo',
-  nothingKept: 'Ancora niente in memoria',
+  nothingKept: 'Ancora niente di conservato',
   nothingKeptBody:
     'Conserva un articolo con il suo segnalibro, o sottolinea qualcosa: resta qui per sempre, con le tue note.',
   noKeptFound: 'Niente in memoria con queste parole',

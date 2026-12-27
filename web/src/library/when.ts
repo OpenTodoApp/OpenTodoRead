@@ -41,10 +41,10 @@ export function since(iso: string, words: Words, lang: string, now = Date.now())
     : words.library.onDate(d.toLocaleDateString(lang, { day: 'numeric', month: 'short', year: year(iso, now) }))
 }
 
-/** Where an article is, in words, with the day it was read or skipped. */
-export function whereIs(item: Item, words: Words, lang: string, now?: number): string {
+/** Where an article is, in words, with the day it was read or skipped unless the day stands over it. */
+export function whereIs(item: Item, words: Words, lang: string, now?: number, dated = true): string {
   const w = words.library
   const state = stateOf(item)
   if (state !== 'read' && state !== 'skipped') return w[state]
-  return w[state](item.readAt ? since(item.readAt, words, lang, now) : '')
+  return w[state](dated && item.readAt ? since(item.readAt, words, lang, now) : '')
 }

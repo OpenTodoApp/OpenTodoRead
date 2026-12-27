@@ -55,7 +55,7 @@ has no session with Read. An unknown source or stream SHALL be answered with 404
 
 Marking read and unread, starring, labels, and following, renaming, moving and unfollowing sources SHALL change the same
 things as in Read. A star SHALL keep the article in the memory. Taking it off SHALL forget it only when the person wrote
-nothing on it, highlighted nothing, put it in no route and did not choose its place. A label SHALL be a collection, unless
+nothing on it, highlighted nothing and did not choose its place. A label SHALL be a collection, unless
 a folder has that name. Folders SHALL be renamed and removed from an app; collections SHALL NOT.
 
 #### Scenario: A star

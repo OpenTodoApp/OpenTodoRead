@@ -506,7 +506,7 @@ describe('Reader', () => {
     fireEvent.scroll(document)
     await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ state: 'read' }))).toBe(true))
     fireEvent.click(screen.getByRole('button', { name: en.back }))
-    expect(await screen.findByRole('button', { name: en.library.move('Read today', 'Go 2') })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: en.library.move('Read', 'Go 2') })).toBeTruthy()
   })
 
   it('marks read from the bar and goes back; on what is read it takes that back, and stays', async () => {
@@ -532,7 +532,7 @@ describe('Reader', () => {
     expect(menu.getByRole('menuitemradio', { name: en.library.new }).getAttribute('aria-checked')).toBe('true')
     fireEvent.click(menu.getByRole('menuitemradio', { name: read('') }))
     await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ state: 'read' }))).toBe(true))
-    expect(screen.getByRole('button', { name: move('Read today', 'Go 2') })).toBeTruthy()
+    expect(screen.getByRole('button', { name: move('Read', 'Go 2') })).toBeTruthy()
     expect(screen.getByText(moved.read)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.undo }))
     await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ state: 'new', later: '' }))).toBe(true))

@@ -15,6 +15,7 @@ export function LibraryRow({
   lang,
   now,
   selected = false,
+  dated = true,
   onOpen,
   ...moves
 }: Moves & {
@@ -24,6 +25,8 @@ export function LibraryRow({
   now?: number
   /** The keys are on it. */
   selected?: boolean
+  /** Whether it says the day it was read: not under that day. */
+  dated?: boolean
   onOpen: (item: Item) => void
 }) {
   const state = stateOf(item)
@@ -38,7 +41,7 @@ export function LibraryRow({
       quiet={over}
       selected={selected}
       onOpen={() => onOpen(item)}
-      end={<StateButton item={item} words={words} lang={lang} now={now} {...moves} />}
+      end={<StateButton item={item} words={words} lang={lang} now={now} dated={dated} {...moves} />}
     >
       {isEpisode(item) && <Icon name="headphones" size="xs" label={words.episode} className="shrink-0" />}
       {!!minutes && (

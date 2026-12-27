@@ -4,8 +4,8 @@ Per quasi tutti gli articoli basta il titolo per decidere, senza aprirli. Ogni r
 
 ## Le scelte
 
-- **Aprilo**: fai clic sulla riga. Si apre a tutta finestra ed è segnato come letto. Per tenere la lista accanto sul computer, premi `]` o il pulsante in cima alla lista.
-- **Più tardi**: esce dalla lista e torna stasera, domani o nel weekend, oppure resta in **Più tardi** finché hai tempo.
+- **Aprilo**: fai clic sulla riga. Si apre a tutta finestra, ed è letto quando arrivi in fondo; fino ad allora è **Iniziato**. Per tenere la lista accanto sul computer, premi `]` o il pulsante in cima alla lista.
+- **Più tardi**: esce dalla lista e torna stasera, domani o nel weekend, oppure resta nella [libreria](library.md), tra quelli **Da leggere**, finché hai tempo.
 - **In una raccolta**: lo metti sotto un nome [tuo](collections.md).
 - **Salta**: è segnato come letto senza aprirlo.
 
@@ -37,21 +37,21 @@ Sul computer, prendi una riga con il mouse e trascinala: al posto della barra la
 
 ## Ritrovare ciò che hai rimandato
 
-Tutto ciò che rimandi è in **Più tardi**, nella barra laterale; sul telefono è l’orologio nella barra in basso. Dopo aver rimandato un articolo, **Mostra** ti porta lì. Aprirne uno non lo toglie da Più tardi: esce quando arrivi in fondo, lo segni come letto o lo salti. Sul telefono **Letto** è accanto a Più tardi, sotto l’articolo: lo segna come letto e ti riporta indietro.
+Tutto ciò che rimandi è nella [libreria](library.md), tra quelli **Da leggere**, con ciò che hai lasciato a metà. Dopo aver rimandato un articolo, **Mostra** ti porta lì. Aprirne uno non lo toglie: esce quando arrivi in fondo, lo segni come letto o lo salti. Sul telefono **Letto** è accanto a Più tardi, sotto l’articolo: lo segna come letto e ti riporta indietro.
 
 ## Una pagina qualsiasi, per dopo
 
-**+** in **Più tardi** aggiunge una pagina web dal suo indirizzo, che tu segua il sito oppure no. Dal telefono, condividi la pagina con Read e scegli **Leggi più tardi**. È un articolo come gli altri, in una fonte chiamata **Salvati** che puoi rinominare o mettere in una cartella, e resta finché non la togli.
+**+** nella [libreria](library.md) aggiunge una pagina web dal suo indirizzo, che tu segua il sito oppure no. Dal telefono, condividi la pagina con Read e scegli **Leggi più tardi**. È un articolo come gli altri, in una fonte chiamata **Salvati** che puoi rinominare o mettere in una cartella, e resta finché non la togli.
 
-L’estensione per il browser salva la pagina come la vedi, anche dietro un accesso, senza chiederla di nuovo al sito. Un clic la mette in Più tardi; poi puoi conservarla, o sottolineare le parole che avevi selezionato. È nel file `opentodo-read-browser-extension.zip` di ogni [versione](https://github.com/OpenTodoApp/OpenTodoRead/releases): scompattalo, apri la pagina delle estensioni del browser, attiva la modalità sviluppatore e carica la cartella. Funziona in Chrome, Edge, Brave e simili. Chiede l’indirizzo del tuo Read e un [token](agents.md), e parla solo con il tuo Read.
+L’estensione per il browser salva la pagina come la vedi, anche dietro un accesso, senza chiederla di nuovo al sito. Un clic la mette tra quelle da leggere; poi puoi conservarla, o sottolineare le parole che avevi selezionato. È nel file `opentodo-read-browser-extension.zip` di ogni [versione](https://github.com/OpenTodoApp/OpenTodoRead/releases): scompattalo, apri la pagina delle estensioni del browser, attiva la modalità sviluppatore e carica la cartella. Funziona in Chrome, Edge, Brave e simili. Chiede l’indirizzo del tuo Read e un [token](agents.md), e parla solo con il tuo Read.
 
 ## Video
 
-La pagina di un video di YouTube, di un canale che segui o salvata in **Più tardi**, è un articolo con il suo lettore video. YouTube non sa nulla finché non lo premi. Salva il video con l’estensione per il browser e arriva anche la trascrizione: leggila, sottolineala, ritrovane le parole più avanti. Premi un paragrafo per guardare da lì; mentre il video va, il testo lo segue. YouTube mostra la trascrizione solo a chi è sulla pagina, quindi un video aggiunto dal suo indirizzo non ce l’ha, e alcuni video non ne hanno affatto. Spesso le parole le scrive una macchina, e possono essere sbagliate.
+La pagina di un video di YouTube, di un canale che segui o salvata nella libreria, è un articolo con il suo lettore video. YouTube non sa nulla finché non lo premi. Salva il video con l’estensione per il browser e arriva anche la trascrizione: leggila, sottolineala, ritrovane le parole più avanti. Premi un paragrafo per guardare da lì; mentre il video va, il testo lo segue. YouTube mostra la trascrizione solo a chi è sulla pagina, quindi un video aggiunto dal suo indirizzo non ce l’ha, e alcuni video non ne hanno affatto. Spesso le parole le scrive una macchina, e possono essere sbagliate.
 
 ## Libri e documenti
 
-**+** in **Più tardi** prende anche un file: un libro (EPUB), un PDF, Markdown, testo o una pagina web salvata, fino a 50 MB. Si legge come ogni articolo: Read ricorda dove sei, ne trova le parole e tiene le tue sottolineature. In un libro, premi una riga dell’indice per andare al suo capitolo, o il numero di una nota per andare alla nota; il link della nota ti riporta indietro. Un PDF diventa testo che si adatta allo schermo, quindi figure e formule non ci sono: scegli **Pagine** in alto per vedere le pagine come sono, con il numero e lo zoom, e **Testo** per tornare dov’eri. Selezionare, sottolineare e seguire i link si fa nel testo. Le pagine hanno bisogno della connessione; l’originale si apre con `v` o dalla fine del testo. Il file resta come l’hai dato, anche nei tuoi backup. Un libro bloccato dal negozio, o un PDF con una password, non si può leggere; un PDF fatto di immagini di pagine non ha testo da cercare o sottolineare, e si apre sulle sue pagine.
+**+** nella libreria prende anche un file: un libro (EPUB), un PDF, Markdown, testo o una pagina web salvata, fino a 50 MB. Si legge come ogni articolo: Read ricorda dove sei, ne trova le parole e tiene le tue sottolineature. In un libro, premi una riga dell’indice per andare al suo capitolo, o il numero di una nota per andare alla nota; il link della nota ti riporta indietro. Un PDF diventa testo che si adatta allo schermo, quindi figure e formule non ci sono: scegli **Pagine** in alto per vedere le pagine come sono, con il numero e lo zoom, e **Testo** per tornare dov’eri. Selezionare, sottolineare e seguire i link si fa nel testo. Le pagine hanno bisogno della connessione; l’originale si apre con `v` o dalla fine del testo. Il file resta come l’hai dato, anche nei tuoi backup. Un libro bloccato dal negozio, o un PDF con una password, non si può leggere; un PDF fatto di immagini di pagine non ha testo da cercare o sottolineare, e si apre sulle sue pagine.
 
 ## Più tardi o conserva?
 
@@ -59,7 +59,7 @@ La pagina di un video di YouTube, di un canale che segui o salvata in **Più tar
 
 ## Quello che hai già letto
 
-Una fonte o una cartella si apre su ciò che è da leggere. Sopra il suo elenco, **Tutti** mostra anche ciò che hai letto, e **Più tardi** ciò che hai rimandato. Quando non c’è niente da leggere, **Mostra quelli già letti** fa lo stesso.
+Una fonte o una cartella si apre su ciò che è da leggere. Sopra il suo elenco, **Tutti** mostra anche ciò che hai letto. Ciò che fissi si apre su tutti i suoi articoli. Tutto quello che hai letto, da qualunque parte arrivi, è nella [libreria](library.md) tra i **Letti**. Quando non c’è niente da leggere, **Mostra quelli già letti** fa lo stesso.
 
 Un elenco da leggere mostra cinque articoli alla volta, poi chiede se continuare. Per scorrerlo tutto, spegni **Fermati ogni cinque articoli** in **Impostazioni › Aspetto** (`otr theme -five off`). Oggi resta di cinque.
 
@@ -71,7 +71,7 @@ Un libro, o un articolo di almeno dieci minuti con tre titoli o più, ha in alto
 
 `j` e `k`, o le frecce, si spostano; `Invio` apre, `d` rimanda, `x` salta. In un articolo `j` e `k` vanno al successivo e al precedente, `m` lo segna letto o da leggere, `s` lo conserva, `v` apre l’originale ed `Esc` torna indietro; le frecce scorrono il testo.
 
-Da ogni posto `/` cerca, e `g` seguito da una lettera va in un posto: `t` Oggi, `h` Ascolta, `l` Più tardi, `m` Memoria, `e` Esplora, `s` Impostazioni. `?` mostra tutti i tasti, prima quelli della schermata in cui sei.
+Da ogni posto `/` cerca, e `g` seguito da una lettera va in un posto: `t` Oggi, `h` Ascolta, `l` Libreria, `m` ciò che hai conservato, `e` Esplora, `s` Impostazioni. `?` mostra tutti i tasti, prima quelli della schermata in cui sei.
 
 `⌘K`, o `Ctrl+K` se non sei su un Mac, apre la barra dei comandi, anche mentre scrivi. Scrivi parte di un nome per andare a una fonte, una cartella, una raccolta, un osservatore, una schermata o una sezione delle impostazioni, o per aggiungere una fonte, salvare una pagina o creare un osservatore. Le frecce scelgono e `Invio` esegue. Per cercare nei tuoi articoli premi `/`.
 

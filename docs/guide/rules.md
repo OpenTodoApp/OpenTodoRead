@@ -1,6 +1,6 @@
 # Rules
 
-A rule does the boring part for you: when an article like this arrives, do that. For example, mark read whatever has “sponsored” in the title, or put long podcasts in [Later](deciding.md) for the weekend.
+A rule does the boring part for you: when an article like this arrives, do that. For example, mark read whatever has “sponsored” in the title, or put [off](deciding.md) long podcasts until the weekend.
 
 ## Making one
 

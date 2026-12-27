@@ -147,7 +147,7 @@ export function KeptFront({
       {kept.length === 0 && <Nothing title={words.nothingKept}>{words.nothingKeptBody}</Nothing>}
       {marks.length > 0 && (
         <section aria-label={words.fromYourMemory} className="mt-10">
-          <div className="grid gap-8 lg:grid-cols-3 lg:gap-6">
+          <div className={`grid gap-8 ${marks.length > 1 ? 'lg:grid-cols-3 lg:gap-6' : ''}`}>
             {marks.map((m, i) => (
               <figure
                 key={m.id}

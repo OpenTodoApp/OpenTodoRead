@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Item, State } from '../api'
 import type { Words } from '../i18n/words'
 import { Popover } from '../reader/DecideMenus'
+import { Dialog } from '../reader/Dialog'
 import { stateOf, type Move } from '../reader/state'
 import { Icon, type IconName } from '../ui'
 import { whereIs } from './when'
@@ -29,6 +30,7 @@ export function StateButton({
   now,
   framed = false,
   short = false,
+  dated = true,
   onMove,
   onKeep,
 }: Moves & {
@@ -40,12 +42,15 @@ export function StateButton({
   framed?: boolean
   /** On a phone only its icon shows. */
   short?: boolean
+  /** It says the day it was read or skipped. */
+  dated?: boolean
 }) {
-  const [open, setOpen] = useState(false)
+  // A menu under it where there is room, else a sheet, which says of which article.
+  const [open, setOpen] = useState<'menu' | 'sheet' | false>(false)
   const button = useRef<HTMLButtonElement>(null)
   const menu = useRef<HTMLDivElement>(null)
   const state = stateOf(item)
-  const label = whereIs(item, words, lang, now)
+  const label = whereIs(item, words, lang, now, dated)
   const w = words.library
   useEffect(() => {
     if (open) menu.current?.querySelector<HTMLElement>('[role^=menuitem]')?.focus({ preventScroll: true })
@@ -79,35 +84,45 @@ export function StateButton({
       {on && role === 'menuitemradio' && <Icon name="check" size="xs" className="text-accent" />}
     </button>
   )
+  const choices = () => (
+    <div ref={menu} role="menu" aria-label={w.where} onKeyDown={arrows}>
+      {choice('clock', w.later, state === 'later', () => onMove(item, 'later'))}
+      {choice('check', w.read(''), state === 'read', () => onMove(item, 'read'))}
+      {choice('circle', w.new, state === 'new', () => onMove(item, 'new'))}
+      <div role="separator" className="mx-2 my-1 border-t border-soft" />
+      {choice('bookmark', item.kept ? kept : words.keep, !!item.kept, () => onKeep(item), 'menuitem')}
+    </div>
+  )
   const kept = item.keptIn ? words.keptIn(item.keptIn.split('/').join(' › ')) : words.kept
 
   return (
-    <span className={`relative block shrink-0 ${open ? 'z-overlay' : ''}`}>
+    <span className={`relative block shrink-0 ${open === 'menu' ? 'z-overlay' : ''}`}>
       <button
         ref={button}
         type="button"
         aria-haspopup="menu"
-        aria-expanded={open}
+        aria-expanded={!!open}
         aria-label={w.move(label, item.title)}
-        onClick={() => setOpen(!open)}
+        onClick={() =>
+          setOpen(!open && ((globalThis.matchMedia?.('(min-width: 1024px)').matches ?? true) ? 'menu' : 'sheet'))
+        }
         className={`flex min-h-8 cursor-pointer items-center gap-1.5 rounded-control px-2 text-meta whitespace-nowrap hover:bg-hover pointer-coarse:min-h-11 ${
           state === 'started' || state === 'later' ? 'text-accent' : 'text-muted'
         } ${framed ? 'pointer-fine:border pointer-fine:border-default' : ''}`}
       >
         <Icon name={stateIcon[state]} size="xs" />
         <span className={short ? 'max-lg:sr-only' : ''}>{label}</span>
-        {framed && <Icon name="chevron-right" size="xs" className="rotate-90" />}
+        <Icon name="chevron-right" size="xs" className={`rotate-90 ${framed ? '' : 'opacity-60'}`} />
       </button>
-      {open && (
+      {open === 'menu' && (
         <Popover onClose={close} className={`w-60 ${framed ? 'start-0 end-auto!' : ''}`}>
-          <div ref={menu} role="menu" aria-label={w.where} onKeyDown={arrows}>
-            {choice('clock', w.later, state === 'later', () => onMove(item, 'later'))}
-            {choice('check', w.read(''), state === 'read', () => onMove(item, 'read'))}
-            {choice('circle', w.new, state === 'new', () => onMove(item, 'new'))}
-            <div role="separator" className="mx-2 my-1 border-t border-soft" />
-            {choice('bookmark', item.kept ? kept : words.keep, !!item.kept, () => onKeep(item), 'menuitem')}
-          </div>
+          {choices()}
         </Popover>
+      )}
+      {open === 'sheet' && (
+        <Dialog title={item.title} words={words} onClose={close} sheet>
+          <div className="-mx-2">{choices()}</div>
+        </Dialog>
       )}
     </span>
   )

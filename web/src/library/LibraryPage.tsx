@@ -70,6 +70,7 @@ export function LibraryPage({
       lang={lang}
       now={now}
       selected={peek === it.id}
+      dated={!!typed || tab === 'new'}
       onOpen={onOpen}
       {...moves}
     />
@@ -137,15 +138,16 @@ export function LibraryPage({
           <div
             role="group"
             aria-label={w.which}
-            className="-mx-5 mt-4 flex gap-1.5 overflow-x-auto px-5 py-0.5 [scrollbar-width:none]"
+            className="-mx-5 mt-4 flex gap-1.5 scroll-px-5 overflow-x-auto px-5 py-0.5 [scrollbar-width:none]"
           >
             {tabs.map((t) => (
               <button
                 key={t}
+                ref={tab === t ? inView : undefined}
                 type="button"
                 aria-pressed={tab === t}
                 onClick={() => onTab(t)}
-                className={`flex min-h-9 shrink-0 cursor-pointer items-center rounded-full px-3.5 text-body pointer-coarse:min-h-11 ${tab === t ? 'bg-accent text-on-accent' : 'bg-sunken text-default hover:bg-hover'}`}
+                className={`flex min-h-9 shrink-0 cursor-pointer items-center rounded-full border px-3.5 max-lg:px-3 text-body pointer-coarse:min-h-11 ${tab === t ? 'border-transparent bg-accent text-on-accent' : 'border-soft bg-sunken text-default hover:bg-hover'}`}
               >
                 {w.tabs[t]}
               </button>
@@ -209,6 +211,9 @@ export function LibraryPage({
     </main>
   )
 }
+
+/** On a phone the parts are wider than the screen: the one shown is whole. */
+const inView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
 
 /** An empty part, and what arrives in it. */
 export function Nothing({ title, children }: { title: string; children: ReactNode }) {

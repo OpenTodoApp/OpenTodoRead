@@ -30,16 +30,21 @@ export function usePlace(item: Item, heard = false, sound?: Sound, onEnd?: () =>
   })
   // The article whose place was looked for already: it is gone to once.
   const went = useRef(0)
+  // Where the text stood once it was brought to that place: being there is not having scrolled.
+  const brought = useRef<number>(undefined)
 
   useLayoutEffect(() => {
     if (content === undefined || went.current === id) return
     went.current = id
+    brought.current = undefined
     // Who has moved already stays where they are.
     if (!box.current || topOf(box.current) <= 0) return
     const sound = isTimed(item) && !waits(id) ? listening.current : undefined
     if (sound) return void (sound.at > 0 && paragraphAt(box.current, sound.at)?.scrollIntoView())
     const place = placeOf(item)
-    if (place > 0) paragraphOf(box.current, place)?.scrollIntoView()
+    if (place <= 0) return
+    paragraphOf(box.current, place)?.scrollIntoView()
+    brought.current = topOf(box.current)
     // Only when the text arrives.
     // oxlint-disable-next-line react/exhaustive-deps
   }, [id, content])
@@ -77,6 +82,8 @@ export function usePlace(item: Item, heard = false, sound?: Sound, onEnd?: () =>
     const look = () => {
       if (!box.current?.isConnected) return
       if (quiet.current) return void (seen = null)
+      if (brought.current !== undefined && Math.abs(topOf(box.current) - brought.current) < 2) return
+      brought.current = undefined
       clearTimeout(telling)
       if (timed) {
         const before = seen
