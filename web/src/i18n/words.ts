@@ -1289,10 +1289,7 @@ export const en = {
   dossierYourWords: 'Your words',
   dossierKept: 'Kept',
   dossierFresh: 'New about it',
-  knownAlready: (n: number, last: string) =>
-    n === 1
-      ? `You know this already: you kept one close to it, ${last}`
-      : `You know this already: you kept ${n} close to it, the last ${last}`,
+  keptOnTopic: (n: number) => (n === 1 ? 'You kept something on this topic' : `You kept ${n} things on this topic`),
   knownOpen: 'Open in the memory',
   highlight: 'Highlight',
   unhighlight: 'Remove',
@@ -2901,10 +2898,8 @@ export const it: Words = {
   dossierYourWords: 'Le tue parole',
   dossierKept: 'Conservati',
   dossierFresh: 'Di nuovo se ne parla',
-  knownAlready: (n: number, last: string) =>
-    n === 1
-      ? `Lo sai già: ne hai conservato uno vicino, ${last}`
-      : `Lo sai già: ne hai conservati ${n} vicini, l’ultimo ${last}`,
+  keptOnTopic: (n: number) =>
+    n === 1 ? 'Hai conservato qualcosa su questo tema' : `Hai conservato ${n} cose su questo tema`,
   knownOpen: 'Apri nella memoria',
   highlight: 'Sottolinea',
   unhighlight: 'Togli',

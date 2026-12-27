@@ -153,8 +153,8 @@ the right, the links that go along as small pills (`plus` off, `check` on).
 The memory's "What do I know about…?" is the dossier (proposal A of `Proposals/ask-memory`, chosen on 2026-12-21,
 `web/src/memory/Dossier.tsx`): the subject large on top, the AI's answer with numbers that match the kept rows (or one
 line that counts what was kept and where), the person's highlights first, then the kept articles and what is new about
-the subject, all as one row pattern under sentence-case group headings. «Lo sai già» is a neutral well under the
-article's facts with the closest highlight and every close kept article.
+the subject, all as one row pattern under sentence-case group headings. What was kept on
+an article's topic is a neutral well under its facts, with the closest highlight and every close kept article.
 
 What a person carries through the memory is a route, "Rotta" in Italian (`Proposals/routes`, chosen on 2026-12-21 over
 an earlier map that was laborious; `web/src/routes/`, stories in `Memory/Rotte`). A route is a line in its own hue, and
