@@ -1,0 +1,112 @@
+import type { LabelCount, Source, Watcher } from '../api'
+import type { Words } from '../i18n/words'
+import type { Command } from '../keys/commands'
+import { about, groups } from '../settings/sections'
+import type { Place } from './place'
+import type { Page } from './route'
+import type { Home } from './Sidebar'
+
+/** What the command bar can do in the reader: every place, what the person follows, and what opens a dialog. */
+export function barCommands({
+  words,
+  demo,
+  sources,
+  folders,
+  labels,
+  watchers,
+  onHome,
+  onPage,
+  onPlace,
+  onSettings,
+  onAdd,
+  onSave,
+  onNewWatcher,
+  onKeys,
+}: {
+  words: Words
+  demo: boolean
+  sources: Pick<Source, 'id' | 'name' | 'title' | 'url'>[]
+  folders: string[]
+  labels: Pick<LabelCount, 'label'>[]
+  watchers: Watcher[]
+  onHome: (to: Home) => void
+  onPage: (to: Page) => void
+  onPlace: (p: Place) => void
+  onSettings: (section?: string) => void
+  onAdd: (what: 'site' | 'mail') => void
+  onSave: () => void
+  onNewWatcher: () => void
+  onKeys: () => void
+}): Command[] {
+  const kinds = words.commandBar
+  const sections = [...groups(words, demo).flatMap((g) => g.sections), about(words)]
+  const go = { group: 'go' } as const
+  const act = { group: 'do' } as const
+  const follow = { group: 'follow', typed: true } as const
+  return [
+    { ...go, id: 'today', label: words.tabToday, icon: 'sparkles', shortcut: 'goToday', run: () => onHome('today') },
+    { ...go, id: 'listen', label: words.listen, icon: 'headphones', shortcut: 'goListen', run: () => onHome('listen') },
+    { ...go, id: 'later', label: words.later, icon: 'clock', shortcut: 'goLater', run: () => onHome('later') },
+    { ...go, id: 'memory', label: words.memory, icon: 'library', shortcut: 'goMemory', run: () => onHome('memory') },
+    {
+      ...go,
+      id: 'explore',
+      label: words.explore,
+      icon: 'compass',
+      shortcut: 'goExplore',
+      run: () => onHome('explore'),
+    },
+    { ...go, id: 'all', label: words.everything, icon: 'inbox', run: () => onPlace({ show: 'all' }) },
+    { ...go, id: 'sources', label: words.sources, icon: 'rss', run: () => onPage('/sources') },
+    { ...go, id: 'routes', label: words.routes, icon: 'route', run: () => onPage('/routes') },
+    { ...go, id: 'galaxy', label: words.galaxy.title, icon: 'orbit', run: () => onPage('/galaxy') },
+    { ...go, id: 'stats', label: words.stats.title, icon: 'chart-column', run: () => onPage('/statistics') },
+    { ...go, id: 'settings', label: words.settings, icon: 'settings', shortcut: 'goSettings', run: () => onSettings() },
+    ...sections.map((s): Command => ({
+      ...go,
+      id: `settings:${s.id}`,
+      label: s.label,
+      kind: words.settings,
+      icon: s.icon,
+      typed: true,
+      run: () => onSettings(s.id),
+    })),
+    ...watchers.map((w): Command => ({
+      ...follow,
+      id: `watcher:${w.id}`,
+      label: w.name,
+      kind: kinds.watcher,
+      icon: 'eye',
+      run: () => onPlace({ show: 'all', watcher: w }),
+    })),
+    ...labels.map(({ label }): Command => ({
+      ...follow,
+      id: `label:${label}`,
+      label,
+      kind: kinds.collection,
+      icon: 'tag',
+      run: () => onPlace({ show: 'all', label }),
+    })),
+    ...folders.map((folder): Command => ({
+      ...follow,
+      id: `folder:${folder}`,
+      label: folder,
+      kind: kinds.folder,
+      icon: 'folder',
+      run: () => onPlace({ show: 'unread', folder }),
+    })),
+    ...sources.map((s): Command => ({
+      ...follow,
+      id: `source:${s.id}`,
+      label: s.name || s.title || s.url,
+      kind: kinds.source,
+      icon: 'rss',
+      run: () => onPlace({ show: 'unread', source: s.id }),
+    })),
+    { ...act, id: 'add', label: words.addSource, icon: 'plus', run: () => onAdd('site') },
+    { ...act, id: 'mail', label: kinds.mail, icon: 'mail', run: () => onAdd('mail') },
+    ...(demo ? [] : [{ ...act, id: 'save', label: words.savePage, icon: 'clock', run: onSave } as Command]),
+    { ...act, id: 'watch', label: words.newWatcher, icon: 'eye', run: onNewWatcher },
+    { ...act, id: 'keys', label: words.allKeys, icon: 'list', shortcut: 'help', run: onKeys },
+  ]
+}

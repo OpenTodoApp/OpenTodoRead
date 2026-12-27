@@ -997,6 +997,23 @@ describe('Reader', () => {
     }
   })
 
+  it('goes to a place and runs a command from the command bar', async () => {
+    server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await screen.findAllByText('Go 2')
+    const ask = (text: string) => {
+      fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true })
+      const field = screen.getByRole('combobox', { name: en.commandBar.title })
+      fireEvent.change(field, { target: { value: text } })
+      fireEvent.keyDown(field, { key: 'Enter' })
+      expect(screen.queryByRole('combobox', { name: en.commandBar.title })).toBeNull()
+    }
+    ask(en.stats.title)
+    await waitFor(() => expect(location.pathname).toBe('/statistics'))
+    ask(en.newWatcher)
+    expect(await screen.findByRole('dialog', { name: en.newWatcher })).toBeTruthy()
+  })
+
   it('has five places without a count, and what is pinned', async () => {
     const calls = server(12, true, 2)
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
