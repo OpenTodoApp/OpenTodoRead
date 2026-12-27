@@ -17,6 +17,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - *For scripts and agents:* `state` on an article (`new`, `later`, `started`, `read`, `skipped`), the lists `show=recent`, `toread`,
   `read` and `new`, in the API, `otr` and MCP. `/api/v1/routes`, `otr routes` and the tools for routes are
   gone.
+- **The contents of a book mark the right chapter.** On a computer, after going to a chapter, they marked the one before it.
 
 ## 0.9.0 - 2026-12-27
 
