@@ -24,7 +24,7 @@ many articles it marks, that it reaches beyond those in view, and that it cannot
 ### Requirement: One layout for a phone and a computer
 
 At 1280 px the sidebar and the list SHALL be side by side, with the article when the person chose so; below 1024 px the list SHALL be shown with the places in
-the tab bar and the rest in a drawer the logo opens, and an article SHALL replace the list with a Back button. On a
+the tab bar and the rest in a drawer the menu button opens, and an article SHALL replace the list with a Back button. On a
 phone at most two rows of chrome SHALL come before the first article. The article's actions SHALL sit in a bar at the
 bottom with their words (Keep, Highlight, Later), a line at the top SHALL say how far the article is read, and
 a swipe from the left edge SHALL go back.
@@ -106,7 +106,8 @@ the next five, and stopping SHALL hide the list for the rest of the person's day
 The count of unread SHALL leave out what is put off, as the list does. The next five SHALL include
 articles that arrived since the list was read. When none is left, it SHALL say so and SHALL NOT offer the next five.
 The articles not in view SHALL stay unread and the pause SHALL say how many there are. A search, a watcher and the
-other lists SHALL show every article.
+other lists SHALL show every article. A person SHALL be able to turn the stops off, for every device, in Settings › Appearance, through the
+API, over MCP and with `otr`: a list to read then SHALL show every unread article, with no question, and Today SHALL stay five.
 
 #### Scenario: Five, then a question
 
@@ -123,6 +124,11 @@ other lists SHALL show every article.
 
 - **WHEN** a person has gone through the five and every other unread article is put off
 - **THEN** the page says that this was everything, and does not offer five more
+
+#### Scenario: Without stops
+
+- **WHEN** a person turns the stops off and opens a source with twelve unread articles
+- **THEN** all twelve are in the list, and nothing asks whether to go on
 
 ### Requirement: Five of today
 
@@ -737,3 +743,27 @@ keyboard uses it.
 
 - **WHEN** a person reading an article presses ?
 - **THEN** a dialog shows every key, those of an article first, and Escape closes it
+
+### Requirement: The command bar
+
+`⌘K` on a Mac and `Ctrl+K` elsewhere SHALL open a command bar from any screen, also while the person writes in a field,
+and SHALL not open it over another dialog. It SHALL find by name, without regard to accents and capitals, the screens,
+the sections of the settings, the sources, folders, collections and watchers of the person, and the commands that open
+a dialog. With nothing typed it SHALL list the screens and the commands. It SHALL not search the articles, which `/`
+does, and SHALL say when no name answers. The arrows SHALL move between the rows, Enter SHALL run the chosen one after the bar has
+closed, and Escape SHALL close it. What the public demo refuses to do SHALL not be listed there.
+
+#### Scenario: To a source
+
+- **WHEN** a person presses ⌘K, types part of the name of a source and presses Enter
+- **THEN** the bar closes and the list shows that source
+
+#### Scenario: No name answers
+
+- **WHEN** a person types words that are in no name and presses Enter
+- **THEN** the bar says that nothing was found, and stays open
+
+#### Scenario: Over a dialog
+
+- **WHEN** a person presses ⌘K while a dialog is open
+- **THEN** the bar does not open

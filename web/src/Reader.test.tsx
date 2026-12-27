@@ -1,4 +1,5 @@
 import { act as settle, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cloneElement } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { en } from './i18n/words'
 import { still } from './player/still'
@@ -631,7 +632,7 @@ describe('Reader', () => {
     expect(screen.queryByText('Article 5')).toBeNull()
   })
 
-  it('gives back what was left halfway and a highlight, and lets the first go', async () => {
+  it('gives back what was left halfway, lets it go, and shows no highlight', async () => {
     const calls = server()
     const answer = globalThis.fetch
     const mark = (id: number, quote: string) => ({
@@ -652,14 +653,38 @@ describe('Reader', () => {
       return answer(url, init)
     })
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    const memory = within(await screen.findByRole('region', { name: en.fromYourMemory }))
-    expect(memory.getByText('small')).toBeTruthy()
     expect(await screen.findByRole('button', { name: /Half read/ })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.letGo }))
     expect(screen.queryByRole('button', { name: /Half read/ })).toBeNull()
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items/4' && c.body === '{"place":0}')).toBe(true))
-    fireEvent.click(memory.getAllByRole('button')[0])
-    expect(await screen.findByRole('article', { name: 'Kept Go' })).toBeTruthy()
+    // Highlights come back in the memory only.
+    expect(screen.queryByText('small')).toBeNull()
+    expect(screen.queryByRole('button', { name: en.goBackOver })).toBeNull()
+    expect(calls.some((c) => c.url.startsWith('/api/v1/memory/given-back'))).toBe(false)
+  })
+
+  it('goes to Today with the logo, from the settings, an article and the drawer', async () => {
+    server()
+    history.replaceState(null, '', '/settings/account')
+    const reader = <Reader words={en} me={ada} demo={false} version="0.8.0" onOut={() => {}} />
+    const { rerender } = render(cloneElement(reader, { settings: { view: 'settings', section: 'account' } }))
+    // The settings have a list of their own beside them, and so has an article.
+    const app = () => within(screen.getAllByRole('complementary')[0])
+    const today = () => app().getByRole('button', { name: en.tabToday }).getAttribute('aria-current')
+    expect(today()).toBeNull()
+    fireEvent.click(app().getByRole('button', { name: en.name }))
+    expect(location.pathname).toBe('/')
+    rerender(reader)
+    expect(today()).toBe('page')
+    fireEvent.click((await screen.findAllByText('Go 2'))[0])
+    expect(await screen.findByRole('article', { name: 'Go 2' })).toBeTruthy()
+    fireEvent.click(app().getByRole('button', { name: en.name }))
+    await waitFor(() => expect(screen.queryByRole('article', { name: 'Go 2' })).toBeNull())
+    fireEvent.click(app().getByRole('button', { name: en.explore }))
+    fireEvent.click((await screen.findAllByRole('button', { name: en.menu }))[0])
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: en.name }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(today()).toBe('page')
   })
 
   it('goes back over a few highlights to the end, and asks first what one wants to be asked', async () => {
@@ -674,6 +699,7 @@ describe('Reader', () => {
       return answer(url, init)
     })
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
     fireEvent.click(await screen.findByRole('button', { name: en.goBackOver }))
     const sitting = within(await screen.findByRole('dialog', { name: en.goBackOver }))
     const said = (id: number) => calls.filter((c) => c.url === `/api/v1/marks/${id}`).map((c) => c.body)
@@ -729,6 +755,35 @@ describe('Reader', () => {
     expect(screen.queryByRole('button', { name: en.nextFive })).toBeNull()
     fireEvent.click(within(screen.getByRole('contentinfo')).getByRole('button', { name: en.addSource }))
     expect(screen.getByRole('dialog', { name: en.addSource })).toBeTruthy()
+  })
+
+  it('goes on without stops or proposals for who turned them off', async () => {
+    localStorage.clear()
+    server(12)
+    const plain = fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
+      url === '/api/v1/appearance'
+        ? new Response(
+            JSON.stringify({
+              mode: 'system',
+              light: 'builtin:opentodo-light',
+              dark: 'builtin:opentodo-dark',
+              accent: '',
+              themes: [],
+              fiveAtATime: false,
+              suggestions: false,
+            }),
+          )
+        : plain(url, init),
+    )
+    await settle(refreshAppearance)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await inList()
+    expect(await screen.findByText('Article 12')).toBeTruthy()
+    await goThrough()
+    expect(screen.queryByRole('button', { name: en.enough })).toBeNull()
+    expect(screen.queryByText(en.suggestion('sponsor', 'Go', 6))).toBeNull()
+    settle(forgetAppearance)
   })
 
   it('brings with five more what arrived since the list was read', async () => {
@@ -995,6 +1050,23 @@ describe('Reader', () => {
       fireEvent.keyDown(document.body, { key })
       await waitFor(() => expect(here()).toBe(place))
     }
+  })
+
+  it('goes to a place and runs a command from the command bar', async () => {
+    server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await screen.findAllByText('Go 2')
+    const ask = (text: string) => {
+      fireEvent.keyDown(document.body, { key: 'k', ctrlKey: true })
+      const field = screen.getByRole('combobox', { name: en.commandBar.title })
+      fireEvent.change(field, { target: { value: text } })
+      fireEvent.keyDown(field, { key: 'Enter' })
+      expect(screen.queryByRole('combobox', { name: en.commandBar.title })).toBeNull()
+    }
+    ask(en.stats.title)
+    await waitFor(() => expect(location.pathname).toBe('/statistics'))
+    ask(en.newWatcher)
+    expect(await screen.findByRole('dialog', { name: en.newWatcher })).toBeTruthy()
   })
 
   it('has five places without a count, and what is pinned', async () => {

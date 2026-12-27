@@ -61,6 +61,8 @@ La pagina di un video di YouTube, di un canale che segui o salvata in **Più tar
 
 Una fonte o una cartella si apre su ciò che è da leggere. Sopra il suo elenco, **Tutti** mostra anche ciò che hai letto, e **Più tardi** ciò che hai rimandato. Quando non c’è niente da leggere, **Mostra quelli già letti** fa lo stesso.
 
+Un elenco da leggere mostra cinque articoli alla volta, poi chiede se continuare. Per scorrerlo tutto, spegni **Fermati ogni cinque articoli** in **Impostazioni › Aspetto** (`otr theme -five off`). Oggi resta di cinque.
+
 ## L’indice di un testo lungo
 
 Un libro, o un articolo di almeno dieci minuti con tre titoli o più, ha in alto un bottone con una lista: **Indice**. Mostra i capitoli, i minuti di ognuno e quello in cui sei; premine uno per andarci. **Ascolta** è allora dietro i tre puntini. I nomi sono i titoli nel testo: un libro che non segna i capitoli come titoli qui non ha un indice.
@@ -70,6 +72,8 @@ Un libro, o un articolo di almeno dieci minuti con tre titoli o più, ha in alto
 `j` e `k`, o le frecce, si spostano; `Invio` apre, `d` rimanda, `x` salta. In un articolo `j` e `k` vanno al successivo e al precedente, `m` lo segna letto o da leggere, `s` lo conserva, `v` apre l’originale ed `Esc` torna indietro; le frecce scorrono il testo.
 
 Da ogni posto `/` cerca, e `g` seguito da una lettera va in un posto: `t` Oggi, `h` Ascolta, `l` Più tardi, `m` Memoria, `e` Esplora, `s` Impostazioni. `?` mostra tutti i tasti, prima quelli della schermata in cui sei.
+
+`⌘K`, o `Ctrl+K` se non sei su un Mac, apre la barra dei comandi, anche mentre scrivi. Scrivi parte di un nome per andare a una fonte, una cartella, una raccolta, un osservatore, una schermata o una sezione delle impostazioni, o per aggiungere una fonte, salvare una pagina o creare un osservatore. Le frecce scelgono e `Invio` esegue. Per cercare nei tuoi articoli premi `/`.
 
 ## Da altre parti
 

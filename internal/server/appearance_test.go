@@ -57,6 +57,18 @@ func TestAppearance(t *testing.T) {
 		t.Fatalf("folders %v", a["sidebarFolders"])
 	}
 
+	// Five at a time and the suggestions: on until the person says otherwise, each on its own.
+	if a["fiveAtATime"] != true || a["suggestions"] != true {
+		t.Fatalf("five %v, suggestions %v", a["fiveAtATime"], a["suggestions"])
+	}
+	b.must(200, "PATCH", "/api/v1/appearance", map[string]any{"fiveAtATime": false})
+	if a = b.must(200, "PATCH", "/api/v1/appearance", map[string]string{"mode": "dark"}); a["fiveAtATime"] != false || a["suggestions"] != true {
+		t.Fatalf("five %v, suggestions %v", a["fiveAtATime"], a["suggestions"])
+	}
+	if a = b.must(200, "PATCH", "/api/v1/appearance", map[string]any{"fiveAtATime": true, "suggestions": false}); a["fiveAtATime"] != true || a["suggestions"] != false {
+		t.Fatalf("five %v, suggestions %v", a["fiveAtATime"], a["suggestions"])
+	}
+
 	// A theme exported from OpenTodo, chosen as it is added; the same one twice is there once.
 	theme := func(file string) (doc map[string]any) {
 		raw, err := os.ReadFile("../themes/testdata/" + file)

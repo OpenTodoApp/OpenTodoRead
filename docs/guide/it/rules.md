@@ -36,7 +36,7 @@ Un trattino davanti a una parola, come in una [ricerca](search.md), la mette in 
 
 ## Regole suggerite
 
-Quando salti molti articoli di una fonte con la stessa parola nel titolo e non ne apri nessuno, Read suggerisce una regola. Conta, senza AI. Se dici di no, non lo chiede più.
+Quando salti molti articoli di una fonte con la stessa parola nel titolo e non ne apri nessuno, Read suggerisce una regola. Conta, senza AI. Se dici di no, non lo chiede più. Per non avere nessun suggerimento, spegni **Proponi regole da ciò che salto** in **Impostazioni › Aspetto** (`otr theme -suggest off`).
 
 ## Silenziare un argomento per un po’
 

@@ -97,6 +97,32 @@ export function Appearance({ words, onNote, onFail }: PageProps) {
           inline
         />
       </SettingsSection>
+      <SettingsSection title={words.lists}>
+        <SettingRow
+          label={words.fiveAtATime}
+          control={
+            <Switch
+              checked={looks.fiveAtATime !== false}
+              onChange={(fiveAtATime) => change({ fiveAtATime })}
+              label={words.fiveAtATime}
+              hideLabel
+            />
+          }
+          inline
+        />
+        <SettingRow
+          label={words.suggestions}
+          control={
+            <Switch
+              checked={looks.suggestions !== false}
+              onChange={(suggestions) => change({ suggestions })}
+              label={words.suggestions}
+              hideLabel
+            />
+          }
+          inline
+        />
+      </SettingsSection>
       {touch && (
         <SettingsSection title={words.thisDevice}>
           <SettingRow

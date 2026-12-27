@@ -639,6 +639,9 @@
                     "dark": {
                       "type": "string"
                     },
+                    "fiveAtATime": {
+                      "type": "boolean"
+                    },
                     "light": {
                       "type": "string"
                     },
@@ -646,6 +649,9 @@
                       "type": "string"
                     },
                     "sidebarFolders": {
+                      "type": "boolean"
+                    },
+                    "suggestions": {
                       "type": "boolean"
                     },
                     "themes": {
@@ -678,9 +684,11 @@
                   "required": [
                     "accent",
                     "dark",
+                    "fiveAtATime",
                     "light",
                     "mode",
                     "sidebarFolders",
+                    "suggestions",
                     "themes"
                   ],
                   "type": "object"
@@ -700,7 +708,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "The mode, the theme used for light and the one for dark, the person's own accent (`#rrggbb`, empty for the theme's), whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document).",
+        "summary": "The mode, the theme used for light and the one for dark, the person's own accent (`#rrggbb`, empty for the theme's), whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), whether the lists to read stop every five articles (`fiveAtATime`) and the app proposes rules (`suggestions`), and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document).",
         "tags": [
           "Appearance"
         ]
@@ -719,10 +727,16 @@
                   "dark": {
                     "type": "string"
                   },
+                  "fiveAtATime": {
+                    "type": "boolean"
+                  },
                   "mode": {
                     "type": "string"
                   },
                   "sidebarFolders": {
+                    "type": "boolean"
+                  },
+                  "suggestions": {
                     "type": "boolean"
                   }
                 },
@@ -744,6 +758,9 @@
                     "dark": {
                       "type": "string"
                     },
+                    "fiveAtATime": {
+                      "type": "boolean"
+                    },
                     "light": {
                       "type": "string"
                     },
@@ -751,6 +768,9 @@
                       "type": "string"
                     },
                     "sidebarFolders": {
+                      "type": "boolean"
+                    },
+                    "suggestions": {
                       "type": "boolean"
                     },
                     "themes": {
@@ -783,9 +803,11 @@
                   "required": [
                     "accent",
                     "dark",
+                    "fiveAtATime",
                     "light",
                     "mode",
                     "sidebarFolders",
+                    "suggestions",
                     "themes"
                   ],
                   "type": "object"
@@ -815,7 +837,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "Changes the mode (system, light, dark) the theme of a side or the accent (`#rrggbb`, or empty for the theme's own), or whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`); what is left out stays.",
+        "summary": "Changes the mode (system, light, dark) the theme of a side or the accent (`#rrggbb`, or empty for the theme's own), or whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), the lists to read stop every five articles (`fiveAtATime`) or the app proposes rules (`suggestions`); what is left out stays.",
         "tags": [
           "Appearance"
         ]
@@ -893,6 +915,9 @@
                     "dark": {
                       "type": "string"
                     },
+                    "fiveAtATime": {
+                      "type": "boolean"
+                    },
                     "id": {
                       "type": "string"
                     },
@@ -903,6 +928,9 @@
                       "type": "string"
                     },
                     "sidebarFolders": {
+                      "type": "boolean"
+                    },
+                    "suggestions": {
                       "type": "boolean"
                     },
                     "themes": {
@@ -990,10 +1018,12 @@
                   "required": [
                     "accent",
                     "dark",
+                    "fiveAtATime",
                     "id",
                     "light",
                     "mode",
                     "sidebarFolders",
+                    "suggestions",
                     "themes"
                   ],
                   "type": "object"
@@ -1065,6 +1095,9 @@
                     "dark": {
                       "type": "string"
                     },
+                    "fiveAtATime": {
+                      "type": "boolean"
+                    },
                     "light": {
                       "type": "string"
                     },
@@ -1072,6 +1105,9 @@
                       "type": "string"
                     },
                     "sidebarFolders": {
+                      "type": "boolean"
+                    },
+                    "suggestions": {
                       "type": "boolean"
                     },
                     "themes": {
@@ -1159,9 +1195,11 @@
                   "required": [
                     "accent",
                     "dark",
+                    "fiveAtATime",
                     "light",
                     "mode",
                     "sidebarFolders",
+                    "suggestions",
                     "themes"
                   ],
                   "type": "object"

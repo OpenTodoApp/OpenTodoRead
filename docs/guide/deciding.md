@@ -61,6 +61,8 @@ The page of a YouTube video, from a channel you follow or saved in **Later**, is
 
 A source or a folder opens on what is unread. Above its list, **All** shows what you have read too, and **Later** what you put off. When nothing is unread, **Show what you have read** does the same.
 
+A list to read shows five articles at a time, then asks whether to go on. To scroll through all of it instead, turn off **Stop every five articles** in **Settings › Appearance** (`otr theme -five off`). Today stays five.
+
 ## The contents of a long text
 
 A book, or an article of ten minutes or more with at least three headings, has a list button above it: **Contents**. It shows the chapters, the minutes each takes and the one you are in; press one to go there. **Listen** is then behind the three dots. The names are the headings of the text, so a book that does not mark its chapters as headings has no contents here.
@@ -70,6 +72,8 @@ A book, or an article of ten minutes or more with at least three headings, has a
 `j` and `k`, or the arrows, move; `Enter` opens, `d` puts off, `x` skips. In an article `j` and `k` go to the next and the previous one, `m` marks it read or unread, `s` keeps it, `v` opens the original and `Esc` goes back; the arrows scroll the text.
 
 From anywhere, `/` searches, and `g` followed by a letter goes to a place: `t` Today, `h` Listen, `l` Later, `m` Memory, `e` Explore, `s` Settings. `?` shows all the keys, those of the screen you are on first.
+
+`⌘K`, or `Ctrl+K` when you are not on a Mac, opens the command bar, also while you write. Type part of a name to go to a source, a folder, a collection, a watcher, a screen or a section of the settings, or to add a source, save a page or make a watcher. The arrows choose and `Enter` runs. To search your articles, press `/`.
 
 ## From elsewhere
 

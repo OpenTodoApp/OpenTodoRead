@@ -10,8 +10,10 @@ import { DropPanel } from './reader/DropPanel'
 import { NewCollection } from './reader/NewCollection'
 import { ItemRow, type Decide } from './reader/ItemRow'
 import { Keys } from './reader/Keys'
+import { CommandBar } from './keys/CommandBar'
 import { KeySheet } from './keys/KeySheet'
 import { useKeys } from './keys/useKeys'
+import { barCommands } from './reader/barCommands'
 import { viewName } from './reader/filters'
 import { ListHeader } from './reader/ListHeader'
 import { EmptyList, placeTitle, ProposalNote, SourceErrorNote, SuggestionNote } from './reader/ListNotes'
@@ -43,7 +45,6 @@ import { ShareFeed } from './reader/ShareFeed'
 import { clearShown } from './notify/device'
 import { MuteDialog } from './reader/MuteDialog'
 import { WatcherDialog } from './reader/WatcherDialog'
-import { GoBackOver } from './memory/GoBackOver'
 import { Memory } from './memory/Memory'
 import { feel, useTodayForApp } from './appShell'
 import { PullToRefresh } from './reader/PullToRefresh'
@@ -52,7 +53,7 @@ import { readOffline, tellPlace } from './offline/reads'
 import { refreshCopy } from './offline/copy'
 import { FirstSource } from './reader/FirstSource'
 import { TodayPage } from './reader/TodayPage'
-import { useComesBack } from './reader/useComesBack'
+import { useHalfway } from './reader/useHalfway'
 import { ContinueRoute } from './routes/ContinueRoute'
 import { RoutesPage } from './routes/RoutesPage'
 import { GalaxyPage } from './galaxy/GalaxyPage'
@@ -116,7 +117,8 @@ export function Reader({
     setChosen,
   } = followed
   // With the folders in the sidebar, those that stand in for the pins would be there twice.
-  const folderTree = !!useAppearance()?.sidebarFolders
+  const looks = useAppearance()
+  const folderTree = !!looks?.sidebarFolders
   const pins = folderTree && !chosen ? followed.pins.filter((p) => p.kind !== 'folder') : followed.pins
   const [place, setPlaceOnly] = useState<Place>(placeAt)
   const watcherSeen = useCallback(
@@ -130,6 +132,7 @@ export function Reader({
   const { open, setOpen } = article
   const list = useList({
     place,
+    five: looks?.fiveAtATime !== false,
     words,
     onOut,
     onWatcherSeen: watcherSeen,
@@ -201,6 +204,7 @@ export function Reader({
   // "Mark all read" waits for a yes, which says how many.
   const [marking, setMarking] = useState(false)
   const [keysShown, setKeysShown] = useState(false)
+  const [commanding, setCommanding] = useState(false)
   const [typed, setTyped] = useState('')
   const [aiReady, setAIReady] = useState(false)
   const listRef = useRef<HTMLUListElement>(null)
@@ -683,6 +687,7 @@ export function Reader({
   const at = shown.findIndex((i) => i.id === (open?.id ?? peek))
   const peeked = open ? undefined : shown[at]
   useKeys(scope, {
+    commands: () => setCommanding(true),
     search,
     sidebar: () => setColumns({ strip: !columns.strip }),
     columns: () => setColumns({ one: !columns.one }),
@@ -790,15 +795,14 @@ export function Reader({
     }
   }
   // On Today and nowhere over it: the page is there to come back to.
-  const [goingBack, setGoingBack] = useState(false)
-  const back = useComesBack(onToday && !open && !memory && !page && !over && !goingBack)
+  const [halfway, setHalfway] = useHalfway(onToday && !open && !memory && !page && !over)
   /** Goes on with what was left halfway: an episode is heard from there, an article read. */
   function resume(it: Item) {
     if (isEpisode(it) && plays.episodes) player?.play(it)
     else void show(it)
   }
   function letGo(it: Item) {
-    back.setHalfway((list) => list.filter((x) => x.id !== it.id))
+    setHalfway((list) => list.filter((x) => x.id !== it.id))
     setToHear((t) => t && withoutHeard(t, it.id))
     const start = isEpisode(it) ? api.hear(it.id, { position: 0 }) : tellPlace(it.id, 0)
     start.catch(() => setProblem(words.offline))
@@ -815,7 +819,7 @@ export function Reader({
     }
   }
   // What Read has to ask: over a list, or before the end of Today.
-  const notes = (
+  const notes = looks?.suggestions !== false && (
     <>
       {paced && !resting && list.proposal && (
         <ProposalNote words={words} proposal={list.proposal} onAnswer={(p, yes) => void list.answerProposal(p, yes)} />
@@ -1207,8 +1211,7 @@ export function Reader({
                         lang={lang}
                         me={me}
                         picks={shown.filter((i) => !putOff(i) && !(i as Chosen).skipped)}
-                        halfway={back.halfway.find((i) => i.id !== inPlayer?.item.id)}
-                        marks={back.marks}
+                        halfway={halfway.find((i) => i.id !== inPlayer?.item.id)}
                         more={rest > 0}
                         decide={deciding}
                         onOpen={(it) => void show(it)}
@@ -1216,8 +1219,6 @@ export function Reader({
                         onCorrect={(it, more) => void list.correct(it, more)}
                         onResume={resume}
                         onLetGo={letGo}
-                        onOpenKept={(id) => goMemory({ kept: id })}
-                        onGoBackOver={() => setGoingBack(true)}
                         onMore={() => void nextFive()}
                         onExplore={() => openPage('/explore')}
                         onWhy={fiveView ? () => setAsksWhy(true) : undefined}
@@ -1226,16 +1227,6 @@ export function Reader({
                       >
                         {notes}
                       </TodayPage>
-                      {goingBack && (
-                        <GoBackOver
-                          words={words}
-                          onRead={(id) => {
-                            setGoingBack(false)
-                            goMemory({ kept: id })
-                          }}
-                          onClose={() => setGoingBack(false)}
-                        />
-                      )}
                     </div>
                   ) : (
                     <ul
@@ -1464,6 +1455,28 @@ export function Reader({
           count={count}
           onYes={() => void markAll()}
           onClose={() => setMarking(false)}
+        />
+      )}
+      {commanding && (
+        <CommandBar
+          words={words}
+          commands={barCommands({
+            words,
+            demo,
+            sources,
+            folders,
+            labels,
+            watchers,
+            onHome: goHome,
+            onPage: openPage,
+            onPlace: setPlace,
+            onSettings: (section) => go({ view: 'settings', section }),
+            onAdd: setAdding,
+            onSave: () => setSaving(true),
+            onNewWatcher: () => setEditing({}),
+            onKeys: () => setKeysShown(true),
+          })}
+          onClose={() => setCommanding(false)}
         />
       )}
       {keysShown && <KeySheet words={words} here={scope} onClose={() => setKeysShown(false)} />}

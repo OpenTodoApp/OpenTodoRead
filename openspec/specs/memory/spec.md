@@ -556,14 +556,19 @@ possible in the app, on the API and the CLI. The demo SHALL bring in nothing.
 
 ### Requirement: Highlights given back
 
-Today SHALL show one of the person's highlights, with its note, when it was made and what it is from, a way to read that
-again and a way to go back over a few. The highlights offered SHALL be the same all day and others the next, those older than a week
-first. The API, MCP and `otr` SHALL give them too, of one category when asked. With no highlight Today SHALL show nothing in their place.
+The memory SHALL offer some of the person's highlights to go back to: the same all day and others the next, those older than
+a week first. The API, MCP and `otr` SHALL give them too, of one category when asked. Today SHALL NOT show any, nor a way to go
+back over them.
 
 #### Scenario: An old highlight
 
-- **WHEN** a person who highlighted a sentence in March opens Read in December
-- **THEN** that sentence may be on Today, with "You highlighted it in March" and the title it is from
+- **WHEN** a person who highlighted a sentence in March opens the memory in December
+- **THEN** that sentence may be on its first page, with the title it is from
+
+#### Scenario: Today
+
+- **WHEN** a person with highlights opens Today
+- **THEN** none of them is there, whatever they read or leave unread
 
 #### Scenario: Too many asked for
 
@@ -671,7 +676,7 @@ bring in nothing.
 
 ### Requirement: Going back over highlights
 
-From Today, the memory and a category a person SHALL be able to go back over up to five highlights, one at a time, and say of
+From the memory and a category a person SHALL be able to go back over up to five highlights, one at a time, and say of
 each whether it comes back soon, in a while or never. Soon SHALL be a week; in a while a month, then twice as long each time up
 to a year; never SHALL keep the highlight in the memory. A sitting SHALL have an end and SHALL NOT say how many wait, how many days
 were missed or in how many it was done. The API, MCP and `otr` SHALL do the same.
@@ -695,7 +700,7 @@ were missed or in how many it was done. The API, MCP and `otr` SHALL do the same
 
 A person SHALL be able to hide words of a highlight, or write a question for it, and Read SHALL then show it covered, or the
 question alone, until they ask to see it. A screen reader SHALL hear that words are hidden and SHALL NOT be told them. Those due
-SHALL come first, up to half of what is given back. Today and the first page of the memory SHALL NOT show them uncovered.
+SHALL come first, up to half of what is given back. The first page of the memory SHALL NOT show them uncovered.
 
 #### Scenario: Hidden words
 
