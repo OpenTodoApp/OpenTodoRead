@@ -89,7 +89,7 @@ Names, then smaller themes, then titles show the closer one looks, and none cove
 is in the list beside it (a sheet below on a phone), which is how a keyboard or a screen reader goes through it.
 
 The reader is "Quiete" (proposal C, chosen on 2026-12-20): the list beside the sidebar, its search, pills above the list
-on phones, the article in large type. `web/src/Reader.tsx` holds the state; the pieces in `web/src/reader/` only draw
+on phones (on a computer for one source or folder, whose read articles the sidebar has no place for), the article in large type. `web/src/Reader.tsx` holds the state; the pieces in `web/src/reader/` only draw
 what they are given, each with a story in `Reader/Quiete` on the fixed data of `web/src/proposals/api-fixtures.ts`.
 
 The filters of a search (`SearchFilters.tsx`, 2026-12-24) are a panel under the field, one line for each thing asked. Pressing one writes

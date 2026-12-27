@@ -384,7 +384,8 @@ article, for the address of one site, and SHALL offer an OPML file and the newsl
 be previewed before it is followed. While no article is open the article's column SHALL be empty when the list is, and SHALL show
 the keys otherwise. When the five are gone through the page SHALL keep its greeting and, on a phone, the way to the sidebar; when
 nothing else is unread and the person follows fewer than five sources, it SHALL offer to add one. Nothing SHALL promise
-what depends on an AI that is not set up.
+what depends on an AI that is not set up. When nothing is unread in a source or a folder, the list SHALL offer to show what
+was read there.
 
 #### Scenario: The first look
 
@@ -401,6 +402,11 @@ what depends on an AI that is not set up.
 
 - **WHEN** they write the address of a site there
 - **THEN** they see what the source would bring, and it is followed only when they say so
+
+#### Scenario: All read
+
+- **WHEN** a person opens a source with nothing unread and chooses to see what they have read
+- **THEN** the list shows all the articles of that source
 
 ### Requirement: The size and width of an article's text
 

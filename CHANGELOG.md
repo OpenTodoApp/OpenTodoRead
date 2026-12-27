@@ -33,6 +33,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   public posts arrive as any other source's. The address of their page worked already. *For scripts and agents:* the same wherever a
   source is added.
 
+- **See again what you have read of a source.** On a computer too, above the list of a source or a folder you choose between what is
+  unread, all and later; and when all is read, one press shows it.
+
 ## 0.8.0 - 2026-12-26
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no

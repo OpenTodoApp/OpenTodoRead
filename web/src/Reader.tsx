@@ -1275,6 +1275,11 @@ export function Reader({
                       noSources={sources.length === 0}
                       onAdd={() => setAdding('site')}
                       onImport={() => go({ view: 'settings', section: 'sources' })}
+                      onAll={
+                        (place.source || place.folder) && place.show === 'unread' && !place.q
+                          ? () => setPlace({ ...place, show: 'all' })
+                          : undefined
+                      }
                     />
                   )}
                 </section>
