@@ -21,7 +21,7 @@ Choose a theme to read what is in it, or **Mark as read** all of it when it does
 
 ## How it is made
 
-From the same vectors as [search by meaning](search.md), on your server and without an AI. It holds everything you kept and the newest articles of the last year, 12,000 at most. It is drawn when you open it, and again after ten minutes, starting from where everything was, so that places stay familiar. [Statistics](statistics.md) say how much you read and when; [routes](routes.md) are paths you draw yourself; the galaxy draws itself.
+From the same vectors as [search by meaning](search.md), on your server and without an AI. It holds everything you kept and the newest articles of the last year, 12,000 at most. It is drawn when you open it, and again after ten minutes, starting from where everything was, so that places stay familiar. [Statistics](statistics.md) say how much you read and when; the galaxy says where, and draws itself.
 
 ## From elsewhere
 

@@ -5,11 +5,12 @@ import { Button, Face, Icon } from '../ui'
 import { isEpisode, minutesOf } from './episodes'
 import type { Decide } from './ItemRow'
 import { Piece } from './Piece'
+import { waits } from './state'
 
 /** Today as a page that begins and ends ("La soglia", chosen by the maintainer): what was left halfway in one line, one
  * article large, the others of the five small, and then it is over. What is highlighted comes back in the memory, never
- * here. Nothing is counted and nothing is to be emptied; why these five is one touch away. The first article still to read is the
- * large one; those read stay, quieter, until the next five. */
+ * here. Nothing is counted and nothing is to be emptied; why these five is one touch away. The first article not opened yet is the
+ * large one; the others stay, quieter once read, until the next five. */
 export function TodayPage({
   words,
   lang,
@@ -62,7 +63,7 @@ export function TodayPage({
   // The moment the page was opened on.
   const [opened] = useState(() => Date.now())
   const at = new Date(now ?? opened)
-  const large = picks.find((p) => !p.read)
+  const large = picks.find(waits)
   const others = picks.filter((p) => p !== large)
   const piece = (it: Item, big = false) => (
     <Piece

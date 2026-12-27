@@ -58,4 +58,7 @@ and the backups it makes do not have those originals. Nothing is lost: with the 
 meanwhile moves then. The alternative is a migration, which would make the older version refuse to start; a way back with less is better
 than none.
 
+This is so for this change alone. The release it goes out in also has `one-library`, whose migration 0.9.0 does not open, so
+the way back there is the backup made before updating.
+
 **The demo.** It takes no files, so its visitors' copies of the database have no originals to miss.

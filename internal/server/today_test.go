@@ -48,7 +48,7 @@ func TestToday(t *testing.T) {
 		t.Fatalf("skipped %v %v %v", skipped(0), skipped(1), skipped(2))
 	}
 	b.must(204, "PATCH", one, map[string]bool{"read": false})
-	b.must(204, "PATCH", two, map[string]bool{"read": false})
+	b.must(204, "PATCH", two, map[string]string{"state": "new"})
 
 	// With a prompt but no AI, the signals still choose, and the answer says why the AI did not.
 	b.must(200, "PUT", "/api/v1/today/prompt", map[string]string{"prompt": "  Only databases  "})

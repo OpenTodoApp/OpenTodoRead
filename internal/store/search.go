@@ -83,7 +83,9 @@ func itemFilter(f *words.Filter, now time.Time) (string, []any) {
 			case "later":
 				return isLater, nil
 			case "started":
-				return isStarted, halfwayPlace
+				return "(coalesce(st.read_at, 0) = 0 AND " + wasOpened + ")", nil
+			case "new":
+				return "NOT " + wasOpened, nil
 			}
 			return isKept, nil
 		})

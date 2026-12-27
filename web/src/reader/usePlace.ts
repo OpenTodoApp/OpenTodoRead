@@ -5,6 +5,8 @@ import { placeOf, tellPlace, waits } from '../offline/reads'
 
 /** The bar above the article, and a little air: a paragraph above this line has gone by. */
 const TOP = 64
+/** How long an article whose end is in view from the start is open before it counts as read: there is nothing to scroll. */
+export const BRIEF = 10_000
 /** How long the page is still before the place is looked at, and before the server is told. */
 const STILL = 300
 const TELL = 1500
@@ -14,8 +16,8 @@ const paragraphs = 'p, li, h1, h2, h3, h4, h5, h6, blockquote, pre, figure, tr'
 /** Goes on from where the person stopped in an article, and remembers where they are: the paragraph at the top of the
  * page, as a character of the plain text, like a highlight's. Once the end is in view the next time starts from the top.
  * While the article is heard the place is where the voice is, and the player tells it. onEnd hears that
- * the end came into view. Gives the ref of what holds the text. */
-export function usePlace(item: Item, heard = false, sound?: Sound, onEnd?: () => void) {
+ * the end came into view; brief, also of a text that is all in view, after a while. Gives the ref of what holds the text. */
+export function usePlace(item: Item, heard = false, sound?: Sound, onEnd?: () => void, brief = false) {
   const box = useRef<HTMLDivElement>(null)
   const { id, content } = item
   const quiet = useRef(heard)
@@ -28,19 +30,33 @@ export function usePlace(item: Item, heard = false, sound?: Sound, onEnd?: () =>
   })
   // The article whose place was looked for already: it is gone to once.
   const went = useRef(0)
+  // Where the text stood once it was brought to that place: being there is not having scrolled.
+  const brought = useRef<number>(undefined)
 
   useLayoutEffect(() => {
     if (content === undefined || went.current === id) return
     went.current = id
+    brought.current = undefined
     // Who has moved already stays where they are.
     if (!box.current || topOf(box.current) <= 0) return
     const sound = isTimed(item) && !waits(id) ? listening.current : undefined
     if (sound) return void (sound.at > 0 && paragraphAt(box.current, sound.at)?.scrollIntoView())
     const place = placeOf(item)
-    if (place > 0) paragraphOf(box.current, place)?.scrollIntoView()
+    if (place <= 0) return
+    paragraphOf(box.current, place)?.scrollIntoView()
+    brought.current = topOf(box.current)
     // Only when the text arrives.
     // oxlint-disable-next-line react/exhaustive-deps
   }, [id, content])
+
+  useEffect(() => {
+    if (content === undefined || !brief) return
+    const t = setTimeout(() => {
+      if (document.visibilityState !== 'hidden' && !quiet.current && box.current?.isConnected && endIn(box.current))
+        ended.current?.()
+    }, BRIEF)
+    return () => clearTimeout(t)
+  }, [id, content, brief])
 
   useEffect(() => {
     if (content === undefined) return
@@ -66,6 +82,8 @@ export function usePlace(item: Item, heard = false, sound?: Sound, onEnd?: () =>
     const look = () => {
       if (!box.current?.isConnected) return
       if (quiet.current) return void (seen = null)
+      if (brought.current !== undefined && Math.abs(topOf(box.current) - brought.current) < 2) return
+      brought.current = undefined
       clearTimeout(telling)
       if (timed) {
         const before = seen

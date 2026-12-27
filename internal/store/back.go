@@ -18,7 +18,7 @@ func (s *Store) Halfway(ctx context.Context, since, now time.Time, limit int) ([
 	const touched = "max(coalesce(st.heard_at, 0), coalesce(st.opened_at, 0))"
 	// #nosec G202 -- fixed columns and conditions; values are parameters
 	rows, err := s.rd.QueryContext(ctx, "SELECT "+listColumns+" FROM item_states st JOIN items i ON i.id = st.item_id "+halfwayJoins+
-		" WHERE "+visible+" AND (st.heard > 0 OR st.place >= ?1) AND "+touched+" >= ?2"+
+		" WHERE "+visible+" AND st.read_at = 0 AND (st.heard > 0 OR st.place >= ?1) AND "+touched+" >= ?2"+
 		" AND NOT (st.later_at > 0 AND (st.later_until = 0 OR st.later_until > ?3))"+
 		" ORDER BY "+touched+" DESC, i.id DESC LIMIT ?4", halfwayPlace, since.Unix(), now.Unix(), limit)
 	if err != nil {

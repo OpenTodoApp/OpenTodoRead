@@ -20,6 +20,7 @@ const commands = barCommands({
   labels: [{ label: 'Go' }, { label: 'Notizie lunghe' }],
   watchers: [{ id: '1', name: 'Notizie sotto i 5 minuti', words: 'minuti:<5', notify: false, new: 0 }],
   onHome: nothing,
+  onTab: nothing,
   onPage: nothing,
   onPlace: nothing,
   onSettings: nothing,

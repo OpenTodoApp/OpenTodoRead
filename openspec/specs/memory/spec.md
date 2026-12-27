@@ -173,9 +173,9 @@ content and plain text that stays when the article or its source is gone. Keepin
 thing. A kept thing MAY be in a category and MAY have a note.
 
 Keeping SHALL never leave the article. Once it is kept, its bookmark SHALL open over the article what the memory holds
-of it: its note, its category, its routes and adding it to one, its highlights, sharing them and taking it out.
+of it: its note, its category, its highlights, sharing them and taking it out.
 
-A kept article SHALL have one page, the article's own: opened from the memory, a route, the galaxy or a cited source, it SHALL
+A kept article SHALL have one page, the article's own: opened from the memory, the galaxy or a cited source, it SHALL
 open there with everything that can be done, and Back SHALL be where it was opened from, as it was. What is kept
 without an article, such as a web page or a book, SHALL have a page in the memory; so SHALL an article that cannot be read now.
 
@@ -253,145 +253,6 @@ NOT write over nor remove a file the person changed there.
 
 - **WHEN** a person changed a file in the folder and what it holds changed in Read too
 - **THEN** the file is left as it is and named
-
-### Requirement: Routes
-
-A signed-in person SHALL be able to carry routes in their memory, each under a title of up to
-200 characters: a question or just a subject, in any words. A route SHALL hold
-steps in the person's order, a new one at the end: a kept article, with how it bears on the route (supports, deepens, contradicts,
-or not said) and why; or a thought, what the person thinks from then on. A route SHALL need neither. What they think now SHALL be the last thought,
-and earlier ones SHALL stay where they were. An article SHALL be in a route at most once, and in any number of
-routes. The person SHALL be able to reword or remove a route, and to change, move or remove a step. Removing a route
-SHALL remove nothing kept; forgetting a kept article SHALL take it out of its routes.
-
-#### Scenario: Only a subject
-
-- **WHEN** a person opens "French cooking" and adds an article without saying how it bears on it
-- **THEN** both are kept as they are, and nothing asks them for an answer
-
-#### Scenario: Changing one's mind
-
-- **WHEN** a person writes what they think, adds a kept article that contradicts it, and writes what they think now
-- **THEN** the route's answer is the second thought, and the first is still before the article
-
-#### Scenario: Added twice
-
-- **WHEN** a person adds to a route an article that is already in it
-- **THEN** the server answers 409 and nothing changes
-
-#### Scenario: Not well formed
-
-- **WHEN** a title is empty or too long, or an article bears on it in a way that is not one of the three
-- **THEN** the server answers 400
-
-#### Scenario: Not there
-
-- **WHEN** a person adds to a route that does not exist, or adds something they did not keep
-- **THEN** the server answers 404
-
-#### Scenario: Signed out
-
-- **WHEN** someone not signed in asks for the routes
-- **THEN** the server answers 401
-
-### Requirement: What could continue a route
-
-A route SHALL suggest kept things that are not in it as ways on, spread over the whole memory from the closest to the
-farthest and finer near the start; the closest are those that speak of its words or are close to an article in it. For a kept thing, the routes SHALL be listed closest first, saying which it is already
-in. Both SHALL work without an AI, and SHALL change nothing.
-
-#### Scenario: A close kept article
-
-- **WHEN** a route holds an article about a funding round and the person kept another
-- **THEN** the route suggests the other first
-
-#### Scenario: Moving a step
-
-- **WHEN** a person moves the last thought before an article, and another thought is now the last
-- **THEN** what they think now is that other thought
-
-### Requirement: Routes in the app
-
-The app SHALL have a page of routes at `/routes`, reachable from the memory, where one field finds a route or opens one
-under the words typed, and each route is a line that changes side at an article that contradicts it. In a route a person
-SHALL be able to change its title, move a stop, say how it bears on the route and why, and take it out, all in place,
-with a pointer, a finger or the keyboard. On the route's own line it SHALL
-offer a few kept articles that could come next, the closest first, others when asked, and a search over what was kept;
-with few kept articles it SHALL offer them all and neither. It SHALL NOT
-ask what the person thinks: not on the line, nor at the end of a walk. A thought already in a route, or added by an
-agent, SHALL stay a stop that can be changed, and the last one SHALL be shown under the route in the list. A route of more than eight stops SHALL fold what lies between the thoughts, the
-contradictions, the explained stops and the last three. A person SHALL be able to walk a route one stop at a time. What
-is taken out SHALL be possible to have back for a few seconds. Where the person asks for less motion, nothing SHALL
-glide. An article on a route SHALL be named by its title, with at most one line of its first highlight under it; a
-highlight SHALL be whole only when the stop is opened or walked, and never larger than the title.
-
-#### Scenario: Starting with two kept articles
-
-- **WHEN** a person who kept two articles opens a route
-- **THEN** both are offered under its title, with no search and nothing else to operate
-
-#### Scenario: Going on
-
-- **WHEN** a person adds an article offered on the line
-- **THEN** it is the last stop of the route, and others are offered after it
-
-#### Scenario: Only articles
-
-- **WHEN** a person puts articles in a route and walks it to the end
-- **THEN** nothing has asked them to write anything
-
-#### Scenario: Contradicting
-
-- **WHEN** a person drags a stop across the line, or presses the arrow towards the other side on its handle
-- **THEN** it contradicts the route, and the line turns there
-
-#### Scenario: Taken out by mistake
-
-- **WHEN** a person takes out a stop and undoes it
-- **THEN** it is in its place again, with how it bears on the route and why
-
-#### Scenario: A route removed by mistake
-
-- **WHEN** a person removes a route and undoes it before the message goes
-- **THEN** the route is as it was, and the server was never asked to remove it
-
-#### Scenario: Continuing from an article
-
-- **WHEN** a person keeps an article and has a route
-- **THEN** the closest routes are offered, one touch adds the article to one, and another takes it back
-
-#### Scenario: A long highlight
-
-- **WHEN** an article on a route has a highlight of several lines
-- **THEN** one line of it stands under the title, and opening the stop shows the rest
-
-### Requirement: Routes for agents and in the export
-
-Agents with a token SHALL be able to list, read, open, reword and remove routes, and to add, change and remove their
-steps, through MCP; the CLI SHALL do the same with `otr routes`. What an agent adds SHALL be marked as added by an AI
-until the person changes it, and the person SHALL be able to remove it. The memory's export SHALL hold every route
-with its steps: in the JSON file, and as one Markdown file each in the zip.
-
-#### Scenario: Added by an agent
-
-- **WHEN** an agent adds an article to a route
-- **THEN** the step is marked as added by an AI
-
-#### Scenario: Exported
-
-- **WHEN** a person with a route exports the memory as Markdown
-- **THEN** the zip has a file for it in `routes/` with the answer, the articles and the earlier thoughts
-
-### Requirement: The first route
-
-While a person has no route, the page of routes SHALL say what a route is and show an example drawn as a real one, with
-an article that supports, one that contradicts and one that deepens. The example SHALL be marked as one, and
-SHALL be gone once there is a route.
-
-#### Scenario: No route yet
-
-- **WHEN** a person without routes opens the page
-- **THEN** they read what a route is, see the example under the field, and nothing was added to their memory
 
 ### Requirement: Keeping the whole article
 
@@ -625,43 +486,42 @@ part of the text that is highlighted, copied or heard.
 
 ### Requirement: Where the memory opens
 
-The memory SHALL open on one field to search it, three highlights given back, one on a phone, others every day, and its categories at the
-top as shelves, each with the title of what came there last and its picture when it has one, without counts. The whole list,
-what has no category, the routes and the galaxy SHALL be at its end. What is written in the field SHALL be found
-there, in place of the rest. A shelf SHALL open the list, named after it, from which one action leads back, and choosing the memory again SHALL open it at its first page. Something kept, or a subject to ask about,
+The memory SHALL be Kept in the library. It SHALL open on its categories at the top and the collections by name, three
+highlights given back, one on a phone, others every day, and what was kept last. The whole list,
+what has no category and the galaxy SHALL be at its end. A category SHALL open the list, named after it, from which one action leads back, and choosing the library again SHALL open it at its first page. Something kept, or a subject to ask about,
 opened from elsewhere SHALL be shown at once. The API SHALL say what came last in each category at the top.
 
 #### Scenario: A shelf
 
-- **WHEN** a person chooses the shelf Home
+- **WHEN** a person chooses the category Home
 - **THEN** the list shows what is kept under Home and below it, and Back gives the first page again
 
 #### Scenario: Searching
 
-- **WHEN** a person writes "heat" on the first page
-- **THEN** what they kept about it takes the place of the highlights and the shelves, and clearing the field gives them back
+- **WHEN** a person writes "heat" in the library's field
+- **THEN** the articles with it and what they kept about it take the place of the rest, and clearing the field gives it back
 
 #### Scenario: Nothing kept
 
-- **WHEN** a person who kept nothing opens the memory
+- **WHEN** a person who kept nothing opens Kept
 - **THEN** it says how something is kept, and a web page can be kept from there
 
 ### Requirement: Going back in the memory
 
 Each page of the memory SHALL have its address under `/memory`: the first page, a category, something kept and a subject
 asked about. Back, in the browser or on a phone, SHALL go one step at a time: from something kept to where it was opened,
-from a list to the first page. Changing category in the list, or opening another kept thing beside it, SHALL not add a
-step. What was searched on the first page SHALL still be there after opening something found.
+from a list to Kept. Changing category in the list, or opening another kept thing beside it, SHALL not add a
+step. What was searched in the library SHALL still be there after opening something found.
 
 #### Scenario: Back from a list
 
 - **WHEN** a person opens a shelf, chooses another category and goes back in the browser
-- **THEN** they are on the memory's first page
+- **THEN** they are on Kept
 
 #### Scenario: Back from something kept
 
 - **WHEN** a person opens something kept from a list and goes back
-- **THEN** the list is there, and going back again gives the first page
+- **THEN** the list is there, and going back again gives Kept
 
 #### Scenario: A reload
 

@@ -1,6 +1,6 @@
 # Regole
 
-Una regola fa per te la parte noiosa: quando arriva un articolo così, fai questo. Per esempio, segna come letto tutto ciò che ha «sponsorizzato» nel titolo, o metti i podcast lunghi in [Più tardi](deciding.md) per il weekend.
+Una regola fa per te la parte noiosa: quando arriva un articolo così, fai questo. Per esempio, segna come letto tutto ciò che ha «sponsorizzato» nel titolo, o [rimanda](deciding.md) i podcast lunghi al weekend.
 
 ## Crearne una
 

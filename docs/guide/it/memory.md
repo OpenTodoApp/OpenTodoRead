@@ -6,7 +6,7 @@ Quello che leggi si dimentica presto, e i link smettono di funzionare. La memori
 
 Scegli **Conserva** su un articolo, o sottolinea delle parole: anche questo lo conserva. La copia resta quando il sito toglie l’articolo, e quando smetti di seguire la fonte.
 
-Resti sull’articolo. Premi **Conservato** per scrivere una nota su tutto, scegliere la categoria, vedere le sue [rotte](routes.md) o aggiungerlo a una, andare a una sottolineatura, condividerle o toglierlo dalla memoria. Aperto dalla memoria è la stessa pagina, con tutto quello che puoi fare su un articolo, e tornando indietro sei dov’eri.
+Resti sull’articolo. Premi **Conservato** per scrivere una nota su tutto, scegliere la categoria, andare a una sottolineatura, condividerle o toglierlo dalla memoria. Aperto dalla memoria è la stessa pagina, con tutto quello che puoi fare su un articolo, e tornando indietro sei dov’eri.
 
 Una nota resta accanto alle parole che hai sottolineato: a margine sul computer, sotto il paragrafo sul telefono.
 
@@ -43,10 +43,10 @@ Reader dà la tua libreria in due file, e servono tutti e due. Nelle sue imposta
 
 Poi, in **Conserva una pagina web**, sotto **Da Pocket, Omnivore, Readwise o un Kindle**, scegli tutti e due insieme. Se scegli solo lo `.zip`, Read ti chiede il `.csv`. Ecco che cosa ne fa:
 
-- Quello che lì era ancora da leggere va in **Più tardi**, con le sue etichette come [raccolte](collections.md). Quello che avevi archiviato va nella memoria, in una categoria con il nome della sua prima etichetta.
+- Quello che lì era ancora da leggere va nella [libreria](library.md) tra quelli **Da leggere**, con le sue etichette come [raccolte](collections.md). Quello che avevi archiviato va nella memoria, in una categoria con il nome della sua prima etichetta.
 - I PDF, gli EPUB e le newsletter arrivano dallo `.zip`, e così i testi delle pagine web, anche di quelle che non ci sono più.
 - Quello che è solo passato dai tuoi feed resta fuori, e Read ti dice quanti erano. Per seguire gli stessi feed, scegli **Export Feeds as OPML** in Reader e importa quel file dalle [Fonti](sources.md).
-- Una cosa che è già qui, per il suo indirizzo o perché è lo stesso file, non c’è due volte. Gli stessi file un’altra volta portano solo quello che è nuovo: quello che hai letto qui, o tolto da Più tardi, resta così.
+- Una cosa che è già qui, per il suo indirizzo o perché è lo stesso file, non c’è due volte. Gli stessi file un’altra volta portano solo quello che è nuovo: quello che hai letto qui, o tolto da Da leggere, resta così.
 - Il punto a cui eri arrivato non resta. Un PDF bloccato o rovinato resta fuori, oppure resta come link se ha un indirizzo.
 
 Va bene anche il `.csv` da solo: i testi si leggono allora dalle loro pagine, e quello che non ha un indirizzo web resta fuori. Per le tue sottolineature, esporta anche il `.csv` di Readwise e sceglilo dopo.
@@ -57,7 +57,7 @@ Ogni articolo conservato ha una categoria, a livelli, come `Tecnologia/Database`
 
 ## Ritrovare
 
-La memoria si apre con alcune delle tue sottolineature, ogni giorno altre, e con le tue categorie come scaffali. **Tutta la memoria** è la lista intera. **Rotte** e **Galassia** sono gli altri modi di attraversarla: [percorsi](routes.md) che disegni tu e una [mappa](galaxy.md) che si disegna da sola.
+Quello che conservi è nella [libreria](library.md), in **Conservati**: le tue categorie e raccolte per nome, alcune delle tue sottolineature, ogni giorno altre, e ciò che hai conservato per ultimo. **Tutti i conservati** è la lista intera, e la **Galassia** una [mappa](galaxy.md) che si disegna da sola.
 
 Cerca per parole o [per significato](search.md), nei testi, nelle sottolineature e nelle note. Quello che scrivi si trova subito, e **Cosa so di…** raccoglie tutto su un argomento: prima le tue sottolineature, poi gli articoli, quando li hai conservati, e che cosa c’è di nuovo. Con la AI configurata può anche rispondere, citando gli articoli conservati che ha usato.
 
@@ -67,7 +67,7 @@ Quando apri un articolo vicino a qualcosa che hai conservato, Read te lo dice so
 
 ## Collegare le cose
 
-Una categoria dice dove sta una cosa. Per dire perché una cosa ti ha portato a un’altra, apri una [rotta](routes.md).
+Una categoria dice dove sta una cosa. Per mettere vicini alcuni articoli di categorie diverse, usa una [raccolta](collections.md).
 
 ## Portarla altrove
 

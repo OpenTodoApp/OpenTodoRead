@@ -80,7 +80,9 @@ export function useChapters(box: RefObject<HTMLElement | null>, html: string, mi
 /** Which of the chapters is being read: the last whose name has gone by, -1 before the first. */
 export function chapterNow(box: HTMLElement | null, chapters: Chapter[]): number {
   const all = headingsOf(box)
-  const line = all?.length ? stop(all[0]) + 8 : 0
+  // On a computer the text scrolls in its own pane, which starts a little below the top of the window.
+  const top = Math.max(0, all?.[0]?.closest('article')?.getBoundingClientRect().top ?? 0)
+  const line = all?.length ? top + stop(all[0]) + 8 : 0
   return chapters.findLastIndex((c) => (all?.[c.at]?.getBoundingClientRect().top ?? Infinity) <= line)
 }
 

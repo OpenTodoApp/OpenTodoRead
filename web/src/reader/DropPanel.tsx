@@ -58,7 +58,7 @@ export function DropPanel({
           {words.newLabel}
         </Target>
       </Group>
-      <Group title={words.memory}>
+      <Group title={words.library.tabs.kept}>
         <Target to="memory:" icon="bookmark" on={!!item.kept}>
           {item.kept ? words.kept : words.keep}
         </Target>

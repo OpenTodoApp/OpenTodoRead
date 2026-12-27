@@ -20,7 +20,7 @@ I cursori nel campo di ricerca aprono i filtri. Premerne uno lo scrive nel campo
 
 - `tipo:podcast`, `tipo:newsletter`, `tipo:libro`, `tipo:pdf`, `tipo:video` o `tipo:articolo`. Libri, PDF e video sono anche tra gli articoli.
 - `minuti:<15`, `minuti:>20` o `minuti:5-15`: quanto ci vuole a leggere o ad ascoltare. Quello che non ha una durata nota non si trova.
-- `stato:nuovo` per quello che è da leggere, `stato:letto`, `stato:dopo`, `stato:tenuto`, o `stato:iniziato` per quello che hai lasciato a metà.
+- `stato:nuovo` per quello che è da leggere, `stato:letto`, `stato:dopo`, `stato:tenuto`, `stato:maiaperto` per quello che non hai mai aperto, o `stato:iniziato` per quello che hai lasciato a metà.
 - `raccolta:tesi`, o `raccolta:"da citare"` quando il nome ha degli spazi: quello che è in quella raccolta. Scrivi il nome intero.
 - `sito:arxiv.org`: quello che ha l’indirizzo su quel sito, da qualunque fonte arrivi.
 - `dal:7g` per gli ultimi 7 giorni, o una data: `dal:2026-06`, `prima:2026-12-01`.

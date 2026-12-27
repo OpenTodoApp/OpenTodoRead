@@ -161,7 +161,7 @@ export function CollectMenu({
           onChange={(e) => setName(e.target.value)}
           placeholder={`+ ${words.newLabel}`}
           aria-label={words.newLabel}
-          maxLength={40}
+          maxLength={200}
           // On a phone the keyboard would cover the collections.
           autoFocus={!globalThis.matchMedia?.('(pointer: coarse)').matches}
           className="min-w-0 flex-1 rounded-control border border-input bg-transparent px-2.5 py-1.5 text-meta outline-none placeholder:text-faint focus:bg-sunken pointer-coarse:min-h-11"

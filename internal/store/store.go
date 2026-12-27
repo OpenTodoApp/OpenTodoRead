@@ -607,6 +607,18 @@ var migrations = []string{
 	   id TEXT NOT NULL UNIQUE, -- the half of the address that finds it (share.go)
 	   shared_at INTEGER NOT NULL
 	 );`,
+	// 54: one library (OpenSpec change one-library). When the person last did something with an article, by hand and not
+	// through a rule or "mark all read", and the place of an article in a collection that has an order of its own.
+	// What they opened in the last two weeks and left before its end was marked read all the same: it is still to
+	// finish. routesIntoCollections then makes the routes collections, and drops them.
+	`ALTER TABLE item_states ADD COLUMN touched_at INTEGER NOT NULL DEFAULT 0;
+	 INSERT INTO item_states (item_id, touched_at) SELECT item_id, kept_at FROM memory WHERE item_id IN (SELECT id FROM items)
+	   ON CONFLICT DO UPDATE SET touched_at = excluded.touched_at;
+	 UPDATE item_states SET touched_at = max(touched_at, opened_at, heard_at, later_at, iif(opened_at > 0 OR heard_at > 0, read_at, 0));
+	 UPDATE item_states SET read_at = 0 WHERE place >= 400 AND read_at > 0 AND opened_at > unixepoch() - 14 * 86400
+	   AND item_id IN (SELECT id FROM items WHERE enclosure_url = '');
+	 CREATE INDEX item_states_touched ON item_states(touched_at) WHERE touched_at > 0;
+	 ALTER TABLE item_labels ADD COLUMN place INTEGER NOT NULL DEFAULT 0; -- from 1; 0: it has none`,
 }
 
 const databaseFile = "read.db"
@@ -685,6 +697,11 @@ func (s *Store) prepare(ctx context.Context) error {
 			}
 			if version+i+1 == savedVersion {
 				if err := keepSaved(ctx, tx); err != nil {
+					return err
+				}
+			}
+			if version+i+1 == collectionsVersion {
+				if err := routesIntoCollections(ctx, tx); err != nil {
 					return err
 				}
 			}

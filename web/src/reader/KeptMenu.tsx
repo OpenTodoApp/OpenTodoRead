@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
-import { api, Refusal, type Category, type Kept, type Route } from '../api'
+import { api, Refusal, type Category, type Kept } from '../api'
 import type { Words } from '../i18n/words'
 import { SharePage } from '../memory/SharePage'
-import { hueOfRoute } from '../routes/line'
 import { Button, Icon, Problem } from '../ui'
 import { Popover } from './DecideMenus'
 import { Dialog } from './Dialog'
@@ -15,8 +14,6 @@ export function KeptMenu({
   keptId,
   wide,
   demo = false,
-  onRoute,
-  onContinue,
   onForgotten,
   onProblem,
   onClose,
@@ -26,10 +23,6 @@ export function KeptMenu({
   /** Room for a menu under the bar; else a sheet. */
   wide: boolean
   demo?: boolean
-  /** Opens a route it is in. */
-  onRoute: (id: number) => void
-  /** Adds it to a route. */
-  onContinue: () => void
   /** It was taken out of the memory. */
   onForgotten: () => void
   /** What was changed was not saved, and the menu is gone: the page says it. */
@@ -38,7 +31,6 @@ export function KeptMenu({
 }) {
   const [kept, setKept] = useState<Kept>()
   const [categories, setCategories] = useState<Category[]>([])
-  const [routes, setRoutes] = useState<Route[]>([])
   const [sharing, setSharing] = useState(false)
   const [problem, setProblem] = useState('')
   const gone = useRef(false)
@@ -57,10 +49,6 @@ export function KeptMenu({
     api.categories().then(
       (r) => on && setCategories(r.categories),
       () => {}, // one can be written without them
-    )
-    api.routesFor(keptId).then(
-      (r) => on && setRoutes(r.routes.filter((q) => q.in)),
-      () => {}, // the rest is there without them
     )
     return () => {
       on = false
@@ -111,16 +99,10 @@ export function KeptMenu({
           categories={categories}
           onPlace={(category) => void change({ category })}
           onNote={(note) => void change({ note })}
-          routes={routes}
-          onRoute={onRoute}
           onMark={(id) => {
             // Nothing behind an open sheet can be scrolled to.
             flushSync(onClose)
             document.querySelector(`mark[data-mark="${id}"]`)?.scrollIntoView({ block: 'center' })
-          }}
-          onContinue={() => {
-            onClose()
-            onContinue()
           }}
           onShare={() => setSharing(true)}
           onForget={() => void work(() => api.forget(keptId)).then((done) => done && onForgotten())}
@@ -140,17 +122,14 @@ export function KeptMenu({
   )
 }
 
-/** Its note, its category, its routes, its highlights, and what can be done with it. */
+/** Its note, its category, its highlights, and what can be done with it. */
 export function KeptPanel({
   words,
   kept: k,
   categories,
-  routes,
   onPlace,
   onNote,
-  onRoute,
   onMark,
-  onContinue,
   onShare,
   onForget,
 }: {
@@ -159,12 +138,8 @@ export function KeptPanel({
   categories: Category[]
   onPlace: (category: string) => void
   onNote: (note: string) => void
-  /** The routes it is in. */
-  routes: Pick<Route, 'id' | 'title'>[]
-  onRoute: (id: number) => void
   /** Goes to a highlight in the text. */
   onMark: (id: number) => void
-  onContinue: () => void
   onShare: () => void
   onForget: () => void
 }) {
@@ -228,14 +203,6 @@ export function KeptPanel({
           {k.category ? k.category.split('/').join(' › ') : words.unplaced}
         </Row>
       )}
-      {routes.map((r) => (
-        <Row key={r.id} icon="route" hue={hueOfRoute(r.id)} onClick={() => onRoute(r.id)}>
-          {r.title}
-        </Row>
-      ))}
-      <Row icon="plus" onClick={onContinue}>
-        {words.continueRoute}
-      </Row>
       <Row icon="share-2" onClick={onShare}>
         {k.page ? words.outShared : words.outOf}
       </Row>
@@ -278,16 +245,14 @@ function Row({
   icon,
   label,
   danger,
-  hue,
   onClick,
   onBlur,
   children,
 }: {
-  icon: 'folder' | 'plus' | 'route' | 'share-2' | 'trash-2'
+  icon: 'folder' | 'share-2' | 'trash-2'
   /** What the words are, when they do not say it. */
   label?: string
   danger?: boolean
-  hue?: string
   onClick: () => void
   onBlur?: () => void
   children: ReactNode
@@ -295,13 +260,12 @@ function Row({
   return (
     <button
       type="button"
-      data-hue={hue}
       data-tip={label}
       onClick={onClick}
       onBlur={onBlur}
       className={`flex min-h-9 w-full cursor-pointer items-center gap-3 rounded-control px-2.5 text-left text-body hover:bg-hover max-lg:min-h-12 max-lg:px-2 ${danger ? 'text-danger' : 'text-default'}`}
     >
-      <Icon name={icon} size="sm" className={`shrink-0 ${danger ? '' : hue ? 'text-hue' : 'text-muted'}`} />
+      <Icon name={icon} size="sm" className={`shrink-0 ${danger ? '' : 'text-muted'}`} />
       {label && <span className="sr-only">{label}: </span>}
       <span className="min-w-0 flex-1 truncate">{children}</span>
     </button>

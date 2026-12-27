@@ -24,8 +24,8 @@ export const shortcuts = [
 
   { id: 'goToday', keys: ['g t'], section: 'go' },
   { id: 'goListen', keys: ['g h'], section: 'go' },
-  { id: 'goLater', keys: ['g l'], section: 'go' },
-  { id: 'goMemory', keys: ['g m'], section: 'go' },
+  { id: 'goLibrary', keys: ['g l'], section: 'go' },
+  { id: 'goKept', keys: ['g m'], section: 'go' },
   { id: 'goExplore', keys: ['g e'], section: 'go' },
   { id: 'goSettings', keys: ['g s'], section: 'go' },
 

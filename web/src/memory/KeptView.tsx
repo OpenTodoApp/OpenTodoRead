@@ -1,8 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
-import type { Category, Echo, Kept, Route } from '../api'
+import type { Category, Echo, Kept } from '../api'
 import type { Words } from '../i18n/words'
 import { TextLookMenu } from '../reader/TextLookMenu'
-import { hueOfRoute } from '../routes/line'
 import { Button, Icon } from '../ui'
 import type { AskAbout } from './AskPassage'
 import { Prose } from './Prose'
@@ -29,9 +28,6 @@ export function KeptView({
   echoes = [],
   onOpenKept,
   onOpenItem,
-  routes = [],
-  onRoute,
-  onContinue,
 }: {
   words: Words
   kept: Kept
@@ -54,11 +50,6 @@ export function KeptView({
   echoes?: Echo[]
   onOpenKept?: (id: number) => void
   onOpenItem?: (id: number) => void
-  /** The routes it is in. */
-  routes?: Route[]
-  onRoute?: (id: number) => void
-  /** Adds it to a route. */
-  onContinue?: () => void
 }) {
   const [placing, setPlacing] = useState(false)
   const [path, setPath] = useState(k.category)
@@ -169,33 +160,6 @@ export function KeptView({
               </span>
             )}
           </button>
-        )}
-        {onContinue && (
-          <div className="mt-1 flex flex-col items-start">
-            {routes.map((q) => (
-              <button
-                key={q.id}
-                type="button"
-                onClick={() => onRoute?.(q.id)}
-                className="flex min-h-7 cursor-pointer items-center gap-1.5 rounded-chip px-1 text-left text-meta text-default hover:bg-hover hover:text-strong max-lg:min-h-11"
-              >
-                <span
-                  aria-hidden="true"
-                  data-hue={hueOfRoute(q.id)}
-                  className="h-1.5 w-4 shrink-0 rounded-full bg-hue-solid"
-                />
-                {q.title}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={onContinue}
-              className="flex min-h-7 cursor-pointer items-center gap-1.5 rounded-chip px-1 text-meta text-muted hover:bg-hover hover:text-strong max-lg:min-h-11"
-            >
-              <Icon name="plus" size="xs" />
-              {words.continueRoute}
-            </button>
-          </div>
         )}
         <textarea
           value={note}

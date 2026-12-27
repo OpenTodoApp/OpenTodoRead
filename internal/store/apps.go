@@ -113,12 +113,11 @@ func (s *Store) MarkFound(ctx context.Context, q Query, now time.Time) (int64, e
 }
 
 // ForgetBare takes articles out of the memory, but only those the person did nothing with there: one with a note or a
-// highlight, on a route, or in a place they chose stays, because taking it out would lose what they made.
+// highlight, or in a place they chose stays, because taking it out would lose what they made.
 func (s *Store) ForgetBare(ctx context.Context, ids []int64) (int64, error) {
 	res, err := s.db.ExecContext(ctx, `DELETE FROM memory WHERE item_id > 0 AND item_id IN (SELECT value FROM json_each(?))
 		AND note = '' AND (category = '' OR placed_by != '')
-		AND NOT EXISTS (SELECT 1 FROM marks k WHERE k.memory_id = memory.id)
-		AND NOT EXISTS (SELECT 1 FROM route_steps r WHERE r.memory_id = memory.id)`, idList(ids))
+		AND NOT EXISTS (SELECT 1 FROM marks k WHERE k.memory_id = memory.id)`, idList(ids))
 	if err != nil {
 		return 0, err
 	}
