@@ -147,8 +147,8 @@ export function Reader({
   const [memoryFront, setMemoryFront] = useState(false)
   // Chosen again, the memory starts afresh.
   const [memoryTimes, setMemoryTimes] = useState(0)
-  // The article just kept from its page: it may continue a route.
-  const [justKept, setJustKept] = useState<{ item: number; kept: number } | null>(null)
+  // The article just kept from its page, which may continue a route; or one the person asked to add to one.
+  const [justKept, setJustKept] = useState<{ item: number; kept: number; asked?: boolean } | null>(null)
   // A page shared to Read from the phone's share menu, until the person chooses what to do with it.
   const [shared, setShared] = useState<Shared | null>(() => sharedFrom(location.pathname, location.search))
   useEffect(() => {
@@ -616,9 +616,7 @@ export function Reader({
           back.then(
             () => {
               if (was !== undefined) return
-              const none = (i: Item) => (i.id === item.id ? { ...i, kept: undefined } : i)
-              setItems((l) => l.map(none))
-              setOpen((o) => (o ? none(o) : o))
+              notKept(item.id)
             },
             () => setProblem(words.offline),
           )
@@ -627,6 +625,14 @@ export function Reader({
     } catch {
       setProblem(words.offline)
     }
+  }
+
+  /** Says in the list and the page that an article is out of the memory. */
+  function notKept(id: number) {
+    const none = (i: Item) => (i.id === id ? { ...i, kept: undefined } : i)
+    setItems((l) => l.map(none))
+    setOpen((o) => (o ? none(o) : o))
+    setJustKept(null)
   }
 
   /** Keeps the open article, which may then continue a route. */
@@ -1332,8 +1338,14 @@ export function Reader({
                         onCorrect={(more) => void list.correct(open, more)}
                         onLabel={(_, label, on) => void setLabel(open, label, on)}
                         onRemoveAILabels={removeAILabels}
-                        marks={article.marks}
-                        onKeep={() => (open.kept ? goMemory({ kept: open.kept }) : keepOpen(open))}
+                        marks={open.kept ? article.marks : []}
+                        onKeep={() => keepOpen(open)}
+                        inMemory={{
+                          demo,
+                          onContinue: () => setJustKept({ item: open.id, kept: open.kept!, asked: true }),
+                          onForgotten: () => notKept(open.id),
+                          onProblem: article.setProblem,
+                        }}
                         onMark={(quote, at, note) => void article.mark(keep, quote, at, note)}
                         onMarkNote={(id, note) => void article.changeMarks(() => api.changeMark(id, { note }))}
                         onUnmark={(id) => void article.changeMarks(() => api.removeMark(id))}
@@ -1371,7 +1383,7 @@ export function Reader({
           key={justKept.kept}
           words={words}
           keptId={justKept.kept}
-          offer
+          offer={!justKept.asked}
           onClose={() => setJustKept(null)}
         />
       )}

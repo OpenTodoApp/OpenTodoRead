@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { Category, Dossier, Kept, Mark } from '../api'
 import { it as words } from '../i18n/words'
 import { items, NOW } from '../proposals/api-fixtures'
+import { KeptPanel } from '../reader/KeptMenu'
 import { DossierView } from './Dossier'
 import { ImportSaved } from './ImportSaved'
 import { KeepPage } from './KeepPage'
@@ -140,6 +141,27 @@ export const List: StoryObj = {
   ),
 }
 
+/** What an article's bookmark opens once it is kept: as in the menu of a computer. */
+export const FromTheArticle: StoryObj = {
+  name: 'Dal segnalibro di un articolo',
+  render: () => (
+    <main className="min-h-dvh bg-surface p-4">
+      <div className="w-80 rounded-card border border-default bg-pop p-1 shadow-2">
+        <KeptPanel
+          words={words}
+          kept={{ ...kept[0], note: 'Il pezzo che spiega meglio perché un solo file basta.' }}
+          categories={categories}
+          onPlace={nothing}
+          onNote={nothing}
+          onContinue={nothing}
+          onShare={nothing}
+          onForget={nothing}
+        />
+      </div>
+    </main>
+  ),
+}
+
 export const Page: StoryObj = {
   render: () => (
     <article className="min-h-dvh bg-surface">
@@ -147,6 +169,7 @@ export const Page: StoryObj = {
         words={words}
         kept={{
           ...kept[0],
+          itemId: 1,
           note: 'Il pezzo che spiega meglio perché un solo file basta.',
           content:
             '<p>Abbiamo riportato tre servizi su SQLite e il pager ha smesso di suonare di notte. Un solo file, nessun server, transazioni affidabili: la complessità che togli è quella che non devi più sorvegliare.</p><p>Per anni abbiamo pensato il contrario. Il collo di bottiglia non è mai stato il database, ma la rete tra noi e il database.</p>',

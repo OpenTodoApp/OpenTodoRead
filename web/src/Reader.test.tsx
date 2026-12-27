@@ -957,6 +957,37 @@ describe('Reader', () => {
     expect((await screen.findAllByRole('button', { name: en.kept })).length).toBe(2)
   })
 
+  it('says where an article is kept without leaving it', async () => {
+    const calls = server()
+    const sent = (method: string, url: string) => calls.filter((c) => c.method === method && c.url === url)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click((await screen.findAllByText('Go 2'))[0])
+    const bar = await screen.findByRole('toolbar', { name: en.articleActions })
+    fireEvent.click(within(bar).getByRole('button', { name: en.keep }))
+    const button = await within(bar).findByRole('button', { name: en.kept })
+    fireEvent.click(button)
+    expect(location.pathname).toBe('/')
+    expect(await screen.findByRole('toolbar', { name: en.articleActions })).toBeTruthy()
+
+    fireEvent.click(await screen.findByRole('button', { name: /^Category/ }))
+    fireEvent.change(screen.getByRole('combobox', { name: en.category }), { target: { value: 'Tech/Web' } })
+    fireEvent.click(screen.getByRole('button', { name: en.save }))
+    await waitFor(() => expect(sent('PATCH', '/api/v1/memory/9').at(-1)?.body).toBe('{"category":"Tech/Web"}'))
+
+    // A click outside takes the menu away: the note is saved all the same.
+    fireEvent.change(screen.getByRole('textbox', { name: en.keptNote }), { target: { value: 'For the post' } })
+    fireEvent.mouseDown(document.body)
+    await waitFor(() => expect(sent('PATCH', '/api/v1/memory/9').at(-1)?.body).toBe('{"note":"For the post"}'))
+    expect(screen.queryByRole('textbox', { name: en.keptNote })).toBeNull()
+
+    fireEvent.click(button)
+    fireEvent.click(await screen.findByRole('button', { name: en.forget }))
+    expect(sent('DELETE', '/api/v1/memory/9')).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: en.forgetSure }))
+    expect(await within(bar).findByRole('button', { name: en.keep })).toBeTruthy()
+    expect(sent('DELETE', '/api/v1/memory/9').length).toBe(1)
+  })
+
   it('puts a page in Later, shared from the phone or by its address', async () => {
     const calls = server()
     const saved = () => calls.filter((c) => c.url === '/api/v1/saved').map((c) => c.body)

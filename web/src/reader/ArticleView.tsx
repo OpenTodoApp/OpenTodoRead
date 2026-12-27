@@ -1,4 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type PointerEvent, type ReactNode } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type FormEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react'
 import type { Entity, Item, Kept, Mark, OTDItem, Translation } from '../api'
 import type { Words } from '../i18n/words'
 import { usePlayer, useShown } from '../player/usePlayer'
@@ -11,6 +20,7 @@ import { sameName } from './collections'
 import { EpisodeText } from './EpisodeText'
 import { isEpisode, minutesOf } from './episodes'
 import { Dialog } from './Dialog'
+import { KeptMenu } from './KeptMenu'
 import { Piece } from './Piece'
 import { Similar } from './Similar'
 import { Summary, type SummaryWriting } from './Summary'
@@ -55,6 +65,7 @@ export function ArticleView({
   onRemoveAILabels,
   marks,
   onKeep,
+  inMemory,
   onMark,
   onMarkNote,
   onUnmark,
@@ -103,8 +114,10 @@ export function ArticleView({
   onRemoveAILabels: (id: number) => void
   /** The person's highlights, when the article is kept. */
   marks?: Mark[]
-  /** Keeps the article, or opens it in the memory when kept. */
   onKeep: () => void
+  /** Once kept: whether this is the demo, adding it to a route, and what follows when it leaves the memory or a change is
+   * not saved. */
+  inMemory?: Pick<ComponentProps<typeof KeptMenu>, 'demo' | 'onContinue' | 'onForgotten' | 'onProblem'>
   /** Highlights words, keeping the article first if needed. */
   onMark: (quote: string, at: number, note: string) => void
   onMarkNote: (id: number, note: string) => void
@@ -185,6 +198,20 @@ export function ArticleView({
   useEffect(() => void holdSound(item, !imagesWait()).catch(() => {}), [item])
   const [how, setHow] = useState(false)
   const [more, setMore] = useState(false)
+  /** The menu of what the memory holds of an article. */
+  const [keptMenu, setKeptMenu] = useState<{ id: number; wide: boolean }>()
+  const keptOpen = keptMenu?.id === item.id && item.kept ? keptMenu : undefined
+  const keepBox = useRef<HTMLDivElement>(null)
+  // Keeping never leaves the article: pressed again, it says where it is kept.
+  function pressKeep() {
+    if (!item.kept || !inMemory) onKeep()
+    else if (keptOpen) closeKept()
+    else setKeptMenu({ id: item.id, wide: window.matchMedia?.('(min-width: 1024px)').matches ?? true })
+  }
+  function closeKept() {
+    setKeptMenu(undefined)
+    if (keptOpen?.wide) keepBox.current?.querySelector('button')?.focus()
+  }
   useEffect(() => {
     if (!how) return
     const t = setTimeout(() => setHow(false), 3500)
@@ -254,14 +281,30 @@ export function ArticleView({
               </Tool>
             )
           )}
-          <Tool
-            label={item.kept ? words.kept : words.keep}
-            pressed={!!item.kept}
-            className="max-lg:hidden"
-            onClick={onKeep}
-          >
-            <Icon name="bookmark" className={item.kept ? 'fill-current text-accent' : ''} />
-          </Tool>
+          <div ref={keepBox} className="contents">
+            <Tool
+              label={item.kept ? words.kept : words.keep}
+              expanded={item.kept ? !!keptOpen : undefined}
+              className={`max-lg:hidden ${keptOpen ? 'bg-selected' : ''}`}
+              onClick={pressKeep}
+            >
+              <Icon name="bookmark" className={item.kept ? 'fill-current text-accent' : ''} />
+            </Tool>
+            {keptOpen && inMemory && (
+              <KeptMenu
+                {...inMemory}
+                key={item.kept}
+                words={words}
+                keptId={item.kept!}
+                wide={keptOpen.wide}
+                onForgotten={() => {
+                  closeKept()
+                  inMemory.onForgotten()
+                }}
+                onClose={closeKept}
+              />
+            )}
+          </div>
           {!pages && <TextLookMenu words={words} onWidth={onTextWidth} />}
           {/* The rest is in one sheet, by name. */}
           <Tool label={words.moreActions} onClick={() => setMore(true)}>
@@ -473,7 +516,7 @@ export function ArticleView({
         words={words}
         kept={!!item.kept}
         how={how}
-        onKeep={onKeep}
+        onKeep={pressKeep}
         onHighlight={pages ? undefined : () => setHow(true)}
         onLater={onLater}
         away={on}
@@ -504,7 +547,7 @@ function PhoneActions({
   away: boolean
 }) {
   const actions: { label: string; icon: IconName; on?: boolean; run?: () => void }[] = [
-    { label: kept ? words.kept : words.keep, icon: 'bookmark', on: kept, run: onKeep },
+    { label: kept ? words.kept : words.keep, icon: 'bookmark', on: kept || undefined, run: onKeep },
     ...(onHighlight ? [{ label: words.highlight, icon: 'highlighter' as const, run: onHighlight }] : []),
     { label: words.readLater, icon: 'clock', run: onLater },
   ]
@@ -535,7 +578,7 @@ function PhoneActions({
             <button
               key={a.icon}
               type="button"
-              aria-pressed={a.on === undefined ? undefined : a.on}
+              aria-haspopup={a.on && 'dialog'}
               disabled={!a.run}
               onClick={a.run}
               className={`flex h-12 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full text-hint select-none [-webkit-tap-highlight-color:transparent] disabled:cursor-default disabled:opacity-40 ${
@@ -608,6 +651,7 @@ function useEdgeBack(onBack: () => void) {
 function Tool({
   label,
   pressed,
+  expanded,
   disabled,
   className = '',
   shortcut,
@@ -618,6 +662,8 @@ function Tool({
   /** The key that does the same, shown after the name. */
   shortcut?: string
   pressed?: boolean
+  /** For one that opens a menu: whether it is open. */
+  expanded?: boolean
   disabled?: boolean
   className?: string
   onClick: () => void
@@ -632,6 +678,7 @@ function Tool({
       data-tip={label}
       aria-keyshortcuts={shortcut}
       aria-pressed={pressed}
+      aria-expanded={expanded}
       disabled={disabled}
       onClick={onClick}
     >
