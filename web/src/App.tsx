@@ -44,7 +44,8 @@ export function App({ words, load = api.status }: { words: Words; load?: () => P
     forgetHere().catch(() => {}) // the server already stopped notifying this device
     tellApp({ v: 1, kind: 'signed-out' })
     setStatus((s) => (s ? { ...s, me: undefined } : s))
-  }, [])
+    load().then(setStatus, () => {}) // how to sign in again, which the status of someone signed in does not say
+  }, [load])
 
   // The browser may have changed where it is notified while Read was closed.
   const notified = !!status?.me && !status.demo

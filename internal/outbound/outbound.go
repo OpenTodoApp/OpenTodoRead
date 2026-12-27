@@ -420,6 +420,16 @@ func forModel(userAgent string, wait time.Duration) *http.Client {
 	return &h
 }
 
+// ForSignIn is the client for the OpenID Connect provider the owner named, which may be on their own network. It follows
+// no redirect: a client secret goes where the provider said, or nowhere.
+func ForSignIn(userAgent string) *http.Client {
+	h := *New(userAgent, true).http
+	h.Timeout = 10 * time.Second
+	h.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	h.Transport = agent{h.Transport, userAgent}
+	return &h
+}
+
 // ForCollector is the client for the trace collector the owner named, which is usually on the same machine.
 func ForCollector(userAgent string) *http.Client {
 	h := *New(userAgent, true).http
