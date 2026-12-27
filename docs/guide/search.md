@@ -20,7 +20,7 @@ The sliders in the search field open the filters. Pressing one writes it in the 
 
 - `kind:podcast`, `kind:newsletter`, `kind:book`, `kind:pdf`, `kind:video` or `kind:article`. Books, PDFs and videos are among the articles too.
 - `minutes:<15`, `minutes:>20` or `minutes:5-15`: how long it takes to read or to hear. What has no known length is not found.
-- `is:unread`, `is:read`, `is:later`, `is:kept`, or `is:started` for what you left in the middle.
+- `is:unread`, `is:read`, `is:later`, `is:kept`, `is:new` for what you never opened, or `is:started` for what you left in the middle.
 - `collection:shortlist`, or `collection:"to cite"` when its name has spaces: what is in that collection. Write its whole name.
 - `site:arxiv.org`: what has its address on that site, whichever source brought it.
 - `after:7d` for the last 7 days, or a date: `after:2026-06`, `before:2026-12-01`.

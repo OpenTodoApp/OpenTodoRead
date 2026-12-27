@@ -8,7 +8,9 @@ import { isEpisode, minutesOf } from './episodes'
 import { putOff, when } from './place'
 import { plain } from './plain'
 import { ReasonList } from './ReasonList'
+import { whereIs } from '../library/when'
 import { reasonsOf } from './reasons'
+import { stateOf } from './state'
 import { Swipe } from './Swipe'
 import { useHold } from './useHold'
 
@@ -38,6 +40,8 @@ export type Decide = {
  * keeps its height; a decided one folds away toward its side. */
 export function ItemRow({
   item,
+  number,
+  within,
   words,
   lang,
   active = false,
@@ -47,6 +51,10 @@ export function ItemRow({
   onCorrect,
 }: {
   item: Item
+  /** Its place in a collection that has an order of its own. */
+  number?: number
+  /** The collection whose list it is in: its name is over the list. */
+  within?: string
   words: Words
   lang: string
   active?: boolean
@@ -59,9 +67,10 @@ export function ItemRow({
   const [menu, setMenu] = useState<'later' | 'collect' | null>(null)
   const [sheet, setSheet] = useState(false)
   const minutes = minutesOf(item)
+  const started = stateOf(item) === 'started'
   const reasons = reasonsOf(item, words, lang)
   const why = reasons.length > 0 && !item.read
-  const chips = item.labels.filter((l) => l !== item.byRule)
+  const chips = item.labels.filter((l) => l !== item.byRule && l !== within)
   const temporary = new Set(item.aiLabels?.filter((l) => l.temporary).map((l) => l.label))
   // On a phone a card shows a few words of the article under its title, as a reader's list does.
   const excerpt = useMemo(() => plain(item.summary), [item.summary])
@@ -122,8 +131,11 @@ export function ItemRow({
               <div
                 className={`flex h-5 min-w-0 items-center gap-2 text-meta text-muted ${room} ${acts ? 'pointer-coarse:lg:pe-9' : ''}`}
               >
+                {number && <span className="min-w-4 shrink-0 tabular-nums">{number}</span>}
                 {item.read ? (
                   <Icon name="check" size="xs" label={words.alreadyRead} className="shrink-0 text-accent" />
+                ) : started ? (
+                  <Icon name="book-open" size="xs" label={words.library.started} className="shrink-0 text-accent" />
                 ) : (
                   <span
                     aria-hidden="true"
@@ -215,7 +227,7 @@ export function ItemRow({
                     {lead}
                   </span>
                 )}
-                {!item.read && <span className="sr-only">{words.unread}</span>}
+                {!item.read && !started && <span className="sr-only">{whereIs(item, words, lang)}</span>}
               </button>
               {acts && (
                 <div

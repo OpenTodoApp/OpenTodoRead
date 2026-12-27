@@ -10,13 +10,13 @@ Each app has its own password. It opens only this: not your account, the AI, you
 
 ## What the app shows
 
-- **Read** and **unread** are the same in both. An article you put off for **Later** counts as read until it comes back.
+- **Read** and **unread** are the same in both. An article you put off counts as read until it comes back.
 - What you [mute](rules.md) leaves the app's lists and counts too.
-- **A star** is **Keep**: the article goes into your [memory](memory.md), whole. Taking the star off forgets it, unless you highlighted it, wrote on it, put it in a route or chose its place.
+- **A star** is **Keep**: the article goes into your [memory](memory.md), whole. Taking the star off forgets it, unless you highlighted it, wrote on it or chose its place.
 - **Folders** are your folders. [Collections](collections.md) show beside them, as folders or labels, and a label you give in the app is a collection.
 - A source you add, rename, move or remove in the app changes in Read too.
 
-What only Read has stays in Read: your five, routes, watchers, highlights, the web pages you kept yourself and the reasons an article is there.
+What only Read has stays in Read: your five, watchers, highlights, the web pages you kept yourself and the reasons an article is there.
 
 An app downloads images straight from the sites, so those sites see your device. In Read they come through your server.
 

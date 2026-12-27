@@ -115,18 +115,8 @@ export function EmptyList({
         : [words.viewNothing, words.viewNothingBody]
       : place.q
         ? [words.noResults, place.show === 'all' ? words.noResultsBody : words.noResultsElsewhere]
-        : place.show === 'later'
-          ? [words.nothingLater, words.nothingLaterBody]
-          : [words.nothingUnread, words.nothingUnreadBody]
-  const icon = noSources
-    ? 'rss'
-    : place.watcher
-      ? 'eye'
-      : place.q
-        ? 'search'
-        : place.show === 'later'
-          ? 'clock'
-          : 'check'
+        : [words.nothingUnread, words.nothingUnreadBody]
+  const icon = noSources ? 'rss' : place.watcher ? 'eye' : place.q ? 'search' : 'check'
   // On a phone the empty list is centred under an icon in a circle, as OpenTodo's empty views (phone-look).
   return (
     <div className="flex flex-col items-start gap-2 px-6 py-10 max-lg:items-center max-lg:py-16 max-lg:text-center">
@@ -163,6 +153,6 @@ export function placeTitle(words: Words, place: Place, source?: Source): string 
     place.label ??
     place.entity?.name ??
     place.watcher?.name ??
-    (place.show === 'all' ? words.everything : place.show === 'later' ? words.later : words.tabToday)
+    (place.show === 'all' ? words.everything : words.tabToday)
   )
 }

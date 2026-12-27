@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -63,6 +64,11 @@ type itemView struct {
 	SaidBy    string `json:"saidBy,omitempty"`
 	Published string `json:"published"`
 	Read      bool   `json:"read"`
+	// State is where the article is: new, later, started (opened, and not at its end), read, or skipped (marked read and
+	// never opened). ReadAt is when it was read or skipped, and Touched when the person last did anything with it.
+	State   string `json:"state"`
+	ReadAt  string `json:"readAt,omitempty"`
+	Touched string `json:"touched,omitempty"`
 	// File is the type of the file it came from, such as application/pdf, which GET …/file gives back.
 	File          string `json:"file,omitempty"`
 	EnclosureURL  string `json:"enclosureUrl,omitempty"`
@@ -73,9 +79,11 @@ type itemView struct {
 	Position   int    `json:"position,omitempty"`
 	ListenedAt string `json:"listenedAt,omitempty"`
 	// Place is where the person stopped reading: a character of the plain text, where a paragraph starts.
-	Place   int      `json:"place,omitempty"`
-	Minutes int      `json:"minutes,omitempty"`
-	Labels  []string `json:"labels"`
+	Place   int `json:"place,omitempty"`
+	Minutes int `json:"minutes,omitempty"`
+	// Left is how many of Minutes there are from Place on, in an article left halfway.
+	Left   int      `json:"left,omitempty"`
+	Labels []string `json:"labels"`
 	// AILabels are the labels the AI put on it; a temporary one the AI made too.
 	AILabels []store.AILabel `json:"aiLabels,omitempty"`
 	// Covered is how many other sources write about the same news; ByRule the collection a rule put it in.
@@ -83,6 +91,8 @@ type itemView struct {
 	ByRule  string `json:"byRule,omitempty"`
 	// Kept is the id of its copy in the person's memory, when kept.
 	Kept int64 `json:"kept,omitempty"`
+	// KeptIn is the category of that copy, when it is in one.
+	KeptIn string `json:"keptIn,omitempty"`
 	// Echo is the kept article this one follows up, closest first, when there is one.
 	Echo *echoOf `json:"echo,omitempty"`
 	// Later is when a put-off article comes back among the unread, or "someday" when the person has time.
@@ -121,11 +131,20 @@ func placeOf(it *store.Item) int {
 	return it.Place
 }
 
+// stamp is a moment as the API writes it; empty for none.
+func stamp(at time.Time) string {
+	if at.IsZero() {
+		return ""
+	}
+	return at.UTC().Format(time.RFC3339)
+}
+
 func itemOf(it *store.Item) itemView {
 	v := itemView{ID: it.ID, SourceID: it.SourceID, SourceName: it.SourceName, URL: it.URL, Title: it.Title, Author: it.Author,
 		Summary: it.Summary, Content: it.Content, Published: it.Published.UTC().Format(time.RFC3339), Read: it.Read,
-		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, AILabels: it.AILabels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept, Said: it.Said,
+		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, AILabels: it.AILabels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept, KeptIn: it.KeptIn, Said: it.Said,
 		Transcript: it.TranscriptURL != "", SaidBy: it.Page.SaidBy, Place: placeOf(it), Picture: it.Picture}
+	v.State, v.ReadAt, v.Touched = it.State(), stamp(it.ReadAt), stamp(it.TouchedAt)
 	if f := it.File(); f != "" {
 		v.File, v.EnclosureType = f, ""
 	}
@@ -134,9 +153,7 @@ func itemOf(it *store.Item) itemView {
 	}
 	if it.HasAudio() {
 		v.Duration, v.Position = it.Seconds, it.Heard
-		if !it.HeardAt.IsZero() {
-			v.ListenedAt = it.HeardAt.UTC().Format(time.RFC3339)
-		}
+		v.ListenedAt = stamp(it.HeardAt)
 	}
 	if it.FromPage {
 		v.Page = "read"
@@ -153,6 +170,9 @@ func itemOf(it *store.Item) itemView {
 	if it.Size > 0 {
 		// From the length alone, so a list without the text and the article itself say the same.
 		v.Minutes = max(1, store.ReadingMinutes(it.Size))
+		if it.Place > 0 && !it.Read && !it.HasAudio() {
+			v.Left = max(1, v.Minutes-it.Place/6/230) // six characters of plain text for a word, seven of the page's
+		}
 	}
 	switch {
 	case it.LaterAt.IsZero():
@@ -194,7 +214,9 @@ func query(r *http.Request, v *visitor, now time.Time) (store.Query, error) {
 		q.Unread, q.Episodes = true, true
 	case "all":
 	default:
-		return q, errUnclear
+		if q.Shelf = r.URL.Query().Get("show"); !slices.Contains(store.Shelves, q.Shelf) {
+			return q, errUnclear
+		}
 	}
 	if b := r.URL.Query().Get("before"); b != "" {
 		at, id, ok := strings.Cut(b, ".")
@@ -203,7 +225,7 @@ func query(r *http.Request, v *visitor, now time.Time) (store.Query, error) {
 		if !ok || err1 != nil || err2 != nil {
 			return q, errUnclear
 		}
-		q.BeforeTime, q.BeforeID = time.Unix(sec, 0), n
+		q.Before = &store.Cursor{Key: sec, ID: n}
 	}
 	if l := r.URL.Query().Get("limit"); l != "" {
 		n, err := strconv.Atoi(l)
@@ -248,7 +270,7 @@ func (s *Server) items(w http.ResponseWriter, r *http.Request, v *visitor) error
 	for i := range list {
 		views = append(views, itemOf(&list[i]))
 	}
-	if q.BeforeID == 0 { // the next page of a search is the same search
+	if q.Before == nil { // the next page of a search is the same search
 		s.noteSearch(r.Context(), r.URL.Query().Get("q"), v.via(r))
 	}
 	body := map[string]any{"items": views, "order": order, "upTo": upTo}
@@ -257,8 +279,8 @@ func (s *Server) items(w http.ResponseWriter, r *http.Request, v *visitor) error
 		limit = 50
 	}
 	if len(list) == limit {
-		last := list[len(list)-1]
-		body["next"] = strconv.FormatInt(last.Published.Unix(), 10) + "." + strconv.FormatInt(last.ID, 10)
+		last := list[len(list)-1].Cursor()
+		body["next"] = strconv.FormatInt(last.Key, 10) + "." + strconv.FormatInt(last.ID, 10)
 	}
 	s.answer(w, http.StatusOK, body)
 	return nil
@@ -286,9 +308,18 @@ func (s *Server) item(w http.ResponseWriter, r *http.Request, v *visitor) error 
 	}
 	// The app fetching ahead, to have the article offline, is not the person opening it.
 	if r.Header.Get("Purpose") != "prefetch" {
-		if err := s.Store.Opened(r.Context(), id, s.Now()); err != nil {
+		now := s.Now()
+		if err := s.Store.Opened(r.Context(), id, now); err != nil {
 			return err
 		}
+		// One that was skipped, or swept away with others, is started like any other.
+		if it.State() == store.StateSkipped {
+			if err := s.Store.SetRead(r.Context(), id, false, now); err != nil {
+				return err
+			}
+			it.Read, it.ReadAt = false, time.Time{}
+		}
+		it.OpenedAt, it.TouchedAt = now, now
 	}
 	return s.answerItem(w, r, it)
 }
@@ -363,6 +394,8 @@ func (s *Server) setItem(w http.ResponseWriter, r *http.Request, v *visitor) err
 	var in struct {
 		Read  *bool `json:"read"`
 		Saved *bool `json:"saved"`
+		// State is where the person says it is: new (as if never opened), started, read, also elsewhere, or skipped.
+		State string `json:"state"`
 		// Later is a time to bring it back, "someday" for when there is time, or "" to take it back now.
 		Later *string `json:"later"`
 		// Position is where the person stopped in an episode, in seconds; Duration how long the player found it to be;
@@ -380,11 +413,16 @@ func (s *Server) setItem(w http.ResponseWriter, r *http.Request, v *visitor) err
 		return errSaved
 	}
 	now := s.Now()
+	if in.State != "" {
+		if err := s.setState(r.Context(), id, in.State); err != nil {
+			return err
+		}
+	}
 	if in.Place != nil {
 		if err := s.setPlace(r.Context(), id, *in.Place); err != nil {
 			return err
 		}
-		if in.Read == nil && in.Later == nil && in.Position == nil && !in.Finished {
+		if in.State == "" && in.Read == nil && in.Later == nil && in.Position == nil && !in.Finished {
 			w.WriteHeader(http.StatusNoContent)
 			return nil
 		}
@@ -428,6 +466,20 @@ func (s *Server) setItem(w http.ResponseWriter, r *http.Request, v *visitor) err
 	return nil
 }
 
+var errState = &failure{http.StatusBadRequest, "state", "A state is new, started, read or skipped; to put an article off, say later."}
+
+// setState puts an article where the person says it is.
+func (s *Server) setState(ctx context.Context, id int64, state string) error {
+	switch err := s.Store.SetState(ctx, id, state, s.Now()); {
+	case errors.Is(err, store.ErrNotFound):
+		return errNotFound
+	case errors.Is(err, store.ErrState):
+		return errState
+	default:
+		return err
+	}
+}
+
 var errPlace = &failure{http.StatusBadRequest, "place", "A place is a number of characters from the start of the article's text."}
 
 func (s *Server) setPlace(ctx context.Context, id int64, place int) error {
@@ -442,7 +494,7 @@ func (s *Server) setPlace(ctx context.Context, id int64, place int) error {
 		return err
 	}
 	if err == nil {
-		err = s.Store.SetPlace(ctx, id, place)
+		err = s.Store.SetPlace(ctx, id, place, s.Now())
 	}
 	if errors.Is(err, store.ErrNotFound) {
 		return errNotFound
@@ -564,7 +616,7 @@ func serveImage(w http.ResponseWriter, ct string, body []byte) error {
 	return err
 }
 
-var errLabel = &failure{http.StatusBadRequest, "label", "A label has 1 to 40 characters."}
+var errLabel = &failure{http.StatusBadRequest, "label", "A label has 1 to 200 characters."}
 
 func (s *Server) label(on bool) handler {
 	return func(w http.ResponseWriter, r *http.Request, v *visitor) error {

@@ -5,7 +5,8 @@ import { reach } from '../offline/reach'
 import { withReads } from '../offline/reads'
 import type { Words } from '../i18n/words'
 import { pace } from './pace'
-import { isToday, putOff, type Place } from './place'
+import { isToday, type Place } from './place'
+import { waits } from './state'
 
 /** Whether a place is the plain list to read, shown five at a time. */
 export function isPaced(p: Place): boolean {
@@ -112,9 +113,7 @@ export function useList({
   /** A decision takes the article out of the list it no longer belongs to, and can be undone for a while; go shows
    * where it went. */
   function decided(item: Item, text: string, change: Partial<Item>, back: () => void, go?: () => void) {
-    const leaves =
-      (place.show === 'unread' && (change.read || change.later)) ||
-      (place.show === 'later' && (change.read || ('later' in change && !change.later)))
+    const leaves = place.show === 'unread' && (change.read || change.later)
     const at = items.findIndex((i) => i.id === item.id)
     const after = shown[shown.findIndex((i) => i.id === item.id) + 1]
     if (leaves) {
@@ -133,7 +132,7 @@ export function useList({
         back()
         if (leaves)
           setItems((list) =>
-            list.some((i) => i.id === item.id) ? list : [...list.slice(0, at), item, ...list.slice(at)],
+            at < 0 || list.some((i) => i.id === item.id) ? list : [...list.slice(0, at), item, ...list.slice(at)],
           )
         else setItems((list) => list.map((i) => (i.id === item.id ? item : i)))
         setLeaving(({ [item.id]: _, ...rest }) => rest)
@@ -154,7 +153,7 @@ export function useList({
   async function nextFive(): Promise<boolean> {
     let list = items
     let cursor = next
-    const fresh = (l: Item[]) => l.filter((i) => !batch.includes(i.id) && !i.read && !putOff(i))
+    const fresh = (l: Item[]) => l.filter((i) => !batch.includes(i.id) && waits(i))
     const fetch = async (before?: string) => {
       const r = await api.items({ ...place, order, before })
       list = [...list, ...r.items.filter((i) => !batch.includes(i.id) && !list.some((x) => x.id === i.id))]

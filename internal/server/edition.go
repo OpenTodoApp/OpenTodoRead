@@ -50,7 +50,7 @@ func (s *Server) edition(ctx context.Context) (editionView, error) {
 	if floor := now.Add(-editionDays * 24 * time.Hour); since.Before(floor) {
 		since = floor
 	}
-	items, err := s.Store.Items(ctx, store.Query{Unread: true, Now: now, Fetched: since, Limit: 200})
+	items, err := s.Store.Items(ctx, store.Query{Unread: true, Unopened: true, Now: now, Fetched: since, Limit: 200})
 	if err != nil {
 		return editionView{}, err
 	}

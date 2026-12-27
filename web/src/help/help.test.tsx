@@ -29,7 +29,7 @@ test('the files, the list in the README and the app name the same pages', () => 
   expect(pagesIn(`${dir}/it`)).toEqual(all)
   const listed = [...readFileSync(`${dir}/README.md`, 'utf8').matchAll(/^- \[(.+)\]\((.+)\.md\)$/gm)]
   expect(listed.map((m) => m[2])).toEqual([...PAGES])
-  for (const [, title, page] of listed) expect(guidePage(page as 'routes', 'en').title).toBe(title)
+  for (const [, title, page] of listed) expect(guidePage(page as 'memory', 'en').title).toBe(title)
 })
 
 test('a page is the same in both languages, uses only what the app draws, and its links lead somewhere', () => {
@@ -47,11 +47,11 @@ test('a page is the same in both languages, uses only what the app draws, and it
 })
 
 test('the question mark opens the page about the screen, and its links stay in the panel', async () => {
-  render(<HelpLink words={en} page="routes" topic={en.routes} />)
-  fireEvent.click(screen.getByRole('button', { name: 'Help: Routes' }))
-  await screen.findByRole('heading', { name: 'Routes' })
+  render(<HelpLink words={en} page="library" topic={en.library.title} />)
+  fireEvent.click(screen.getByRole('button', { name: 'Help: Library' }))
+  await screen.findByRole('heading', { name: 'Library' })
   expect(screen.getByRole('link', { name: en.guideOnWebsite }).getAttribute('href')).toBe(
-    'https://read.open-todo.app/docs/guide/routes/',
+    'https://read.open-todo.app/docs/guide/library/',
   )
   fireEvent.click(screen.getByRole('button', { name: 'memory' }))
   screen.getByRole('heading', { name: 'Memory' })

@@ -57,7 +57,7 @@ func TestFilters(t *testing.T) {
 		 FROM items WHERE title IN ('book', 'paper')`,
 		`INSERT INTO item_labels (item_id, label) SELECT id, 'To Cité' FROM items WHERE title IN ('book', 'video')`,
 		`INSERT INTO item_labels (item_id, label) SELECT id, 'to cite later' FROM items WHERE title = 'paper'`,
-		`INSERT INTO item_states (item_id, place, read_at) SELECT id, iif(title = 'channel', 399, 400), iif(title = 'video', 1, 0)
+		`INSERT INTO item_states (item_id, opened_at, read_at) SELECT id, iif(title = 'channel', 0, 1), iif(title = 'video', 1, 0)
 		 FROM items WHERE title IN ('book', 'video', 'channel')`,
 	} {
 		if _, err := s.db.ExecContext(ctx, change); err != nil {
@@ -68,7 +68,7 @@ func TestFilters(t *testing.T) {
 		"kind:book": "book", "kind:pdf": "paper", "kind:video": "video", "kind:book,pdf": "book paper", "-kind:book,pdf,video before:2026": "channel",
 		"kind:podcast,video": "episode video", "kind:article before:2026": "book paper video channel",
 		`collection:"to cite"`: "book video", "collection:to": "", `collection:"to cite","to cite later" -kind:video`: "book paper",
-		"is:started": "book", "is:started,read": "start book video", "site:arxiv.org": "paper", "site:youtube.com kind:video": "video", "-site:youtube.com before:2026": "book paper",
+		"is:started": "book", "is:new before:2026": "paper channel", "stato:maiaperto before:2026": "paper channel", "is:started,read": "start book video", "site:arxiv.org": "paper", "site:youtube.com kind:video": "video", "-site:youtube.com before:2026": "book paper",
 	} {
 		list, err := s.Items(ctx, Query{Search: typed, Now: now})
 		var got []string

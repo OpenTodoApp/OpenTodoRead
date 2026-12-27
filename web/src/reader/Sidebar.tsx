@@ -7,7 +7,7 @@ import { SidebarFolders } from './SidebarFolders'
 
 /** The places always in the sidebar and in the phone's bar ("La soglia", Proposals/calm), without counts: Read is not a
  * list to empty. */
-export type Home = 'today' | 'listen' | 'later' | 'memory' | 'explore'
+export type Home = 'today' | 'listen' | 'library' | 'explore'
 
 /** The app's sidebar, as OpenTodo's (design A, chosen by the maintainer): the logo and name at the top, the places, what
  * the person pinned, the folders for who wants them, and the account with the brand line at the foot. Every source,
@@ -61,8 +61,7 @@ export function Sidebar({
   const homes: { id: Home; icon: IconName; label: string }[] = [
     { id: 'today', icon: 'sparkles', label: words.tabToday },
     { id: 'listen', icon: 'headphones', label: words.listen },
-    { id: 'later', icon: 'clock', label: words.later },
-    { id: 'memory', icon: 'library', label: words.memory },
+    { id: 'library', icon: 'library', label: words.library.title },
     { id: 'explore', icon: 'compass', label: words.explore },
   ]
   const destinations = (
@@ -87,7 +86,7 @@ export function Sidebar({
         ? watcher && { show: 'all', watcher }
         : p.kind === 'label'
           ? { show: 'all', label: p.ref }
-          : { show: 'unread', [p.kind]: p.ref }
+          : { show: 'all', [p.kind]: p.ref }
     if (!to) return
     return (
       <SidebarItem

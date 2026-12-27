@@ -1,6 +1,6 @@
 # The AI
 
-Read works without an AI: your five, the memory, routes and rules need none. With your own key, a model can also summarise, answer from your articles and put them in order.
+Read works without an AI: your five, the memory and rules need none. With your own key, a model can also summarise, answer from your articles and put them in order.
 
 ## Setting it up
 

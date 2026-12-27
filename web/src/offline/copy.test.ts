@@ -91,7 +91,8 @@ describe('the copy on this device', () => {
       'GET /api/v1/entities',
       'GET /api/v1/watchers',
       'GET /api/v1/items?show=unread',
-      'GET /api/v1/items?show=later',
+      'GET /api/v1/items?show=recent',
+      'GET /api/v1/items?show=toread',
       'GET /api/v1/items?show=unread&source=s1&order=chosen',
     ])
   })
@@ -149,11 +150,11 @@ describe('the copy on this device', () => {
 describe('reading without a network', () => {
   it('tells the server later, and shows the article as read meanwhile', async () => {
     const off = new Refusal(0, 'offline', '')
-    expect(readOffline(1, true, new Refusal(500, 'internal', ''))).toBe(false)
-    expect(readOffline(1, true, off)).toBe(true)
-    expect(readOffline(2, true, off)).toBe(true)
-    expect(readOffline(2, false, off)).toBe(true)
-    expect(readOffline(3, false, off)).toBe(false)
+    expect(readOffline(1, 'read', new Refusal(500, 'internal', ''))).toBe(false)
+    expect(readOffline(1, 'read', off)).toBe(true)
+    expect(readOffline(2, 'read', off)).toBe(true)
+    expect(readOffline(2, 'started', off)).toBe(true)
+    expect(readOffline(3, 'started', off)).toBe(false)
     expect(withReads([{ id: 1 }, { id: 2 }] as Item[]).map((i) => !!i.read)).toEqual([true, false])
     const calls: string[] = []
     vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
@@ -162,7 +163,7 @@ describe('reading without a network', () => {
     })
     await sendReads()
     await sendReads()
-    expect(calls).toEqual(['PATCH /api/v1/items/1 {"read":true}'])
+    expect(calls).toEqual(['PATCH /api/v1/items/1 {"state":"read"}'])
   })
 
   it('keeps the place in an article until the server knows it', async () => {

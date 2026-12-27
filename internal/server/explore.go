@@ -87,7 +87,7 @@ func (s *Server) exploreOf(ctx context.Context) (exploreView, error) {
 		folders = append(folders, "")
 	}
 	for _, folder := range folders {
-		q := store.Query{Folder: folder, Unread: true, Now: s.Now(), Limit: shelfLook}
+		q := store.Query{Folder: folder, Unread: true, Unopened: true, Now: s.Now(), Limit: shelfLook}
 		if folder == "" {
 			q.Limit = 200
 		}
@@ -137,7 +137,7 @@ func (s *Server) unusual(ctx context.Context, subs []store.Subscription, shown m
 	draw := drawOf(now)
 	slices.SortFunc(seldom, func(a, b store.Subscription) int { return cmp.Compare(draw(a.ID), draw(b.ID)) })
 	for _, sub := range seldom {
-		list, err := s.Store.Items(ctx, store.Query{SourceID: sub.ID, Unread: true, Now: now, Limit: 5})
+		list, err := s.Store.Items(ctx, store.Query{SourceID: sub.ID, Unread: true, Unopened: true, Now: now, Limit: 5})
 		if err != nil {
 			return nil, err
 		}
