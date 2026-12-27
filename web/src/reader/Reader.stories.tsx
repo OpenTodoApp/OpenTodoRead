@@ -773,7 +773,7 @@ export const ArticleHeard: StoryObj = {
   ),
 }
 
-// «Lo sai già»: what the person already kept close to the article, with their highlight and note.
+// What the person already kept close to the article, with their highlight and note.
 export const ArticleKnown: StoryObj = {
   render: () => (
     <article className="bg-surface">

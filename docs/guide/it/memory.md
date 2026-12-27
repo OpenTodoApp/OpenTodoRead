@@ -63,7 +63,7 @@ Cerca per parole o [per significato](search.md), nei testi, nelle sottolineature
 
 **Ripassane qualcuna**, nella memoria e in una categoria, ti riporta fino a cinque sottolineature, una alla volta. Di’ per ognuna se deve tornare **Presto** (una settimana), **Tra un po’** (un mese, poi ogni volta di più) o **Non più**; nella memoria resta comunque. **Chiedimela** nasconde le parole che scegli, o mette prima la tua domanda, così puoi provare a ricordare prima di guardare. Non c’è niente da recuperare: i giorni che salti non si accumulano.
 
-Quando apri un articolo vicino a qualcosa che hai conservato, Read ti dice che lo sai già e ti mostra la tua sottolineatura.
+Quando apri un articolo vicino a qualcosa che hai conservato, Read te lo dice sopra il testo e ti mostra la tua sottolineatura.
 
 ## Collegare le cose
 

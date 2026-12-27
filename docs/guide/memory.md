@@ -63,7 +63,7 @@ Search by words or [by meaning](search.md), in texts, highlights and notes. What
 
 **Go back over a few**, in the memory and on a category, brings back up to five highlights, one at a time. Say whether each should come back **Soon** (a week), **In a while** (a month, then longer each time) or **Not again**; it stays in the memory all the same. **Ask me this** hides words you choose, or puts your question first, so that you can try to remember before you look. There is nothing to catch up on: the days you skip do not add up.
 
-When you open an article close to something you kept, Read says that you know it already and shows your highlight.
+When you open an article close to something you kept, Read says so above its text, and shows your highlight.
 
 ## Linking things
 
