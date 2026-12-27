@@ -556,8 +556,9 @@ function PhoneActions({
   /** The person reads on: the bar leaves with the tools above, and is back with them. */
   away: boolean
 }) {
-  const actions: { label: string; icon: IconName; on?: boolean; run?: () => void }[] = [
-    { label: kept ? words.kept : words.keep, icon: 'bookmark', on: kept || undefined, run: onKeep },
+  const actions: { label: string; icon: IconName; on?: boolean; opens?: boolean; run?: () => void }[] = [
+    // Once kept it opens a sheet, rather than going back to not kept.
+    { label: kept ? words.kept : words.keep, icon: 'bookmark', on: kept, opens: kept, run: onKeep },
     ...(onHighlight ? [{ label: words.highlight, icon: 'highlighter' as const, run: onHighlight }] : []),
     { label: words.readLater, icon: 'clock', run: onLater },
     { label: words.isRead, icon: 'check', on: read, run: onRead },
@@ -589,7 +590,8 @@ function PhoneActions({
             <button
               key={a.icon}
               type="button"
-              aria-haspopup={a.on && 'dialog'}
+              aria-pressed={a.opens ? undefined : a.on}
+              aria-haspopup={a.opens && 'dialog'}
               disabled={!a.run}
               onClick={a.run}
               className={`flex h-12 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full text-hint select-none [-webkit-tap-highlight-color:transparent] disabled:cursor-default disabled:opacity-40 ${
