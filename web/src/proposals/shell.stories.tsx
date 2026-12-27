@@ -3,12 +3,12 @@ import { useState } from 'react'
 import { it as words } from '../i18n/words'
 import { EditionView } from '../reader/EditionView'
 import { ItemRow } from '../reader/ItemRow'
-import { BrandLine, Button, Icon, SidebarGroup, SidebarItem, type IconName } from '../ui'
+import { Button, Icon, SidebarGroup, SidebarItem, type IconName } from '../ui'
 import { hueOf } from '../ui'
 import { edition, items, labels, NOW, sources, talked } from './api-fixtures'
 
 // Proposals for the app's frame (OpenSpec change app-shell): Read as a system to fetch, analyse and organise, and to
-// read, laid out as OpenTodo's shell (its Sidebar, SidebarFooter and SidebarBrandLine), with the logo always in sight.
+// read, laid out as OpenTodo's shell (its Sidebar and SidebarFooter), with the logo always in sight.
 // One story per alternative; shots: `make proposal-shots NAME=shell`.
 const meta: Meta = { title: 'Proposals/shell', parameters: { layout: 'fullscreen' } }
 export default meta
@@ -37,7 +37,7 @@ const destinations: [IconName, string, number | undefined][] = [
   ['list', words.everything, undefined],
 ]
 
-/** The sidebar as OpenTodo's: header, destinations, groups, the account and the brand line at the foot. */
+/** The sidebar as OpenTodo's: header, destinations, groups, and the account at the foot. */
 function Sidebar() {
   const [open, setOpen] = useState<Record<string, boolean>>({ Notizie: true })
   return (
@@ -117,7 +117,6 @@ function Sidebar() {
             <Icon name="settings" />
           </Button>
         </div>
-        <BrandLine name={words.name} version="0.4.0" />
       </div>
     </div>
   )
@@ -156,8 +155,8 @@ function List({ phone }: { phone?: boolean }) {
 }
 
 /* A: Come OpenTodo. The sidebar is always there on a computer, with the logo and name at its top, the destinations
-   (edition, unread, saved, everything), what is talked about, sources in their folders, labels, and the account with
-   the brand line at its foot. Then the list and the page (edition or article). On a phone the logo opens the same
+   (edition, unread, saved, everything), what is talked about, sources in their folders, labels, and the account at
+   its foot. Then the list and the page (edition or article). On a phone the logo opens the same
    sidebar as a drawer. */
 function AsOpenTodo() {
   return (

@@ -1029,7 +1029,6 @@ export function Reader({
       strip={!onClose && columns.strip}
       words={words}
       me={me}
-      version={version}
       place={page || memory || over ? undefined : place}
       home={home}
       pins={pins}

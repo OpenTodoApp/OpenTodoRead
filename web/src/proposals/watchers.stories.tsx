@@ -2,7 +2,7 @@ import { Fragment } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { it as words } from '../i18n/words'
 import { ItemRow } from '../reader/ItemRow'
-import { BrandLine, Button, Icon, Logo, SidebarGroup, SidebarItem, type IconName } from '../ui'
+import { Button, Icon, Logo, SidebarGroup, SidebarItem, type IconName } from '../ui'
 import { items, NOW, watchers } from './api-fixtures'
 
 // Proposals for watchers (OpenSpec change watchers): standing questions over what arrives, "tell me when someone
@@ -62,9 +62,6 @@ function Bar({ group, page }: { group?: boolean; page?: boolean }) {
             <SidebarItem key={s} icon="rss" label={s} onClick={nothing} />
           ))}
         </SidebarGroup>
-      </div>
-      <div className="px-3 pb-3">
-        <BrandLine name={words.name} version="0.4.0" />
       </div>
     </aside>
   )

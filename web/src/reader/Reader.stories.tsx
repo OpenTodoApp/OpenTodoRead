@@ -575,7 +575,6 @@ export const CollectedList: StoryObj = {
         <AppSidebar
           words={words}
           me={{ email: 'ada@example.com', name: 'Ada' }}
-          version="0.4.0"
           place={{ show: 'all', label: 'Europa' }}
           home="explore"
           pins={pins}
@@ -850,7 +849,6 @@ export const Sidebar: StoryObj = {
       <AppSidebar
         words={words}
         me={{ email: 'ada@example.com', name: 'Ada' }}
-        version="0.4.0"
         place={{ show: 'unread', source: sources[0].id }}
         home="explore"
         pins={pins}
@@ -872,7 +870,6 @@ export const SidebarWithFolders: StoryObj = {
       <AppSidebar
         words={words}
         me={{ email: 'ada@example.com', name: 'Ada' }}
-        version="0.4.0"
         place={{ show: 'unread', source: sources[0].id }}
         home="explore"
         pins={pins.slice(0, 1)}
@@ -975,7 +972,6 @@ export const SidebarStrip: StoryObj = {
         strip
         words={words}
         me={{ email: 'ada@example.com', name: 'Ada' }}
-        version="0.4.0"
         place={{ show: 'unread', source: sources[0].id }}
         home="explore"
         pins={pins}
