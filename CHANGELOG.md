@@ -8,6 +8,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Today is only for what is new to read.** It no longer gives back something you highlighted: your highlights, and going back
   over a few, are where the memory opens.
 - **The logo takes you to Today**, from anywhere in the app. On a phone it is at the top of the menu.
+- **Go anywhere from the keyboard.** Press `g` and then a letter: `t` Today, `h` Listen, `l` Later, `m` Memory, `e` Explore, `s`
+  Settings. In a list the arrows move as `j` and `k` do. Press `?` for all the keys, those of the screen you are on first. The keys
+  you know stay as they were.
 - **The contents of a book.** A book, or a long article with headings, has its chapters behind a button above it, with the minutes each
   takes and the one you are in. Press one to go there. In those texts **Listen** is behind the three dots.
 - **Move your whole Readwise Reader library here.** In the memory, choose + and then the two files Reader gives, the `.csv` and the

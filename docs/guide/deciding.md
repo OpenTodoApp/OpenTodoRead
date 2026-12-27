@@ -63,7 +63,9 @@ A book, or an article of ten minutes or more with at least three headings, has a
 
 ## With the keyboard
 
-`j` and `k` move, `Enter` opens, `d` puts off, `x` skips. In an article `m` marks it read or unread, `s` keeps it and `v` opens the original.
+`j` and `k`, or the arrows, move; `Enter` opens, `d` puts off, `x` skips. In an article `j` and `k` go to the next and the previous one, `m` marks it read or unread, `s` keeps it, `v` opens the original and `Esc` goes back; the arrows scroll the text.
+
+From anywhere, `/` searches, and `g` followed by a letter goes to a place: `t` Today, `h` Listen, `l` Later, `m` Memory, `e` Explore, `s` Settings. `?` shows all the keys, those of the screen you are on first.
 
 ## From elsewhere
 
