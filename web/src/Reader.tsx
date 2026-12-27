@@ -43,7 +43,6 @@ import { ShareFeed } from './reader/ShareFeed'
 import { clearShown } from './notify/device'
 import { MuteDialog } from './reader/MuteDialog'
 import { WatcherDialog } from './reader/WatcherDialog'
-import { GoBackOver } from './memory/GoBackOver'
 import { Memory } from './memory/Memory'
 import { feel, useTodayForApp } from './appShell'
 import { PullToRefresh } from './reader/PullToRefresh'
@@ -52,7 +51,7 @@ import { readOffline, tellPlace } from './offline/reads'
 import { refreshCopy } from './offline/copy'
 import { FirstSource } from './reader/FirstSource'
 import { TodayPage } from './reader/TodayPage'
-import { useComesBack } from './reader/useComesBack'
+import { useHalfway } from './reader/useHalfway'
 import { ContinueRoute } from './routes/ContinueRoute'
 import { RoutesPage } from './routes/RoutesPage'
 import { GalaxyPage } from './galaxy/GalaxyPage'
@@ -790,15 +789,14 @@ export function Reader({
     }
   }
   // On Today and nowhere over it: the page is there to come back to.
-  const [goingBack, setGoingBack] = useState(false)
-  const back = useComesBack(onToday && !open && !memory && !page && !over && !goingBack)
+  const [halfway, setHalfway] = useHalfway(onToday && !open && !memory && !page && !over)
   /** Goes on with what was left halfway: an episode is heard from there, an article read. */
   function resume(it: Item) {
     if (isEpisode(it) && plays.episodes) player?.play(it)
     else void show(it)
   }
   function letGo(it: Item) {
-    back.setHalfway((list) => list.filter((x) => x.id !== it.id))
+    setHalfway((list) => list.filter((x) => x.id !== it.id))
     setToHear((t) => t && withoutHeard(t, it.id))
     const start = isEpisode(it) ? api.hear(it.id, { position: 0 }) : tellPlace(it.id, 0)
     start.catch(() => setProblem(words.offline))
@@ -1207,8 +1205,7 @@ export function Reader({
                         lang={lang}
                         me={me}
                         picks={shown.filter((i) => !putOff(i) && !(i as Chosen).skipped)}
-                        halfway={back.halfway.find((i) => i.id !== inPlayer?.item.id)}
-                        marks={back.marks}
+                        halfway={halfway.find((i) => i.id !== inPlayer?.item.id)}
                         more={rest > 0}
                         decide={deciding}
                         onOpen={(it) => void show(it)}
@@ -1216,8 +1213,6 @@ export function Reader({
                         onCorrect={(it, more) => void list.correct(it, more)}
                         onResume={resume}
                         onLetGo={letGo}
-                        onOpenKept={(id) => goMemory({ kept: id })}
-                        onGoBackOver={() => setGoingBack(true)}
                         onMore={() => void nextFive()}
                         onExplore={() => openPage('/explore')}
                         onWhy={fiveView ? () => setAsksWhy(true) : undefined}
@@ -1226,16 +1221,6 @@ export function Reader({
                       >
                         {notes}
                       </TodayPage>
-                      {goingBack && (
-                        <GoBackOver
-                          words={words}
-                          onRead={(id) => {
-                            setGoingBack(false)
-                            goMemory({ kept: id })
-                          }}
-                          onClose={() => setGoingBack(false)}
-                        />
-                      )}
                     </div>
                   ) : (
                     <ul

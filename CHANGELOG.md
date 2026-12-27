@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Today is only for what is new to read.** It no longer gives back something you highlighted: your highlights, and going back
+  over a few, are where the memory opens.
+- **The logo takes you to Today**, from anywhere in the app. On a phone it is at the top of the menu.
 - **Go anywhere from the keyboard.** Press `g` and then a letter: `t` Today, `h` Listen, `l` Later, `m` Memory, `e` Explore, `s`
   Settings. In a list the arrows move as `j` and `k` do. Press `?` for all the keys, those of the screen you are on first. The keys
   you know stay as they were.

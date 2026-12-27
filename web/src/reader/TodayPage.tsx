@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import type { Item, Mark, Person } from '../api'
+import type { Item, Person } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Face, Icon } from '../ui'
 import { isEpisode, minutesOf } from './episodes'
@@ -7,8 +7,8 @@ import type { Decide } from './ItemRow'
 import { Piece } from './Piece'
 
 /** Today as a page that begins and ends ("La soglia", chosen by the maintainer): what was left halfway in one line, one
- * article large, the others of the five small, one highlight given back from the memory, and then it is over. Nothing
- * is counted and nothing is to be emptied; why these five is one touch away. The first article still to read is the
+ * article large, the others of the five small, and then it is over. What is highlighted comes back in the memory, never
+ * here. Nothing is counted and nothing is to be emptied; why these five is one touch away. The first article still to read is the
  * large one; those read stay, quieter, until the next five. */
 export function TodayPage({
   words,
@@ -17,7 +17,6 @@ export function TodayPage({
   now,
   picks,
   halfway,
-  marks,
   more,
   decide,
   onOpen,
@@ -25,8 +24,6 @@ export function TodayPage({
   onCorrect,
   onResume,
   onLetGo,
-  onOpenKept,
-  onGoBackOver,
   onMore,
   onExplore,
   onWhy,
@@ -42,8 +39,6 @@ export function TodayPage({
   picks: Item[]
   /** What was left before its end. */
   halfway?: Item
-  /** The highlights of the day, of which the first is shown. */
-  marks: Mark[]
   /** Whether there are others to read after these. */
   more: boolean
   decide: (item: Item) => Decide
@@ -54,9 +49,6 @@ export function TodayPage({
   onResume: (item: Item) => void
   /** Takes what was left halfway off the page: it starts over the next time. */
   onLetGo: (item: Item) => void
-  onOpenKept: (id: number) => void
-  /** Goes back over a few highlights, one at a time. */
-  onGoBackOver: () => void
   onMore: () => void
   onExplore: () => void
   /** Absent when these are not the choice of the day. */
@@ -142,16 +134,6 @@ export function TodayPage({
           {others.map((it) => piece(it))}
         </ul>
       )}
-      {marks.length > 0 && (
-        <GivenBack
-          words={words}
-          lang={lang}
-          marks={marks}
-          now={at}
-          onOpenKept={onOpenKept}
-          onGoBackOver={onGoBackOver}
-        />
-      )}
       {children && <div className="mt-12 empty:hidden">{children}</div>}
       {end}
     </div>
@@ -195,61 +177,4 @@ function Resume({
       </Button>
     </div>
   )
-}
-
-/** Something the person highlighted once, given back. */
-function GivenBack({
-  words,
-  lang,
-  marks,
-  now,
-  onOpenKept,
-  onGoBackOver,
-}: {
-  words: Words
-  lang: string
-  marks: Mark[]
-  now: Date
-  onOpenKept: (id: number) => void
-  onGoBackOver: () => void
-}) {
-  const mark = marks[0]
-  return (
-    <section aria-label={words.fromYourMemory} className="mt-14 border-t border-soft pt-12">
-      <figure className="flex flex-col gap-5">
-        <blockquote
-          aria-live="polite"
-          className="max-w-[34ch] font-serif text-[1.5rem] leading-[1.35] text-strong lg:text-[1.875rem]"
-        >
-          <span className="box-decoration-clone rounded-chip bg-highlight px-1 text-on-highlight">{mark.quote}</span>
-        </blockquote>
-        {mark.note && (
-          <p className="max-w-[52ch] border-s-2 border-highlight ps-3 font-serif text-[1.0625rem] leading-[1.6] text-default">
-            {mark.note}
-          </p>
-        )}
-        <figcaption className="text-body text-muted">
-          {since(mark.createdAt, now, words, lang)}{' '}
-          <button
-            type="button"
-            onClick={() => onOpenKept(mark.keptId)}
-            className="cursor-pointer text-left text-default underline decoration-(--ot-line-strong) underline-offset-4 hover:text-strong max-lg:py-2.5"
-          >
-            {mark.title}
-          </button>
-        </figcaption>
-        <Button variant="ghost" className="-ms-3 self-start max-lg:min-h-11" onClick={onGoBackOver}>
-          {words.goBackOver} <Icon name="chevron-right" />
-        </Button>
-      </figure>
-    </section>
-  )
-}
-
-/** When it was highlighted, as one says it: by its month, with the year once it is another one. */
-function since(iso: string, now: Date, words: Words, lang: string): string {
-  const d = new Date(iso)
-  if (now.getTime() - d.getTime() < 14 * 86_400_000) return words.highlightedLately
-  const year = d.getFullYear() === now.getFullYear() ? undefined : 'numeric'
-  return words.highlightedOn(d.toLocaleDateString(lang, { month: 'long', year }))
 }

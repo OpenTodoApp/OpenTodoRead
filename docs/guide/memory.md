@@ -6,7 +6,7 @@ What you read is soon forgotten, and links stop working. The memory holds the ar
 
 Choose **Keep** on an article, or highlight words in it: that keeps it too. The copy stays when the site takes the article down, and when you unfollow the source.
 
-A note stays beside the words you highlighted: in the margin on a computer, under the paragraph on a phone. **Today** gives you back one of your highlights, another every day.
+A note stays beside the words you highlighted: in the margin on a computer, under the paragraph on a phone.
 
 For a page from anywhere else, choose **Keep a web page** and paste its address, or share it to Read from your phone. Its whole text is kept, and its site does not become a source. When the text cannot be read, as behind a sign-in, Read keeps the title and the link and says so; you can try again later.
 
@@ -59,7 +59,7 @@ The memory opens on a few of your highlights, others every day, and on your cate
 
 Search by words or [by meaning](search.md), in texts, highlights and notes. What you type is found at once, and **What do I know about…** gathers everything on a subject: your highlights first, then the articles, when you kept them, and what is new about it. With the AI set up it can also answer, naming the kept articles it used.
 
-**Go back over a few**, on **Today**, in the memory and on a category, brings back up to five highlights, one at a time. Say whether each should come back **Soon** (a week), **In a while** (a month, then longer each time) or **Not again**; it stays in the memory all the same. **Ask me this** hides words you choose, or puts your question first, so that you can try to remember before you look. There is nothing to catch up on: the days you skip do not add up.
+**Go back over a few**, in the memory and on a category, brings back up to five highlights, one at a time. Say whether each should come back **Soon** (a week), **In a while** (a month, then longer each time) or **Not again**; it stays in the memory all the same. **Ask me this** hides words you choose, or puts your question first, so that you can try to remember before you look. There is nothing to catch up on: the days you skip do not add up.
 
 When you open an article close to something you kept, Read says that you know it already and shows your highlight.
 
