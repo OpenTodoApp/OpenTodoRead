@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/readlater"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/transcript"
 )
 
 // Links saved in another app come into the memory all at once (OpenSpec: memory, "Bringing in saved links"). Those that
@@ -25,7 +26,17 @@ type Imported struct {
 	Note     string
 	Quotes   []readlater.Quote
 	SavedAt  time.Time // zero when it is not known
+	Said     bool      // the text is what is said in a video, with its times
 }
+
+// Better says whether its text is to take the place of the one something has: the longer of the two stays, and of what is
+// said in a video the one with times.
+func (in Imported) Better(safe, text string) bool {
+	own, has := utf8.RuneCountInString(in.plain()), utf8.RuneCountInString(strings.Join(strings.Fields(text), " "))
+	return own > has || own == has && in.timesFor(safe)
+}
+
+func (in Imported) timesFor(safe string) bool { return in.Said && !transcript.Timed(safe) }
 
 // ImportTries is how many times the page of an imported link is tried before only the link is left.
 const ImportTries = 3
@@ -145,13 +156,13 @@ func importArticle(ctx context.Context, tx *sql.Tx, it *Item, in Imported, now t
 	if err != nil {
 		return err
 	}
-	var text string
-	if err := tx.QueryRowContext(ctx, `UPDATE memory SET note = ?, imported_at = ?, from_saved = 1 WHERE id = ? RETURNING text`,
-		addNote("", in.Note), now.Unix(), id).Scan(&text); err != nil {
+	var safe, text string
+	if err := tx.QueryRowContext(ctx, `UPDATE memory SET note = ?, imported_at = ?, from_saved = 1 WHERE id = ? RETURNING content, text`,
+		addNote("", in.Note), now.Unix(), id).Scan(&safe, &text); err != nil {
 		return err
 	}
-	if own := in.plain(); len(own) > len(text) {
-		if err := retextKept(ctx, tx, id, in.Content, own); err != nil {
+	if in.Better(safe, text) {
+		if err := retextKept(ctx, tx, id, in.Content, in.plain()); err != nil {
 			return err
 		}
 	}
@@ -200,6 +211,17 @@ func importAgain(ctx context.Context, tx *sql.Tx, id int64, in Imported, now tim
 	if in.Text != "" {
 		if err := fillKept(ctx, tx, id, in.Page, now); err != nil {
 			return err
+		}
+	}
+	if in.Said { // it may have come before Read kept the times
+		var safe, text string
+		if err := tx.QueryRowContext(ctx, "SELECT content, text FROM memory WHERE id = ?", id).Scan(&safe, &text); err != nil {
+			return err
+		}
+		if in.timesFor(safe) && in.Better(safe, text) {
+			if err := retextKept(ctx, tx, id, in.Content, in.plain()); err != nil {
+				return err
+			}
 		}
 	}
 	var waits bool

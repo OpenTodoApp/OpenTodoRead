@@ -508,7 +508,7 @@ export function Memory({
           </section>
           <article
             aria-label={open?.title}
-            className={`min-w-0 flex-1 overflow-y-auto bg-surface lg:min-h-0 ${at.kept ? '' : 'hidden'}`}
+            className={`min-w-0 flex-1 bg-surface lg:overflow-y-auto lg:min-h-0 ${at.kept ? '' : 'hidden'}`}
           >
             {open && (
               <KeptView

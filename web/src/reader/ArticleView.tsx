@@ -33,6 +33,7 @@ import { fileOf, hasPages, originalOf } from './original'
 import { PdfPages } from './PdfPages'
 import { Video } from './Video'
 import { isTimed, paragraphOf, placeIn, secondIn, usePlace } from './usePlace'
+import { useWatch } from './useWatch'
 import { WholeText, type PageWork } from './WholeText'
 import { MakeSpeech, WriteSaid } from './SoundWork'
 
@@ -144,10 +145,7 @@ export function ArticleView({
   onTextWidth?: () => void
 }) {
   const [label, setLabel] = useState('')
-  /** The second the video plays from, of the article it was pressed in, and where it is now. */
-  const [video, setVideo] = useState<{ id: number; from: number; at: number; begun: boolean; press: number }>()
-  const watch = (from: number) =>
-    setVideo((v) => ({ id: item.id, from, at: from, begun: false, press: (v?.press ?? 0) + 1 }))
+  const { press, watching, watch, heard } = useWatch(item.id)
   const { read, on } = useReadSoFar(item.id)
   const player = usePlayer()
   const { now, plays } = useShown(player)
@@ -384,15 +382,7 @@ export function ArticleView({
         )}
         <Episode words={words} item={item} />
         {item.video && (
-          <Video
-            // Each press is a player of its own: the same paragraph again goes back to it.
-            key={`${item.id} ${video?.press}`}
-            words={words}
-            item={item}
-            from={video?.id === item.id ? video.from : undefined}
-            onPlay={(from) => (from === undefined ? setVideo(undefined) : watch(from))}
-            onTime={(at) => setVideo((v) => v && { ...v, at, begun: true })}
-          />
+          <Video key={press} words={words} item={item} from={watching?.from} onPlay={watch} onTime={heard} />
         )}
         {pages && (
           <div className="mt-5">
@@ -411,7 +401,7 @@ export function ArticleView({
           <EpisodeText
             item={item}
             onSecond={item.video ? watch : undefined}
-            video={video?.id === item.id ? video : undefined}
+            video={watching}
             words={words}
             html={html}
             marks={translation ? undefined : marks}

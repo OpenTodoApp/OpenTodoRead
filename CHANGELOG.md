@@ -18,6 +18,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
   `read` and `new`, in the API, `otr` and MCP. `/api/v1/routes`, `otr routes` and the tools for routes are
   gone.
 - **The contents of a book mark the right chapter.** On a computer, after going to a chapter, they marked the one before it.
+- **The videos of a Readwise Reader library play in Read.** A YouTube video in your memory has its player above its text, as an
+  article does, and what is said keeps its times: press a paragraph to watch from there, and the text follows. If you brought your
+  library in already, choose the same two files again: the videos get their times, and your highlights and notes stay. Thanks to
+  giba0 (@giba0).
+- **On a phone, the tools of something in your memory stay at the top as you read it.** They went away with the text. Thanks to giba0
+  (@giba0).
 
 ## 0.9.0 - 2026-12-27
 

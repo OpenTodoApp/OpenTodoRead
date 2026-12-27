@@ -148,7 +148,7 @@ A PDF SHALL be read by a process apart, with none of the server's settings, for 
 ### Requirement: A video with its words
 
 The page of a YouTube video SHALL be one article however its address is written, that of a followed channel included. What is said in it
-SHALL be taken only from who saves it: Read SHALL NOT ask YouTube for it. With it, the article SHALL have what is said with its times, under
+SHALL be taken only from who saves it, or from the file of their library in another app: Read SHALL NOT ask YouTube for it. With it, the article SHALL have what is said with its times, under
 the text it came with, to read, search, highlight and translate like any other. Without it, a video by its address SHALL have its title,
 channel and picture.
 
@@ -169,7 +169,7 @@ channel and picture.
 
 ### Requirement: The player of a video
 
-An article that is the page of a video SHALL show its still picture, through this server. Its player SHALL be loaded from YouTube only when
+An article that is the page of a video, or a page of one kept in the memory, SHALL show its still picture, through this server. Its player SHALL be loaded from YouTube only when
 the person presses it, or a paragraph with a time, and SHALL then play from there and stay in view until closed.
 While it plays the paragraph being said SHALL stand out and SHALL stay in view under the player, unless the person moved elsewhere in the
 article. The app SHALL run no script of YouTube's for this, and SHALL take from the player only its time and whether it plays; when the
@@ -184,6 +184,11 @@ player does not say them, the rest SHALL work the same.
 
 - **WHEN** they press a paragraph said at 1:15
 - **THEN** the video plays from there
+
+#### Scenario: In the memory
+
+- **WHEN** they open a video of the memory that is no article
+- **THEN** its player is above its text, or above its link when it has no text, and plays the same way
 
 #### Scenario: Reading along
 

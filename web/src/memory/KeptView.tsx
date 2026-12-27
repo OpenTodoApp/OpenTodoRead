@@ -1,10 +1,12 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import type { Category, Echo, Kept } from '../api'
 import type { Words } from '../i18n/words'
+import { FollowedText } from '../reader/FollowedText'
 import { TextLookMenu } from '../reader/TextLookMenu'
+import { useWatch } from '../reader/useWatch'
+import { Video } from '../reader/Video'
 import { Button, Icon } from '../ui'
 import type { AskAbout } from './AskPassage'
-import { Prose } from './Prose'
 import { SharePage } from './SharePage'
 
 /** Something kept, on a quiet page like an article: its place in the memory, a note on the whole, the kept text with
@@ -57,6 +59,7 @@ export function KeptView({
   const [sure, setSure] = useState(false)
   const [reading, setReading] = useState(false)
   const [sharing, setSharing] = useState(false)
+  const { press, watching, watch, heard } = useWatch(k.id)
 
   function place(e: FormEvent) {
     e.preventDefault()
@@ -171,6 +174,7 @@ export function KeptView({
           rows={note ? 3 : 1}
           className="mt-4 w-full resize-none rounded-card bg-sunken px-3 py-2 text-body text-default outline-none placeholder:text-faint focus:ring-2 focus:ring-focus/30"
         />
+        {k.video && <Video key={press} words={words} item={k} from={watching?.from} onPlay={watch} onTime={heard} />}
         <div className="mt-8">
           {k.linkOnly ? (
             <div className="flex flex-wrap items-center gap-x-4 text-meta text-muted">
@@ -200,7 +204,12 @@ export function KeptView({
               </a>
             </div>
           ) : (
-            <Prose
+            <FollowedText
+              said={!!watching}
+              at={watching?.at}
+              paused={!watching?.begun}
+              live={!!k.video}
+              onPress={(p) => k.video && p && watch(Number(p.dataset.at))}
               words={words}
               html={k.content ?? ''}
               marks={k.marks}

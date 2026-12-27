@@ -8862,6 +8862,9 @@
                         "onlyHighlights": {
                           "type": "boolean"
                         },
+                        "picture": {
+                          "type": "string"
+                        },
                         "placedBy": {
                           "type": "string"
                         },
@@ -8876,6 +8879,9 @@
                           "type": "string"
                         },
                         "url": {
+                          "type": "string"
+                        },
+                        "video": {
                           "type": "string"
                         },
                         "waiting": {
