@@ -3,6 +3,7 @@ package app.opentodo.read
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
@@ -46,6 +47,9 @@ class MainActivity : ComponentActivity() {
     private lateinit var root: FrameLayout
     private var choosing: ValueCallback<Array<Uri>>? = null
     private val saver = Saver(this, SAVE)
+    /** A sign-in under way in the browser, and what the next page of the server runs to end one. */
+    private var signIn: SystemSignIn.Pending? = null
+    private var redeem: String? = null
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,7 +67,7 @@ class MainActivity : ComponentActivity() {
             // Two fingers zoom only if the page lets them (its viewport, web/src/theme/zoom.ts); no +/- buttons.
             settings.builtInZoomControls = true
             settings.displayZoomControls = false
-            settings.userAgentString = settings.userAgentString + " OpenTodoRead-Android/" + appVersion()
+            settings.userAgentString = settings.userAgentString + " OpenTodoRead-Android/" + appVersion() + SystemSignIn.MARK
             webViewClient = Client()
             webChromeClient = Chrome()
             // A file the server sends (OPML, the memory's export, a backup) goes to the save dialog; nothing from
@@ -105,19 +109,25 @@ class MainActivity : ComponentActivity() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() = back()
         })
-        if (savedInstanceState != null) web.restoreState(savedInstanceState)
-        else web.loadUrl(opened(intent) ?: "$origin/")
+        savedInstanceState?.getStringArray(SIGN_IN)?.let { signIn = SystemSignIn.Pending(it[0], it[1]) }
+        when {
+            savedInstanceState != null -> web.restoreState(savedInstanceState)
+            answers(intent) -> web.loadUrl("$origin/") // the sign-in it answers was forgotten with the app
+            else -> web.loadUrl(opened(intent) ?: "$origin/")
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.action == CHANGE_SERVER) return changeServer()
+        if (answers(intent)) return signedIn(intent.data.toString())
         opened(intent)?.let { web.loadUrl(it) }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         if (::web.isInitialized) web.saveState(outState)
+        signIn?.let { outState.putStringArray(SIGN_IN, arrayOf(it.verifier, it.state)) }
     }
 
     /** Back goes back in the web app (an open article, the sources page), then leaves the app. */
@@ -142,6 +152,62 @@ class MainActivity : ComponentActivity() {
         else -> null
     }
 
+    private fun answers(i: Intent?) = i?.action == Intent.ACTION_VIEW && i?.data?.scheme.equals(SystemSignIn.SCHEME, true)
+
+    /** Signs in with the owner's provider, in the browser; without one, the page says that it did not work. */
+    private fun signIn() {
+        val p = SystemSignIn.pending()
+        // A Custom Tab where the browser has them: the empty session is all it needs.
+        val open = Intent(Intent.ACTION_VIEW, Uri.parse(SystemSignIn.startUrl(origin, p)))
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+            .putExtras(Bundle().apply { putBinder("android.support.customtabs.extra.SESSION", null) })
+        val browser = browser()
+        try {
+            if (browser == null) throw ActivityNotFoundException()
+            startActivity(open.setPackage(browser))
+            signIn = p
+        } catch (e: ActivityNotFoundException) {
+            web.loadUrl(SystemSignIn.errorUrl(origin, "sso_failed"))
+        }
+    }
+
+    private fun browser(): String? {
+        val view = Intent(Intent.ACTION_VIEW, Uri.parse("https://example.com/")).addCategory(Intent.CATEGORY_BROWSABLE)
+        val browsers = packageManager.queryIntentActivities(view, PackageManager.MATCH_ALL).map { it.activityInfo.packageName }.distinct()
+        // Without a default this is the system's chooser, which is no browser.
+        val default = packageManager.resolveActivity(view, PackageManager.MATCH_DEFAULT_ONLY)?.activityInfo?.packageName?.takeIf { it in browsers }
+        val tabs = browsers.filter { packageManager.resolveService(Intent(CUSTOM_TABS).setPackage(it), 0) != null }.toSet()
+        return SystemSignIn.browserFor(default, browsers, tabs)
+    }
+
+    /** The browser came back. Only the answer to this sign-in ends it: any app can open the address. */
+    private fun signedIn(answer: String) {
+        val p = signIn ?: return
+        val outcome = SystemSignIn.outcome(answer, p.state)
+        if (outcome != SystemSignIn.Outcome.Invalid) signIn = null
+        when (outcome) {
+            is SystemSignIn.Outcome.Code -> {
+                redeem = SystemSignIn.redeemScript(outcome.code, p.verifier)
+                redeem { web.loadUrl("$origin/") }
+            }
+            is SystemSignIn.Outcome.Error -> web.loadUrl(SystemSignIn.errorUrl(origin, outcome.code))
+            SystemSignIn.Outcome.Cancelled, SystemSignIn.Outcome.Invalid -> Unit
+        }
+    }
+
+    /**
+     * Runs what ends a sign-in, once, on a page of the server, which is all the web view opens. While a page loads or
+     * after one failed, its address is the server's but the page is not: [otherwise], and the next page tries again.
+     */
+    private fun redeem(otherwise: () -> Unit = {}) {
+        if (redeem == null) return
+        web.evaluateJavascript("location.protocol") { at ->
+            if (at != "\"https:\"" && at != "\"http:\"") return@evaluateJavascript otherwise()
+            redeem?.let { web.evaluateJavascript(it, null) }
+            redeem = null
+        }
+    }
+
     private fun changeServer() {
         Bridge.forget(applicationContext)
         ClientCert.forget(applicationContext)
@@ -158,7 +224,11 @@ class MainActivity : ComponentActivity() {
     private inner class Client : WebViewClient() {
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url
-            if (sameOrigin(url)) return false
+            if (sameOrigin(url)) {
+                if (!request.isForMainFrame || !SystemSignIn.isStart(url.path)) return false
+                signIn()
+                return true
+            }
             // The player of a video, in its frame: the server's policy says which may load (frame-src).
             if (!request.isForMainFrame && url.scheme == "https") return false
             // Every other address opens outside: the browser for the web, the mail app for mailto.
@@ -173,7 +243,9 @@ class MainActivity : ComponentActivity() {
         }
 
         override fun onPageFinished(view: WebView, url: String) {
-            if (!refused && sameOrigin(Uri.parse(url))) failed.visibility = View.GONE
+            if (!sameOrigin(Uri.parse(url))) return
+            if (!refused) failed.visibility = View.GONE
+            redeem()
         }
 
         /** Asked once by each server until the app closes: the web view keeps the answer. */
@@ -281,6 +353,8 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** The launcher's long-press shortcut. */
         const val CHANGE_SERVER = "app.opentodo.read.CHANGE_SERVER"
+        private const val CUSTOM_TABS = "android.support.customtabs.action.CustomTabsService"
+        private const val SIGN_IN = "signIn"
         private const val PICK = 1
         private const val SAVE = 2
     }

@@ -105,7 +105,7 @@ for people who run Read and the disclosure policy.
   signed with a key of the process, for ten minutes and once (`internal/oidc/state.go`); the token's signature checked with
   the provider's published keys, RS, PS, ES256 and EdDSA only, then issuer, audience, `azp`, times and nonce
   (`internal/oidc/jwt.go`); the way back made from `OTR_PUBLIC_URL`, never from the request; no redirect followed and no
-  proxy used for the provider (`outbound.ForSignIn`), https alone; ten attempts a minute per address on all four routes, the two that a browser opens refusing to be anything but a page, and
+  proxy used for the provider (`outbound.ForSignIn`), https alone; ten attempts a minute per address on every route, the two that a browser opens refusing to be anything but a page, and
   ten seconds between two questions to a provider that fails or for a key it does not have. What went wrong is told as one of
   a few codes, whose words the app has; the rest is in the log.
   `OTR_OIDC_SSO_ONLY` counts only while an identity of that issuer is connected, and `reset-password` disconnects it.
@@ -113,6 +113,14 @@ for people who run Read and the disclosure policy.
   `TestASignInBelongsToWhoStartedIt`, `TestAProviderThatFails`, `TestOnlyTheProvider`, `TestProviderCookiesAndLimits`,
   `TestNoProviderOnTheDemo`), `internal/oidc/oidc_test.go` and `FuzzVerifyIDToken`, `TestSignInFollowsNoRedirect`,
   `TestSettingsProvider`, `TestResetPassword`.
+- **From the phone apps:** the system's browser signs in, not the web view, and does not get the session. The app's address,
+  `opentodoread://sso`, is one any app can claim, so the code sent there needs the verifier of the app that started (S256),
+  counts once, right or wrong, and lasts two minutes; the app takes only an answer with its own state. A page asks the person
+  first, naming the server and the account, so another app cannot start a sign-in and get it without a word: its ticket is not
+  the code, its form is refused from another site (`Origin`) and it cannot be framed. Only the owner's identity gets that far; three wait at once, in memory
+  (`internal/oidc/handoff.go`, `internal/server/oidc_app.go`, `SystemSignIn` in `mobile/`). Verified by
+  `internal/server/oidc_app_test.go` and `SystemSignInTest(s)`. Not defended: an app that pretends to be Read, and is
+  confirmed by the person.
 - **Not defended:** whoever runs the provider, or takes the owner's account there, comes in: the provider's own second factor
   is what protects it. A sign-in in Read outlives the one at the provider, until it is not used for 90 days: closing the account there
   signs no device out; disconnecting does. Signing out of Read does not sign out of the provider: on a shared computer, sign out

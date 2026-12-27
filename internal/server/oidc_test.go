@@ -272,6 +272,8 @@ func TestNoProviderOnTheDemo(t *testing.T) {
 	b := &browser{t: t, s: s}
 	b.must(403, "GET", "/api/v1/oidc/start", nil)
 	b.must(403, "GET", "/api/v1/oidc/callback", nil)
+	b.must(403, "POST", "/api/v1/oidc/confirm", nil)
+	b.must(403, "POST", "/api/v1/oidc/app", nil)
 	if st := b.must(200, "GET", "/api/v1/status", nil); st["sso"] != nil {
 		t.Fatalf("the demo offers %v", st["sso"])
 	}

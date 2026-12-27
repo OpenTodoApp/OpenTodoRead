@@ -7,8 +7,11 @@ import type { Words } from './i18n/words'
 
 export const START = '/api/v1/oidc/start'
 
-/** Whether this page can make the trip: the phone apps keep to their own server, and open the provider elsewhere. */
-export const canLeave = () => !inApp()
+/** Whether this page can make the trip: the phone apps make it in the system's browser, and say that they can. */
+export const canSignIn = () => !inApp() || / SignIn\/1\b/.test(navigator.userAgent)
+
+/** Whether the provider can be connected here: that trip belongs to this page's session, so not in the phone apps. */
+export const canConnect = () => !inApp()
 
 export type Ended = keyof Words['ssoEnded']
 

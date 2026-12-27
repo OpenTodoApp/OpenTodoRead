@@ -29,6 +29,8 @@ var ways = map[string]way{
 	"POST /api/v1/signout":         {only: "ends a browser session"},
 	"GET /api/v1/oidc/start":       {only: "signing in makes a browser session"},
 	"GET /api/v1/oidc/callback":    {only: "signing in makes a browser session"},
+	"POST /api/v1/oidc/confirm":    {only: "signing in makes a browser session"},
+	"POST /api/v1/oidc/app":        {only: "signing in makes a browser session"},
 	"POST /api/v1/oidc/connect":    {only: "changes how the person signs in, with their password"},
 	"POST /api/v1/oidc/disconnect": {only: "changes how the person signs in, with their password"},
 	"POST /api/v1/password":        {only: "changes the password"},

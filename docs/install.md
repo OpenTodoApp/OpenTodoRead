@@ -69,8 +69,9 @@ second factor and passkeys.
    the provider knows.
 
 To refuse the password from then on, set `OTR_OIDC_SSO_ONLY=true`. It counts only while your identity is connected, so you can
-set it from the start. The `otr` command, agents and other RSS apps go on with their own tokens and passwords. The phone apps
-cannot sign in with a provider yet: open Read in the phone's browser, or leave the password on.
+set it from the start. The `otr` command, agents and other RSS apps go on with their own tokens and passwords. The phone
+apps open the provider in the phone's browser and come back signed in; connecting it is done in a browser. An app older than
+the server says to update.
 
 **The provider is gone, or no longer knows you?** Set `OTR_OIDC_SSO_ONLY=false` and start Read again, or run
 [`reset-password`](#if-you-forgot-the-password): it disconnects the provider and gives you a new password.

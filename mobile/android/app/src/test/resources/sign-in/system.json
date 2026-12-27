@@ -1,0 +1,120 @@
+{
+  "_comment": "Signing in with the owner's provider in the system's browser: the rules both apps share, read by Android's SystemSignInTest and the iPhone app's SystemSignInTests. `outcome`: what an address that opens the app means to the sign-in of `state`.",
+  "server": "https://read.example.com",
+  "state": "st",
+  "challenge": {
+    "verifier": "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+    "challenge": "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM"
+  },
+  "start": [
+    {
+      "url": "https://read.example.com/api/v1/oidc/start",
+      "start": true
+    },
+    {
+      "url": "https://Read.Example.com:443/api/v1/oidc/start",
+      "start": true
+    },
+    {
+      "url": "https://sso.example.com/api/v1/oidc/start",
+      "start": false
+    },
+    {
+      "url": "http://read.example.com/api/v1/oidc/start",
+      "start": false
+    },
+    {
+      "url": "https://read.example.com:8443/api/v1/oidc/start",
+      "start": false
+    },
+    {
+      "url": "https://read.example.com/api/v1/oidc/callback",
+      "start": false
+    },
+    {
+      "url": "https://read.example.com/api/v1/oidc/start/x",
+      "start": false
+    }
+  ],
+  "startUrl": "https://read.example.com/api/v1/oidc/start?app_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&app_state=st",
+  "outcome": [
+    {
+      "url": "opentodoread://sso?code=abc_-1&state=st",
+      "outcome": "code",
+      "value": "abc_-1"
+    },
+    {
+      "url": "opentodoread://sso?state=st&code=abc",
+      "outcome": "code",
+      "value": "abc"
+    },
+    {
+      "url": "OPENTODOREAD://SSO?code=abc&state=st",
+      "outcome": "code",
+      "value": "abc"
+    },
+    {
+      "url": "opentodoread://sso?error=sso_failed&state=st",
+      "outcome": "error",
+      "value": "sso_failed"
+    },
+    {
+      "url": "opentodoread://sso?state=st",
+      "outcome": "cancelled"
+    },
+    {
+      "url": "opentodoread://sso?state=other",
+      "outcome": "invalid"
+    },
+    {
+      "url": "opentodoread://sso?code=abc&state=other",
+      "outcome": "invalid"
+    },
+    {
+      "url": "opentodoread://sso?code=abc",
+      "outcome": "invalid"
+    },
+    {
+      "url": "opentodoread://sso?code=&state=st",
+      "outcome": "invalid"
+    },
+    {
+      "url": "opentodoread://sso?code=a'%3Balert(1)&state=st",
+      "outcome": "invalid"
+    },
+    {
+      "url": "opentodoread://sso?code=a%20b&state=st",
+      "outcome": "invalid"
+    },
+    {
+      "url": "opentodoread://sso?error=a%27b&state=st",
+      "outcome": "invalid"
+    },
+    {
+      "url": "opentodoread://item/4?code=abc&state=st",
+      "outcome": "invalid"
+    },
+    {
+      "url": "https://sso/?code=abc&state=st",
+      "outcome": "invalid"
+    },
+    {
+      "url": "opentodoread://sso?state=other&state=st&code=abc",
+      "outcome": "invalid"
+    },
+    {
+      "url": "opentodoread://sso?state=st&state=st&code=abc",
+      "outcome": "invalid"
+    },
+    {
+      "url": "opentodoread://sso?code=abc&code=def&state=st",
+      "outcome": "invalid"
+    },
+    {
+      "url": "opentodoread://sso?st%61te=x&state=st&code=abc",
+      "outcome": "invalid"
+    }
+  ],
+  "errorUrl": "https://read.example.com/?signin=sso_failed",
+  "script": "(async () => {\n  let e = 'sso_failed';\n  try {\n    const r = await fetch('/api/v1/oidc/app', { method: 'POST', headers: { 'Content-Type': 'application/json' },\n      body: JSON.stringify({ code: 'abc', verifier: 'ver' }) });\n    if (r.ok) return location.replace('/');\n    e = (await r.json()).error.code || e;\n  } catch (_) {}\n  location.replace('/?signin=' + encodeURIComponent(e));\n})();"
+}

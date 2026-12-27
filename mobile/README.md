@@ -15,6 +15,15 @@ The page tells the app what only an app can show (`web/src/appShell.ts`), as JSO
 Android listens as `window.ReadApp` (a web message listener for the saved origin, main frame only); iOS as the
 `readApp` script message handler (same rule). A widget row opens `/?item=ID` in the app.
 
+## Signing in with the owner's provider
+
+`SystemSignIn` on both. The apps say `SignIn/1` in the user agent, so the page shows the button. They take up its address,
+`/api/v1/oidc/start`, and open it in the system's browser (a Custom Tab in one named browser; an
+`ASWebAuthenticationSession`) with a challenge and a state. The server answers on `opentodoread://sso?code=…&state=…`; the
+page in the web view exchanges the code, with the verifier, for the session. The rules both follow are in
+`mobile/android/app/src/test/resources/sign-in/system.json`, which the tests of both read. Safari's sheet cannot use the
+certificate kept in the iPhone app: a server that asks for one needs it installed on the iPhone too.
+
 ## Android (`mobile/android`)
 
 Kotlin, platform APIs and AndroidX only (androidx.activity for Back, androidx.webkit for the bridge), no third-party

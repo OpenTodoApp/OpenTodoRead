@@ -54,6 +54,8 @@ var apiDocs = map[string]apiDoc{
 	"POST /api/v1/signout":         {"Account", "Signs out: the session ends."},
 	"GET /api/v1/oidc/start":       {"Account", "Sends the browser to the owner's OpenID Connect provider to sign in; back at the app, `signin` in the address says what went wrong."},
 	"GET /api/v1/oidc/callback":    {"Account", "Where the provider sends the browser back, to register there as the redirect URI. Signs in the one identity the owner connected."},
+	"POST /api/v1/oidc/confirm":    {"Account", "The person's answer to the page that asks whether a phone app may sign in; the browser goes back to the app."},
+	"POST /api/v1/oidc/app":        {"Account", "Exchanges the code a phone app was sent, with the app's verifier, for a session."},
 	"POST /api/v1/oidc/connect":    {"Account", "Starts connecting the provider to the owner, with their password: the browser goes to `url`. In the app: a token cannot."},
 	"POST /api/v1/oidc/disconnect": {"Account", "Disconnects the provider, with the password; other sessions end. In the app: a token cannot."},
 	"POST /api/v1/password":        {"Account", "Changes the password ; other sessions end."},

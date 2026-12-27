@@ -1,11 +1,12 @@
 import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Status } from './api'
 import { Gate } from './Gate'
 import { en } from './i18n/words'
 
 afterEach(() => {
   cleanup()
+  vi.restoreAllMocks()
   delete window.ReadApp
   history.replaceState(null, '', '/')
 })
@@ -43,7 +44,14 @@ describe('Gate', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('sends whoever is in a phone app to the browser', () => {
+  it('offers the provider in a phone app that can open it', () => {
+    window.ReadApp = { postMessage: () => {} }
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 OpenTodoRead-Android/0.9.0 SignIn/1')
+    gate({ name: 'Authentik', only: true })
+    expect(link()).toBeTruthy()
+  })
+
+  it('sends whoever is in an older phone app to the browser', () => {
     window.ReadApp = { postMessage: () => {} }
     gate({ name: 'Authentik', only: true })
     expect(link()).toBeNull()
