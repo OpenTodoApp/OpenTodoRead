@@ -369,7 +369,7 @@ func (c *client) sendParts(ctx context.Context, files []string) ([]string, error
 	var all int64
 	sizes := make([]int64, len(files))
 	for i, name := range files {
-		info, err := os.Stat(name)
+		info, err := os.Stat(name) // #nosec G703 -- the person names the file on their own command line
 		if err != nil {
 			return nil, err
 		}
