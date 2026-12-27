@@ -449,7 +449,7 @@ function DaysPage({
                 type="button"
                 disabled={!n && d > 0}
                 aria-current={day === d ? 'date' : undefined}
-                aria-label={dayName(d)}
+                data-tip={dayName(d)}
                 onClick={() => setDay(d)}
                 className={`flex h-16 w-12 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-card outline-none focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset disabled:cursor-default disabled:text-faint ${day === d ? 'bg-accent-soft text-accent' : 'text-default enabled:hover:bg-hover'}`}
               >
@@ -832,7 +832,7 @@ const today: { does: string; now: string; then: string }[] = [
 
 function Why() {
   return (
-    <div className="h-full overflow-y-auto bg-surface px-5 pt-10 pb-20">
+    <div tabIndex={0} role="region" aria-label="Perché" className="h-full overflow-y-auto bg-surface px-5 pt-10 pb-20">
       <div className="mx-auto max-w-[60rem]">
         <h1 className={`${heading} max-w-[24ch]`}>Un articolo letto non ha più un posto</h1>
         <dl className="mt-8">
@@ -869,7 +869,7 @@ const ways: { id: Way | 'why'; label: string; line: string }[] = [
 ]
 
 /** All of it to touch: the three proposals, on a computer or a phone, with an empty library, a small or a large one. */
-export function Playground() {
+function Playground() {
   const narrow = useNarrow()
   const [way, setWay] = useState<Way | 'why'>('a')
   const [size, setSize] = useState<Size>('pochi')
