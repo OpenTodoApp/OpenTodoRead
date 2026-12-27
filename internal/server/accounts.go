@@ -67,11 +67,17 @@ type person struct {
 	Name  string `json:"name"`
 	Face  *face  `json:"face,omitempty"`
 	Demo  bool   `json:"demo,omitempty"`
+	// SSO is their provider, when the server has one.
+	SSO *sso `json:"sso,omitempty"`
 }
 
 func (s *Server) personOf(ctx context.Context, o *store.Owner) (person, error) {
 	f, err := s.face(ctx)
-	return person{Email: o.Email, Name: o.Name, Face: f, Demo: s.Demo}, err
+	if err != nil {
+		return person{}, err
+	}
+	p, err := s.ssoOf(ctx)
+	return person{Email: o.Email, Name: o.Name, Face: f, Demo: s.Demo, SSO: p}, err
 }
 
 func (s *Server) status(w http.ResponseWriter, r *http.Request, v *visitor) error {
@@ -93,6 +99,10 @@ func (s *Server) status(w http.ResponseWriter, r *http.Request, v *visitor) erro
 			return err
 		}
 		body["ai"] = ready
+	} else if p, err := s.ssoOf(r.Context()); err != nil {
+		return err
+	} else if p != nil && p.Connected { // who it is connected to is not for whoever asks
+		body["sso"] = map[string]any{"name": p.Name, "only": p.Only}
 	}
 	s.answer(w, http.StatusOK, body)
 	return nil
@@ -146,8 +156,7 @@ func (s *Server) signedInAs(w http.ResponseWriter, r *http.Request, o *store.Own
 	if err != nil {
 		return err
 	}
-	secret, err := s.Store.StartSession(r.Context(), device(r), s.Now())
-	if err != nil {
+	if err := s.startSession(w, r, lasts); err != nil {
 		return err
 	}
 	if s.PublicURL == nil {
@@ -155,8 +164,17 @@ func (s *Server) signedInAs(w http.ResponseWriter, r *http.Request, o *store.Own
 			return err
 		}
 	}
-	s.setCookie(w, r, secret, lasts)
 	s.answer(w, http.StatusOK, map[string]any{"me": me})
+	return nil
+}
+
+// startSession signs this browser in.
+func (s *Server) startSession(w http.ResponseWriter, r *http.Request, lasts time.Duration) error {
+	secret, err := s.Store.StartSession(r.Context(), device(r), s.Now())
+	if err != nil {
+		return err
+	}
+	s.setCookie(w, r, secret, lasts)
 	return nil
 }
 
@@ -217,6 +235,11 @@ func (s *Server) signIn(w http.ResponseWriter, r *http.Request, _ *visitor) erro
 	}
 	if err := read(r, &in); err != nil {
 		return err
+	}
+	if refused, err := s.passwordRefused(r.Context()); err != nil {
+		return err
+	} else if refused {
+		return errSSOOnly
 	}
 	owner, err := s.Store.SignIn(r.Context(), in.Email, in.Password)
 	if errors.Is(err, store.ErrNotFound) {

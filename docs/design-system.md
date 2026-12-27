@@ -89,7 +89,7 @@ Names, then smaller themes, then titles show the closer one looks, and none cove
 is in the list beside it (a sheet below on a phone), which is how a keyboard or a screen reader goes through it.
 
 The reader is "Quiete" (proposal C, chosen on 2026-12-20): the list beside the sidebar, its search, pills above the list
-on phones, the article in large type. `web/src/Reader.tsx` holds the state; the pieces in `web/src/reader/` only draw
+on phones (on a computer for one source or folder, whose read articles the sidebar has no place for), the article in large type. `web/src/Reader.tsx` holds the state; the pieces in `web/src/reader/` only draw
 what they are given, each with a story in `Reader/Quiete` on the fixed data of `web/src/proposals/api-fixtures.ts`.
 
 The filters of a search (`SearchFilters.tsx`, 2026-12-24) are a panel under the field, one line for each thing asked. Pressing one writes
@@ -116,8 +116,9 @@ its highlight.
 
 Today is "La soglia" (proposal A of `Proposals/calm`, chosen on 2026-12-24 over two columns with the first article open and
 over a choice by the time one has; it replaces "La giornata accanto"): a page that begins and ends (`TodayPage.tsx`), on the
-surface and in the serif of the articles. It holds one article large and the others small (`Piece.tsx`), one highlight on the
-highlighter's colour, and an end. It counts nothing. The article is the only large thing: the greeting is
+surface and in the serif of the articles. It holds one article large and the others small (`Piece.tsx`), and an end. It gave back
+one highlight until 2026-12-26, when the maintainer found it out of place: it stayed there all day. Highlights come back in the
+memory. It counts nothing. The article is the only large thing: the greeting is
 a quiet line. What explains the choice is in a dialog behind "Why these?" (`Day.tsx`): each of the five with one reason, never
 what waits beyond them.
 A `Piece` shows a source, the minutes, a title and the article's own picture; its actions are in `CardSheet`, behind dots that

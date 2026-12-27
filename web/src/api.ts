@@ -9,8 +9,17 @@ export type Cover = 'sun' | 'arches' | 'tiles' | 'peaks' | 'moon'
 export type Drawn = { kind: 'initials' | Cover; hue: Hue }
 /** How a person is drawn; their photo's version changes with it. */
 export type FaceOf = Drawn | { kind: 'photo'; version: string }
-export type Person = { email: string; name: string; face?: FaceOf; demo?: boolean }
-export type Status = { version: string; demo: boolean; setup: boolean; me?: Person; ai?: boolean }
+export type Person = { email: string; name: string; face?: FaceOf; demo?: boolean; sso?: SSO }
+/** The owner's OpenID Connect provider: whether they connected it, and as whom. */
+export type SSO = { name: string; only: boolean; connected: boolean; as?: string }
+export type Status = {
+  version: string
+  demo: boolean
+  setup: boolean
+  me?: Person
+  ai?: boolean
+  sso?: Pick<SSO, 'name' | 'only'>
+}
 /** How the app looks: a theme for each side, `builtin:<id>` or `user:<id>`. */
 export type Mode = 'system' | 'light' | 'dark'
 export type Side = 'light' | 'dark'
@@ -749,6 +758,8 @@ export const api = {
     call<{ me: Person }>('POST', '/api/v1/setup', { code, name, email, password }),
   signIn: (email: string, password: string) => call<{ me: Person }>('POST', '/api/v1/signin', { email, password }),
   signOut: () => call<void>('POST', '/api/v1/signout'),
+  connectSSO: (password: string) => call<{ url: string }>('POST', '/api/v1/oidc/connect', { password }),
+  disconnectSSO: (password: string) => call<{ me: Person }>('POST', '/api/v1/oidc/disconnect', { password }),
   demo: () => call<{ me: Person }>('POST', '/api/v1/demo'),
   password: (old: string, next: string) => call<void>('POST', '/api/v1/password', { old, new: next }),
   rename: (name: string) => call<{ me: Person }>('PATCH', '/api/v1/me', { name }),

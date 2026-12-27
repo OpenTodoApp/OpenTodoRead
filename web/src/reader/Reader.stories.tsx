@@ -304,6 +304,36 @@ export const FirstLook: StoryObj = {
   ),
 }
 
+// A source with nothing unread: its pills, on a computer too, and the way to what was read.
+export const SourceAllRead: StoryObj = {
+  render: () => (
+    <div className="mx-auto max-w-xl bg-canvas">
+      <ListHeader
+        help="deciding"
+        words={words}
+        title="Quanta"
+        count={0}
+        typed=""
+        canAsk={false}
+        asking={false}
+        onTyped={nothing}
+        onAsk={nothing}
+        onMenu={nothing}
+      >
+        <Pills place={{ show: 'unread', source: 's1' }} talked={[]} words={words} onPlace={nothing} />
+      </ListHeader>
+      <EmptyList
+        words={words}
+        place={{ show: 'unread', source: 's1' }}
+        noSources={false}
+        onAdd={nothing}
+        onImport={nothing}
+        onAll={nothing}
+      />
+    </div>
+  ),
+}
+
 const saidEpisode: Item = {
   ...article,
   title: 'Perché le città tornano a piantare alberi',
@@ -1169,7 +1199,6 @@ const todayPage = (picks: Item[], more: boolean) => (
       now={NOW}
       picks={picks}
       halfway={picks.some((p) => !p.read) ? { ...items[1], title: 'Le case in cui siamo cresciuti' } : undefined}
-      marks={marks}
       more={more}
       decide={(it) => deciding(it.id === picks[2].id && !it.read)}
       onOpen={nothing}
@@ -1177,8 +1206,6 @@ const todayPage = (picks: Item[], more: boolean) => (
       onCorrect={nothing}
       onResume={nothing}
       onLetGo={nothing}
-      onOpenKept={nothing}
-      onGoBackOver={() => {}}
       onMore={nothing}
       onExplore={nothing}
       onWhy={nothing}

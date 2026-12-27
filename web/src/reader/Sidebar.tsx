@@ -12,7 +12,7 @@ export type Home = 'today' | 'listen' | 'later' | 'memory' | 'explore'
 /** The app's sidebar, as OpenTodo's (design A, chosen by the maintainer): the logo and name at the top, the places, what
  * the person pinned, the folders for who wants them, and the account with the brand line at the foot. Every source,
  * collection and watcher is in Explore.
- * Always there on a computer; on a phone the person's picture opens it as a drawer. */
+ * The logo is the way home: it opens Today, from anywhere. Always there on a computer; on a phone the person's picture opens it as a drawer. */
 export function Sidebar({
   words,
   me,
@@ -116,10 +116,14 @@ export function Sidebar({
   if (strip)
     return (
       <div className="flex h-full min-h-0 flex-col items-center px-2 pt-5 pb-3">
-        <span className="flex h-8 items-center">
+        <button
+          type="button"
+          aria-label={words.name}
+          onClick={() => onHome('today')}
+          className="flex size-8 cursor-pointer items-center justify-center rounded-control hover:bg-hover"
+        >
           <Logo size={22} />
-          <span className="sr-only">{words.name}</span>
-        </span>
+        </button>
         <div className="mt-2 min-h-0 w-full flex-1 overflow-y-auto [scrollbar-width:none]">
           <SidebarItem iconOnly icon="search" label={words.search} onClick={onSearch} />
           <div className="mt-2">{destinations}</div>
@@ -131,9 +135,15 @@ export function Sidebar({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex items-center gap-1 px-3 pt-3 lg:pt-5">
-        <span className="flex min-w-0 flex-1 items-center gap-2 px-2">
-          <Logo size={22} />
-          <span className="truncate font-semibold tracking-tight text-strong">{words.name}</span>
+        <span className="flex min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => onHome('today')}
+            className="flex min-h-8 min-w-0 cursor-pointer items-center gap-2 rounded-control px-2 hover:bg-hover max-lg:min-h-11"
+          >
+            <Logo size={22} />
+            <span className="truncate font-semibold tracking-tight text-strong">{words.name}</span>
+          </button>
         </span>
         {onClose ? (
           <Button variant="ghost" size="sm" className="ui-btn--icon" aria-label={words.close} onClick={onClose}>

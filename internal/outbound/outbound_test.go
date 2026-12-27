@@ -129,3 +129,21 @@ func TestRedirectsEndAndDialIsChecked(t *testing.T) {
 	}
 	_ = conn.Close()
 }
+
+// The provider's client secret and codes go where the provider said, never on to where that sends them.
+func TestSignInFollowsNoRedirect(t *testing.T) {
+	asked := 0
+	other := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { asked++ }))
+	defer other.Close()
+	srv := httptest.NewServer(http.RedirectHandler(other.URL, http.StatusTemporaryRedirect))
+	defer srv.Close()
+	r, _ := http.NewRequestWithContext(t.Context(), http.MethodPost, srv.URL, strings.NewReader("client_secret=x"))
+	resp, err := ForSignIn("test").Do(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	if resp.StatusCode != http.StatusTemporaryRedirect || asked != 0 {
+		t.Fatalf("status %d, asked %d times", resp.StatusCode, asked)
+	}
+}

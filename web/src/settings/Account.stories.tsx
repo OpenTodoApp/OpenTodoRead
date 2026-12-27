@@ -28,6 +28,12 @@ function Shown({ start }: { start?: Person }) {
 
 export const Page: StoryObj = { render: () => <Shown /> }
 
+export const Provider: StoryObj = {
+  render: () => (
+    <Shown start={{ ...ada, sso: { name: 'Authentik', only: true, connected: true, as: 'ada@home.example' } }} />
+  ),
+}
+
 export const Drawings: StoryObj = {
   render: () => (
     <>

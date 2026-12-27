@@ -20,6 +20,7 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/fetch"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/observe"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/oidc"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
@@ -49,6 +50,8 @@ type Config struct {
 	Log       *slog.Logger
 	// Observe counts and times the server's work; one is made when it is nil.
 	Observe *observe.Observer
+	// SSO is the owner's OpenID Connect provider; nil without one. It needs PublicURL, where the provider sends people back.
+	SSO *oidc.Provider
 	// MetricsToken, when set, reads /metrics and nothing else.
 	MetricsToken string
 	// Program is the server's own executable, which reads each PDF in a process apart; empty reads them in this one (tests).
@@ -187,6 +190,7 @@ func New(c Config) *Server {
 	s.handle("/api/", signedIn, func(http.ResponseWriter, *http.Request, *visitor) error { return errNotFound })
 	s.handle("/", public("the app's files hold no data"), s.app)
 	s.accountRoutes()
+	s.oidcRoutes()
 	s.profileRoutes()
 	s.sourceRoutes()
 	s.itemRoutes()

@@ -6,7 +6,7 @@ Quello che leggi si dimentica presto, e i link smettono di funzionare. La memori
 
 Scegli **Conserva** su un articolo, o sottolinea delle parole: anche questo lo conserva. La copia resta quando il sito toglie l’articolo, e quando smetti di seguire la fonte.
 
-Una nota resta accanto alle parole che hai sottolineato: a margine sul computer, sotto il paragrafo sul telefono. **Oggi** ti restituisce una tua sottolineatura, ogni giorno un’altra.
+Una nota resta accanto alle parole che hai sottolineato: a margine sul computer, sotto il paragrafo sul telefono.
 
 Per una pagina trovata altrove, scegli **Conserva una pagina web** e incolla il suo indirizzo, oppure condividila con Read dal telefono. Read ne conserva tutto il testo, e il sito non diventa una fonte. Quando il testo non si può leggere, per esempio dietro un accesso, conserva il titolo e il link e te lo dice; puoi riprovare più tardi.
 
@@ -59,7 +59,7 @@ La memoria si apre con alcune delle tue sottolineature, ogni giorno altre, e con
 
 Cerca per parole o [per significato](search.md), nei testi, nelle sottolineature e nelle note. Quello che scrivi si trova subito, e **Cosa so di…** raccoglie tutto su un argomento: prima le tue sottolineature, poi gli articoli, quando li hai conservati, e che cosa c’è di nuovo. Con la AI configurata può anche rispondere, citando gli articoli conservati che ha usato.
 
-**Ripassane qualcuna**, in **Oggi**, nella memoria e in una categoria, ti riporta fino a cinque sottolineature, una alla volta. Di’ per ognuna se deve tornare **Presto** (una settimana), **Tra un po’** (un mese, poi ogni volta di più) o **Non più**; nella memoria resta comunque. **Chiedimela** nasconde le parole che scegli, o mette prima la tua domanda, così puoi provare a ricordare prima di guardare. Non c’è niente da recuperare: i giorni che salti non si accumulano.
+**Ripassane qualcuna**, nella memoria e in una categoria, ti riporta fino a cinque sottolineature, una alla volta. Di’ per ognuna se deve tornare **Presto** (una settimana), **Tra un po’** (un mese, poi ogni volta di più) o **Non più**; nella memoria resta comunque. **Chiedimela** nasconde le parole che scegli, o mette prima la tua domanda, così puoi provare a ricordare prima di guardare. Non c’è niente da recuperare: i giorni che salti non si accumulano.
 
 Quando apri un articolo vicino a qualcosa che hai conservato, Read ti dice che lo sai già e ti mostra la tua sottolineatura.
 

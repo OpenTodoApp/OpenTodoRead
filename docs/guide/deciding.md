@@ -57,6 +57,10 @@ The page of a YouTube video, from a channel you follow or saved in **Later**, is
 
 **Later** is for what you have not read yet. **Keep** is for what you want to find again: it puts a copy in your [memory](memory.md) for good, with your highlights and notes, even if the site takes it down.
 
+## What you have already read
+
+A source or a folder opens on what is unread. Above its list, **All** shows what you have read too, and **Later** what you put off. When nothing is unread, **Show what you have read** does the same.
+
 ## The contents of a long text
 
 A book, or an article of ten minutes or more with at least three headings, has a list button above it: **Contents**. It shows the chapters, the minutes each takes and the one you are in; press one to go there. **Listen** is then behind the three dots. The names are the headings of the text, so a book that does not mark its chapters as headings has no contents here.
