@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Do anything from one field.** `⌘K`, or `Ctrl+K`, opens the command bar: type part of a name to go to a source, a folder, a
+  collection, a watcher or any screen, or to add a source, save a page or make a watcher.
 - **Go anywhere from the keyboard.** Press `g` and then a letter: `t` Today, `h` Listen, `l` Later, `m` Memory, `e` Explore, `s`
   Settings. In a list the arrows move as `j` and `k` do. Press `?` for all the keys, those of the screen you are on first. The keys
   you know stay as they were.
@@ -39,8 +41,6 @@ until 1.0, a new 0.x may need a step, and it is written here.
   going back without one.** 0.7.0 does not open data that 0.8.0 has opened. The backup is in `/data/backups` (without
   Docker, `opentodoread backup`). To return, [restore it](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md#restoring-and-a-drill)
   with 0.7.0. Backups made after the update do not open in 0.7.0.
-- **Do anything from one field.** `⌘K`, or `Ctrl+K`, opens the command bar: type part of a name to go to a source, a folder, a
-  collection, a watcher or any screen, or to add a source, save a page or make a watcher.
 - **Choose the language of a summary.** At the top of a summary: the language of the app, that of the article, English,
   Italian or Ukrainian. **Regenerate** writes it again, and Settings › AI has the language each summary starts from.
   Thanks to Oleksandr (@kryvets). *For scripts and agents:* `language` and `refresh` on
