@@ -4311,7 +4311,7 @@
                 }
               }
             },
-            "description": "Not Found: `not_found`"
+            "description": "Not Found: `not_found`, `original_missing`"
           }
         },
         "summary": "The original of an article that came from a file (its file says the type).",

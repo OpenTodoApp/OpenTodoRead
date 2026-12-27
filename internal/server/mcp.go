@@ -437,7 +437,7 @@ var mcpTools = []schema{
 			"folder":  str("The sources' folder for those followed."),
 		})},
 	{"name": "list_backups", "title": "Backups", "annotations": readOnly,
-		"description": "The backups this server keeps (newest first, with size and time), how many it keeps (one a day; 0 when off) and the folder on the server. A backup holds the database and the secrets; it is downloaded in the app, never through an agent.",
+		"description": "The backups this server keeps (newest first, with size and time), how many it keeps (one a day; 0 when off) and the folder on the server. A backup holds the database and the secrets, and the originals of books and documents are beside the backups, each once; it is downloaded without them in the app, never through an agent.",
 		"inputSchema": object(nil, schema{})},
 	{"name": "server_health", "title": "How the server is", "annotations": readOnly,
 		"description": "How the server is doing: whether it is ready, how fast and how often it answers, the database's size, the sources that fail, what each background job did last, the search index and memory used. Use it when something seems slow, late or missing.",

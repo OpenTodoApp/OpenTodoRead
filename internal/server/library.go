@@ -101,6 +101,11 @@ func (s *Server) bringOne(ctx context.Context, f *readlater.File, l *readlater.L
 		}
 		return !known, nil
 	}
+	if file != nil {
+		if err := s.Store.MendFile(ctx, file.hash, file.data); err != nil {
+			return false, err
+		}
+	}
 
 	in := s.savedLink(f, l)
 	var made *store.NewItem // of a file whose text is needed

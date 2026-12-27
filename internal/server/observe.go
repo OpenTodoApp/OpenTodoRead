@@ -25,18 +25,19 @@ import (
 
 // The background jobs, by the name metrics and the health view give them. The fetcher is fetch.Job.
 const (
-	jobTag      = "tag"
-	jobCollect  = "collect"
-	jobVectors  = "vectors"
-	jobMemory   = "memory"
-	jobGalaxy   = "galaxy"
-	jobWatchers = "watchers"
-	jobOpenTodo = "opentodo"
-	jobMail     = "mail"
-	jobPages    = "pages"
-	jobImported = "imported"
-	jobBackup   = "backup"
-	jobSweep    = "sweep"
+	jobTag       = "tag"
+	jobCollect   = "collect"
+	jobVectors   = "vectors"
+	jobMemory    = "memory"
+	jobGalaxy    = "galaxy"
+	jobWatchers  = "watchers"
+	jobOpenTodo  = "opentodo"
+	jobMail      = "mail"
+	jobPages     = "pages"
+	jobImported  = "imported"
+	jobBackup    = "backup"
+	jobSweep     = "sweep"
+	jobOriginals = "originals"
 
 	sweepEvery = 10 * time.Minute
 	// slowRequest is when an answer is worth a line in the log whatever its level.
@@ -62,6 +63,7 @@ func (s *Server) observeSelf() {
 	if !s.Demo {
 		s.Observe.Expect(jobPages, pagesEvery)
 		s.Observe.Expect(jobImported, waitingEvery)
+		s.Observe.Expect(jobOriginals, originalsEvery)
 	}
 	if s.Backups != nil && !s.Demo {
 		s.Observe.Expect(jobBackup, backupLook)

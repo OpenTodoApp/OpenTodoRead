@@ -5,6 +5,18 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Your books and PDFs no longer make every backup bigger.** Their originals are now files in the data folder, `originals/`, and
+  not in the database. The backups share one copy of each, in `backups/originals/`. What you brought in before moves there by itself
+  after the update, while Read works; nothing to do, and nothing is lost if it is stopped halfway. *If you copy your backups
+  elsewhere, copy the whole folder, `originals/` too:* an archive alone no longer has the books' and PDFs' originals.
+  [How it works, and how to get the room back](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md). Thanks to
+  giba0 (@giba0).
+- **Going back to 0.9.0.** It opens the same data, with every text, highlight and note, but it does not find the originals that have
+  moved: they do not open, the pictures in books are blank, and the backups it makes leave them out. They open again once you
+  update again.
+- **A lost original can be put back.** If the file of a book or PDF is missing, Read says so; bring the same file in again and it
+  goes back to the article it had, with its highlights.
+
 ## 0.9.0 - 2026-12-27
 
 - **Updating needs no step.** The data does not change shape, and 0.8.0 still opens what 0.9.0 has opened, so you can go back. A

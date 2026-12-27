@@ -66,6 +66,9 @@ func (s *Server) backupNow(ctx context.Context) (backup.Info, error) {
 	if errors.Is(err, backup.ErrExists) {
 		return made, errBackupJust
 	}
+	if len(made.Missing) > 0 {
+		s.Log.Warn("the backup lacks originals of files that are missing or damaged", "originals", len(made.Missing))
+	}
 	return made, err
 }
 

@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sync"
+	"time"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/secrets"
 
@@ -29,6 +31,9 @@ type Store struct {
 	// Keys and tokens live outside the database (package secrets): the AI's keys, the OpenTodo token, the
 	// mailbox's password, the names and passwords of sources and the server's own keys.
 	aiKeys, otdTokens, serverKeys, mailPasswords, sourceLogins *secrets.File
+	// files is over the folder of originals and what the database says is in it; alone is since when a file there has no article.
+	files sync.Mutex
+	alone map[string]time.Time
 }
 
 // ErrNotFound says that there is no such row.
