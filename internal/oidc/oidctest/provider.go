@@ -38,6 +38,8 @@ type Provider struct {
 	Server       *httptest.Server
 	ClientID     string
 	ClientSecret string
+	// Redirect is where the client registered that people are sent back to: nowhere else.
+	Redirect string
 
 	RSA   *rsa.PrivateKey
 	EC    *ecdsa.PrivateKey
@@ -78,7 +80,7 @@ type TB interface {
 // New starts a provider; it is closed with the test.
 func New(t TB) *Provider {
 	t.Helper()
-	p := &Provider{ClientID: "read", ClientSecret: "s3cret-value-1234", alg: "RS256", codes: map[string]grant{},
+	p := &Provider{ClientID: "read", ClientSecret: "s3cret-value-1234", Redirect: "https://read.example.com/api/v1/oidc/callback", alg: "RS256", codes: map[string]grant{},
 		user: User{Subject: "user-1", Email: "ada@example.com", Name: "Ada"}}
 	var err error
 	if p.RSA, err = rsa.GenerateKey(rand.Reader, 2048); err != nil {
@@ -142,8 +144,7 @@ func (p *Provider) authorize(w http.ResponseWriter, r *http.Request) {
 	u := p.user
 	errCode := p.AuthorizeError
 	p.mu.Unlock()
-	back, err := url.Parse(q.Get("redirect_uri"))
-	if err != nil || q.Get("response_type") != "code" || q.Get("code_challenge_method") != "S256" {
+	if q.Get("redirect_uri") != p.Redirect || q.Get("response_type") != "code" || q.Get("code_challenge_method") != "S256" {
 		http.Error(w, "bad request", http.StatusBadRequest)
 		return
 	}
@@ -157,8 +158,7 @@ func (p *Provider) authorize(w http.ResponseWriter, r *http.Request) {
 		p.mu.Unlock()
 		v.Set("code", code)
 	}
-	back.RawQuery = v.Encode()
-	http.Redirect(w, r, back.String(), http.StatusFound) // #nosec G710 -- a provider for tests, which sends a test back to itself
+	http.Redirect(w, r, p.Redirect+"?"+v.Encode(), http.StatusFound)
 }
 
 func (p *Provider) token(w http.ResponseWriter, r *http.Request) {
