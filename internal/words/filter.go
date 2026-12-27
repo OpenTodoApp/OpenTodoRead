@@ -14,7 +14,7 @@ import (
 type Filter struct {
 	Field string // "kind", "is", "collection", "site", "minutes", "before" or "after"
 	// Values are what it may be, one of them is enough: for kind, "article", "podcast", "newsletter", "book", "pdf" or
-	// "video"; for is, "unread", "read", "later", "kept" or "started"; the names of collections, folded; and sites, as in
+	// "video"; for is, "unread", "read", "later", "kept", "started" or "new"; the names of collections, folded; and sites, as in
 	// "example.com".
 	Values []string
 	// Min and Max are the minutes it may take, both included.
@@ -44,7 +44,7 @@ var values = map[string]map[string]string{
 	"kind": {"article": "article", "articolo": "article", "podcast": "podcast", "newsletter": "newsletter",
 		"book": "book", "libro": "book", "pdf": "pdf", "video": "video"},
 	"is": {"unread": "unread", "nuovo": "unread", "read": "read", "letto": "read", "later": "later", "dopo": "later",
-		"kept": "kept", "tenuto": "kept", "started": "started", "iniziato": "started"},
+		"kept": "kept", "tenuto": "kept", "started": "started", "iniziato": "started", "new": "new", "maiaperto": "new"},
 }
 
 var (

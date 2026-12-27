@@ -1,0 +1,80 @@
+package server
+
+import (
+	"fmt"
+	"slices"
+	"testing"
+	"time"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+)
+
+// The lists of the library are on the API and MCP, and an article is moved from one to another by its state.
+func TestOneLibrary(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	now := time.Date(2026, 12, 20, 9, 0, 0, 0, time.UTC)
+	s.Now = func() time.Time { return now }
+	b := &browser{t: t, s: s}
+	b.must(401, "GET", "/api/v1/items?show=recent", nil)
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "Ada", "password": "a long password"})
+	src := b.must(201, "POST", "/api/v1/sources", map[string]string{"url": feedServer(t).URL + "/feed.xml"})["source"].(map[string]any)["id"].(string)
+	if _, err := s.Store.AddItems(t.Context(), src, []store.NewItem{{GUID: "a", Title: "Bridges", Published: now}, {GUID: "b", Title: "Bread", Published: now}}, now); err != nil {
+		t.Fatal(err)
+	}
+	ids := map[string]any{}
+	for _, it := range b.must(200, "GET", "/api/v1/items?show=all", nil)["items"].([]any) {
+		m := it.(map[string]any)
+		ids[m["title"].(string)] = m["id"]
+	}
+	bridges, bread := fmt.Sprintf("/api/v1/items/%v", ids["Bridges"]), fmt.Sprintf("/api/v1/items/%v", ids["Bread"])
+	list := func(show string) (all []string) {
+		t.Helper()
+		for _, it := range b.must(200, "GET", "/api/v1/items?show="+show, nil)["items"].([]any) {
+			m := it.(map[string]any)
+			all = append(all, fmt.Sprintf("%v %v", m["title"], m["state"]))
+		}
+		return all
+	}
+	expect := func(show string, want ...string) {
+		t.Helper()
+		if got := list(show); !slices.Equal(got, want) {
+			t.Errorf("%s: %v, want %v", show, got, want)
+		}
+	}
+	// Opening is not reading.
+	b.must(200, "GET", bridges, nil)
+	expect("recent", "Bridges started")
+	expect("toread", "Bridges started")
+	if a := b.must(200, "GET", "/api/v1/items?show=recent", nil)["items"].([]any)[0].(map[string]any); a["touched"] != "2026-12-20T09:00:00Z" || a["readAt"] != nil {
+		t.Errorf("touched: %v", a)
+	}
+	now = now.Add(time.Hour)
+	b.must(204, "PATCH", bread, map[string]string{"state": "read"})
+	b.must(204, "PATCH", bridges, map[string]string{"state": "skipped"})
+	expect("read", "Bread read")
+	expect("recent", "Bread read", "Bridges skipped")
+	b.must(400, "PATCH", bread, map[string]string{"state": "later"})
+	b.must(400, "PATCH", bread, map[string]string{"state": "lost"})
+	b.must(404, "PATCH", "/api/v1/items/99999", map[string]string{"state": "read"})
+	b.must(400, "GET", "/api/v1/items?show=lost", nil)
+	(&browser{t: t, s: s}).must(401, "PATCH", bread, map[string]string{"state": "read"})
+
+	agent := &browser{t: t, s: s, token: b.must(201, "POST", "/api/v1/tokens", map[string]string{"name": "x"})["secret"].(string)}
+	if out, failed := tool(t, agent, "mark_read", map[string]any{"ids": []any{ids["Bread"]}, "state": "new"}); failed || out["changed"] != 1.0 {
+		t.Errorf("state on MCP: %v", out)
+	}
+	if out, failed := tool(t, agent, "mark_read", map[string]any{"ids": []any{ids["Bread"]}, "state": "lost"}); !failed {
+		t.Errorf("no such state on MCP: %v", out)
+	}
+	if out, failed := tool(t, agent, "list_articles", map[string]any{"show": "recent"}); failed || len(out["articles"].([]any)) != 1 {
+		t.Errorf("recent on MCP: %v", out)
+	}
+	if out, failed := tool(t, agent, "list_articles", map[string]any{"show": "lost"}); !failed {
+		t.Errorf("no such list on MCP: %v", out)
+	}
+	// A collection says that its order is its own only when it has one.
+	b.must(204, "PUT", bread+"/labels/"+"Do%20simple%20things%20last%20longer%20than%20clever%20ones%3F", nil)
+	if got := b.must(200, "GET", "/api/v1/items?show=all&label=Do+simple+things+last+longer+than+clever+ones%3F", nil); got["order"] != "newest" || len(got["items"].([]any)) != 1 {
+		t.Errorf("a collection: %v", got)
+	}
+}

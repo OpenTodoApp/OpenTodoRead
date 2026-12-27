@@ -54,18 +54,21 @@ const usage = `otr reads OpenTodo Read from a terminal.
       -login NAME, here and in preview, when the site asks for a name and a password
   otr list [flags] [words] articles, newest first: unread by default, or those with the words
       -all -source ID -folder NAME -label NAME -n 20
+      -show recent|toread|read|new   the lists of your library: what you touched, the last first; what you put off or left
+            before its end; what you read; what you never opened. Each says where the article is
       -order oldest from the first one, to read a blog or a series as it was written; chosen as the app lists it
       -order oldest|newest -remember with -source or -folder: the app lists it so from now on
       a search, here and in otr watch and otr memory, goes in single quotes when it says more than words:
       otr list 'apple -recipe "vision pro" title:review author:gruber source:verge'
       ("exact words", -word to leave out, title: author: source: to look only there)
       otr list 'kind:podcast minutes:<30 is:unread after:7d'
-      (also before:2026-12-01, minutes:>20, minutes:5-15, is:read, is:later, is:kept, and a dash before any)
+      (also before:2026-12-01, minutes:>20, minutes:5-15, is:read, is:later, is:kept, is:started, is:new, and a dash before any)
   otr read ID              an article as plain text, whole: from its own page when its feed cuts it
       -page reads the page anyway, or an episode's transcript; -feed goes back to the feed's text
       -continue starts where you stopped, in the app or as -stopped N says, a character of the text (0 starts over)
   otr read ID -o FILE      the original of what came from a file: a book, a PDF
   otr mark ID…  [-unread]  mark read, or unread
+      -state new|started|read|skipped   where it is: as if never opened, to finish, read, or set aside without reading
   otr later                what you put off, with when it comes back
   otr later ID… [-until tonight|tomorrow|weekend|someday|TIME]   put off for later (someday by default);
                            -until "" takes them back
@@ -162,14 +165,6 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr echoes               new articles that follow up something you kept
   otr know [-ai] SUBJECT   what you know of a subject: what you kept, your highlights and notes, when, what is new
                            -ai adds a short answer from what you kept, with its citations (needs the AI set up)
-  otr routes [ID]       the routes you carry, or one with what you think now and how you got there
-  otr routes -new TITLE [-think TEXT]   open a route (a question or a subject), with what you think so far
-  otr routes ID -think TEXT   what you think now; what you thought before stays in its place
-  otr routes ID -add KEPT_ID [-bond supports|deepens|contradicts] [-why TEXT]   a kept article that bears on it
-  otr routes ID -rename TITLE | -rm ID   reword or remove a route (what you kept stays)
-  otr routes -step ID [-bond B] [-why TEXT] | -step ID -undo   change a step, or take it out; -place N moves it, 1 first
-  otr routes ID -ways N   more kept things that could come next, from near to far
-  otr routes -kept KEPT_ID   your routes, closest to something kept first
   otr opentodo             your link to OpenTodo: what goes there, what came back lately
   otr opentodo ID…         send articles to OpenTodo now, as a task each or into the digest
   otr opentodo -sync       bring both sides together now: done there is read here, and back
@@ -396,6 +391,8 @@ type article struct {
 	Place     int      `json:"place"`
 	Published string   `json:"published"`
 	Read      bool     `json:"read"`
+	State     string   `json:"state"`
+	Touched   string   `json:"touched"`
 	Kept      int64    `json:"kept"`
 	Labels    []string `json:"labels"`
 }
@@ -434,6 +431,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	undo := fs.Bool("undo", false, "")
 	keepName := fs.String("keep", "", "")
 	unread := fs.Bool("unread", false, "")
+	show := fs.String("show", "", "")
+	state := fs.String("state", "", "")
+	keptID := fs.Int64("kept", 0, "")
 	done := fs.Bool("done", false, "")
 	news := fs.String("news", "", "")
 	again := fs.Bool("again", false, "")
@@ -538,8 +538,6 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	laterID := fs.String("later", "", "")
 	neverID := fs.String("never", "", "")
 	askID := fs.String("ask", "", "")
-	var q routeFlags
-	q.define(fs)
 	otd := map[string]any{}
 	fs.Func("moments", "", func(v string) error {
 		list := []string{}
@@ -831,6 +829,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		if *all || len(words) > 0 {
 			q.Set("show", "all")
 		}
+		if *show != "" {
+			q.Set("show", *show)
+		}
 		if folder != nil {
 			q.Set("folder", *folder)
 		}
@@ -874,6 +875,13 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 				mark = "*"
 			case !a.Read:
 				mark = "•"
+			}
+			if *show != "" { // the lists of the library say where each article is, and since when
+				day := ""
+				if at, err := time.Parse(time.RFC3339, a.Touched); err == nil {
+					day = at.Local().Format("Mon 2 Jan")
+				}
+				mark += "\t" + a.State + "\t" + day
 			}
 			fmt.Fprintf(t, "%d\t%s\t%s\t%s\n", a.ID, mark, a.Source, a.Title)
 		}
@@ -946,9 +954,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
-		state := map[string]bool{"read": !*unread}
+		change := map[string]any{"read": !*unread}
+		if *state != "" {
+			change = map[string]any{"state": *state}
+		}
 		for _, id := range list {
-			if err := c.call(ctx, "PATCH", fmt.Sprintf("/api/v1/items/%d", id), state, nil); err != nil {
+			if err := c.call(ctx, "PATCH", fmt.Sprintf("/api/v1/items/%d", id), change, nil); err != nil {
 				return fmt.Errorf("%d: %w", id, err)
 			}
 		}
@@ -1277,11 +1288,11 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		return t.Flush()
 	case "share":
-		if q.kept != 0 {
+		if *keptID != 0 {
 			if len(words) > 0 {
 				return errors.New("otr share -kept ID [-renew] [-stop]")
 			}
-			return sharePage(ctx, c, q.kept, *renew, *stop, *asJSON, out)
+			return sharePage(ctx, c, *keptID, *renew, *stop, *asJSON, out)
 		}
 		return share(ctx, c, words, whole, *renew, *stop, *asJSON, out)
 	case "collect":
@@ -1360,8 +1371,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	case "explain":
 		const how = "otr explain ID WORDS… [-translate | -question TEXT] (or -kept ID WORDS…)"
 		body := map[string]any{"lang": language(), "do": "explain"}
-		if q.kept != 0 {
-			body["kept"] = q.kept
+		if *keptID != 0 {
+			body["kept"] = *keptID
 		} else {
 			if len(words) < 2 {
 				return errors.New(how)
@@ -2609,10 +2620,6 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(out, "%d placed in %q.\n", len(list), *category)
 		}
 		return nil
-	case "routes":
-		q.remove = *rm
-		q.undo = *undo
-		return q.run(ctx, c, words, *asJSON, raw, out)
 	case "mail":
 		path, method, body := "/api/v1/mail", "GET", any(nil)
 		switch {

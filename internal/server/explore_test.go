@@ -44,7 +44,7 @@ func TestExplore(t *testing.T) {
 	}
 	add("alone", "", 3)
 	add("rare", "Work", 2)
-	// Every source but one is opened; some are unread again.
+	// Every source but one is opened; some are as if they never were. What was opened and not finished is not offered.
 	for _, it := range b.must(200, "GET", "/api/v1/items?show=all&limit=100", nil)["items"].([]any) {
 		m := it.(map[string]any)
 		if m["sourceId"] == ids["rare"] {
@@ -52,8 +52,11 @@ func TestExplore(t *testing.T) {
 		}
 		at := fmt.Sprintf("/api/v1/items/%v", m["id"])
 		b.must(200, "GET", at, nil)
-		again := slices.Contains([]any{"busy 1", "busy 2", "calm 0", "alone 2"}, m["title"])
-		b.must(204, "PATCH", at, map[string]any{"read": !again})
+		if slices.Contains([]any{"busy 1", "busy 2", "calm 0", "alone 2"}, m["title"]) {
+			b.must(204, "PATCH", at, map[string]any{"state": "new"})
+		} else if m["title"] != "busy 0" {
+			b.must(204, "PATCH", at, map[string]any{"read": true})
+		}
 	}
 	s.exploreExpect(t, b, "rare 0", "Home: calm 0, busy 1", "Work: rare 1", ": alone 2")
 	now = now.AddDate(0, 0, 15)

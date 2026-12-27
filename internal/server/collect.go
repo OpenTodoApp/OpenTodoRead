@@ -32,9 +32,10 @@ const (
 	newADay = 2
 	// shelfMost is how many collections the model is told of.
 	shelfMost = 100
-	// labelMost is how long the name of a collection is, at most: in characters for the person's, in bytes for one the
-	// AI makes.
-	labelMost = 40
+	// labelMost is how long the name of a collection is, at most, in characters: a question fits. aiLabelMost is the
+	// same for one the AI makes, in bytes.
+	labelMost   = 200
+	aiLabelMost = 40
 )
 
 func (s *Server) collectRoutes() {
@@ -176,7 +177,7 @@ func placeIn(shelf *store.Shelf, batch []store.ToTag, found []collected, needs i
 // newLabel cleans the name the model gives a new collection, and says whether it can be one.
 func newLabel(name string) (string, bool) {
 	name = strings.Join(strings.Fields(html.UnescapeString(name)), " ")
-	ok := len(name) <= labelMost && len([]rune(name)) >= 2 && !strings.ContainsFunc(name, func(r rune) bool { return !unicode.IsPrint(r) })
+	ok := len(name) <= aiLabelMost && len([]rune(name)) >= 2 && !strings.ContainsFunc(name, func(r rune) bool { return !unicode.IsPrint(r) })
 	return name, ok
 }
 

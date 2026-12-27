@@ -28,11 +28,11 @@ func TestRetentionKeepsWhatAPersonChose(t *testing.T) {
 		}
 		return items
 	}
-	if _, err := s.AddItems(ctx, src.ID, batch(0, 10, now), now); err != nil {
+	if _, err := s.AddItems(ctx, src.ID, batch(0, 11, now), now); err != nil {
 		t.Fatal(err)
 	}
 	ids := map[string]int64{}
-	for i, name := range []string{"kept", "later", "collection", "picked", "opentodo", "plain", "read-later", "rule-label", "done-opentodo", "ai-label"} {
+	for i, name := range []string{"kept", "later", "collection", "picked", "opentodo", "plain", "read-later", "rule-label", "done-opentodo", "ai-label", "opened"} {
 		var id int64
 		if err := s.db.QueryRowContext(ctx, "SELECT id FROM items WHERE guid = ?", fmt.Sprint(i)).Scan(&id); err != nil {
 			t.Fatal(err)
@@ -63,7 +63,10 @@ func TestRetentionKeepsWhatAPersonChose(t *testing.T) {
 	_, err = s.db.ExecContext(ctx, "UPDATE otd_tasks SET closed_at = ? WHERE task_id = 't2'", now.Unix())
 	must(err)
 
-	// A busy source: KeepItems newer articles push the first ten out, but not what was chosen.
+	must(s.Opened(ctx, ids["opened"], now))
+	must(s.SetRead(ctx, ids["opened"], true, now)) // read: to be found again
+
+	// A busy source: KeepItems newer articles push the first eleven out, but not what was chosen.
 	later := now.Add(time.Hour)
 	if _, err := s.AddItems(ctx, src.ID, batch(100, KeepItems, later), later); err != nil {
 		t.Fatal(err)
@@ -78,7 +81,7 @@ func TestRetentionKeepsWhatAPersonChose(t *testing.T) {
 		}
 		return out
 	}
-	want := map[string]bool{"kept": true, "later": true, "collection": true, "picked": true, "opentodo": true,
+	want := map[string]bool{"kept": true, "later": true, "collection": true, "picked": true, "opentodo": true, "opened": true,
 		"plain": false, "read-later": false, "rule-label": false, "ai-label": false, "done-opentodo": false}
 	if got := kept(); fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Fatalf("after a busy fetch kept %v, want %v", got, want)
@@ -90,8 +93,8 @@ func TestRetentionKeepsWhatAPersonChose(t *testing.T) {
 	must(s.RemoveExpired(ctx, later.Add(time.Hour)))
 	var left int
 	must(s.db.QueryRowContext(ctx, "SELECT count(*) FROM items WHERE source_id = ?", src.ID).Scan(&left))
-	if left != 5 {
-		t.Fatalf("after unfollowing %d articles left, want the 5 chosen", left)
+	if left != 6 {
+		t.Fatalf("after unfollowing %d articles left, want the 6 chosen", left)
 	}
 	due, err := s.DueSources(ctx, later.Add(48*time.Hour), 10)
 	must(err)
@@ -100,7 +103,7 @@ func TestRetentionKeepsWhatAPersonChose(t *testing.T) {
 	}
 	list, err := s.Items(ctx, Query{})
 	must(err)
-	if len(list) != 1 || list[0].ID != ids["kept"] {
+	if len(list) != 2 || list[0].ID != ids["opened"] || list[1].ID != ids["kept"] {
 		t.Fatalf("listed after unfollowing: %v", list)
 	}
 

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"math"
+	"slices"
 	"strings"
 	"time"
 	"unicode"
@@ -27,7 +28,10 @@ type Item struct {
 	// the start).
 	Place              int
 	Published, Fetched time.Time
-	Read               bool
+	// ReadAt is when it was read, or skipped (zero: neither), and Read whether it was. OpenedAt is when the person last
+	// opened it, and TouchedAt when they last did anything with it (zero: never).
+	Read                        bool
+	ReadAt, OpenedAt, TouchedAt time.Time
 	// Opened is whether the person ever opened it: read without it is an article they skipped.
 	Opened bool
 	// Said is the person's thumb on it: true for more like this, false for less, nil when they gave none.
@@ -56,6 +60,37 @@ type Item struct {
 	TranscriptURL string
 	// Picture is where the app asks for the picture that stands for it; empty when it has none.
 	Picture string
+	// key is its place in the list it came in, for the page after it.
+	key int64
+}
+
+// Where an article is: nothing was done with it, it is put off to read later, opened and not finished, read, or set
+// aside as read without opening it. Opening is not reading (OpenSpec change one-library).
+const (
+	StateNew     = "new"
+	StateLater   = "later"
+	StateStarted = "started"
+	StateRead    = "read"
+	StateSkipped = "skipped"
+)
+
+// State says where the article is.
+func (it *Item) State() string {
+	opened := it.OpenedAt
+	if it.HeardAt.After(opened) {
+		opened = it.HeardAt
+	}
+	switch {
+	case it.Read && opened.IsZero():
+		return StateSkipped
+	case it.Read:
+		return StateRead
+	case !it.LaterAt.IsZero() && !it.LaterAt.Before(opened):
+		return StateLater
+	case !opened.IsZero():
+		return StateStarted
+	}
+	return StateNew
 }
 
 // NewItem is an item as a fetch found it, already sanitised. Text is its plain text, for search and rules.
@@ -188,21 +223,25 @@ func setTranscript(ctx context.Context, tx *sql.Tx, id int64, address string) er
 	return err
 }
 
-// chosen is the condition that the person chose the item whose id is the column named: kept it, put it in a collection
+// chosen is the condition that the person chose the item whose id is the column named: opened it, kept it, put it in a collection
 // themselves, put it off until later and not read it yet, has it among today's five, or sent it to OpenTodo and not
 // done it yet. A chosen item outlives the KeepItems of its source and the source itself, when it is not followed any
 // more; what a rule or the AI labelled does not count, or a broad rule would keep everything.
 func chosen(id string) string {
-	return `(EXISTS (SELECT 1 FROM item_states c WHERE c.item_id = ` + id + ` AND c.later_at > 0 AND c.read_at = 0)
+	return `(EXISTS (SELECT 1 FROM item_states c WHERE c.item_id = ` + id + ` AND ((c.later_at > 0 AND c.read_at = 0) OR c.opened_at > 0))
 		OR EXISTS (SELECT 1 FROM memory c WHERE c.item_id = ` + id + ` AND c.item_id > 0)
 		OR EXISTS (SELECT 1 FROM item_labels c WHERE c.item_id = ` + id + ` AND c.rule_id = '' AND c.by_ai = 0)
 		OR EXISTS (SELECT 1 FROM picks c WHERE c.item_id = ` + id + `)
 		OR EXISTS (SELECT 1 FROM otd_tasks c WHERE c.item_id = ` + id + ` AND c.closed_at = 0))`
 }
 
-// visible is the condition that the person of the joins sub and st (itemsFrom) may see item i: they follow its
-// source, or kept it.
-const visible = "(sub.source_id IS NOT NULL OR " + isKept + ")"
+// visible is the condition that the person of the joins sub and st (itemJoins) may see item i: they follow its
+// source, opened it once, or kept it.
+const visible = "(sub.source_id IS NOT NULL OR coalesce(st.opened_at, 0) > 0 OR " + isKept + ")"
+
+// expected is the condition that item i has a place among what is still to read: what was only opened, of a source not
+// followed any more, does not.
+const expected = "(sub.source_id IS NOT NULL OR " + isKept + ")"
 
 // isKept is the condition that item i is in the memory.
 const isKept = "EXISTS (SELECT 1 FROM memory k WHERE k.item_id = i.id AND k.item_id > 0)"
@@ -226,6 +265,9 @@ type Query struct {
 	SourceID string // empty for every source followed
 	Folder   string // only sources in this folder
 	Unread   bool   // unread, and not put off until later
+	Unopened bool   // never opened nor listened to: what may still be offered
+	// Shelf is one of the lists of the library, empty for the others.
+	Shelf string
 	// Untouched leaves out what the person opened, kept, put off or collected, and what is muted already.
 	Untouched bool
 	Later     bool      // put off to read later, and unread
@@ -244,23 +286,67 @@ type Query struct {
 	After                         int64 // only items stored after this one (by id)
 	// Oldest lists the oldest first, instead of the newest.
 	Oldest bool
-	// Before lists the items that come after this one in the list (by published, then id), for the next page.
-	BeforeTime time.Time
-	BeforeID   int64
-	Limit      int
+	// ByPlace lists a collection that has an order of its own (OwnOrder) in that order; Label says which one.
+	ByPlace bool
+	// Before lists the items that come after this one in the list, by its Cursor, for the next page.
+	Before *Cursor
+	Limit  int
+}
+
+// Cursor is the place of an item in a list.
+type Cursor struct{ Key, ID int64 }
+
+// Cursor is where the item is in the list Items gave it in.
+func (it *Item) Cursor() Cursor { return Cursor{it.key, it.ID} }
+
+// The lists of the library: what the person did something with, what they put off or left before its end, what they
+// read, each by when they last touched it; and what they never opened, skipped or not, by when it was published.
+const (
+	ShelfRecent = "recent"
+	ShelfToRead = "toread"
+	ShelfRead   = "read"
+	ShelfNew    = "new"
+)
+
+// Shelves are the lists of the library.
+var Shelves = []string{ShelfRecent, ShelfToRead, ShelfRead, ShelfNew}
+
+// wasOpened says that the person opened item i (its state is st), or listened to it.
+const wasOpened = "(coalesce(st.opened_at, 0) > 0 OR coalesce(st.heard_at, 0) > 0)"
+
+// shelves are the conditions of the lists of the library. A rule may have put off what nobody touched.
+var shelves = map[string]string{
+	ShelfRecent: "st.touched_at > 0",
+	ShelfToRead: "st.item_id IS NOT NULL AND st.read_at = 0 AND (st.later_at > 0 OR " + wasOpened + ")",
+	ShelfRead:   "st.read_at > 0 AND " + wasOpened,
+	ShelfNew:    "NOT " + wasOpened + " AND NOT " + isLater,
+}
+
+// key is what a list is ordered by, with its arguments, and the way: by day of publication unless the list is of what
+// was touched, or a collection has an order of its own.
+func (q Query) key() (key string, args []any, way string) {
+	switch {
+	case q.ByPlace: // what a rule or the AI put there has no place, and comes last
+		return "(SELECT iif(o.place > 0, o.place, 1000000000) FROM item_labels o WHERE o.item_id = i.id AND o.label = ?)", []any{q.Label}, "ASC"
+	case q.Shelf == ShelfToRead:
+		return "max(st.touched_at, st.later_at)", nil, "DESC"
+	case q.Shelf == ShelfRecent, q.Shelf == ShelfRead:
+		return "st.touched_at", nil, "DESC"
+	case q.Oldest:
+		return "i.published", nil, "ASC"
+	}
+	return "i.published", nil, "DESC"
 }
 
 // itemContent is the text of item i as it is read: its page's when there is one (p), or its feed's.
 const itemContent = "coalesce(nullif(p.content, ''), i.content)"
 
 // What an item i is, with its source s and its state st: an episode, as HasAudio says; an issue of a newsletter, as
-// kindOf says; put off to read later, and unread; started and not finished, halfwayPlace being the argument; and come
-// from a file of the type given.
+// kindOf says; put off to read later, and unread; and come from a file of the type given.
 const (
-	isAudio   = "(i.enclosure_url != '' AND lower(i.enclosure_type) LIKE 'audio/%')"
-	isLater   = "(coalesce(st.read_at, 0) = 0 AND coalesce(st.later_at, 0) > 0)"
-	isStarted = "(coalesce(st.read_at, 0) = 0 AND (coalesce(st.heard, 0) > 0 OR coalesce(st.place, 0) >= ?))"
-	isFile    = "EXISTS (SELECT 1 FROM item_files f WHERE f.item_id = i.id AND f.type = ?)"
+	isAudio = "(i.enclosure_url != '' AND lower(i.enclosure_type) LIKE 'audio/%')"
+	isLater = "(coalesce(st.read_at, 0) = 0 AND coalesce(st.later_at, 0) > 0)"
+	isFile  = "EXISTS (SELECT 1 FROM item_files f WHERE f.item_id = i.id AND f.type = ?)"
 )
 
 const isMail = "(s.url LIKE '" + MailSourcePrefix + "%')"
@@ -272,7 +358,7 @@ const itemPage = "LEFT JOIN item_pages p ON p.item_id = i.id"
 var listColumns = strings.Replace(itemColumns, itemContent, "''", 1)
 
 var itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), i.url, i.title, i.author, ` + itemContent + `, i.summary,
-	i.enclosure_url, i.enclosure_type, i.published, coalesce(st.read_at, 0) > 0,
+	i.enclosure_url, i.enclosure_type, i.published, coalesce(st.read_at, 0), coalesce(st.touched_at, 0),
 	coalesce((SELECT json_group_array(label) FROM (SELECT label FROM item_labels WHERE item_id = i.id ORDER BY label)), '[]'),
 	coalesce((SELECT json_group_array(json_object('label', label, 'temporary', json(iif(temporary, 'true', 'false')))) FROM
 	 (SELECT l.label, ` + temporary("l.label") + ` AS temporary FROM item_labels l WHERE l.item_id = i.id AND l.by_ai = 1 ORDER BY l.label)), '[]'),
@@ -285,7 +371,7 @@ var itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, '
 	coalesce((SELECT e.memory_id FROM memory_echoes e WHERE e.item_id = i.id
 	 ORDER BY e.score DESC LIMIT 1), 0),
 	coalesce((SELECT m.title FROM memory_echoes e JOIN memory m ON m.id = e.memory_id
-	 WHERE e.item_id = i.id ORDER BY e.score DESC LIMIT 1), ''), coalesce(st.opened_at, 0) > 0,
+	 WHERE e.item_id = i.id ORDER BY e.score DESC LIMIT 1), ''), coalesce(st.opened_at, 0),
 	(SELECT f.more FROM pick_feedback f WHERE f.item_id = i.id),
 	coalesce(p.content, '') != '', coalesce(p.said, 0), coalesce(p.said_by, ''), i.transcript_url, coalesce(p.tries, 0), coalesce(p.tried_at, 0), coalesce(p.refused, 0), coalesce(sub.pages, ''), coalesce(sub.proxy, 0),
 	i.enclosure_seconds, coalesce(st.heard, 0), coalesce(st.heard_at, 0), coalesce(st.place, 0), i.fetched_at, i.picture`
@@ -296,14 +382,15 @@ func (it *Item) UnreadAt(now time.Time) bool {
 	return !it.Read && !off
 }
 
-func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
+// scanItem reads itemColumns, and what comes after them into more.
+func scanItem(row interface{ Scan(...any) error }, more ...any) (*Item, error) {
 	var it Item
-	var published, laterAt, laterUntil, triedAt, heardAt, fetched int64
+	var published, readAt, touchedAt, openedAt, laterAt, laterUntil, triedAt, heardAt, fetched int64
 	var labels, byAI string
-	err := row.Scan(&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
-		&it.EnclosureURL, &it.EnclosureType, &published, &it.Read, &labels, &byAI, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.Echo, &it.EchoTitle, &it.Opened, &it.Said,
+	err := row.Scan(append([]any{&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
+		&it.EnclosureURL, &it.EnclosureType, &published, &readAt, &touchedAt, &labels, &byAI, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.Echo, &it.EchoTitle, &openedAt, &it.Said,
 		&it.FromPage, &it.Page.Said, &it.Page.SaidBy, &it.TranscriptURL, &it.Page.Tries, &triedAt, &it.Page.Refused, &it.Page.When, &it.Page.Proxy,
-		&it.Seconds, &it.Heard, &heardAt, &it.Place, &fetched, &it.Picture)
+		&it.Seconds, &it.Heard, &heardAt, &it.Place, &fetched, &it.Picture}, more...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -311,15 +398,15 @@ func scanItem(row interface{ Scan(...any) error }) (*Item, error) {
 		return nil, err
 	}
 	it.Published, it.Fetched, it.Page.TriedAt = time.Unix(published, 0), time.Unix(fetched, 0), time.Unix(triedAt, 0)
-	if heardAt > 0 {
-		it.HeardAt = time.Unix(heardAt, 0)
+	moment := func(unix int64) (at time.Time) {
+		if unix > 0 {
+			at = time.Unix(unix, 0)
+		}
+		return at
 	}
-	if laterAt > 0 {
-		it.LaterAt = time.Unix(laterAt, 0)
-	}
-	if laterUntil > 0 {
-		it.LaterUntil = time.Unix(laterUntil, 0)
-	}
+	it.ReadAt, it.OpenedAt, it.TouchedAt = moment(readAt), moment(openedAt), moment(touchedAt)
+	it.HeardAt, it.LaterAt, it.LaterUntil = moment(heardAt), moment(laterAt), moment(laterUntil)
+	it.Read, it.Opened = readAt > 0, openedAt > 0
 	return &it, errors.Join(json.Unmarshal([]byte(labels), &it.Labels), json.Unmarshal([]byte(byAI), &it.AILabels))
 }
 
@@ -338,8 +425,14 @@ func (q Query) where() (string, []any) {
 		args = append(args, q.Folder)
 	}
 	if q.Unread {
-		where = append(where, unreadNow)
+		where = append(where, expected, unreadNow)
 		args = append(args, q.Now.Unix())
+	}
+	if q.Unopened {
+		where = append(where, "NOT "+wasOpened)
+	}
+	if q.Shelf != "" {
+		where = append(where, shelves[q.Shelf])
 	}
 	if q.Read {
 		where = append(where, "NOT ("+unreadNow+")")
@@ -393,13 +486,14 @@ func (q Query) where() (string, []any) {
 		where = append(where, "i.id > ?")
 		args = append(args, q.After)
 	}
-	if !q.BeforeTime.IsZero() {
-		if q.Oldest {
-			where = append(where, "(i.published > ? OR (i.published = ? AND i.id > ?))")
-		} else {
-			where = append(where, "(i.published < ? OR (i.published = ? AND i.id < ?))")
+	if q.Before != nil {
+		key, keyArgs, way := q.key()
+		after := "<"
+		if way == "ASC" {
+			after = ">"
 		}
-		args = append(args, q.BeforeTime.Unix(), q.BeforeTime.Unix(), q.BeforeID)
+		where = append(where, "("+key+", i.id) "+after+" (?, ?)")
+		args = append(append(args, keyArgs...), q.Before.Key, q.Before.ID)
 	}
 	return "FROM items i " + itemJoins + " WHERE " + strings.Join(where, " AND "), args
 }
@@ -413,7 +507,8 @@ const itemJoins = `JOIN sources s ON s.id = i.source_id
 // Items lists items, newest first unless q says otherwise. Content is left out: a list shows the summary.
 func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 	from, args := q.where()
-	if q.Search != "" && q.SourceID == "" {
+	key, keyArgs, way := q.key()
+	if q.Search != "" && q.SourceID == "" && key == "i.published" {
 		// A search walks the articles in the list's order and keeps those that match, which stops at the page. Left to
 		// itself SQLite looks up every match and sorts them: 0.2 s for a common word in a year of 200 sources.
 		from = strings.Replace(from, "FROM items i ", "FROM items i INDEXED BY items_published ", 1)
@@ -422,28 +517,26 @@ func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 	if limit <= 0 || limit > 200 {
 		limit = 50
 	}
-	args = append(args, limit)
-	way := "DESC"
-	if q.Oldest {
-		way = "ASC"
-	}
+	args = append(slices.Concat(keyArgs, args), limit)
 	// The page is chosen on ids alone, and only its rows get their columns: SQLite computes every column of every
 	// match before it sorts, and a column here runs five subqueries, so a search that matches thousands of articles
 	// took most of a second (finding S1 of docs/review/2026-12-21-architecture-review.md).
 	// #nosec G202 -- fixed columns and the filter of Query.where, whose values are parameters
-	rows, err := s.rd.QueryContext(ctx, "WITH page AS MATERIALIZED (SELECT i.id, i.published "+from+
-		" ORDER BY i.published "+way+", i.id "+way+" LIMIT ?) SELECT "+listColumns+
-		" FROM page JOIN items i ON i.id = page.id "+itemJoins+" ORDER BY page.published "+way+", page.id "+way, args...)
+	rows, err := s.rd.QueryContext(ctx, "WITH page AS MATERIALIZED (SELECT i.id, "+key+" AS key "+from+
+		" ORDER BY key "+way+", i.id "+way+" LIMIT ?) SELECT "+listColumns+", page.key"+
+		" FROM page JOIN items i ON i.id = page.id "+itemJoins+" ORDER BY page.key "+way+", page.id "+way, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = rows.Close() }()
 	var all []Item
 	for rows.Next() {
-		it, err := scanItem(rows)
+		var key int64
+		it, err := scanItem(rows, &key)
 		if err != nil {
 			return nil, err
 		}
+		it.key = key
 		all = append(all, *it)
 	}
 	return all, rows.Err()
@@ -500,8 +593,37 @@ func (s *Store) SetRead(ctx context.Context, id int64, read bool, now time.Time)
 	if read {
 		at = now.Unix()
 	}
-	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at) VALUES (?, ?)
-		ON CONFLICT DO UPDATE SET read_at = excluded.read_at`, id, at)
+	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at, touched_at) VALUES (?, ?, ?)
+		ON CONFLICT DO UPDATE SET read_at = excluded.read_at, touched_at = excluded.touched_at`, id, at, now.Unix())
+	return err
+}
+
+// ErrState says that a state is not one a person can give an article.
+var ErrState = errors.New("not a state")
+
+// SetState puts an article where the person says it is, whatever was done with it: new is as if they never touched it,
+// started opened and to finish, read read, also when it never was opened here, and skipped set aside. Putting it off has
+// a time, and is SetLater's.
+func (s *Store) SetState(ctx context.Context, id int64, state string, now time.Time) error {
+	if _, err := s.Item(ctx, id); err != nil {
+		return err
+	}
+	const row = "INSERT INTO item_states (item_id, read_at, opened_at, touched_at) VALUES (?1, ?2, ?3, ?4) ON CONFLICT DO UPDATE SET read_at = ?2, "
+	const forgotten = "opened_at = ?3, touched_at = ?4, heard = 0, heard_at = 0, place = 0"
+	at := now.Unix()
+	var err error
+	switch state {
+	case StateNew:
+		_, err = s.db.ExecContext(ctx, row+forgotten+", later_at = 0, later_until = 0", id, 0, 0, 0)
+	case StateStarted:
+		_, err = s.db.ExecContext(ctx, row+"opened_at = iif(opened_at > 0, opened_at, ?3), touched_at = ?4, later_at = 0, later_until = 0", id, 0, at, at)
+	case StateRead:
+		_, err = s.db.ExecContext(ctx, row+"opened_at = iif(opened_at > 0, opened_at, ?3), touched_at = ?4", id, at, at, at)
+	case StateSkipped:
+		_, err = s.db.ExecContext(ctx, row+forgotten, id, at, 0, at)
+	default:
+		err = ErrState
+	}
 	return err
 }
 
@@ -543,20 +665,20 @@ func (s *Store) SetHeard(ctx context.Context, id int64, at, seconds int, finishe
 				return err
 			}
 		}
-		_, err := tx.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at, heard, heard_at) VALUES (?, ?, ?, ?)
-			ON CONFLICT DO UPDATE SET heard = excluded.heard, heard_at = excluded.heard_at,
+		_, err := tx.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at, heard, heard_at, touched_at) VALUES (?1, ?2, ?3, ?4, ?4)
+			ON CONFLICT DO UPDATE SET heard = excluded.heard, heard_at = excluded.heard_at, touched_at = excluded.touched_at,
 			read_at = iif(read_at > 0, read_at, excluded.read_at)`, id, readAt, at, now.Unix())
 		return err
 	})
 }
 
 // SetPlace keeps where the person stopped reading an article; 0 is from the start, also once they reached the end.
-func (s *Store) SetPlace(ctx context.Context, id int64, place int) error {
+func (s *Store) SetPlace(ctx context.Context, id int64, place int, now time.Time) error {
 	if _, err := s.Item(ctx, id); err != nil {
 		return err
 	}
-	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, place) VALUES (?, ?)
-		ON CONFLICT DO UPDATE SET place = excluded.place`, id, place)
+	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, place, touched_at) VALUES (?, ?, ?)
+		ON CONFLICT DO UPDATE SET place = excluded.place, touched_at = excluded.touched_at`, id, place, now.Unix())
 	return err
 }
 
@@ -572,8 +694,8 @@ func (s *Store) SetLater(ctx context.Context, id int64, at, until time.Time) err
 		}
 		return t.Unix()
 	}
-	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, later_at, later_until) VALUES (?, ?, ?)
-		ON CONFLICT DO UPDATE SET later_at = excluded.later_at, later_until = excluded.later_until,
+	_, err := s.db.ExecContext(ctx, `INSERT INTO item_states (item_id, later_at, later_until, touched_at) VALUES (?1, ?2, ?3, ?2)
+		ON CONFLICT DO UPDATE SET touched_at = max(touched_at, excluded.touched_at), later_at = excluded.later_at, later_until = excluded.later_until,
 		read_at = iif(excluded.later_at > 0, 0, read_at)`,
 		id, unix(at), unix(until))
 	return err
