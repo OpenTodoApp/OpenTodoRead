@@ -43,8 +43,8 @@ The browser's `title` is not used; `npm test` fails on it and on an icon button 
 ## The reader
 
 The frame is OpenTodo's (proposal A of `Proposals/shell`, chosen on 2026-12-20): a 15rem sidebar from 1024 px with the
-logo and name at the top, the destinations, what is talked about, sources in folders, labels, and the account with the
-brand line at the foot (`web/src/reader/Sidebar.tsx`, built from `SidebarItem`, `SidebarGroup` and `BrandLine`). On a
+logo and name at the top, the destinations, what is talked about, sources in folders, labels, and the account at the
+foot (`web/src/reader/Sidebar.tsx`, built from `SidebarItem` and `SidebarGroup`). On a
 phone the menu button at the top of a screen opens it as a drawer.
 
 Below 1024 px a screen takes the look of OpenTodo's phone app (change `phone-look`, 2026-12-23, after pixari found the

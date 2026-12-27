@@ -1,7 +1,6 @@
-// OpenTodo's sidebar building blocks (its web/src/ui/patterns/Sidebar.tsx and app/SidebarBrandLine.tsx): one item for
-// destinations, sources and labels, a group with its heading, and the brand line that ends the sidebar. The tones say
-// what matters: the current place in the theme's accent, then the places, then the person's own things with something
-// unread, then the rest. Icons are quieter than names.
+// OpenTodo's sidebar building blocks (its web/src/ui/patterns/Sidebar.tsx): one item for destinations, sources and
+// labels, and a group with its heading. The tones say what matters: the current place in the theme's accent, then the
+// places, then the person's own things with something unread, then the rest. Icons are quieter than names.
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { Icon, type IconName } from './Icon'
 
@@ -97,19 +96,5 @@ export function SidebarGroup({
       </div>
       {open && <div className="space-y-0.5">{children}</div>}
     </nav>
-  )
-}
-
-/** The brand line that ends the sidebar, as OpenTodo's: the mark, the name and the running version. */
-export function BrandLine({ name, version, onClick }: { name: string; version?: string; onClick?: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="mt-1 flex h-6 w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-control px-1.5 text-meta text-quiet hover:text-default"
-    >
-      <img src="/icon.svg" alt="" width={14} height={14} />
-      <span className="min-w-0 truncate tabular-nums">{version ? `${name} ${version}` : name}</span>
-    </button>
   )
 }

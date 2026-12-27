@@ -1,6 +1,6 @@
 import type { Person, Pin, Source, Watcher } from '../api'
 import type { Words } from '../i18n/words'
-import { BrandLine, Button, Face, Icon, Logo, SidebarGroup, SidebarItem, type IconName } from '../ui'
+import { Button, Face, Icon, Logo, SidebarGroup, SidebarItem, type IconName } from '../ui'
 import { pinOf, samePin } from './pins'
 import { plain, type Place } from './place'
 import { SidebarFolders } from './SidebarFolders'
@@ -10,13 +10,12 @@ import { SidebarFolders } from './SidebarFolders'
 export type Home = 'today' | 'listen' | 'library' | 'explore'
 
 /** The app's sidebar, as OpenTodo's (design A, chosen by the maintainer): the logo and name at the top, the places, what
- * the person pinned, the folders for who wants them, and the account with the brand line at the foot. Every source,
- * collection and watcher is in Explore.
+ * the person pinned, the folders for who wants them, and the account at the foot. Every source, collection
+ * and watcher is in Explore.
  * The logo is the way home: it opens Today, from anywhere. Always there on a computer; on a phone the person's picture opens it as a drawer. */
 export function Sidebar({
   words,
   me,
-  version,
   place,
   home,
   pins,
@@ -33,7 +32,6 @@ export function Sidebar({
 }: {
   words: Words
   me: Person
-  version?: string
   /** What the list shows, while it is what is shown. */
   place?: Place
   /** Which of the places what is shown belongs to; none in the settings. */
@@ -182,7 +180,6 @@ export function Sidebar({
             <Icon name="settings" />
           </Button>
         </div>
-        <BrandLine name={words.name} version={version} onClick={() => onSettings('about')} />
       </div>
     </div>
   )

@@ -401,10 +401,12 @@ describe('Reader', () => {
 
   it('opens the sidebar as a drawer from the logo, and closes it on a choice', async () => {
     server()
-    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    render(<Reader words={en} me={ada} demo={false} version="0.9.0" onOut={() => {}} />)
     fireEvent.click(await screen.findByRole('button', { name: en.menu }))
     const drawer = await screen.findByRole('dialog', { name: en.menu })
     expect(within(drawer).getByText('Ada')).toBeTruthy()
+    // The version is in the settings, not here.
+    expect(within(drawer).queryByText(/0\.9\.0/)).toBeNull()
     fireEvent.click(within(drawer).getByRole('button', { name: en.library.title }))
     expect(screen.queryByRole('dialog', { name: en.menu })).toBeNull()
   })
