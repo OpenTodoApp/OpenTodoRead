@@ -39,7 +39,7 @@ Many feeds give only the first lines. Open a source here and choose **Read the w
 - **As soon as it arrives, also offline**: every new article is read whole and copied to your devices with its images, to read on a train or a plane.
 - **Never**: only what the feed gives.
 
-Your five, what you put off and what you keep are always copied. Open Read once with a network before you leave. The settings, under **Sources**, say how much is on this device and can switch it off. Pages behind a sign-in or a paywall stay as their feed gives them.
+Your five, what you put off and what you keep are always copied. Open Read once with a network before you leave. When your server does not answer, Read opens the same copy, with a line at the top that says so. The settings, under **Sources**, say how much is on this device and can switch it off. Pages behind a sign-in or a paywall stay as their feed gives them.
 
 ## Podcasts
 

@@ -7,16 +7,23 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 
 /**
  * "Your five" on the home screen: today's five as the page last told them, the ones read in a quieter colour, each
  * opening its article in the app (`/?item=ID`), the title opening Read. Nothing is fetched by the widget itself: it
- * has no session, so it shows what the app saw, and says to open Read when it has seen nothing.
+ * has no session, so it shows what the app saw, and says to open Read when it has seen nothing. What is shown fits its
+ * height (WidgetFit), so no row is cut.
  */
 class TodayWidget : AppWidgetProvider() {
     override fun onUpdate(c: Context, manager: AppWidgetManager, ids: IntArray) = draw(c, manager, ids)
+
+    /** Made taller or shorter. */
+    override fun onAppWidgetOptionsChanged(c: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
+        draw(c, manager, intArrayOf(id))
 
     companion object {
         private val rows = intArrayOf(R.id.row1, R.id.row2, R.id.row3, R.id.row4, R.id.row5)
@@ -29,12 +36,24 @@ class TodayWidget : AppWidgetProvider() {
         }
 
         private fun draw(c: Context, manager: AppWidgetManager, ids: IntArray) {
-            if (ids.isEmpty()) return
+            for (id in ids) {
+                // The home screen says two heights: upright it gives the larger, on its side the smaller.
+                val o = manager.getAppWidgetOptions(id)
+                val upright = views(c, o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT))
+                val aside = views(c, o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT))
+                manager.updateAppWidget(id, RemoteViews(aside, upright))
+            }
+        }
+
+        internal fun views(c: Context, height: Int): RemoteViews {
             val origin = Prefs.origin(c)
             val today = origin?.let { Prefs.today(c) }
             val v = RemoteViews(c.packageName, R.layout.widget_today)
             v.setOnClickPendingIntent(R.id.widget_head, open(c, 0, null))
-            val picks = today?.picks.orEmpty()
+            val metrics = c.resources.displayMetrics
+            val fit = WidgetFit.of(today?.picks.orEmpty(), height, c.resources.configuration.fontScale)
+            val picks = fit.picks
+            val space = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, WidgetFit.COMPACT_PADDING, metrics).toInt()
             v.setTextViewText(
                 R.id.widget_count,
                 when {
@@ -49,12 +68,14 @@ class TodayWidget : AppWidgetProvider() {
                 val p = picks.getOrNull(i)
                 v.setViewVisibility(rows[i], if (p == null) View.GONE else View.VISIBLE)
                 if (p == null) continue
+                if (fit.compact) v.setViewPadding(rows[i], 0, space, 0, space)
+                v.setViewVisibility(sources[i], if (fit.compact) View.GONE else View.VISIBLE)
                 v.setTextViewText(titles[i], p.title)
                 v.setTextViewText(sources[i], if (p.minutes > 0) c.getString(R.string.widget_source_minutes, p.source, p.minutes) else p.source)
                 v.setTextColor(titles[i], c.getColor(if (p.read) R.color.widget_muted else R.color.widget_text))
                 v.setOnClickPendingIntent(rows[i], open(c, i + 1, "$origin/?item=${p.id}"))
             }
-            manager.updateAppWidget(ids, v)
+            return v
         }
 
         private fun open(c: Context, code: Int, url: String?): PendingIntent {

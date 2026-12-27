@@ -18,6 +18,27 @@ Element.prototype.scrollTo = () => {}
 Element.prototype.scrollIntoView = () => {}
 window.scrollTo = () => {}
 
+it('says when the server is away, and reads the list again once it is back', async () => {
+  const calls = server()
+  const answer = fetch
+  let away = true
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const r = await answer(url, init)
+    if (away) r.headers.set('Otr-Copy', '1')
+    return r
+  })
+  render(<Reader words={en} me={{ email: 'a@b.c', name: 'A' }} version="1" demo={false} onOut={() => {}} />)
+  await screen.findByText(en.serverCopy)
+  const lists = () => calls.filter((c) => c.url.startsWith('/api/v1/items?')).length
+  await waitFor(() => expect(lists()).toBeGreaterThan(0))
+  await settle(async () => {}) // what the first list says is on the screen
+  const before = lists()
+  away = false
+  document.dispatchEvent(new Event('visibilitychange'))
+  await waitFor(() => expect(screen.queryByText(en.serverCopy)).toBeNull())
+  await waitFor(() => expect(lists()).toBeGreaterThan(before))
+})
+
 /** A server that answers the reader's calls and remembers the ones it was sent. */
 function server(many = 1, picked = false, picks = 1, skipped = false, byAI = false, later?: string) {
   let translated = 0

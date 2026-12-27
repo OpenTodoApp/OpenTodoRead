@@ -1,3 +1,4 @@
+import { heard } from './offline/reach'
 import type { Hue } from './ui'
 import type { ThemeDocument } from './theme/kit/theme-kit.js'
 import type { Words } from './i18n/words'
@@ -637,8 +638,10 @@ async function call<T>(
       ...(keepalive && { keepalive }),
     })
   } catch {
+    heard()
     throw new Refusal(0, 'offline', '')
   }
+  heard(r)
   if (r.status === 204) return undefined as T
   const json = (await r.json().catch(() => ({}))) as { error?: { code: string; message: string; url?: string } }
   if (!r.ok) throw new Refusal(r.status, json.error?.code ?? 'internal', json.error?.message ?? '', json.error?.url)

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, Refusal, type Item, type Order, type PickProposal, type Today, type Watcher } from '../api'
 import { refreshCopy } from '../offline/copy'
+import { reach } from '../offline/reach'
 import { withReads } from '../offline/reads'
 import type { Words } from '../i18n/words'
 import { pace } from './pace'
@@ -48,6 +49,8 @@ export function useList({
   const [undo, setUndo] = useState<{ text: string; run: () => void; go?: () => void } | null>(null)
   const [problem, setProblem] = useState('')
   const [loaded, setLoaded] = useState(false)
+  // Whether the list came from the copy on the device: the server may have a newer one.
+  const [copied, setCopied] = useState(false)
   const paced = isPaced(place) && (five || isToday(place))
   const shown = paced ? items.filter((i) => batch.includes(i.id)) : items
 
@@ -87,6 +90,7 @@ export function useList({
         else setProblem(e instanceof Refusal && e.message ? e.message : words.offline)
       } finally {
         setLoaded(true)
+        setCopied(reach() !== 'server')
       }
     },
     [onOut, words, onWatcherSeen],
@@ -255,6 +259,7 @@ export function useList({
     problem,
     setProblem,
     loaded,
+    copied,
     hasMore: !!next,
     order,
     /** The newest article seen, by id. */
