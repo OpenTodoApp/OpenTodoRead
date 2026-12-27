@@ -90,8 +90,7 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
     if (url === '/api/v1/push') return json({ key: '', devices: [] })
     if (url === '/api/v1/watchers') return json({ watchers: [{ id: 'w1', name: 'SQLite', words: 'sqlite', new: 2 }] })
     const kept = {
-      id: 9,
-      itemId: 1,
+      id: 9, // a web page: keptArticle() makes it an article
       url: 'https://go.dev',
       title: 'Kept Go',
       source: 'Go',
@@ -1410,6 +1409,51 @@ describe('Reader', () => {
     expect(location.pathname + location.search).toBe('/memory?category=Tech')
   })
 
+  it('opens a kept article as the article it is, and goes back to where it was found', async () => {
+    const calls = server()
+    keptArticle()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
+    fireEvent.change(await screen.findByRole('searchbox', { name: en.searchMemory }), { target: { value: 'fast' } })
+    fireEvent.click(await screen.findByRole('button', { name: /Kept Go/ }))
+    expect(await screen.findByRole('article', { name: 'Go 2' })).toBeTruthy()
+    // All of its actions are there, and what the memory holds of it.
+    expect(screen.getByRole('button', { name: en.moreActions })).toBeTruthy()
+    history.back()
+    await waitFor(() => expect(screen.queryByRole('article', { name: 'Go 2' })).toBeNull())
+    expect(location.pathname).toBe('/memory')
+    expect((screen.getByRole('searchbox', { name: en.searchMemory }) as HTMLInputElement).value).toBe('fast')
+    // What may have changed there is read again.
+    await waitFor(() =>
+      expect(calls.filter((c) => c.url === '/api/v1/memory/categories' && c.method === 'GET').length).toBeGreaterThan(
+        1,
+      ),
+    )
+  })
+
+  it('opens a kept article from an address, over the category it names', async () => {
+    server()
+    keptArticle()
+    history.replaceState(null, '', '/memory?category=Tech&kept=9')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    expect(await screen.findByRole('article', { name: 'Go 2' })).toBeTruthy()
+    history.back()
+    await waitFor(() => expect(screen.queryByRole('article', { name: 'Go 2' })).toBeNull())
+    expect(location.pathname + location.search).toBe('/memory?category=Tech')
+  })
+
+  it('shows the kept copy when its article cannot be read', async () => {
+    server()
+    keptArticle()
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      url === '/api/v1/items/1' ? Promise.reject(new TypeError('offline')) : answer(url, init),
+    )
+    history.replaceState(null, '', '/memory?kept=9')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    expect(await screen.findByRole('heading', { name: 'Kept Go' })).toBeTruthy()
+  })
+
   it('goes back from a list to Explore, and from Explore to the list before it', async () => {
     server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
@@ -1646,6 +1690,18 @@ describe('Reader', () => {
     expect(await screen.findByRole('heading', { name: 'Go 2' })).toBeTruthy()
   })
 })
+
+/** Over server(): what is kept is an article. */
+function keptArticle() {
+  const answer = globalThis.fetch
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const r = await answer(url, init)
+    if (!/^\/api\/v1\/memory(\/9$|\?|$)/.test(url)) return r
+    const { kept } = await r.json()
+    const as = (k: object) => ({ ...k, itemId: 1 })
+    return new Response(JSON.stringify({ kept: Array.isArray(kept) ? kept.map(as) : as(kept) }))
+  })
+}
 
 /** Skips every article in view, as a person going through the five. */
 /** Over server(): the first `times` lists hold only their first `n` articles, and the unread count can be changed. */

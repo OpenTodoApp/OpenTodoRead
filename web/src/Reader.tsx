@@ -21,7 +21,7 @@ import { MarkAllDialog } from './reader/MarkAllDialog'
 import { Pause, useEnough } from './reader/pace'
 import { Pills } from './reader/Pills'
 import { isToday, plain, putOff, type Place } from './reader/place'
-import { placeAt, takeItem, takeWatcher, usePage, usePlaceKept, type Page } from './reader/route'
+import { placeAt, takeItem, takeWatcher, usePage, usePlaceKept, type MemoryAt, type Page } from './reader/route'
 import type { Got } from './player/player'
 import { usePlayer, useShown } from './player/usePlayer'
 import { Sidebar, type Home, SidebarEdge } from './reader/Sidebar'
@@ -154,14 +154,17 @@ export function Reader({
   useEffect(() => {
     if (location.pathname === '/share') history.replaceState(null, '', '/')
   }, [])
+  const [typed, setTyped] = useState('')
+  // On a phone the search shows once the tab bar's round button asks for it.
+  const [searching, setSearching] = useState(false)
   // A page in place of the list and the article: the sources at /sources, the statistics at /statistics, the
   // galaxy at /galaxy, the routes at /routes and one of them at /routes/ID; or the memory at /memory.
   const {
     page: under,
     route,
-    memory,
+    memory: remembered,
     go: setPage,
-    goMemory,
+    goMemory: setMemory,
     goArticle,
   } = usePage((p) => {
     if (JSON.stringify(p) === JSON.stringify(place)) return
@@ -169,9 +172,10 @@ export function Reader({
     setTyped(p.q ?? '')
     setSearching(!!p.q)
   })
-  usePlaceKept(place, !under && !memory && !settings, open?.id)
-  // An article opened from Explore or Listen lies over the page, and Back gives it back as it was.
-  const laid = under === '/explore' || under === '/listen'
+  usePlaceKept(place, !under && !remembered && !settings, open?.id)
+  // An article opened from Explore, Listen or the memory lies over the page, and Back gives it back as it was.
+  const laid = under === '/explore' || under === '/listen' || !!remembered
+  const memory = open ? undefined : remembered
   const page = laid && open ? null : under
   const sourcesPage = page === '/sources'
   const statsPage = page === '/statistics'
@@ -186,8 +190,6 @@ export function Reader({
   const [menu, setMenu] = useState(false)
   // Why these are the ones of today, once asked.
   const [asksWhy, setAsksWhy] = useState(false)
-  // On a phone the search shows once the tab bar's round button asks for it.
-  const [searching, setSearching] = useState(false)
   // Adding a source: a site, the newsletters of the mailbox, or an address to look at at once (a shared page).
   const [saving, setSaving] = useState(false)
   const [adding, setAdding] = useState<false | 'site' | 'mail' | { address: string }>(false)
@@ -205,7 +207,6 @@ export function Reader({
   const [marking, setMarking] = useState(false)
   const [keysShown, setKeysShown] = useState(false)
   const [commanding, setCommanding] = useState(false)
-  const [typed, setTyped] = useState('')
   const [aiReady, setAIReady] = useState(false)
   const listRef = useRef<HTMLUListElement>(null)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -284,6 +285,40 @@ export function Reader({
     } catch {
       setProblem(words.offline)
     }
+  }
+
+  /** Opens something kept: the article it is, or its page in the memory when it is none, or cannot be read now. */
+  async function goKept(id: number) {
+    const { itemId } = await api.kept(id).then(
+      (r) => r.kept,
+      () => ({ itemId: undefined }),
+    )
+    const item =
+      itemId &&
+      (await api.item(itemId).then(
+        (r) => r.item,
+        () => undefined,
+      ))
+    if (!item) return goMemory({ kept: id })
+    if (!laid) goArticle(item.id)
+    void show(item)
+  }
+
+  /** Opens an article over the memory, which goes to another of its places first when told; says whether it could. */
+  async function openFromMemory(id: number, under?: MemoryAt): Promise<boolean> {
+    const item = await api.item(id).then(
+      (r) => r.item,
+      () => undefined,
+    )
+    if (!item) return false
+    if (under) goMemory(under, true)
+    void show(item)
+    return true
+  }
+
+  function goMemory(to: MemoryAt, instead?: boolean) {
+    setOpen(null)
+    setMemory(to, instead)
   }
 
   function setPlace(p: Place) {
@@ -608,7 +643,7 @@ export function Reader({
         text: words.keptIn(category.split('/').join(' › ')),
         go: () => {
           setOpen(null)
-          goMemory({ kept })
+          void goKept(kept)
         },
         run: () => {
           list.setUndo(null)
@@ -720,8 +755,8 @@ export function Reader({
     later: () => (peeked ? later(peeked, 'someday') : false),
     skip: () => (peeked ? skip(peeked) : false),
     leave: () => (peeked ? setPeek(null) : false),
-    nextArticle: () => (at < shown.length - 1 ? void show(shown[at + 1]) : false),
-    previousArticle: () => (at > 0 ? void show(shown[at - 1]) : false),
+    nextArticle: () => (!laid && at < shown.length - 1 ? void show(shown[at + 1]) : false),
+    previousArticle: () => (!laid && at > 0 ? void show(shown[at - 1]) : false),
     markRead: () => (open ? patch(open.id, { read: !open.read }) : false),
     keep: () => (open && !open.kept ? keepOpen(open) : false),
     original: () => {
@@ -770,7 +805,7 @@ export function Reader({
 
   // Next after the open article: the next of those in view (the five first) not yet read nor put off, then any.
   function nextAfter(it: Item): Item | undefined {
-    if (under === '/listen') return undefined
+    if (under === '/listen' || remembered) return undefined
     if (under === '/explore') return explore?.shelves.flatMap((s) => s.items).find((i) => i.id !== it.id && !i.read)
     const left = (i: Item) => i.id !== it.id && !i.read && (place.show === 'later' || !putOff(i))
     const at = shown.findIndex((i) => i.id === it.id)
@@ -920,7 +955,7 @@ export function Reader({
 
   /** Goes to the search field, over an article that is in the list's place. */
   function search() {
-    if (memory || page || settings) flushSync(() => atOnce(() => setPlace({ show: 'unread' })))
+    if (laid || page || settings) flushSync(() => atOnce(() => setPlace({ show: 'unread' })))
     flushSync(() => {
       if (open && whole) setOpen(null)
       setSearching(true)
@@ -1036,6 +1071,27 @@ export function Reader({
               />
             </div>
           )}
+          {remembered && !over && (
+            <div className={open ? 'hidden' : 'contents'}>
+              <Memory
+                words={words}
+                lang={lang}
+                ai={aiReady}
+                demo={demo}
+                key={memoryTimes}
+                at={remembered}
+                away={!!open}
+                onAt={goMemory}
+                onMenu={() => setMenu(true)}
+                onOut={onOut}
+                onRoute={openRoute}
+                onRoutes={() => openPage('/routes')}
+                onGalaxy={() => openPage('/galaxy')}
+                onFront={setMemoryFront}
+                onOpenItem={openFromMemory}
+              />
+            </div>
+          )}
           {settings ? (
             <SettingsView
               words={words}
@@ -1049,7 +1105,7 @@ export function Reader({
             />
           ) : statsPage ? (
             <StatsPage words={words} lang={lang} demo={demo} onMenu={() => setMenu(true)} onGo={goFromStats} />
-          ) : laidPage ? null : sourcesPage ? (
+          ) : laidPage || memory ? null : sourcesPage ? (
             <SourcesPage
               group={careGroup}
               words={words}
@@ -1067,7 +1123,7 @@ export function Reader({
               words={words}
               id={route}
               onRoute={openRoute}
-              onOpenKept={(id) => goMemory({ kept: id })}
+              onOpenKept={(id) => void goKept(id)}
               onMenu={() => setMenu(true)}
               onOut={onOut}
             />
@@ -1079,30 +1135,10 @@ export function Reader({
                 goArticle(id)
                 void openById(id)
               }}
-              onOpenKept={(id) => goMemory({ kept: id })}
+              onOpenKept={(id) => void goKept(id)}
               onChanged={() => void followed.reload()}
               onMenu={() => setMenu(true)}
               onOut={onOut}
-            />
-          ) : memory ? (
-            <Memory
-              words={words}
-              lang={lang}
-              ai={aiReady}
-              demo={demo}
-              key={memoryTimes}
-              at={memory}
-              onAt={goMemory}
-              onMenu={() => setMenu(true)}
-              onOut={onOut}
-              onRoute={openRoute}
-              onRoutes={() => openPage('/routes')}
-              onGalaxy={() => openPage('/galaxy')}
-              onFront={setMemoryFront}
-              onOpenItem={(id) => {
-                goArticle(id)
-                void openById(id)
-              }}
             />
           ) : first ? (
             <FirstSource
@@ -1343,6 +1379,7 @@ export function Reader({
                         inMemory={{
                           demo,
                           onContinue: () => setJustKept({ item: open.id, kept: open.kept!, asked: true }),
+                          onRoute: openRoute,
                           onForgotten: () => notKept(open.id),
                           onProblem: article.setProblem,
                         }}
@@ -1351,7 +1388,7 @@ export function Reader({
                         onUnmark={(id) => void article.changeMarks(() => api.removeMark(id))}
                         otd={article.otd}
                         known={article.known}
-                        onOpenKept={(id) => goMemory({ kept: id })}
+                        onOpenKept={(id) => void goKept(id)}
                         onLater={() => {
                           later(open, 'someday')
                           article.close()
@@ -1448,8 +1485,7 @@ export function Reader({
           onClose={() => setShared(null)}
           onKept={(k) => {
             setShared(null)
-            setOpen(null)
-            goMemory({ kept: k.id })
+            void goKept(k.id)
           }}
           onFollow={() => {
             setShared(null)
@@ -1481,6 +1517,8 @@ export function Reader({
       {commanding && (
         <CommandBar
           words={words}
+          // Only names what runs once it is chosen: no ref is read here.
+          // oxlint-disable-next-line react/refs
           commands={barCommands({
             words,
             demo,

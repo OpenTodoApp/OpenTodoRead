@@ -79,12 +79,6 @@ export function KeptView({
         <Button variant="ghost" size="sm" className="ui-btn--icon lg:hidden" aria-label={words.back} onClick={onBack}>
           <Icon name="arrow-left" />
         </Button>
-        {!!k.itemId && onOpenItem && (
-          <Button variant="ghost" size="sm" onClick={() => onOpenItem(k.itemId!)}>
-            <Icon name="book-open" size="sm" />
-            {words.openArticle}
-          </Button>
-        )}
         <div className="ml-auto flex items-center gap-1">
           <Button
             variant="ghost"

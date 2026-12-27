@@ -153,6 +153,9 @@ export const FromTheArticle: StoryObj = {
           categories={categories}
           onPlace={nothing}
           onNote={nothing}
+          routes={[{ id: 1, title: 'Quanto basta un solo file?' }]}
+          onRoute={nothing}
+          onMark={nothing}
           onContinue={nothing}
           onShare={nothing}
           onForget={nothing}
@@ -169,7 +172,6 @@ export const Page: StoryObj = {
         words={words}
         kept={{
           ...kept[0],
-          itemId: 1,
           note: 'Il pezzo che spiega meglio perché un solo file basta.',
           content:
             '<p>Abbiamo riportato tre servizi su SQLite e il pager ha smesso di suonare di notte. Un solo file, nessun server, transazioni affidabili: la complessità che togli è quella che non devi più sorvegliare.</p><p>Per anni abbiamo pensato il contrario. Il collo di bottiglia non è mai stato il database, ma la rete tra noi e il database.</p>',

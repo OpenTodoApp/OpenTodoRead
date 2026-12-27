@@ -1255,8 +1255,6 @@ export const en = {
   importDo: 'Bring them in',
   textsWaiting: (n: number) =>
     n === 1 ? 'One text still to read from its page' : `${n.toLocaleString('en')} texts still to read from their pages`,
-  openKept: 'Choose an article to read it here',
-  openArticle: 'Open the article',
   category: 'Category',
   categoryHint: 'Levels apart with /, like Technology/Databases',
   placedByAi: 'Placed here by the AI',
@@ -2865,8 +2863,6 @@ export const it: Words = {
     n === 1
       ? 'Un testo ancora da leggere dalla sua pagina'
       : `${n.toLocaleString('it')} testi ancora da leggere dalle loro pagine`,
-  openKept: 'Scegli un articolo per leggerlo qui',
-  openArticle: 'Apri l’articolo',
   category: 'Categoria',
   categoryHint: 'Livelli separati da /, per esempio Tecnologia/Database',
   placedByAi: 'Messo qui dall’AI',

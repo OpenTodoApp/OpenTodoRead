@@ -115,9 +115,9 @@ export function ArticleView({
   /** The person's highlights, when the article is kept. */
   marks?: Mark[]
   onKeep: () => void
-  /** Once kept: whether this is the demo, adding it to a route, and what follows when it leaves the memory or a change is
+  /** Once kept: whether this is the demo, opening a route it is in, adding it to one, and what follows when it leaves the memory or a change is
    * not saved. */
-  inMemory?: Pick<ComponentProps<typeof KeptMenu>, 'demo' | 'onContinue' | 'onForgotten' | 'onProblem'>
+  inMemory?: Pick<ComponentProps<typeof KeptMenu>, 'demo' | 'onRoute' | 'onContinue' | 'onForgotten' | 'onProblem'>
   /** Highlights words, keeping the article first if needed. */
   onMark: (quote: string, at: number, note: string) => void
   onMarkNote: (id: number, note: string) => void
