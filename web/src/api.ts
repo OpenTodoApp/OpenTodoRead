@@ -260,7 +260,10 @@ export type Item = {
   echo?: { id: number; title: string }
   /** Who and what the article is about, found by the AI; only on an article read on its own. */
   entities?: Entity[]
+  /** The contents a book gives of itself: at is the id of an element of content. Only on a book read on its own. */
+  chapters?: BookChapter[]
 }
+export type BookChapter = { name: string; depth: number; at: string }
 export type EntityKind = 'person' | 'org' | 'place' | 'topic'
 export type Entity = { id: number; kind: EntityKind; name: string }
 export type EntityCount = Entity & { count: number }

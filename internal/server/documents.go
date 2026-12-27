@@ -115,9 +115,13 @@ func (s *Server) fileText(ctx context.Context, name, kind, hash string, file []b
 	for i, p := range d.Parts {
 		pieces[i] = content.Piece(p)
 	}
-	safe, text := content.CleanFile(pieces, hash, kind == document.EPUB, s.Signer)
+	chapters := make([]content.Chapter, len(d.Chapters))
+	for i, c := range d.Chapters {
+		chapters[i] = content.Chapter(c)
+	}
+	safe, text, chapters := content.CleanFile(pieces, chapters, hash, kind == document.EPUB, s.Signer)
 	in := store.NewItem{GUID: "file:" + hash, Title: content.Line(d.Title, 300), Author: content.Line(d.Author, 200), Published: s.Now(),
-		Content: safe, Text: text, EnclosureType: kind}
+		Content: safe, Text: text, EnclosureType: kind, Chapters: chapters}
 	if in.Title == "" {
 		in.Title = document.Name(name)
 	}
@@ -134,7 +138,10 @@ func (s *Server) storeFile(ctx context.Context, in store.NewItem, name, hash str
 	if err != nil {
 		return 0, err
 	}
-	return id, s.Store.SetFile(ctx, id, name, in.EnclosureType, hash, file)
+	if err := s.Store.SetFile(ctx, id, name, in.EnclosureType, hash, file); err != nil {
+		return 0, err
+	}
+	return id, s.Store.SetChapters(ctx, id, in.Chapters)
 }
 
 // itemFile gives the original back.

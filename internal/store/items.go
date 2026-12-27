@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/words"
 )
 
@@ -101,8 +102,9 @@ type NewItem struct {
 	EnclosureURL, EnclosureType                      string
 	Seconds                                          int // how long the episode lasts; 0 unknown
 	Published                                        time.Time
-	TranscriptURL                                    string // what is said in the episode, when its feed has it
-	Picture                                          string // where the app asks for its picture, through this server
+	TranscriptURL                                    string            // what is said in the episode, when its feed has it
+	Picture                                          string            // where the app asks for its picture, through this server
+	Chapters                                         []content.Chapter // the contents a book gives of itself
 }
 
 // File is the type of the file an item came from; empty for one of a feed or a page.

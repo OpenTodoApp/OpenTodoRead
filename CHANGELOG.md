@@ -17,6 +17,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - *For scripts and agents:* `state` on an article (`new`, `later`, `started`, `read`, `skipped`), the lists `show=recent`, `toread`,
   `read` and `new`, in the API, `otr` and MCP. `/api/v1/routes`, `otr routes` and the tools for routes are
   gone.
+- **A book shows its own list of chapters.** The contents of an EPUB are the ones the book comes with, also when its text marks no
+  headings; without them they are the headings, as before. It is for the books you add from now on. Thanks to giba0 (@giba0).
+- *For scripts and agents:* `chapters` on a book read on its own (`GET /api/v1/items/{id}`): the name, the depth, and the id in
+  `content` where each starts.
 - **The contents of a book mark the right chapter.** On a computer, after going to a chapter, they marked the one before it.
 
 ## 0.9.0 - 2026-12-27

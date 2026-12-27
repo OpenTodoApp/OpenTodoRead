@@ -65,7 +65,7 @@ A list to read shows five articles at a time, then asks whether to go on. To scr
 
 ## The contents of a long text
 
-A book, or an article of ten minutes or more with at least three headings, has a list button above it: **Contents**. It shows the chapters, the minutes each takes and the one you are in; press one to go there. **Listen** is then behind the three dots. The names are the headings of the text, so a book that does not mark its chapters as headings has no contents here.
+A book, or an article, of ten minutes or more with at least three chapters or headings has a list button above it: **Contents**. It shows the chapters, the minutes each takes and the one you are in; press one to go there. **Listen** is then behind the three dots. An EPUB shows its own list of chapters when it has one. Everything else, and a book you added before Read could do this, shows the headings of its text.
 
 ## With the keyboard
 

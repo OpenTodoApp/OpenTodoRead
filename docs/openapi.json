@@ -2348,6 +2348,28 @@
                         "author": {
                           "type": "string"
                         },
+                        "chapters": {
+                          "items": {
+                            "properties": {
+                              "at": {
+                                "type": "string"
+                              },
+                              "depth": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "at",
+                              "depth",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "content": {
                           "type": "string"
                         },
@@ -3830,6 +3852,28 @@
                         },
                         "author": {
                           "type": "string"
+                        },
+                        "chapters": {
+                          "items": {
+                            "properties": {
+                              "at": {
+                                "type": "string"
+                              },
+                              "depth": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "at",
+                              "depth",
+                              "name"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
                         },
                         "content": {
                           "type": "string"

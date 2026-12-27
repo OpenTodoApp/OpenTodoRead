@@ -614,6 +614,8 @@ var migrations = []string{
 	   AND item_id IN (SELECT id FROM items WHERE enclosure_url = '');
 	 CREATE INDEX item_states_touched ON item_states(touched_at) WHERE touched_at > 0;
 	 ALTER TABLE item_labels ADD COLUMN place INTEGER NOT NULL DEFAULT 0; -- from 1; 0: it has none`,
+	// 55: the contents a book gives of itself.
+	`ALTER TABLE item_files ADD COLUMN chapters TEXT NOT NULL DEFAULT ''; -- JSON: content.Chapter; empty: it gives none`,
 }
 
 const databaseFile = "read.db"

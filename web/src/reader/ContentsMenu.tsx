@@ -83,7 +83,7 @@ function Chapters({
     <nav ref={nav} aria-label={words.contents} className="relative lg:max-h-[70dvh] lg:overflow-y-auto">
       <ul>
         {chapters.map((c, i) => (
-          <li key={c.at}>
+          <li key={i}>
             <button
               type="button"
               data-focus={i === first ? '' : undefined}

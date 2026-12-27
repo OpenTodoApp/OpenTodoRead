@@ -23,9 +23,10 @@ type Piece struct {
 
 // CleanFile is Clean of the pieces of a file with this hash, as one text. A link to a place in the file goes there
 // (#in-1, an id only this function gives); of one to anything else in it only the words stay. Its images do when the file
-// has them inside (images).
-func CleanFile(pieces []Piece, hash string, images bool, signer Signer) (safe, plain string) {
+// has them inside (images). Of the chapters it gives those that lead to a place in the text, with its id.
+func CleanFile(pieces []Piece, chapters []Chapter, hash string, images bool, signer Signer) (safe, plain string, contents []Chapter) {
 	in := placesOf(pieces, hash)
+	chapters = in.lead(chapters)
 	var parts, texts []string
 	starts := ""
 	for _, i := range in.order {
@@ -46,7 +47,8 @@ func CleanFile(pieces []Piece, hash string, images bool, signer Signer) (safe, p
 		}
 		parts, texts, starts = append(parts, starts+h), append(texts, t), ""
 	}
-	return strings.Join(parts, "\n<hr>\n"), Shorten(strings.TrimSpace(strings.Join(texts, " ")), MaxText)
+	safe = strings.Join(parts, "\n<hr>\n")
+	return safe, Shorten(strings.TrimSpace(strings.Join(texts, " ")), MaxText), inText(chapters, safe)
 }
 
 // place is a place in a file: an element of a piece by its id, or where the piece starts.
@@ -98,15 +100,21 @@ func placesOf(pieces []Piece, hash string) *places {
 			if !inside || !found {
 				continue
 			}
-			if in.ids[to] == "" {
-				in.ids[to] = "in-" + strconv.Itoa(len(in.ids)+1)
-			}
+			in.id(to)
 			if pieces[to.piece].Aside && !read[to.piece] {
 				read[to.piece], in.order = true, append(in.order, to.piece)
 			}
 		}
 	}
 	return in
+}
+
+// id is the id of a place in the text, a new one when nothing led to it yet.
+func (in *places) id(to place) string {
+	if in.ids[to] == "" {
+		in.ids[to] = "in-" + strconv.Itoa(len(in.ids)+1)
+	}
+	return in.ids[to]
 }
 
 // names says whether an attribute names its element as a place to go to; older books do it with <a name>.
@@ -124,16 +132,20 @@ func (in *places) find(from int, href string) (to place, inside, found bool) {
 	if err != nil || !InFile.MatchString(u.String()) {
 		return place{}, false, false
 	}
+	to, ok := in.at(u)
+	return to, true, ok && (to.id == u.Fragment || to.piece != from)
+}
+
+// at is the place of an address in this file. A chapter without the place named is still the chapter.
+func (in *places) at(u *url.URL) (to place, ok bool) {
 	piece, ok := in.named[strings.TrimPrefix(u.Path, "/")]
 	if !ok || u.Host != in.host {
-		return place{}, true, false
+		return place{}, false
 	}
-	to = place{piece, u.Fragment}
-	if to.id == "" || in.has[to] {
-		return to, true, true
+	if to = (place{piece, u.Fragment}); !in.has[to] {
+		to.id = ""
 	}
-	// A chapter without the place named is still the chapter.
-	return place{piece, ""}, true, piece != from
+	return to, true
 }
 
 // dropped are the elements that Clean takes away around what they hold: a place there is one inside them.

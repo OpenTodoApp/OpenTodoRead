@@ -41,6 +41,8 @@ type Document struct {
 	Title, Author string
 	// Parts are its chapters, or all of it, in order.
 	Parts []Part
+	// Chapters is the contents a book gives of itself, when it does.
+	Chapters []Chapter
 }
 
 // Part is a piece of a document as HTML. Name is that of its file inside the document, which its addresses are relative
