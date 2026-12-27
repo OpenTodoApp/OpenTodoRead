@@ -13,8 +13,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   factor and passkeys. Name it in `OTR_OIDC_ISSUER`, `OTR_OIDC_CLIENT_ID` and `OTR_OIDC_CLIENT_SECRET`
   ([how](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#sign-in-with-your-own-provider)), then connect it
   in Settings › Account: only the account you connect can come in. `OTR_OIDC_SSO_ONLY=true` turns the password off from then on.
-  If the provider is ever lost, `opentodoread reset-password` disconnects it and gives you a password. The phone apps
-  sign in with it too, in the phone's browser, once they are updated.
+  If the provider is ever lost, `opentodoread reset-password` disconnects it and gives you a password. The Android app
+  signs in with it too, in the phone's browser, once it is updated.
 - **Do anything from one field.** `⌘K`, or `Ctrl+K`, opens the command bar: type part of a name to go to a source, a folder, a
   collection, a watcher or any screen, or to add a source, save a page or make a watcher. Thanks to giba0 (@giba0).
 - **Go anywhere from the keyboard.** Press `g` and then a letter: `t` Today, `h` Listen, `l` Later, `m` Memory, `e` Explore, `s`
@@ -61,8 +61,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **The logo takes you to Today**, from anywhere in the app. On a phone it is at the top of the menu.
 - **The number beside a category of the memory** is how many things are in that category, no longer in the whole memory.
 - **What we have not tried yet.** Signing in with a real Authentik, Keycloak or other provider (only with one written for our tests),
-  and, on a real phone, signing in that way from the apps and the new Android widget. If one of them does not work for you,
+  and, on a real phone, signing in that way from the Android app and the new widget. If one of them does not work for you,
   [tell us](https://github.com/OpenTodoApp/OpenTodoRead/issues).
+- **On iPhone, the app itself stays as it is for now.** What comes from your server is there too; signing in with your own provider
+  and choosing a certificate come to the iPhone with a later version of the app.
 
 ## 0.8.0 - 2026-12-26
 
