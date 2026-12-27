@@ -5,67 +5,71 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+## 0.9.0 - 2026-12-27
+
+- **Updating needs no step.** The data does not change shape, and 0.8.0 still opens what 0.9.0 has opened, so you can go back. A
+  backup first is a good habit all the same: `docker exec <container> /opentodoread backup`.
+- **Sign in with your own provider.** Authentik, Keycloak, Authelia, Pocket ID or any other OpenID Connect provider, with its second
+  factor and passkeys. Name it in `OTR_OIDC_ISSUER`, `OTR_OIDC_CLIENT_ID` and `OTR_OIDC_CLIENT_SECRET`
+  ([how](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#sign-in-with-your-own-provider)), then connect it
+  in Settings › Account: only the account you connect can come in. `OTR_OIDC_SSO_ONLY=true` turns the password off from then on.
+  If the provider is ever lost, `opentodoread reset-password` disconnects it and gives you a password. The Android app
+  signs in with it too, in the phone's browser, once it is updated.
 - **Keeping an article never takes you away from it.** Press the bookmark of an article you kept and its note, its category, its
   routes, its highlights, sharing and taking it out are there, over the article.
 - **An article you kept is the same page wherever you open it**, from the memory and the routes too: you can listen to it, summarise
   it, translate it and put it in a collection there. Going back leaves you where you were. Web pages and books you kept have
   their own page, as before.
 - **Do anything from one field.** `⌘K`, or `Ctrl+K`, opens the command bar: type part of a name to go to a source, a folder, a
-  collection, a watcher or any screen, or to add a source, save a page or make a watcher.
-- **Today is only for what is new to read.** It no longer gives back something you highlighted: your highlights, and going back
-  over a few, are where the memory opens.
-- **“You kept something on this topic”** is what an article close to your memory now says, instead of “You know this already”.
-- **The logo takes you to Today**, from anywhere in the app. On a phone it is at the top of the menu.
+  collection, a watcher or any screen, or to add a source, save a page or make a watcher. Thanks to giba0 (@giba0).
 - **Go anywhere from the keyboard.** Press `g` and then a letter: `t` Today, `h` Listen, `l` Later, `m` Memory, `e` Explore, `s`
   Settings. In a list the arrows move as `j` and `k` do. Press `?` for all the keys, those of the screen you are on first. The keys
-  you know stay as they were.
+  you know stay as they were. Thanks to giba0 (@giba0).
+- **Follow someone on Mastodon or Bluesky by their name.** In **Add a source**, write `@name@server` or `@name.bsky.social`: their
+  public posts arrive as any other source's. The address of their page worked already. *For scripts and agents:* the same wherever a
+  source is added.
 - **The contents of a book.** A book, or a long article with headings, has its chapters behind a button above it, with the minutes each
-  takes and the one you are in. Press one to go there. In those texts **Listen** is behind the three dots.
+  takes and the one you are in. Press one to go there. In those texts **Listen** is behind the three dots. Thanks to giba0 (@giba0).
 - **Move your whole Readwise Reader library here.** In the memory, choose + and then the two files Reader gives, the `.csv` and the
   `.zip`, together. What was still to read goes under Later with its tags, what you had archived in the memory, with the texts,
   PDFs, EPUBs and newsletters. What only passed through your feeds stays out, nothing is there twice, and the same files again bring
-  in only what is new. *For scripts and agents:* `otr import FILE FILE`, `multipart/form-data` with both files on
+  in only what is new. Thanks to giba0 (@giba0). *For scripts and agents:* `otr import FILE FILE`, `multipart/form-data` with both files on
   `POST /api/v1/memory/import`, and `later` and `feed` in its answer.
 - **More filters for a search.** Books, PDFs, videos and what you left in the middle are in the panel. You can also write
-  `collection:shortlist`, `site:arxiv.org`, and commas for any of a few, as in `kind:book,pdf`. *For scripts and agents:* the same
+  `collection:shortlist`, `site:arxiv.org`, and commas for any of a few, as in `kind:book,pdf`. Thanks to giba0 (@giba0). *For scripts and agents:* the same
   wherever a search is read.
-- **PDFs that came in as unreadable characters are read**, such as pages saved with Chrome when their site uses a variable font.
-  Others come in with fewer words cut in two or joined by a stray space, above all papers and books with formulas. A PDF you
-  already brought in keeps the text it has; **Pages** above it shows it as it is.
+- **See again what you have read of a source.** On a computer too, above the list of a source or a folder you choose between what is
+  unread, all and later; and when all is read, one press shows it.
+- **Read at your own pace, without being asked.** In Settings › Appearance, under Lists, turn off **Stop every five articles**, so that a list
+  to read goes on until its end, or **Suggest rules from what I skip**. Both are on, as until now, and Today stays five. *For scripts and
+  agents:* `fiveAtATime` and `suggestions` in `/api/v1/appearance` and in the MCP tool `set_appearance`, `otr theme -five off -suggest off`.
+- **Today is only for what is new to read.** It no longer gives back something you highlighted: your highlights, and going back
+  over a few, are where the memory opens.
+- **Later lets go of what you have read.** An article read to its end stayed in the list when you went back, until the list was loaded
+  again. Now it is gone at once.
+- **Mark an article read with one press on a phone.** **Read** is beside Later, under the article: it marks it read and goes back to
+  the list. Pressed on what is read already, it makes it unread.
+- **Read says when your server does not answer.** It opened the copy on your device without a word if the phone had a network but the
+  server was off, or behind a VPN that was. Now a line at the top says so, the menu keeps what you pinned, and the list is read again
+  by itself once the server is back.
+- **The Android widget shows all five.** At its usual size the fifth was cut off. Made taller, it also has where each one is from.
 - **Settings › Tokens is now Connected apps.** What uses your Read comes first, then what else you can connect. Its address and
   the tokens you have stay the same.
 - **How to add Read to Claude, step by step.** That page has Claude (web, computer and phone) and Claude Code, each
   with its steps and what to copy at each one. The command for Claude Code now works in every folder, not only in the one it was
   run in. *For scripts:* `otr mcp` prints the same command.
 - **Claude no longer says “The server returned HTTP 403”** when you give it the address of Read, before it has the token.
+- **PDFs that came in as unreadable characters are read**, such as pages saved with Chrome when their site uses a variable font.
+  Others come in with fewer words cut in two or joined by a stray space, above all papers and books with formulas. A PDF you
+  already brought in keeps the text it has; **Pages** above it shows it as it is.
+- **“You kept something on this topic”** is what an article close to your memory now says, instead of “You know this already”.
+- **The logo takes you to Today**, from anywhere in the app. On a phone it is at the top of the menu.
 - **The number beside a category of the memory** is how many things are in that category, no longer in the whole memory.
-
-- **Follow someone on Mastodon or Bluesky by their name.** In **Add a source**, write `@name@server` or `@name.bsky.social`: their
-  public posts arrive as any other source's. The address of their page worked already. *For scripts and agents:* the same wherever a
-  source is added.
-- **Sign in with your own provider.** Authentik, Keycloak, Authelia, Pocket ID or any other OpenID Connect provider, with its second
-  factor and passkeys. Name it in `OTR_OIDC_ISSUER`, `OTR_OIDC_CLIENT_ID` and `OTR_OIDC_CLIENT_SECRET`
-  ([how](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#sign-in-with-your-own-provider)), then connect it
-  in Settings › Account: only the account you connect can come in. `OTR_OIDC_SSO_ONLY=true` turns the password off from then on.
-  If the provider is ever lost, `opentodoread reset-password` disconnects it and gives you a password. The phone apps
-  sign in with it too, in the phone's browser, once they are updated.
-
-- **See again what you have read of a source.** On a computer too, above the list of a source or a folder you choose between what is
-  unread, all and later; and when all is read, one press shows it.
-
-- **Read at your own pace, without being asked.** In Settings › Appearance, under Lists, turn off **Stop every five articles**, so that a list
-  to read goes on until its end, or **Suggest rules from what I skip**. Both are on, as until now, and Today stays five. *For scripts and
-  agents:* `fiveAtATime` and `suggestions` in `/api/v1/appearance` and in the MCP tool `set_appearance`, `otr theme -five off -suggest off`.
-
-- **Read says when your server does not answer.** It opened the copy on your device without a word if the phone had a network but the
-  server was off, or behind a VPN that was. Now a line at the top says so, the menu keeps what you pinned, and the list is read again
-  by itself once the server is back.
-- **The Android widget shows all five.** At its usual size the fifth was cut off. Made taller, it also has where each one is from.
-
-- **Later lets go of what you have read.** An article read to its end stayed in the list when you went back, until the list was loaded
-  again. Now it is gone at once.
-- **Mark an article read with one press on a phone.** **Read** is beside Later, under the article: it marks it read and goes back to
-  the list. Pressed on what is read already, it makes it unread.
+- **What we have not tried yet.** Signing in with a real Authentik, Keycloak or other provider (only with one written for our tests),
+  and, on a real phone, signing in that way from the Android app and the new widget. If one of them does not work for you,
+  [tell us](https://github.com/OpenTodoApp/OpenTodoRead/issues).
+- **On iPhone, the app itself stays as it is for now.** What comes from your server is there too; signing in with your own provider
+  and choosing a certificate come to the iPhone with a later version of the app.
 
 ## 0.8.0 - 2026-12-26
 

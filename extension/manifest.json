@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "OpenTodo Read",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "__MSG_description__",
   "default_locale": "en",
   "action": { "default_popup": "popup.html", "default_title": "__MSG_save__" },
