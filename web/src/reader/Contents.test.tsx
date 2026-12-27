@@ -56,13 +56,17 @@ describe('the chapters of a text', () => {
 const went: string[] = []
 /** The heading at the top of the page: those before it have gone by. */
 let top = 'Two'
+/** Where the pane that scrolls starts in the window. */
+let pane = 0
 beforeEach(() => {
+  pane = 0
   went.length = 0
   localStorage.clear()
   vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
   vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
     const order = ['One', 'Two', 'Three']
-    const y = (order.indexOf(this.textContent ?? '') - order.indexOf(top)) * 500 + 70
+    if (this.tagName === 'ARTICLE') return { top: pane, bottom: 800, height: 800, left: 0, right: 600 } as DOMRect
+    const y = (order.indexOf(this.textContent ?? '') - order.indexOf(top)) * 500 + pane + 72
     return { top: y, bottom: y + 20, height: 20, left: 0, right: 600 } as DOMRect
   })
   Element.prototype.scrollIntoView = function (this: Element) {
@@ -124,6 +128,13 @@ describe('the contents of an article', () => {
     expect(went).toEqual(['H2 Three'])
     expect(document.activeElement?.textContent).toBe('Three')
     expect(screen.queryByRole('navigation', { name: words.contents })).toBeNull()
+  })
+
+  it('mark the chapter gone to in a pane that starts below the top of the window', () => {
+    pane = 9
+    render(<article>{view()}</article>)
+    fireEvent.click(button()!)
+    expect(rows().map((r) => r.getAttribute('aria-current'))).toEqual([null, 'location', null])
   })
 
   it('close with Escape, and the button has the focus again', () => {
