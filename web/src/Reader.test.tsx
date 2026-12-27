@@ -160,7 +160,9 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
         books: 0,
       })
     if (url === '/api/v1/memory/import')
-      return json({ waiting: calls.some((c) => c.url === '/api/v1/memory/import' && c.method === 'POST') ? 2 : 0 })
+      return json({
+        waiting: calls.some((c) => c.url.startsWith('/api/v1/memory/import?') && c.method === 'POST') ? 2 : 0,
+      })
     if (url === '/api/v1/memory/order') return json({ placed: 2, categories: [], unplaced: 0 })
     if (url === '/api/v1/memory/8') return json({ kept: { ...kept, id: 8, title: 'Kept Rust', marks: [] } })
     if (url === '/api/v1/memory/9') return json({ kept: { ...kept, content: '<p>Go is small and fast.</p>' } })
