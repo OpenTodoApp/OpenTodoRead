@@ -56,6 +56,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   by itself once the server is back.
 - **The Android widget shows all five.** At its usual size the fifth was cut off. Made taller, it also has where each one is from.
 
+- **Later lets go of what you have read.** An article read to its end stayed in the list when you went back, until the list was loaded
+  again. Now it is gone at once.
+
 ## 0.8.0 - 2026-12-26
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no
