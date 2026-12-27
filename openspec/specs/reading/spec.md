@@ -26,8 +26,9 @@ many articles it marks, that it reaches beyond those in view, and that it cannot
 At 1280 px the sidebar and the list SHALL be side by side, with the article when the person chose so; below 1024 px the list SHALL be shown with the places in
 the tab bar and the rest in a drawer the menu button opens, and an article SHALL replace the list with a Back button. On a
 phone at most two rows of chrome SHALL come before the first article. The article's actions SHALL sit in a bar at the
-bottom with their words (Keep, Highlight, Later), a line at the top SHALL say how far the article is read, and
-a swipe from the left edge SHALL go back.
+bottom with their words (Keep, Highlight, Later, Read), a line at the top SHALL say how far the article is read, and
+a swipe from the left edge SHALL go back. Read SHALL mark the article read and go back to the list; on an article that is
+read already it SHALL show so, and pressing it SHALL make it unread and stay.
 
 #### Scenario: A phone
 
@@ -38,6 +39,11 @@ a swipe from the left edge SHALL go back.
 
 - **WHEN** a person on a phone swipes from the left edge of an article to the right
 - **THEN** the list is shown again where it was
+
+#### Scenario: Read from the bar
+
+- **WHEN** a person on a phone opens an article under Later and presses Read
+- **THEN** the list is shown again, without that article
 
 #### Scenario: Next
 
@@ -76,7 +82,8 @@ A person SHALL put an article off until a time within a year, or until they have
 unread, also when it was opened before. While put off and unread it SHALL NOT be among the unread, nor be marked read by
 "mark all read"; once its time comes it SHALL be among the unread again. Every unread article put off SHALL be listed
 under Later until it is read or taken back. Opening an article that is
-put off SHALL NOT mark it read; reaching the end of its text SHALL. The note after putting one off SHALL lead to Later.
+put off SHALL NOT mark it read; reaching the end of its text SHALL. What was read SHALL be gone from Later when the person
+goes back to it, without loading it again. The note after putting one off SHALL lead to Later.
 
 #### Scenario: Back tonight
 

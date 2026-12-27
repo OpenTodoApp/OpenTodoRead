@@ -46,6 +46,7 @@ export const en = {
   toDecide: (n: number, minutes: number) =>
     minutes >= 60 ? `${n} · about ${Math.round(minutes / 60)} h of reading` : `${n} · about ${minutes} min of reading`,
   readLater: 'Later',
+  isRead: 'Read',
   toCollection: 'In a collection',
   skip: 'Skip',
   tonight: 'Tonight',
@@ -1653,6 +1654,7 @@ export const it: Words = {
   toDecide: (n: number, minutes: number) =>
     minutes >= 60 ? `${n} · circa ${Math.round(minutes / 60)} h di lettura` : `${n} · circa ${minutes} min di lettura`,
   readLater: 'Più tardi',
+  isRead: 'Letto',
   toCollection: 'In una raccolta',
   skip: 'Salta',
   tonight: 'Stasera',
