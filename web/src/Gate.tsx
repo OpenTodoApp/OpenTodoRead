@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { api, Refusal, type Person, type Status } from './api'
 import type { Words } from './i18n/words'
+import { canLeave, START, useEnded } from './signin'
 import { Button, Field, Logo, Problem } from './ui'
 
 function message(e: unknown, words: Words): string {
@@ -41,7 +42,9 @@ export function Gate({ words, status, onIn }: { words: Words; status: Status; on
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const ended = useEnded(words)
   const [problem, setProblem] = useState('')
+  const fromProvider = ended && !problem ? words.ssoEnded[ended] : ''
   const [busy, setBusy] = useState(false)
 
   async function run(e: FormEvent | null, step: () => Promise<{ me: Person }>) {
@@ -113,6 +116,22 @@ export function Gate({ words, status, onIn }: { words: Words; status: Status; on
     )
   }
 
+  const { sso } = status
+  if (sso?.only) {
+    return (
+      <Frame words={words} title={words.signInTitle}>
+        <Problem>{fromProvider}</Problem>
+        {canLeave() ? (
+          <a className="ui-btn ui-btn--primary ui-btn--lg" href={START}>
+            {words.signInWith(sso.name)}
+          </a>
+        ) : (
+          <p className="text-muted">{words.ssoInBrowser(sso.name)}</p>
+        )}
+      </Frame>
+    )
+  }
+
   return (
     <Frame words={words} title={words.signInTitle}>
       <form className="flex flex-col gap-4" onSubmit={(e) => run(e, () => api.signIn(email, password))}>
@@ -133,10 +152,16 @@ export function Gate({ words, status, onIn }: { words: Words; status: Status; on
           required
         />
         <Problem>{problem}</Problem>
-        <Button variant="primary" type="submit" disabled={busy}>
+        <Button variant="primary" size="lg" type="submit" disabled={busy}>
           {words.signIn}
         </Button>
       </form>
+      <Problem>{fromProvider}</Problem>
+      {sso && canLeave() && (
+        <a className="ui-btn ui-btn--secondary ui-btn--lg" href={START}>
+          {words.signInWith(sso.name)}
+        </a>
+      )}
     </Frame>
   )
 }

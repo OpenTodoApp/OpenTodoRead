@@ -1,6 +1,6 @@
 import { useState, type RefObject } from 'react'
 import type { Words } from '../i18n/words'
-import { Button, Icon, Logo, type IconName } from '../ui'
+import { Button, Icon, type IconName } from '../ui'
 
 /** What a person who follows nothing sees in place of the list and the article: one address to write, and the two
  * ways to bring what they already read elsewhere. */
@@ -37,7 +37,7 @@ export function FirstSource({
           aria-haspopup="dialog"
           onClick={onMenu}
         >
-          <Logo size={22} />
+          <Icon name="menu" />
         </Button>
       </div>
       <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-8 px-4 pt-[14vh] pb-8 lg:px-8">

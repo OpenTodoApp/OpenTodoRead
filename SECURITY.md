@@ -62,6 +62,10 @@ The full picture, attacker by attacker, with the code and the tests behind each 
   choose it); after that no route makes another. There are no invitations, members or roles.
 - Signing in, setting up and the routes that fetch an address a person typed allow 10 attempts a minute per
   address.
+- With a provider of the owner's (`OTR_OIDC_ISSUER`), only the identity the owner connected, signed in and with their password,
+  signs in: never the first to come, nor one with the same email address. `OTR_OIDC_SSO_ONLY` refuses the password while one
+  is connected. The provider is asked only when someone signs in with it or connects it, and gets nothing of Read's but its
+  address. The client secret is only in the server's variables.
 - Tokens (Settings → Connected apps) are random secrets stored hashed and shown once. A token acts as the owner for reading
   and ordering, and is refused on every route that changes the account, the AI or tokens (`humansOnly`).
 - A password for another RSS app (same page) is stored and shown the same way, and opens only the Google Reader API:

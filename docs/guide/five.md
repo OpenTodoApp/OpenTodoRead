@@ -26,7 +26,7 @@ Leave it empty and the signals choose alone.
 
 ## The page of today
 
-One article is large and the others are small: read what you like, in any order. The next one takes the large place when you have read the first. After them comes something you highlighted in your [memory](memory.md), another every day, and then the page is over: **Five more** if you want them, or **Explore the rest**.
+One article is large and the others are small: read what you like, in any order. The next one takes the large place when you have read the first. After them the page is over: **Five more** if you want them, or **Explore the rest**.
 
 What you left halfway in the last two weeks, an article or an episode, is one line at the top. The cross lets it go.
 

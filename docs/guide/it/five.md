@@ -26,7 +26,7 @@ Se la lasci vuota, scelgono solo i segnali.
 
 ## La pagina di oggi
 
-Un articolo è grande e gli altri sono piccoli: leggi quello che vuoi, nell’ordine che vuoi. Letto il primo, il prossimo prende il posto grande. Dopo di loro c’è qualcosa che hai sottolineato nella tua [memoria](memory.md), ogni giorno un’altra, e poi la pagina finisce: **Altri 5** se ti va, oppure **Esplora il resto**.
+Un articolo è grande e gli altri sono piccoli: leggi quello che vuoi, nell’ordine che vuoi. Letto il primo, il prossimo prende il posto grande. Dopo di loro la pagina finisce: **Altri 5** se ti va, oppure **Esplora il resto**.
 
 Quello che hai lasciato a metà nelle ultime due settimane, un articolo o un episodio, è una riga in cima. La croce lo lascia andare.
 
