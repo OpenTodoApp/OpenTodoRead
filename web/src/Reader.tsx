@@ -467,6 +467,13 @@ export function Reader({
     api.setItem(id, state).catch((err) => readOffline(id, state.read, err) || setProblem(words.offline))
   }
 
+  // What was read leaves Later once the person goes back or opens another: until then it can be marked unread again.
+  const opened = open?.id
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (place.show === 'later') setItems((list) => list.filter((i) => !i.read || i.id === opened))
+  }, [opened, place.show, setItems])
+
   /** Shows where the person is in an episode or an article, as the player told the server. */
   function heard(id: number, at: Got) {
     const got = 'place' in at ? { place: at.place } : { position: at.finished ? undefined : at.position }

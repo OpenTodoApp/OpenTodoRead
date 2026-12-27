@@ -519,6 +519,11 @@ export function ArticleView({
         onKeep={pressKeep}
         onHighlight={pages ? undefined : () => setHow(true)}
         onLater={onLater}
+        read={item.read}
+        onRead={() => {
+          onPatch(item.id, { read: !item.read })
+          if (!item.read) onBack()
+        }}
         away={on}
       />
     </div>
@@ -526,7 +531,8 @@ export function ArticleView({
 }
 
 /** On a phone the article's actions sit under the thumb, with their words (proposal A, "Come OpenTodo"): Keep,
- * Highlight (which says how: select a sentence) and Later. */
+ * Highlight (which says how: select a sentence), Later and Read, which goes back as Later does; pressed again on what is
+ * read, it makes it unread and stays. */
 function PhoneActions({
   words,
   kept,
@@ -534,6 +540,8 @@ function PhoneActions({
   onKeep,
   onHighlight,
   onLater,
+  read,
+  onRead,
   away,
 }: {
   words: Words
@@ -543,6 +551,8 @@ function PhoneActions({
   /** Absent over the pages of a file: words are selected in its text. */
   onHighlight?: () => void
   onLater?: () => void
+  read: boolean
+  onRead: () => void
   /** The person reads on: the bar leaves with the tools above, and is back with them. */
   away: boolean
 }) {
@@ -550,6 +560,7 @@ function PhoneActions({
     { label: kept ? words.kept : words.keep, icon: 'bookmark', on: kept || undefined, run: onKeep },
     ...(onHighlight ? [{ label: words.highlight, icon: 'highlighter' as const, run: onHighlight }] : []),
     { label: words.readLater, icon: 'clock', run: onLater },
+    { label: words.isRead, icon: 'check', on: read, run: onRead },
   ]
   return (
     <div
@@ -585,7 +596,7 @@ function PhoneActions({
                 a.on ? 'bg-accent-soft text-accent' : 'text-muted'
               }`}
             >
-              <Icon name={a.icon} size="md" className={a.on ? 'fill-current' : ''} />
+              <Icon name={a.icon} size="md" className={a.on && a.icon === 'bookmark' ? 'fill-current' : ''} />
               <span className="max-w-full truncate">{a.label}</span>
             </button>
           ))}
@@ -824,6 +835,11 @@ function MoreSheet({
         ]
       : []),
     ...(onLater ? [{ icon: 'clock' as const, label: words.readLater, run: after(onLater) }] : []),
+    {
+      icon: item.read ? 'circle' : 'check',
+      label: item.read ? words.markUnread : words.markRead,
+      run: after(() => onPatch(item.id, { read: !item.read })),
+    },
     ...(otd?.linked && !(otd.sent && otd.task)
       ? [{ icon: 'list-checks' as const, label: words.otdSend, run: after(() => onOpenTodo?.()) }]
       : []),
@@ -843,11 +859,6 @@ function MoreSheet({
           },
         ]
       : []),
-    {
-      icon: item.read ? 'circle' : 'check',
-      label: item.read ? words.markUnread : words.markRead,
-      run: after(() => onPatch(item.id, { read: !item.read })),
-    },
   ]
   return (
     <Dialog title={item.title} words={words} onClose={onClose} sheet>
