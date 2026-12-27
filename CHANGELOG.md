@@ -58,6 +58,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 - **Later lets go of what you have read.** An article read to its end stayed in the list when you went back, until the list was loaded
   again. Now it is gone at once.
+- **Mark an article read with one press on a phone.** **Read** is beside Later, under the article: it marks it read and goes back to
+  the list. Pressed on what is read already, it makes it unread.
 
 ## 0.8.0 - 2026-12-26
 

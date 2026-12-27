@@ -37,7 +37,7 @@ Sul computer, prendi una riga con il mouse e trascinala: al posto della barra la
 
 ## Ritrovare ciò che hai rimandato
 
-Tutto ciò che rimandi è in **Più tardi**, nella barra laterale; sul telefono è l’orologio nella barra in basso. Dopo aver rimandato un articolo, **Mostra** ti porta lì. Aprirne uno non lo toglie da Più tardi: esce quando arrivi in fondo, lo segni come letto o lo salti.
+Tutto ciò che rimandi è in **Più tardi**, nella barra laterale; sul telefono è l’orologio nella barra in basso. Dopo aver rimandato un articolo, **Mostra** ti porta lì. Aprirne uno non lo toglie da Più tardi: esce quando arrivi in fondo, lo segni come letto o lo salti. Sul telefono **Letto** è accanto a Più tardi, sotto l’articolo: lo segna come letto e ti riporta indietro.
 
 ## Una pagina qualsiasi, per dopo
 

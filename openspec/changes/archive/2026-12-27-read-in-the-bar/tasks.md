@@ -1,0 +1,2 @@
+- [x] 1.1 The bar, the sheet and the list; `Reader.test.tsx`
+- [x] 1.2 The guide in both languages, the changelog, the baselines
