@@ -16,6 +16,8 @@ For a page from anywhere else, choose **Keep a web page** and paste its address,
 
 Both have closed. If you have the file they gave you, choose **Keep a web page** and pick it under **From Pocket, Omnivore, Readwise or a Kindle**: the `.zip` as it was, up to 500 MB, or a `.csv` from Pocket’s. Read first says how many links it holds and how many are new.
 
+A large file is sent in parts, and a bar shows how much has gone: keep the page open until it is done. It works behind a proxy or Cloudflare with nothing to set.
+
 - Titles and the day you saved each link stay. Links go in a category called Pocket or Omnivore, and below it by their first tag; when there are more, all the tags are in the note.
 - Omnivore’s file has the articles in it, so they are back even if their site is gone. Pocket’s has only links: Read opens their pages a few at a time, which can take hours for thousands. The memory says how many are left.
 - Highlights are put back in the text. One that is no longer there goes in the note.

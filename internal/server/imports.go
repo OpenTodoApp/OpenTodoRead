@@ -35,8 +35,9 @@ const (
 
 func (s *Server) importRoutes() {
 	s.handle("GET /api/v1/memory/import", signedIn, s.importing)
-	s.handle("POST /api/v1/memory/import", signedIn.demoDenied(), s.importSaved)
-	s.handle("POST /api/v1/memory/import/preview", signedIn.demoDenied(), s.previewSaved)
+	s.handle("POST /api/v1/memory/import", signedIn.demoDenied(), s.whenSent(s.importSaved))
+	s.handle("POST /api/v1/memory/import/preview", signedIn.demoDenied(), s.whenSent(s.previewSaved))
+	s.handle("POST "+partsPath, signedIn.demoDenied(), s.importPart)
 }
 
 var (
@@ -88,17 +89,29 @@ func (s *Server) importSaved(w http.ResponseWriter, r *http.Request, _ *visitor)
 }
 
 // savedFile reads what was sent from the disk, as it may be large, and brings it in or only says what is in it. It is one
-// file, or as a form the two of a Reader library.
-func (s *Server) savedFile(w http.ResponseWriter, r *http.Request, bring bool) error {
+// file, or as a form the two of a Reader library; or those sent in parts before (uploads.go).
+func (s *Server) savedFile(w http.ResponseWriter, r *http.Request, bring bool) (err error) {
 	if !s.importMu.TryLock() {
 		return errImportBusy
 	}
 	defer s.importMu.Unlock()
 	_ = http.NewResponseController(w).SetReadDeadline(s.Now().Add(importWait)) // a test's recorder has none
-	sent, done, err := s.sentFiles(r)
-	defer done()
-	if err != nil {
-		return err
+	var sent []*io.SectionReader
+	if ids := uploadsOf(r); len(ids) > 2 {
+		return errNotSaved
+	} else if ids != nil {
+		var done func(bool)
+		if sent, done, err = s.uploads.take(ids, s.Now); err != nil {
+			return err
+		}
+		defer func() { done(bring && err == nil) }()
+	} else {
+		var done func()
+		sent, done, err = s.sentFiles(r)
+		defer done()
+		if err != nil {
+			return err
+		}
 	}
 	var file *readlater.File
 	if len(sent) == 1 {
@@ -134,12 +147,11 @@ func (s *Server) sentFiles(r *http.Request) (sent []*io.SectionReader, done func
 		}
 	}
 	take := func(from io.Reader) error {
-		tmp, err := os.CreateTemp(s.Store.Dir(), ".import-")
+		tmp, err := unnamed(s.Store.Dir())
 		if err != nil {
 			return err
 		}
 		open = append(open, tmp)
-		_ = os.Remove(tmp.Name()) // gone from the folder at once, and from the disk when closed, even after a crash
 		size, err := io.Copy(tmp, from)
 		sent = append(sent, io.NewSectionReader(tmp, 0, size))
 		return err

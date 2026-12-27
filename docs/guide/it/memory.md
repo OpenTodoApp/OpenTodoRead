@@ -16,6 +16,8 @@ Per una pagina trovata altrove, scegli **Conserva una pagina web** e incolla il 
 
 Tutti e due hanno chiuso. Se hai il file che ti hanno dato, scegli **Conserva una pagina web** e prendilo sotto **Da Pocket, Omnivore, Readwise o un Kindle**: lo `.zip` così com’era, fino a 500 MB, oppure un `.csv` di quello di Pocket. Read ti dice prima quanti link contiene e quanti sono nuovi.
 
+Un file grande parte a pezzi, e una barra mostra quanto ne è andato: tieni aperta la pagina finché non ha finito. Funziona dietro un proxy o Cloudflare senza impostare niente.
+
 - I titoli e il giorno in cui hai salvato ogni link restano. I link vanno in una categoria chiamata Pocket o Omnivore, e sotto, secondo la loro prima etichetta; quando sono di più, le etichette sono tutte nella nota.
 - Il file di Omnivore contiene gli articoli, che quindi tornano anche se il sito non c’è più. Quello di Pocket ha solo i link: Read apre le loro pagine poche alla volta, e per migliaia di link possono volerci ore. La memoria dice quante ne mancano.
 - Le sottolineature tornano nel testo. Una che non c’è più va nella nota.

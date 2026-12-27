@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **A large library comes in behind a proxy too.** What is in front of a server often takes only small files at once, 100 MB for
+  Cloudflare, so a Readwise Reader library never arrived and Read said that the server could not be reached. The app now sends the file in
+  parts and shows how much has gone, with nothing to set, and sends it once rather than twice. When a proxy does refuse something, Read says
+  so. *For scripts and agents:* `otr import` does the same, and there is `POST /api/v1/memory/import/parts`. Thanks to giba0 (@giba0).
+
 ## 0.9.0 - 2026-12-27
 
 - **Updating needs no step.** The data does not change shape, and 0.8.0 still opens what 0.9.0 has opened, so you can go back. A

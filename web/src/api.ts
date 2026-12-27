@@ -623,6 +623,7 @@ async function call<T>(
   raw?: string | Blob | FormData,
   more?: Record<string, string>,
   keepalive?: boolean,
+  signal?: AbortSignal,
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json', ...more }
   if (body !== undefined) headers['Content-Type'] = 'application/json'
@@ -636,6 +637,7 @@ async function call<T>(
       headers,
       body: raw ?? (body === undefined ? undefined : JSON.stringify(body)),
       ...(keepalive && { keepalive }),
+      ...(signal && { signal }),
     })
   } catch {
     heard()
@@ -648,7 +650,7 @@ async function call<T>(
   return json as T
 }
 
-const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
+export const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 /**
  * Asks for something the AI makes, which on a slow model takes longer than browsers and proxies wait. The server answers
@@ -657,8 +659,8 @@ const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 async function patient<T>(method: string, path: string, body?: unknown): Promise<T> {
   for (let started = false, lost = 0; ;) {
     try {
-      const r = await call<T & { waiting?: boolean }>(method, path, body, undefined, { Prefer: 'respond-async' })
-      if (!r?.waiting) return r
+      const r = await call<T & { waiting?: unknown }>(method, path, body, undefined, { Prefer: 'respond-async' })
+      if (r?.waiting !== true) return r // an import's own says how many texts wait
       started = true
       lost = 0
     } catch (err) {
@@ -916,16 +918,21 @@ export const api = {
     call<{ item: Item }>('POST', `/api/v1/files?name=${encodeURIComponent(file.name)}`, undefined, file),
   /** Any web page, by its address; again for one without its text, tries to read it again. */
   keepPage: (url: string, title = '') => call<{ kept: Kept }>('POST', '/api/v1/memory', { url, title }),
-  /** Brings in the links of a file another app gave, or of the two of a Reader library; with preview, only says what is
-   * in them. */
-  importSaved: (files: Blob[], preview: boolean) => {
-    let sent: Blob | FormData = files[0]
-    if (files.length > 1) {
-      sent = new FormData()
-      for (const f of files) sent.append('file', f)
-    }
-    return call<Imported>('POST', `/api/v1/memory/import${preview ? '/preview' : ''}`, undefined, sent)
-  },
+  /** Sends a part of a file to bring in: the first makes it, each other says which it is of and where it goes. */
+  importPart: (part: Blob, upload: string, at: number, signal?: AbortSignal) =>
+    call<{ upload: string; size: number }>(
+      'POST',
+      `/api/v1/memory/import/parts${upload && `?upload=${upload}&at=${at}`}`,
+      undefined,
+      part,
+      undefined,
+      undefined,
+      signal,
+    ),
+  /** Brings in the links of a file another app gave, or of the two of a Reader library, sent before (memory/sending.ts);
+   * with preview, only says what is in them. */
+  importSaved: (uploads: string[], preview: boolean) =>
+    patient<Imported>('POST', `/api/v1/memory/import${preview ? '/preview' : ''}?uploads=${uploads.join(',')}`),
   importing: () => call<{ waiting: number }>('GET', '/api/v1/memory/import'),
   kept: async (id: number) => {
     const { kept, page } = await call<{ kept: Kept; page?: SharedPage | null }>('GET', `/api/v1/memory/${id}`)

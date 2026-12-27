@@ -161,6 +161,7 @@ var ways = map[string]way{
 	"GET /api/v1/memory/import":          {mcp: "import_links", cli: "import"},
 	"POST /api/v1/memory/import":         {mcp: "import_links import_highlights", cli: "import"},
 	"POST /api/v1/memory/import/preview": {mcp: "import_links import_highlights", cli: "import -preview"},
+	"POST /api/v1/memory/import/parts":   {mcp: "import_links import_highlights", cli: "import"},
 	"PUT /api/v1/memory/{id}/page":       {mcp: "share_kept", cli: "share -kept"},
 	"DELETE /api/v1/memory/{id}/page":    {mcp: "share_kept", cli: "share -kept"},
 	"GET /api/v1/memory/export":          {mcp: "export_memory", cli: "export"},
