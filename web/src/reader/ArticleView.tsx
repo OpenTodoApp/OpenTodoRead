@@ -113,7 +113,7 @@ export function ArticleView({
   otd?: OTDItem
   /** Sends the article to OpenTodo now. */
   onOpenTodo?: () => void
-  /** What the person already kept close to this article, each with its highlights («Lo sai già»). */
+  /** What the person already kept close to this article, each with its highlights. */
   known?: Kept[]
   onOpenKept?: (id: number) => void
   /** Puts the article off for later and goes back. */
@@ -327,7 +327,7 @@ export function ArticleView({
           </a>
         )}
         <Problem>{failed}</Problem>
-        {known.length > 0 && <Known words={words} lang={lang} known={known} onOpen={onOpenKept} />}
+        {known.length > 0 && <Known words={words} known={known} onOpen={onOpenKept} />}
         {summary !== undefined && (
           <Summary key={item.id} words={words} source={summary} item={item} writing={summaryWriting} />
         )}
@@ -640,27 +640,16 @@ function Tool({
   )
 }
 
-/** «Lo sai già»: the memory speaks up under the article's facts, in one line that opens: reading starts
- * at once for who wants to. In it the closest kept thing's first highlight and note, then every close kept article. */
-function Known({
-  words,
-  lang,
-  known,
-  onOpen,
-}: {
-  words: Words
-  lang: string
-  known: Kept[]
-  onOpen?: (id: number) => void
-}) {
+/** What was kept on the same topic, under the article's facts, in one line that opens: reading starts at once for who
+ * wants to. In it the closest kept thing's first highlight and note, then every close kept article. */
+function Known({ words, known, onOpen }: { words: Words; known: Kept[]; onOpen?: (id: number) => void }) {
   const first = known[0]
   const mark = first.marks.find((m) => m.note) ?? first.marks[0]
-  const last = known.reduce((a, k) => (k.keptAt > a ? k.keptAt : a), first.keptAt)
   return (
     <details className="group mt-5 rounded-card open:bg-sunken open:p-4">
       <summary className="flex cursor-pointer list-none items-center gap-2 text-meta text-muted hover:text-strong max-lg:min-h-11 [&::-webkit-details-marker]:hidden">
         <Icon name="library" size="xs" />
-        {words.knownAlready(known.length, new Date(last).toLocaleDateString(lang, { month: 'long', year: 'numeric' }))}
+        {words.keptOnTopic(known.length)}
         <Icon
           name="chevron-right"
           size="xs"
