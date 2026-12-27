@@ -90,8 +90,7 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
     if (url === '/api/v1/push') return json({ key: '', devices: [] })
     if (url === '/api/v1/watchers') return json({ watchers: [{ id: 'w1', name: 'SQLite', words: 'sqlite', new: 2 }] })
     const kept = {
-      id: 9,
-      itemId: 1,
+      id: 9, // a web page: keptArticle() makes it an article
       url: 'https://go.dev',
       title: 'Kept Go',
       source: 'Go',
@@ -1001,6 +1000,37 @@ describe('Reader', () => {
     expect((await screen.findAllByRole('button', { name: en.kept })).length).toBe(2)
   })
 
+  it('says where an article is kept without leaving it', async () => {
+    const calls = server()
+    const sent = (method: string, url: string) => calls.filter((c) => c.method === method && c.url === url)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click((await screen.findAllByText('Go 2'))[0])
+    const bar = await screen.findByRole('toolbar', { name: en.articleActions })
+    fireEvent.click(within(bar).getByRole('button', { name: en.keep }))
+    const button = await within(bar).findByRole('button', { name: en.kept })
+    fireEvent.click(button)
+    expect(location.pathname).toBe('/')
+    expect(await screen.findByRole('toolbar', { name: en.articleActions })).toBeTruthy()
+
+    fireEvent.click(await screen.findByRole('button', { name: /^Category/ }))
+    fireEvent.change(screen.getByRole('combobox', { name: en.category }), { target: { value: 'Tech/Web' } })
+    fireEvent.click(screen.getByRole('button', { name: en.save }))
+    await waitFor(() => expect(sent('PATCH', '/api/v1/memory/9').at(-1)?.body).toBe('{"category":"Tech/Web"}'))
+
+    // A click outside takes the menu away: the note is saved all the same.
+    fireEvent.change(screen.getByRole('textbox', { name: en.keptNote }), { target: { value: 'For the post' } })
+    fireEvent.mouseDown(document.body)
+    await waitFor(() => expect(sent('PATCH', '/api/v1/memory/9').at(-1)?.body).toBe('{"note":"For the post"}'))
+    expect(screen.queryByRole('textbox', { name: en.keptNote })).toBeNull()
+
+    fireEvent.click(button)
+    fireEvent.click(await screen.findByRole('button', { name: en.forget }))
+    expect(sent('DELETE', '/api/v1/memory/9')).toEqual([])
+    fireEvent.click(screen.getByRole('button', { name: en.forgetSure }))
+    expect(await within(bar).findByRole('button', { name: en.keep })).toBeTruthy()
+    expect(sent('DELETE', '/api/v1/memory/9').length).toBe(1)
+  })
+
   it('puts a page in Later, shared from the phone or by its address', async () => {
     const calls = server()
     const saved = () => calls.filter((c) => c.url === '/api/v1/saved').map((c) => c.body)
@@ -1423,6 +1453,51 @@ describe('Reader', () => {
     expect(location.pathname + location.search).toBe('/memory?category=Tech')
   })
 
+  it('opens a kept article as the article it is, and goes back to where it was found', async () => {
+    const calls = server()
+    keptArticle()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
+    fireEvent.change(await screen.findByRole('searchbox', { name: en.searchMemory }), { target: { value: 'fast' } })
+    fireEvent.click(await screen.findByRole('button', { name: /Kept Go/ }))
+    expect(await screen.findByRole('article', { name: 'Go 2' })).toBeTruthy()
+    // All of its actions are there, and what the memory holds of it.
+    expect(screen.getByRole('button', { name: en.moreActions })).toBeTruthy()
+    history.back()
+    await waitFor(() => expect(screen.queryByRole('article', { name: 'Go 2' })).toBeNull())
+    expect(location.pathname).toBe('/memory')
+    expect((screen.getByRole('searchbox', { name: en.searchMemory }) as HTMLInputElement).value).toBe('fast')
+    // What may have changed there is read again.
+    await waitFor(() =>
+      expect(calls.filter((c) => c.url === '/api/v1/memory/categories' && c.method === 'GET').length).toBeGreaterThan(
+        1,
+      ),
+    )
+  })
+
+  it('opens a kept article from an address, over the category it names', async () => {
+    server()
+    keptArticle()
+    history.replaceState(null, '', '/memory?category=Tech&kept=9')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    expect(await screen.findByRole('article', { name: 'Go 2' })).toBeTruthy()
+    history.back()
+    await waitFor(() => expect(screen.queryByRole('article', { name: 'Go 2' })).toBeNull())
+    expect(location.pathname + location.search).toBe('/memory?category=Tech')
+  })
+
+  it('shows the kept copy when its article cannot be read', async () => {
+    server()
+    keptArticle()
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', (url: string, init?: RequestInit) =>
+      url === '/api/v1/items/1' ? Promise.reject(new TypeError('offline')) : answer(url, init),
+    )
+    history.replaceState(null, '', '/memory?kept=9')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    expect(await screen.findByRole('heading', { name: 'Kept Go' })).toBeTruthy()
+  })
+
   it('goes back from a list to Explore, and from Explore to the list before it', async () => {
     server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
@@ -1659,6 +1734,18 @@ describe('Reader', () => {
     expect(await screen.findByRole('heading', { name: 'Go 2' })).toBeTruthy()
   })
 })
+
+/** Over server(): what is kept is an article. */
+function keptArticle() {
+  const answer = globalThis.fetch
+  vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    const r = await answer(url, init)
+    if (!/^\/api\/v1\/memory(\/9$|\?|$)/.test(url)) return r
+    const { kept } = await r.json()
+    const as = (k: object) => ({ ...k, itemId: 1 })
+    return new Response(JSON.stringify({ kept: Array.isArray(kept) ? kept.map(as) : as(kept) }))
+  })
+}
 
 /** Skips every article in view, as a person going through the five. */
 /** Over server(): the first `times` lists hold only their first `n` articles, and the unread count can be changed. */

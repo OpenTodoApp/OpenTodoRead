@@ -6,6 +6,8 @@ Quello che leggi si dimentica presto, e i link smettono di funzionare. La memori
 
 Scegli **Conserva** su un articolo, o sottolinea delle parole: anche questo lo conserva. La copia resta quando il sito toglie l’articolo, e quando smetti di seguire la fonte.
 
+Resti sull’articolo. Premi **Conservato** per scrivere una nota su tutto, scegliere la categoria, vedere le sue [rotte](routes.md) o aggiungerlo a una, andare a una sottolineatura, condividerle o toglierlo dalla memoria. Aperto dalla memoria è la stessa pagina, con tutto quello che puoi fare su un articolo, e tornando indietro sei dov’eri.
+
 Una nota resta accanto alle parole che hai sottolineato: a margine sul computer, sotto il paragrafo sul telefono.
 
 Per una pagina trovata altrove, scegli **Conserva una pagina web** e incolla il suo indirizzo, oppure condividila con Read dal telefono. Read ne conserva tutto il testo, e il sito non diventa una fonte. Quando il testo non si può leggere, per esempio dietro un accesso, conserva il titolo e il link e te lo dice; puoi riprovare più tardi.
