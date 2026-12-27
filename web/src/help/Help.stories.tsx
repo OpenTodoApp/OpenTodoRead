@@ -10,7 +10,7 @@ export const Page: StoryObj = {
   name: 'Una pagina',
   render: () => (
     <main className="min-h-dvh bg-canvas">
-      <HelpPanel words={words} page="routes" onClose={() => {}} />
+      <HelpPanel words={words} page="library" onClose={() => {}} />
     </main>
   ),
 }

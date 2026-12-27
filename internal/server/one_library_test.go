@@ -60,6 +60,12 @@ func TestOneLibrary(t *testing.T) {
 	b.must(204, "PATCH", bridges, map[string]string{"state": "skipped"})
 	expect("read", "Bread read")
 	expect("recent", "Bread read", "Bridges skipped")
+	// Opened after all, what was skipped is started.
+	if a := b.must(200, "GET", bridges, nil)["item"].(map[string]any); a["state"] != "started" || a["read"] != false {
+		t.Errorf("opened after it was skipped: %v", a["state"])
+	}
+	expect("toread", "Bridges started")
+	b.must(204, "PATCH", bridges, map[string]string{"state": "skipped"})
 	b.must(400, "PATCH", bread, map[string]string{"state": "later"})
 	b.must(400, "PATCH", bread, map[string]string{"state": "lost"})
 	b.must(404, "PATCH", "/api/v1/items/99999", map[string]string{"state": "read"})

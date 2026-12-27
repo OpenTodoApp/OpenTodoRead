@@ -15,7 +15,7 @@ describe('the filters of a search', () => {
 
   it('names a view, and leaves its words to a search of words', () => {
     expect(viewName(en, 'kind:podcast minutes:<15')).toBe('Podcasts · Under 15 min')
-    expect(viewName(italian, 'rust stato:nuovo')).toBe('rust · Da leggere')
+    expect(viewName(italian, 'rust stato:nuovo')).toBe('rust · Non letti')
     expect(viewName(en, 'rust title:go')).toBe('')
     expect(readFilters(en, '-is:read minutes:<12')).toEqual({ words: '', names: ['-is:read', 'minutes:<12'] })
   })

@@ -9,7 +9,6 @@ import { KeepPage } from './KeepPage'
 import { KeptView } from './KeptView'
 import { SharePage } from './SharePage'
 import { QuotePicture } from './QuotePicture'
-import { MemoryFront } from './MemoryFront'
 import { CategoryTree, KeptRow } from './MemoryList'
 import { Sitting } from './Sitting'
 
@@ -88,37 +87,6 @@ const kept: Kept[] = [
   },
 ]
 
-// Where it opens: a question, highlights given back, the categories as shelves (Proposals/calm, A).
-const front = (total: number) => (
-  <div className="min-h-dvh bg-surface">
-    <MemoryFront
-      words={words}
-      typed=""
-      onTyped={nothing}
-      marks={total ? [...kept.flatMap((k) => k.marks.map((m) => ({ ...m, title: k.title })))] : []}
-      categories={
-        total
-          ? categories.map((c, i) =>
-              c.path.includes('/') ? c : { ...c, last: items[i].title, picture: items[i].picture },
-            )
-          : []
-      }
-      unplaced
-      total={total}
-      onAsk={nothing}
-      onShelf={nothing}
-      onOpenKept={nothing}
-      onKeep={nothing}
-      onGoBackOver={nothing}
-      onRoutes={nothing}
-      onGalaxy={nothing}
-      onMenu={nothing}
-    />
-  </div>
-)
-export const Front: StoryObj = { render: () => front(105) }
-export const FrontEmpty: StoryObj = { render: () => front(0) }
-
 export const List: StoryObj = {
   render: () => (
     <div className="flex min-h-dvh bg-canvas">
@@ -153,10 +121,7 @@ export const FromTheArticle: StoryObj = {
           categories={categories}
           onPlace={nothing}
           onNote={nothing}
-          routes={[{ id: 1, title: 'Quanto basta un solo file?' }]}
-          onRoute={nothing}
           onMark={nothing}
-          onContinue={nothing}
           onShare={nothing}
           onForget={nothing}
         />

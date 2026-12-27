@@ -1,10 +1,9 @@
-import { useId, useState, type ReactNode, type RefObject } from 'react'
+import type { ReactNode, RefObject } from 'react'
 import { HelpLink } from '../help/HelpLink'
 import type { GuidePage } from '../help/pages'
 import type { Words } from '../i18n/words'
 import { Button, Icon } from '../ui'
-import { readFilters } from './filters'
-import { SearchFilters } from './SearchFilters'
+import { SearchField } from './SearchField'
 
 /** The top of the list: the logo that opens the sidebar on a phone, what is shown and how much is unread, the search that also asks the AI, and the
  * pills (children). */
@@ -76,15 +75,11 @@ export function ListHeader({
   /** On a phone (below 1024 px) at most two rows come before the first article: the five bring their own title, the
    * search shows once the tab bar's round button asks for it, and the pills stay away from Today. */
   phone?: { title?: boolean; search?: boolean; pills?: boolean }
-  /** On a phone, the search opened with the round button: "Cancel" beside it closes it. */
+  /** On a phone, "Cancel" beside the search ends it. */
   onDone?: () => void
   children: ReactNode
 }) {
   const { title: phoneTitle = true, search: phoneSearch = true, pills: phonePills = true } = phone
-  const [filtering, setFiltering] = useState(filtersOpen)
-  const filters = useId()
-  // A search of filters alone is a view: there is no subject to watch or mute.
-  const view = typed.trim() !== '' && !readFilters(words, typed).words
   const none = !phoneTitle && !phoneSearch && !phonePills
   return (
     <header
@@ -198,77 +193,20 @@ export function ListHeader({
           )}
         </span>
       </div>
-      <form
-        role="search"
-        className={`flex items-center gap-2 ${phoneSearch ? '' : 'max-lg:hidden'}`}
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (canAsk && !view) onAsk()
-        }}
-      >
-        <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-control bg-sunken px-3 text-faint focus-within:ring-2 focus-within:ring-focus/30 max-lg:h-11 max-lg:rounded-xl max-lg:bg-surface">
-          <Icon name="search" />
-          <input
-            ref={searchRef}
-            type="search"
-            value={typed}
-            onChange={(e) => onTyped(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== 'Escape') return
-              onTyped('')
-              onDone?.()
-            }}
-            placeholder={words.searchHint}
-            aria-label={words.search}
-            maxLength={200}
-            className="min-w-0 flex-1 bg-transparent text-body text-default outline-none placeholder:text-faint"
-          />
-          <Button
-            variant="ghost"
-            size="sm"
-            className={`ui-btn--icon -me-2 max-lg:-me-3 max-lg:size-11 ${filtering ? 'text-accent' : ''}`}
-            aria-label={words.filters}
-            aria-expanded={filtering}
-            aria-controls={filters}
-            onClick={() => setFiltering(!filtering)}
-          >
-            <Icon name="sliders-horizontal" />
-          </Button>
-        </label>
-        {onWatch && typed.trim() && (
-          <Button
-            size="sm"
-            className="max-lg:size-11 max-lg:px-0"
-            aria-label={view ? words.saveView : words.watch}
-            data-tip={view ? words.saveViewHint : words.watchHint}
-            onClick={onWatch}
-          >
-            <Icon name="eye" /> <span className="max-lg:hidden">{view ? words.saveView : words.watch}</span>
-          </Button>
-        )}
-        {onMute && typed.trim() && !view && (
-          <Button
-            size="sm"
-            className="ui-btn--icon max-lg:size-11"
-            aria-label={words.mute}
-            data-tip={words.muteSubject}
-            onClick={onMute}
-          >
-            <Icon name="volume-x" />
-          </Button>
-        )}
-        {canAsk && typed.trim() && !view && (
-          <Button variant="primary" size="sm" type="submit" data-tip={words.askHint} disabled={asking}>
-            <Icon name="sparkles" /> {words.ask}
-          </Button>
-        )}
-        {onDone && (
-          <Button variant="ghost" size="sm" className="-me-2 min-h-11 text-body text-accent lg:hidden" onClick={onDone}>
-            {words.cancel}
-          </Button>
-        )}
-      </form>
-      {filtering && <SearchFilters id={filters} words={words} typed={typed} onTyped={onTyped} />}
+      <SearchField
+        words={words}
+        fieldRef={searchRef}
+        typed={typed}
+        canAsk={canAsk}
+        asking={asking}
+        onTyped={onTyped}
+        onAsk={onAsk}
+        onWatch={onWatch}
+        onMute={onMute}
+        onDone={onDone}
+        filtersOpen={filtersOpen}
+        className={phoneSearch ? '' : 'max-lg:hidden'}
+      />
       {/* The pills are for phones only: the sidebar holds the same places on a computer. */}
       {phonePills && children}
     </header>

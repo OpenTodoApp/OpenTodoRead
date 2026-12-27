@@ -1,37 +1,54 @@
 import { useEffect, useRef, useState } from 'react'
 import { inSettings, push } from '../settings/route'
+import type { Shelf } from '../api'
 import type { Place } from './place'
 
-// The reader's addresses, in one place: the pages beside the list (/sources, /statistics, /routes, /galaxy, /explore, /listen) and the memory (/memory), the place it opens on
+// The reader's addresses, in one place: the pages beside the list (/library, /sources, /statistics, /galaxy, /explore, /listen) and what is kept (/memory), the place it opens on
 // (/?source=ID or /?watcher=ID), an article to open (/?item=ID) and an open article as a step in the history, so Back closes it.
 // Settings have their own (settings/route.ts) and lie over the reader: what is under them stays until they are left.
 
 /** A page in place of the list and the article. */
-export type Page = '/sources' | '/statistics' | '/routes' | '/galaxy' | '/explore' | '/listen'
+export type Page = '/library' | '/sources' | '/statistics' | '/galaxy' | '/explore' | '/listen'
+
+const pages = ['/library', '/sources', '/statistics', '/galaxy', '/explore', '/listen'] as const
 
 export function pageAt(): Page | null {
-  const at = location.pathname
-  if (/^\/routes(\/\d+)?$/.test(at)) return '/routes'
-  return at === '/sources' || at === '/statistics' || at === '/galaxy' || at === '/explore' || at === '/listen'
-    ? at
-    : null
+  if (memoryFront()) return '/library'
+  return pages.find((p) => p === location.pathname) ?? null
 }
 
-/** The route shown, at /routes/ID. */
-const routeAt = () => Number(location.pathname.match(/^\/routes\/(\d+)$/)?.[1]) || undefined
+/** The part of the library shown: one of its lists, or what is kept. */
+export type Tab = Shelf | 'kept'
+export const tabs: Tab[] = ['recent', 'toread', 'read', 'kept', 'new']
 
-/** Where the memory is: its first page, a category (all of it with ''), one kept thing, or what is known of a subject. */
+/** What is kept is the first page of the memory, and has its address; the last things touched are the library's own. */
+export const tabAddress = (tab: Tab) =>
+  tab === 'kept' ? '/memory' : tab === 'recent' ? '/library' : `/library?show=${tab}`
+
+const memoryFront = () => location.pathname === '/memory' && !memoryAt()
+
+function tabAt(): Tab {
+  if (memoryFront()) return 'kept'
+  const show = new URLSearchParams(location.search).get('show')
+  return tabs.find((t) => t === show) ?? 'recent'
+}
+
+/** Where the memory is: a category (all of it with ''), one kept thing, or what is known of a subject; with none, on its
+ * first page, which is part of the library. */
 export type MemoryAt = { category?: string; kept?: number; about?: string }
 
 export function memoryAt(): MemoryAt | undefined {
   if (location.pathname !== '/memory') return undefined
   const q = new URLSearchParams(location.search)
-  return {
+  const at = {
     category: q.get('category') ?? undefined,
     kept: Number(q.get('kept')) || undefined,
     about: q.get('about') || undefined,
   }
+  return inside(at) ? at : undefined
 }
+
+const inside = (at: MemoryAt) => at.category !== undefined || !!at.kept || !!at.about
 
 export function memoryAddress({ category, kept, about }: MemoryAt): string {
   const q = new URLSearchParams()
@@ -53,10 +70,10 @@ export function stepBack(otherwise: () => void, only?: string) {
   else otherwise()
 }
 
-type At = { page: Page | null; route?: number; memory?: MemoryAt }
-const at = (): At => ({ page: pageAt(), route: routeAt(), memory: memoryAt() })
+type At = { page: Page | null; tab: Tab; memory?: MemoryAt }
+const at = (): At => ({ page: pageAt(), tab: tabAt(), memory: memoryAt() })
 
-/** What is in place of the list and the article, following the address: a page and, on the routes, which one, or the
+/** What is in place of the list and the article, following the address: a page and, in the library, which part, or the
  * memory. Back and Forward change it, and choosing one makes a step. onPlace gives back the list of a step come to
  * (usePlaceKept). */
 export function usePage(onPlace: (place: Place) => void) {
@@ -75,23 +92,24 @@ export function usePage(onPlace: (place: Place) => void) {
     return () => removeEventListener('popstate', back)
   }, [])
 
-  function go(to: Page | null, route?: number) {
-    setShown({ page: to, route })
-    const address = route ? `${to}/${route}` : (to ?? '/')
-    if (inSettings()) return push(address)
-    if (to) return location.pathname === address ? undefined : step(address)
-    // A list chosen from an article takes its step, so that Back is not on an article already left.
-    if (history.state?.article) history.replaceState(null, '', '/')
-    else if (location.pathname !== '/') step('/')
-  }
-  /** Shows the memory; instead takes the place of the step the person is on. */
-  function goMemory(to: MemoryAt, instead = false) {
-    setShown({ page: null, memory: to })
-    const address = memoryAddress(to)
+  /** Shows what an address is of; instead takes the place of the step the person is on. */
+  function show(to: Omit<At, 'tab'> & { tab?: Tab }, address: string, instead = false) {
+    setShown({ tab: 'recent', ...to })
     if (inSettings()) return push(address)
     if (instead) history.replaceState(history.state, '', address)
     else if (here() !== address) step(address)
   }
+  function go(to: Page | null) {
+    if (to) return show({ page: to }, to)
+    setShown({ page: null, tab: 'recent' })
+    if (inSettings()) return push('/')
+    // A list chosen from an article takes its step, so that Back is not on an article already left.
+    if (history.state?.article) history.replaceState(null, '', '/')
+    else if (location.pathname !== '/') step('/')
+  }
+  const goLibrary = (tab: Tab, instead?: boolean) => show({ page: '/library', tab }, tabAddress(tab), instead)
+  const goMemory = (to: MemoryAt, instead?: boolean) =>
+    inside(to) ? show({ page: null, memory: to }, memoryAddress(to), instead) : goLibrary('kept', instead)
   /** Makes room for an article opened from a page: a step on the reader's own address, so Back is on the page. */
   function goArticle(id: number) {
     if (inSettings()) push('/')
@@ -99,9 +117,9 @@ export function usePage(onPlace: (place: Place) => void) {
       if (history.state?.article) history.replaceState({ article: id }, '', '/')
       else history.pushState({ article: id }, '', '/')
     }
-    setShown({ page: null })
+    setShown({ page: null, tab: 'recent' })
   }
-  return { ...shown, go, goMemory, goArticle }
+  return { ...shown, go, goLibrary, goMemory, goArticle }
 }
 
 /** Keeps the list shown in its step of the history, so that Back from a page is on that list and not on another. */

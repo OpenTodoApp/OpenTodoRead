@@ -1,10 +1,10 @@
-import type { Entity, Item, Order, Show, Watcher } from '../api'
+import type { Entity, Item, Order, Watcher } from '../api'
 import type { Words } from '../i18n/words'
 
 /** What the list shows: every source, a folder, one source, a label, who an article is about or what a watcher found;
- * unread, all or later; and the words searched. */
+ * unread or all; and the words searched. */
 export type Place = {
-  show: Show
+  show: 'unread' | 'all'
   source?: string
   folder?: string
   label?: string
@@ -34,7 +34,7 @@ export function day(lang: string, now = Date.now()): string {
   return new Date(now).toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' })
 }
 
-/** Whether the place is one of the three plain views (to read, all, later), with no source, folder, label, entity or
+/** Whether the place is one of the two plain views (to read, all), with no source, folder, label, entity or
  * watcher. */
 export function plain(p: Place): boolean {
   return !p.source && !p.folder && !p.label && !p.entity && !p.watcher

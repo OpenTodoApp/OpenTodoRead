@@ -96,7 +96,7 @@ export function DossierView({
           </Button>
           <Button variant="ghost" size="sm" className="-ml-2" onClick={onBack}>
             <Icon name="arrow-left" size="sm" />
-            {words.memory}
+            {words.library.tabs.kept}
           </Button>
         </p>
         <form onSubmit={submit} role="search">

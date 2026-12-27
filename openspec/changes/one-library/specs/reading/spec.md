@@ -13,6 +13,11 @@ row with its new words until the person goes elsewhere. The API, MCP and `otr` S
 - **WHEN** a person opens an article, reads two paragraphs and goes back
 - **THEN** it is started, and is under To read in the library
 
+#### Scenario: Opened after it was skipped
+
+- **WHEN** a person opens an article they skipped, or marked read with many others, and goes back
+- **THEN** it is started, as one opened for the first time
+
 #### Scenario: Read elsewhere
 
 - **WHEN** a person says that an article they never opened is read

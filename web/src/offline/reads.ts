@@ -1,7 +1,7 @@
-import { api, Refusal, type Item } from '../api'
+import { api, Refusal, type Item, type State } from '../api'
 
-/** Articles read while the server could not be reached: told to it once it answers (OpenSpec: shell, "Reading
- * offline"). They are on the device, and go with the session. */
+/** Articles read while the server could not be reached, by id, and those skipped, by minus their id: told to it once it
+ * answers (OpenSpec: shell, "Reading offline"). They are on the device, and go with the session. */
 const KEY = 'otr.reads'
 
 function waiting(): number[] {
@@ -22,28 +22,36 @@ function setWaiting(ids: number[]) {
   }
 }
 
-/** Takes note of an article read, or not read after all, when err says that the server could not be reached. Gives
+/** Takes note of an article read, skipped, or neither after all, when err says that the server could not be reached. Gives
  * whether that settles it. */
-export function readOffline(id: number, read: boolean | undefined, err: unknown): boolean {
-  if (!(err instanceof Refusal && err.code === 'offline') || read === undefined) return false
+export function readOffline(id: number, state: State, err: unknown): boolean {
+  if (!(err instanceof Refusal && err.code === 'offline')) return false
+  const over = state === 'read' || state === 'skipped'
   const ids = waiting()
-  const others = ids.filter((x) => x !== id)
-  if (!read && others.length === ids.length) return false // read on the server: only it can take that back
-  setWaiting(read ? [...others, id] : others)
+  const others = ids.filter((x) => Math.abs(x) !== id)
+  if (!over && others.length === ids.length) return false // read on the server: only it can take that back
+  setWaiting(over ? [...others, state === 'read' ? id : -id] : others)
   return true
 }
 
 /** The list as it is with what was read offline, which the server does not know yet. */
 export function withReads<T extends Item>(items: T[]): T[] {
   const ids = waiting()
-  return ids.length === 0 ? items : items.map((i) => (ids.includes(i.id) ? { ...i, read: true } : i))
+  if (ids.length === 0) return items
+  return items.map((i) =>
+    ids.includes(i.id)
+      ? { ...i, read: true, state: 'read' }
+      : ids.includes(-i.id)
+        ? { ...i, read: true, state: 'skipped' }
+        : i,
+  )
 }
 
 /** Tells the server what was read offline, and up to where. What it refuses (an article gone since) is let go. */
 export async function sendReads() {
   for (const id of waiting()) {
     try {
-      await api.setItem(id, { read: true })
+      await api.setItem(Math.abs(id), { state: id > 0 ? 'read' : 'skipped' })
     } catch (err) {
       if (lost(err)) throw err
     }

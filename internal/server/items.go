@@ -308,9 +308,18 @@ func (s *Server) item(w http.ResponseWriter, r *http.Request, v *visitor) error 
 	}
 	// The app fetching ahead, to have the article offline, is not the person opening it.
 	if r.Header.Get("Purpose") != "prefetch" {
-		if err := s.Store.Opened(r.Context(), id, s.Now()); err != nil {
+		now := s.Now()
+		if err := s.Store.Opened(r.Context(), id, now); err != nil {
 			return err
 		}
+		// One that was skipped, or swept away with others, is started like any other.
+		if it.State() == store.StateSkipped {
+			if err := s.Store.SetRead(r.Context(), id, false, now); err != nil {
+				return err
+			}
+			it.Read, it.ReadAt = false, time.Time{}
+		}
+		it.OpenedAt, it.TouchedAt = now, now
 	}
 	return s.answerItem(w, r, it)
 }

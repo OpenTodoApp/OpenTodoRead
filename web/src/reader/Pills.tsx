@@ -2,7 +2,7 @@ import type { EntityCount } from '../api'
 import type { Words } from '../i18n/words'
 import { plain, type Place } from './place'
 
-/** What to show, as a row of pills above the list: to read, all, later, then what is talked about. */
+/** What to show, as a row of pills above the list: to read, all, then what is talked about. */
 export function Pills({
   place,
   talked,
@@ -14,7 +14,7 @@ export function Pills({
   words: Words
   onPlace: (p: Place) => void
 }) {
-  // Unread, all and later keep the source or folder chosen in the menu; what is talked about is across everything.
+  // Unread and all keep the source or folder chosen in the menu; what is talked about is across everything.
   const keep: Place = { show: place.show, source: place.source, folder: place.folder, label: place.label }
   const pill = (key: string, label: string, on: boolean, to: Place | (() => void)) => (
     <button
@@ -40,7 +40,6 @@ export function Pills({
         show: 'unread',
       })}
       {pill('all', words.all, !place.entity && place.show === 'all', { ...keep, show: 'all' })}
-      {pill('later', words.later, !place.entity && place.show === 'later', { ...keep, show: 'later' })}
       {(plain(place) || place.entity) &&
         talked.map((e) =>
           pill(`e${e.id}`, e.kind === 'topic' ? `#${e.name}` : e.name, place.entity?.id === e.id, {
