@@ -36,7 +36,7 @@ A dash before a word, as in a [search](search.md), puts it in a block of words t
 
 ## Suggested rules
 
-When you skip many articles of one source with the same word in the title and never open one, Read suggests a rule. It counts, without AI. If you say no, it does not ask again.
+When you skip many articles of one source with the same word in the title and never open one, Read suggests a rule. It counts, without AI. If you say no, it does not ask again. To have no suggestions at all, turn off **Suggest rules from what I skip** in **Settings › Appearance** (`otr theme -suggest off`).
 
 ## Muting a subject for a while
 

@@ -37,6 +37,7 @@ func TestCLITheme(t *testing.T) {
 		{[]string{"accent"}, `PATCH /api/v1/appearance {"accent":""}`},
 		{[]string{"-folders", "on"}, `PATCH /api/v1/appearance {"sidebarFolders":true}`},
 		{[]string{"system", "-folders", "off"}, `PATCH /api/v1/appearance {"mode":"system","sidebarFolders":false}`},
+		{[]string{"-five", "off", "-suggest", "off"}, `PATCH /api/v1/appearance {"fiveAtATime":false,"suggestions":false}`},
 		{[]string{"-file", file}, `POST /api/v1/appearance/themes {"theme":{"opentodoTheme":1},"use":true}`},
 		{[]string{"-rm", "user:abc"}, "DELETE /api/v1/appearance/themes/abc "},
 	} {

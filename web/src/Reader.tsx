@@ -117,7 +117,8 @@ export function Reader({
     setChosen,
   } = followed
   // With the folders in the sidebar, those that stand in for the pins would be there twice.
-  const folderTree = !!useAppearance()?.sidebarFolders
+  const looks = useAppearance()
+  const folderTree = !!looks?.sidebarFolders
   const pins = folderTree && !chosen ? followed.pins.filter((p) => p.kind !== 'folder') : followed.pins
   const [place, setPlaceOnly] = useState<Place>(placeAt)
   const watcherSeen = useCallback(
@@ -131,6 +132,7 @@ export function Reader({
   const { open, setOpen } = article
   const list = useList({
     place,
+    five: looks?.fiveAtATime !== false,
     words,
     onOut,
     onWatcherSeen: watcherSeen,
@@ -817,7 +819,7 @@ export function Reader({
     }
   }
   // What Read has to ask: over a list, or before the end of Today.
-  const notes = (
+  const notes = looks?.suggestions !== false && (
     <>
       {paced && !resting && list.proposal && (
         <ProposalNote words={words} proposal={list.proposal} onAnswer={(p, yes) => void list.answerProposal(p, yes)} />

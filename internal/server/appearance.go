@@ -23,7 +23,21 @@ func (s *Server) appearanceRoutes() {
 	s.handle("DELETE /api/v1/appearance/themes/{id}", signedIn, s.removeTheme)
 }
 
-const sidebarFoldersSetting = "sidebar_folders"
+// The switches kept beside the look, and what each is until the person says otherwise.
+const (
+	sidebarFoldersSetting = "sidebar_folders" // off
+	fiveAtATimeSetting    = "five_at_a_time"  // on
+	suggestionsSetting    = "suggestions"     // on
+)
+
+// shows reads one of those switches.
+func (s *Server) shows(ctx context.Context, setting string, first bool) (bool, error) {
+	v, err := s.Store.Setting(ctx, setting)
+	if errors.Is(err, store.ErrNotFound) {
+		return first, nil
+	}
+	return string(v) == "true", err
+}
 
 type themeView struct {
 	ID     string `json:"id"`
@@ -41,8 +55,12 @@ type appearanceView struct {
 	// Accent is the person's own, #rrggbb; empty is each theme's.
 	Accent string `json:"accent"`
 	// SidebarFolders is whether the sidebar lists the folders and sources with their unread counts.
-	SidebarFolders bool        `json:"sidebarFolders"`
-	Themes         []themeView `json:"themes"`
+	SidebarFolders bool `json:"sidebarFolders"`
+	// FiveAtATime is whether the lists to read stop every five articles.
+	FiveAtATime bool `json:"fiveAtATime"`
+	// Suggestions is whether the app proposes rules, and more or fewer of a source, above a list.
+	Suggestions bool        `json:"suggestions"`
+	Themes      []themeView `json:"themes"`
 }
 
 func (s *Server) appearanceOf(ctx context.Context) (appearanceView, error) {
@@ -50,11 +68,16 @@ func (s *Server) appearanceOf(ctx context.Context) (appearanceView, error) {
 	if err != nil {
 		return appearanceView{}, err
 	}
-	folders, err := s.Store.Setting(ctx, sidebarFoldersSetting)
-	if err != nil && !errors.Is(err, store.ErrNotFound) {
+	out := appearanceView{Mode: a.Mode, Light: cmp.Or(a.Light, "builtin:opentodo-light"), Dark: cmp.Or(a.Dark, "builtin:opentodo-dark"), Accent: a.Accent}
+	if out.SidebarFolders, err = s.shows(ctx, sidebarFoldersSetting, false); err != nil {
 		return appearanceView{}, err
 	}
-	out := appearanceView{Mode: a.Mode, Light: cmp.Or(a.Light, "builtin:opentodo-light"), Dark: cmp.Or(a.Dark, "builtin:opentodo-dark"), Accent: a.Accent, SidebarFolders: string(folders) == "true"}
+	if out.FiveAtATime, err = s.shows(ctx, fiveAtATimeSetting, true); err != nil {
+		return appearanceView{}, err
+	}
+	if out.Suggestions, err = s.shows(ctx, suggestionsSetting, true); err != nil {
+		return appearanceView{}, err
+	}
 	for _, t := range themes.Builtin {
 		out.Themes = append(out.Themes, themeView{"builtin:" + t.ID, t.Name, t.Author, t.Kind, nil})
 	}
@@ -87,6 +110,8 @@ type look struct {
 	Accent *string `json:"accent"`
 
 	SidebarFolders *bool `json:"sidebarFolders"`
+	FiveAtATime    *bool `json:"fiveAtATime"`
+	Suggestions    *bool `json:"suggestions"`
 }
 
 func (s *Server) change(ctx context.Context, in look) (appearanceView, error) {
@@ -106,8 +131,11 @@ func (s *Server) change(ctx context.Context, in look) (appearanceView, error) {
 	} else if err != nil {
 		return appearanceView{}, err
 	}
-	if in.SidebarFolders != nil {
-		if err := s.Store.SetSetting(ctx, sidebarFoldersSetting, strconv.AppendBool(nil, *in.SidebarFolders)); err != nil {
+	for setting, on := range map[string]*bool{sidebarFoldersSetting: in.SidebarFolders, fiveAtATimeSetting: in.FiveAtATime, suggestionsSetting: in.Suggestions} {
+		if on == nil {
+			continue
+		}
+		if err := s.Store.SetSetting(ctx, setting, strconv.AppendBool(nil, *on)); err != nil {
 			return appearanceView{}, err
 		}
 	}

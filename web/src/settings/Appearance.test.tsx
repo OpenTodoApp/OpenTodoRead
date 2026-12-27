@@ -121,6 +121,21 @@ describe('Appearance', () => {
     await waitFor(() => expect(kept.sidebarFolders).toBe(true))
   })
 
+  it('stops the pauses and the suggestions for who asks', async () => {
+    server()
+    history.replaceState(null, '', '/settings/appearance')
+    app()
+    for (const [name, key] of [
+      [en.fiveAtATime, 'fiveAtATime'],
+      [en.suggestions, 'suggestions'],
+    ] as const) {
+      const it = await screen.findByRole('switch', { name })
+      expect(it.getAttribute('aria-checked')).toBe('true')
+      fireEvent.click(it)
+      await waitFor(() => expect(kept[key]).toBe(false))
+    }
+  })
+
   it('goes back to what the server has when it refuses', async () => {
     server()
     refuse = true
