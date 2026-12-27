@@ -50,6 +50,8 @@ type Item struct {
 	ByRule  string
 	// Kept is the id of its copy in the person's memory; 0 when not kept.
 	Kept int64
+	// KeptIn is the category of that copy, empty for none.
+	KeptIn string
 	// Echo is something the person kept that this article relates to, and its title; 0 when none.
 	Echo      int64
 	EchoTitle string
@@ -368,6 +370,7 @@ var itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, '
 	coalesce((SELECT l.label FROM item_labels l WHERE l.item_id = i.id
 	 AND l.rule_id != '' ORDER BY l.label LIMIT 1), ''),
 	coalesce((SELECT m.id FROM memory m WHERE m.item_id = i.id AND m.item_id > 0), 0),
+	coalesce((SELECT m.category FROM memory m WHERE m.item_id = i.id AND m.item_id > 0), ''),
 	coalesce((SELECT e.memory_id FROM memory_echoes e WHERE e.item_id = i.id
 	 ORDER BY e.score DESC LIMIT 1), 0),
 	coalesce((SELECT m.title FROM memory_echoes e JOIN memory m ON m.id = e.memory_id
@@ -388,7 +391,7 @@ func scanItem(row interface{ Scan(...any) error }, more ...any) (*Item, error) {
 	var published, readAt, touchedAt, openedAt, laterAt, laterUntil, triedAt, heardAt, fetched int64
 	var labels, byAI string
 	err := row.Scan(append([]any{&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
-		&it.EnclosureURL, &it.EnclosureType, &published, &readAt, &touchedAt, &labels, &byAI, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.Echo, &it.EchoTitle, &openedAt, &it.Said,
+		&it.EnclosureURL, &it.EnclosureType, &published, &readAt, &touchedAt, &labels, &byAI, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.KeptIn, &it.Echo, &it.EchoTitle, &openedAt, &it.Said,
 		&it.FromPage, &it.Page.Said, &it.Page.SaidBy, &it.TranscriptURL, &it.Page.Tries, &triedAt, &it.Page.Refused, &it.Page.When, &it.Page.Proxy,
 		&it.Seconds, &it.Heard, &heardAt, &it.Place, &fetched, &it.Picture}, more...)...)
 	if errors.Is(err, sql.ErrNoRows) {

@@ -3,6 +3,7 @@ package server
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
@@ -18,7 +19,7 @@ func TestOneLibrary(t *testing.T) {
 	b.must(401, "GET", "/api/v1/items?show=recent", nil)
 	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "Ada", "password": "a long password"})
 	src := b.must(201, "POST", "/api/v1/sources", map[string]string{"url": feedServer(t).URL + "/feed.xml"})["source"].(map[string]any)["id"].(string)
-	if _, err := s.Store.AddItems(t.Context(), src, []store.NewItem{{GUID: "a", Title: "Bridges", Published: now}, {GUID: "b", Title: "Bread", Published: now}}, now); err != nil {
+	if _, err := s.Store.AddItems(t.Context(), src, []store.NewItem{{GUID: "a", Title: "Bridges", Content: "<p>" + strings.Repeat("A bridge stands. ", 1000) + "</p>", Published: now}, {GUID: "b", Title: "Bread", Published: now}}, now); err != nil {
 		t.Fatal(err)
 	}
 	ids := map[string]any{}
@@ -47,6 +48,12 @@ func TestOneLibrary(t *testing.T) {
 	expect("toread", "Bridges started")
 	if a := b.must(200, "GET", "/api/v1/items?show=recent", nil)["items"].([]any)[0].(map[string]any); a["touched"] != "2026-12-20T09:00:00Z" || a["readAt"] != nil {
 		t.Errorf("touched: %v", a)
+	}
+	// Its row says how long there is to its end, and where it is kept.
+	b.must(204, "PATCH", bridges, map[string]int{"place": 8000})
+	b.must(201, "POST", "/api/v1/memory", map[string]any{"itemId": ids["Bridges"], "category": "Building"})
+	if a := b.must(200, "GET", "/api/v1/items?show=recent", nil)["items"].([]any)[0].(map[string]any); a["minutes"] != 10.0 || a["left"] != 5.0 || a["keptIn"] != "Building" {
+		t.Errorf("left: %v of %v, kept in %v", a["left"], a["minutes"], a["keptIn"])
 	}
 	now = now.Add(time.Hour)
 	b.must(204, "PATCH", bread, map[string]string{"state": "read"})

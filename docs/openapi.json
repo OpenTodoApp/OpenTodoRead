@@ -3487,6 +3487,9 @@
                           "kept": {
                             "type": "integer"
                           },
+                          "keptIn": {
+                            "type": "string"
+                          },
                           "labels": {
                             "items": {
                               "type": "string"
@@ -3495,6 +3498,9 @@
                           },
                           "later": {
                             "type": "string"
+                          },
+                          "left": {
+                            "type": "integer"
                           },
                           "listenedAt": {
                             "format": "date-time",
@@ -3508,6 +3514,9 @@
                           },
                           "picture": {
                             "type": "string"
+                          },
+                          "place": {
+                            "type": "integer"
                           },
                           "position": {
                             "type": "integer"
@@ -3877,6 +3886,9 @@
                         "kept": {
                           "type": "integer"
                         },
+                        "keptIn": {
+                          "type": "string"
+                        },
                         "labels": {
                           "items": {
                             "type": "string"
@@ -3885,6 +3897,9 @@
                         },
                         "later": {
                           "type": "string"
+                        },
+                        "left": {
+                          "type": "integer"
                         },
                         "listenedAt": {
                           "format": "date-time",
@@ -17021,6 +17036,9 @@
                           },
                           "kept": {
                             "type": "integer"
+                          },
+                          "keptIn": {
+                            "type": "string"
                           },
                           "labels": {
                             "items": {

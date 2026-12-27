@@ -79,9 +79,11 @@ type itemView struct {
 	Position   int    `json:"position,omitempty"`
 	ListenedAt string `json:"listenedAt,omitempty"`
 	// Place is where the person stopped reading: a character of the plain text, where a paragraph starts.
-	Place   int      `json:"place,omitempty"`
-	Minutes int      `json:"minutes,omitempty"`
-	Labels  []string `json:"labels"`
+	Place   int `json:"place,omitempty"`
+	Minutes int `json:"minutes,omitempty"`
+	// Left is how many of Minutes there are from Place on, in an article left halfway.
+	Left   int      `json:"left,omitempty"`
+	Labels []string `json:"labels"`
 	// AILabels are the labels the AI put on it; a temporary one the AI made too.
 	AILabels []store.AILabel `json:"aiLabels,omitempty"`
 	// Covered is how many other sources write about the same news; ByRule the collection a rule put it in.
@@ -89,6 +91,8 @@ type itemView struct {
 	ByRule  string `json:"byRule,omitempty"`
 	// Kept is the id of its copy in the person's memory, when kept.
 	Kept int64 `json:"kept,omitempty"`
+	// KeptIn is the category of that copy, when it is in one.
+	KeptIn string `json:"keptIn,omitempty"`
 	// Echo is the kept article this one follows up, closest first, when there is one.
 	Echo *echoOf `json:"echo,omitempty"`
 	// Later is when a put-off article comes back among the unread, or "someday" when the person has time.
@@ -138,7 +142,7 @@ func stamp(at time.Time) string {
 func itemOf(it *store.Item) itemView {
 	v := itemView{ID: it.ID, SourceID: it.SourceID, SourceName: it.SourceName, URL: it.URL, Title: it.Title, Author: it.Author,
 		Summary: it.Summary, Content: it.Content, Published: it.Published.UTC().Format(time.RFC3339), Read: it.Read,
-		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, AILabels: it.AILabels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept, Said: it.Said,
+		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, AILabels: it.AILabels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept, KeptIn: it.KeptIn, Said: it.Said,
 		Transcript: it.TranscriptURL != "", SaidBy: it.Page.SaidBy, Place: placeOf(it), Picture: it.Picture}
 	v.State, v.ReadAt, v.Touched = it.State(), stamp(it.ReadAt), stamp(it.TouchedAt)
 	if f := it.File(); f != "" {
@@ -166,6 +170,9 @@ func itemOf(it *store.Item) itemView {
 	if it.Size > 0 {
 		// From the length alone, so a list without the text and the article itself say the same.
 		v.Minutes = max(1, store.ReadingMinutes(it.Size))
+		if it.Place > 0 && !it.Read && !it.HasAudio() {
+			v.Left = max(1, v.Minutes-it.Place/6/230) // six characters of plain text for a word, seven of the page's
+		}
 	}
 	switch {
 	case it.LaterAt.IsZero():

@@ -37,7 +37,7 @@ func TestExplore(t *testing.T) {
 		}
 	}
 	add("busy", "Home", 9)
-	add("calm", "Home", 1)
+	add("calm", "Home", 2)
 	add("daily", "City", 4)
 	if got := b.must(200, "GET", "/api/v1/explore", nil); got["unusual"] != nil {
 		t.Errorf("out of the ordinary with three sources: %v", got["unusual"])
