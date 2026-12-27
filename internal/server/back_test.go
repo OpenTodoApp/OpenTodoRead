@@ -45,9 +45,9 @@ func TestHalfway(t *testing.T) {
 	}
 	expect("nothing started")
 	b.must(200, "GET", at["Half read"], nil)
-	b.must(204, "PATCH", at["Half read"], map[string]any{"place": 1200, "read": true})
+	b.must(204, "PATCH", at["Half read"], map[string]any{"place": 1200})
 	b.must(200, "GET", at["Only looked at"], nil)
-	b.must(204, "PATCH", at["Only looked at"], map[string]any{"place": 80, "read": true})
+	b.must(204, "PATCH", at["Only looked at"], map[string]any{"place": 80})
 	now = now.Add(time.Hour)
 	b.must(204, "PATCH", at["Half heard"], map[string]any{"position": 900})
 	expect("one of each", "Half heard", "Half read")
@@ -58,6 +58,8 @@ func TestHalfway(t *testing.T) {
 
 	b.must(204, "PATCH", at["Half heard"], map[string]any{"finished": true})
 	expect("heard to the end", "Half read")
+	b.must(204, "PATCH", at["Half read"], map[string]any{"read": true})
+	expect("read, says the person")
 	b.must(204, "PATCH", at["Half read"], map[string]any{"later": "someday"})
 	expect("put off")
 	b.must(204, "PATCH", at["Half read"], map[string]any{"later": ""})

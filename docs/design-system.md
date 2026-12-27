@@ -77,9 +77,9 @@ on the root. What is read (the text, its title, the summary, the quotes) multipl
 app does not. A wider text widens the article's column, unless its edge is dragged after.
 
 The sidebar's places have no counts (`Proposals/calm`, A, chosen on 2026-12-24; before, three groups of eight with numbers):
-Today, Listen, Later, Memory and Explore, then what the person pinned (`pins.ts`; the pin is above each list). What cannot wait is a
+Today, Listen, Library and Explore, then what the person pinned (`pins.ts`; the pin is above each list). What cannot wait is a
 dot: a watcher that found something, a source that cannot be read. Who turns on "Folders, sources and unread counts" (Settings › Appearance, chosen on 2026-12-25 for who follows
-many sources, off at first) has them under the pins (`SidebarFolders.tsx`): the arrow opens a folder, the name lists it; no hue dots there, as a dot is for what cannot wait. Listen (`ListenPage.tsx`) and the memory's first page (`MemoryFront.tsx`) have the look of Today too. Routes and the galaxy are reached from the memory,
+many sources, off at first) has them under the pins (`SidebarFolders.tsx`): the arrow opens a folder, the name lists it; no hue dots there, as a dot is for what cannot wait. Listen (`ListenPage.tsx`) and the library (`LibraryPage.tsx`) have the look of Today too. The galaxy is reached from what is kept,
 everything else from Explore (`ExplorePage.tsx`), which has the look of Today: the serif, `Piece` for an article, chips for names.
 There is one way to put an article aside for good, Keep, with the bookmark: no star, no second place.
 
@@ -159,18 +159,14 @@ line that counts what was kept and where), the person's highlights first, then t
 the subject, all as one row pattern under sentence-case group headings. What was kept on
 an article's topic is a neutral well under its facts, with the closest highlight and every close kept article.
 
-What a person carries through the memory is a route, "Rotta" in Italian (`Proposals/routes`, chosen on 2026-12-21 over
-an earlier map that was laborious; `web/src/routes/`, stories in `Memory/Rotte`). A route is a line in its own hue, and
-an article that contradicts it turns the line. The page at `/routes` is one field, which finds a route or opens it, and
-one line for each route, whose shape is the shape of the thinking; resting on one draws where it crosses the others. In
-a route everything is changed where it is: the title, the stops (the dot is the handle: up and down moves, across the
-line contradicts; the arrows do the same), why each is there. A long one folds between what counts: thoughts,
-contradictions, what was explained, the last three stops. It goes on along
-its own line (`Proposals/routes-start`): a few kept articles as dashed stops and a search. It never asks for a
-thought (the maintainer found no use in it): those written before, or by an agent, stay stops. Nothing on a route is larger than its title: a highlight is one small
-line under the article, whole when it is opened or walked. "Percorri" walks it one stop at a time, full screen. What is removed can be had back for six
-seconds; nothing asks "are you sure". After keeping an article, "Continue a route" is a card at the bottom right on a
-computer and a sheet on a phone, only when there is a route to continue: a touch adds, another takes back.
+Every article is in one place, "Libreria" (proposal A of `Proposals/library`, chosen on 2026-12-27; `web/src/library/`,
+stories in `Library/Libreria`): Later, the memory's first page and what was read were three, and what was read was in
+none. Its parts are Recent, To read, Read, Kept and Never opened, by the day, with one search over all of them. A row
+has the title in the serif it is read in, and at its end where the article is, in words (`StateButton`), which is also
+how it is moved: a menu on a computer, a sheet on a phone, and the same button above the open article. A moved row
+stays where it was, with an undo. The day is not said again under that day. Nothing is counted. Opening is not
+reading: an article is read at its end. The routes are gone (the maintainer no longer liked them): each became a
+collection with an order of its own, whose rows show their number.
 
 Newsletters from the mail are "Chi ti scrive" (proposal A of `Proposals/mail`, chosen on 2026-12-21,
 `web/src/sources/Mail.tsx`, stories in `Sources/Newsletter`): a "Newsletter" tab beside "Un sito" in "Aggiungi una
@@ -211,7 +207,7 @@ As OpenTodo's: a screen does not explain itself with lines of text, it has one q
 (`HelpLink`, `web/src/help`), which opens a page of the guide in a panel at the right, the whole screen on a phone, over
 what the person was doing. One per screen or dialog, and one per settings section. The pages are `docs/guide/*.md`
 (`docs/guide/README.md` says how to write one), also on the website. A screen that is empty until the person makes the
-first thing may say what the thing is and draw one, as the routes do (`RouteExample`).
+first thing may say what the thing is.
 
 ## Settings
 

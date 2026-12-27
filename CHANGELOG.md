@@ -5,6 +5,19 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Every article in one place: the Library.** It takes the place of Later and Memory, and holds what you opened, put off, read,
+  skipped and kept, by the day, with one search over everything, also what you read long ago. Each row says where the article is,
+  in words; press them to move it. The phone's bar has four places instead of five. `g` `l` opens it, `g` `m` what you kept.
+- **Opening an article no longer marks it read.** It is **Started** until you reach its end or say that it is read, so what you
+  only looked at does not disappear. What was opened is not offered again among your five. What you pinned opens on all its
+  articles, not only the unread.
+- **Routes are gone.** Updating turns each into a collection with the same articles in the same order, and what you had written on
+  its stops into notes. **The data changes shape:** make a backup before updating, as
+  0.9.0 does not open it afterwards.
+- *For scripts and agents:* `state` on an article (`new`, `later`, `started`, `read`, `skipped`), the lists `show=recent`, `toread`,
+  `read` and `new`, in the API, `otr` and MCP. `/api/v1/routes`, `otr routes` and the tools for routes are
+  gone.
+- **The contents of a book mark the right chapter.** On a computer, after going to a chapter, they marked the one before it.
 - **A large library comes in behind a proxy too.** What is in front of a server often takes only small files at once, 100 MB for
   Cloudflare, so a Readwise Reader library never arrived and Read said that the server could not be reached. The app now sends the file in
   parts and shows how much has gone, with nothing to set, and sends it once rather than twice. When a proxy does refuse something, Read says

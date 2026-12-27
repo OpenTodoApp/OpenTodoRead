@@ -105,13 +105,22 @@ func (s *Store) Keep(ctx context.Context, it *Item, category, placedBy string, n
 	var id int64
 	err = s.inTx(ctx, func(tx *sql.Tx) error {
 		var err error
-		id, err = keep(ctx, tx, it, category, placedBy, now)
+		if id, err = keep(ctx, tx, it, category, placedBy, now); err == nil {
+			err = touched(ctx, tx, it.ID, now)
+		}
 		return err
 	})
 	if err != nil {
 		return nil, err
 	}
 	return s.KeptOne(ctx, id)
+}
+
+// touched notes that the person did something with an article.
+func touched(ctx context.Context, tx *sql.Tx, id int64, now time.Time) error {
+	_, err := tx.ExecContext(ctx, `INSERT INTO item_states (item_id, touched_at) VALUES (?, ?)
+		ON CONFLICT DO UPDATE SET touched_at = excluded.touched_at`, id, now.Unix())
+	return err
 }
 
 // keep copies an item into the memory inside tx, unless it is there, and gives its id there.

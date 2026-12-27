@@ -20,7 +20,7 @@ const now: Spot[][] = [
     ['star', 'Salvati'],
     ['list', 'Tutto'],
     ['library', 'Memoria'],
-    ['route', 'Rotte'],
+    ['layers', 'Raccolte'],
     ['rss', 'Fonti'],
     ['chart-column', 'Statistiche'],
   ],
@@ -33,7 +33,7 @@ const three: Spot[][] = [
   ],
   [
     ['library', 'Memoria'],
-    ['route', 'Rotte'],
+    ['layers', 'Raccolte'],
   ],
   [
     ['rss', 'Fonti'],

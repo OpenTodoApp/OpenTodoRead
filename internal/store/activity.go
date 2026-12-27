@@ -91,8 +91,8 @@ func (s *Store) Opened(ctx context.Context, itemID int64, now time.Time) error {
 			FROM items i LEFT JOIN item_states st ON st.item_id = i.id `+itemPage+` WHERE i.id = ?`, itemID).Scan(&source, &minutes, &before, &chosen); err != nil {
 			return err
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO item_states (item_id, opened_at) VALUES (?, ?)
-			ON CONFLICT DO UPDATE SET opened_at = excluded.opened_at`, itemID, now.Unix()); err != nil || before > 0 {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO item_states (item_id, opened_at, touched_at) VALUES (?1, ?2, ?2)
+			ON CONFLICT DO UPDATE SET opened_at = excluded.opened_at, touched_at = excluded.touched_at`, itemID, now.Unix()); err != nil || before > 0 {
 			return err
 		}
 		if chosen {

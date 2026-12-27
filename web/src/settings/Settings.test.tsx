@@ -182,10 +182,10 @@ describe('Settings', () => {
     history.back()
     await waitFor(() => expect(location.pathname).toBe('/explore'))
     await waitFor(() => expect(screen.queryByRole('navigation', { name: en.settingsSections })).toBeNull())
-    // From the settings, the search is the list's, with the keyboard on it.
+    // From the settings, the search is the library's, with the keyboard on it.
     fireEvent.click(screen.getByRole('button', { name: en.settings }))
     fireEvent.keyDown(document.body, { key: '/' })
-    expect(location.pathname).toBe('/')
+    expect(location.pathname).toBe('/library')
     expect(document.activeElement).toBe(screen.getByRole('searchbox'))
   })
 

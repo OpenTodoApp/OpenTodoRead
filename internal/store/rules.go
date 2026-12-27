@@ -890,6 +890,12 @@ func (s *Store) Labels(ctx context.Context) ([]LabelCount, error) {
 	return all, rows.Err()
 }
 
+// OwnOrder says whether a collection has an order of its own, given to its articles one by one.
+func (s *Store) OwnOrder(ctx context.Context, label string) (own bool, err error) {
+	err = s.rd.QueryRowContext(ctx, "SELECT EXISTS (SELECT 1 FROM item_labels WHERE label = ? AND place > 0)", label).Scan(&own)
+	return own, err
+}
+
 // LabelCount is a label and its unread items.
 type LabelCount struct {
 	Label  string `json:"label"`
@@ -913,8 +919,13 @@ func (s *Store) SetLabel(ctx context.Context, itemID int64, label string, on boo
 			}
 			return refuseEmptied(ctx, tx, now)
 		}
-		if _, err := tx.ExecContext(ctx, `INSERT INTO item_labels (item_id, label, added_at) VALUES (?, ?, ?)
+		// In a collection with an order of its own, a new one comes last.
+		if _, err := tx.ExecContext(ctx, `INSERT INTO item_labels (item_id, label, added_at, place)
+			SELECT ?1, ?2, ?3, coalesce((SELECT max(place) + 1 FROM item_labels WHERE label = ?2 AND place > 0), 0) WHERE true
 			ON CONFLICT DO UPDATE SET by_ai = 0`, itemID, label, now.Unix()); err != nil {
+			return err
+		}
+		if err := touched(ctx, tx, itemID, now); err != nil {
 			return err
 		}
 		return ownLabel(ctx, tx, label, now)

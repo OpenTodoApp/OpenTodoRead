@@ -8,11 +8,11 @@ The app's frame: the sidebar with the logo always in sight, and the drawer on a 
 ### Requirement: Sidebar
 
 On a wide screen the app SHALL show a sidebar with the logo and the app's name at its top, its places
-(Today, Listen, Later, Memory and Explore), what the person pinned, and the person's account,
+(Today, Listen, the library and Explore), what the person pinned, and the person's account,
 the settings and the running version at its foot. The logo SHALL open Today, wherever the person is, the settings
 and an open article included. On a narrow screen the person's picture or the menu SHALL open the same sidebar as a drawer,
-and choosing a place SHALL close it. None of these SHALL have a count (the folders a person asks for do: see Folders in the sidebar). Routes and the
-galaxy SHALL be reached from the memory, and everything else from Explore, which SHALL then be marked as the current place.
+and choosing a place SHALL close it. None of these SHALL have a count (the folders a person asks for do: see Folders in the sidebar). The
+galaxy SHALL be reached from the library, and everything else from Explore, which SHALL then be marked as the current place.
 
 #### Scenario: The logo is in sight
 
@@ -27,29 +27,29 @@ galaxy SHALL be reached from the memory, and everything else from Explore, which
 #### Scenario: A source
 
 - **WHEN** a person chooses a pinned source in the sidebar
-- **THEN** the list shows that source's unread articles and the source is marked as the current place
+- **THEN** the list shows that source's articles, those read quieter, and the source is marked as the current place
 
 #### Scenario: On a phone
 
-- **WHEN** a person opens the sidebar and taps Later
-- **THEN** the drawer closes and the list shows the articles put off
+- **WHEN** a person opens the sidebar and taps Library
+- **THEN** the drawer closes and the library shows what they touched last
 
 ### Requirement: Phone tab bar
 
 Below 1024 px the app SHALL show a floating bar at the bottom, as OpenTodo's, with Today, Listen,
-Later, Memory and Explore as icons whose names a screen reader reads, the current one marked, and a round button that opens the search, which also asks the AI when it is set up.
+the library and Explore as icons whose names a screen reader reads, the current one marked, and a round button that opens the library with its search ready, which also asks the AI when it is set up.
 The bar SHALL hide while an article is open and leave room under the content so nothing is hidden behind it. The menu
 button at the top of a screen SHALL open the sidebar as a drawer, for what is pinned and the settings.
 
 #### Scenario: Going to the memory
 
-- **WHEN** a person on a phone taps Memory in the bar
-- **THEN** the memory is shown and Memory is the marked tab
+- **WHEN** a person on a phone taps the library in the bar
+- **THEN** the library is shown and it is the marked tab
 
 #### Scenario: Searching from the bar
 
 - **WHEN** a person on a phone taps the round button
-- **THEN** the search field shows at the top of the list with the keyboard on it
+- **THEN** the library shows with the keyboard on its search field
 
 #### Scenario: Reading hides the bar
 
@@ -72,7 +72,7 @@ the browser says so. What is no longer listed SHALL go after 3 days, and what wa
 settings SHALL say how many articles are on the device and their size, with a switch, on by default; switching it off
 SHALL delete the copy.
 
-An article opened or skipped without a network SHALL show as read, and the server SHALL be told when it answers again.
+An article read or skipped without a network SHALL show as read, and the server SHALL be told when it answers again.
 Other writes SHALL need the network. An article that is not on the device SHALL say so. The copy SHALL be deleted when
 the person signs out or the server answers that the session is over.
 
@@ -326,6 +326,11 @@ stand in, at most eight. What is gone SHALL leave by itself, and a folder rename
 - **WHEN** someone who is not signed in reads or changes the pins
 - **THEN** the answer is 401
 
+#### Scenario: Opening a pinned folder
+
+- **WHEN** a person who has read everything in a folder opens it from its pin
+- **THEN** its articles are listed, those read quieter, and one action shows only what is unread
+
 ### Requirement: Going back between places
 
 Back, in the browser or on a phone, SHALL return to the page a list or an article was opened from, and from a page to the
@@ -349,7 +354,7 @@ Pinned; what the person pinned SHALL stay.
 #### Scenario: Off, as at first
 
 - **WHEN** a person never touched the switch
-- **THEN** the sidebar has the five places and what is pinned, without a number
+- **THEN** the sidebar has the four places and what is pinned, without a number
 
 #### Scenario: Where something is new
 

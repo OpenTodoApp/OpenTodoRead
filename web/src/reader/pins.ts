@@ -1,7 +1,7 @@
 import type { Pin } from '../api'
 import type { Place } from './place'
 
-/** What a place would be pinned as; nothing for Today, Everything and Later, which are always at hand, nor for what an
+/** What a place would be pinned as; nothing for Today and Everything, which are always at hand, nor for what an
  * article is about. */
 export function pinOf(p: Place): Pick<Pin, 'kind' | 'ref'> | undefined {
   if (p.watcher) return { kind: 'watcher', ref: p.watcher.id }

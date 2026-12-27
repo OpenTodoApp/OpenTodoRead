@@ -2,8 +2,8 @@ package server
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -150,7 +150,9 @@ func TestMCP(t *testing.T) {
 	if _, isErr := tool(t, agent, "label_articles", map[string]any{"ids": []any{id}, "label": accents + "é"}); !isErr {
 		t.Fatal("41 letters accepted")
 	}
-	item := b.must(200, "GET", fmt.Sprintf("/api/v1/items/%v", id), nil)["item"].(map[string]any)
+	// In a list: opening it would start it.
+	list := b.must(200, "GET", "/api/v1/items?show=all", nil)["items"].([]any)
+	item := list[slices.IndexFunc(list, func(it any) bool { return it.(map[string]any)["id"] == id })].(map[string]any)
 	if item["read"] != true || item["kept"] == nil || item["labels"].([]any)[0] != "Databases" {
 		t.Fatalf("the agent's changes: %v", item)
 	}

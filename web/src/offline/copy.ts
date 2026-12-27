@@ -162,7 +162,7 @@ async function pass(going: () => boolean) {
     )
     // The lists that lead to them.
     await Promise.all([api.sources(), api.labels(), api.entities(), api.watchers()])
-    await Promise.all([api.items({ show: 'unread' }), api.items({ show: 'later' })])
+    await Promise.all([api.items({ show: 'unread' }), api.items({ show: 'recent' }), api.items({ show: 'toread' })])
     for (const source of want.sources.slice(0, MOST_SOURCES)) {
       check()
       await api.items({ show: 'unread', source })

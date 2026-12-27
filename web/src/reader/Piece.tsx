@@ -6,7 +6,9 @@ import { CardSheet } from './CardSheet'
 import { isEpisode, minutesOf } from './episodes'
 import type { Decide } from './ItemRow'
 import { plain } from './plain'
+import { whereIs } from '../library/when'
 import { reasonsOf } from './reasons'
+import { stateOf } from './state'
 import { Swipe } from './Swipe'
 import { useHold } from './useHold'
 
@@ -73,7 +75,7 @@ export function Piece({
       className="cursor-pointer text-left outline-none after:absolute after:-inset-3 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-focus"
     >
       {item.title}
-      {!item.read && <span className="sr-only">{words.unread}</span>}
+      {!item.read && stateOf(item) !== 'started' && <span className="sr-only">{whereIs(item, words, lang)}</span>}
     </button>
   )
   const from = <From item={item} words={words} />
@@ -191,6 +193,9 @@ export function From({ item, words, children }: { item: Item; words: Words; chil
   return (
     <p className="flex min-w-0 items-center gap-2 text-meta text-muted">
       {item.read && <Icon name="check" size="xs" label={words.alreadyRead} className="shrink-0 text-accent" />}
+      {stateOf(item) === 'started' && (
+        <Icon name="book-open" size="xs" label={words.library.started} className="shrink-0 text-accent" />
+      )}
       {isEpisode(item) && <Icon name="headphones" size="xs" label={words.episode} className="shrink-0" />}
       <span className="truncate">{item.source}</span>
       {minutes ? (

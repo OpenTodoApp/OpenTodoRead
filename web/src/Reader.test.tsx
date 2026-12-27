@@ -9,6 +9,7 @@ import { forgetAppearance, refreshAppearance } from './theme/appearance'
 
 afterEach(() => {
   cleanup()
+  localStorage.clear()
   vi.unstubAllGlobals()
   history.replaceState(null, '', '/')
 })
@@ -102,46 +103,6 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
       markCount: 1,
       noteCount: 1,
     }
-    // One route, with a thought and a kept article; what is added to it is told by the calls.
-    const carried = {
-      id: 5,
-      title: 'Does small last?',
-      answer: 'Yes, if you can fix it',
-      articles: 1,
-      createdAt: '2026-12-01T10:00:00Z',
-      changedAt: '2026-12-01T10:00:00Z',
-    }
-    if (url === '/api/v1/routes?ways=60' && init.method === 'POST')
-      return json({ route: { ...carried, id: 6, title: 'French cooking', answer: '' }, steps: [], next: [] })
-    if (url === '/api/v1/routes') return json({ routes: [carried] })
-    if (url.startsWith('/api/v1/routes/6'))
-      return json({ route: { ...carried, id: 6, title: 'French cooking', answer: '' }, steps: [], next: [] })
-    // One that ends with two articles, in a memory with more to offer.
-    if (url.startsWith('/api/v1/routes/7')) {
-      const way = (n: number) => ({ id: 20 + n, title: `Way ${n}`, source: 'Go', category: '' })
-      return json({
-        route: { ...carried, id: 7, answer: '' },
-        steps: [11, 12].map((n) => ({ id: n, kept: way(n), text: '', at: '2026-12-01T10:00:00Z' })),
-        next: [1, 2, 3, 4, 5].map(way),
-      })
-    }
-    if (url.startsWith('/api/v1/routes/5'))
-      return json({
-        route: carried,
-        steps: [
-          { id: 1, text: 'Yes, always', at: '2026-12-01T10:00:00Z' },
-          {
-            id: 2,
-            kept: { id: 8, title: 'Kept Rust', source: 'Rust', category: '' },
-            bond: 'contradicts',
-            text: 'It grew.',
-            at: '2026-12-02T10:00:00Z',
-          },
-          { id: 3, text: 'Yes, if you can fix it', at: '2026-12-03T10:00:00Z' },
-        ],
-        next: [{ id: kept.id, title: kept.title, source: kept.source, category: '' }],
-      })
-    if (/\/memory\/\d+\/routes$/.test(url)) return json({ routes: [{ ...carried, in: url.includes('/8/') }] })
     if (url === '/api/v1/memory/categories')
       return json({
         categories: [
@@ -198,7 +159,8 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
         waiting: 2,
         books: 0,
       })
-    if (url === '/api/v1/memory/import') return json({ waiting: 0 })
+    if (url === '/api/v1/memory/import')
+      return json({ waiting: calls.some((c) => c.url === '/api/v1/memory/import' && c.method === 'POST') ? 2 : 0 })
     if (url === '/api/v1/memory/order') return json({ placed: 2, categories: [], unplaced: 0 })
     if (url === '/api/v1/memory/8') return json({ kept: { ...kept, id: 8, title: 'Kept Rust', marks: [] } })
     if (url === '/api/v1/memory/9') return json({ kept: { ...kept, content: '<p>Go is small and fast.</p>' } })
@@ -307,7 +269,8 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
           summary: '',
           content: '<p>Go is two.</p>',
           published: '2026-12-20T10:00:00Z',
-          read: !later,
+          read: false,
+          state: 'started',
           later,
           labels: byAI ? ['later', 'Space'] : [],
           aiLabels: byAI ? [{ label: 'Space', temporary: true }] : undefined,
@@ -362,10 +325,16 @@ const sidebar = () => within(screen.getByRole('complementary'))
 const inList = async () => {
   const pinned = await sidebar().findByRole('navigation', { name: en.pinned })
   fireEvent.click(await within(pinned).findByRole('button', { name: /^Go/ }))
+  fireEvent.click(await screen.findByRole('button', { name: en.unread }))
 }
+// The round button of a phone goes to the search of the library.
 const openSearch = async () => {
-  fireEvent.click(await screen.findByRole('button', { name: en.askOrSearch }))
-  return screen.findByRole('searchbox', { name: en.search })
+  fireEvent.click(await screen.findByRole('button', { name: en.library.find }))
+  return screen.findByRole('searchbox', { name: en.library.find })
+}
+const openLibrary = async (tab: keyof typeof en.library.tabs = 'recent') => {
+  fireEvent.click(await sidebar().findByRole('button', { name: en.library.title }))
+  fireEvent.click(await screen.findByRole('button', { name: en.library.tabs[tab] }))
 }
 /** What can be done with an article of Today, behind its dots. */
 const act = (title: string, name: string) => {
@@ -438,7 +407,7 @@ describe('Reader', () => {
     fireEvent.click(await screen.findByRole('button', { name: en.menu }))
     const drawer = await screen.findByRole('dialog', { name: en.menu })
     expect(within(drawer).getByText('Ada')).toBeTruthy()
-    fireEvent.click(within(drawer).getByRole('button', { name: new RegExp(`^${en.later}`) }))
+    fireEvent.click(within(drawer).getByRole('button', { name: en.library.title }))
     expect(screen.queryByRole('dialog', { name: en.menu })).toBeNull()
   })
 
@@ -493,7 +462,9 @@ describe('Reader', () => {
     expect(screen.getByText(en.laterSomeday)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.undo }))
     await waitFor(() =>
-      expect(calls.some((c) => c.method === 'PATCH' && c.body === JSON.stringify({ later: '' }))).toBe(true),
+      expect(calls.some((c) => c.method === 'PATCH' && c.body === JSON.stringify({ state: 'new', later: '' }))).toBe(
+        true,
+      ),
     )
     // Back: skip marks it read without opening it.
     fireEvent.click(bar().getByRole('button', { name: en.skip }))
@@ -501,82 +472,89 @@ describe('Reader', () => {
       expect(calls.some((c) => c.method === 'PATCH' && c.body === JSON.stringify({ read: true }))).toBe(true),
     )
     expect(calls.some((c) => c.url === '/api/v1/items/1' && c.method === 'GET')).toBe(false)
-    // Later is a place of its own.
-    fireEvent.click(sidebar().getByRole('button', { name: en.later }))
-    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=later')).toBe(true))
   })
 
-  it('puts off also what was opened first, and leads to Later', async () => {
+  it('takes an opened article for started, not for read, and it can still be put off', async () => {
     const calls = server()
-    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    await inList()
-    fireEvent.click((await screen.findAllByText('Go 2'))[0])
-    await waitFor(() =>
-      expect(calls.some((c) => c.method === 'PATCH' && c.body === JSON.stringify({ read: true }))).toBe(true),
-    )
-    fireEvent.click(screen.getByRole('button', { name: en.back }))
-    const bar = within(await screen.findByRole('toolbar', { name: en.decisions('Go 2') }))
-    fireEvent.click(bar.getByRole('button', { name: en.readLater }))
-    fireEvent.click(screen.getByRole('menuitem', { name: en.someday }))
-    // Taken back, it is read again, as it was.
-    fireEvent.click(await screen.findByRole('button', { name: en.undo }))
-    await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ later: '', read: true }))).toBe(true))
-    fireEvent.click(bar.getByRole('button', { name: en.readLater }))
-    fireEvent.click(screen.getByRole('menuitem', { name: en.someday }))
-    fireEvent.click(screen.getByRole('button', { name: en.show }))
-    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=later')).toBe(true))
-  })
-
-  it('leaves under Later what is only opened', async () => {
-    const calls = server(1, false, 1, false, false, 'someday')
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     await inList()
     fireEvent.click((await screen.findAllByText('Go 2'))[0])
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items/1' && c.method === 'GET')).toBe(true))
     expect(calls.some((c) => c.method === 'PATCH')).toBe(false)
-  })
-
-  it('takes out of Later what was read to its end, on going back', async () => {
-    const calls = server(1, false, 1, false, false, 'someday')
-    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    await inList()
-    fireEvent.click(sidebar().getByRole('button', { name: new RegExp(`^${en.later}`) }))
-    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=later')).toBe(true))
-    fireEvent.click((await screen.findAllByText('Go 2'))[0])
-    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items/1' && c.method === 'GET')).toBe(true))
-    // Here every text ends in view: being still after a scroll is reaching the end.
-    await waitFor(() => expect(document.querySelector('.article')).toBeTruthy())
-    fireEvent.scroll(document)
-    await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ read: true }))).toBe(true))
     fireEvent.click(screen.getByRole('button', { name: en.back }))
-    await waitFor(() => expect(screen.queryAllByText('Go 2')).toHaveLength(0))
+    const bar = within(await screen.findByRole('toolbar', { name: en.decisions('Go 2') }))
+    expect(screen.getByRole('img', { name: en.library.started })).toBeTruthy()
+    fireEvent.click(bar.getByRole('button', { name: en.readLater }))
+    fireEvent.click(screen.getByRole('menuitem', { name: en.someday }))
+    // Taken back, it is started again, as it was.
+    fireEvent.click(await screen.findByRole('button', { name: en.undo }))
+    await waitFor(() =>
+      expect(calls.some((c) => c.body === JSON.stringify({ state: 'started', later: '' }))).toBe(true),
+    )
+    fireEvent.click(bar.getByRole('button', { name: en.readLater }))
+    fireEvent.click(screen.getByRole('menuitem', { name: en.someday }))
+    fireEvent.click(screen.getByRole('button', { name: en.show }))
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=toread')).toBe(true))
+    expect(location.pathname + location.search).toBe('/library?show=toread')
   })
 
-  it('marks read from the bar and goes back; on what is read it takes that back', async () => {
+  it('takes for read what is read to its end, and its row stays in the library', async () => {
     const calls = server(1, false, 1, false, false, 'someday')
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    await inList()
-    fireEvent.click(sidebar().getByRole('button', { name: new RegExp(`^${en.later}`) }))
-    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items?show=later')).toBe(true))
-    fireEvent.click((await screen.findAllByText('Go 2'))[0])
-    const read = async () =>
-      within(await screen.findByRole('toolbar', { name: en.articleActions })).getByRole('button', { name: en.isRead })
-    expect((await read()).getAttribute('aria-pressed')).toBe('false')
-    fireEvent.click(await read())
-    await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ read: true }))).toBe(true))
-    await waitFor(() => expect(screen.queryAllByText('Go 2')).toHaveLength(0))
+    await openLibrary('toread')
+    fireEvent.click(await screen.findByRole('button', { name: /^Go 2/ }))
+    await waitFor(() => expect(document.querySelector('.article')).toBeTruthy())
+    // Here every text ends in view: being still after a scroll is reaching the end.
+    fireEvent.scroll(document)
+    await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ state: 'read' }))).toBe(true))
+    fireEvent.click(screen.getByRole('button', { name: en.back }))
+    expect(await screen.findByRole('button', { name: en.library.move('Read', 'Go 2') })).toBeTruthy()
   })
 
-  it('makes unread again from the bar, and stays', async () => {
+  it('marks read from the bar and goes back; on what is read it takes that back, and stays', async () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     await inList()
+    const read = async () =>
+      within(await screen.findByRole('toolbar', { name: en.articleActions })).getByRole('button', { name: en.isRead })
     fireEvent.click((await screen.findAllByText('Go 2'))[0])
-    const bar = within(await screen.findByRole('toolbar', { name: en.articleActions }))
-    await waitFor(() => expect(bar.getByRole('button', { name: en.isRead }).getAttribute('aria-pressed')).toBe('true'))
-    fireEvent.click(bar.getByRole('button', { name: en.isRead }))
-    await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ read: false }))).toBe(true))
-    expect(bar.getByRole('button', { name: en.isRead }).getAttribute('aria-pressed')).toBe('false')
+    expect((await read()).getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(await read())
+    await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ state: 'read' }))).toBe(true))
+    await waitFor(() => expect(screen.queryByRole('toolbar', { name: en.articleActions })).toBeNull())
+  })
+
+  it('moves an article where the person says, in its row, and takes it back', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await openLibrary()
+    const { move, moved, read } = en.library
+    fireEvent.click(await screen.findByRole('button', { name: move(en.library.new, 'Go 2') }))
+    const menu = within(screen.getByRole('menu', { name: en.library.where }))
+    expect(menu.getByRole('menuitemradio', { name: en.library.new }).getAttribute('aria-checked')).toBe('true')
+    fireEvent.click(menu.getByRole('menuitemradio', { name: read('') }))
+    await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ state: 'read' }))).toBe(true))
+    expect(screen.getByRole('button', { name: move('Read', 'Go 2') })).toBeTruthy()
+    expect(screen.getByText(moved.read)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.undo }))
+    await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ state: 'new', later: '' }))).toBe(true))
+    expect(screen.getByRole('button', { name: move(en.library.new, 'Go 2') })).toBeTruthy()
+  })
+
+  it('goes from a row of the library to the next with the keys', async () => {
+    const calls = server(3)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await openLibrary()
+    await screen.findByRole('button', { name: /^Article 3/ })
+    fireEvent.keyDown(document.body, { key: 'j' })
+    fireEvent.keyDown(document.body, { key: 'j' })
+    fireEvent.keyDown(document.body, { key: 'd' })
+    await waitFor(() =>
+      expect(calls.some((c) => c.url === '/api/v1/items/2' && c.body === JSON.stringify({ later: 'someday' }))).toBe(
+        true,
+      ),
+    )
+    expect(screen.getByRole('button', { name: en.library.move(en.library.later, 'Article 2') })).toBeTruthy()
   })
 
   it('lists a watcher’s finds, and they are no longer new', async () => {
@@ -765,7 +743,7 @@ describe('Reader', () => {
       return answer(url, init)
     })
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
+    await openLibrary('kept')
     fireEvent.click(await screen.findByRole('button', { name: en.goBackOver }))
     const sitting = within(await screen.findByRole('dialog', { name: en.goBackOver }))
     const said = (id: number) => calls.filter((c) => c.url === `/api/v1/marks/${id}`).map((c) => c.body)
@@ -1033,7 +1011,7 @@ describe('Reader', () => {
     expect(sent('DELETE', '/api/v1/memory/9').length).toBe(1)
   })
 
-  it('puts a page in Later, shared from the phone or by its address', async () => {
+  it('puts a page among those to read, shared from the phone or by its address', async () => {
     const calls = server()
     const saved = () => calls.filter((c) => c.url === '/api/v1/saved').map((c) => c.body)
     history.replaceState(null, '', '/share?title=A+post&url=https%3A%2F%2Fexample.org%2Fpost')
@@ -1073,7 +1051,7 @@ describe('Reader', () => {
   it('says what a Pocket file holds, then brings its links into the memory', async () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    fireEvent.click(sidebar().getByRole('button', { name: new RegExp(`^${en.memory}`) }))
+    await openLibrary('kept')
     fireEvent.click(await screen.findByRole('button', { name: en.keepPage }))
     fireEvent.change(screen.getByLabelText(`${en.importChoose}: ${en.importSaved}`), {
       target: { files: [new File(['PK'], 'pocket.zip')] },
@@ -1092,7 +1070,7 @@ describe('Reader', () => {
   it('takes the two files of a Reader library together', async () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    fireEvent.click(sidebar().getByRole('button', { name: new RegExp(`^${en.memory}`) }))
+    await openLibrary('kept')
     fireEvent.click(await screen.findByRole('button', { name: en.keepPage }))
     fireEvent.change(screen.getByLabelText(`${en.importChoose}: ${en.importSaved}`), {
       target: { files: [new File(['URL'], 'library.csv'), new File(['PK'], 'library.zip')] },
@@ -1125,7 +1103,7 @@ describe('Reader', () => {
     // The keys belong to the sheet while it is open.
     fireEvent.keyDown(document.body, { key: 'g' })
     fireEvent.keyDown(document.body, { key: 'l' })
-    expect(location.search).not.toContain('later')
+    expect(location.pathname).not.toBe('/library')
     fireEvent.click(sheet.getByRole('button', { name: en.close }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     const here = () =>
@@ -1133,10 +1111,9 @@ describe('Reader', () => {
         .getAllByRole('button')
         .find((b) => b.getAttribute('aria-current'))?.textContent
     for (const [key, place] of [
-      ['l', en.later],
+      ['l', en.library.title],
       ['h', en.listen],
       ['e', en.explore],
-      ['m', en.memory],
       ['t', en.tabToday],
     ]) {
       fireEvent.keyDown(document.body, { key: 'g' })
@@ -1162,15 +1139,14 @@ describe('Reader', () => {
     expect(await screen.findByRole('dialog', { name: en.newWatcher })).toBeTruthy()
   })
 
-  it('has five places without a count, and what is pinned', async () => {
+  it('has four places without a count, and what is pinned', async () => {
     const calls = server(12, true, 2)
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     const places = within(await sidebar().findByRole('navigation', { name: en.show }))
     expect(places.getAllByRole('button').map((b) => b.textContent)).toEqual([
       en.tabToday,
       en.listen,
-      en.later,
-      en.memory,
+      en.library.title,
       en.explore,
     ])
     // A source is unpinned from its list, and pinned again.
@@ -1269,6 +1245,7 @@ describe('Reader', () => {
     )
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     fireEvent.click(await sidebar().findByRole('button', { name: /^Go/ }))
+    fireEvent.click(await screen.findByRole('button', { name: en.unread }))
     fireEvent.click(await screen.findByRole('button', { name: en.showRead }))
     await waitFor(() => expect(calls.some((c) => c.url.includes('source=s1') && c.url.includes('show=all'))).toBe(true))
     expect(screen.getByRole('button', { name: en.all }).getAttribute('aria-pressed')).toBe('true')
@@ -1359,17 +1336,17 @@ describe('Reader', () => {
     await waitFor(() =>
       expect(within(places).getByRole('button', { name: en.explore }).getAttribute('aria-current')).toBe('page'),
     )
-    fireEvent.click(within(places).getByRole('button', { name: en.memory }))
+    fireEvent.click(within(places).getByRole('button', { name: en.library.title }))
     await waitFor(() =>
-      expect(within(places).getByRole('button', { name: en.memory }).getAttribute('aria-current')).toBe('page'),
+      expect(within(places).getByRole('button', { name: en.library.title }).getAttribute('aria-current')).toBe('page'),
     )
   })
 
   it('the round button puts the keyboard on the search', async () => {
     server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    fireEvent.click(await screen.findByRole('button', { name: en.askOrSearch }))
-    expect(document.activeElement).toBe(screen.getByRole('searchbox', { name: en.search }))
+    const field = await openSearch()
+    expect(document.activeElement).toBe(field)
   })
 
   it('hides the tab bar on an article; Next is off with nothing left to read', async () => {
@@ -1384,16 +1361,16 @@ describe('Reader', () => {
   it('opens the memory: the categories, what is kept with its highlight, and a kept page', async () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
+    await openLibrary('kept')
     // It opens on its shelves, and the list is behind one of them, or behind everything.
-    expect(await screen.findByRole('heading', { name: 'Tech' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Tech' })).toBeTruthy()
     // What is written there is found there, in place of the shelves.
-    const field = screen.getByRole('searchbox', { name: en.searchMemory })
+    const field = screen.getByRole('searchbox', { name: en.library.find })
     fireEvent.change(field, { target: { value: 'fast' } })
     expect(await screen.findByRole('button', { name: /Kept Go/ })).toBeTruthy()
-    expect(screen.queryByRole('heading', { name: 'Tech' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Tech' })).toBeNull()
     fireEvent.change(field, { target: { value: '' } })
-    expect(await screen.findByRole('heading', { name: 'Tech' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Tech' })).toBeTruthy()
     fireEvent.click(await screen.findByRole('button', { name: en.memoryAll }))
     const row = await screen.findByRole('button', { name: /Kept Go/ })
     expect(within(row).getByText('small and fast')).toBeTruthy()
@@ -1417,11 +1394,11 @@ describe('Reader', () => {
   it('goes back a step at a time in the memory, and never out of it at once', async () => {
     server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
+    await openLibrary('kept')
     expect(location.pathname).toBe('/memory')
     fireEvent.click(await screen.findByRole('button', { name: en.memoryAll }))
     // Another category takes the place of the one shown.
-    fireEvent.click(screen.getAllByRole('button', { name: /^Tech/ })[0])
+    fireEvent.click((await screen.findAllByRole('button', { name: /^Tech/ }))[0])
     expect(location.search).toBe('?category=Tech')
     fireEvent.click(await screen.findByRole('button', { name: /Kept Go/ }))
     expect(await screen.findByRole('heading', { name: 'Kept Go' })).toBeTruthy()
@@ -1431,15 +1408,15 @@ describe('Reader', () => {
     history.back()
     // The list is called Tech too: the address says which of the two it is.
     await waitFor(() => expect(location.pathname + location.search).toBe('/memory'))
-    expect(await screen.findByRole('heading', { name: 'Tech' })).toBeTruthy()
+    expect(await screen.findByRole('button', { name: en.library.tabs.kept })).toBeTruthy()
 
     // What was found on the first page is still found after one of it was opened.
-    fireEvent.change(screen.getByRole('searchbox', { name: en.searchMemory }), { target: { value: 'fast' } })
+    fireEvent.change(screen.getByRole('searchbox', { name: en.library.find }), { target: { value: 'fast' } })
     fireEvent.click(await screen.findByRole('button', { name: /Kept Go/ }))
     await screen.findByRole('heading', { name: 'Kept Go' })
     history.back()
     await waitFor(() => expect(location.search).toBe(''))
-    expect(((await screen.findByRole('searchbox', { name: en.searchMemory })) as HTMLInputElement).value).toBe('fast')
+    expect(((await screen.findByRole('searchbox', { name: en.library.find })) as HTMLInputElement).value).toBe('fast')
   })
 
   it('opens the memory at an address, and its own way back stays in it', async () => {
@@ -1452,11 +1429,11 @@ describe('Reader', () => {
   })
 
   it('opens a kept article as the article it is, and goes back to where it was found', async () => {
-    const calls = server()
+    server()
     keptArticle()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
-    fireEvent.change(await screen.findByRole('searchbox', { name: en.searchMemory }), { target: { value: 'fast' } })
+    await openLibrary('kept')
+    fireEvent.change(await screen.findByRole('searchbox', { name: en.library.find }), { target: { value: 'fast' } })
     fireEvent.click(await screen.findByRole('button', { name: /Kept Go/ }))
     expect(await screen.findByRole('article', { name: 'Go 2' })).toBeTruthy()
     // All of its actions are there, and what the memory holds of it.
@@ -1464,13 +1441,7 @@ describe('Reader', () => {
     history.back()
     await waitFor(() => expect(screen.queryByRole('article', { name: 'Go 2' })).toBeNull())
     expect(location.pathname).toBe('/memory')
-    expect((screen.getByRole('searchbox', { name: en.searchMemory }) as HTMLInputElement).value).toBe('fast')
-    // What may have changed there is read again.
-    await waitFor(() =>
-      expect(calls.filter((c) => c.url === '/api/v1/memory/categories' && c.method === 'GET').length).toBeGreaterThan(
-        1,
-      ),
-    )
+    expect((screen.getByRole('searchbox', { name: en.library.find }) as HTMLInputElement).value).toBe('fast')
   })
 
   it('opens a kept article from an address, over the category it names', async () => {
@@ -1513,119 +1484,6 @@ describe('Reader', () => {
           .getAttribute('aria-current'),
       ).toBe('page'),
     )
-  })
-
-  it('goes on along a route, corrects its stops in place and takes one out with a way back', async () => {
-    const calls = server()
-    const sent = (method: string, url: string) => calls.filter((c) => c.method === method && c.url === url).at(-1)?.body
-    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
-    fireEvent.click(await screen.findByRole('button', { name: en.routes }))
-    fireEvent.click(await screen.findByRole('button', { name: /Does small last/ }))
-    expect(((await screen.findByRole('textbox', { name: en.routeTitle })) as HTMLTextAreaElement).value).toBe(
-      'Does small last?',
-    )
-    expect(location.pathname).toBe('/routes/5')
-
-    // A kept article that could come next, in one touch on the line.
-    fireEvent.click(screen.getByRole('button', { name: /^Add: Kept Go/ }))
-    await waitFor(() => expect(sent('POST', '/api/v1/routes/5/steps?ways=60')).toBe('{"keptId":9,"text":""}'))
-
-    // How it bears on the route and why, where the stop is.
-    fireEvent.click(screen.getByRole('button', { name: /^Kept Rust/ }))
-    expect(screen.getByRole('button', { name: en.contradicts }).getAttribute('aria-pressed')).toBe('true')
-    fireEvent.click(screen.getByRole('button', { name: en.deepens }))
-    await waitFor(() => expect(sent('PATCH', '/api/v1/steps/2')).toBe('{"bond":"deepens"}'))
-    const why = screen.getByRole('textbox', { name: en.whyHint })
-    fireEvent.change(why, { target: { value: 'It grew a lot.' } })
-    fireEvent.blur(why)
-    await waitFor(() => expect(sent('PATCH', '/api/v1/steps/2')).toBe('{"text":"It grew a lot."}'))
-
-    // Its handle moves it with the arrows.
-    fireEvent.keyDown(screen.getByRole('button', { name: en.moveStop('Kept Rust') }), { key: 'ArrowUp' })
-    await waitFor(() => expect(sent('PATCH', '/api/v1/steps/2')).toBe('{"place":0}'))
-
-    fireEvent.click(screen.getByRole('button', { name: en.takeOut }))
-    expect(screen.queryByRole('button', { name: /^Kept Rust/ })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: en.undo }))
-    await waitFor(() =>
-      expect(sent('POST', '/api/v1/routes/5/steps?ways=60')).toBe(
-        '{"keptId":8,"bond":"deepens","text":"It grew a lot.","place":0}',
-      ),
-    )
-  })
-
-  it('asks for nothing but the next article, and finds any kept article to go on with', async () => {
-    const calls = server()
-    history.replaceState(null, '', '/routes/7')
-    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    // Nothing is asked for: the only field of what goes on is the search.
-    const on = within(await screen.findByRole('region', { name: en.goOn }))
-    expect(on.queryAllByRole('textbox')).toHaveLength(0)
-    // More kept articles than are offered: a search, and others farther on.
-    expect(screen.queryByRole('button', { name: /^Add: Way 4/ })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: en.showOthers }))
-    expect(screen.getByRole('button', { name: /^Add: Way 4/ })).toBeTruthy()
-    fireEvent.change(screen.getByRole('searchbox', { name: en.searchMemory }), { target: { value: 'go' } })
-    fireEvent.click(await screen.findByRole('button', { name: /^Add: Kept Go/ }))
-    await waitFor(() =>
-      expect(calls.filter((c) => c.url === '/api/v1/routes/7/steps?ways=60').at(-1)?.body).toBe(
-        '{"keptId":9,"text":""}',
-      ),
-    )
-  })
-
-  it('opens a route with any words, and removes one only once there is no going back', async () => {
-    const calls = server()
-    const removed = () => calls.some((c) => c.method === 'DELETE' && c.url === '/api/v1/routes/6')
-    const { unmount } = render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
-    fireEvent.click(await screen.findByRole('button', { name: en.routes }))
-    fireEvent.change(await screen.findByRole('textbox', { name: en.findOrOpenRoute }), {
-      target: { value: 'French cooking' },
-    })
-    fireEvent.click(screen.getByRole('button', { name: en.openRoute }))
-    await screen.findByRole('textbox', { name: en.routeTitle })
-    expect(calls.find((c) => c.method === 'POST' && c.url === '/api/v1/routes?ways=60')?.body).toBe(
-      '{"title":"French cooking","answer":""}',
-    )
-    expect(location.pathname).toBe('/routes/6')
-    fireEvent.click(screen.getByRole('button', { name: en.removeRoute }))
-    expect(await screen.findByText(en.routeRemoved)).toBeTruthy()
-    expect(removed()).toBe(false)
-    unmount()
-    await waitFor(() => expect(removed()).toBe(true))
-  })
-
-  it('walks a route one stop at a time, and ends at the last one', async () => {
-    server()
-    history.replaceState(null, '', '/routes/5')
-    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    fireEvent.click(await screen.findByRole('button', { name: en.walkRoute }))
-    const walk = within(await screen.findByRole('dialog', { name: 'Does small last?' }))
-    expect(walk.getByText('Yes, always')).toBeTruthy()
-    fireEvent.click(walk.getByRole('button', { name: en.stopAfter }))
-    expect(walk.getByText(en.routeLead.contradicts)).toBeTruthy()
-    fireEvent.change(walk.getByRole('slider', { name: en.stop }), { target: { value: '2' } })
-    expect(walk.queryByRole('textbox')).toBeNull()
-    fireEvent.click(walk.getByRole('button', { name: en.finishWalk }))
-    expect(screen.queryByRole('dialog')).toBeNull()
-  })
-
-  it('offers to continue a route after keeping an article: a touch puts it there, another takes it back', async () => {
-    const calls = server()
-    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    fireEvent.click((await screen.findAllByText('Go 2'))[0])
-    const bar = await screen.findByRole('toolbar', { name: en.articleActions })
-    fireEvent.click(within(bar).getByRole('button', { name: en.keep }))
-    const card = await screen.findByRole('region', { name: en.continueRoute })
-    const route = within(card).getByRole('button', { name: 'Does small last?' })
-    expect(route.getAttribute('aria-pressed')).toBe('false')
-    fireEvent.click(route)
-    await waitFor(() => expect(route.getAttribute('aria-pressed')).toBe('true'))
-    expect(calls.find((c) => c.url === '/api/v1/routes/5/steps?ways=60')?.body).toBe('{"keptId":9,"text":""}')
-    fireEvent.click(route)
-    await waitFor(() => expect(route.getAttribute('aria-pressed')).toBe('false'))
   })
 
   it('takes off what the AI put on an article with one button, and keeps a collection it made', async () => {
@@ -1724,19 +1582,20 @@ describe('Reader', () => {
   it('opens an article that follows up something kept, from its kept page', async () => {
     server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    fireEvent.click(await sidebar().findByRole('button', { name: en.memory }))
+    await openLibrary('kept')
     fireEvent.click(await screen.findByRole('button', { name: en.memoryAll }))
     fireEvent.click(await screen.findByRole('button', { name: /Kept Go/ }))
     const echoes = await screen.findByRole('region', { name: en.echoesOfKept })
     fireEvent.click(within(echoes).getByRole('button', { name: /^Go 2/ }))
-    expect(await screen.findByRole('heading', { name: 'Go 2' })).toBeTruthy()
+    expect(await screen.findByRole('article', { name: 'Go 2' })).toBeTruthy()
   })
 })
 
-/** Over server(): what is kept is an article. */
+/** Over server(): what is kept is an article, which its own words do not find. */
 function keptArticle() {
   const answer = globalThis.fetch
   vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+    if (url === '/api/v1/items?show=all&q=fast') return new Response(JSON.stringify({ items: [] }))
     const r = await answer(url, init)
     if (!/^\/api\/v1\/memory(\/9$|\?|$)/.test(url)) return r
     const { kept } = await r.json()
@@ -1889,9 +1748,11 @@ describe('opening an episode', () => {
     const answer = globalThis.fetch
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
       const r = await answer(url, init)
-      if (!url.startsWith('/api/v1/items?')) return r
-      const { items } = await r.json()
+      if (!url.startsWith('/api/v1/items')) return r
       const sound = { enclosureUrl: 'https://pod.test/1.mp3', enclosureType: 'audio/mpeg' }
+      if (r.status === 204) return r
+      const { items, item } = await r.json()
+      if (item) return new Response(JSON.stringify({ item: { ...item, ...sound } }))
       return new Response(JSON.stringify({ items: items.map((i: object) => ({ ...i, ...sound })) }))
     })
     render(
@@ -1901,11 +1762,14 @@ describe('opening an episode', () => {
     )
     fireEvent.click(await screen.findByRole('button', { name: /^Go 2/ }))
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items/1' && c.method === 'GET')).toBe(true))
-    return calls.some((c) => c.method === 'PATCH' && c.body === JSON.stringify({ read: true }))
+    await waitFor(() => expect(document.querySelector('.article')).toBeTruthy())
+    fireEvent.scroll(document)
+    await settle(() => new Promise((done) => setTimeout(done, 400)))
+    return calls.some((c) => c.method === 'PATCH' && c.body === JSON.stringify({ state: 'read' }))
   }
 
-  it('does not mark it read: hearing it does', async () => expect(await opens(false)).toBe(false))
-  it('marks it read where nothing plays', async () => expect(await opens(true)).toBe(true))
+  it('is not read at the end of its words: hearing it is', async () => expect(await opens(false)).toBe(false))
+  it('is read at the end of its words where nothing plays', async () => expect(await opens(true)).toBe(true))
 })
 
 describe('dragging an article', () => {
@@ -1971,10 +1835,9 @@ describe('dragging an article', () => {
   it('brings back now what was put off', async () => {
     const calls = server(1, false, 1, false, false, 'someday')
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    fireEvent.click(sidebar().getByRole('button', { name: en.later }))
+    await inList()
     await screen.findAllByText('Go 2')
     await drag('later:')
     await sent(calls, 'PATCH', '/api/v1/items/1', { later: '' })
-    await waitFor(() => expect(screen.queryByText('Go 2')).toBeNull())
   })
 })

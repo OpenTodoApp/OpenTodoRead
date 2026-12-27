@@ -8,17 +8,30 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
-// The orders of a list of articles. orderChosen is the one the person chose for the source or folder listed.
+// The orders of a list of articles. orderChosen is the one the person chose for the source or folder listed, and
+// orderOwn the one of a collection whose articles have a place, which is only answered.
 const (
 	orderNewest = "newest"
 	orderOldest = "oldest"
 	orderChosen = "chosen"
+	orderOwn    = "own"
 )
 
-var errOrder = &failure{http.StatusBadRequest, "order", "order is newest or oldest, or chosen for a list: the one remembered for its source or folder."}
+var errOrder = &failure{http.StatusBadRequest, "order", "order is newest or oldest, or chosen for a list: the one remembered for its source or folder, or a collection's own."}
 
-// putInOrder sets the order of q as asked, newest first when nothing was, and answers which one it is.
+// putInOrder sets the order of q as asked, or a collection's own or newest first when nothing was, and answers which one
+// it is.
 func (s *Server) putInOrder(ctx context.Context, q *store.Query, asked string) (string, error) {
+	if q.Label != "" && (asked == "" || asked == orderChosen) {
+		own, err := s.Store.OwnOrder(ctx, q.Label)
+		if err != nil {
+			return "", err
+		}
+		if own {
+			q.ByPlace = true
+			return orderOwn, nil
+		}
+	}
 	switch asked {
 	case "", orderNewest:
 	case orderOldest:

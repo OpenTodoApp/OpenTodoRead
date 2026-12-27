@@ -28,6 +28,7 @@ import { TextLookMenu } from './TextLookMenu'
 import { useChapters } from './contents'
 import { ContentsMenu } from './ContentsMenu'
 import { putOff } from './place'
+import { StateButton, type Moves } from '../library/StateButton'
 import { fileOf, hasPages, originalOf } from './original'
 import { PdfPages } from './PdfPages'
 import { Video } from './Video'
@@ -63,6 +64,7 @@ export function ArticleView({
   onCorrect,
   onLabel,
   onRemoveAILabels,
+  moves,
   marks,
   onKeep,
   inMemory,
@@ -112,12 +114,13 @@ export function ArticleView({
   onLabel: (id: number, label: string, on: boolean) => void
   /** Takes the article out of every collection the AI put it in. */
   onRemoveAILabels: (id: number) => void
+  /** Says where the article is, and moves it. */
+  moves?: Moves
   /** The person's highlights, when the article is kept. */
   marks?: Mark[]
   onKeep: () => void
-  /** Once kept: whether this is the demo, opening a route it is in, adding it to one, and what follows when it leaves the memory or a change is
-   * not saved. */
-  inMemory?: Pick<ComponentProps<typeof KeptMenu>, 'demo' | 'onRoute' | 'onContinue' | 'onForgotten' | 'onProblem'>
+  /** Once kept: whether this is the demo, and what follows when it leaves the memory or a change is not saved. */
+  inMemory?: Pick<ComponentProps<typeof KeptMenu>, 'demo' | 'onForgotten' | 'onProblem'>
   /** Highlights words, keeping the article first if needed. */
   onMark: (quote: string, at: number, note: string) => void
   onMarkNote: (id: number, note: string) => void
@@ -159,14 +162,16 @@ export function ArticleView({
   /** Only pictures of pages: there is no text to choose. */
   const blank = hasPages(item) && !item.content && !item.summary
   const pages = blank || look.pages
-  // Opening what was put off does not mark it read: reading it to its end does.
-  const onEnd = item.read || !putOff(item) || isEpisode(item) ? undefined : () => onPatch(item.id, { read: true })
+  // Opening an article does not mark it read: its end does. An episode is read once it is heard, where it can be.
+  const onEnd = item.read || (isEpisode(item) && plays.episodes) ? undefined : () => onPatch(item.id, { read: true })
   const text = usePlace(
     item,
     // A translation has places of its own, and the pages are not the text.
     (playing && (timed || !isEpisode(item))) || !!translation || pages,
     player && timed ? { at, onRead: (second, over) => player.readTo(item, second, over) } : undefined,
     onEnd,
+    // What was put off waits for the person to say it, and the rest of a text may still be coming from its page.
+    !putOff(item) && item.page !== 'wanted' && !item.video,
   )
   const html = translation?.content ?? item.content ?? `<p>${item.summary}</p>`
   const chapters = useChapters(text, html, isEpisode(item) || item.video ? 0 : item.minutes)
@@ -257,6 +262,9 @@ export function ArticleView({
           >
             <Icon name={columns.one ? 'panel-left-open' : 'panel-left-close'} />
           </Tool>
+        )}
+        {moves && (
+          <StateButton item={item} words={words} lang={lang} framed short={hasPages(item) && !blank} {...moves} />
         )}
         {hasPages(item) && !blank && (
           <SegmentedControl
@@ -475,7 +483,7 @@ export function ArticleView({
                 placeholder={`+ ${words.addLabel}`}
                 aria-label={words.newLabel}
                 list="labels"
-                maxLength={40}
+                maxLength={200}
                 className="w-full max-w-72 rounded-control bg-transparent px-1 py-1.5 text-meta text-default outline-none pointer-coarse:min-h-11 max-lg:max-w-none placeholder:text-faint focus:bg-sunken"
               />
               {label.trim() && (

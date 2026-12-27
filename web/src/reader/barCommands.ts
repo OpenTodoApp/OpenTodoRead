@@ -3,7 +3,7 @@ import type { Words } from '../i18n/words'
 import type { Command } from '../keys/commands'
 import { about, groups } from '../settings/sections'
 import type { Place } from './place'
-import type { Page } from './route'
+import type { Page, Tab } from './route'
 import type { Home } from './Sidebar'
 
 /** What the command bar can do in the reader: every place, what the person follows, and what opens a dialog. */
@@ -15,6 +15,7 @@ export function barCommands({
   labels,
   watchers,
   onHome,
+  onTab,
   onPage,
   onPlace,
   onSettings,
@@ -30,6 +31,8 @@ export function barCommands({
   labels: Pick<LabelCount, 'label'>[]
   watchers: Watcher[]
   onHome: (to: Home) => void
+  /** Opens a part of the library. */
+  onTab: (tab: Tab) => void
   onPage: (to: Page) => void
   onPlace: (p: Place) => void
   onSettings: (section?: string) => void
@@ -46,8 +49,24 @@ export function barCommands({
   return [
     { ...go, id: 'today', label: words.tabToday, icon: 'sparkles', shortcut: 'goToday', run: () => onHome('today') },
     { ...go, id: 'listen', label: words.listen, icon: 'headphones', shortcut: 'goListen', run: () => onHome('listen') },
-    { ...go, id: 'later', label: words.later, icon: 'clock', shortcut: 'goLater', run: () => onHome('later') },
-    { ...go, id: 'memory', label: words.memory, icon: 'library', shortcut: 'goMemory', run: () => onHome('memory') },
+    {
+      ...go,
+      id: 'library',
+      label: words.library.title,
+      icon: 'library',
+      shortcut: 'goLibrary',
+      run: () => onHome('library'),
+    },
+    {
+      ...go,
+      id: 'kept',
+      label: words.library.tabs.kept,
+      icon: 'bookmark',
+      shortcut: 'goKept',
+      run: () => onTab('kept'),
+    },
+    { ...go, id: 'toread', label: words.library.tabs.toread, icon: 'clock', run: () => onTab('toread') },
+    { ...go, id: 'read', label: words.library.tabs.read, icon: 'check', run: () => onTab('read') },
     {
       ...go,
       id: 'explore',
@@ -58,7 +77,6 @@ export function barCommands({
     },
     { ...go, id: 'all', label: words.everything, icon: 'inbox', run: () => onPlace({ show: 'all' }) },
     { ...go, id: 'sources', label: words.sources, icon: 'rss', run: () => onPage('/sources') },
-    { ...go, id: 'routes', label: words.routes, icon: 'route', run: () => onPage('/routes') },
     { ...go, id: 'galaxy', label: words.galaxy.title, icon: 'orbit', run: () => onPage('/galaxy') },
     { ...go, id: 'stats', label: words.stats.title, icon: 'chart-column', run: () => onPage('/statistics') },
     { ...go, id: 'settings', label: words.settings, icon: 'settings', shortcut: 'goSettings', run: () => onSettings() },
@@ -93,7 +111,7 @@ export function barCommands({
       label: folder,
       kind: kinds.folder,
       icon: 'folder',
-      run: () => onPlace({ show: 'unread', folder }),
+      run: () => onPlace({ show: 'all', folder }),
     })),
     ...sources.map((s): Command => ({
       ...follow,
@@ -101,7 +119,7 @@ export function barCommands({
       label: s.name || s.title || s.url,
       kind: kinds.source,
       icon: 'rss',
-      run: () => onPlace({ show: 'unread', source: s.id }),
+      run: () => onPlace({ show: 'all', source: s.id }),
     })),
     { ...act, id: 'add', label: words.addSource, icon: 'plus', run: () => onAdd('site') },
     { ...act, id: 'mail', label: kinds.mail, icon: 'mail', run: () => onAdd('mail') },

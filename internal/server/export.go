@@ -50,56 +50,6 @@ func (s *Server) exportMemory(w http.ResponseWriter, r *http.Request, v *visitor
 	}
 }
 
-// exportedRoute is a route as an export gives it, with its steps.
-type exportedRoute struct {
-	store.Route
-	Steps []store.Step `json:"steps"`
-}
-
-func (s *Server) exportedRoutes(ctx context.Context) ([]exportedRoute, error) {
-	all, err := s.Store.Routes(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]exportedRoute, len(all))
-	for i, q := range all {
-		_, steps, err := s.Store.RouteOne(ctx, q.ID)
-		if err != nil {
-			return nil, err
-		}
-		out[i] = exportedRoute{q, steps}
-	}
-	return out, nil
-}
-
-// routeMarkdown is a route as Markdown: what the person thinks now, then how they got there.
-func routeMarkdown(q exportedRoute) string {
-	var b strings.Builder
-	fmt.Fprintf(&b, "# %s\n\n", oneLine(q.Title))
-	if q.Answer != "" {
-		fmt.Fprintf(&b, "%s\n\n", q.Answer)
-	}
-	for _, st := range q.Steps {
-		day := st.At.UTC().Format("2006-01-02")
-		if st.Kept == nil {
-			fmt.Fprintf(&b, "## %s\n\n%s\n\n", day, st.Text)
-			continue
-		}
-		fmt.Fprintf(&b, "## %s: %s\n\n%s (%d)", day, oneLine(st.Kept.Title), st.Kept.Source, st.Kept.ID)
-		if st.Bond != "" {
-			fmt.Fprintf(&b, ", %s", st.Bond)
-		}
-		b.WriteString("\n\n")
-		if st.Kept.Quote != "" {
-			b.WriteString(quoteBlock(st.Kept.Quote, "") + "\n\n")
-		}
-		if st.Text != "" {
-			b.WriteString(st.Text + "\n\n")
-		}
-	}
-	return b.String()
-}
-
 // exportState says where an export stops, so that the next one, asked with cursor as since, has only what changed, and
 // what is no longer kept since the cursor this one was asked with.
 type exportState struct {
@@ -116,8 +66,8 @@ func (s *Server) exportState(ctx context.Context, since int64) (st exportState, 
 	return st, err
 }
 
-// exportJSON writes {"format", "version", "exportedAt", "cursor", "gone", "kept": [...], "routes": [...]}, one thing at a
-// time. The routes are always all there.
+// exportJSON writes {"format", "version", "exportedAt", "cursor", "gone", "kept": [...]}, one thing at a
+// time.
 func (s *Server) exportJSON(ctx context.Context, w http.ResponseWriter, since int64) error {
 	st, err := s.exportState(ctx, since)
 	if err != nil {
@@ -150,21 +100,12 @@ func (s *Server) exportJSON(ctx context.Context, w http.ResponseWriter, since in
 		s.Log.Error("exporting the memory", "error", err) // the answer has started: it ends unfinished, as invalid JSON
 		return nil
 	}
-	routes, err := s.exportedRoutes(ctx)
-	if err != nil {
-		s.Log.Error("exporting the routes", "error", err)
-		return nil
-	}
-	raw, err := json.Marshal(routes)
-	if err != nil {
-		return err
-	}
-	_, _ = fmt.Fprintf(w, "],\"routes\":%s}\n", raw)
+	_, _ = fmt.Fprint(w, "]}\n")
 	return nil
 }
 
-// exportMarkdown writes a zip: memory/<category>/<date> <title>.md for each thing, front matter first; then every
-// route, and changes.json with the exportState.
+// exportMarkdown writes a zip: memory/<category>/<date> <title>.md for each thing, front matter first; then
+// changes.json with the exportState.
 func (s *Server) exportMarkdown(ctx context.Context, w http.ResponseWriter, since int64) error {
 	st, err := s.exportState(ctx, since)
 	if err != nil {
@@ -182,22 +123,6 @@ func (s *Server) exportMarkdown(ctx context.Context, w http.ResponseWriter, sinc
 	if err != nil {
 		s.Log.Error("exporting the memory", "error", err)
 		return nil
-	}
-	routes, err := s.exportedRoutes(ctx)
-	if err != nil {
-		s.Log.Error("exporting the routes", "error", err)
-		return nil
-	}
-	for _, q := range routes {
-		f, err := z.CreateHeader(&zip.FileHeader{Name: fmt.Sprintf("routes/%s (%d).md", safeName(q.Title, 80), q.ID),
-			Method: zip.Deflate, Modified: q.ChangedAt})
-		if err == nil {
-			_, err = f.Write([]byte(routeMarkdown(q)))
-		}
-		if err != nil {
-			s.Log.Debug("export not sent", "error", err)
-			return nil
-		}
 	}
 	if f, err := z.Create("changes.json"); err == nil {
 		_ = json.NewEncoder(f).Encode(st) // a zip cut short says so when it is closed

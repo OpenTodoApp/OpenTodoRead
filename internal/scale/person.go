@@ -39,7 +39,7 @@ func addItems(ctx context.Context, p person, sourceID string, items []store.NewI
 func list(ctx context.Context, p person, unread bool, now, before time.Time, limit int) ([]store.Item, error) {
 	q := store.Query{Unread: unread, Now: now, Limit: limit}
 	if !before.IsZero() {
-		q.BeforeTime, q.BeforeID = before, math.MaxInt64
+		q.Before = &store.Cursor{Key: before.Unix(), ID: math.MaxInt64}
 	}
 	return p.st.Items(ctx, q)
 }

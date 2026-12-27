@@ -227,6 +227,11 @@ export type Item = {
   place?: number
   published: string
   read: boolean
+  /** Where it is: never opened, put off, started (opened, and not at its end), read, or skipped (read and never opened). */
+  state?: State
+  /** When it was read or skipped, and when the person last did anything with it. */
+  readAt?: string
+  touched?: string
   /** The type of the file it came from, such as application/pdf: the file itself is at …/file. */
   file?: string
   enclosureUrl?: string
@@ -236,11 +241,15 @@ export type Item = {
   position?: number
   listenedAt?: string
   minutes?: number
+  /** How many of them are left in an article left halfway. */
+  left?: number
   labels: string[]
   /** Those of labels the AI put on it. */
   aiLabels?: AILabel[]
   /** The id of its copy in the memory, when kept. */
   kept?: number
+  /** The category of that copy. */
+  keptIn?: string
   /** Put off to read later: when it comes back among the unread, or "someday" when there is time. */
   later?: string
   /** How many other sources write about the same news. */
@@ -259,10 +268,13 @@ export type EntityCount = Entity & { count: number }
 export type Heard = { position: number; duration?: number; finished?: boolean }
 /** Something the device keeps a copy of; the version changes with what is read. */
 export type Copy = { id: number; version: string }
-export type Show = 'unread' | 'all' | 'later' | 'listening' | 'episodes'
+export type Show = 'unread' | 'all' | 'later' | 'listening' | 'episodes' | Shelf
+/** The lists of the library: what the person touched, the last first; put off or started; read; never opened. */
+export type Shelf = 'recent' | 'toread' | 'read' | 'new'
+export type State = 'new' | 'later' | 'started' | 'read' | 'skipped'
 
 /** Which end of a list comes first, by when the articles were published. */
-export type Order = 'newest' | 'oldest'
+export type Order = 'newest' | 'oldest' | 'own'
 
 export type RuleWordsField = 'title' | 'text' | 'author' | 'any'
 export type RuleKind = 'article' | 'podcast' | 'newsletter'
@@ -459,36 +471,6 @@ export type Category = {
   /** The title of what came last in a category at the top, and its picture. */
   last?: string
   picture?: string
-}
-/** A question or a subject the person carries, with what they think now (the last thought among its steps). */
-export type Route = {
-  id: number
-  title: string
-  answer?: string
-  /** How many kept articles bear on it. */
-  articles: number
-  /** Its steps in short, to draw it: a kept thing (or a thought, without), and whether it contradicts. */
-  line?: { kept?: number; contradicts?: boolean }[]
-  createdAt: string
-  changedAt: string
-}
-/** A route beside something kept: whether it is already in it. */
-export type RouteFor = Route & { in: boolean }
-export type Bond = 'supports' | 'deepens' | 'contradicts'
-/** A step of a route: a kept article that bears on it, or, without one, a thought. */
-export type Step = {
-  id: number
-  kept?: { id: number; title: string; source: string; category: string; quote?: string }
-  bond?: Bond
-  text: string
-  addedBy?: '' | 'ai'
-  at: string
-}
-export type RoutePage = {
-  route: Route
-  steps: Step[]
-  /** Kept things that could come next, from the closest to the farthest. */
-  next: NonNullable<Step['kept']>[]
 }
 /** What a person knows of a subject: what they kept about it, their highlights and notes, where and when they kept
  * it, and what is new about it. With an AI and when asked, a short answer from what was kept, citing it. */
@@ -860,7 +842,16 @@ export const api = {
   /** Tells where the person stopped reading, also while the page closes. */
   setPlace: (id: number, place: number) =>
     call<void>('PATCH', `/api/v1/items/${id}`, { place }, undefined, undefined, true),
-  setItem: (id: number, state: { read?: boolean; later?: string }) => call<void>('PATCH', `/api/v1/items/${id}`, state),
+  setItem: (
+    id: number,
+    state: {
+      read?: boolean
+      later?: string
+      state?: Exclude<State, 'later'>
+      place?: number
+      position?: number
+    },
+  ) => call<void>('PATCH', `/api/v1/items/${id}`, state),
   /** Tells where the person is in an episode, also while the page closes. */
   hear: (id: number, heard: Heard) => call<void>('PATCH', `/api/v1/items/${id}`, heard, undefined, undefined, true),
   markRead: (p: { source?: string; folder?: string; upTo: number }) =>
@@ -1001,20 +992,6 @@ export const api = {
     ),
   setPrices: (prices: Record<string, Price>) =>
     call<{ prices: Record<string, Price> }>('PUT', '/api/v1/stats/prices', { prices }),
-  routes: () => call<{ routes: Route[] }>('GET', '/api/v1/routes'),
-  /** A route, with what could come next all along the memory, for the slider. */
-  route: (id: number) => call<RoutePage>('GET', `/api/v1/routes/${id}?ways=60`),
-  /** The routes, closest to something kept first. */
-  routesFor: (keptId: number) => call<{ routes: RouteFor[] }>('GET', `/api/v1/memory/${keptId}/routes`),
-  addRoute: (title: string, answer = '') => call<RoutePage>('POST', '/api/v1/routes?ways=60', { title, answer }),
-  changeRoute: (id: number, title: string) => call<void>('PATCH', `/api/v1/routes/${id}`, { title }),
-  removeRoute: (id: number) => call<void>('DELETE', `/api/v1/routes/${id}`),
-  /** Adds a kept article to a route, or, without keptId, a thought: what the person thinks now. */
-  addStep: (id: number, s: { keptId?: number; bond?: Bond; text: string; place?: number }) =>
-    call<RoutePage>('POST', `/api/v1/routes/${id}/steps?ways=60`, s),
-  changeStep: (id: number, s: { bond?: Bond | ''; text?: string; place?: number }) =>
-    call<void>('PATCH', `/api/v1/steps/${id}`, s),
-  removeStep: (id: number) => call<void>('DELETE', `/api/v1/steps/${id}`),
   forget: (id: number) => call<void>('DELETE', `/api/v1/memory/${id}`),
   mark: (id: number, m: { quote: string; at: number; note?: string }) =>
     call<{ mark: Mark }>('POST', `/api/v1/memory/${id}/marks`, m),

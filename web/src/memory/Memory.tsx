@@ -1,21 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { api, Refusal, type Category, type Dossier, type Echo, type Kept, type Mark, type Route } from '../api'
+import { api, Refusal, type Category, type Dossier, type Echo, type Kept } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
-import { ContinueRoute } from '../routes/ContinueRoute'
 import { Button, Icon, Problem, SIDEBAR_HEADING } from '../ui'
 import { startDrag } from '../reader/drag'
 import { memoryAddress, stepBack, type MemoryAt } from '../reader/route'
 import { CategoryTree, KeptRow } from './MemoryList'
 import { DossierView } from './Dossier'
-import { isAsked } from './Asked'
 import { GoBackOver } from './GoBackOver'
 import { KeepPage } from './KeepPage'
-import { MemoryFront } from './MemoryFront'
 import { KeptView } from './KeptView'
 
-/** The memory as a library (design A, "Biblioteca", chosen by the maintainer): on a computer the categories as a tree
- * beside the list, on a phone the top categories as pills above it. A kept article opens as the article it is, over all
+/** What is kept, beyond its first page, which is part of the library: on a computer the categories as a tree beside the
+ * list ("Biblioteca", chosen by the maintainer), on a phone the top categories as pills above it. A kept article opens as the article it is, over all
  * of this; what is none (a web page, a book) has a page of its own, beside the list or over it. */
 export function Memory({
   words,
@@ -28,10 +25,6 @@ export function Memory({
   onMenu,
   onOut,
   onOpenItem,
-  onRoute,
-  onRoutes,
-  onGalaxy,
-  onFront,
 }: {
   words: Words
   lang: string
@@ -48,18 +41,9 @@ export function Memory({
   onOut: () => void
   /** Opens an article over the memory, which goes to `under` first when given; says whether it could. */
   onOpenItem: (id: number, under?: MemoryAt) => Promise<boolean>
-  /** Opens a route. */
-  onRoute: (id: number) => void
-  /** The other ways through the memory. */
-  onRoutes: () => void
-  onGalaxy: () => void
-  /** Says whether its first page is what shows. */
-  onFront: (shown: boolean) => void
 }) {
   const category = at.category ?? ''
   const asking = at.about
-  const atFront = at.category === undefined && !at.kept && !asking
-  const [marks, setMarks] = useState<Mark[]>([])
   const [typed, setTyped] = useState('')
   const [q, setQ] = useState('')
   const [list, setList] = useState<Kept[]>([])
@@ -79,9 +63,6 @@ export function Memory({
   const dossier = told?.subject === asking ? told?.dossier : undefined
   const [answering, setAnswering] = useState(false)
 
-  // The routes of the open kept thing, and whether it is being added to one.
-  const [its, setIts] = useState<Route[]>([])
-  const [continuing, setContinuing] = useState(false)
   // Keeping a web page by its address.
   const [keeping, setKeeping] = useState(false)
   // The texts still to read of what was brought in from another app.
@@ -153,29 +134,12 @@ export function Memory({
     return () => clearTimeout(t)
   }, [typed])
 
-  // Back from a list, the first page is as it opens; from something found on it, what was searched is still there.
-  const [was, setWas] = useState(at)
-  if (was !== at) {
-    setWas(at)
-    if (atFront && was.category !== undefined) {
-      setTyped('')
-      setQ('')
-    }
-  }
   useEffect(() => {
-    onFront(atFront)
     // On a phone each of its pages starts at its top.
     window.scrollTo({ top: 0 })
-  }, [atFront, onFront])
+  }, [at])
   // Going back over a few highlights, of a category or of all.
   const [sitting, setSitting] = useState<string>()
-  useEffect(() => {
-    if (!atFront || sitting !== undefined) return
-    api.givenBack(6).then(
-      (r) => setMarks((r.marks ?? []).filter((m) => !isAsked(m)).slice(0, 3)),
-      () => {}, // the page is whole without them
-    )
-  }, [atFront, sitting])
   const toFront = () => stepBack(() => onAt({}), memoryAddress({}))
   /** From a kept thing or a subject, the way the person came; else the list or the first page under it. */
   const leave = () => stepBack(() => onAt({ category: at.category }, true))
@@ -218,18 +182,12 @@ export function Memory({
 
   const look = useCallback(async (id: number) => {
     // Without a network the thing itself is on the device, and what is around it may not be.
-    const [k, l, q] = await Promise.all([
-      api.kept(id),
-      api.related(id).catch(() => ({ related: [], echoes: [] })),
-      api.routesFor(id).catch(() => ({ routes: [] })),
-    ])
+    const [k, l] = await Promise.all([api.kept(id), api.related(id).catch(() => ({ related: [], echoes: [] }))])
     return {
       itemId: k.kept.itemId,
       put: () => {
         setRead(k.kept)
         setLinks(l)
-        setIts(q.routes.filter((r) => r.in))
-        setContinuing(false)
       },
     }
   }, [])
@@ -363,17 +321,6 @@ export function Memory({
       onGrab={(e) => startDrag(e, k.title, { onDrop: (c) => c !== k.category && void move(k, c) })}
     />
   ))
-  const found = (
-    <>
-      <ul className="-mx-3 mt-6 flex flex-col gap-1">{rows}</ul>
-      {next && (
-        <Button className="mt-4" onClick={() => void load(next)}>
-          {words.more}
-        </Button>
-      )}
-      {loaded && list.length === 0 && <p className="mt-2 text-body text-muted">{words.noKeptFound}</p>}
-    </>
-  )
   const keepDialog = keeping && (
     <KeepPage
       words={words}
@@ -402,33 +349,6 @@ export function Memory({
       onClose={() => setSitting(undefined)}
     />
   )
-  if (atFront)
-    return (
-      <>
-        <MemoryFront
-          words={words}
-          marks={marks}
-          categories={categories}
-          unplaced={unplaced > 0}
-          total={total}
-          typed={typed}
-          onTyped={setTyped}
-          found={q && typed.trim() ? found : undefined}
-          onAsk={ask}
-          onShelf={choose}
-          onOpenKept={(id) => void show(id)}
-          onKeep={() => setKeeping(true)}
-          onGoBackOver={() => setSitting('')}
-          onRoutes={onRoutes}
-          onGalaxy={onGalaxy}
-          onMenu={onMenu}
-        />
-        <Problem>{problem}</Problem>
-        {keepDialog}
-        {over}
-      </>
-    )
-
   return (
     <>
       <nav
@@ -436,7 +356,7 @@ export function Memory({
         className="hidden w-56 shrink-0 overflow-y-auto border-r border-default px-3 pt-6 lg:block lg:min-h-0"
       >
         <Button variant="ghost" size="sm" className="-ms-1" onClick={toFront}>
-          <Icon name="arrow-left" size="sm" /> {words.memory}
+          <Icon name="arrow-left" size="sm" /> {words.library.tabs.kept}
         </Button>
         <h2 className={`px-2 pt-4 pb-1 ${SIDEBAR_HEADING}`}>{words.category}</h2>
         <CategoryTree
@@ -616,9 +536,6 @@ export function Memory({
                 }
                 related={links.related}
                 echoes={links.echoes}
-                routes={its}
-                onRoute={onRoute}
-                onContinue={() => setContinuing(true)}
                 onOpenKept={(id) => void show(id)}
                 onOpenItem={(id) => void openItem(id)}
               />
@@ -626,15 +543,6 @@ export function Memory({
           </article>
           {keepDialog}
           {over}
-          {open && continuing && (
-            <ContinueRoute
-              key={open.id}
-              words={words}
-              keptId={open.id}
-              onChanged={() => void api.routesFor(open.id).then((q) => setIts(q.routes.filter((r) => r.in)), failed)}
-              onClose={() => setContinuing(false)}
-            />
-          )}
         </>
       )}
     </>

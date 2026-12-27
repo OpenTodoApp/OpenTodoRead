@@ -339,7 +339,7 @@ var pickWords = map[string]pickWording{
 // it, how new it is; each signal weighed as the person set it (Settings › Your five), and their corrections on top.
 func (s *Server) candidates(ctx context.Context, l string) ([]candidate, error) {
 	now := s.Now()
-	list, err := s.Store.Items(ctx, store.Query{Unread: true, Now: now, Limit: 200})
+	list, err := s.Store.Items(ctx, store.Query{Unread: true, Unopened: true, Now: now, Limit: 200})
 	if err != nil {
 		return nil, err
 	}

@@ -14,8 +14,8 @@ Escape, the close button and a click outside SHALL close it.
 
 #### Scenario: From a screen
 
-- **WHEN** a person chooses the question mark beside "Routes"
-- **THEN** the page of the guide about routes opens over the screen, and closing it shows the screen as it was
+- **WHEN** a person chooses the question mark beside "Library"
+- **THEN** the page of the guide about the library opens over the screen, and closing it shows the screen as it was
 
 #### Scenario: From a half-filled form
 
@@ -37,7 +37,7 @@ other address.
 
 #### Scenario: From one page to another
 
-- **WHEN** a person reading about routes chooses "memory"
+- **WHEN** a person reading about the library chooses "memory"
 - **THEN** the page about the memory is in the panel, and one action leads to the list of pages
 
 #### Scenario: In the person's language

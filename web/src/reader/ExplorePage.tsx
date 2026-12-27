@@ -117,7 +117,7 @@ export function ExplorePage({
               {s.folder ? (
                 <button
                   type="button"
-                  onClick={() => onPlace({ show: 'unread', folder: s.folder })}
+                  onClick={() => onPlace({ show: 'all', folder: s.folder })}
                   className="group/shelf inline-flex cursor-pointer items-center gap-1 text-left max-lg:min-h-11"
                 >
                   {s.folder}

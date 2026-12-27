@@ -35,9 +35,10 @@ otr today -json                    # the five of today, with why each was chosen
 otr list -json                     # unread, newest first; -all, -source ID, -label NAME, -n 50, or words
 otr list -source ID -all -order oldest -json   # from the first article, to read a series; add -remember only when they want the app to list it so
 otr list sqlite -json              # articles with these words
+otr list -show recent -json        # what the user touched, the last first, with where each is; toread, read or new (never opened)
 otr read 42                        # one article as plain text, whole when its feed cuts it (-page, -feed to choose)
 otr read 42 -continue              # from where the user stopped; -stopped N sets it (a character of the text, 0 starts over)
-otr mark 42 43 -json               # read; -unread undoes it
+otr mark 42 43 -json               # read; -unread undoes it; -state new, started or skipped says where it is
 otr later 42 -until tomorrow -json # tonight, tomorrow, weekend, someday or an RFC 3339 time; -until "" takes back
 otr later https://example.org/post  # any web page, to read later: an article, not yet in the memory
 otr later https://youtu.be/ID -transcript said.vtt  # a video with what is said in it: Read cannot ask YouTube for it
@@ -112,23 +113,6 @@ otr know "local-first sync" -json  # what the user already knows; -ai adds a cit
 
 Prefer the user's existing categories, and say where you placed what.
 
-### Routes
-
-A route is a question or a subject the user carries ("Do simple things last longer?", "French cooking"). It holds what they think now and how they got there: kept articles, each with how it bears on it, and their earlier thoughts. It crosses categories, and an article can be in several.
-
-```bash
-otr routes -json                # every route, with what they think now
-otr routes 2 -json              # one, with its steps and what could come next: from near to far (-ways 30 for more)
-otr routes -kept 7 -json        # the routes closest to a kept article, saying which it is already in
-otr routes 2 -add 7 -bond contradicts -why "It broke when it grew." -json   # supports, deepens or contradicts
-otr routes -step 5 -bond deepens -json   # change a step (-why TEXT too); -place 1 puts it first; -undo takes it out
-otr routes -new "Do simple things last longer?" -json   # -think TEXT for what they think so far
-otr routes 2 -think "…" -json   # what they think now; the old thought stays in its place
-otr routes 2 -rename "…" -json  # -rm 2 removes the route with its thoughts, for good
-```
-
-Thoughts are the user's own: write one only in words they gave you. Opening, rewording and removing a route need their asking.
-
 ## Sources, rules and watchers
 
 ```bash
@@ -158,7 +142,7 @@ otr watch -news 3 -json            # what a watcher found (marks it seen)
 otr watch 3 -notify on             # it notifies the devices they allowed (otr watch -devices): only when asked
 ```
 
-A search in `otr list`, `otr memory`, `otr watch` and `otr mute` asks for every word. `"exact words"` in quotes, `-word` leaves out what has it, `title:`, `author:` or `source:` before a word or a quote looks only there. Filters go with words or alone: `kind:article|podcast|newsletter|book|pdf|video`, `is:unread|read|later|kept|started`, `collection:shortlist` or `collection:"to cite"` (its whole name), `site:arxiv.org`, `minutes:<10`, `minutes:>20`, `minutes:5-15`, `before:2026-12-01`, `after:7d` (the last 7 days); a dash before one turns it around, and commas ask for any of a few: `kind:book,pdf`. A watcher of filters alone is a view: a list to come back to, where nothing is ever new. `otr memory` takes `site:`, `minutes:`, `before:` and `after:`, the days from when it was kept; `otr mute` needs a word. Put all of it in single quotes, or the shell takes the double ones away; when it begins with a dash, write `--` before it.
+A search in `otr list`, `otr memory`, `otr watch` and `otr mute` asks for every word. `"exact words"` in quotes, `-word` leaves out what has it, `title:`, `author:` or `source:` before a word or a quote looks only there. Filters go with words or alone: `kind:article|podcast|newsletter|book|pdf|video`, `is:unread|read|later|kept|started|new`, `collection:shortlist` or `collection:"to cite"` (its whole name), `site:arxiv.org`, `minutes:<10`, `minutes:>20`, `minutes:5-15`, `before:2026-12-01`, `after:7d` (the last 7 days); a dash before one turns it around, and commas ask for any of a few: `kind:book,pdf`. A watcher of filters alone is a view: a list to come back to, where nothing is ever new. `otr memory` takes `site:`, `minutes:`, `before:` and `after:`, the days from when it was kept; `otr mute` needs a word. Put all of it in single quotes, or the shell takes the double ones away; when it begins with a dash, write `--` before it.
 
 ## Newsletters and OpenTodo
 
