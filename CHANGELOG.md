@@ -5,11 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
-- **Sign in with your own provider.** Authentik, Keycloak, Authelia, Pocket ID or any other OpenID Connect provider, with its second
-  factor and passkeys. Name it in `OTR_OIDC_ISSUER`, `OTR_OIDC_CLIENT_ID` and `OTR_OIDC_CLIENT_SECRET`
-  ([how](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#sign-in-with-your-own-provider)), then connect it
-  in Settings › Account: only the account you connect can come in. `OTR_OIDC_SSO_ONLY=true` turns the password off from then on.
-  If the provider is ever lost, `opentodoread reset-password` disconnects it and gives you a password. Not in the phone apps yet.
+- **Go anywhere from the keyboard.** Press `g` and then a letter: `t` Today, `h` Listen, `l` Later, `m` Memory, `e` Explore, `s`
+  Settings. In a list the arrows move as `j` and `k` do. Press `?` for all the keys, those of the screen you are on first. The keys
+  you know stay as they were.
 - **The contents of a book.** A book, or a long article with headings, has its chapters behind a button above it, with the minutes each
   takes and the one you are in. Press one to go there. In those texts **Listen** is behind the three dots.
 - **Move your whole Readwise Reader library here.** In the memory, choose + and then the two files Reader gives, the `.csv` and the
@@ -34,6 +32,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Follow someone on Mastodon or Bluesky by their name.** In **Add a source**, write `@name@server` or `@name.bsky.social`: their
   public posts arrive as any other source's. The address of their page worked already. *For scripts and agents:* the same wherever a
   source is added.
+- **Sign in with your own provider.** Authentik, Keycloak, Authelia, Pocket ID or any other OpenID Connect provider, with its second
+  factor and passkeys. Name it in `OTR_OIDC_ISSUER`, `OTR_OIDC_CLIENT_ID` and `OTR_OIDC_CLIENT_SECRET`
+  ([how](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/install.md#sign-in-with-your-own-provider)), then connect it
+  in Settings › Account: only the account you connect can come in. `OTR_OIDC_SSO_ONLY=true` turns the password off from then on.
+  If the provider is ever lost, `opentodoread reset-password` disconnects it and gives you a password. Not in the phone apps yet.
 
 ## 0.8.0 - 2026-12-26
 

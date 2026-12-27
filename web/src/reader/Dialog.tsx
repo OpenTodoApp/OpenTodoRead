@@ -11,6 +11,7 @@ export function Dialog({
   onClose,
   help,
   sheet = false,
+  wide = false,
   children,
 }: {
   title: string
@@ -19,6 +20,8 @@ export function Dialog({
   /** Beside the title: the question mark that opens the guide. */
   help?: ReactNode
   sheet?: boolean
+  /** Room for two columns. */
+  wide?: boolean
   children: ReactNode
 }) {
   const ref = useModal()
@@ -29,7 +32,11 @@ export function Dialog({
       aria-label={title}
       onClick={sheet ? (e) => e.target === ref.current && onClose() : undefined}
       className={`m-auto rounded-popover border border-default bg-surface p-0 text-default shadow-3 backdrop:bg-scrim max-lg:mb-0 max-lg:max-h-[92dvh] max-lg:w-full max-lg:max-w-none max-lg:rounded-t-phone-card max-lg:rounded-b-none max-lg:border-x-0 max-lg:border-b-0 max-lg:pb-[env(safe-area-inset-bottom)] ${
-        sheet ? 'w-[min(26rem,calc(100vw-2rem))]' : 'w-[min(32rem,calc(100vw-2rem))]'
+        sheet
+          ? 'w-[min(26rem,calc(100vw-2rem))]'
+          : wide
+            ? 'w-[min(46rem,calc(100vw-2rem))]'
+            : 'w-[min(32rem,calc(100vw-2rem))]'
       }`}
     >
       <div aria-hidden className="mx-auto mt-2 h-1 w-9 rounded-full bg-(--ot-line-strong) lg:hidden" />
