@@ -101,6 +101,29 @@ export function useArticle(words: Words, lang: string) {
     }
   }
 
+  // Back from the article's own page, where the browser extension may have given Read the whole text (OpenSpec: saving,
+  // "Whole as the person opens it").
+  const shownLength = useRef(0)
+  useEffect(() => {
+    shownLength.current = open?.content?.length ?? 0
+  }, [open?.content])
+  useEffect(() => {
+    if (!id) return
+    const back = () => {
+      if (document.visibilityState !== 'visible') return
+      api.item(id).then(
+        ({ item }) => {
+          if (item.page !== 'read' || (item.content?.length ?? 0) <= shownLength.current) return
+          setPage((p) => (p?.id === id ? null : p))
+          void put(item).catch(() => {}) // its highlights, the next time
+        },
+        () => {}, // what is on screen stays
+      )
+    }
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
+  }, [id])
+
   function summarise() {
     if (open && summary?.id === open.id) setSummary(null)
     else void writeSummary(summaryDefault())

@@ -1,5 +1,6 @@
 import { Read, originOf } from './read.js'
 import { seen } from './seen.js'
+import { allowedSites, chooseSite, leaveSite } from './sites.js'
 import { isVideo, video } from './video.js'
 
 const $ = (id) => document.getElementById(id)
@@ -20,7 +21,7 @@ async function start() {
 async function save() {
   $('connect').hidden = true
   $('page').hidden = false
-  $('next').hidden = $('again').hidden = true
+  $('next').hidden = $('again').hidden = $('whole').hidden = true
   $('state').textContent = say('saving')
   try {
     page = await look()
@@ -36,6 +37,8 @@ async function save() {
   $('highlight').hidden = !page.selected
   $('open').href = `${read.address}/?item=${item.id}`
   $('next').hidden = false
+  $('whole').hidden = isVideo(page.url) || originOf(page.url) === read.address
+  $('always').checked = (await allowedSites()).includes(originOf(page.url))
 }
 
 async function look() {
@@ -90,6 +93,10 @@ $('connect').addEventListener('submit', async (e) => {
   }
   $('token').value = ''
   await save()
+})
+$('always').addEventListener('change', async ({ target }) => {
+  const site = originOf(page.url)
+  target.checked = target.checked ? await chooseSite(site) : (await leaveSite(site), false)
 })
 $('again').addEventListener('click', save)
 $('change').addEventListener('click', connect)

@@ -30,6 +30,8 @@ type sentPage struct {
 	HTML string `json:"html"`
 	// Transcript is what is said in the video of the page, in any of the shapes a podcast publishes it in.
 	Transcript string `json:"transcript"`
+	// Fill only gives an article that is here its whole text: nothing is saved, put in Later or taken out of it.
+	Fill bool `json:"fill"`
 }
 
 var errTranscript = &failure{http.StatusBadRequest, "transcript", "The transcript cannot be read: WebVTT, SubRip, JSON, HTML or plain text."}
@@ -40,11 +42,56 @@ func (s *Server) savePage(w http.ResponseWriter, r *http.Request, _ *visitor) er
 	if err := read(r, &in); err != nil {
 		return err
 	}
+	if in.Fill {
+		return s.fillPage(w, r, in)
+	}
 	it, err := s.saveForLater(r.Context(), in, savedName(r))
 	if err != nil {
 		return err
 	}
 	return s.answerItem(w, r, it)
+}
+
+// fillPage gives an article that is here the text of its page as the person's browser shows it (OpenSpec: saving, "Whole
+// as the person opens it"). It answers 204 when there is none, or when they went back to the feed's text of it.
+func (s *Server) fillPage(w http.ResponseWriter, r *http.Request, sent sentPage) error {
+	address, ok := store.CleanAddress(sent.URL)
+	if !ok || sent.HTML == "" {
+		return errPageAddress
+	}
+	id, err := s.itemAt(r.Context(), address)
+	if err != nil {
+		return err
+	}
+	var it *store.Item
+	if id != 0 {
+		if it, err = s.Store.Item(r.Context(), id); err != nil {
+			return err
+		}
+	}
+	if it == nil || it.Page.Refused || it.Page.When == store.PagesNever || it.TranscriptURL != "" {
+		w.WriteHeader(http.StatusNoContent)
+		return nil
+	}
+	if err := s.setLonger(r.Context(), it, s.pageSent(address, sent.Title, sent.HTML)); err != nil {
+		return err
+	}
+	if it, err = s.Store.Item(r.Context(), id); err != nil {
+		return err
+	}
+	return s.answerItem(w, r, it)
+}
+
+// setLonger gives an article the text of a page sent, when it is longer than what it has.
+func (s *Server) setLonger(ctx context.Context, it *store.Item, p store.Page) error {
+	if utf8.RuneCountInString(p.Text) <= utf8.RuneCountInString(content.Text(it.Content, content.MaxText)) {
+		return nil
+	}
+	if err := s.Store.SetPage(ctx, it.ID, p.Content, p.Text, false, "", s.Now()); err != nil {
+		return err
+	}
+	s.wakeVectors()
+	return nil
 }
 
 // italian says whether the person reads Italian, for the few words the server writes itself; all others get English.
@@ -106,11 +153,8 @@ func (s *Server) saveForLater(ctx context.Context, sent sentPage, source string)
 		if err != nil {
 			return nil, err
 		}
-		if utf8.RuneCountInString(p.Text) > utf8.RuneCountInString(content.Text(it.Content, content.MaxText)) {
-			if err := s.Store.SetPage(ctx, id, p.Content, p.Text, false, "", now); err != nil {
-				return nil, err
-			}
-			s.wakeVectors()
+		if err := s.setLonger(ctx, it, p); err != nil {
+			return nil, err
 		}
 	}
 	if said != nil {

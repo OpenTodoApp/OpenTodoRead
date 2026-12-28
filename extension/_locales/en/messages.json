@@ -13,6 +13,7 @@
   "keep": { "message": "Keep in the memory" },
   "kept": { "message": "Kept in your memory" },
   "open": { "message": "Open in Read" },
+  "whole": { "message": "Whole articles from this site, as I open them" },
   "change": { "message": "Change the connection" },
   "again": { "message": "Try again" },
   "noPage": { "message": "This page cannot be saved." },

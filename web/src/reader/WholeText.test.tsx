@@ -67,6 +67,27 @@ describe('an article its feed cut', () => {
   })
 })
 
+describe('back from the article’s own page', () => {
+  it('shows the whole text the extension gave Read meanwhile, and leaves a shorter one', async () => {
+    let now = cut
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url === '/api/v1/items/1') return new Response(JSON.stringify({ item: now }))
+      if (url === '/api/v1/items/1/page')
+        return new Response('{"error":{"code":"page_says_no_more","message":"No."}}', { status: 422 })
+      return new Response('{"items":[],"known":[],"linked":false}')
+    })
+    const article = await opened()
+    await waitFor(() => expect(article.current.page).toBe('no-more'))
+    now = { ...cut, page: 'read', content: 'All of it, as who pays reads it' } as Item
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+    await waitFor(() => expect(article.current.open?.content).toBe('All of it, as who pays reads it'))
+    expect(article.current.page).toBeUndefined()
+    now = { ...cut, page: 'read', content: 'Less' } as Item
+    await act(async () => void document.dispatchEvent(new Event('visibilitychange')))
+    expect(article.current.open?.content).toBe('All of it, as who pays reads it')
+  })
+})
+
 describe('the end of the text', () => {
   it('says where the text is from and offers the other', () => {
     const onPage = vi.fn()
