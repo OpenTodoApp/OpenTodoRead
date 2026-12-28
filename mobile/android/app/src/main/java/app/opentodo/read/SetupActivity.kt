@@ -1,8 +1,10 @@
 package app.opentodo.read
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
 import android.util.TypedValue
@@ -78,11 +80,23 @@ class SetupActivity : Activity() {
                 check()
             }
         }
+        // Google Play asks a news app to say how to reach its makers: here before any server is chosen.
+        val contact = Button(this, null, android.R.attr.borderlessButtonStyle).apply {
+            setText(R.string.setup_contact)
+            minHeight = dp(48)
+            setOnClickListener {
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(CONTACT)))
+                } catch (e: ActivityNotFoundException) {
+                    note.text = CONTACT
+                }
+            }
+        }
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(dp(24), dp(24), dp(24), dp(24))
-            listOf(title, body, label, field, note, choose, connect, demo).forEach { addView(it) }
+            listOf(title, body, label, field, note, choose, connect, demo, contact).forEach { addView(it) }
             setOnApplyWindowInsetsListener { v, insets ->
                 @Suppress("DEPRECATION")
                 v.setPadding(dp(24), dp(24) + insets.systemWindowInsetTop, dp(24), dp(24) + insets.systemWindowInsetBottom)
@@ -128,5 +142,6 @@ class SetupActivity : Activity() {
 
     companion object {
         const val DEMO = "https://demo-read.open-todo.app"
+        const val CONTACT = "https://read.open-todo.app/contact/"
     }
 }

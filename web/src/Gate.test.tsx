@@ -18,7 +18,16 @@ const link = () => screen.queryByRole('link', { name: en.signInWith('Authentik')
 describe('Gate', () => {
   it('offers the provider only when the server has one', () => {
     gate()
-    expect(screen.queryByRole('link')).toBeNull()
+    expect(link()).toBeNull()
+  })
+
+  it('says how to reach the project before signing in', () => {
+    gate()
+    const contact = screen.getByRole('link', { name: en.contactUs })
+    expect(contact.getAttribute('href')).toBe('https://read.open-todo.app/contact/')
+    expect(screen.getByRole('link', { name: 'info@open-todo.app' }).getAttribute('href')).toBe(
+      'mailto:info@open-todo.app',
+    )
   })
 
   it('offers the provider beside the password', () => {

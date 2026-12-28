@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { api, Refusal, type Person, type Status } from './api'
 import type { Words } from './i18n/words'
+import { LINKS } from './links'
+import { FEEDBACK_EMAIL } from './settings/feedback'
 import { canSignIn, START, useEnded } from './signin'
 import { Button, Field, Logo, Problem } from './ui'
 
@@ -8,6 +10,9 @@ function message(e: unknown, words: Words): string {
   if (e instanceof Refusal) return e.code === 'offline' ? words.offline : e.message
   return words.offline
 }
+
+/** Tall enough for a finger. */
+const CONTACT = 'inline-flex min-h-11 items-center underline hover:text-default'
 
 function Frame({
   words,
@@ -32,6 +37,15 @@ function Frame({
         {body && <p className="text-muted">{body}</p>}
         {children}
       </section>
+      <p className="flex items-center justify-center gap-1.5 text-meta text-muted">
+        <a className={CONTACT} href={LINKS.contact} target="_blank" rel="noopener noreferrer">
+          {words.contactUs}
+        </a>
+        ·
+        <a className={CONTACT} href={`mailto:${FEEDBACK_EMAIL}`}>
+          {FEEDBACK_EMAIL}
+        </a>
+      </p>
     </main>
   )
 }

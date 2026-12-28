@@ -6,6 +6,7 @@ The Read app for Android and iPhone opens your own server, with what only an app
 
 - On the first screen type your server's address, as you open it in the browser, and choose **Connect**. The app checks that Read answers there.
 - **Try the demo** opens the public demo, with sample sources and no account.
+- **Contact us** says how to reach the people who make Read. It is also on the sign-in page and in **Settings › About**.
 - To use another server, choose **Change server** when the server does not answer, or on Android hold the app's icon.
 
 ## A server that asks for a certificate

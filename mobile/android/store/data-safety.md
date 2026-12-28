@@ -37,5 +37,12 @@ into "Any other information required to access your app":
 
 Category "All other app types"; no violence, sexuality, language, substances, gambling; users do not interact with
 each other; no location shared; no purchases; not a browser (other sites open in the browser). Expected: Everyone /
-PEGI 3. Target audience: 18 and over. If the Console asks for the News declaration: Read shows the feeds the person chose on their own server and publishes no news of its own.
+PEGI 3. Target audience: 18 and over.
 Ads: none.
+
+## News declaration
+
+Read is an aggregator: it shows the feeds the person chose on their own server and publishes no news of its own. Contact
+link: https://read.open-todo.app/contact/. In the app the contacts are on the sign-in page and in Settings › About ›
+Contact us, both served by the server, and on the app's first screen. Every article shows its source, and its author when
+the feed names one.

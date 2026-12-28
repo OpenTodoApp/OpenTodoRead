@@ -3,6 +3,7 @@ import { inIPhoneApp } from '../appShell'
 import type { Words } from '../i18n/words'
 import { LINKS } from '../links'
 import { Icon, Logo, type IconName } from '../ui'
+import { FEEDBACK_EMAIL } from './feedback'
 import { FeedbackDialog } from './FeedbackDialog'
 
 /** Settings › About: what Read is and which version runs, then where to find help and the project, and how to support
@@ -38,6 +39,8 @@ export function About({ words, version }: { words: Words; version: string }) {
 
       <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2">
         <Links title={words.helpGroup}>
+          {/* Google Play wants a way to reach the people behind a news app, named as such, in the app itself. */}
+          <Row icon="mail" label={words.contactUs} line={FEEDBACK_EMAIL} href={LINKS.contact} />
           <Row icon="book-open" label={words.docs} line={words.docsLine} href={LINKS.docs} />
           <Row
             icon="messages-square"
