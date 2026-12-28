@@ -29,7 +29,16 @@ Il blog di un’azienda, un podcast a pagamento o un tuo server possono chiedere
 - Quando il sito non li accetta più, la fonte è tra quelle che **non funzionano** e lo dice. Aprila qui e scrivi quelli nuovi.
 - L’esportazione OPML li lascia fuori. Un backup li contiene, come ogni altro segreto.
 
-Vale per i siti in cui è il browser a chiedere nome e password in una finestrella. Un sito con una sua pagina di accesso, o un abbonamento, non si può seguire così.
+Vale per i siti in cui è il browser a chiedere nome e password in una finestrella. Un sito con una sua pagina di accesso, o un abbonamento, non si può seguire così: vedi sotto.
+
+## Gli articoli che paghi
+
+Segui il sito come qualsiasi altro. Il suo feed dà le prime righe degli articoli per abbonati, e Read lì non ha fatto l’accesso. Per averli interi ci sono due modi:
+
+- **Dalla posta.** Se la newsletter ti arriva intera per email, aggiungila da lì: arriva da sola, anche sul telefono. Vedi [Newsletter](newsletters.md).
+- **Dal browser.** Su un computer dove hai fatto l’accesso al sito, apri un suo articolo, premi l’[estensione per il browser](deciding.md) e accendi **Articoli interi da questo sito, quando li apro**. Da quel momento ogni articolo che apri lì è intero anche in Read, su tutti i tuoi dispositivi. Un ✓ sul pulsante dell’estensione dice che Read ce l’ha.
+
+L’estensione prende solo gli articoli che apri, uno alla volta, e solo quelli che Read ha già. La password e la sessione del sito restano nel browser. Per smettere, spegni l’interruttore.
 
 ## Articoli interi, anche senza rete
 

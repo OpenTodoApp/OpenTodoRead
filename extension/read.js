@@ -36,6 +36,11 @@ export class Read {
     return (await this.ask('POST', '/api/v1/saved', { url, title, html, transcript })).item
   }
 
+  /** Gives an article Read has the whole text of its page; false when it has none there. Nothing else is saved. */
+  async fill({ url, title, html }) {
+    return !!(await this.ask('POST', '/api/v1/saved', { url, title, html, fill: true })).item
+  }
+
   async keep(id) {
     return (await this.ask('POST', '/api/v1/memory', { itemId: id })).kept
   }

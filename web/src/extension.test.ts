@@ -7,6 +7,8 @@ import { originOf, Read } from '../../extension/read.js'
 // @ts-expect-error plain JavaScript
 import { seen } from '../../extension/seen.js'
 // @ts-expect-error plain JavaScript
+import { allowedSites, chooseSite, leaveSite } from '../../extension/sites.js'
+// @ts-expect-error plain JavaScript
 import { isVideo, video } from '../../extension/video.js'
 
 const file = (name: string) => readFileSync(join(__dirname, '../../extension', name), 'utf8')
@@ -105,6 +107,46 @@ describe('the browser extension', () => {
       expect(isVideo('https://example.org/watch?v=dQw4w9WgXcQ')).toBe(false)
       expect(isVideo(undefined)).toBe(false)
     })
+  })
+
+  it('gives whole articles only from the sites chosen, while the browser lets it', async () => {
+    let kept: { sites?: string[] } = {}
+    const granted = new Set<string>()
+    let yes = true
+    vi.stubGlobal('chrome', {
+      storage: { local: { get: async () => kept, set: async (v: typeof kept) => void (kept = { ...kept, ...v }) } },
+      permissions: {
+        contains: async ({ origins }: { origins: string[] }) => granted.has(origins[0]),
+        request: async ({ origins }: { origins: string[] }) => yes && !!granted.add(origins[0]),
+        remove: async ({ origins }: { origins: string[] }) => granted.delete(origins[0]),
+      },
+    })
+    expect(await allowedSites()).toEqual([])
+    expect(await chooseSite('https://letters.example')).toBe(true)
+    yes = false
+    expect(await chooseSite('https://other.example')).toBe(false)
+    expect(kept.sites).toEqual(['https://letters.example'])
+    expect(await allowedSites()).toEqual(['https://letters.example'])
+    granted.clear() // taken back in the browser
+    expect(await allowedSites()).toEqual([])
+    await leaveSite('https://letters.example')
+    expect(kept.sites).toEqual([])
+  })
+
+  it('fills an article Read has, and saves nothing else', async () => {
+    const asked = vi.fn(async (..._: [string, RequestInit]) => new Response('{"item":{"id":4}}'))
+    vi.stubGlobal('fetch', asked)
+    const read = new Read('https://read.example.org', 'otr_x')
+    const page = { url: 'https://a.example/', title: 'A', html: '<p>', selected: 'x' }
+    expect(await read.fill(page)).toBe(true)
+    expect(JSON.parse(asked.mock.calls[0][1].body as string)).toEqual({
+      url: page.url,
+      title: 'A',
+      html: '<p>',
+      fill: true,
+    })
+    asked.mockResolvedValue(new Response(null, { status: 204 }))
+    expect(await read.fill(page)).toBe(false)
   })
 
   it('sends the token to that server alone, without cookies', async () => {

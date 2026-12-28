@@ -106,6 +106,47 @@ func TestSaveForLater(t *testing.T) {
 	}
 }
 
+// A page the person opens on a site they chose makes whole the article that is here, and does nothing else.
+func TestFillAnArticle(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	b := &browser{t: t, s: s}
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "Ada", "password": "a long password"})
+	src, err := s.Store.Subscribe(t.Context(), "https://letters.example/feed", "Letters", "", "", time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Store.AddItems(t.Context(), src.ID, []store.NewItem{{GUID: "1", URL: "https://letters.example/p/tides?utm_source=rss", Title: "Tides",
+		Content: "<p>The first lines.</p><p>Read more</p>", Text: "The first lines. Read more", Published: time.Now()}}, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	id, err := s.Store.ItemOf(t.Context(), src.ID, "1")
+	if err != nil {
+		t.Fatal(err)
+	}
+	long := strings.Replace(webPage, "</article>", "<p>"+strings.Repeat("Only for those who pay. ", 20)+"</p></article>", 1)
+	fill := func(status int, url, html string) map[string]any {
+		return b.must(status, "POST", "/api/v1/saved", map[string]any{"url": url, "html": html, "fill": true})
+	}
+
+	it := fill(200, "https://letters.example/p/tides", long)["item"].(map[string]any)
+	if it["id"] != float64(id) || it["page"] != "read" || !strings.Contains(it["content"].(string), "who pay") || strings.Contains(it["content"].(string), "alert") || it["state"] != "new" {
+		t.Fatalf("filled: %v", it)
+	}
+	if it := fill(200, "https://letters.example/p/tides", webPage)["item"].(map[string]any); !strings.Contains(it["content"].(string), "who pay") {
+		t.Fatal("a shorter page, as one signed out sees it, changes nothing")
+	}
+	fill(204, "https://letters.example/account", long)
+	fill(400, "https://letters.example/p/tides", "")
+	fill(400, "javascript:alert(1)", long)
+	if n, err := s.Store.CountItems(t.Context(), store.Query{}); err != nil || n != 1 {
+		t.Fatalf("%d articles: %v", n, err)
+	}
+
+	// Who went back to the feed's text keeps it.
+	b.must(200, "DELETE", fmt.Sprintf("/api/v1/items/%d/page", id), nil)
+	fill(204, "https://letters.example/p/tides", long)
+}
+
 // Saved pages were chosen one by one: none goes because others came, not even once read.
 func TestSavedPagesStay(t *testing.T) {
 	s := newServer(t, "http://localhost:8080", false)

@@ -13,6 +13,7 @@
   "keep": { "message": "Conserva nella memoria" },
   "kept": { "message": "Conservata nella tua memoria" },
   "open": { "message": "Apri in Read" },
+  "whole": { "message": "Articoli interi da questo sito, quando li apro" },
   "change": { "message": "Cambia il collegamento" },
   "again": { "message": "Riprova" },
   "noPage": { "message": "Questa pagina non si può salvare." },

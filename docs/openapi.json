@@ -4844,7 +4844,6 @@
                         "state",
                         "summary",
                         "title",
-                        "touched",
                         "url"
                       ],
                       "type": "object"
@@ -12790,6 +12789,9 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "fill": {
+                    "type": "boolean"
+                  },
                   "html": {
                     "type": "string"
                   },
@@ -12878,7 +12880,6 @@
                       "required": [
                         "id",
                         "labels",
-                        "later",
                         "published",
                         "read",
                         "source",
@@ -12886,7 +12887,6 @@
                         "state",
                         "summary",
                         "title",
-                        "touched",
                         "url"
                       ],
                       "type": "object"
@@ -12900,6 +12900,9 @@
               }
             },
             "description": "OK"
+          },
+          "204": {
+            "description": "No Content"
           },
           "400": {
             "content": {
@@ -12922,7 +12925,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "Puts any web page (url, with a title for when the page gives none) in Later: an article of the source of saved pages, made with the first one. html is the page as a browser shows it, up to 4 MB: then nothing is asked of its site. The page of an article there already is that article, which gets the text sent when it is longer. transcript is what is said in the video of the page, as WebVTT, SubRip, JSON, HTML or plain text: it goes under the article's text, with its times (page is then said).",
+        "summary": "Puts any web page (url, with a title for when the page gives none) in Later: an article of the source of saved pages, made with the first one. html is the page as a browser shows it, up to 4 MB: then nothing is asked of its site. The page of an article there already is that article, which gets the text sent when it is longer. transcript is what is said in the video of the page, as WebVTT, SubRip, JSON, HTML or plain text: it goes under the article's text, with its times (page is then said). fill, with html, only gives an article there already its whole text: Later stays as it is, and the answer is 204 when no article is at url, or when its source or the person wants the feed's text.",
         "tags": [
           "Articles"
         ]

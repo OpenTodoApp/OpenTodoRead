@@ -171,14 +171,15 @@ for people who run Read and the disclosure policy.
 
 ### The browser extension
 
-- **Defended:** the extension reading pages the person did not save; the token or a page going anywhere but the person's Read; a page
+- **Defended:** the extension reading pages the person did not save, outside the sites they chose; the token or a page going anywhere but the person's Read; a page
   taking the token.
 - **Mechanism:** `extension/manifest.json` asks for the page in front of the person, when they press the button, and for one server,
-  the one they name. It runs no script in pages otherwise. On the page of a YouTube video it opens the transcript and closes it again. The page is copied in the page's own context, and the token stays in the
+  the one they name. It runs no script in pages otherwise, except on the sites the person chose for whole articles, each allowed in the browser's own question (`extension/sites.js`): there it takes the pages they open, opens none itself, and Read uses only those of articles it has (`fill`). No cookie or password of a site is read or sent. On the page of a YouTube video it opens the transcript and closes it again. The page is copied in the page's own context, and the token stays in the
   extension's, in this browser's storage and not in the synced one. Its pages load no script but their own.
-- **Verified by:** `web/src/extension.test.ts`.
+- **Verified by:** `web/src/extension.test.ts`, `TestFillAnArticle` (`internal/server/save_test.go`).
 - **Not defended:** whoever can read the browser's profile has the token, as they have its cookies; it can be removed in Settings ›
-  Tokens. With an `http://` address the token and the pages travel in clear.
+  Tokens. With an `http://` address the token and the pages travel in clear. On a site
+  chosen for whole articles, every page the person opens reaches their Read, which drops those that are no article of theirs.
 
 ### The player of a video
 

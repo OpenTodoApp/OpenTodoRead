@@ -29,7 +29,16 @@ A company's blog, a paid podcast or a server of your own may ask for a name and 
 - When the site stops accepting them, the source is among those **not working** and says so. Open it here and write the new ones.
 - An OPML export leaves them out. A backup holds them, as it holds every secret.
 
-This is for sites where the browser itself asks for a name and a password in a small window. A site with its own sign-in page, or a paywall, cannot be followed this way.
+This is for sites where the browser itself asks for a name and a password in a small window. A site with its own sign-in page, or a paywall, cannot be followed this way: see below.
+
+## Articles you pay for
+
+Follow the site as any other. Its feed gives the first lines of the articles for subscribers, and Read is not signed in there. There are two ways to have them whole:
+
+- **By mail.** If the newsletter arrives whole in your mailbox, add it from there: it comes by itself, also to your phone. See [Newsletters](newsletters.md).
+- **From your browser.** On a computer where you are signed in to the site, open one of its articles, press the [browser extension](deciding.md) and turn on **Whole articles from this site, as I open them**. From then on, each article you open there is whole in Read too, on all your devices. A ✓ on the extension’s button says that Read has it.
+
+The extension takes only the articles you open, one at a time, and only those Read already has. Your password and your session on the site stay in the browser. Turn the switch off to stop.
 
 ## Whole articles, also without a network
 
