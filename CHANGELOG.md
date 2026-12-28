@@ -15,6 +15,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
   what is unread. **Podcasts**, where Listen was, opens on the episode you left halfway, on the colours of its cover, then the
   podcasts you follow and what is new by the day. Each podcast has its page, with all its episodes, also from the oldest. The
   library's search and the other RSS apps still have the episodes. After updating, podcasts are read once more for their covers.
+  A cover of more than 3000 by 3000 pixels is shown as it comes, so that no feed can fill the server's memory with one.
 - **Routes are gone.** Updating turns each into a collection with the same articles in the same order, and what you had written on
   its stops into notes. **The data changes shape:** make a backup before updating, as
   0.9.0 does not open it afterwards.
