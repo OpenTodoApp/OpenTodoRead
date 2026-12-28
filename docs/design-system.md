@@ -77,11 +77,17 @@ on the root. What is read (the text, its title, the summary, the quotes) multipl
 app does not. A wider text widens the article's column, unless its edge is dragged after.
 
 The sidebar's places have no counts (`Proposals/calm`, A, chosen on 2026-12-24; before, three groups of eight with numbers):
-Today, Listen, Library and Explore, then what the person pinned (`pins.ts`; the pin is above each list). What cannot wait is a
+Today, Podcasts, Library and Explore, then what the person pinned (`pins.ts`; the pin is above each list). What cannot wait is a
 dot: a watcher that found something, a source that cannot be read. Who turns on "Folders, sources and unread counts" (Settings › Appearance, chosen on 2026-12-25 for who follows
-many sources, off at first) has them under the pins (`SidebarFolders.tsx`): the arrow opens a folder, the name lists it; no hue dots there, as a dot is for what cannot wait. Listen (`ListenPage.tsx`) and the library (`LibraryPage.tsx`) have the look of Today too. The galaxy is reached from what is kept,
+many sources, off at first) has them under the pins (`SidebarFolders.tsx`): the arrow opens a folder, the name lists it; no hue dots there, as a dot is for what cannot wait. The library (`LibraryPage.tsx`) has the look of Today too. The galaxy is reached from what is kept,
 everything else from Explore (`ExplorePage.tsx`), which has the look of Today: the serif, `Piece` for an article, chips for names.
 There is one way to put an article aside for good, Keep, with the bookmark: no star, no second place.
+
+The podcasts (`web/src/podcasts/`, "In copertina", proposal A of `Proposals/podcasts`, chosen on 2026-12-27) are apart from the
+articles, and each page there is on the colours of a cover (`Glow`: the cover itself, very small and blurred, never a colour we
+pick): the first page on the episode to go on with, a podcast's on its own, an episode's too. Only there may a colour not come
+from the tokens. The pictures are covers (`Cover`, an initial where there is none); buttons and lines keep the accent. The
+large play button is for one episode in a page, a row has the outlined one.
 
 The galaxy (`web/src/galaxy`, built on 2026-12-24 without a proposal, as the maintainer asked) is one canvas behind a list. A
 theme has one of the accent hues; what is read is faint and what is kept has a ring, so that no meaning is in a hue alone.
@@ -186,8 +192,8 @@ What must not be covered, or would be lost by a reload, carries `data-holds-noti
 
 An episode's player lives outside the pages (`web/src/player/`), as proposal A of `Proposals/podcast` ("Sotto la pagina"):
 on a computer one 4rem line under everything, on a phone a pill above the bar at the foot. It sets `--player-room`; what
-is fixed at the foot of the window adds it. The episode's page has the whole player on `bg-sunken`; a list says what is
-left, with headphones. Both use the pieces of `Controls.tsx`. An article said by the device's voice is in the same player:
+is fixed at the foot of the window adds it. It names an episode by its cover, and steps aside while that episode is large in
+view (`data-episode-here`). The episode's page has the whole player under its title, which stays beside the text on a wide screen; a list says what is left. Both use the pieces of `Controls.tsx`. An article said by the device's voice is in the same player:
 headphones among its actions start it, the whole player is under its title while it is there, with the choice of the
 voice, and the paragraph being said has the mark of an episode's.
 

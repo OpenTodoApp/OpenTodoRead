@@ -3,6 +3,7 @@ import type { Item } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { AnswerPanel } from '../reader/AnswerPanel'
+import { isEpisode } from '../reader/episodes'
 import { tabs, type Tab } from '../reader/route'
 import { SearchField } from '../reader/SearchField'
 import { useAsk } from '../reader/useAsk'
@@ -86,6 +87,8 @@ export function LibraryPage({
     return groups
   }, [lib.items, tab, lang, now])
 
+  const articles = lib.items.filter((i) => !isEpisode(i))
+  const episodes = lib.items.filter(isEpisode)
   const older = lib.hasMore && (
     <Button className="mt-6 max-lg:min-h-11" onClick={() => void lib.more()}>
       {w.older}
@@ -177,7 +180,13 @@ export function LibraryPage({
             </Button>
             {lib.q && lib.loaded && (
               <>
-                {lib.items.length > 0 && <ul className="mt-3">{lib.items.map(row)}</ul>}
+                {articles.length > 0 && <ul className="mt-3">{articles.map(row)}</ul>}
+                {episodes.length > 0 && (
+                  <section className="mt-8">
+                    <h2 className="text-meta font-semibold text-muted">{words.podcasts}</h2>
+                    <ul className="mt-1">{episodes.map(row)}</ul>
+                  </section>
+                )}
                 {older}
                 {lib.kept.length > 0 && (
                   <section className="mt-8">

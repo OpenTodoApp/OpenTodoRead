@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
 import { Key, left, Line, PlayKey, Speed, Voices } from '../player/Controls'
 import { ahead, back } from '../player/player'
+import { useInView } from '../player/useInView'
 import { usePlayer, useShown } from '../player/usePlayer'
 import { Problem } from '../ui'
 import { clock, isEpisode, silent } from './episodes'
@@ -28,7 +28,7 @@ export function Episode({ words, item }: { words: Words; item: Item }) {
       ref={box}
       data-episode-here={(mine && here) || undefined}
       aria-label={episode ? words.episode : words.player}
-      className="mt-8 flex flex-col gap-3 rounded-card bg-sunken p-5"
+      className={`flex flex-col gap-3 ${episode ? 'mt-6' : 'mt-8 rounded-card bg-sunken p-5'}`}
     >
       <div className="flex flex-col gap-1">
         <Line words={words} at={at} length={length} className="w-full" onSeek={to} />
@@ -55,17 +55,4 @@ export function Episode({ words, item }: { words: Words; item: Item }) {
       <Problem>{state === 'failed' && silent(words, item)}</Problem>
     </section>
   )
-}
-
-/** Whether most of an element is in the window. */
-function useInView(): [(el: HTMLElement | null) => void, boolean] {
-  const [el, setEl] = useState<HTMLElement | null>(null)
-  const [here, setHere] = useState(false)
-  useEffect(() => {
-    if (!el || typeof IntersectionObserver !== 'function') return
-    const o = new IntersectionObserver(([e]) => setHere(e.isIntersecting), { threshold: 0.6 })
-    o.observe(el)
-    return () => o.disconnect()
-  }, [el])
-  return [setEl, here]
 }

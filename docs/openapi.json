@@ -3316,6 +3316,13 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "w",
+            "schema": {
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -3351,7 +3358,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "An image of an article, through the server, so that no source sees who reads it.",
+        "summary": "An image of an article or the cover of a podcast, through the server, so that no source sees who reads it; `w=640` gives a large one no larger than that.",
         "tags": [
           "Articles"
         ]
@@ -3635,7 +3642,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Articles, newest first: unread by default, or all, later, listening (episodes half heard), episodes (unread and not started), of a source, a folder, a label or with words; by pages. `show` also gives the lists of the library: recent, what the person did something with, the last touched first; toread, what they put off or opened and did not finish; read; and new, what they never opened. `order` is newest, oldest, or chosen: the one remembered for the source or folder, or a collection's own (own). The answer says the order, and `upTo` for marking all of them read.",
+        "summary": "Articles, newest first: unread by default, or all, later, listening (episodes half heard), episodes (unread and not started), of a source, a folder, a label or with words; by pages. `show` also gives the lists of the library: recent, what the person did something with, the last touched first; toread, what they put off or opened and did not finish; read; and new, what they never opened. Episodes of podcasts are apart: a list over several sources has none, unless it is one of episodes, a label, or a search (`q=kind:podcast` finds them all). `order` is newest, oldest, or chosen: the one remembered for the source or folder, or a collection's own (own). The answer says the order, and `upTo` for marking all of them read.",
         "tags": [
           "Articles"
         ]
@@ -13843,11 +13850,17 @@
                     "sources": {
                       "items": {
                         "properties": {
+                          "about": {
+                            "type": "string"
+                          },
                           "articles30": {
                             "type": "integer"
                           },
                           "care": {
                             "type": "string"
+                          },
+                          "episodes": {
+                            "type": "integer"
                           },
                           "error": {
                             "type": "string"
@@ -13893,6 +13906,12 @@
                           },
                           "pages": {
                             "type": "string"
+                          },
+                          "picture": {
+                            "type": "string"
+                          },
+                          "podcast": {
+                            "type": "boolean"
                           },
                           "proxy": {
                             "type": "boolean"
@@ -13963,7 +13982,7 @@
             "description": "Unauthorized: `signed_out`, `token`"
           }
         },
-        "summary": "The sources the person follows, with their folder, last fetch and its error. `later` is how many articles are put off and still to read.",
+        "summary": "The sources the person follows, with their folder, last fetch and its error. `later` is how many articles are put off and still to read. `podcast` says that a source is one, `episodes` how many of its unread are episodes, and `picture` where its cover is (with `\u0026w=640`, a small one).",
         "tags": [
           "Sources"
         ]
@@ -14011,7 +14030,13 @@
                   "properties": {
                     "source": {
                       "properties": {
+                        "about": {
+                          "type": "string"
+                        },
                         "articles30": {
+                          "type": "integer"
+                        },
+                        "episodes": {
                           "type": "integer"
                         },
                         "error": {
@@ -14048,6 +14073,12 @@
                         },
                         "pages": {
                           "type": "string"
+                        },
+                        "picture": {
+                          "type": "string"
+                        },
+                        "podcast": {
+                          "type": "boolean"
                         },
                         "proxy": {
                           "type": "boolean"
@@ -14265,6 +14296,9 @@
                     "sources": {
                       "items": {
                         "properties": {
+                          "about": {
+                            "type": "string"
+                          },
                           "articles30": {
                             "type": "integer"
                           },
@@ -14881,6 +14915,9 @@
                     "sources": {
                       "items": {
                         "properties": {
+                          "about": {
+                            "type": "string"
+                          },
                           "articles30": {
                             "type": "integer"
                           },
@@ -15119,6 +15156,9 @@
                           "articles30": {
                             "type": "integer"
                           },
+                          "episodes": {
+                            "type": "integer"
+                          },
                           "every": {
                             "type": "integer"
                           },
@@ -15155,6 +15195,9 @@
                           "pages": {
                             "type": "string"
                           },
+                          "podcast": {
+                            "type": "boolean"
+                          },
                           "proxy": {
                             "type": "boolean"
                           },
@@ -15182,6 +15225,7 @@
                         },
                         "required": [
                           "articles30",
+                          "episodes",
                           "every",
                           "folder",
                           "id",
@@ -15192,6 +15236,7 @@
                           "opened30",
                           "openedWeeks",
                           "pages",
+                          "podcast",
                           "proxy",
                           "siteUrl",
                           "title",
@@ -15357,6 +15402,9 @@
                           "articles30": {
                             "type": "integer"
                           },
+                          "episodes": {
+                            "type": "integer"
+                          },
                           "every": {
                             "type": "integer"
                           },
@@ -15396,6 +15444,9 @@
                           "pages": {
                             "type": "string"
                           },
+                          "podcast": {
+                            "type": "boolean"
+                          },
                           "proxy": {
                             "type": "boolean"
                           },
@@ -15423,6 +15474,7 @@
                         },
                         "required": [
                           "articles30",
+                          "episodes",
                           "every",
                           "folder",
                           "id",
@@ -15434,6 +15486,7 @@
                           "opened30",
                           "openedWeeks",
                           "pages",
+                          "podcast",
                           "proxy",
                           "siteUrl",
                           "title",
@@ -15590,11 +15643,17 @@
                     "sources": {
                       "items": {
                         "properties": {
+                          "about": {
+                            "type": "string"
+                          },
                           "articles30": {
                             "type": "integer"
                           },
                           "care": {
                             "type": "string"
+                          },
+                          "episodes": {
+                            "type": "integer"
                           },
                           "every": {
                             "type": "integer"
@@ -15634,6 +15693,12 @@
                           },
                           "pages": {
                             "type": "string"
+                          },
+                          "picture": {
+                            "type": "string"
+                          },
+                          "podcast": {
+                            "type": "boolean"
                           },
                           "proxy": {
                             "type": "boolean"

@@ -1,6 +1,6 @@
 # Library
 
-Every article is here, whatever you did with it. You opened one on Wednesday and cannot find it, or you put one off for a quiet evening: this is the one place to look.
+Every article is here, whatever you did with it; episodes are in [Podcasts](listen.md), and a search here finds them too. You opened one on Wednesday and cannot find it, or you put one off for a quiet evening: this is the one place to look.
 
 ## Its parts
 

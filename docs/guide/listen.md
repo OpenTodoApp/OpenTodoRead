@@ -1,19 +1,28 @@
-# Listen
+# Podcasts
 
-Some things are better heard: on a walk, while cooking, with tired eyes. Listen puts them in one place, with the episode you left halfway first. If you stopped at the station with twelve minutes to go, one press takes you back there.
+A podcast is not an article to get through: it is for the walk, the kitchen, tired eyes. So podcasts have a place of their own, and the first thing there is the episode you left halfway. If you stopped at the station with twelve minutes to go, one press takes you back there.
 
 ## What is there
 
-- **Go on**: the episode you were hearing, from where you stopped. **Let it go** takes it away and forgets the place.
+- **The episode to go on with**, on the colours of its cover. When none is halfway, it is the newest you did not start.
 - **Half heard**: other episodes you started.
-- **New episodes**: those of the podcasts you follow that you did not start.
-- **Today’s articles, read aloud**: those of [your five](five.md) that you have not read, said by the voice of your device, or by the one you chose in **Settings › Listening**.
+- **Your podcasts**: their covers. Choose one for its page.
+- **By the day**: the new episodes, with a check on those you heard.
+- **For later**: those you left for another day.
 
-The button beside each one plays it. Its title opens it, with its notes and what is said in it when there is a transcript. It goes on while you read something else.
+The button of each one plays it, and its title opens it. The dots beside it, or a finger held on it, put it off, put it in a collection, mark it heard or let it go. The magnifier looks among the episodes alone.
+
+## The page of a podcast
+
+It has what the podcast says of itself and all its episodes. **Listen** plays the first you have not heard. For a story told in order, the arrows at the top start from the oldest. **Pin** puts it in the sidebar.
+
+## Apart from the articles
+
+Episodes are not in [your five](five.md), nor in the lists of articles and what is unread. You still find them by searching in the [library](library.md), in your [collections](collections.md) and [watchers](watchers.md), and in [other RSS apps](apps.md).
 
 ## Following a podcast
 
-Follow one by its address or its feed, as any other [source](sources.md). An episode can also be among your five.
+The plus at the top follows one, by its address or its feed, as any other [source](sources.md).
 
 ## From elsewhere
 

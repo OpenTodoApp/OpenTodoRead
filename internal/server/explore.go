@@ -133,7 +133,7 @@ func (s *Server) unusual(ctx context.Context, subs []store.Subscription, shown m
 	if err != nil {
 		return nil, err
 	}
-	seldom := slices.DeleteFunc(slices.Clone(subs), func(sub store.Subscription) bool { return taste[sub.ID] > seldomOpened })
+	seldom := slices.DeleteFunc(slices.Clone(subs), func(sub store.Subscription) bool { return sub.Podcast || taste[sub.ID] > seldomOpened })
 	draw := drawOf(now)
 	slices.SortFunc(seldom, func(a, b store.Subscription) int { return cmp.Compare(draw(a.ID), draw(b.ID)) })
 	for _, sub := range seldom {
@@ -142,7 +142,7 @@ func (s *Server) unusual(ctx context.Context, subs []store.Subscription, shown m
 			return nil, err
 		}
 		for i := range list {
-			if it := &list[i]; !shown[it.ID] && now.Sub(it.Published) < unusualDays*24*time.Hour {
+			if it := &list[i]; !shown[it.ID] && !it.HasAudio() && now.Sub(it.Published) < unusualDays*24*time.Hour {
 				return it, nil
 			}
 		}

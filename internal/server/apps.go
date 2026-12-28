@@ -238,7 +238,7 @@ func appTime(typed string) (time.Time, error) {
 
 // appQuery is what a stream lists. An unknown one lists nothing, rather than everything.
 func (s *Server) appQuery(ctx context.Context, stream string) (q store.Query, err error) {
-	q.Now, q.Followed = s.Now(), true
+	q.Now, q.Followed, q.WithEpisodes = s.Now(), true, true
 	stream = appStreamID(stream)
 	switch stream {
 	case "", appAll:

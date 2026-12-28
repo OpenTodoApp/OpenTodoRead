@@ -56,7 +56,8 @@ func (s *Store) FirstArticlesSince(ctx context.Context, t time.Time) (bool, erro
 	return yes, err
 }
 
-// SetPicks replaces the person's picks with these, in this order. Articles the person does not follow are left out.
+// SetPicks replaces the person's picks with these, in this order. Articles the person does not follow are left out,
+// and so are the episodes of podcasts, which have a place of their own.
 func (s *Store) SetPicks(ctx context.Context, picks []Pick, by string, now time.Time) error {
 	tx, err := s.db.BeginTx(ctx, nil)
 	if err != nil {
@@ -78,7 +79,7 @@ func (s *Store) SetPicks(ctx context.Context, picks []Pick, by string, now time.
 		}
 		res, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO picks (item_id, rank, why, picked_by, picked_at, reason, signals)
 			SELECT i.id, ?, ?, ?, ?, ?, ? FROM items i JOIN subscriptions sub ON sub.source_id = i.source_id
-			WHERE i.id = ?`, i, why, by, now.Unix(), p.Reason, p.Signals, p.ItemID)
+			WHERE i.id = ? AND NOT `+isAudio, i, why, by, now.Unix(), p.Reason, p.Signals, p.ItemID)
 		if err != nil {
 			return err
 		}

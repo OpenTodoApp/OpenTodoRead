@@ -172,7 +172,7 @@ const ring = (decide?: Decide) => (decide?.selected ? 'outline-2 outline-offset-
 
 /** The way to the reasons and the actions: with a pointer once the card has it, with a finger only for who reads the
  * screen aloud, since holding the card does the same. */
-function Dots({ words, item, onClick }: { words: Words; item: Item; onClick: () => void }) {
+export function Dots({ words, item, onClick }: { words: Words; item: Item; onClick: () => void }) {
   return (
     <Button
       variant="ghost"

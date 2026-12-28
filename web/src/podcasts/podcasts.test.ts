@@ -1,0 +1,38 @@
+import { describe, expect, it } from 'vitest'
+import type { Item } from '../api'
+import { small } from './Cover'
+import { shownOf } from './usePodcasts'
+
+const episode = (id: number, over: Partial<Item> = {}) =>
+  ({ id, read: false, published: `2026-12-${10 + id}T08:00:00Z`, ...over }) as Item
+const ids = (items: Item[]) => items.map((i) => i.id)
+const area = (half: Item[], fresh: Item[], later: Item[] = []) => shownOf({ half, fresh: { items: fresh }, later })
+
+describe('the first page of the podcasts', () => {
+  it('opens on the one heard last, or on the newest', () => {
+    const at = area([episode(1, { position: 60 }), episode(2, { position: 9 })], [episode(5), episode(4)])
+    expect([at.front?.id, ids(at.started), ids(at.fresh)]).toEqual([1, [2], [5, 4]])
+    const none = area([], [episode(5), episode(4)])
+    expect([none.front?.id, ids(none.fresh)]).toEqual([5, [4]])
+    expect(area([], []).front).toBeUndefined()
+  })
+
+  it('moves what is decided at once, and leaves in its place what is heard', () => {
+    const at = area(
+      [episode(1, { position: undefined })], // let go: new again
+      [
+        episode(6, { later: 'someday', state: 'later' }),
+        episode(5, { read: true, state: 'read' }),
+        episode(4, { read: true, state: 'skipped' }),
+        episode(3, { position: 5 }),
+      ],
+      [episode(2, { later: undefined, state: 'new' })], // brought back
+    )
+    expect([at.front?.id, ids(at.fresh), ids(at.later)]).toEqual([5, [3, 2, 1], [6]])
+  })
+})
+
+it('asks for the small copy of the covers this server gives', () => {
+  expect(small('/api/v1/image?u=x&s=y')).toBe('/api/v1/image?u=x&s=y&w=640')
+  expect(small('/covers/a.svg')).toBe('/covers/a.svg')
+})

@@ -48,7 +48,14 @@ export function barCommands({
   const follow = { group: 'follow', typed: true } as const
   return [
     { ...go, id: 'today', label: words.tabToday, icon: 'sparkles', shortcut: 'goToday', run: () => onHome('today') },
-    { ...go, id: 'listen', label: words.listen, icon: 'headphones', shortcut: 'goListen', run: () => onHome('listen') },
+    {
+      ...go,
+      id: 'podcasts',
+      label: words.podcasts,
+      icon: 'headphones',
+      shortcut: 'goPodcasts',
+      run: () => onHome('podcasts'),
+    },
     {
       ...go,
       id: 'library',

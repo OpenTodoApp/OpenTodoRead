@@ -614,6 +614,13 @@ var migrations = []string{
 	   AND item_id IN (SELECT id FROM items WHERE enclosure_url = '');
 	 CREATE INDEX item_states_touched ON item_states(touched_at) WHERE touched_at > 0;
 	 ALTER TABLE item_labels ADD COLUMN place INTEGER NOT NULL DEFAULT 0; -- from 1; 0: it has none`,
+	// 55: an area for podcasts (OpenSpec change podcast-area): the cover and the description of a source. A feed that did
+	// not change would never bring them, so the podcasts are read once more. Their episodes leave the five of today.
+	`ALTER TABLE sources ADD COLUMN picture TEXT NOT NULL DEFAULT '';
+	 ALTER TABLE sources ADD COLUMN about TEXT NOT NULL DEFAULT '';
+	 UPDATE sources SET etag = '', last_modified = '', next_fetch = 0
+	   WHERE id IN (SELECT source_id FROM items WHERE enclosure_url != '' AND lower(enclosure_type) LIKE 'audio/%');
+	 DELETE FROM picks WHERE item_id IN (SELECT id FROM items WHERE enclosure_url != '' AND lower(enclosure_type) LIKE 'audio/%');`,
 }
 
 const databaseFile = "read.db"

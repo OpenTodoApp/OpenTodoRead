@@ -1,16 +1,18 @@
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
-import { clock, silent } from '../reader/episodes'
+import { Cover } from '../podcasts/Cover'
+import { clock, isEpisode, silent } from '../reader/episodes'
 import { Icon } from '../ui'
 import { Key, left, Line, PlayKey, Speed } from './Controls'
 import { ahead, back, type Now, type Player } from './player'
 
 /** The room the bar takes at the foot of the window, for everything that lies there: put it on what holds the app. */
-export const playerRoom = '[--player-room:calc(4rem+env(safe-area-inset-bottom))] max-lg:[--player-room:4rem]'
+export const playerRoom =
+  '[--player-room:calc(4rem+env(safe-area-inset-bottom))] max-lg:[--player-room:4rem] lg:has-data-episode-here:[--player-room:0px]'
 
 /** The player while there is an episode in it (proposal A, "Sotto la pagina", of Proposals/podcast): on a computer one
  * quiet line under everything, on a phone a pill above the bar at the bottom, which only names it, skips and pauses.
- * There it steps aside while the episode's own player is in view. Its name opens the episode. */
+ * It steps aside while the episode it plays is large in view. Its name opens the episode. */
 export function PlayerBar({
   words,
   player,
@@ -37,6 +39,9 @@ export function PlayerBar({
       <Icon name="x" />
     </Key>
   )
+  const episode = isEpisode(item)
+  const cover = (look: string) =>
+    episode && <Cover eager of={{ name: item.source, picture: item.picture }} className={look} />
   const name = (className: string) => (
     <button
       type="button"
@@ -53,7 +58,7 @@ export function PlayerBar({
     <section aria-label={words.player}>
       <div
         data-player-bar
-        className="fixed inset-x-0 bottom-0 z-bar hidden border-t border-default bg-surface pb-[env(safe-area-inset-bottom)] lg:block"
+        className="fixed inset-x-0 bottom-0 z-bar hidden border-t border-default bg-surface pb-[env(safe-area-inset-bottom)] lg:block lg:group-has-data-episode-here/app:hidden"
       >
         <div className="flex h-[calc(4rem-1px)] items-center gap-4 px-4">
           <div className="flex items-center gap-1">
@@ -61,6 +66,7 @@ export function PlayerBar({
             <PlayKey {...play} />
             {on}
           </div>
+          {cover('size-10 rounded-control')}
           {name('w-72')}
           <span className="text-meta text-muted tabular-nums">{clock(at)}</span>
           <Line words={words} at={at} length={length} className="flex-1" onSeek={(to) => player.seek(to)} />
@@ -77,8 +83,9 @@ export function PlayerBar({
       />
       <div
         data-player-bar
-        className="fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-bar mx-auto flex max-w-[28rem] items-center overflow-hidden rounded-full border border-soft bg-pop py-1.5 ps-5 pe-1.5 shadow-3 group-has-data-episode-here/app:hidden group-has-data-phone-bar/app:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:hidden"
+        className={`${episode ? 'gap-3 ps-1.5' : 'ps-5'} fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-bar mx-auto flex max-w-[28rem] items-center overflow-hidden rounded-full border border-soft bg-pop py-1.5 pe-1.5 shadow-3 group-has-data-episode-here/app:hidden group-has-data-phone-bar/app:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:hidden`}
       >
+        {cover('size-11 rounded-full')}
         {name('flex-1')}
         {state !== 'playing' && state !== 'loading' && close}
         {on}

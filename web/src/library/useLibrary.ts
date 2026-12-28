@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, Refusal, type Item, type Kept } from '../api'
 import type { Words } from '../i18n/words'
 import { withReads } from '../offline/reads'
+import { isEpisode } from '../reader/episodes'
 import type { Tab } from '../reader/route'
 
 type Found = { key: string; items: Item[]; kept: Kept[]; next?: string }
@@ -54,7 +55,11 @@ export function useLibrary(tab: Tab | undefined, words: Words) {
   }, [shown, load])
 
   const at = found?.key === key ? found : undefined
-  const items = at?.items ?? none
+  // A search finds episodes too, which have their own part at the end (LibraryPage): the keys go down them in that order.
+  const items = useMemo(() => {
+    const all = at?.items ?? none
+    return q ? [...all.filter((i) => !isEpisode(i)), ...all.filter(isEpisode)] : all
+  }, [at, q])
   return {
     typed,
     setTyped,

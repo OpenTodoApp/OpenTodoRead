@@ -11,12 +11,18 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Opening an article no longer marks it read.** It is **Started** until you reach its end or say that it is read, so what you
   only looked at does not disappear. What was opened is not offered again among your five. What you pinned opens on all its
   articles, not only the unread.
+- **Podcasts have a place of their own.** Episodes are no longer among the articles: not in Today, nor in the lists and counts of
+  what is unread. **Podcasts**, where Listen was, opens on the episode you left halfway, on the colours of its cover, then the
+  podcasts you follow and what is new by the day. Each podcast has its page, with all its episodes, also from the oldest. The
+  library's search and the other RSS apps still have the episodes. After updating, podcasts are read once more for their covers.
 - **Routes are gone.** Updating turns each into a collection with the same articles in the same order, and what you had written on
   its stops into notes. **The data changes shape:** make a backup before updating, as
   0.9.0 does not open it afterwards.
 - *For scripts and agents:* `state` on an article (`new`, `later`, `started`, `read`, `skipped`), the lists `show=recent`, `toread`,
   `read` and `new`, in the API, `otr` and MCP. `/api/v1/routes`, `otr routes` and the tools for routes are
   gone.
+- *For scripts and agents:* lists over many sources give articles only. Ask for episodes with `show=episodes`, `show=listening`,
+  `kind:podcast` or their source. A source says `podcast`, `picture` and `about`, and an image has a small copy with `w=640`.
 - **The sidebar ends with your account.** The line under it with the name and version is gone; the version is in Settings, under
   About.
 - **The contents of a book mark the right chapter.** On a computer, after going to a chapter, they marked the one before it.

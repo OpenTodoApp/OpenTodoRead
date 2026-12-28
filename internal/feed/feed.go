@@ -22,7 +22,9 @@ import (
 // Feed is what a source says about itself and its items.
 type Feed struct {
 	Title, SiteURL, Description string
-	Items                       []Item
+	// Picture is the address of the feed's own picture: a podcast's cover.
+	Picture string
+	Items   []Item
 }
 
 // Item is one article, episode or post.
@@ -222,6 +224,24 @@ func mainLanguage(l string) string {
 	return l
 }
 
+// feedLogo is the picture of a feed: iTunes's, large, in an attribute, or RSS's own, small, in an element.
+type feedLogo struct {
+	Href string `xml:"href,attr"`
+	URL  string `xml:"url"`
+}
+
+// cover is the largest picture a feed is likely to have.
+func cover(all []feedLogo) string {
+	var urls []string
+	for _, i := range all {
+		urls = append(urls, i.Href)
+	}
+	for _, i := range all {
+		urls = append(urls, strings.TrimSpace(i.URL))
+	}
+	return firstOf(urls...)
+}
+
 type xmlFeed struct {
 	XMLName xml.Name
 	// RSS 2.0 has a channel with items; RSS 1.0 has items beside the channel; Atom has entries.
@@ -230,12 +250,14 @@ type xmlFeed struct {
 		Link        []xmlLink  `xml:"link"`
 		Description string     `xml:"description"`
 		Language    string     `xml:"language"`
+		Images      []feedLogo `xml:"image"`
 		Items       []xmlEntry `xml:"item"`
 	} `xml:"channel"`
 	Items    []xmlEntry `xml:"item"`
 	Base     string     `xml:"http://www.w3.org/XML/1998/namespace base,attr"`
 	Title    xmlText    `xml:"title"`
 	Subtitle xmlText    `xml:"subtitle"`
+	Logo     string     `xml:"logo"`
 	Link     []xmlLink  `xml:"link"`
 	Entries  []xmlEntry `xml:"entry"`
 }
@@ -255,6 +277,7 @@ func parseXML(body []byte, base *url.URL) (*Feed, error) {
 		f.Title = clean(x.Channel.Title)
 		f.SiteURL = resolve(base, rssLink(x.Channel.Link))
 		f.Description = clean(x.Channel.Description)
+		f.Picture = resolve(base, cover(x.Channel.Images))
 		for _, e := range append(x.Channel.Items, x.Items...) {
 			it := Item{URL: resolve(base, rssLink(e.Link)), Title: clean(e.Title.Text), Author: clean(firstOf(e.DCCreator, e.author())),
 				Content: firstOf(e.Encoded, e.Description), Published: parseTime(firstOf(e.PubDate, e.DCDate)),
@@ -269,6 +292,7 @@ func parseXML(body []byte, base *url.URL) (*Feed, error) {
 		f.Title = clean(x.Title.value())
 		f.SiteURL = resolve(base, atomLink(x.Link, "alternate"))
 		f.Description = clean(x.Subtitle.value())
+		f.Picture = resolve(base, strings.TrimSpace(x.Logo))
 		for _, e := range x.Entries {
 			entry := rebase(base, e.Base)
 			body := e.text()
@@ -301,6 +325,7 @@ type jsonFeed struct {
 	Title       string `json:"title"`
 	HomePage    string `json:"home_page_url"`
 	Description string `json:"description"`
+	Icon        string `json:"icon"`
 	Items       []struct {
 		ID            any    `json:"id"`
 		URL           string `json:"url"`
@@ -331,7 +356,7 @@ func parseJSON(body []byte, base *url.URL) (*Feed, error) {
 	if err := json.Unmarshal(body, &j); err != nil || !strings.HasPrefix(j.Version, "https://jsonfeed.org/version/") {
 		return nil, ErrNotAFeed
 	}
-	f := &Feed{Title: clean(j.Title), SiteURL: resolve(base, j.HomePage), Description: clean(j.Description)}
+	f := &Feed{Title: clean(j.Title), SiteURL: resolve(base, j.HomePage), Description: clean(j.Description), Picture: resolve(base, j.Icon)}
 	for _, e := range j.Items {
 		it := Item{URL: resolve(base, e.URL), Title: clean(e.Title), Published: parseTime(firstOf(e.DatePublished, e.DateModified)), Picture: resolve(base, firstOf(e.Image, e.Banner))}
 		switch {

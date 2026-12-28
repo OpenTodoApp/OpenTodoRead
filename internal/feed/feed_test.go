@@ -210,3 +210,27 @@ func TestPictureOfAnItem(t *testing.T) {
 		t.Errorf("JSON Feed: %v %+v", err, f)
 	}
 }
+
+func TestPictureOfAFeed(t *testing.T) {
+	for name, c := range map[string]struct{ body, want string }{
+		"the podcast's cover before the site's logo": {`<rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"><channel><title>P</title>
+<image><url>https://p.example/small.png</url></image><itunes:image href="/cover.jpg"/></channel></rss>`, "/cover.jpg"},
+		"the logo alone":  {`<rss><channel><title>P</title><image><url> https://p.example/small.png </url></image></channel></rss>`, "https://p.example/small.png"},
+		"Atom":            {`<feed xmlns="http://www.w3.org/2005/Atom"><title>A</title><logo>/logo.png</logo></feed>`, "/logo.png"},
+		"JSON Feed":       {`{"version":"https://jsonfeed.org/version/1.1","title":"J","icon":"/icon.png","items":[]}`, "/icon.png"},
+		"none":            {`<rss><channel><title>P</title></channel></rss>`, ""},
+		"not a web place": {`<rss><channel><title>P</title><image><url>javascript:alert(1)</url></image></channel></rss>`, ""},
+	} {
+		f, err := Parse([]byte(c.body), base)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		want := c.want
+		if strings.HasPrefix(want, "/") {
+			want = resolve(base, want)
+		}
+		if f.Picture != want {
+			t.Errorf("%s: %q, not %q", name, f.Picture, want)
+		}
+	}
+}

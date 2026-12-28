@@ -49,7 +49,7 @@ export function SidebarFolders({
   const source = (s: Source) => (
     <SidebarItem
       key={s.id}
-      icon="rss"
+      icon={s.podcast ? 'headphones' : 'rss'}
       label={
         <span className="flex items-center gap-2">
           <span className="min-w-0 truncate">{s.name}</span>
@@ -71,7 +71,7 @@ export function SidebarFolders({
       {[...folders].map(([folder, list]) => {
         const holds = list.some((s) => s.id === current)
         const open = turned[folder] ?? holds
-        const unread = list.reduce((n, s) => n + s.unread, 0)
+        const unread = list.reduce((n, s) => n + s.unread - (s.episodes ?? 0), 0)
         return (
           <div key={folder}>
             <div className="relative">

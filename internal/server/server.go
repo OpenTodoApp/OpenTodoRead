@@ -106,6 +106,8 @@ type Server struct {
 	pageWake chan struct{}
 	pageMu   sync.Mutex
 	pageBusy map[int64]chan struct{}
+	// covers is held while a cover is drawn again (covers.go).
+	covers sync.Mutex
 	// writing is the episode whose words are being written, or the last one (writing.go).
 	writing soundWork[writtenSoFar]
 	// speaking is the article whose sound is being made, or the last one (speaking.go).
@@ -454,11 +456,12 @@ func (s *Server) app(w http.ResponseWriter, r *http.Request, _ *visitor) error {
 		return errNotFound
 	}
 	name := strings.TrimPrefix(path.Clean(r.URL.Path), "/")
-	// The app's own addresses (the reader, the sources page, the galaxy, Explore, Listen, the library, the memory, the settings and their sections) are its page.
+	// The app's own addresses (the reader, the sources page, the galaxy, Explore, the podcasts, the library, the memory, the settings and their sections) are its page.
 	// /share is where the phone's share menu sends a page (the manifest's share target); /theme is where a theme link opens.
 	switch top, _, below := strings.Cut(name, "/"); {
-	case name == "", name == "sources", name == "statistics", name == "share", name == "settings", name == "library", name == "galaxy", name == "explore", name == "listen", name == "memory", name == "theme",
-		below && top == "settings":
+	case name == "", name == "sources", name == "statistics", name == "share", name == "settings", name == "library", name == "galaxy", name == "explore", name == "podcasts", name == "memory", name == "theme",
+		name == "listen", // where the podcasts were
+		below && (top == "settings" || top == "podcasts"):
 		name = "index.html"
 	}
 	info, err := fs.Stat(s.App, name)

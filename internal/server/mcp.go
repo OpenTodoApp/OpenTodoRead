@@ -167,10 +167,10 @@ const muteWords = "The subject, as in list_articles's query: every word must be 
 
 var mcpTools = []schema{
 	{"name": "list_sources", "title": "Sources", "annotations": readOnly,
-		"description": "The sources the person follows, with their folder and how many articles are unread.",
+		"description": "The sources the person follows, with their folder and how many articles are unread. podcast is true for a podcast: its episodes are in no list of articles.",
 		"inputSchema": object(nil, schema{})},
 	{"name": "list_articles", "title": "Articles", "annotations": readOnly,
-		"description": "Articles, newest first unless order says otherwise, with their summary but not their text. Filter by what is unread, put off, touched lately, read, never opened or all, a source, a folder, a label, who or what they are about, or words to search. Articles on a subject the person muted (list_muted) are only found by query or about.",
+		"description": "Articles, newest first unless order says otherwise, with their summary but not their text. Filter by what is unread, put off, touched lately, read, never opened or all, a source, a folder, a label, who or what they are about, or words to search. Articles on a subject the person muted (list_muted) are only found by query or about. Podcast episodes are apart: with show listening or episodes, with the source of a podcast, or found by query (kind:podcast is all of them), about or label.",
 		"inputSchema": object(nil, schema{
 			"show":   schema{"type": "string", "enum": []string{"unread", "all", "later", "listening", "episodes", store.ShelfRecent, store.ShelfToRead, store.ShelfRead, store.ShelfNew}, "description": "Default unread: what is unread and not put off until later, also when it was opened and left. later: what was put off. recent: what the person opened, read, skipped, put off, kept or put in a collection, the last touched first: for the article they saw the other day. toread: put off, or opened and not finished. read: what they read, the last first. new: what they never opened, skipped or not. listening: podcast episodes half heard, with position (where they continue) and duration, in seconds. episodes: unread podcast episodes nobody started."},
 			"source": str("A source id from list_sources."),
@@ -453,7 +453,7 @@ var mcpTools = []schema{
 		"description": "The person's unread articles of the last days that the five of today are chosen from, best first by the reader's signals, each with its strongest signal. Read the person's prompt with get_pick_prompt, choose, then set the choice with pick_today.",
 		"inputSchema": object(nil, schema{"limit": schema{"type": "integer", "minimum": 1, "maximum": 100, "description": "Default 40."}, "lang": schema{"type": "string", "enum": []string{"en", "it"}}})},
 	{"name": "pick_today", "title": "Choose today's five", "annotations": changes,
-		"description": "Sets the articles the person reads today, best first, with a few words each on why: it replaces today's choice, and the app shows them first. Choose about five. Tell the person what you chose.",
+		"description": "Sets the articles the person reads today, best first, with a few words each on why: it replaces today's choice, and the app shows them first. Choose about five. A podcast episode is left out: podcasts have a place of their own. Tell the person what you chose.",
 		"inputSchema": object([]string{"picks"}, schema{"picks": schema{"type": "array", "minItems": 1, "maxItems": 10, "items": object([]string{"id"},
 			schema{"id": schema{"type": "integer"}, "why": schema{"type": "string", "maxLength": 200}})}})},
 	{"name": "get_pick_prompt", "title": "How the person wants their five chosen", "annotations": readOnly,
@@ -616,7 +616,11 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		}
 		out := make([]map[string]any, 0, len(subs))
 		for _, sub := range subs {
-			out = append(out, map[string]any{"id": sub.ID, "name": sub.Name, "folder": sub.Folder, "unread": sub.Unread, "url": sub.URL})
+			one := map[string]any{"id": sub.ID, "name": sub.Name, "folder": sub.Folder, "unread": sub.Unread, "url": sub.URL}
+			if sub.Podcast {
+				one["podcast"] = true
+			}
+			out = append(out, one)
 		}
 		return map[string]any{"sources": out}, nil
 	case "list_articles":

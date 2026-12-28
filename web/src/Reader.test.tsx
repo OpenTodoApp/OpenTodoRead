@@ -586,7 +586,7 @@ describe('Reader', () => {
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     await inList()
     fireEvent.click(await screen.findByRole('button', { name: en.filters }))
-    fireEvent.click(screen.getByRole('button', { name: 'Podcasts' }))
+    fireEvent.click(screen.getAllByRole('button', { name: 'Podcasts' })[1])
     fireEvent.click(screen.getByRole('button', { name: 'Under 15 min' }))
     expect(screen.getByRole<HTMLInputElement>('searchbox', { name: en.search }).value).toBe('kind:podcast minutes:<15')
     expect(screen.queryByRole('button', { name: en.mute })).toBeNull()
@@ -1116,7 +1116,7 @@ describe('Reader', () => {
         .find((b) => b.getAttribute('aria-current'))?.textContent
     for (const [key, place] of [
       ['l', en.library.title],
-      ['h', en.listen],
+      ['h', en.podcasts],
       ['e', en.explore],
       ['t', en.tabToday],
     ]) {
@@ -1149,7 +1149,7 @@ describe('Reader', () => {
     const places = within(await sidebar().findByRole('navigation', { name: en.show }))
     expect(places.getAllByRole('button').map((b) => b.textContent)).toEqual([
       en.tabToday,
-      en.listen,
+      en.podcasts,
       en.library.title,
       en.explore,
     ])
@@ -1273,32 +1273,39 @@ describe('Reader', () => {
     expect(location.pathname).toBe('/')
   })
 
-  it('hears from its own place: the episode left halfway first, and the new ones', async () => {
+  it('has the podcasts in a place of their own, with the page of each', async () => {
     const calls = server()
     const answer = globalThis.fetch
     const episode = (id: number, title: string, position?: number) => ({
       id,
-      sourceId: 's1',
+      sourceId: 'p1',
       source: 'Low Tide',
       title,
       url: '',
       summary: '',
       published: '2026-12-20T10:00:00Z',
       read: false,
+      labels: [],
       enclosureUrl: '/sound.mp3',
       enclosureType: 'audio/mpeg',
       duration: 3600,
       position,
     })
+    const podcast = { id: 'p1', url: '', name: 'Low Tide', title: '', siteUrl: '', folder: '', unread: 2, episodes: 2 }
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
-      const items = url.startsWith('/api/v1/halfway')
-        ? [episode(71, 'The lighthouse', 1800)]
-        : url.startsWith('/api/v1/items?show=listening')
-          ? [episode(71, 'The lighthouse', 1800), episode(72, 'The harbour', 60)]
-          : url.startsWith('/api/v1/items?show=episodes')
-            ? [episode(73, 'The storm')]
-            : undefined
-      return items ? Promise.resolve(new Response(JSON.stringify({ items }))) : answer(url, init)
+      const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body)))
+      const items: Record<string, unknown[]> = {
+        '/api/v1/halfway': [episode(71, 'The lighthouse', 1800)],
+        '/api/v1/items?show=listening': [episode(72, 'The harbour', 60), episode(71, 'The lighthouse', 1800)],
+        '/api/v1/items?show=episodes': [episode(73, 'The storm')],
+        '/api/v1/items?show=later&q=kind': [{ ...episode(74, 'The wreck'), later: 'someday', state: 'later' }],
+        '/api/v1/items?show=all&source=p1': [episode(71, 'The lighthouse', 1800), episode(75, 'The first one')],
+      }
+      const of = Object.keys(items).find((k) => url.startsWith(k))
+      if (of) return json({ items: items[of], order: 'newest', upTo: 75 })
+      if (url === '/api/v1/sources')
+        return json({ sources: [{ ...podcast, podcast: true, about: 'Voices of the coast.' }] })
+      return answer(url, init)
     })
     const play = vi.fn()
     render(
@@ -1306,19 +1313,59 @@ describe('Reader', () => {
         <Reader words={en} me={ada} demo={false} onOut={() => {}} />
       </PlayerContext>,
     )
-    fireEvent.click(await sidebar().findByRole('button', { name: en.listen }))
-    const page = within(await screen.findByRole('main', { name: en.listen }))
-    expect(location.pathname).toBe('/listen')
+    fireEvent.click(await sidebar().findByRole('button', { name: en.podcasts }))
+    const page = within(await screen.findByRole('main', { name: en.podcasts }))
+    expect(location.pathname).toBe('/podcasts')
+    // The one heard last opens the page.
     const on = within(await page.findByRole('region', { name: en.pickUp }))
-    fireEvent.click(on.getByRole('button', { name: en.pickUp }))
+    fireEvent.click(on.getByRole('button', { name: `${en.listen}: The lighthouse` }))
     expect(play.mock.lastCall![0].id).toBe(71)
     fireEvent.click(page.getByRole('button', { name: `${en.listen}: The storm` }))
     expect(play.mock.lastCall![0].id).toBe(73)
-    expect(page.getAllByText('The lighthouse')).toHaveLength(1)
-    // Let go, it starts over the next time.
-    fireEvent.click(on.getByRole('button', { name: en.letGo }))
-    expect(page.queryByText('The lighthouse')).toBeNull()
+    expect(page.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'The lighthouse',
+      en.halfHeard,
+      en.yourPodcasts,
+      expect.stringContaining('20'),
+      en.putOffEpisodes,
+    ])
+    // Let go, it starts over the next time, and the next one takes its place.
+    fireEvent.click(on.getByRole('button', { name: en.whyAndActions('The lighthouse') }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: en.letGo }))
+    expect(within(page.getByRole('region', { name: en.pickUp })).getByText('The harbour')).toBeTruthy()
     await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.body === '{"position":0}')).toBe(true))
+
+    // Its own page has every episode, and marks them all heard.
+    fireEvent.click(page.getAllByRole('button', { name: 'Low Tide' }).at(-1)!)
+    const own = within(await screen.findByRole('main', { name: 'Low Tide' }))
+    expect(location.pathname).toBe('/podcasts/p1')
+    expect(await own.findByText('The first one')).toBeTruthy()
+    expect(own.getByText('Voices of the coast.')).toBeTruthy()
+    fireEvent.click(own.getByRole('button', { name: en.markAllHeard }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: en.markAllHeardSure(2) }))
+    await waitFor(() =>
+      expect(JSON.parse(calls.findLast((c) => c.url === '/api/v1/items/read')!.body!)).toEqual({
+        source: 'p1',
+        upTo: 75,
+      }),
+    )
+    fireEvent.click(own.getByRole('button', { name: en.podcasts }))
+    await waitFor(() => expect(location.pathname).toBe('/podcasts'))
+  })
+
+  it('opens the page of a podcast from the address of its list', async () => {
+    server()
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const r = await answer(url, init)
+      if (url !== '/api/v1/sources') return r
+      const { sources } = await r.json()
+      return new Response(JSON.stringify({ sources: [{ ...sources[0], podcast: true }] }))
+    })
+    history.replaceState(null, '', '/?source=s1')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    expect(await screen.findByRole('main', { name: 'Go' })).toBeTruthy()
+    expect(location.pathname).toBe('/podcasts/s1')
   })
 
   it('Back closes the article through the history, as a phone or the Android app goes back', async () => {
