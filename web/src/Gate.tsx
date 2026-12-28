@@ -11,6 +11,9 @@ function message(e: unknown, words: Words): string {
   return words.offline
 }
 
+/** Tall enough for a finger. */
+const CONTACT = 'inline-flex min-h-11 items-center underline hover:text-default'
+
 function Frame({
   words,
   title,
@@ -34,12 +37,14 @@ function Frame({
         {body && <p className="text-muted">{body}</p>}
         {children}
       </section>
-      <p className="text-center text-meta text-muted">
-        <a className="underline hover:text-default" href={LINKS.contact} target="_blank" rel="noopener noreferrer">
+      <p className="flex items-center justify-center gap-1.5 text-meta text-muted">
+        <a className={CONTACT} href={LINKS.contact} target="_blank" rel="noopener noreferrer">
           {words.contactUs}
         </a>
-        {' · '}
-        {FEEDBACK_EMAIL}
+        ·
+        <a className={CONTACT} href={`mailto:${FEEDBACK_EMAIL}`}>
+          {FEEDBACK_EMAIL}
+        </a>
       </p>
     </main>
   )

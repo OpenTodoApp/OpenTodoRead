@@ -25,7 +25,9 @@ describe('Gate', () => {
     gate()
     const contact = screen.getByRole('link', { name: en.contactUs })
     expect(contact.getAttribute('href')).toBe('https://read.open-todo.app/contact/')
-    expect(contact.parentElement?.textContent).toContain('info@open-todo.app')
+    expect(screen.getByRole('link', { name: 'info@open-todo.app' }).getAttribute('href')).toBe(
+      'mailto:info@open-todo.app',
+    )
   })
 
   it('offers the provider beside the password', () => {
