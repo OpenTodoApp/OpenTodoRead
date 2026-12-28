@@ -205,6 +205,7 @@ var ways = map[string]way{
 	"PUT /api/v1/opentodo/choices":     {mcp: "set_opentodo_choices", cli: "opentodo"},
 	"POST /api/v1/opentodo/sync":       {mcp: "sync_opentodo", cli: "opentodo -sync"},
 	"GET /api/v1/opentodo/projects":    {only: "choosing where tasks go, while linking in the app"},
+	"GET /api/v1/opentodo/apps":        {only: "the way from one app to another in the sidebar; opentodo_link gives the address of OpenTodo, which has the list"},
 	"GET /api/v1/items/{id}/opentodo":  {mcp: "opentodo_link", cli: "opentodo"},
 	"POST /api/v1/items/{id}/opentodo": {mcp: "send_to_opentodo", cli: "opentodo"},
 	"GET /api/v1/mail":                 {mcp: "mail_newsletters", cli: "mail"},

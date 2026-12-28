@@ -8,4 +8,6 @@ export type PageProps = {
   demo: boolean
   onNote: (note: string) => void
   onFail: (e: unknown) => void
+  /** OpenTodo was linked or unlinked: the apps in the sidebar change. */
+  onLinked?: () => void
 }

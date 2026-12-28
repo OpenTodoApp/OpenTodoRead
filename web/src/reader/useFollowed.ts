@@ -3,6 +3,7 @@ import {
   api,
   Refusal,
   type EntityCount,
+  type FamilyApp,
   type LabelCount,
   type Pin,
   type Source,
@@ -23,22 +24,25 @@ export function useFollowed(onOut: () => void) {
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
   const [talked, setTalked] = useState<EntityCount[]>([])
   const [watchers, setWatchers] = useState<Watcher[]>([])
+  const [apps, setApps] = useState<FamilyApp[]>([])
 
   const reload = useCallback(async () => {
     try {
-      const [s, l, g, e, w, p] = await Promise.all([
+      const [s, l, g, e, w, p, a] = await Promise.all([
         api.sources(),
         api.labels(),
         api.suggestions().catch(() => ({ suggestions: [] })), // they need the server: without a network, none
         api.entities(),
         api.watchers(),
         api.pins(),
+        api.yourApps().catch(() => undefined), // away: those already there stay
       ])
       setSources(s.sources)
       setKnown(true)
       setWatchers(w.watchers)
       setLabels(l.labels)
       setPins(p.pins)
+      if (a) setApps(a.apps)
       setChosen(p.chosen)
       setSuggestions(g.suggestions)
       setTalked(e.entities.slice(0, 8))
@@ -58,6 +62,7 @@ export function useFollowed(onOut: () => void) {
 
   return {
     sources,
+    apps,
     setSources,
     known,
     pins,

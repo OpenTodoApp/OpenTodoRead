@@ -1,4 +1,5 @@
 export { AddressField, CopyButton } from './AddressField'
+export { AppMark, hasMark, type MarkedApp } from './AppMark'
 export { Button, type ButtonSize, type ButtonVariant } from './Button'
 export { Chip, hueOf, HUES, type Hue } from './Chip'
 export { Face } from './Face'

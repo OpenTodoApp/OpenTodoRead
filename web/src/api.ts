@@ -706,6 +706,8 @@ export type OTDItem = {
   closed?: string
   project?: string
 }
+/** One of the person's other apps of the family, OpenTodo first. */
+export type FamilyApp = { app: string; url: string }
 export type OTDDone = { sent: number; doneHere: number; doneThere: number; problem?: string }
 
 const feedPath = (label: string) => `/api/v1/labels/${encodeURIComponent(label)}/feed`
@@ -780,6 +782,7 @@ export const api = {
   otdProjects: () => call<OTDTried>('GET', '/api/v1/opentodo/projects'),
   otdChoose: (choices: OTDChoices) => call<OTDChoices>('PUT', '/api/v1/opentodo/choices', choices),
   otdSync: () => call<OTDDone>('POST', '/api/v1/opentodo/sync'),
+  yourApps: () => call<{ apps: FamilyApp[] }>('GET', '/api/v1/opentodo/apps'),
   otdItem: (id: number) => call<OTDItem>('GET', `/api/v1/items/${id}/opentodo`),
   otdSend: (id: number) => call<OTDItem>('POST', `/api/v1/items/${id}/opentodo`),
   mail: () => call<Mail>('GET', '/api/v1/mail'),

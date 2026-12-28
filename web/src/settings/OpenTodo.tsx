@@ -8,7 +8,7 @@ import type { PageProps } from './page'
 /** Settings › OpenTodo, as the maintainer chose (A · Una frase): the link in one line, then what happens as two
  * sentences to complete, each underlined word a choice, with the tasks as OpenTodo will show them beside it and the
  * latest passages both ways below. Before the link: three steps and the address and token, tried before saving. */
-export function OpenTodo({ words, onNote, onFail }: PageProps) {
+export function OpenTodo({ words, onNote, onFail, onLinked }: PageProps) {
   const [view, setView] = useState<OTDView | null>(null)
   const [projects, setProjects] = useState<OTDNamed[]>([])
   const [busy, setBusy] = useState(false)
@@ -32,6 +32,7 @@ export function OpenTodo({ words, onNote, onFail }: PageProps) {
         words={words}
         onLinked={(v) => {
           setView(v)
+          onLinked?.()
           onNote(words.otdSaved)
         }}
       />
@@ -62,6 +63,7 @@ export function OpenTodo({ words, onNote, onFail }: PageProps) {
     try {
       await api.otdUnlink()
       setView(await api.otd())
+      onLinked?.()
       onNote(words.otdUnlinked)
     } catch (e) {
       onFail(e)

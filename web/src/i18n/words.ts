@@ -59,6 +59,8 @@ export const en = {
   laterUntil: (when: string) => `Later, ${when}`,
   laterSomeday: 'Later, when you have time',
   hideSidebar: 'Fold the sidebar',
+  /** The other apps of the family at the foot of the sidebar, as OpenTodo calls them. */
+  yourApps: 'Your apps',
   showSidebar: 'Open the sidebar',
   resizeSidebar: 'Width of the sidebar',
   openFolder: (name: string) => `Open ${name}`,
@@ -1667,6 +1669,7 @@ export const it: Words = {
   laterUntil: (when: string) => `Più tardi, ${when}`,
   laterSomeday: 'Più tardi, quando hai tempo',
   hideSidebar: 'Riduci la barra laterale',
+  yourApps: 'Le tue app',
   showSidebar: 'Apri la barra laterale',
   resizeSidebar: 'Larghezza della barra laterale',
   openFolder: (name: string) => `Apri ${name}`,

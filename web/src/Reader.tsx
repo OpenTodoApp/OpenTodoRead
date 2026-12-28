@@ -131,6 +131,7 @@ export function Reader({
   const {
     sources,
     setSources,
+    apps,
     labels,
     setLabels,
     suggestions,
@@ -1108,6 +1109,7 @@ export function Reader({
       place={memory || over || (page && !podcastShown) ? undefined : here}
       home={home}
       pins={pins}
+      apps={apps}
       sources={sources}
       watchers={watchers}
       folders={folderTree}
@@ -1282,6 +1284,7 @@ export function Reader({
               version={version ?? ''}
               section={settings.section}
               onMe={onMe}
+              onLinked={() => void followed.reload()}
               onToday={() => setPlace({ show: 'unread' })}
               onOut={onOut}
             />

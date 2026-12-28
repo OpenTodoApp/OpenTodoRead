@@ -1701,6 +1701,33 @@ describe('the columns', () => {
     expect(stored().strip).toBe(false)
   })
 
+  it("ends with the person's other apps, folded or not, and keeps them when the server is away", async () => {
+    server()
+    const answer = fetch
+    let away = false
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url !== '/api/v1/opentodo/apps') return answer(url, init)
+      if (away) throw new TypeError('away')
+      const apps = [
+        { app: 'opentodo', url: 'https://todo.test' },
+        { app: 'family', url: 'https://home.test' },
+      ]
+      return new Response(JSON.stringify({ apps }), { status: 200 })
+    })
+    const ui = reader()
+    const row = () => screen.getByRole('navigation', { name: en.yourApps })
+    const names = () => within(row()).getAllByRole('link')
+    await screen.findByRole('navigation', { name: en.yourApps })
+    expect(names().map((a) => [a.getAttribute('aria-label'), a.getAttribute('href')])).toEqual([
+      ['OpenTodo', 'https://todo.test'],
+      ['OpenTodo Family', 'https://home.test'],
+    ])
+    away = true
+    fireEvent.click(screen.getByRole('button', { name: en.hideSidebar }))
+    expect(names()).toHaveLength(2)
+    ui.unmount()
+  })
+
   it('sizes the sidebar from the keyboard, within its limits', async () => {
     server()
     reader()

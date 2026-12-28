@@ -16,6 +16,10 @@ Un articolo rimandato a sabato ha sabato come scadenza.
 
 Un’attività fatta in OpenTodo segna letto il suo articolo qui, e un articolo letto qui completa la sua attività. Puoi spegnere l’uno o l’altro verso. Togliere il collegamento lascia le attività dove sono.
 
+## Le tue altre app
+
+Una volta collegato, in fondo alla barra laterale ci sono le icone di OpenTodo e delle tue altre app, come OpenTodo Family. Premine una per andarci. Read si aggiunge da solo all’elenco in OpenTodo, in **Impostazioni › Integrazioni › Le tue app**, dove puoi toglierlo; anche togliere il collegamento lo toglie da lì. Con un OpenTodo che non ha ancora quell’elenco si vede solo OpenTodo.
+
 ## Da altre parti
 
 `otr opentodo`, l’API e un agente via MCP inviano articoli e cambiano queste scelte. Il collegamento si fa solo nell’app.

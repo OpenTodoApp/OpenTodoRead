@@ -1,6 +1,6 @@
 // Package opentodo speaks to a person's own OpenTodo through its HTTP API (OpenTodo's docs/api.md), with an API token
 // the person made there. It is a small client of the few routes Read needs: who the token is, the projects and labels
-// to choose from, and tasks: create, read, change, and those completed since a time.
+// to choose from, tasks (create, read, change, and those completed since a time) and the list of the person's apps.
 package opentodo
 
 import (
@@ -26,6 +26,7 @@ var (
 	ErrReadOnly = errors.New("the token can only read: make one with full access, or an agent token with writes on")
 	ErrAddress  = errors.New("this is not an OpenTodo address")
 	ErrGone     = errors.New("the task is no longer in OpenTodo")
+	ErrNoApps   = errors.New("this OpenTodo does not keep a list of apps yet")
 )
 
 // Client reaches one OpenTodo as one person.
@@ -181,6 +182,35 @@ func (c *Client) CompletedSince(ctx context.Context, since time.Time) ([]Task, e
 	return out.Tasks, err
 }
 
+// App is one of the person's apps of the family, as OpenTodo lists them.
+type App struct {
+	App string `json:"app"`
+	URL string `json:"url"`
+}
+
+// Apps lists the person's apps, OpenTodo first when it knows its own address. ErrNoApps from an OpenTodo that has none yet.
+func (c *Client) Apps(ctx context.Context) ([]App, error) {
+	var out struct {
+		Apps []App `json:"apps"`
+	}
+	err := c.do(ctx, http.MethodGet, "/api/v1/apps", nil, &out)
+	return out.Apps, err
+}
+
+// PutApp puts the app this token belongs to on the person's list, or brings its address up to date, and returns the list.
+func (c *Client) PutApp(ctx context.Context, a App) ([]App, error) {
+	var out struct {
+		Apps []App `json:"apps"`
+	}
+	err := c.do(ctx, http.MethodPut, "/api/v1/apps/self", a, &out)
+	return out.Apps, err
+}
+
+// RemoveApp takes the app this token belongs to off the person's list.
+func (c *Client) RemoveApp(ctx context.Context) error {
+	return c.do(ctx, http.MethodDelete, "/api/v1/apps/self", nil, nil)
+}
+
 func (c *Client) do(ctx context.Context, method, path string, in, out any) error {
 	return c.send(ctx, method, path, in, out, "")
 }
@@ -209,6 +239,8 @@ func (c *Client) send(ctx context.Context, method, path string, in, out any, key
 		return ErrReadOnly
 	case a.Status == http.StatusNotFound && strings.HasPrefix(path, "/api/v1/tasks/"):
 		return ErrGone
+	case a.Status == http.StatusNotFound && strings.HasPrefix(path, "/api/v1/apps"):
+		return ErrNoApps
 	case a.Status < 200 || a.Status > 299:
 		return fmt.Errorf("OpenTodo answered %d: %s", a.Status, problem(a.Body))
 	}
