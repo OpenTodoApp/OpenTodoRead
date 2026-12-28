@@ -254,3 +254,13 @@ browser. Connecting a provider SHALL stay in the browser.
 
 - **WHEN** the provider refuses, or somebody else signs in
 - **THEN** the app's sign-in page says so, as in the browser
+
+### Requirement: Contacts from the first screen
+
+The Android app's first screen SHALL offer "Contact us", which opens the project's contact page in the browser, before
+any server is chosen.
+
+#### Scenario: Before choosing a server
+
+- **WHEN** a person who has not connected a server taps "Contact us"
+- **THEN** the project's contact page opens in their browser

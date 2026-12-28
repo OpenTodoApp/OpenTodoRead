@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { api, Refusal, type Person, type Status } from './api'
 import type { Words } from './i18n/words'
+import { LINKS } from './links'
+import { FEEDBACK_EMAIL } from './settings/feedback'
 import { canSignIn, START, useEnded } from './signin'
 import { Button, Field, Logo, Problem } from './ui'
 
@@ -32,6 +34,13 @@ function Frame({
         {body && <p className="text-muted">{body}</p>}
         {children}
       </section>
+      <p className="text-center text-meta text-muted">
+        <a className="underline hover:text-default" href={LINKS.contact} target="_blank" rel="noopener noreferrer">
+          {words.contactUs}
+        </a>
+        {' · '}
+        {FEEDBACK_EMAIL}
+      </p>
     </main>
   )
 }

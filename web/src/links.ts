@@ -1,6 +1,7 @@
 /** The project's addresses, in one place. They are links a person follows: the app loads nothing from them. */
 export const LINKS = {
   website: 'https://read.open-todo.app',
+  contact: 'https://read.open-todo.app/contact/',
   docs: 'https://read.open-todo.app/docs/',
   guide: 'https://read.open-todo.app/docs/guide/',
   themes: 'https://open-todo.app/themes/',

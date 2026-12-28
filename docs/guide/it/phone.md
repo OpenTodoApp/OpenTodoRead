@@ -6,6 +6,7 @@ L'app Read per Android e iPhone apre il tuo server, con ciò che solo un'app pu�
 
 - Nella prima schermata scrivi l'indirizzo del tuo server, come lo apri nel browser, e scegli **Collega**. L'app controlla che lì risponda Read.
 - **Prova la demo** apre la demo pubblica, con fonti di esempio e senza account.
+- **Contattaci** dice come raggiungere chi fa Read. È anche nella pagina di accesso e in **Impostazioni › Informazioni**.
 - Per usare un altro server, scegli **Cambia server** quando il server non risponde, o su Android tieni premuta l'icona dell'app.
 
 ## Un server che chiede un certificato

@@ -362,6 +362,9 @@ describe('Settings', () => {
     expect(screen.getByRole('link', { name: en.sponsor }).getAttribute('href')).toBe(
       'https://github.com/sponsors/pixari',
     )
+    const contact = screen.getByRole('link', { name: new RegExp(en.contactUs) })
+    expect(contact.getAttribute('href')).toBe('https://read.open-todo.app/contact/')
+    expect(contact.textContent).toContain('info@open-todo.app')
     fireEvent.click(screen.getByRole('button', { name: new RegExp(en.feedback) }))
     const box = (await screen.findByLabelText(en.feedbackText)) as HTMLTextAreaElement
     expect(box.value).toContain('OpenTodo Read 0.4.0')

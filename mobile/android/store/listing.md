@@ -6,7 +6,8 @@ of the five, an article, the memory and the widget), never drawn.
 
 - App name: `OpenTodo Read`
 - Category: News & Magazines. Tags: RSS reader, News.
-- Contact: the project's address on read.open-todo.app. Website: https://read.open-todo.app
+- Contact details: website https://read.open-todo.app/contact/, email info@open-todo.app. Not open-todo.app, which is
+  OpenTodo's: Google rejected the app for it on 2026-12-28.
 - Privacy policy: https://read.open-todo.app/privacy
 
 ## English

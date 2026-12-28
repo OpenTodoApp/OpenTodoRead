@@ -8,6 +8,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Your other apps, one press away.** With your OpenTodo linked, the sidebar ends with the icons of OpenTodo and OpenTodo Family,
   and Read adds itself to the list OpenTodo keeps, so they show Read too. The list needs the next OpenTodo; before it, Read shows
   OpenTodo alone. Read says its address (`OTR_PUBLIC_URL`, or the one you sign in at) to your OpenTodo for this.
+- **Contact us.** The sign-in page, Settings › About and the first screen of the Android app say how to reach the people who make Read.
 
 ## 0.10.0 - 2026-12-28
 
