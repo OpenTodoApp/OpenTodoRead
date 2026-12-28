@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+## 0.10.0 - 2026-12-28
+
+- **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no
+  going back without one.** 0.9.0 does not open data that 0.10.0 has opened. The backup is in `/data/backups` (without
+  Docker, `opentodoread backup`). To return, [restore it](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md#restoring-and-a-drill)
+  with 0.9.0. Backups made after the update do not open in 0.9.0.
 - **Every article in one place: the Library.** It takes the place of Later and Memory, and holds what you opened, put off, read,
   skipped and kept, by the day, with one search over everything, also what you read long ago. Each row says where the article is,
   in words; press them to move it. The phone's bar has four places instead of five. `g` `l` opens it, `g` `m` what you kept.
@@ -17,8 +23,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
   library's search and the other RSS apps still have the episodes. After updating, podcasts are read once more for their covers.
   A cover of more than 3000 by 3000 pixels is shown as it comes, so that no feed can fill the server's memory with one.
 - **Routes are gone.** Updating turns each into a collection with the same articles in the same order, and what you had written on
-  its stops into notes. **The data changes shape:** make a backup before updating, as
-  0.9.0 does not open it afterwards.
+  its stops into notes.
 - *For scripts and agents:* `state` on an article (`new`, `later`, `started`, `read`, `skipped`), the lists `show=recent`, `toread`,
   `read` and `new`, in the API, `otr` and MCP. `/api/v1/routes`, `otr routes` and the tools for routes are
   gone.
@@ -27,6 +32,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **The sidebar ends with your account.** The line under it with the name and version is gone; the version is in Settings, under
   About.
 - **The contents of a book mark the right chapter.** On a computer, after going to a chapter, they marked the one before it.
+- **On iPhone, the app itself stays as it is for now.** The Library and Podcasts come from your server, so they are there too.
 
 ## 0.9.0 - 2026-12-27
 
