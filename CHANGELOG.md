@@ -5,13 +5,19 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
-- **Your other apps, one press away.** With your OpenTodo linked, the sidebar ends with the icons of OpenTodo and OpenTodo Family,
-  and Read adds itself to the list OpenTodo keeps, so they show Read too. The list needs the next OpenTodo; before it, Read shows
-  OpenTodo alone. Read says its address (`OTR_PUBLIC_URL`, or the one you sign in at) to your OpenTodo for this.
+## 0.11.0 - 2026-12-28
+
+- **Updating needs no step.** The data does not change shape, and 0.10.0 still opens what 0.11.0 has opened, so you can go back. If
+  you come from 0.9.0 or earlier, read the first line of 0.10.0 below and make a backup before you update.
 - **Articles you pay for, whole.** In the browser extension, turn on "Whole articles from this site, as I open them" on a site where
-  you are signed in. Each article you open there is then whole in Read, which had only the first lines from the feed. Your password and
-  your session stay in the browser. Install the extension again from this release to have it.
+  you are signed in. Each article you open there, on a computer, is then whole in Read too, which had only what the feed gives. Your
+  password and your session stay in the browser. The extension does not update itself: install it again from this release.
+- **Your other apps, one press away.** With your OpenTodo linked, the sidebar ends with the icons of OpenTodo and OpenTodo Family,
+  and Read adds itself to the list OpenTodo keeps, so they show Read too. The list needs OpenTodo 1.32.0; with an older one, Read
+  shows OpenTodo alone. Read says its address (`OTR_PUBLIC_URL`, or the one you sign in at) to your OpenTodo for this.
 - **Contact us.** The sign-in page, Settings › About and the first screen of the Android app say how to reach the people who make Read.
+- *For scripts and agents:* `POST /api/v1/saved` takes `fill`, which gives the page you send to an article Read has, and saves nothing
+  when it has none. `GET /api/v1/opentodo/apps` lists the other apps.
 
 ## 0.10.0 - 2026-12-28
 

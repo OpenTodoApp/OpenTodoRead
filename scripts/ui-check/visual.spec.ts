@@ -11,6 +11,9 @@ for (const story of stories(root).filter(visual))
     for (const theme of ["light", "dark"])
       test(`${story.id} ${theme} ${width}`, async ({ page }) => {
         await page.setViewportSize({ width, height: width > 1000 ? 800 : 844 });
+        // The Galaxy's stars take their places on a canvas, which has no CSS animation to disable.
+        if (story.id.startsWith("galaxy-"))
+          await page.emulateMedia({ reducedMotion: "reduce" });
         await page.goto(
           `/iframe.html?id=${story.id}&viewMode=story&globals=theme:${theme}`,
         );
