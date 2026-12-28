@@ -253,6 +253,9 @@
   --ot-hue-slate-text: color-mix(in oklch, var(--ot-hue-slate-solid) var(--ot-mix-hue-text-light), oklch(0 0 0));
 }
 :root {
+  /* The greens of the marks of the family's apps (ui/AppMark.tsx): the same in every theme, as they are logos. */
+  --brand-green: #12b886;
+  --brand-green-deep: #0f7a5f;
   --duration-ui: 120ms;
   --duration-emphasis: 250ms;
   /* The moment (tokens-v2 D9, motion-v2 D1): the one longer duration, for the completion

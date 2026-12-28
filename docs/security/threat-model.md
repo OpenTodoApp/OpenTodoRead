@@ -439,12 +439,16 @@ A feed, a site, or whoever controls its DNS.
   redirect is followed only on the same site, never to another host, a subdomain or from https to http, so the token
   stays there); linking, trying and unlinking are `humansOnly()`, and
   linking, trying, sending and syncing are `demoDenied()` (`internal/server/opentodo.go`); the answer about a link
-  never carries the token.
-- **Verified by:** `TestOpenTodoBothWays`, `TestOpenTodoClosedOnTheDemo`, `TestTickedLinks`
+  never carries the token. Read tells that OpenTodo its own address, once a day, for the list of the person's apps
+  (`internal/server/yourapps.go`). The addresses it reads back become links only when they are http or https, without
+  credentials, a query or a fragment, so never `javascript:`; the server never opens them, and the app opens them without
+  a referrer.
+- **Verified by:** `TestYourApps`, `TestCleanAppURL` (`internal/server/yourapps_test.go`), `TestOpenTodoBothWays`, `TestOpenTodoClosedOnTheDemo`, `TestTickedLinks`
   (`internal/server/opentodo_test.go`), `TestAKeyNeverFollowsARedirectElsewhere` (`internal/outbound/onsite_test.go`).
 - **Not defended:** whoever can read `/data/secrets` can act in that OpenTodo with the token (the file is not
   encrypted). A person should give Read an `agent` or a `full` token of their own
-  OpenTodo, never an `admin` one. A compromised OpenTodo can answer with titles and states that Read shows as text.
+  OpenTodo, never an `admin` one. A compromised OpenTodo can answer with titles and states that Read shows as text, and
+  with the address of another site for one of the person's apps.
 
 ### The mailbox a person connects
 

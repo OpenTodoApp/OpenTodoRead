@@ -1,16 +1,17 @@
-import type { Person, Pin, Source, Watcher } from '../api'
+import type { FamilyApp, Person, Pin, Source, Watcher } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Face, Icon, Logo, SidebarGroup, SidebarItem, type IconName } from '../ui'
 import { pinOf, samePin } from './pins'
 import { plain, type Place } from './place'
 import { SidebarFolders } from './SidebarFolders'
+import { YourApps } from './YourApps'
 
 /** The places always in the sidebar and in the phone's bar ("La soglia", Proposals/calm), without counts: Read is not a
  * list to empty. */
 export type Home = 'today' | 'podcasts' | 'library' | 'explore'
 
 /** The app's sidebar, as OpenTodo's (design A, chosen by the maintainer): the logo and name at the top, the places, what
- * the person pinned, the folders for who wants them, and the account at the foot. Every source, collection
+ * the person pinned, the folders for who wants them, then the person's other apps and the account at the foot. Every source, collection
  * and watcher is in Explore.
  * The logo is the way home: it opens Today, from anywhere. Always there on a computer; on a phone the person's picture opens it as a drawer. */
 export function Sidebar({
@@ -19,6 +20,7 @@ export function Sidebar({
   place,
   home,
   pins,
+  apps = [],
   sources,
   watchers,
   folders = false,
@@ -37,6 +39,8 @@ export function Sidebar({
   /** Which of the places what is shown belongs to; none in the settings. */
   home?: Home
   pins: Pin[]
+  /** The person's other apps of the family, as the linked OpenTodo lists them. */
+  apps?: FamilyApp[]
   sources: Source[]
   watchers: Watcher[]
   /** Whether every folder and source is there too, with how many articles are unread: the person's choice. */
@@ -125,6 +129,7 @@ export function Sidebar({
           <SidebarItem iconOnly icon="search" label={words.search} onClick={onSearch} />
           <div className="mt-2">{destinations}</div>
         </div>
+        <YourApps apps={apps} words={words} strip />
         <SidebarItem iconOnly icon="settings" label={words.settings} active={settings} onClick={() => onSettings()} />
       </div>
     )
@@ -160,6 +165,7 @@ export function Sidebar({
         )}
       </div>
       <div className="shrink-0 px-3 pt-2 pb-3">
+        <YourApps apps={apps} words={words} />
         <div className="flex items-center gap-0.5">
           <button
             type="button"

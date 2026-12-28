@@ -851,6 +851,10 @@ export const Sidebar: StoryObj = {
         place={{ show: 'unread', source: sources[0].id }}
         home="explore"
         pins={pins}
+        apps={[
+          { app: 'opentodo', url: 'https://todo.example.com' },
+          { app: 'family', url: 'https://home.example.com' },
+        ]}
         sources={sources}
         watchers={watchers}
         onPlace={nothing}
@@ -933,6 +937,10 @@ export const SidebarStrip: StoryObj = {
         place={{ show: 'unread', source: sources[0].id }}
         home="explore"
         pins={pins}
+        apps={[
+          { app: 'opentodo', url: 'https://todo.example.com' },
+          { app: 'family', url: 'https://home.example.com' },
+        ]}
         sources={sources}
         watchers={watchers}
         onPlace={nothing}

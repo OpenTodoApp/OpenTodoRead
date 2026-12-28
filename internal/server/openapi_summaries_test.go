@@ -212,6 +212,7 @@ var apiDocs = map[string]apiDoc{
 	"DELETE /api/v1/opentodo":          {"OpenTodo", "Unlinks OpenTodo."},
 	"POST /api/v1/opentodo/try":        {"OpenTodo", "Tries an address and a token without saving them."},
 	"GET /api/v1/opentodo/projects":    {"OpenTodo", "The projects and labels of the linked OpenTodo."},
+	"GET /api/v1/opentodo/apps":        {"OpenTodo", "The person's other apps of the family, OpenTodo first, as last read from the linked OpenTodo."},
 	"PUT /api/v1/opentodo/choices":     {"OpenTodo", "What goes to OpenTodo, in which shape, where links point, and what comes back."},
 	"POST /api/v1/opentodo/sync":       {"OpenTodo", "Brings both sides together now."},
 	"GET /api/v1/items/{id}/opentodo":  {"OpenTodo", "Whether an article went to OpenTodo, and its task."},

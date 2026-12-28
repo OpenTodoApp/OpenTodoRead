@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Your other apps, one press away.** With your OpenTodo linked, the sidebar ends with the icons of OpenTodo and OpenTodo Family,
+  and Read adds itself to the list OpenTodo keeps, so they show Read too. The list needs the next OpenTodo; before it, Read shows
+  OpenTodo alone. Read says its address (`OTR_PUBLIC_URL`, or the one you sign in at) to your OpenTodo for this.
+
 ## 0.10.0 - 2026-12-28
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no

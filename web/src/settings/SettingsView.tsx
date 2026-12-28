@@ -31,6 +31,7 @@ export function SettingsView({
   version,
   section,
   onMe,
+  onLinked,
   onToday,
   onOut,
 }: {
@@ -41,6 +42,8 @@ export function SettingsView({
   section?: string
   /** The person changed their name, address or picture. */
   onMe: (me: Person) => void
+  /** OpenTodo was linked or unlinked. */
+  onLinked?: () => void
   /** Leaves the settings for the five of today. */
   onToday: () => void
   onOut: () => void
@@ -72,6 +75,7 @@ export function SettingsView({
     words,
     me,
     demo,
+    onLinked,
     onNote: (text) => {
       setProblem('')
       setNote({ text })

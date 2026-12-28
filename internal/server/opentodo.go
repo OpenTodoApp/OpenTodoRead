@@ -31,6 +31,7 @@ func (s *Server) opentodoRoutes() {
 	s.handle("DELETE /api/v1/opentodo", signedIn.humansOnly(), s.otdUnlink)
 	s.handle("POST /api/v1/opentodo/try", signedIn.demoDenied().humansOnly(), s.otdTry)
 	s.handle("GET /api/v1/opentodo/projects", signedIn.demoDenied(), s.otdProjects)
+	s.handle("GET /api/v1/opentodo/apps", signedIn, s.yourApps)
 	s.handle("PUT /api/v1/opentodo/choices", signedIn, s.otdSetChoices)
 	s.handle("POST /api/v1/opentodo/sync", signedIn.demoDenied(), s.otdSync)
 	s.handle("GET /api/v1/items/{id}/opentodo", signedIn, s.otdItem)
@@ -283,15 +284,23 @@ func (s *Server) otdLink(w http.ResponseWriter, r *http.Request, v *visitor) err
 		return err
 	}
 	token := ""
+	old, err := s.Store.OTDLink(r.Context())
+	if err != nil && !errors.Is(err, store.ErrNotFound) {
+		return err
+	}
 	if in.Token != nil {
 		token = strings.TrimSpace(*in.Token)
-	} else if old, err := s.Store.OTDLink(r.Context()); err == nil {
+	} else if old != nil {
 		token = old.Token
+	}
+	if old != nil && (old.URL != t.link.Base() || old.Account != t.Account) {
+		s.leaveApps(r.Context()) // Read leaves the list of the one it was linked to
 	}
 	if err := s.Store.SetOTDLink(r.Context(), store.OTDLink{URL: t.link.Base(), Token: token,
 		Account: t.Account, Choices: string(raw), CreatedAt: s.Now()}); err != nil {
 		return err
 	}
+	s.syncApps(r.Context(), true)
 	view, err := s.otdViewOf(r.Context())
 	if err != nil {
 		return err
@@ -301,6 +310,7 @@ func (s *Server) otdLink(w http.ResponseWriter, r *http.Request, v *visitor) err
 }
 
 func (s *Server) otdUnlink(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	s.leaveApps(r.Context())
 	if err := s.Store.DeleteOTDLink(r.Context()); err != nil && !errors.Is(err, store.ErrNotFound) {
 		return err
 	}
@@ -487,6 +497,7 @@ func (s *Server) linker(ctx context.Context) {
 		if err := s.Observe.Run(ctx, jobOpenTodo, func(ctx context.Context) error { _, err := s.otdPass(ctx); return err }); err != nil && ctx.Err() == nil {
 			s.Log.Warn("passing to OpenTodo", "error", err)
 		}
+		s.syncApps(ctx, false)
 		select {
 		case <-ctx.Done():
 			return

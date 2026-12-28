@@ -98,6 +98,7 @@ type Server struct {
 	// otdWake starts a pass of the OpenTodo linker now; otdMu keeps two passes from sending the same article.
 	otdWake chan struct{}
 	otdMu   sync.Mutex
+	appsMu  sync.Mutex // one at a time says where Read is to OpenTodo, or leaves its list
 	// mailMu keeps two passes from reading the same mailbox at once.
 	mailMu sync.Mutex
 	// backupMu keeps the daily backup and one asked for from running together.

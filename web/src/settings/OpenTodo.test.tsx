@@ -65,11 +65,13 @@ const props = { words: en, me, demo: false, onNote: () => {}, onFail: () => {} }
 describe('Settings › OpenTodo', () => {
   it('links after trying the address and the token', async () => {
     const calls = server({ linked: false, choices, sent: 0, open: 0, passages: [] })
-    render(<OpenTodo {...props} />)
+    const onLinked = vi.fn() // the sidebar shows the apps of that OpenTodo at once
+    render(<OpenTodo {...props} onLinked={onLinked} />)
     fireEvent.change(await screen.findByLabelText(en.otdAddress), { target: { value: 'https://todo.test' } })
     fireEvent.change(screen.getByLabelText(en.otdToken), { target: { value: 'ot_good' } })
     fireEvent.click(screen.getByRole('button', { name: en.otdTryLink }))
     await screen.findByText(en.otdLinked('todo.test'))
+    expect(onLinked).toHaveBeenCalledOnce()
     expect(calls.some((c) => c.startsWith('POST /api/v1/opentodo/try') && c.includes('ot_good'))).toBe(true)
     expect(calls.some((c) => c.startsWith('PUT /api/v1/opentodo '))).toBe(true)
   })

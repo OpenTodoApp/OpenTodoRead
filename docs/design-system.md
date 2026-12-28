@@ -76,6 +76,10 @@ steps, and three widths, in one small menu above the article (`TextLookMenu`). T
 on the root. What is read (the text, its title, the summary, the quotes) multiplies its size by the first; the frame of the
 app does not. A wider text widens the article's column, unless its edge is dragged after.
 
+Above the account, and above the settings in the strip, are the person's other apps of the family (`YourApps.tsx`; a row of
+icons without names, prototype A chosen by pixari on 2026-12-27, the same in every app). `AppMark` draws each mark: the frame in
+the text's colour, its greens the same in every theme. The name is a tip.
+
 The sidebar's places have no counts (`Proposals/calm`, A, chosen on 2026-12-24; before, three groups of eight with numbers):
 Today, Podcasts, Library and Explore, then what the person pinned (`pins.ts`; the pin is above each list). What cannot wait is a
 dot: a watcher that found something, a source that cannot be read. Who turns on "Folders, sources and unread counts" (Settings › Appearance, chosen on 2026-12-25 for who follows
