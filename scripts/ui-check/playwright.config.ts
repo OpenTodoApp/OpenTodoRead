@@ -11,12 +11,7 @@ export default {
   snapshotPathTemplate: "../../web/src/ui/__screenshots__/{arg}{ext}",
   reporter: [["list"]],
   fullyParallel: true,
-  use: {
-    baseURL: `http://127.0.0.1:${port}`,
-    browserName: "chromium",
-    // What a canvas draws has no CSS animation to disable: the Galaxy's stars were caught on their way in.
-    contextOptions: { reducedMotion: "reduce" },
-  },
+  use: { baseURL: `http://127.0.0.1:${port}`, browserName: "chromium" },
   expect: {
     toHaveScreenshot: {
       maxDiffPixelRatio: 0.002,
