@@ -15,9 +15,10 @@ import (
 const (
 	// coverSide is how large a small copy is at most, twice what the largest cover on a page takes.
 	coverSide = 640
-	// mostPixels is the largest picture that is drawn again: a larger one goes as it is, since it takes four bytes of
-	// memory for each.
-	mostPixels = 4096 * 4096
+	// mostPixels is the largest picture that is drawn again, the largest cover a podcast may have: a larger one goes as
+	// it is. Few bytes can say many pixels, and decoding takes up to eight bytes of memory for each of a PNG, and about
+	// fifteen for each of a progressive JPEG.
+	mostPixels = 3000 * 3000
 )
 
 // smallImage serves the picture at u, already kept or just fetched as body, as its small copy, which is kept too.
@@ -44,15 +45,16 @@ func smaller(body []byte, side int) ([]byte, bool) {
 	if err != nil {
 		return nil, false
 	}
-	whole := image.NewRGBA(image.Rect(0, 0, size.Width, size.Height))
-	draw.Draw(whole, whole.Rect, image.White, image.Point{}, draw.Src)
-	draw.Draw(whole, whole.Rect, from, from.Bounds().Min, draw.Over)
 	longer := max(size.Width, size.Height)
 	out := image.NewRGBA(image.Rect(0, 0, max(1, size.Width*side/longer), max(1, size.Height*side/longer)))
+	// The lines that make one line of the copy, on white: never the whole picture a second time.
+	lines := image.NewRGBA(image.Rect(0, 0, size.Width, size.Height/out.Rect.Dy()+1))
 	for y := range out.Rect.Dy() {
 		top, bottom := y*size.Height/out.Rect.Dy(), (y+1)*size.Height/out.Rect.Dy()
+		draw.Draw(lines, lines.Rect, image.White, image.Point{}, draw.Src)
+		draw.Draw(lines, image.Rect(0, 0, size.Width, bottom-top), from, from.Bounds().Min.Add(image.Pt(0, top)), draw.Over)
 		for x := range out.Rect.Dx() {
-			out.SetRGBA(x, y, average(whole, image.Rect(x*size.Width/out.Rect.Dx(), top, (x+1)*size.Width/out.Rect.Dx(), bottom)))
+			out.SetRGBA(x, y, average(lines, image.Rect(x*size.Width/out.Rect.Dx(), 0, (x+1)*size.Width/out.Rect.Dx(), bottom-top)))
 		}
 	}
 	var small bytes.Buffer

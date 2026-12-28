@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"image/jpeg"
 	"image/png"
 	"net/http"
 	"net/http/httptest"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -146,9 +148,53 @@ func TestSmallerPictures(t *testing.T) {
 	if _, ok := smaller(huge, coverSide); ok {
 		t.Error("a huge one was drawn again")
 	}
+	if _, ok := smaller(picture(t, 3001, 3000), coverSide); ok {
+		t.Error("one larger than a cover may be was drawn again")
+	}
 	if small, ok := smaller(picture(t, 3000, 1), coverSide); !ok {
 		t.Error("a line was not")
 	} else if c, _, err := image.DecodeConfig(bytes.NewReader(small)); err != nil || c.Width != 640 || c.Height != 1 {
 		t.Errorf("a line became %v %v", c, err)
+	}
+}
+
+// A picture is drawn again a few lines at a time: each part stays in its place, on white where it was transparent, and
+// the whole picture is never in memory a second time.
+func TestSmallerPicturePlaces(t *testing.T) {
+	img := image.NewNRGBA(image.Rect(0, 0, 3000, 2999))
+	corners := map[image.Point]color.NRGBA{{X: 0, Y: 0}: {200, 40, 40, 255}, {X: 1, Y: 0}: {40, 200, 40, 255}, {X: 0, Y: 1}: {40, 40, 200, 255}, {X: 1, Y: 1}: {}}
+	for y := range 2999 {
+		for x := range 3000 {
+			img.SetNRGBA(x, y, corners[image.Pt(x/1500, y/1500)])
+		}
+	}
+	var body bytes.Buffer
+	if err := png.Encode(&body, img); err != nil {
+		t.Fatal(err)
+	}
+	var before, after runtime.MemStats
+	runtime.ReadMemStats(&before)
+	small, ok := smaller(body.Bytes(), coverSide)
+	runtime.ReadMemStats(&after)
+	if !ok {
+		t.Fatal("not drawn again")
+	}
+	if took := (after.TotalAlloc - before.TotalAlloc) >> 20; took > 50 { // 35 for the picture itself
+		t.Errorf("took %d MB", took)
+	}
+	out, err := jpeg.Decode(bytes.NewReader(small))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for corner, want := range corners {
+		if want.A == 0 {
+			want = color.NRGBA{255, 255, 255, 255}
+		}
+		r, g, b, _ := out.At(160+320*corner.X, 160+318*corner.Y).RGBA()
+		for i, d := range []int{int(r>>8) - int(want.R), int(g>>8) - int(want.G), int(b>>8) - int(want.B)} {
+			if d < -4 || d > 4 {
+				t.Errorf("%v: colour %d is %d away from %v", corner, i, d, want)
+			}
+		}
 	}
 }
