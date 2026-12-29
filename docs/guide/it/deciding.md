@@ -11,6 +11,12 @@ Per quasi tutti gli articoli basta il titolo per decidere, senza aprirli. Ogni r
 
 I pulsanti compaiono quando passi sopra una riga. Sul telefono i suoi tre puntini li aprono per nome; oppure fai scorrere la riga a destra per più tardi e a sinistra per saltarla. Ogni scelta si può annullare per qualche secondo. Ciò che hai rimandato torna subito con **Più tardi › Adesso**.
 
+## La stessa notizia da più fonti
+
+Quando più fonti che segui danno la stessa notizia, una lista la mostra una volta sola. **+2 fonti**, accanto alla sua fonte, apre le altre lì sotto: premine una per leggerla da lì. Quando ne leggi, rimandi o salti una, le altre non sono più tra i non letti; quelle con cui avevi già fatto qualcosa restano sulla loro riga. Read lo capisce dai titoli e dai testi, sul tuo server e senza AI, quindi ogni tanto unisce due articoli diversi o non ne riconosce due uguali.
+
+Se vuoi ogni articolo sulla sua riga, spegni **Mostra ogni notizia una volta sola** in **Impostazioni › Aspetto** (`otr theme -news-once off`).
+
 ## Schede o righe
 
 Ogni lista parte come righe. Il pulsante a griglia in cima a una lista la trasforma in schede con l’immagine, come in Oggi ed Esplora, e poi di nuovo in righe. La scelta resta su questo dispositivo e vale anche sul telefono. Le schede vanno su una sola colonna dove la lista è stretta: sul telefono, o accanto a un articolo aperto. Una scheda fa quello che fa una riga: premila per aprire l’articolo, i suoi tre puntini (o un dito che la tiene premuta) mostrano i motivi e le azioni, con un dito la fai scorrere a destra per più tardi e a sinistra per saltarla, e i pulsanti compaiono quando passi sopra la scheda.

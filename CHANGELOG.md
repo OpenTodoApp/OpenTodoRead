@@ -5,6 +5,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Each piece of news once.** When several of your sources carry the same news, a list shows it on one row. Beside its source, **+2
+  sources** opens the others under it, each with its title. Read one, put it off or skip it, and the others are no longer unread. Read
+  also recognises the same news much better than before, by its title and its text, on your server and without AI. If you want every
+  article on a row of its own, turn off **Show each piece of news once** in Settings › Appearance.
+- *For scripts and agents:* `versions` on the articles of a list, and `newsOnce` in the appearance (on by default); `otr theme -news-once`
+  and `(+2)` after a title in `otr list`. With it on, a list, its counts and `POST /api/v1/items/read` with `ids` take the articles on one
+  piece of news together.
 - **Русский.** Read speaks Russian, whole: the app, the reasons of your five, the answers of your AI and the digests in OpenTodo. It
   follows the language of your device, and *Settings › Account › Interface language* chooses another one, for each device. It was
   written without a native speaker: tell us what sounds wrong.

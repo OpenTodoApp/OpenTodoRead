@@ -650,6 +650,9 @@ var migrations = []string{
 	   hash BLOB NOT NULL UNIQUE,
 	   made_at INTEGER NOT NULL
 	 ) STRICT;`,
+	// 61: the lists show each piece of news once (OpenSpec change news-once), so a story must hold one alone. Those made
+	// before were found by the vectors only; the articles of the last days find theirs again at the next pass.
+	`DELETE FROM stories;`,
 }
 
 const databaseFile = "read.db"

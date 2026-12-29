@@ -40,6 +40,7 @@ export const uk: Words = {
   everything: 'Усе',
   coveredBy: (n: number) =>
     n === 1 ? 'Ще одне джерело на цю тему' : `Ще ${n} ${p(n, 'джерело', 'джерела', 'джерел')} на цю тему`,
+  moreSources: (n: number) => `+${n} ${p(n, 'джерело', 'джерела', 'джерел')}`,
   byRule: (c: string) => `За правилом додано до «${c}»`,
   backAt: (when: string) => `Повернеться ${when}`,
   whenTime: 'Коли буде час',
@@ -613,6 +614,7 @@ export const uk: Words = {
   readAtEnd: 'Позначати прочитаною наприкінці статті',
   fiveFirst: 'Відкривати на п’ятірці дня',
   fiveFirstLine: 'Якщо вимкнено, Read відкривається на всіх непрочитаних статтях за датою.',
+  newsOnce: 'Показувати кожну новину один раз',
   keyboard: 'Клавіатура',
   keyboardLine: 'Що робить кожна клавіша.',
   changeKeys: 'Змінити клавіші',

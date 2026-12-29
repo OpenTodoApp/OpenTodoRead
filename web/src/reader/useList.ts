@@ -7,6 +7,7 @@ import type { Words } from '../i18n/words'
 import { pace } from './pace'
 import { isToday, type Place } from './place'
 import { waits } from './state'
+import { once } from './versions'
 
 /** Whether a place is the plain list to read, shown five at a time. */
 export function isPaced(p: Place): boolean {
@@ -76,7 +77,7 @@ export function useList({
         if (t) refreshCopy() // the five are on the device whole, to read them offline
         const first = picks.map((x) => x.id)
         const others = withReads(r.items).filter((i) => !first.includes(i.id))
-        setItems([...picks, ...(p.show === 'unread' ? others.filter((i) => !i.read) : others)])
+        setItems(once([...picks, ...(p.show === 'unread' ? others.filter((i) => !i.read) : others)]))
         setNext(r.next)
         // A list kept on the device before the app was updated does not say them.
         setOrder(r.order ?? 'newest')
@@ -148,7 +149,7 @@ export function useList({
   async function more() {
     if (!next) return
     const r = await api.items({ ...place, order, before: next })
-    setItems((list) => [...list, ...r.items])
+    setItems((list) => once([...list, ...r.items]))
     setNext(r.next)
   }
 
@@ -159,7 +160,7 @@ export function useList({
     const fresh = (l: Item[]) => l.filter((i) => !batch.includes(i.id) && waits(i))
     const fetch = async (before?: string) => {
       const r = await api.items({ ...place, order, before })
-      list = [...list, ...r.items.filter((i) => !batch.includes(i.id) && !list.some((x) => x.id === i.id))]
+      list = once([...list, ...r.items.filter((i) => !batch.includes(i.id) && !list.some((x) => x.id === i.id))])
       cursor = r.next
     }
     while (fresh(list).length < pace && cursor) await fetch(cursor)
@@ -181,7 +182,7 @@ export function useList({
   function showToday(t: Today) {
     setToday(t)
     const first = t.picks.map((x) => x.id)
-    setItems((list) => [...t.picks, ...list.filter((i) => !first.includes(i.id) && !batch.includes(i.id))])
+    setItems((list) => once([...t.picks, ...list.filter((i) => !first.includes(i.id) && !batch.includes(i.id))]))
     setBatch(first)
   }
 

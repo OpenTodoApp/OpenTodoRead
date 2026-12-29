@@ -203,6 +203,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr theme -suggest on|off   the rules the app proposes above a list
   otr theme -read-at-end on|off   an article is marked read when its end is reached; off, only you mark it
   otr theme -five-first on|off   the app opens on the five of today; off, on every unread article by date
+  otr theme -news-once on|off   news that several sources carry has one row in a list; off, every article has its own
   otr theme -key NAME=KEY,KEY   a keyboard shortcut of the app, such as next=j,↓ or markRead=m,Shift+m; NAME= turns it off,
                            and -key reset goes back to the app's own
   otr mcp                  the settings for an MCP client, such as Claude
@@ -515,6 +516,9 @@ type article struct {
 	Touched   string   `json:"touched"`
 	Kept      int64    `json:"kept"`
 	Labels    []string `json:"labels"`
+	Versions  []struct {
+		ID int64 `json:"id"`
+	} `json:"versions"`
 }
 
 // fromPlace is a text from the paragraph that a character of it is in.
@@ -645,6 +649,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	suggest := fs.String("suggest", "", "")
 	fiveFirst := fs.String("five-first", "", "")
 	readAtEnd := fs.String("read-at-end", "", "")
+	newsOnce := fs.String("news-once", "", "")
 	var keys []string
 	fs.Func("key", "", func(v string) error { keys = append(keys, v); return nil })
 	arrange := fs.Bool("arrange", false, "")
@@ -800,7 +805,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		fmt.Fprintf(out, "%s <%s>, on %s\n", st.Me.Name, st.Me.Email, c.URL)
 		return nil
 	case "theme":
-		return theme(ctx, c, words, *themeFile, *rm, map[string]string{"sidebarFolders": *folders, "fiveAtATime": *five, "suggestions": *suggest, "readAtEnd": *readAtEnd, "fiveFirst": *fiveFirst}, keys, *asJSON, out)
+		return theme(ctx, c, words, *themeFile, *rm, map[string]string{"sidebarFolders": *folders, "fiveAtATime": *five, "suggestions": *suggest, "readAtEnd": *readAtEnd, "fiveFirst": *fiveFirst, "newsOnce": *newsOnce}, keys, *asJSON, out)
 	case "sources":
 		path, body := "/api/v1/sources", any(nil)
 		if *arrange {
@@ -1019,7 +1024,11 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 				}
 				mark += "\t" + a.State + "\t" + day
 			}
-			fmt.Fprintf(t, "%d\t%s\t%s\t%s\n", a.ID, mark, a.Source, a.Title)
+			more := ""
+			if n := len(a.Versions); n > 0 { // the same news elsewhere; -json has them all
+				more = fmt.Sprintf(" (+%d)", n)
+			}
+			fmt.Fprintf(t, "%d\t%s\t%s\t%s%s\n", a.ID, mark, a.Source, a.Title, more)
 		}
 		return t.Flush()
 	case "read":

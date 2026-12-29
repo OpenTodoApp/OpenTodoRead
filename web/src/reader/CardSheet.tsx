@@ -9,6 +9,7 @@ import { Dialog } from './Dialog'
 import type { Decide } from './ItemRow'
 import { ReasonList } from './ReasonList'
 import type { Reason } from './reasons'
+import { VersionList } from './Versions'
 
 /** What a card has no room for: every reason the article is here, and its actions by name. On a phone it comes from the
  * bottom, where the thumb is. A decision closes it, but for the collections, which may be more
@@ -21,6 +22,7 @@ export function CardSheet({
   decide,
   onCorrect,
   onLetGo,
+  onVersion,
   onClose,
 }: {
   item: Item
@@ -31,6 +33,8 @@ export function CardSheet({
   onCorrect?: (item: Item, more: boolean) => void
   /** Forgets where the person stopped in it. */
   onLetGo?: () => void
+  /** Opens another article on the same news. */
+  onVersion?: (id: number) => void
   onClose: () => void
 }) {
   const [menu, setMenu] = useState<'later' | 'collect' | null>(null)
@@ -69,6 +73,9 @@ export function CardSheet({
   return (
     <Dialog title={item.title} words={words} onClose={onClose} sheet>
       {reasons.length > 0 && <ReasonList reasons={reasons} />}
+      {item.versions && onVersion && (
+        <VersionList item={item} words={words} lang={lang} onOpen={(id) => after(() => onVersion(id))()} />
+      )}
       {item.why && onCorrect && (
         <p className="text-meta text-muted">
           {words.thumbLess(item.source)} {words.thumbMore(item.source)}

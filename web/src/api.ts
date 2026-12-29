@@ -30,7 +30,16 @@ export type Theme = { id: string; name: string; author: string; kind: Side; them
 export type AppearanceChange = Partial<
   Pick<
     Appearance,
-    'mode' | 'accent' | 'sidebarFolders' | 'fiveAtATime' | 'suggestions' | 'readAtEnd' | 'fiveFirst' | 'keys' | Side
+    | 'mode'
+    | 'accent'
+    | 'sidebarFolders'
+    | 'fiveAtATime'
+    | 'suggestions'
+    | 'readAtEnd'
+    | 'fiveFirst'
+    | 'newsOnce'
+    | 'keys'
+    | Side
   >
 >
 export type Appearance = {
@@ -46,6 +55,8 @@ export type Appearance = {
   readAtEnd?: boolean
   /** The app opens on the five of today; else on every unread article, by date. */
   fiveFirst?: boolean
+  /** Several articles on the same news are one row; else each has its own. */
+  newsOnce?: boolean
   /** The keyboard shortcuts the person changed (keys/shortcuts.ts). */
   keys?: Record<string, string[]>
   themes: Theme[]
@@ -294,6 +305,8 @@ export type Item = {
   later?: string
   /** How many other sources write about the same news. */
   covered?: number
+  /** Those articles, the newest first, where they have no row of their own. */
+  versions?: Version[]
   /** The collection a rule put it in. */
   byRule?: string
   /** The kept article it follows up, when there is one. */
@@ -303,6 +316,8 @@ export type Item = {
   /** The contents a book gives of itself: at is the id of an element of content. Only on a book read on its own. */
   chapters?: BookChapter[]
 }
+/** Another article on the same news. */
+export type Version = Pick<Item, 'id' | 'sourceId' | 'source' | 'title' | 'published' | 'read'>
 export type BookChapter = { name: string; depth: number; at: string }
 export type EntityKind = 'person' | 'org' | 'place' | 'topic'
 export type Entity = { id: number; kind: EntityKind; name: string }
