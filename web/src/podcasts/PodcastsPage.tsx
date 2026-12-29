@@ -267,7 +267,7 @@ function Front({
           ) : (
             <span className="truncate">{item.source}</span>
           )}
-          <Dots words={words} item={item} onClick={() => setSheet(true)} />
+          <Dots shown words={words} item={item} onClick={() => setSheet(true)} />
         </div>
         <h2 className={`${serif} mt-2 text-[1.875rem] leading-[1.12] tracking-[-0.015em] lg:text-[2.75rem]`}>
           <button type="button" onClick={() => onOpen(item)} className="cursor-pointer text-left">

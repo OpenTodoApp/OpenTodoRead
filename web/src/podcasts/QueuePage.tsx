@@ -221,7 +221,7 @@ function Row({
         {done > 0 && <Track done={done} className="mt-1.5 max-w-48" />}
       </div>
       <span className="relative z-raised flex shrink-0 items-center">
-        <Dots words={words} item={item} onClick={() => setSheet(true)} />
+        <Dots shown words={words} item={item} onClick={() => setSheet(true)} />
         {(press ?? !isEpisode(item)) && (
           <PlayRound title={item.title} words={words} on={on} onClick={on && press ? press : onPlay} />
         )}

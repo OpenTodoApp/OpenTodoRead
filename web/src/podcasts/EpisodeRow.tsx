@@ -165,7 +165,7 @@ export function EpisodeRow({
               {done > 0 && !over && <Track done={done} className="mt-2 max-w-48" />}
             </div>
             <span data-act className="relative z-raised flex shrink-0 items-center">
-              <Dots words={words} item={item} onClick={() => setSheet(true)} />
+              <Dots shown words={words} item={item} onClick={() => setSheet(true)} />
               {day === undefined && play}
             </span>
           </article>
