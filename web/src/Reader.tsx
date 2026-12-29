@@ -281,6 +281,10 @@ export function Reader({
     )
   }, [])
 
+  // A list just opened is as the server is now: so are the counts beside it.
+  const { recount } = followed
+  useEffect(recount, [place, recount])
+
   // The sidebar follows what the settings change; the list is read again once they are left.
   const reloadFollowed = followed.reload
   const section = settings && (settings.section ?? '')

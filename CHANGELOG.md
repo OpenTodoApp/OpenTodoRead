@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The unread counts in the sidebar keep up.** They are read again when you open a list and when you come back to the app, not only
+  once a minute, and no longer stay old when another part of the sidebar cannot be read.
+
 - **Highlight as much as you like.** A selection over more than one paragraph, a line break, a list or a table is highlighted, where it
   was refused. The bar stays in view when a selection is longer than the screen.
 
