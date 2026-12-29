@@ -951,8 +951,9 @@ export const en = {
     refuse: (name: string) => `Never propose ${name} again`,
     refused: (name: string) => `${name} will not be proposed again.`,
     change: 'Change search engine',
+    watch: 'Follow this subject on the whole web',
     title: 'New sites from the web',
-    lead: 'Read searches with an engine of your choice, only when you ask. The words you search go to it, and nothing else does.',
+    lead: 'Read searches with an engine of your choice, for new sites and for the watchers you let look on the web. The words you search go to it, and nothing else does.',
     engine: 'Search engine',
     line: {
       tavily: 'Free for 500 searches a month, without a card.',
@@ -968,6 +969,9 @@ export const en = {
     connected: (name: string) => `Connected to ${name}.`,
     off: 'Disconnect',
     problem: {
+      web_words: 'The web is searched with words only: no filters, but for -site:.',
+      web_most:
+        'Ten watchers look on the web already, which is what the free searches of a month allow. Take one off first.',
       no_engine: 'Choose a search engine first.',
       engine_failed: 'The search engine did not answer. Try again in a moment.',
       engine_key: 'The search engine refuses the key.',
@@ -1245,6 +1249,9 @@ export const en = {
   watcherNameHint: 'Optional: the words, if empty.',
   watcherWords: 'Words to look for',
   watcherWordsHint: 'As in search: every word must be there.',
+  watcherWeb: 'Look on the whole web too',
+  watcherWebHint: 'New articles from sites you do not follow. Three searches a day with your own engine.',
+  watcherWebNow: 'Looking on the web…',
   watcherHook: 'Address to tell',
   watcherHookHint:
     'Optional. An https address (ntfy, a chat bot, a script) is sent the new articles, at most every 5 minutes.',
@@ -2803,8 +2810,9 @@ export const it: Words = {
     refuse: (name: string) => `Non proporre più ${name}`,
     refused: (name: string) => `${name} non sarà più proposto.`,
     change: 'Cambia motore di ricerca',
+    watch: 'Segui questo argomento su tutto il web',
     title: 'Nuovi siti dal web',
-    lead: 'Read cerca con un motore scelto da te, solo quando glielo chiedi. Al motore arrivano le parole che cerchi e nient’altro.',
+    lead: 'Read cerca con un motore scelto da te, per i nuovi siti e per gli osservatori che lasci cercare sul web. Al motore arrivano le parole che cerchi e nient’altro.',
     engine: 'Motore di ricerca',
     line: {
       tavily: 'Gratis per 500 ricerche al mese, senza carta.',
@@ -2820,6 +2828,9 @@ export const it: Words = {
     connected: (name: string) => `Collegato a ${name}.`,
     off: 'Scollega',
     problem: {
+      web_words: 'Sul web si cerca solo con le parole: niente filtri, tranne -sito:.',
+      web_most:
+        'Dieci osservatori cercano già sul web: di più supererebbero le ricerche gratis di un mese. Prima spegnine uno.',
       no_engine: 'Prima scegli un motore di ricerca.',
       engine_failed: 'Il motore di ricerca non ha risposto. Riprova tra un momento.',
       engine_key: 'Il motore di ricerca rifiuta la chiave.',
@@ -3096,6 +3107,9 @@ export const it: Words = {
   watcherNameHint: 'Facoltativo: se vuoto, le parole.',
   watcherWords: 'Parole da cercare',
   watcherWordsHint: 'Come nella ricerca: ci devono essere tutte.',
+  watcherWeb: 'Cerca anche su tutto il web',
+  watcherWebHint: 'Nuovi articoli da siti che non segui. Tre ricerche al giorno con il tuo motore.',
+  watcherWebNow: 'Cerco sul web…',
   watcherHook: 'Indirizzo da avvisare',
   watcherHookHint:
     'Facoltativo. A un indirizzo https (ntfy, un bot, uno script) arrivano i nuovi articoli, al massimo ogni 5 minuti.',

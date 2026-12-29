@@ -579,9 +579,18 @@ export type Watcher = {
   hook?: string
   notify: boolean
   new: number
+  /** It looks for articles on the whole web too. */
+  web?: boolean
+  /** The language to look in first. */
+  lang?: string
+  /** When it last looked there, and the code of what went wrong. */
+  webAt?: string
+  webProblem?: string
+  /** It is looking there now, or is about to. */
+  webNow?: boolean
 }
 /** What a watcher is made of; changing one keeps what is not named. */
-export type WatcherFields = Partial<Pick<Watcher, 'name' | 'words' | 'entityId' | 'hook' | 'notify'>>
+export type WatcherFields = Partial<Pick<Watcher, 'name' | 'words' | 'entityId' | 'hook' | 'notify' | 'web' | 'lang'>>
 /** A browser allowed to be notified; here is this one. problem is why the last notification did not go through. */
 export type Device = { id: string; name: string; allowedAt: string; sentAt?: string; problem?: string; here?: boolean }
 /** A subject kept out of the lists for a while: words as search finds them, when it ends (never, without until) and how

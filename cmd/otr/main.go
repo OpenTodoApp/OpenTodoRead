@@ -129,6 +129,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr watch WORDS          watch for articles with these words from now on
   otr watch -news ID       what a watcher found since you last looked, then marks it seen
   otr watch ID -notify on|off   whether a watcher notifies the devices you allowed in the app, Settings › Notifications
+  otr watch -web on WORDS  the same on the whole web too: three searches a day, with the engine you set up in the app
+  otr watch ID -web on|off whether a watcher looks there
   otr watch -devices       those devices
   otr mute                 the subjects you muted, until when, and how many articles each hides
   otr mute -for day|week|month|always WORDS   keep a subject out of your lists and your five for a while (a week by
@@ -617,6 +619,15 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		on := v == "on"
 		notify = &on
+		return nil
+	})
+	var web *bool
+	fs.Func("web", "", func(v string) error {
+		if v != "on" && v != "off" {
+			return errors.New("on or off")
+		}
+		on := v == "on"
+		web = &on
 		return nil
 	})
 	devices := fs.Bool("devices", false, "")
@@ -2213,8 +2224,30 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 			return nil
 		case len(words) > 0:
+			if web != nil && len(words) == 1 {
+				var r struct{ Watchers []struct{ ID string } }
+				if err := c.call(ctx, "GET", "/api/v1/watchers", nil, &r); err != nil {
+					return err
+				}
+				for _, w := range r.Watchers {
+					if w.ID != words[0] {
+						continue
+					}
+					if err := c.call(ctx, "PATCH", "/api/v1/watchers/"+url.PathEscape(w.ID), map[string]bool{"web": *web}, nil); err != nil {
+						return err
+					}
+					if !*asJSON {
+						fmt.Fprintln(out, map[bool]string{true: "It looks on the web too, three times a day.", false: "It looks in your sources only."}[*web])
+					}
+					return nil
+				}
+			}
 			var r struct{ Watcher struct{ ID, Name string } }
-			if err := c.call(ctx, "POST", "/api/v1/watchers", map[string]string{"words": strings.Join(words, " ")}, &r); err != nil {
+			body := map[string]any{"words": strings.Join(words, " ")}
+			if web != nil {
+				body["web"] = *web
+			}
+			if err := c.call(ctx, "POST", "/api/v1/watchers", body, &r); err != nil {
 				return err
 			}
 			if *asJSON {
@@ -2228,9 +2261,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		var r struct {
 			Watchers []struct {
-				ID, Name string
-				New      int
-				Notify   bool
+				ID, Name, WebProblem string
+				New                  int
+				Notify, Web          bool
 			}
 		}
 		if err := c.call(ctx, "GET", "/api/v1/watchers", nil, &r); err != nil {
@@ -2238,7 +2271,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
 		for _, w := range r.Watchers {
-			fmt.Fprintf(t, "%s\t%d new\t%s%s\n", w.ID, w.New, w.Name, map[bool]string{true: "  (notifies)"}[w.Notify])
+			fmt.Fprintf(t, "%s\t%d new\t%s%s\n", w.ID, w.New, w.Name, map[bool]string{true: "  (notifies)"}[w.Notify]+webOf(w.Web, w.WebProblem))
 		}
 		return t.Flush()
 	case "mute":
@@ -3534,4 +3567,15 @@ func arrangement(words []string) []folderOrder {
 		all = append(all, f)
 	}
 	return all
+}
+
+// webOf says that a watcher looks on the web, and what keeps it from doing so.
+func webOf(web bool, problem string) string {
+	switch {
+	case !web:
+		return ""
+	case problem != "":
+		return "  (on the web too: " + problem + ")"
+	}
+	return "  (on the web too)"
 }

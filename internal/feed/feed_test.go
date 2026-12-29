@@ -155,7 +155,7 @@ func TestAtomTextBaseAndZones(t *testing.T) {
 		"Mon, 21 Dec 2026 10:00:00 GMT": "2026-12-21T10:00:00Z",
 		"Mon, 21 Dec 2026 10:00:00 CET": "2026-12-21T09:00:00Z",
 	} {
-		if got := parseTime(in).Format(time.RFC3339); got != want {
+		if got := ParseTime(in).Format(time.RFC3339); got != want {
 			t.Errorf("%s: %s, want %s", in, got, want)
 		}
 	}

@@ -16,7 +16,9 @@ The first time, Read asks for a search engine, because searching the web needs a
 - **Brave** and **Exa**: also free for some hundreds of searches a month; Brave asks for a card, and Exa may.
 - **SearXNG**: your own engine, without a key. Its `settings.yml` must have `json` in `search.formats`.
 
-Paste the key and choose **Connect and search**. You can change it in **Settings › Search and embeddings**. The engine receives the words you search, only when you search.
+Paste the key and choose **Connect and search**. You can change it in **Settings › Search and embeddings**. The engine receives the words you search, and those of the [watchers](watchers.md) you let look on the web.
+
+Under the sites, **Follow this subject on the whole web** makes a watcher that brings you every new article on it.
 
 ## What is there
 

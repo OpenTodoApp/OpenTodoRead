@@ -6,6 +6,19 @@ A watcher is a search that keeps looking. Give it words, such as a product, a la
 
 Search for something and choose **Watch**, the eye beside the field, or choose **New watcher** in [Explore](explore.md). It is written as a [search](search.md): every word must be in the article, `"exact words"` go in quotes, `-word` leaves out and `source:` looks in one source. For example, `apple -recipe source:verge`. Opening the watcher shows what it found and clears the dot.
 
+## On the whole web
+
+Tick **Look on the whole web too** and a watcher also finds new articles on sites you do not follow. Or search a subject at the top of [Explore](explore.md) and choose **Follow this subject on the whole web**, under the sites.
+
+- It uses your own search engine, the one of [Explore](explore.md); if you have none, Read asks for it there.
+- It searches at once, then three times a day. That is about 90 searches a month for each watcher, and at most 10 watchers can do it. Tavily and Brave give about 1,000 a month for free, and a search in Explore uses two of them: with 10 watchers, about 50 searches in Explore are left.
+- Read opens each page and keeps only articles of the last two weeks that have all your words, at most 10 a search. An article has the name of its site. The sites you follow are left out, because their articles arrive anyway, and so are those you chose never to see again.
+- Choose words that say enough: `"James Webb"` finds better than `telescope`. `-word` and `-site:example.com` leave out; other filters do not work on the web.
+- If the engine refuses the key or the month's searches are finished, the list says so.
+- Turn it off, or remove the watcher, and what it found there leaves, but for what you opened or kept.
+
+All that is found on the web is also in **From the web**, among your sources.
+
 ## A view
 
 A search of [filters](search.md) alone, such as the podcasts under 15 minutes, is a view: a list to come back to. It has no dot, because there is nothing it looks for. Search with the filters, then choose **Save view**; it is in Explore with the watchers, and you can pin it.
@@ -33,4 +46,4 @@ A watcher only shows you articles. A [rule](rules.md) does something to them: ma
 
 ## From elsewhere
 
-`otr watch`, the API and an agent over MCP add watchers, turn their notifications on or off (`otr watch ID -notify on`) and read what they found. An agent cannot set the address, nor allow a device.
+`otr watch`, the API and an agent over MCP add watchers, turn their notifications on or off (`otr watch ID -notify on`), have them look on the web (`otr watch ID -web on`) and read what they found. An agent cannot set the address, nor allow a device.

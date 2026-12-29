@@ -78,6 +78,7 @@ export function FoundSites({
   onLook,
   onOpen,
   onEngine,
+  onFollowSubject,
 }: {
   words: Words
   found: Discover
@@ -86,6 +87,8 @@ export function FoundSites({
   /** Goes to the articles of a site followed here. */
   onOpen: (source: Source) => void
   onEngine: () => void
+  /** Has every new article on the subject brought in, wherever it comes out. */
+  onFollowSubject: () => void
 }) {
   const { about, sites, busy, problem } = found
   // Until the first few are there, their places are kept, so that the page does not jump at each.
@@ -124,6 +127,11 @@ export function FoundSites({
       <p role="status" className={busy || (!problem && !sites.length) ? 'mt-4 text-body text-muted' : 'sr-only'}>
         {busy ? words.find.looking : problem ? '' : sites.length ? words.find.done(sites.length) : words.find.none}
       </p>
+      {!busy && !problem && (
+        <Button className="mt-6 max-lg:min-h-11" onClick={onFollowSubject}>
+          <Icon name="globe" size="sm" /> {words.find.watch}
+        </Button>
+      )}
       {problem && (
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Problem>{problemOf(words, problem)}</Problem>

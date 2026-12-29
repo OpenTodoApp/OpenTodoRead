@@ -49,7 +49,7 @@ type OnMap struct {
 // comes with the id of what was kept.
 func (s *Store) OnMap(ctx context.Context, items, kept []int64) ([]OnMap, error) {
 	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, coalesce((SELECT max(k.id) FROM memory k WHERE k.item_id = i.id), 0), i.title,
-		coalesce(nullif(sub.title, ''), s.title, ''), i.published, coalesce(st.read_at, 0) > 0, coalesce(st.later_at, 0) > 0
+		`+sourceName+`, i.published, coalesce(st.read_at, 0) > 0, coalesce(st.later_at, 0) > 0
 		FROM items i `+itemJoins+` WHERE i.id IN (SELECT value FROM json_each(?)) AND `+visible+`
 		UNION ALL SELECT 0, m.id, m.title, m.source, m.published, 1, 0 FROM memory m WHERE m.id IN (SELECT value FROM json_each(?))`,
 		idList(items), idList(kept))

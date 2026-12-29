@@ -549,17 +549,17 @@ var mcpTools = []schema{
 		"description": "The person's prompt for choosing their five, rewritten by the server's AI with what their corrections say. A draft only: show it to the person, and save it with set_pick_prompt if they agree.",
 		"inputSchema": object(nil, schema{"lang": schema{"type": "string", "enum": []string{"en", "it", "uk", "ru"}}})},
 	{"name": "list_watchers", "title": "Watchers", "annotations": readOnly,
-		"description": "The person's watchers, standing questions over what arrives, each with how many matching articles are new since the person last looked, and whether it notifies; devices are those the person allowed to be notified, none until they allow one in the app.",
+		"description": "The person's watchers, standing questions over what arrives, each with how many matching articles are new since the person last looked, whether it notifies, and whether it also looks for articles on the whole web (web; webProblem is why it could not last time); devices are those the person allowed to be notified, none until they allow one in the app.",
 		"inputSchema": object(nil, schema{})},
 	{"name": "watcher_news", "title": "What a watcher found", "annotations": readOnly,
 		"description": "The articles a watcher found, newest first: only the new ones unless all is true. It does not mark them seen.",
 		"inputSchema": object([]string{"id"}, schema{"id": str("A watcher id from list_watchers."), "all": schema{"type": "boolean"}})},
 	{"name": "watch", "title": "Watch", "annotations": schema{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
-		"description": "Adds a watcher: from now on, articles with all these words (as search finds them) are counted as new for the person. Tell the person what you watch. notify true also sends the devices the person allowed a notification when it finds something: only when they ask. An address to tell can only be set by the person in the app.",
-		"inputSchema": object([]string{"words"}, schema{"words": str("Words to look for, as in list_articles's query: \"exact words\", -word to leave out, title:, author:, source:, filters. Something to look for is needed, not only what to leave out. Of filters alone (kind:podcast minutes:<15) it is a view: a list to come back to, where nothing is ever new."), "name": str("Default the words."), "notify": schema{"type": "boolean"}})},
+		"description": "Adds a watcher: from now on, articles with all these words (as search finds them) are counted as new for the person. Tell the person what you watch. notify true also sends the devices the person allowed a notification when it finds something: only when they ask. web true also searches the whole web for new articles three times a day, with the person's own search engine and its paid or limited searches, so only when they ask; what it finds comes in as articles. An address to tell can only be set by the person in the app.",
+		"inputSchema": object([]string{"words"}, schema{"words": str("Words to look for, as in list_articles's query: \"exact words\", -word to leave out, title:, author:, source:, filters. Something to look for is needed, not only what to leave out. Of filters alone (kind:podcast minutes:<15) it is a view: a list to come back to, where nothing is ever new."), "name": str("Default the words."), "notify": schema{"type": "boolean"}, "web": schema{"type": "boolean"}})},
 	{"name": "change_watcher", "title": "Change a watcher", "annotations": changes,
-		"description": "Changes a watcher's words or name, or turns its notifications on the person's devices on or off (notify). What is not named stays as it is, and so does its address. If list_watchers names no device, tell the person to allow one in Settings › Notifications.",
-		"inputSchema": object([]string{"id"}, schema{"id": str("A watcher id from list_watchers."), "words": str("Written as for watch."), "name": schema{"type": "string"}, "notify": schema{"type": "boolean"}})},
+		"description": "Changes a watcher's words or name, or turns its notifications on the person's devices on or off (notify), or its search of the whole web (web, three searches a day of the person's; off also removes what it found there and they did not open or keep). What is not named stays as it is, and so does its address. If list_watchers names no device, tell the person to allow one in Settings › Notifications.",
+		"inputSchema": object([]string{"id"}, schema{"id": str("A watcher id from list_watchers."), "words": str("Written as for watch."), "name": schema{"type": "string"}, "notify": schema{"type": "boolean"}, "web": schema{"type": "boolean"}})},
 	{"name": "list_muted", "title": "Muted subjects", "annotations": readOnly,
 		"description": "The subjects the person muted: the words, until when (no until: until they end it) and how many articles each hides from the lists and today's five. Hidden articles are not read nor deleted: list_articles with a query finds them.",
 		"inputSchema": object(nil, schema{})},
@@ -2058,7 +2058,11 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		}
 		out := make([]map[string]any, 0, len(list))
 		for _, w := range list {
-			out = append(out, map[string]any{"id": w.ID, "name": w.Name, "words": w.Words, "entityId": w.EntityID, "new": w.New, "notify": w.Notify})
+			one := map[string]any{"id": w.ID, "name": w.Name, "words": w.Words, "entityId": w.EntityID, "new": w.New, "notify": w.Notify, "web": w.Web}
+			if w.WebProblem != "" {
+				one["webProblem"] = w.WebProblem
+			}
+			out = append(out, one)
 		}
 		devices, err := s.Store.Devices(ctx)
 		if err != nil {
@@ -2135,26 +2139,21 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 	case "watch":
 		var in struct {
 			Words, Name string
-			Notify      bool
+			Notify, Web bool
 		}
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		w := store.Watcher{Name: in.Name, Words: in.Words, Notify: in.Notify}
-		if err := s.checkTells(&w); err != nil {
+		w := store.Watcher{Name: in.Name, Words: in.Words, Notify: in.Notify, Web: in.Web}
+		if err := s.newWatcher(ctx, &w); err != nil {
 			return nil, err
 		}
-		if err := s.Store.AddWatcher(ctx, &w, s.Now()); errors.Is(err, store.ErrWatcher) {
-			return nil, errWatcher
-		} else if err != nil {
-			return nil, err
-		}
-		return map[string]any{"watcher": map[string]any{"id": w.ID, "name": w.Name, "words": w.Words, "notify": w.Notify}}, nil
+		return map[string]any{"watcher": map[string]any{"id": w.ID, "name": w.Name, "words": w.Words, "notify": w.Notify, "web": w.Web}}, nil
 	case "change_watcher":
 		var in struct {
 			ID          string
 			Words, Name *string
-			Notify      *bool
+			Notify, Web *bool
 		}
 		if err := decode(&in); err != nil {
 			return nil, err
@@ -2174,15 +2173,14 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		if in.Notify != nil {
 			w.Notify = *in.Notify
 		}
-		if err := s.checkTells(w); err != nil {
+		web := w.Web
+		if in.Web != nil {
+			w.Web = *in.Web
+		}
+		if err := s.keepWatcher(ctx, w, web); err != nil {
 			return nil, err
 		}
-		if err := s.Store.ChangeWatcher(ctx, w); errors.Is(err, store.ErrWatcher) {
-			return nil, errWatcher
-		} else if err != nil {
-			return nil, err
-		}
-		return map[string]any{"watcher": map[string]any{"id": w.ID, "name": w.Name, "words": w.Words, "notify": w.Notify}}, nil
+		return map[string]any{"watcher": map[string]any{"id": w.ID, "name": w.Name, "words": w.Words, "notify": w.Notify, "web": w.Web}}, nil
 	}
 	return nil, errUnknownTool
 }

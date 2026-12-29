@@ -7,17 +7,21 @@ import (
 	"time"
 )
 
+// origin is where item i comes from, to tell whether two articles on the same news are of two sources: those found on the
+// web are of as many as their sites.
+const origin = "(SELECT iif(o.url = '" + WebSourceURL + "', " + siteOf + "(i.url), o.id) FROM sources o WHERE o.id = i.source_id)"
+
 // ToEmbed is an article waiting for a vector.
 type ToEmbed struct {
-	ID                       int64
-	SourceID, Title, Content string
-	Published                time.Time
+	ID                     int64
+	Origin, Title, Content string
+	Published              time.Time
 }
 
 // Unembedded lists the newest articles published since then, or kept, that the person follows and that
 // have no vectors of model, with their passages.
 func (s *Store) Unembedded(ctx context.Context, model string, since time.Time, limit int) ([]ToEmbed, error) {
-	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.source_id, i.title, `+itemContent+`, i.published FROM items i `+itemPage+`
+	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, `+origin+`, i.title, `+itemContent+`, i.published FROM items i `+itemPage+`
 		WHERE (i.published >= ? OR i.id IN (SELECT item_id FROM memory WHERE item_id > 0))
 		AND NOT EXISTS (SELECT 1 FROM vectors v WHERE v.item_id = i.id AND v.model = ? AND v.passages IS NOT NULL)
 		AND EXISTS (SELECT 1 FROM subscriptions sub WHERE sub.source_id = i.source_id)
@@ -30,7 +34,7 @@ func (s *Store) Unembedded(ctx context.Context, model string, since time.Time, l
 	for rows.Next() {
 		var t ToEmbed
 		var published int64
-		if err := rows.Scan(&t.ID, &t.SourceID, &t.Title, &t.Content, &published); err != nil {
+		if err := rows.Scan(&t.ID, &t.Origin, &t.Title, &t.Content, &published); err != nil {
 			return nil, err
 		}
 		t.Published = time.Unix(published, 0)
@@ -61,7 +65,7 @@ func (s *Store) VectorCounts(ctx context.Context, model string, since time.Time)
 // Vector is one article's vector.
 type Vector struct {
 	ItemID    int64
-	SourceID  string
+	Origin    string
 	Published time.Time
 	Vec       []byte
 	Passages  []byte
@@ -72,7 +76,7 @@ type Vector struct {
 // Vectors calls each with the vectors of model of the articles published since then or kept, or by itemID when it is
 // not 0.
 func (s *Store) Vectors(ctx context.Context, model string, since time.Time, itemID int64, each func(Vector)) error {
-	rows, err := s.rd.QueryContext(ctx, `SELECT v.item_id, i.source_id, i.published, v.vec, coalesce(v.passages, x''),
+	rows, err := s.rd.QueryContext(ctx, `SELECT v.item_id, `+origin+`, i.published, v.vec, coalesce(v.passages, x''),
 		i.id IN (SELECT item_id FROM memory WHERE item_id > 0) FROM vectors v JOIN items i ON i.id = v.item_id
 		WHERE v.model = ? AND (i.published >= ? OR i.id = ? OR (? = 0 AND i.id IN (SELECT item_id FROM memory WHERE item_id > 0)))`,
 		model, since.Unix(), itemID, itemID)
@@ -83,7 +87,7 @@ func (s *Store) Vectors(ctx context.Context, model string, since time.Time, item
 	for rows.Next() {
 		var v Vector
 		var published int64
-		if err := rows.Scan(&v.ItemID, &v.SourceID, &published, &v.Vec, &v.Passages, &v.Kept); err != nil {
+		if err := rows.Scan(&v.ItemID, &v.Origin, &published, &v.Vec, &v.Passages, &v.Kept); err != nil {
 			return err
 		}
 		v.Published = time.Unix(published, 0)

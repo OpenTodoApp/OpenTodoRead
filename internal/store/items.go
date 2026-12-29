@@ -365,6 +365,10 @@ func (q Query) key() (key string, args []any, way string) {
 	return "i.published", nil, "DESC"
 }
 
+// sourceName is what the source of item i is called: the person's name for it, or its own. An article found on the web is
+// from its site, not from the source that holds them all.
+const sourceName = "iif(s.url = '" + WebSourceURL + "', " + siteOf + "(i.url), coalesce(nullif(sub.title, ''), s.title, ''))"
+
 // itemContent is the text of item i as it is read: its page's when there is one (p), or its feed's.
 const itemContent = "coalesce(nullif(p.content, ''), i.content)"
 
@@ -384,7 +388,7 @@ const itemPage = "LEFT JOIN item_pages p ON p.item_id = i.id"
 // listColumns are itemColumns without the text: a list shows the summary.
 var listColumns = strings.Replace(itemColumns, itemContent, "''", 1)
 
-var itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), i.url, i.title, i.author, ` + itemContent + `, i.summary,
+var itemColumns = `i.id, i.source_id, ` + sourceName + `, i.url, i.title, i.author, ` + itemContent + `, i.summary,
 	i.enclosure_url, i.enclosure_type, i.published, coalesce(st.read_at, 0), coalesce(st.touched_at, 0),
 	coalesce((SELECT json_group_array(label) FROM (SELECT label FROM item_labels WHERE item_id = i.id ORDER BY label)), '[]'),
 	coalesce((SELECT json_group_array(json_object('label', label, 'temporary', json(iif(temporary, 'true', 'false')))) FROM

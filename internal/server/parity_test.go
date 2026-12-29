@@ -160,7 +160,7 @@ var ways = map[string]way{
 	// Watchers.
 	"GET /api/v1/watchers":            {mcp: "list_watchers", cli: "watch"},
 	"POST /api/v1/watchers":           {mcp: "watch", cli: "watch"},
-	"PATCH /api/v1/watchers/{id}":     {mcp: "change_watcher", cli: "watch -notify"},
+	"PATCH /api/v1/watchers/{id}":     {mcp: "change_watcher", cli: "watch -notify, -web"},
 	"DELETE /api/v1/watchers/{id}":    {cli: "watch", gap: "removing a watcher on MCP"},
 	"POST /api/v1/watchers/{id}/seen": {mcp: "watcher_news", cli: "watch"},
 

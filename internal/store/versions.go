@@ -39,13 +39,13 @@ func (s *Store) WithVersions(ctx context.Context, items []Item) error {
 		it := &items[at[id]]
 		it.Versions, it.story = append(it.Versions, v), story
 		return nil
-	}, `SELECT a.item_id, a.story_id, i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), i.title, i.published, coalesce(st.read_at, 0)
+	}, `SELECT a.item_id, a.story_id, i.id, i.source_id, `+sourceName+`, i.title, i.published, coalesce(st.read_at, 0)
 		FROM story_items a JOIN story_items b ON b.story_id = a.story_id AND b.item_id != a.item_id JOIN items i ON i.id = b.item_id `+itemJoins+`
 		WHERE a.item_id IN (SELECT value FROM json_each(?)) AND `+visible+`
 		ORDER BY i.published DESC, i.id DESC`, idList(ids))
 	for i := range items {
 		it := &items[i]
-		if !slices.ContainsFunc(it.Versions, func(v Version) bool { return v.SourceID != it.SourceID }) {
+		if !slices.ContainsFunc(it.Versions, func(v Version) bool { return v.SourceID != it.SourceID || v.SourceName != it.SourceName }) {
 			it.Versions, it.story = nil, 0
 		}
 	}

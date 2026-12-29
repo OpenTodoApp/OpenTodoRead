@@ -38,7 +38,7 @@ func keepSaved(ctx context.Context, tx *sql.Tx) error {
 		}
 		text := keptText(html, summary)
 		res, err := tx.ExecContext(ctx, `INSERT INTO memory (item_id, url, title, author, source, published, content, text,
-			kept_at, ordered_at, from_saved) SELECT i.id, i.url, i.title, i.author, coalesce(nullif(sub.title, ''), s.title, ''),
+			kept_at, ordered_at, from_saved) SELECT i.id, i.url, i.title, i.author, `+sourceName+`,
 			i.published, ?, ?, st.saved_at, st.saved_at, 1 FROM items i JOIN item_states st ON st.item_id = i.id
 			JOIN sources s ON s.id = i.source_id LEFT JOIN subscriptions sub ON sub.source_id = i.source_id WHERE i.id = ?`,
 			html, text, id)

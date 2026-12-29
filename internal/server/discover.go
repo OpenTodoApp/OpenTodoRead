@@ -20,7 +20,8 @@ import (
 )
 
 // Finding new sites on the web (OpenSpec: sources, "New sites from the web"), with the search engine and the key of the
-// owner. Nothing is searched by itself: each search is one the person, or an agent for them, asks for.
+// owner. Each search is one the person, or an agent for them, asks for; only a watcher told to look on the web searches by
+// itself (webwatch.go).
 func (s *Server) discoverRoutes() {
 	s.handle("POST /api/v1/discover", signedIn.demoDenied(), s.discover)
 	s.handle("POST /api/v1/discover/refused", signedIn.demoDenied(), s.setRefused)
@@ -142,6 +143,10 @@ func (s *Server) setEngine(w http.ResponseWriter, r *http.Request, v *visitor) e
 	if err := errors.Join(s.Store.SetWebKey(c.Key), s.Store.SetSetting(r.Context(), engineSetting, raw)); err != nil {
 		return err
 	}
+	if err := s.Store.LookAgain(r.Context()); err != nil {
+		return err
+	}
+	s.wakeWeb()
 	return s.getEngine(w, r, v)
 }
 

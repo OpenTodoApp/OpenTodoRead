@@ -68,7 +68,12 @@ type Server struct {
 	limit  limiter
 	// aiLimit counts uses of the AI, which are paid for.
 	aiLimit  limiter
-	webLimit limiter // searches of the web for new sites, each of which opens many of them
+	webLimit limiter // searches of the web, each of which opens many sites
+	webDay   limiter // the searches of the watchers in a day
+	// webWake has the watchers of the web look at once (webwatch.go).
+	webWake chan struct{}
+	// webNow are the ids of the watchers looking there now.
+	webNow sync.Map
 	// feedLimit counts who asks for the shared feeds (share.go).
 	feedLimit limiter
 	// tagWake starts a pass of the tagger now, rather than at its next turn.
@@ -191,8 +196,8 @@ func New(c Config) *Server {
 		c.Observe = observe.New(c.Now, nil)
 	}
 	s := &Server{Config: c, mux: http.NewServeMux(), answersIn: answersIn, minute: time.Minute, limit: limiter{every: time.Minute, most: 10},
-		aiLimit: limiter{every: time.Minute, most: 20}, webLimit: limiter{every: time.Minute, most: 6}, feedLimit: limiter{every: time.Minute, most: 60}, tagWake: make(chan struct{}, 1),
-		vecWake: make(chan struct{}, 1), skyWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1), servicesWake: make(chan struct{}, 1),
+		aiLimit: limiter{every: time.Minute, most: 20}, webLimit: limiter{every: time.Minute, most: 6}, webDay: limiter{every: 24 * time.Hour, most: webMostDay}, feedLimit: limiter{every: time.Minute, most: 60}, tagWake: make(chan struct{}, 1),
+		vecWake: make(chan struct{}, 1), skyWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1), servicesWake: make(chan struct{}, 1), webWake: make(chan struct{}, 1),
 		pageWake: make(chan struct{}, 1), waitingWake: make(chan struct{}, 1), pageBusy: map[int64]chan struct{}{}, writing: newSoundWork[writtenSoFar](), speaking: newSoundWork[saidSoFar]()}
 	if c.Store != nil {
 		s.images = newImageCache(c.Store.Dir(), imageCacheMax)
