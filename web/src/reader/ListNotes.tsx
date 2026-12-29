@@ -19,7 +19,7 @@ function Ask({
   onNo: () => void
 }) {
   return (
-    <div role="status" className="mx-2 mb-2 flex flex-col gap-2 rounded-card bg-surface px-4 py-3 text-meta shadow-1">
+    <div role="status" className="mx-2 mb-2 flex flex-col gap-2 rounded-card bg-sunken px-4 py-3 text-meta">
       <p className="text-default">{text}</p>
       <div className="flex gap-2">
         <Button variant="primary" size="sm" onClick={onYes}>
@@ -124,11 +124,11 @@ export function EmptyList({
     <div className="flex flex-col items-start gap-2 px-6 py-10 max-lg:items-center max-lg:py-16 max-lg:text-center">
       <span
         aria-hidden
-        className="mb-2 flex size-14 items-center justify-center rounded-full bg-surface text-muted lg:hidden"
+        className="mb-2 flex size-14 items-center justify-center rounded-full bg-sunken text-muted lg:hidden"
       >
         <Icon name={icon} size="lg" />
       </span>
-      <h2 className="text-h3 font-semibold text-strong">{title}</h2>
+      <h2 className="part-title">{title}</h2>
       <p className="max-w-[40ch] text-body text-muted">{body}</p>
       {noSources && (
         <div className="mt-2 flex flex-wrap gap-2 max-lg:justify-center">

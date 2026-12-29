@@ -567,7 +567,11 @@ export const VideoArticle: StoryObj = {
 export const TextLook: StoryObj = {
   render: () => (
     <div className="w-64 p-1">
-      <TextLookPanel words={words} look={{ size: 'large', width: 'default' }} onChange={nothing} />
+      <TextLookPanel
+        words={words}
+        look={{ size: 'large', width: 'default', spacing: 'default', face: 'default' }}
+        onChange={nothing}
+      />
     </div>
   ),
 }
@@ -1207,7 +1211,7 @@ const marks: Mark[] = [
   { id: 2, quote: 'Un ripristino è la prova.', at: 0, createdAt: '2026-08-02T10:00:00Z', keptId: 5, title: 'Le copie' },
 ]
 
-const todayPage = (picks: Item[], more: boolean) => (
+const todayPage = (picks: Item[], more: boolean, waiting: Item[] = []) => (
   <main className="min-h-dvh bg-surface">
     <TodayPage
       words={words}
@@ -1215,9 +1219,10 @@ const todayPage = (picks: Item[], more: boolean) => (
       me={{ email: 'ada@example.com', name: 'Ada' }}
       now={NOW}
       picks={picks}
+      waiting={waiting}
       halfway={picks.some((p) => !p.read) ? { ...items[1], title: 'Le case in cui siamo cresciuti' } : undefined}
       more={more}
-      decide={(it) => deciding(it.id === picks[2].id && !it.read)}
+      decide={(it) => deciding(it.id === picks[2]?.id && !it.read)}
       onOpen={nothing}
       onListen={() => nothing}
       onCorrect={nothing}
@@ -1247,6 +1252,15 @@ export const Today: StoryObj = {
 
 // Without a picture an article has only its words.
 export const TodayWords: StoryObj = { render: () => todayPage(today.picks.slice(0, 3), true) }
+
+// A day that brought one article goes on with what waits under To read.
+export const TodayThin: StoryObj = {
+  render: () =>
+    todayPage([{ ...today.picks[0], read: false }], false, [
+      { ...items[2], id: 801 },
+      { ...items[3], id: 802 },
+    ]),
+}
 
 // All read, and nothing else to read: the page ends all the same.
 export const TodayOver: StoryObj = {

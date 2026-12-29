@@ -41,13 +41,13 @@ export function Pause({
   if (rest === 0 && !enough)
     return (
       <section aria-label={words.nothingLeft} className="mx-2 my-8 flex flex-col items-center gap-3 px-4 text-center">
-        <p className="text-h3 text-strong">{words.nothingLeft}</p>
+        <p className="part-title">{words.nothingLeft}</p>
         <p className="text-meta text-muted">{words.nothingLeftBody}</p>
       </section>
     )
   return (
     <section aria-label={words.doneOrMore} className="mx-2 my-8 flex flex-col items-center gap-3 px-4 text-center">
-      <p className="text-h3 text-strong">{enough ? words.enoughToday : words.doneOrMore}</p>
+      <p className="part-title">{enough ? words.enoughToday : words.doneOrMore}</p>
       <p className="text-meta text-muted">{words.restStays(rest)}</p>
       <div className="flex gap-2">
         {!enough && <Button onClick={onStop}>{words.enough}</Button>}

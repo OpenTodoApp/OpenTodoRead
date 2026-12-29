@@ -13,6 +13,118 @@
   font-display: swap;
 }
 
+/* Typefaces to read in, one of which a person may choose (reader/textLook.ts): loaded only then. SIL Open Font License. */
+@font-face {
+  font-family: 'OpenTodo Literata';
+  src: url('./assets/fonts/Literata-latin-normal.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+20-7E, U+A0-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC,
+    U+300-304, U+308-30A, U+323, U+327, U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9,
+    U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026,
+    U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'OpenTodo Literata';
+  src: url('./assets/fonts/Literata-latin-italic.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range:
+    U+20-7E, U+A0-FF, U+131, U+152-153, U+1D5-1D8, U+1DB-1DC, U+1FA-1FB, U+22A-22D, U+2BB-2BC, U+2C6, U+2DA, U+2DC,
+    U+300-304, U+308-30A, U+323, U+327, U+1E08-1E09, U+1E2E-1E2F, U+1E4C-1E4F, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9,
+    U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2009, U+200B, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026,
+    U+2032-2033, U+2039-203A, U+2044, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'OpenTodo Literata';
+  src: url('./assets/fonts/Literata-latin-ext-normal.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+20, U+A0, U+100-130, U+132-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1C4-1DC, U+1E6-1E7, U+1EA-1EB,
+    U+1FA-21B, U+22A-22D, U+230-233, U+237, U+251, U+259, U+261, U+2B9-2BA, U+2BC, U+2BE-2BF, U+2C7-2CC, U+2DD,
+    U+300-301, U+303-304, U+308-309, U+323, U+1E08-1E09, U+1E0C-1E0F, U+1E14-1E17, U+1E1C-1E1D, U+1E20-1E21,
+    U+1E24-1E25, U+1E2A-1E2B, U+1E2E-1E2F, U+1E36-1E3B, U+1E42-1E49, U+1E4C-1E53, U+1E5A-1E69, U+1E6C-1E6F, U+1E78-1E7B,
+    U+1E80-1E85, U+1E8E-1E8F, U+1E92-1E93, U+1E97, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7,
+    U+20A9, U+20AB, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BC-20BD, U+2113;
+}
+@font-face {
+  font-family: 'OpenTodo Literata';
+  src: url('./assets/fonts/Literata-latin-ext-italic.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range:
+    U+20, U+A0, U+100-130, U+132-151, U+154-17E, U+18F, U+192, U+1A0-1A1, U+1AF-1B0, U+1C4-1DC, U+1E6-1E7, U+1EA-1EB,
+    U+1FA-21B, U+22A-22D, U+230-233, U+237, U+251, U+259, U+261, U+2B9-2BA, U+2BC, U+2BE-2BF, U+2C7-2CC, U+2DD,
+    U+300-301, U+303-304, U+308-309, U+323, U+1E08-1E09, U+1E0C-1E0F, U+1E14-1E17, U+1E1C-1E1D, U+1E20-1E21,
+    U+1E24-1E25, U+1E2A-1E2B, U+1E2E-1E2F, U+1E36-1E3B, U+1E42-1E49, U+1E4C-1E53, U+1E5A-1E69, U+1E6C-1E6F, U+1E78-1E7B,
+    U+1E80-1E85, U+1E8E-1E8F, U+1E92-1E93, U+1E97, U+1E9E, U+1EF2-1EF9, U+2020, U+20A1, U+20A3-20A4, U+20A6-20A7,
+    U+20A9, U+20AB, U+20AD-20AE, U+20B1-20B2, U+20B4-20B5, U+20B8-20BA, U+20BC-20BD, U+2113;
+}
+@font-face {
+  font-family: 'OpenTodo Literata';
+  src: url('./assets/fonts/Literata-cyrillic-normal.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+20, U+A0, U+301, U+401-44F, U+451-45F, U+490-491, U+4B0-4B1, U+2116;
+}
+@font-face {
+  font-family: 'OpenTodo Literata';
+  src: url('./assets/fonts/Literata-cyrillic-italic.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+20, U+A0, U+301, U+401-44F, U+451-45F, U+490-491, U+4B0-4B1, U+2116;
+}
+@font-face {
+  font-family: 'OpenTodo Atkinson';
+  src: url('./assets/fonts/Atkinson-latin-normal.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+20-7E, U+A0-AC, U+AE-B4, U+B6-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+2009,
+    U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'OpenTodo Atkinson';
+  src: url('./assets/fonts/Atkinson-latin-italic.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range:
+    U+20-7E, U+A0-AC, U+AE-B4, U+B6-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-301, U+303-304, U+308, U+2009,
+    U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215;
+}
+@font-face {
+  font-family: 'OpenTodo Atkinson';
+  src: url('./assets/fonts/Atkinson-latin-ext-normal.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+20, U+A0, U+100-107, U+10A-113, U+116-11B, U+11E-123, U+126-127, U+12A-12B, U+12E-130, U+132-133, U+136-137,
+    U+139-13E, U+141-148, U+150-151, U+154-155, U+158-15B, U+15E-165, U+16A-16B, U+16E-17E, U+192, U+218-21B, U+237,
+    U+2C7, U+2C9, U+2DD, U+300-301, U+303-304, U+308, U+1E80-1E85, U+1E9E, U+1EF2-1EF3, U+2020, U+20B9, U+2113;
+}
+@font-face {
+  font-family: 'OpenTodo Atkinson';
+  src: url('./assets/fonts/Atkinson-latin-ext-italic.woff2') format('woff2');
+  font-weight: 200 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range:
+    U+20, U+A0, U+100-107, U+10A-113, U+116-11B, U+11E-123, U+126-127, U+12A-12B, U+12E-130, U+132-133, U+136-137,
+    U+139-13E, U+141-148, U+150-151, U+154-155, U+158-15B, U+15E-165, U+16A-16B, U+16E-17E, U+192, U+218-21B, U+237,
+    U+2C7, U+2C9, U+2DD, U+300-301, U+303-304, U+308, U+1E80-1E85, U+1E9E, U+1EF2-1EF3, U+2020, U+20B9, U+2113;
+}
+
 @custom-variant dark {
   &:where([data-theme='dark'], [data-theme='dark'] *) {
     @slot;
@@ -38,8 +150,8 @@
     Arial,
     sans-serif
   );
-  /* Reading: a serif from the system, no download. */
-  --font-serif: ui-serif, 'Iowan Old Style', 'Charter', Georgia, serif;
+  /* Reading: a serif from the system, no download, or the typeface the person chose. */
+  --font-serif: var(--read-font, var(--read-usual));
   --color-canvas: var(--ot-canvas);
   --color-surface: var(--ot-surface);
   --color-paper: var(--ot-paper);
@@ -253,6 +365,7 @@
   --ot-hue-slate-text: color-mix(in oklch, var(--ot-hue-slate-solid) var(--ot-mix-hue-text-light), oklch(0 0 0));
 }
 :root {
+  --read-usual: ui-serif, 'Iowan Old Style', 'Charter', Georgia, serif;
   /* The greens of the marks of the family's apps (ui/AppMark.tsx): the same in every theme, as they are logos. */
   --brand-green: #12b886;
   --brand-green-deep: #0f7a5f;
@@ -675,47 +788,40 @@
 
 /* The primitives' classes (src/ui), as in OpenTodo. */
 @layer components {
-  /* The title of a page and of a part of it, in the type articles are read in; and rows on the white page, a hairline
-     between them. */
+  /* The name of a page and of a part of it, in the type that is read here (one-look): every page has the same. */
   .page-title {
-    font-family: var(--font-serif);
-    font-size: 2rem;
-    line-height: 1.12;
-    letter-spacing: -0.015em;
-    color: var(--text-color-strong);
+    @apply font-serif text-[2rem] leading-[1.12] font-normal tracking-[-0.015em] text-strong;
   }
   .part-title {
-    font-family: var(--font-serif);
-    font-size: 1.375rem;
-    line-height: 1.25;
-    color: var(--text-color-strong);
+    @apply font-serif text-[1.375rem] leading-tight font-normal text-strong;
   }
+  /* What the page fades into under a phone's bars, the player's too, so that no line shows between them. */
+  .bar-fade {
+    height: calc(6.5rem + var(--player-room, 0px) + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--ui-page, var(--color-surface)) calc(100% - 2.5rem), transparent);
+  }
+  body:not(:has([data-played])) [data-reading] {
+    --player-room: 0px;
+  }
+  /* A plain search in a page: a quiet field with its icon (SearchField has the one with filters). */
+  .search-box {
+    @apply flex items-center gap-2 rounded-control bg-sunken px-3 py-2 text-body text-muted has-focus-visible:outline-2 has-focus-visible:outline-focus max-lg:min-h-11 max-lg:rounded-xl;
+  }
+  .search-box > input {
+    @apply min-w-0 flex-1 bg-transparent text-body text-default outline-none placeholder:text-faint;
+  }
+  /* A list of rows on the page itself (one-look): a hairline between them, and no card around. */
   .row-list > li + li {
-    border-top: 1px solid var(--border-color-soft);
+    padding-top: 1px;
+    background: linear-gradient(var(--border-color-soft), var(--border-color-soft)) center top / calc(100% - 1.5rem) 1px
+      no-repeat;
   }
-  /* A group of rows on a phone (phone-look): inset from the edges, round, on the ground, a hairline between rows. On a
-     computer it is the plain list it was. */
-  .phone-group {
-    @media (width < 64rem) {
-      margin-inline: 0.75rem;
-      padding: 0;
-      border-radius: var(--radius-phone-card);
-      background: var(--color-surface);
-      overflow: clip;
-      & > li + li {
-        border-top: 1px solid var(--border-color-soft);
-      }
-    }
+  /* The room of a page beside the sidebar: every title starts at the same place. Lists take a narrower column. */
+  .page {
+    @apply mx-auto w-full max-w-[62rem] px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] lg:px-12 lg:pt-14;
   }
-  /* The small label over a group on a phone, as OpenTodo's "Yours". */
-  .phone-label {
-    @media (width < 64rem) {
-      padding: 1.25rem 1.75rem 0.375rem;
-      font-size: var(--text-meta);
-      line-height: var(--text-meta--line-height);
-      font-weight: 500;
-      color: var(--color-muted);
-    }
+  .page--list {
+    @apply max-w-[52rem];
   }
   .ui-btn {
     @apply relative inline-flex max-w-full items-center justify-center gap-2 rounded-control text-center font-medium transition duration-(--duration-ui) ease-calm disabled:cursor-not-allowed disabled:opacity-50 aria-busy:cursor-progress;
@@ -811,7 +917,7 @@
 /* An article: a serif, a readable measure, and the content of any source made calm. */
 .article-title {
   /* It grows half as much as the text, or a long word would not fit a phone. */
-  font: 400 calc(1.875rem * (0.5 + var(--read-scale, 1) / 2)) / 1.12 var(--font-serif);
+  font: 400 calc(1.875rem * (0.5 + var(--read-scale, 1) / 2)) / 1.12 var(--read-font, var(--read-usual));
   letter-spacing: -0.015em;
   overflow-wrap: anywhere;
   @media (min-width: 64rem) {
@@ -820,14 +926,14 @@
   }
 }
 .article {
-  font-family: var(--font-serif);
+  font-family: var(--read-font, var(--read-usual));
   /* --read-scale is the size the person chose on this device (reader/textLook.ts). */
   font-size: calc(1.1875rem * var(--read-scale, 1));
-  line-height: 1.65;
+  line-height: calc(1.65 * var(--read-leading, 1));
   overflow-wrap: anywhere;
   @media (min-width: 64rem) {
     font-size: calc(1.25rem * var(--read-scale, 1));
-    line-height: 1.7;
+    line-height: calc(1.7 * var(--read-leading, 1));
   }
   /* Going to a paragraph stops below the bar above the article. */
   & * {

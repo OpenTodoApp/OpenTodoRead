@@ -95,7 +95,7 @@ export function FoundSites({
       <h2 id="found-sites" className="part-title break-words">
         {words.find.about(about)}
       </h2>
-      <ul className="row-list mt-4">
+      <ul className="row-list -mx-3 mt-4">
         {sites.map((p) => (
           <SiteRow
             key={p.site.url}
@@ -111,7 +111,7 @@ export function FoundSites({
           <li
             key={`waiting-${i}`}
             aria-hidden
-            className="flex items-center gap-4 py-4 max-lg:gap-3 motion-safe:animate-pulse"
+            className="flex items-center gap-4 px-3 py-4 max-lg:gap-3 motion-safe:animate-pulse"
           >
             <span className="size-8 shrink-0 rounded-control bg-(--ot-border-soft)" />
             <span className="flex flex-1 flex-col gap-2">
@@ -168,7 +168,7 @@ function SiteRow({
   const name = site.title || at
   if (did === 'refused')
     return (
-      <li className="flex min-h-11 items-center justify-between gap-3 py-2 text-body text-muted">
+      <li className="flex min-h-11 items-center justify-between gap-3 px-3 py-2 text-body text-muted">
         <span role="status" className="min-w-0 truncate">
           {words.find.refused(name)}
         </span>
@@ -184,7 +184,7 @@ function SiteRow({
       .map((a) => a.title)
       .join(' · ')
   return (
-    <li className="settings-in relative grid grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-[auto_1fr] items-start gap-x-4 py-4 max-lg:gap-x-3">
+    <li className="settings-in relative grid grid-cols-[auto_minmax(0,1fr)_auto] grid-rows-[auto_1fr] items-start gap-x-4 px-3 py-4 max-lg:gap-x-3">
       <div className="row-span-2">
         <SourceAvatar name={name} />
       </div>

@@ -153,7 +153,8 @@ nothing came in 30 days, never when the person has followed it
 for a week, it wrote at least 3 articles in 30 days and none was opened, loved when the person
 opened at least 2 and at least 40% of them or gave it more room in the five. A summary SHALL count the sources, the
 folders, each care group and the last week. A person SHALL make one change to many sources at once: their folder, how
-often they are fetched, their weight in the five, or unfollowing them. All of it SHALL be on the API, the MCP server and
+often they are fetched, their weight in the five, or unfollowing them. The page SHALL name only the care groups that have a source in them, and the boxes to choose several sources SHALL show once
+the person asks to select. All of it SHALL be on the API, the MCP server and
 the CLI.
 
 #### Scenario: Sources never read
@@ -170,6 +171,11 @@ the CLI.
 
 - **WHEN** an agent asks to move sources and change their weight in the same call
 - **THEN** the request is refused with a reason
+
+#### Scenario: All is well
+
+- **WHEN** every source fetches and is read
+- **THEN** no group of zero is shown
 
 #### Scenario: Just followed
 

@@ -1,3 +1,4 @@
+import { MenuButton } from './MenuButton'
 import { useState, type RefObject } from 'react'
 import { isSubject } from '../discover/useDiscover'
 import type { Words } from '../i18n/words'
@@ -33,17 +34,8 @@ export function FirstSource({
   ]
   return (
     <section aria-labelledby="first-source" className="flex w-full min-w-0 flex-1 flex-col lg:overflow-y-auto">
-      <div className="px-4 pt-[max(1rem,env(safe-area-inset-top))] lg:hidden">
-        <Button
-          variant="ghost"
-          size="sm"
-          className="ui-btn--icon -ml-2"
-          aria-label={words.menu}
-          aria-haspopup="dialog"
-          onClick={onMenu}
-        >
-          <Icon name="menu" />
-        </Button>
+      <div className="flex justify-end px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] lg:hidden">
+        <MenuButton words={words} onMenu={onMenu} />
       </div>
       <div className="mx-auto flex w-full max-w-[40rem] flex-col gap-8 px-4 pt-[14vh] pb-8 lg:px-8">
         <h1 id="first-source" className="font-serif text-[2rem] leading-tight text-strong">

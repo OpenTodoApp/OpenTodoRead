@@ -3141,6 +3141,7 @@ type today struct {
 		article
 		Why string `json:"why"`
 	} `json:"upcoming"`
+	Waiting []article `json:"waiting"`
 }
 
 func printToday(out io.Writer, err error, t *today) error {
@@ -3151,11 +3152,21 @@ func printToday(out io.Writer, err error, t *today) error {
 		fmt.Fprintln(out, "Chosen. otr today shows them.")
 		return nil
 	}
+	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+	waiting := func() error {
+		if len(t.Waiting) == 0 {
+			return nil
+		}
+		fmt.Fprintln(out, "\nWaiting under To read:")
+		for _, w := range t.Waiting {
+			fmt.Fprintf(tw, "%d\t%s\t%s\n", w.ID, w.Source, w.Title)
+		}
+		return tw.Flush()
+	}
 	if len(t.Picks) == 0 {
 		fmt.Fprintln(out, "Nothing unread to choose from.")
-		return nil
+		return waiting()
 	}
-	tw := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
 	for _, p := range t.Picks {
 		mark := " "
 		if p.Skipped {
@@ -3178,6 +3189,9 @@ func printToday(out io.Writer, err error, t *today) error {
 		if err := tw.Flush(); err != nil {
 			return err
 		}
+	}
+	if err := waiting(); err != nil {
+		return err
 	}
 	if t.Note != "" {
 		fmt.Fprintf(out, "The AI did not choose: %s\n", t.Note)

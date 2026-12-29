@@ -596,6 +596,7 @@ export function Reader({
     const set = (i: Item) => (i.id === item.id ? { ...i, ...change } : i)
     const all = (list: Item[]) => list.map(set)
     if (inList) setItems(all)
+    list.changeWaiting(all)
     setExplore((e) => e && inExplore(e, all))
     podcasts.change(all)
     library.setItems(all)
@@ -1006,8 +1007,11 @@ export function Reader({
   const resting = paced && enough && items.length > 0 && !onToday
   // The five of today, while the five in view are today's: shown as their own small edition.
   const fiveView = onToday && !!today && today.picks.length > 0 && batch.join() === today.picks.map((x) => x.id).join()
+  // On a day that brought fewer than five, what waits under To read goes on after them.
+  const waiting = (onToday && (fiveView || items.length === 0) && today?.waiting) || nothing
   // Nothing to list, and nothing that says why: the empty list does.
-  const empty = list.loaded && items.length === 0 && rest === 0 && !asker.answer && !asker.asking
+  const empty =
+    list.loaded && items.length === 0 && waiting.length === 0 && rest === 0 && !asker.answer && !asker.asking
   // Who follows nothing is asked for a first site, in place of the list to read.
   const first = empty && followed.known && sources.length === 0 && plain(place) && place.show === 'unread' && !open
   const canMarkAll =
@@ -1031,7 +1035,7 @@ export function Reader({
     return shown.slice(at + 1).find(left) ?? shown.find(left) ?? items.find(left)
   }
   // Today's own page, unless a search is being written or there is nothing at all to show.
-  const todayPage = onToday && items.length > 0 && !typed && !asker.asking && !asker.answer
+  const todayPage = onToday && (items.length > 0 || waiting.length > 0) && !typed && !asker.asking && !asker.answer
   // From Today an article always has the whole window; from a list, unless the person wants the two side by side.
   const whole = columns.one || onToday || laid
   /** Searches the web for sites about a subject, in Explore. */
@@ -1220,7 +1224,7 @@ export function Reader({
 
   return (
     <div
-      className={`flex min-h-dvh flex-col lg:bg-sidebar ${laidPage || ((open || todayPage) && !over && !memory && !page) ? 'max-lg:bg-surface' : 'max-lg:bg-ground'} lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 ${open || over ? '' : tabBarRoom}`}
+      className={`flex min-h-dvh flex-col lg:bg-sidebar ${over ? 'max-lg:bg-ground' : 'max-lg:bg-surface'} lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 ${open || over ? '' : tabBarRoom}`}
     >
       {reached !== 'server' && (
         <p role="status" className="bg-info-soft px-4 py-1.5 text-center text-meta text-on-info-soft">
@@ -1434,7 +1438,7 @@ export function Reader({
               <div className="flex w-full min-w-0 flex-1 lg:min-h-0">
                 <section
                   aria-label={title}
-                  className={`w-full min-w-0 flex-col lg:min-h-0 lg:flex-1 ${todayPage ? 'bg-surface' : onToday ? 'lg:bg-surface' : ''} ${todayPage ? '' : onToday ? 'lg:*:mx-auto lg:*:w-full lg:*:max-w-[56rem] lg:pt-8' : 'lg:*:pr-[max(1rem,100%-56rem)]'} ${open ? 'hidden' : 'flex'} ${whole ? '' : 'lg:flex lg:border-r lg:border-default'}`}
+                  className={`w-full min-w-0 flex-col lg:min-h-0 lg:flex-1 ${todayPage ? '' : whole ? 'lg:*:pr-[max(1.5rem,50%-23rem)] lg:*:pl-[max(1.5rem,50%-23rem)] lg:pt-10' : ''} ${open ? 'hidden' : 'flex'} ${whole ? '' : 'lg:flex lg:border-r lg:border-default'}`}
                 >
                   {!todayPage && (!onToday || list.loaded) && (
                     <ListHeader
@@ -1531,7 +1535,8 @@ export function Reader({
                         lang={lang}
                         me={me}
                         picks={shown.filter((i) => !putOff(i) && !(i as Chosen).skipped)}
-                        halfway={halfway.find((i) => i.id !== inPlayer?.item.id)}
+                        waiting={waiting}
+                        halfway={halfway.find((i) => i.id !== inPlayer?.item.id && !waiting.includes(i))}
                         more={rest > 0}
                         decide={deciding}
                         onOpen={(it) => void show(it)}
@@ -1554,7 +1559,7 @@ export function Reader({
                       className={
                         cards
                           ? `${cardsGrid} flex-1 overflow-y-auto ${empty ? 'hidden' : ''}`
-                          : `phone-group flex-1 overflow-y-auto lg:px-1 lg:pb-4 max-lg:mb-4 max-lg:flex-none ${empty ? 'hidden' : ''}`
+                          : `row-list flex-1 overflow-y-auto pb-4 lg:px-1 ${whole ? 'lg:*:-mx-3' : ''} max-lg:flex-none max-lg:px-2 ${empty ? 'hidden' : ''}`
                       }
                     >
                       {(resting || (onToday && !typed) ? [] : shown).map((item, i) => {
@@ -1571,7 +1576,7 @@ export function Reader({
                         return cards ? (
                           <Piece key={item.id} inList {...row} />
                         ) : (
-                          <ItemRow key={item.id} within={place.label} {...row} />
+                          <ItemRow key={item.id} within={place.label} sourced={!place.source} {...row} />
                         )
                       })}
                       {list.loaded && paced && !resting && through && (rest > 0 || items.length > 0) && (
@@ -1688,16 +1693,7 @@ export function Reader({
           )}
         </Sheet>
       </div>
-      {!open && !over && (
-        <TabBar
-          words={words}
-          current={home}
-          byDate={byDate}
-          page={laidPage || (home === 'today' && todayPage)}
-          onTab={goHome}
-          onAsk={find}
-        />
-      )}
+      {!open && !over && <TabBar words={words} current={home} byDate={byDate} onTab={goHome} onAsk={find} />}
       {asksWhy && fiveView && today && (
         <WhyThese
           words={words}
@@ -1945,6 +1941,8 @@ export function Reader({
     </div>
   )
 }
+
+const nothing: Item[] = []
 
 /** The unread articles of some sources: episodes are in the podcasts' own place. */
 const articlesIn = (list: Source[]) => list.reduce((n, s) => n + s.unread - (s.episodes ?? 0), 0)

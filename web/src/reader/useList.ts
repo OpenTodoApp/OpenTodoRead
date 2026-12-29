@@ -252,6 +252,9 @@ export function useList({
     paced,
     batch,
     today,
+    /** Something changed in what waits on a thin day. */
+    changeWaiting: (change: (list: Item[]) => Item[]) =>
+      setToday((t) => t && { ...t, waiting: t.waiting && change(t.waiting) }),
     proposal: proposals[0] as PickProposal | undefined,
     peek,
     setPeek,

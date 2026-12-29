@@ -25,8 +25,8 @@ export function Pills({
       type="button"
       aria-pressed={on}
       onClick={() => (typeof to === 'function' ? to() : onPlace(to))}
-      className={`shrink-0 cursor-pointer rounded-full px-3 py-1 text-meta ${
-        on ? 'bg-accent text-on-accent' : 'bg-surface text-default hover:bg-hover'
+      className={`shrink-0 cursor-pointer rounded-full px-3.5 py-1.5 text-body pointer-coarse:min-h-11 ${
+        on ? 'bg-accent text-on-accent' : 'bg-sunken text-default hover:bg-hover'
       }`}
     >
       {label}
