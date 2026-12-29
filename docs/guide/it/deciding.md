@@ -65,7 +65,7 @@ Un elenco da leggere mostra cinque articoli alla volta, poi chiede se continuare
 
 ## L’indice di un testo lungo
 
-Un libro, o un articolo di almeno dieci minuti con tre titoli o più, ha in alto un bottone con una lista: **Indice**. Mostra i capitoli, i minuti di ognuno e quello in cui sei; premine uno per andarci. **Ascolta** è allora dietro i tre puntini. I nomi sono i titoli nel testo: un libro che non segna i capitoli come titoli qui non ha un indice.
+Un libro o un articolo di almeno dieci minuti, con tre capitoli o titoli o più, ha in alto un bottone con una lista: **Indice**. Mostra i capitoli, i minuti di ognuno e quello in cui sei; premine uno per andarci. **Ascolta** è allora dietro i tre puntini. Un EPUB mostra il proprio indice, quando ce l’ha. Tutto il resto, e un libro aggiunto prima che Read sapesse farlo, mostra i titoli del testo.
 
 ## Con la tastiera
 

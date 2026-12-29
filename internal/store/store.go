@@ -621,6 +621,8 @@ var migrations = []string{
 	 UPDATE sources SET etag = '', last_modified = '', next_fetch = 0
 	   WHERE id IN (SELECT source_id FROM items WHERE enclosure_url != '' AND lower(enclosure_type) LIKE 'audio/%');
 	 DELETE FROM picks WHERE item_id IN (SELECT id FROM items WHERE enclosure_url != '' AND lower(enclosure_type) LIKE 'audio/%');`,
+	// 56: the contents a book gives of itself.
+	`ALTER TABLE item_files ADD COLUMN chapters TEXT NOT NULL DEFAULT ''; -- JSON: content.Chapter; empty: it gives none`,
 }
 
 const databaseFile = "read.db"

@@ -176,7 +176,7 @@ export function ArticleView({
     !putOff(item) && item.page !== 'wanted' && !item.video,
   )
   const html = translation?.content ?? item.content ?? `<p>${item.summary}</p>`
-  const chapters = useChapters(text, html, isEpisode(item) || item.video ? 0 : item.minutes)
+  const chapters = useChapters(text, html, isEpisode(item) || item.video ? 0 : item.minutes, item.chapters)
   const contents = !pages && chapters.length > 0
   const showPages = (on: boolean) => setChosen({ ...look, pages: on, place: on ? placeIn(text.current!) : look.place })
   // Back to the text where it was left.

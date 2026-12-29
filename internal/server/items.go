@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/document"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/transcript"
@@ -101,6 +102,9 @@ type itemView struct {
 	Said *bool `json:"said,omitempty"`
 	// Entities are who and what the article is about; only an article read on its own has them.
 	Entities []store.Entity `json:"entities,omitempty"`
+	// Chapters is the contents a book gives of itself, when it does: At is the id of an element of content. Only a book
+	// read on its own has them.
+	Chapters []content.Chapter `json:"chapters,omitempty"`
 	// Spoken is the sound made of the article, at /audio; only an article read on its own has it.
 	Spoken *spokenView `json:"spoken,omitempty"`
 }
@@ -334,6 +338,11 @@ func (s *Server) answerItem(w http.ResponseWriter, r *http.Request, it *store.It
 	}
 	if view.Entities, err = s.Store.ItemEntities(r.Context(), it.ID); err != nil {
 		return err
+	}
+	if view.File == document.EPUB {
+		if view.Chapters, err = s.Store.Chapters(r.Context(), it.ID); err != nil {
+			return err
+		}
 	}
 	if a, err := s.spoken(r.Context(), it); err != nil {
 		return err

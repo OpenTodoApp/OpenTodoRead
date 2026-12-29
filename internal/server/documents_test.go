@@ -20,7 +20,8 @@ func TestDocuments(t *testing.T) {
 	for _, f := range [][2]string{
 		{"mimetype", "application/epub+zip"},
 		{"META-INF/container.xml", `<container><rootfiles><rootfile full-path="book.opf"/></rootfiles></container>`},
-		{"book.opf", `<package><metadata><title>The Harbour</title><creator>Ada Reyes</creator></metadata><manifest><item id="a" href="text/a.xhtml" media-type="application/xhtml+xml"/><item id="n" href="text/notes.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/><itemref idref="n" linear="no"/></spine></package>`},
+		{"book.opf", `<package><metadata><title>The Harbour</title><creator>Ada Reyes</creator></metadata><manifest><item id="toc" href="toc.ncx" media-type="application/x-dtbncx+xml"/><item id="a" href="text/a.xhtml" media-type="application/xhtml+xml"/><item id="n" href="text/notes.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="a"/><itemref idref="n" linear="no"/></spine></package>`},
+		{"toc.ncx", `<ncx><navMap><navPoint><navLabel><text>Boats</text></navLabel><content src="text/a.xhtml"/><navPoint><navLabel><text>&lt;b&gt;Six&lt;/b&gt;</text></navLabel><content src="text/notes.xhtml#n1"/></navPoint></navPoint><navPoint><navLabel><text>Out</text></navLabel><content src="https://example.org/"/></navPoint></navMap></ncx>`},
 		{"text/a.xhtml", `<html><body><p>Boats at <a href="b.xhtml#n1">dawn</a>, <a href="https://example.org/">elsewhere</a><a id="r1" href="notes.xhtml#n1">1</a>.</p><img src="../pic.png" onerror="alert(1)"/><script>alert(2)</script></body></html>`},
 		{"text/notes.xhtml", `<html><body><p id="n1">At six. <a href="a.xhtml#r1">Back</a></p></body></html>`},
 		{"pic.png", "\x89PNG\r\n\x1a\nharbour"},
@@ -59,6 +60,16 @@ func TestDocuments(t *testing.T) {
 		if !strings.Contains(html, want) {
 			t.Errorf("no %s in %s", want, html)
 		}
+	}
+	// Its own contents lead to places in the text, and only there; a list of articles does not have them.
+	if got, want := fmt.Sprint(it["chapters"]), "[map[at:in-3 depth:0 name:Boats] map[at:in-1 depth:1 name:<b>Six</b>]]"; got != want || !strings.Contains(html, `<a id="in-3"></a>`) {
+		t.Errorf("chapters %s in %s", got, html)
+	}
+	if again := b.must(200, "GET", fmt.Sprintf("/api/v1/items/%v", it["id"]), nil)["item"].(map[string]any); fmt.Sprint(again["chapters"]) != fmt.Sprint(it["chapters"]) {
+		t.Errorf("read again: %v", again["chapters"])
+	}
+	if strings.Contains(get("/api/v1/items?show=later").Body.String(), "chapters") {
+		t.Error("a list with the chapters")
 	}
 	src := regexp.MustCompile(`src="([^"]+)"`).FindStringSubmatch(html)
 	if src == nil {

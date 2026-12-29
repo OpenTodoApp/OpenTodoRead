@@ -1,0 +1,5 @@
+- [x] 1.1 Read the list of a book, `internal/document/chapters_test.go`
+- [x] 1.2 Keep what leads to a place in the text, within the limits, `TestCleanFileChapters`
+- [x] 1.3 Store it and answer with it, `TestDocuments`, `docs/openapi.json`
+- [x] 1.4 The contents show it, or the headings, `Contents.test.tsx`
+- [x] 1.5 The guide in both languages, the threat model, the changelog

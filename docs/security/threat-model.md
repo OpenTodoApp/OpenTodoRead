@@ -251,7 +251,10 @@ A feed, a site, or whoever controls its DNS.
   from the stored file. A link to a place in the same file stays, as `#` and a name Read makes; the names in the file never reach
   the page, so it cannot take the name of something in the app, and the app looks for the place only inside that text. The contents of
   a long text (`web/src/reader/contents.ts`) take only the words of its headings, shown as text: at most 120 characters each, 300 of
-  them, three levels; each leads to its own heading and never to an address (`web/src/reader/Contents.test.tsx`). A PDF is read by the server's own program started again (`opentodoread read-pdf`), without the server's
+  them, three levels; each leads to its own heading and never to an address (`web/src/reader/Contents.test.tsx`). The list of
+  chapters a book gives of itself (`internal/document/chapters.go`) is held to the same, on the server and again in the app: names
+  as text, the same limits, and only entries that lead to a place in that text, by an id Read makes; one that leads to a site, a
+  script or a page the book does not have is left out (`TestCleanFileChapters`, `TestEPUBChapters`). A PDF is read by the server's own program started again (`opentodoread read-pdf`), without the server's
   settings, for at most two minutes and 1 GB, because its reader is a library and a file can be made to keep it busy. The original is
   given back only to who is signed in, sandboxed and as a download, except a PDF, which the browser's own viewer opens. The pages of a
   PDF are also drawn in the app (`web/src/reader/pdf.ts`) by PDF.js, served by Read, in a worker and under the app's own content

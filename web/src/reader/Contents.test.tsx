@@ -53,6 +53,44 @@ describe('the chapters of a text', () => {
   })
 })
 
+describe('the chapters a book lists itself', () => {
+  const book = `<a id="in-1"></a><p>${'a'.repeat(100)}</p><p id="in-2">${'a'.repeat(300)}</p><h2 id="in-3">x</h2>${p(599)}`
+  const own = [
+    { name: 'Part one', depth: 0, at: 'in-1' },
+    { name: 'The rock', depth: 1, at: 'in-1' },
+    { name: 'Fog', depth: 1, at: 'in-2' },
+    { name: 'Notes', depth: 0, at: 'in-3' },
+  ]
+
+  it('come before its headings, with the minutes from one to the next', () => {
+    expect(chaptersOf(text(book), 100, own)).toEqual([
+      { name: 'Part one', depth: 0, minutes: undefined, at: 'in-1' },
+      { name: 'The rock', depth: 1, minutes: 10, at: 'in-1' },
+      { name: 'Fog', depth: 1, minutes: 30, at: 'in-2' },
+      { name: 'Notes', depth: 0, minutes: 60, at: 'in-3' },
+    ])
+    expect(chaptersOf(text(book), 9, own)).toEqual([])
+  })
+
+  it('give way to the headings when fewer than three lead to a place in the text', () => {
+    const away = ['in-9', 'https://example.com', 'in-1, body', ''].map((at) => ({ name: 'Away', depth: 0, at }))
+    const headed = text(`${book}<h2>A</h2><h2>B</h2>`)
+    expect(chaptersOf(headed, 60, [...away, ...own.slice(0, 2)]).map((c) => c.name)).toEqual(['x', 'A', 'B'])
+    expect(chaptersOf(text(book), 60, away)).toEqual([])
+  })
+
+  it('are not too long, too many or too deep, whatever the server says', () => {
+    const [long, ...rest] = chaptersOf(text(book), 60, [
+      { name: '<b>'.repeat(5000), depth: 0, at: 'in-1' },
+      { name: 'Deep', depth: 3, at: 'in-1' },
+      ...Array(5000).fill(own[3]),
+    ])
+    expect(long.name).toHaveLength(121)
+    expect(rest).toHaveLength(299)
+    expect(rest[0].name).toBe('Notes')
+  })
+})
+
 const went: string[] = []
 /** The heading at the top of the page: those before it have gone by. */
 let top = 'Two'
@@ -143,6 +181,18 @@ describe('the contents of an article', () => {
     fireEvent.keyDown(document.activeElement!, { key: 'Escape' })
     expect(screen.queryByRole('navigation', { name: words.contents })).toBeNull()
     expect(document.activeElement).toBe(button())
+  })
+
+  it('lead where the book says, and not to its headings', () => {
+    const content = `<p id="in-1">One</p>${p(50)}<p id="in-2">Two</p>${p(50)}<p id="in-3">Three</p>${p(100)}<h2>x</h2>`
+    const chapters = ['First', 'Second', 'Third'].map((name, i) => ({ name, depth: 0, at: `in-${i + 1}` }))
+    render(view({ content, chapters }))
+    fireEvent.click(button()!)
+    expect(rows().map((r) => r.textContent)).toEqual(['First10 min', 'Second10 min', 'Third20 min'])
+    expect(rows().map((r) => r.getAttribute('aria-current'))).toEqual([null, 'location', null])
+    fireEvent.click(rows()[2])
+    expect(went.at(-1)).toBe('P Three')
+    expect(document.activeElement?.textContent).toBe('Three')
   })
 
   it('are in a sheet on a phone', () => {
