@@ -8,6 +8,7 @@ import { Account } from './Account'
 import { AI } from './AI'
 import { Appearance } from './Appearance'
 import { Notifications } from './Notifications'
+import { Keyboard } from './Keyboard'
 import { Listening } from './Listening'
 import { Search } from './Search'
 import { Services } from './Services'
@@ -261,6 +262,8 @@ function Page({
       return <Account {...props} onMe={onMe} onOut={onOut} />
     case 'appearance':
       return <Appearance {...props} />
+    case 'keyboard':
+      return <Keyboard {...props} />
     case 'sources':
       return <Sources {...props} />
     case 'rules':

@@ -8,6 +8,7 @@ export function still(now: Now | null, over: Partial<Player> = {}): Player {
     shown: () => shown,
     watch: () => nothing,
     onHeard: () => nothing,
+    onOver: () => nothing,
     play: nothing,
     say: nothing,
     text: nothing,

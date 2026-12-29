@@ -147,7 +147,7 @@ func (a *Action) check() error {
 	switch a.Do {
 	case "save": // what "keep" was called up to 0.3
 		a.Do = "keep"
-	case "read", "keep":
+	case "read", "keep", "queue":
 	case "label":
 		if a.Label == "" || utf8.RuneCountInString(a.Label) > 40 {
 			return ErrRule
@@ -185,7 +185,7 @@ func (r *Rule) expand() {
 	if r.SourceID != "" {
 		r.When = append(r.When, Condition{Field: "source", Values: []string{r.SourceID}})
 	}
-	if r.Action == "later" {
+	if r.Action == "later" || r.Action == "queue" {
 		r.Action = ""
 	}
 	r.Then = []Action{{Do: r.Action, Label: r.Label}}
@@ -194,7 +194,7 @@ func (r *Rule) expand() {
 // shorten fills the short form, or empties it when the rule says more.
 func (r *Rule) shorten() {
 	r.SourceID, r.Field, r.Words, r.Except, r.Action, r.Label = "", "", []string{}, []string{}, "", ""
-	if len(r.Then) != 1 || r.Then[0].Do == "later" {
+	if len(r.Then) != 1 || r.Then[0].Do == "later" || r.Then[0].Do == "queue" {
 		return
 	}
 	var field, source string
@@ -651,6 +651,8 @@ func applyRule(ctx context.Context, tx *sql.Tx, r *Rule, itemID int64, now time.
 			_, err = tx.ExecContext(ctx, `INSERT INTO item_states (item_id, later_at, later_until) VALUES (?, ?, ?)
 				ON CONFLICT DO UPDATE SET later_at = excluded.later_at, later_until = excluded.later_until WHERE later_at = 0`,
 				itemID, now.Unix(), laterUntil(a.Until, now))
+		case "queue":
+			err = lineUp(ctx, tx, itemID, now)
 		}
 		if err != nil {
 			return err

@@ -3,7 +3,8 @@ package app.opentodo.read
 import org.json.JSONObject
 
 /**
- * Today's five as the web app last told them (bridge version 1, `kind: "today"`; web/src/appShell.ts): what the
+ * Today's five as the web app last told them (bridge version 1, `kind: "today"`; web/src/appShell.ts), or the server when
+ * the widget asked (WidgetServer): what the
  * home-screen widget shows. Titles and sources only, kept in the app's private storage, emptied on sign-out and on a
  * change of server.
  */

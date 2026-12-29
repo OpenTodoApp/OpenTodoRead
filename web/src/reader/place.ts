@@ -1,10 +1,10 @@
-import type { Entity, Item, Order, Watcher } from '../api'
+import type { Entity, Item, Order, ListShow, Watcher } from '../api'
 import type { Words } from '../i18n/words'
 
 /** What the list shows: every source, a folder, one source, a label, who an article is about or what a watcher found;
- * unread or all; and the words searched. */
+ * unread, all or, of a source or a folder, read; and the words searched. */
 export type Place = {
-  show: 'unread' | 'all'
+  show: ListShow
   source?: string
   folder?: string
   label?: string

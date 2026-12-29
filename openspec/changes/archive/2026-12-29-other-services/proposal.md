@@ -21,5 +21,5 @@ server cannot carry; anything coming back from those services; articles that are
 
 ## Impact
 
-Migration 57 (`services`, `service_things`). A new secrets file, `services.json`. Six routes, none public. New outbound targets, only
+One migration (`services`, `service_things`). A new secrets file, `services.json`. Six routes, none public. New outbound targets, only
 once a person connects them: `api.notion.com`, and the address they write. No new dependency.

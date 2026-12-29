@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	// Command is the word that makes the server's own program read a PDF from its input, and nothing else.
+	// Command is the word that makes the server's own program read a PDF or a Word document from its input, and nothing else.
 	Command = "read-pdf"
 	// longest is how long a PDF may take: two minutes are thousands of pages.
 	longest = 2 * time.Minute
@@ -22,8 +22,8 @@ const (
 	mostMemory = 1 << 30
 )
 
-// ErrNoReader is a server that cannot start its own program again: it reads no PDF, rather than one inside itself.
-var ErrNoReader = errors.New("the program that reads a PDF did not start")
+// ErrNoReader is a server that cannot start its own program again: it reads neither, rather than one inside itself.
+var ErrNoReader = errors.New("the program that reads PDFs did not start")
 
 // answer is what that program writes.
 type answer struct {
@@ -31,10 +31,10 @@ type answer struct {
 	Locked   bool
 }
 
-// Apart reads a file as Read does, a PDF in a program of its own: one made to break its reader may keep it busy for ever
+// Apart reads a file as Read does, a PDF or a Word document in a program of its own: one made to break its reader may keep it busy for ever
 // or fill the memory, and then only that program stops. program is the server's own.
 func Apart(ctx context.Context, program, kind string, file []byte) (*Document, error) {
-	if kind != PDF || program == "" {
+	if kind != PDF && kind != DOCX || program == "" {
 		return Read(kind, bytes.NewReader(file), int64(len(file)))
 	}
 	ctx, cancel := context.WithTimeout(ctx, longest)
@@ -79,7 +79,11 @@ func ServeApart(in io.Reader, out io.Writer) error {
 		return err
 	}
 	var a answer
-	a.Document, err = Read(PDF, bytes.NewReader(file), int64(len(file)))
+	kind := PDF
+	if bytes.HasPrefix(file, []byte("PK")) {
+		kind = DOCX
+	}
+	a.Document, err = Read(kind, bytes.NewReader(file), int64(len(file)))
 	a.Locked = errors.Is(err, ErrLocked)
 	return json.NewEncoder(out).Encode(a)
 }

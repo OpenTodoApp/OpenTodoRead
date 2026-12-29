@@ -6,6 +6,7 @@ import {
   type FamilyApp,
   type LabelCount,
   type Pin,
+  type ListShow,
   type Source,
   type Suggestion,
   type Watcher,
@@ -18,6 +19,8 @@ const FRESH = 5_000
  * unread counts, the places pinned, the collections, the rules proposed from skipped articles, what is talked about and the watchers. */
 export function useFollowed(onOut: () => void) {
   const [sources, setSources] = useState<Source[]>([])
+  /** What the person chose for the lists of their folders. */
+  const [shows, setShows] = useState<Record<string, ListShow>>({})
   // Whether the sources were read at least once: before that, none is not an answer.
   const [known, setKnown] = useState(false)
   const [pins, setPins] = useState<Pin[]>([])
@@ -40,6 +43,7 @@ export function useFollowed(onOut: () => void) {
     await Promise.all([
       part(api.sources(), (r) => {
         setSources(r.sources)
+        setShows(r.shows ?? {})
         setKnown(true)
       }),
       part(api.labels(), (r) => setLabels(r.labels)),
@@ -63,7 +67,10 @@ export function useFollowed(onOut: () => void) {
     if (Date.now() - asked.current < FRESH) return
     asked.current = Date.now()
     api.sources().then(
-      (r) => setSources(r.sources),
+      (r) => {
+        setSources(r.sources)
+        setShows(r.shows ?? {})
+      },
       () => {}, // the list says that the server is away
     )
   }, [])
@@ -88,6 +95,8 @@ export function useFollowed(onOut: () => void) {
     sources,
     apps,
     setSources,
+    shows,
+    setShows,
     known,
     pins,
     setPins,

@@ -11,6 +11,13 @@ Le newsletter si perdono tra bollette e lavoro. Read può prenderle dalla tua ca
 
 Quelle nuove che arrivano dopo ti vengono proposte nella pagina **Fonti**.
 
+## Senza sceglierle una per una
+
+- **Un indirizzo per le newsletter.** Quando la casella è collegata, **Crea l’indirizzo** te ne dà uno come `tu+read-k3f9w2q7hd4m@example.com`. Usalo per iscriverti: chi ci scrive viene seguito da solo, e anche la lettera che ti chiede di confermare arriva in Read. Le lettere arrivano come sempre anche nella tua casella. Se comincia a scriverti chi non vuoi, **Cambialo**: quello vecchio in Read smette di funzionare.
+- **Una casella solo per le newsletter.** Se ne hai una, attiva **In questa casella arrivano solo newsletter** quando la colleghi: chiunque ci scriva viene seguito.
+
+Una newsletter che smetti di seguire non torna da sola. L’indirizzo funziona con i fornitori di posta che accettano un `+` nell’indirizzo, come Gmail, Outlook, iCloud e Fastmail: manda una lettera a te stesso per provare il tuo.
+
 ## Che cosa fa Read con la tua posta
 
 - Guarda e basta. Non scrive, non invia, non sposta e non cancella niente, e non segna i messaggi come letti.

@@ -1,9 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { ComponentProps } from 'react'
-import type { Item, Source } from '../api'
+import { api, type Item, type Source } from '../api'
 import { it as words } from '../i18n/words'
+import { createQueue } from '../player/queue'
 import { still } from '../player/still'
 import { PlayerContext } from '../player/usePlayer'
+import { QueueContext } from '../player/useQueue'
 import { NOW } from '../proposals/api-fixtures'
 import binario from '../proposals/covers/binario.svg'
 import mare from '../proposals/covers/mare.svg'
@@ -14,6 +16,7 @@ import radici from '../proposals/covers/radici.svg'
 import stanza from '../proposals/covers/stanza.svg'
 import { ArticleView } from '../reader/ArticleView'
 import { PodcastsPage } from './PodcastsPage'
+import { QueuePage } from './QueuePage'
 import { ShowPage } from './ShowPage'
 import type { Area, Podcasts } from './usePodcasts'
 
@@ -144,6 +147,30 @@ export const Nothing: StoryObj = {
       podcasts: podcasts({ area: { half: [], fresh: { items: [] }, later: [] }, moreFresh: undefined }),
       shows: [],
     }),
+}
+
+/** What is lined up to hear, episodes and an article, while the first plays. */
+export const UpNext: StoryObj = {
+  render: () => {
+    const player = still({ item: lighthouse, state: 'playing', at: 1800, length: 2820 })
+    const items = [
+      lighthouse,
+      area.fresh.items[1],
+      { ...episode(30, late, 'Perché leggiamo più piano sullo schermo', 0, 2), enclosureUrl: undefined, minutes: 8 },
+      area.fresh.items[2],
+    ]
+    const shown = { items, known: true, stops: false, failed: 0 }
+    const queue = { ...createQueue(player, api), shown: () => shown, load: async () => {} }
+    return (
+      <PlayerContext value={player}>
+        <QueueContext value={{ queue, open: nothing }}>
+          <div className="min-h-dvh bg-surface">
+            <QueuePage words={words} lang="it" onBack={nothing} {...acts} />
+          </div>
+        </QueueContext>
+      </PlayerContext>
+    )
+  },
 }
 
 export const OnePodcast: StoryObj = {

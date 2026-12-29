@@ -1,6 +1,7 @@
 import { useState, type PointerEvent } from 'react'
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
+import { useQueue } from '../player/useQueue'
 import { usePlayer, useShown } from '../player/usePlayer'
 import { CardSheet } from '../reader/CardSheet'
 import { isEpisode, minutesOf } from '../reader/episodes'
@@ -127,6 +128,7 @@ export function EpisodeRow({
   const choice = decide(item)
   const over = item.read && !on
   const length = lengthOf(item, words)
+  const queued = useQueue().items.some((i) => i.id === item.id)
   const play =
     over && stateOf(item) === 'read' ? (
       <Icon name="check" label={words.heard} className="mx-3.5 text-accent" />
@@ -157,6 +159,14 @@ export function EpisodeRow({
               <p className="flex gap-1 text-meta text-default">
                 <span className="truncate">{day ?? item.source}</span>
                 {length && <span className="shrink-0">· {length}</span>}
+                {queued && (
+                  <Icon
+                    name="list-music"
+                    size="xs"
+                    label={words.inQueue}
+                    className="ms-0.5 shrink-0 self-center text-accent"
+                  />
+                )}
               </p>
               <h3 className={`mt-0.5 font-serif text-[1.1875rem] leading-snug ${over ? 'text-muted' : 'text-strong'}`}>
                 {/* It covers the whole row; what else can be pressed lies over it. */}

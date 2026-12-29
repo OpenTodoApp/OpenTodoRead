@@ -5,6 +5,42 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Русский.** Read speaks Russian, whole: the app, the reasons of your five, the answers of your AI and the digests in OpenTodo. It
+  follows the language of your device, and *Settings › Account › Interface language* chooses another one, for each device. It was
+  written without a native speaker: tell us what sounds wrong.
+- **The widget has the five of the day before you open Read.** It asks your server about every hour, from 5 in the morning, and shows as
+  read what you read elsewhere. If the server does not answer, the five it has show their day. This needs the next version of the phone
+  apps. On an iPhone, a server that asks for a certificate leaves the widget as it was.
+- **An address for newsletters.** With your mailbox connected, Read makes an address that only you know. Subscribe with it, and whoever
+  writes to it is followed by itself. Change it when you want. A mailbox that is only for newsletters can be connected as such, too, and
+  a newsletter you stop following does not come back.
+- *For scripts and agents:* `POST` and `DELETE /api/v1/mail/address`; `otr mail -address new|off`; the tool `newsletter_address`.
+- **Word documents, pictures and pasted text.** Bring a `.docx` or a picture as you would a book. Drop files anywhere on Read, or paste a
+  text or a picture: it goes among those to read, and into a collection if you say which. A Word document keeps its headings, lists,
+  tables, notes and pictures.
+- **Bluesky and Mastodon as they are meant to be read.** A thread is one article, a quoted post is shown inside with who wrote it, and
+  pictures keep their descriptions. A post with a content warning shows the warning, and opens when you ask. You can also follow a feed
+  that somebody made on Bluesky, by the address of its page. A short post no longer has its first words twice, as title and as text.
+- **Follow the people you follow.** Look at your own Bluesky or Mastodon account in **Add a source**, choose **Whom they follow**, and
+  pick those to read here. If your account hides them, or for YouTube, import the file that Mastodon or YouTube lets you download.
+- *For scripts and agents:* `GET` and `POST /api/v1/sources/follows`; `otr follows`; the tools `list_follows` and `follow_follows`.
+- **Your folders and sources in your own order.** With the folders in the sidebar, drag a source or a folder where you want it, into a
+  folder or out of it. `Alt` with an arrow does the same, and on a phone the two arrows beside **Sources**. It is the same on
+  all your devices.
+- **Your own keys.** **Settings › Keyboard** lists every shortcut, each with up to four keys that you press to add. One button makes the
+  arrows do everything, beside `j` and `k`. New: mark read or leave unread and go to the next (`Ctrl+↓` and `Shift+↓` in a list,
+  `n` and `u` in an article), `m` in a list, and `f` for the whole text. On a computer the whole text has a button above the article too.
+- **A source and a folder remember what they show:** unread, all or, new, only what you have read.
+- **Read without the five.** Turn off **Open on the five of today** in Settings › Appearance, and Read opens on every unread article, by
+  date, with nothing chosen for you. **Mark read at the end of an article** can be turned off too.
+- *For scripts and agents:* `PUT /api/v1/sources/order`, `show` in `PUT /api/v1/items/order`, and `fiveFirst`, `readAtEnd` and `keys` in
+  the appearance; `otr sources -arrange`, `otr list -show … -remember`, `otr theme -five-first`, `-read-at-end` and `-key`; the tool
+  `arrange_sources`.
+- **Up next: line up what you will hear.** Episodes and articles together, one after the other. Add them from their actions, or a whole
+  podcast, collection or search at once; move them by dragging; or ask for episodes that fit in 15, 30 or 60 minutes. The next begins
+  when one ends, unless you say to stop. It is the same on all your devices. A rule can add the new episodes of a podcast to the end.
+- *For scripts and agents:* `GET`, `POST` and `PUT /api/v1/queue`, `DELETE /api/v1/queue/{id}` and `POST /api/v1/queue/fill`; `otr queue`;
+  the tools `list_queue` and `change_queue`; the action `queue` in rules.
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no
   going back without one.** 0.11.0 does not open data that this version has opened. The backup is in `/data/backups` (without
   Docker, `opentodoread backup`). To return, [restore it](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md#restoring-and-a-drill)

@@ -126,6 +126,8 @@ func TestCLI(t *testing.T) {
 				patched = append(patched, string(raw))
 			}
 			_, _ = io.WriteString(w, `{"pins":[{"kind":"folder","ref":"Home","name":"Home"},{"kind":"watcher","ref":"ab","name":"Harbour"}],"chosen":true}`)
+		case strings.HasPrefix(r.URL.Path, "/api/v1/queue"):
+			_, _ = io.WriteString(w, `{"items":[{"id":9,"title":"Low tide","source":"Pod","duration":1800,"position":600}]}`)
 		case r.URL.Path == "/api/v1/halfway":
 			_, _ = io.WriteString(w, `{"items":[{"id":12,"title":"The lighthouse","source":"Low Tide","position":3723,"duration":5000},{"id":7,"title":"Bread","source":"Kitchen"}]}`)
 		case r.URL.Path == "/api/v1/memory/echoes":
@@ -136,7 +138,7 @@ func TestCLI(t *testing.T) {
 				patched = append(patched, r.URL.Path+" "+string(raw))
 			}
 			_, _ = io.WriteString(w, `{"signals":[{"kind":"covered","weight":1.5},{"kind":"recent","weight":0}],"learned":[{"source":"News","weight":1,"more":2,"less":0}],"prompt":"","ai":false}`)
-		case r.URL.Path == "/api/v1/sources" || r.URL.Path == "/api/v1/sources/bulk":
+		case r.URL.Path == "/api/v1/sources" || r.URL.Path == "/api/v1/sources/bulk" || r.URL.Path == "/api/v1/sources/follows":
 			if r.Method == "POST" {
 				raw, _ := io.ReadAll(r.Body)
 				patched = append(patched, r.URL.Path+" "+string(raw))
@@ -457,6 +459,10 @@ func TestCLI(t *testing.T) {
 	if _, err := do("add", "page.test", "-list", "main h2 > a", "-folder", "Sea", "-json"); err != nil || len(patched) != 1 || !strings.Contains(patched[0], `"folder":"Sea","list":"main h2 \u003e a"`) {
 		t.Fatalf("add a page: %v %v", err, patched)
 	}
+	patched = nil
+	if _, err := do("follows", "@a@b.example", "-only", "@c@d.example", "-folder", "Sea", "-json"); err != nil || len(patched) != 1 || !strings.Contains(patched[0], `"account":"@a@b.example","all":false,"folder":"Sea","only":["@c@d.example"]`) {
+		t.Fatalf("follows: %v %v", err, patched)
+	}
 	// A password comes from standard input, never from the arguments.
 	stdin = strings.NewReader("low tide\n")
 	defer func() { stdin = os.Stdin }()
@@ -491,6 +497,11 @@ func TestCLI(t *testing.T) {
 	patched = nil
 	if _, err := do("pins", "-rm", "folder:Home"); err != nil || patched[0] != `{"pins":[{"kind":"watcher","ref":"ab","name":"Harbour"}]}` {
 		t.Fatalf("pins -rm: %v %v", err, patched)
+	}
+	for _, args := range [][]string{{"queue"}, {"queue", "9", "-next"}, {"queue", "9", "-remove"}, {"queue", "-fill", "30"}, {"queue", "-clear"}} {
+		if out, err := do(args...); err != nil || !strings.Contains(out, "20:00") || !strings.Contains(out, "Low tide") {
+			t.Fatalf("%v: %q %v", args, out, err)
+		}
 	}
 	if out, err := do("halfway"); err != nil || !strings.Contains(out, "heard to 1:02:03") || !strings.Contains(out, "half read") {
 		t.Fatalf("halfway: %q %v", out, err)

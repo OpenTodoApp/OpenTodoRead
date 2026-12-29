@@ -628,7 +628,29 @@ var migrations = []string{
 	 DELETE FROM picks WHERE item_id IN (SELECT id FROM items WHERE enclosure_url != '' AND lower(enclosure_type) LIKE 'audio/%');`,
 	// 56: the contents a book gives of itself.
 	`ALTER TABLE item_files ADD COLUMN chapters TEXT NOT NULL DEFAULT ''; -- JSON: content.Chapter; empty: it gives none`,
-	// 57: the other services what is kept goes to (OpenSpec change other-services). Their tokens are in secrets/services.json.
+	// 57: what is lined up to hear.
+	`CREATE TABLE queue (
+	   item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+	   place INTEGER NOT NULL, -- the next one first
+	   added_at INTEGER NOT NULL
+	 ) STRICT;`,
+	// 58: the person's own order of what they follow, and what each list shows.
+	`ALTER TABLE subscriptions ADD COLUMN place INTEGER; -- in its folder; NULL: after those with one, by name
+	 ALTER TABLE subscriptions ADD COLUMN shows TEXT NOT NULL DEFAULT ''; -- unread, all or read; empty: not chosen
+	 CREATE TABLE folder_ways (
+	   folder TEXT PRIMARY KEY,
+	   place INTEGER, -- among the folders; NULL: after those with one, by name
+	   shows TEXT NOT NULL DEFAULT ''
+	 ) STRICT;`,
+	// 59: an address made for newsletters, in the mailbox.
+	`ALTER TABLE mailbox ADD COLUMN letters TEXT NOT NULL DEFAULT '';`,
+	// 60: the keys of the phones' widgets, which open today's five only.
+	`CREATE TABLE widget_keys (
+	   session BLOB PRIMARY KEY REFERENCES sessions(hash) ON DELETE CASCADE, -- the sign-in of the phone, which ends it
+	   hash BLOB NOT NULL UNIQUE,
+	   made_at INTEGER NOT NULL
+	 ) STRICT;`,
+	// 61: the other services what is kept goes to (OpenSpec change other-services). Their tokens are in secrets/services.json.
 	`CREATE TABLE services (
 	   name TEXT PRIMARY KEY,
 	   address TEXT NOT NULL, -- empty for Notion
@@ -639,7 +661,7 @@ var migrations = []string{
 	   cursor INTEGER NOT NULL, -- memory_clock of the last change looked at
 	   checked_at INTEGER NOT NULL DEFAULT 0,
 	   problem TEXT NOT NULL DEFAULT '' -- why the last pass stopped, as a word the app knows
-	 );
+	 ) STRICT;
 	 CREATE TABLE service_things (
 	   service TEXT NOT NULL REFERENCES services(name) ON DELETE CASCADE,
 	   memory_id INTEGER NOT NULL,
@@ -651,7 +673,7 @@ var migrations = []string{
 	   removed INTEGER NOT NULL DEFAULT 0, -- the person deleted it there
 	   refused TEXT NOT NULL DEFAULT '', -- what the service said of it
 	   PRIMARY KEY (service, memory_id)
-	 ) WITHOUT ROWID;`,
+	 ) STRICT, WITHOUT ROWID;`,
 }
 
 const databaseFile = "read.db"

@@ -763,60 +763,50 @@ var months = map[string][12]string{
 	"en": {"January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"},
 	"it": {"gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"},
 	"uk": {"січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня"},
+	"ru": {"января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"},
+}
+
+// digestWords are the words of a digest's title: its head, "week", and one, few and many articles.
+var digestWords = map[string][5]string{
+	"en": {"To read", "week", "article", "articles", "articles"},
+	"it": {"Da leggere", "settimana", "articolo", "articoli", "articoli"},
+	"uk": {"Читати", "тиждень", "стаття", "статті", "статей"},
+	"ru": {"Прочитать", "неделя", "статья", "статьи", "статей"},
 }
 
 // digestTitle is the title of a digest, such as "Da leggere · 21 dicembre · 3 articoli".
 func digestTitle(ch otdChoices, key string, now time.Time, count ...int) string {
 	language := lang(ch.Lang)
-	it, uk := language == "it", language == "uk"
-	head := "To read"
-	if it {
-		head = "Da leggere"
-	} else if uk {
-		head = "Читати"
-	}
-	var when string
-	if strings.Contains(key, "-W") {
-		w := strings.TrimLeft(key[strings.Index(key, "-W")+2:], "0")
-		when = "week " + w
-		if it {
-			when = "settimana " + w
-		} else if uk {
-			when = "тиждень " + w
-		}
+	words := digestWords[language]
+	out := words[0] + " · "
+	if _, week, ok := strings.Cut(key, "-W"); ok {
+		out += words[1] + " " + strings.TrimLeft(week, "0")
 	} else if d, err := time.Parse(time.DateOnly, key); err == nil {
-		names, ok := months[language]
-		if !ok {
-			names = months["en"]
-		}
-		when = fmt.Sprintf("%d %s", d.Day(), names[d.Month()-1])
+		out += fmt.Sprintf("%d %s", d.Day(), months[language][d.Month()-1])
 	}
-	out := head + " · " + when
 	if len(count) > 0 {
-		n := count[0]
-		switch {
-		case uk:
-			word := "статей"
-			if n%100 < 11 || n%100 > 14 {
-				switch n % 10 {
-				case 1:
-					word = "стаття"
-				case 2, 3, 4:
-					word = "статті"
-				}
-			}
-			out += fmt.Sprintf(" · %d %s", n, word)
-		case it && n == 1:
-			out += " · 1 articolo"
-		case it:
-			out += fmt.Sprintf(" · %d articoli", n)
-		case n == 1:
-			out += " · 1 article"
-		default:
-			out += fmt.Sprintf(" · %d articles", n)
-		}
+		out += fmt.Sprintf(" · %d %s", count[0], words[2+plural(language, count[0])])
 	}
 	return out
+}
+
+// plural is which form a number takes: 0 for one, 1 for few, 2 for many.
+func plural(language string, n int) int {
+	if language != "uk" && language != "ru" {
+		if n == 1 {
+			return 0
+		}
+		return 2
+	}
+	switch {
+	case n%100 >= 11 && n%100 <= 14:
+		return 2
+	case n%10 == 1:
+		return 0
+	case n%10 >= 2 && n%10 <= 4:
+		return 1
+	}
+	return 2
 }
 
 var tickedLine = regexp.MustCompile(`(?m)^\s*[-*+]\s+\[[xX]\]\s+\[(?:[^\]\\]|\\.)*\]\(([^)\s]+)\)`)

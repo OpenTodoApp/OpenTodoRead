@@ -1,4 +1,5 @@
 import { describe, expect, it as test } from 'vitest'
+import { ru } from './ru'
 import { uk } from './uk'
 import { en, it, languageFor } from './words'
 
@@ -6,12 +7,13 @@ describe('words', () => {
   test('every language has every word, and none is empty', () => {
     expect(Object.keys(it).sort()).toEqual(Object.keys(en).sort())
     expect(Object.keys(uk).sort()).toEqual(Object.keys(en).sort())
+    expect(Object.keys(ru).sort()).toEqual(Object.keys(en).sort())
     const check = (v: unknown): void => {
       if (typeof v === 'function') return check((v as (...a: unknown[]) => string)(2, 'x', 2))
       if (typeof v === 'string') return void expect(v.trim()).not.toBe('')
       for (const x of Object.values(v as object)) check(x)
     }
-    for (const w of [en, it, uk]) check(w)
+    for (const w of [en, it, uk, ru]) check(w)
   })
   test('the summary of the sources reads right for none, one and many', () => {
     expect(it.sourcesSummary(1, 0, 0, 0, 0)).toBe('Segui 1 fonte. Nell’ultima settimana non ha scritto niente.')
@@ -31,6 +33,7 @@ describe('words', () => {
     expect(languageFor(['fr'])).toBe('en')
     expect(languageFor(['uk-UA', 'en'])).toBe('uk')
     expect(languageFor(['en', 'uk'])).toBe('en')
+    expect(languageFor(['ru-RU', 'en'])).toBe('ru')
     expect(languageFor(['de', 'UK-ua'])).toBe('uk')
   })
   test('Ukrainian intervals show whole hours only and use Ukrainian plural forms', () => {
@@ -49,5 +52,16 @@ describe('words', () => {
     expect(uk.library.onDay('середа')).toBe('у середу')
     expect(uk.library.onDay('неділя')).toBe('у неділю')
     expect(uk.library.onDay('понеділок')).toBe('у понеділок')
+  })
+  test('Russian uses its plural forms and the right case of a day', () => {
+    expect(ru.highlights(1)).toBe('1 выделение')
+    expect(ru.highlights(3)).toBe('3 выделения')
+    expect(ru.highlights(11)).toBe('11 выделений')
+    expect(ru.highlights(21)).toBe('21 выделение')
+    expect(ru.stats.fromSources(21)).toBe('из 21 источника')
+    expect(ru.stats.fromSources(22)).toBe('из 22 источников')
+    expect(ru.library.onDay('среда')).toBe('в среду')
+    expect(ru.library.onDay('вторник')).toBe('во вторник')
+    expect(ru.library.onDay('воскресенье')).toBe('в воскресенье')
   })
 })

@@ -1,7 +1,7 @@
 import Foundation
 
-/// Today's five as the web app last told them (bridge version 1, `kind: "today"`; web/src/appShell.ts): what the
-/// widget shows. Mirrors mobile/android/app/src/main/java/app/opentodo/read/Today.kt.
+/// Today's five as the web app last told them (bridge version 1, `kind: "today"`; web/src/appShell.ts), or the
+/// server when the widget asked (WidgetServer): what the widget shows. Mirrors mobile/android/app/src/main/java/app/opentodo/read/Today.kt.
 struct Today: Codable, Equatable {
     struct Pick: Codable, Equatable, Identifiable {
         let id: Int64
@@ -12,6 +12,18 @@ struct Today: Codable, Equatable {
     }
 
     let picks: [Pick]
+    /// When they came, from the page or from the server.
+    var seen: Date?
+
+    init(picks: [Pick], seen: Date? = nil) {
+        self.picks = picks
+        self.seen = seen
+    }
+
+    /// The day they are of, when it is not this moment's.
+    func oldDay(at now: Date, calendar: Calendar = .current) -> Date? {
+        seen.flatMap { calendar.isDate($0, inSameDayAs: now) ? nil : $0 }
+    }
 
     /// The ones still to read.
     var left: Int { picks.filter { !$0.read }.count }
@@ -22,15 +34,19 @@ struct Today: Codable, Equatable {
     /// A bridge message from the page (a JSON object, as WebKit hands it over); nil for anything else, so a page can
     /// never break the widget.
     static func parse(_ message: Any) -> Today? {
-        guard let o = message as? [String: Any], o["v"] as? Int == 1, o["kind"] as? String == "today",
-              let raw = o["picks"] as? [[String: Any]] else { return nil }
+        guard let o = message as? [String: Any], o["v"] as? Int == 1, o["kind"] as? String == "today" else { return nil }
+        return picks(o).map { Today(picks: $0, seen: Date()) }
+    }
+
+    static func picks(_ o: [String: Any]) -> [Pick]? {
+        guard let raw = o["picks"] as? [[String: Any]] else { return nil }
         var picks: [Pick] = []
         for p in raw.prefix(rows) {
             guard let id = (p["id"] as? NSNumber)?.int64Value, let title = p["title"] as? String else { return nil }
             picks.append(Pick(id: id, title: String(title.prefix(300)), source: String(((p["source"] as? String) ?? "").prefix(100)),
                               minutes: (p["minutes"] as? NSNumber)?.intValue ?? 0, read: (p["read"] as? Bool) ?? false))
         }
-        return Today(picks: picks)
+        return picks
     }
 
     /// The kind of a bridge message ("today", "signed-out"), or nil.

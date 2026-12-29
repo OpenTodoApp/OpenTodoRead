@@ -11,6 +11,13 @@ Newsletters get lost between bills and work. Read can take them from your mailbo
 
 New ones that arrive later are proposed on the **Sources** page.
 
+## Without choosing each one
+
+- **An address for newsletters.** Once your mailbox is connected, **Make the address** gives you one like `you+read-k3f9w2q7hd4m@example.com`. Subscribe with it: whoever writes to it is followed by itself, and the letter that asks you to confirm arrives in Read too. Letters also arrive in your mailbox as usual. If strangers begin to write to it, **Change it**: the old one stops working in Read.
+- **A mailbox only for newsletters.** If you keep one, turn on **Only newsletters arrive in this mailbox** when you connect it, and everyone who writes there is followed.
+
+A newsletter you stop following does not come back by itself. The address works with mail providers that accept a `+` in the address, such as Gmail, Outlook, iCloud and Fastmail: send yourself a letter to try yours.
+
 ## What Read does with your mail
 
 - It only looks. It never writes, sends, moves or deletes anything, and does not mark messages as read.

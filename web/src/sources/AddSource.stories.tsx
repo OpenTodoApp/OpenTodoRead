@@ -2,7 +2,9 @@ import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { PageList, Preview } from '../api'
 import { it as words } from '../i18n/words'
 import { NOW } from '../proposals/api-fixtures'
+import { Dialog } from '../reader/Dialog'
 import { AddSource } from './AddSource'
+import { Follows as FollowsPicker } from './Follows'
 
 // A page without a feed: what Read would follow of it, and the other parts to choose from.
 const meta: Meta = { title: 'Sources/Senza feed', parameters: { layout: 'fullscreen' } }
@@ -82,5 +84,37 @@ export const Again: StoryObj = {
       onClose={nothing}
       onAdded={nothing}
     />
+  ),
+}
+
+/** The accounts that somebody follows on Mastodon, to follow the ones worth reading. */
+export const Follows: StoryObj = {
+  render: () => (
+    <Dialog title={words.addSource} onClose={nothing} words={words}>
+      <FollowsPicker
+        words={words}
+        account="https://mare.example/@ada.rss"
+        network="Mastodon"
+        name="Ada"
+        folders={['Scienza']}
+        seen={{
+          network: 'Mastodon',
+          people: ['Bruno Marea', 'Carla Scogli', 'Osservatorio delle meduse', 'Dario Lanterna'].map((name, i) => {
+            const at = name.toLowerCase().replaceAll(' ', '.')
+            return {
+              name,
+              handle: `@${at}@mare.example`,
+              url: `https://mare.example/@${at}.rss`,
+              siteUrl: `https://mare.example/@${at}`,
+              following: i === 1,
+            }
+          }),
+          left: 2,
+          more: false,
+        }}
+        onBack={nothing}
+        onFollowed={nothing}
+      />
+    </Dialog>
   ),
 }

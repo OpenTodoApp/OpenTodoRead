@@ -2,6 +2,7 @@ package server
 
 import (
 	"context"
+	"crypto/rand"
 	"errors"
 	"net"
 	"net/http"
@@ -18,7 +19,8 @@ import (
 
 // Newsletters from the person's own mailbox, read over IMAP as OpenTodo reads mail. Read only reads: the folder is
 // examined, never selected, and nothing in the mailbox is flagged, moved or deleted. A person picks the senders to
-// follow among those that send newsletters (List-Id or List-Unsubscribe), or reads a whole folder; each followed
+// follow among those that send newsletters (List-Id or List-Unsubscribe), reads a whole folder, or subscribes with an
+// address made for newsletters, whose senders are followed by themselves; each followed
 // sender is a source of its own, theirs alone. The password is in the secrets file "mail", never in the database or
 // an answer.
 
@@ -36,6 +38,8 @@ func (s *Server) mailRoutes() {
 	s.handle("GET /api/v1/mail/server", signedIn, s.mailServer)
 	s.handle("GET /api/v1/mail/folders", signedIn.demoDenied(), s.mailFolders)
 	s.handle("POST /api/v1/mail/senders", signedIn.demoDenied(), s.mailSenders)
+	s.handle("POST /api/v1/mail/address", signedIn.demoDenied(), s.mailAddress)
+	s.handle("DELETE /api/v1/mail/address", signedIn.demoDenied(), s.mailNoAddress)
 	s.handle("POST /api/v1/mail/check", signedIn.demoDenied(), s.mailCheck)
 }
 
@@ -51,12 +55,14 @@ type senderView struct {
 }
 
 type mailView struct {
-	Connected bool         `json:"connected"`
-	Address   string       `json:"address,omitempty"`
-	Host      string       `json:"host,omitempty"`
-	Login     string       `json:"login,omitempty"`
-	Folder    string       `json:"folder,omitempty"`
-	Mode      string       `json:"mode,omitempty"`
+	Connected bool   `json:"connected"`
+	Address   string `json:"address,omitempty"`
+	Host      string `json:"host,omitempty"`
+	Login     string `json:"login,omitempty"`
+	Folder    string `json:"folder,omitempty"`
+	Mode      string `json:"mode,omitempty"`
+	// Letters is the address made for newsletters: who writes to it is followed by itself.
+	Letters   string       `json:"letters,omitempty"`
 	CheckedAt *time.Time   `json:"checkedAt,omitempty"`
 	Problem   string       `json:"problem,omitempty"`
 	Senders   []senderView `json:"senders"`
@@ -70,7 +76,7 @@ func (s *Server) mailViewOf(ctx context.Context) (mailView, error) {
 	} else if err != nil {
 		return v, err
 	}
-	v.Connected, v.Address, v.Host, v.Login, v.Folder, v.Mode, v.Problem = true, m.Address, m.Host, m.Login, m.Folder, m.Mode, m.Problem
+	v.Connected, v.Address, v.Host, v.Login, v.Folder, v.Mode, v.Problem, v.Letters = true, m.Address, m.Host, m.Login, m.Folder, m.Mode, m.Problem, m.Letters
 	if !m.CheckedAt.IsZero() {
 		at := m.CheckedAt.UTC()
 		v.CheckedAt = &at
@@ -250,6 +256,43 @@ func (s *Server) mailFolders(w http.ResponseWriter, r *http.Request, v *visitor)
 	}
 	s.answer(w, http.StatusOK, map[string][]string{"folders": folders})
 	return nil
+}
+
+// lettersAddress is an address of the mailbox made for newsletters: name+read-secret@domain, which mail providers
+// deliver to name@domain. The secret is what keeps strangers from adding sources, and it is changed by making another.
+func lettersAddress(address string) string {
+	at := strings.LastIndex(address, "@")
+	name, _, _ := strings.Cut(address[:at], "+")
+	return strings.ToLower(name + "+read-" + rand.Text()[:12] + address[at:])
+}
+
+func (s *Server) setLettersAddress(ctx context.Context, on bool) error {
+	m, err := s.Store.Mailbox(ctx)
+	if errors.Is(err, store.ErrNotFound) {
+		return errMailNone
+	} else if err != nil {
+		return err
+	}
+	address := ""
+	if on {
+		address = lettersAddress(m.Address)
+	}
+	return s.Store.SetLettersAddress(ctx, address)
+}
+
+// mailAddress makes an address for newsletters, in place of the one of before.
+func (s *Server) mailAddress(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	if err := s.setLettersAddress(r.Context(), true); err != nil {
+		return err
+	}
+	return s.mailGet(w, r, v)
+}
+
+func (s *Server) mailNoAddress(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	if err := s.setLettersAddress(r.Context(), false); err != nil {
+		return err
+	}
+	return s.mailGet(w, r, v)
 }
 
 type sendersInput struct {
@@ -432,7 +475,9 @@ func (s *Server) readMailbox(ctx context.Context, m *store.Mailbox, backfill []s
 		}
 		for _, h := range hs {
 			last = max(last, h.UID)
-			if h.From == "" || (m.Mode == store.MailSenders && !h.List) {
+			// Written to the address made for newsletters, or to a mailbox that is only for them: followed by itself.
+			mine := m.Mode == store.MailFolder || (m.Letters != "" && strings.Contains(h.To, m.Letters))
+			if h.From == "" || (!mine && !h.List) {
 				continue // a person, not a newsletter: nothing of it is kept
 			}
 			at := h.Date
@@ -442,7 +487,7 @@ func (s *Server) readMailbox(ctx context.Context, m *store.Mailbox, backfill []s
 			if err := s.Store.SeenLetter(ctx, h.From, h.Name, h.Subject, at, now); err != nil {
 				return validity, last, storeErr{err}
 			}
-			if _, ok := sources[h.From]; !ok && m.Mode == store.MailFolder && !dismissed[h.From] {
+			if _, ok := sources[h.From]; !ok && mine && !dismissed[h.From] {
 				src, err := s.Store.FollowSender(ctx, h.From, mailFolder, now)
 				if err != nil {
 					return validity, last, storeErr{err}

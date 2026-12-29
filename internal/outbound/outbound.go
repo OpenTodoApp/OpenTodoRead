@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/netip"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"syscall"
@@ -254,7 +255,9 @@ type Answer struct {
 	RetryAfter string
 	// Challenge says how a site that answered 401 wants to be told who asks (WWW-Authenticate).
 	Challenge []string
-	Body      []byte
+	// Next is where the next part of a list is, when the site says (Link, rel="next").
+	Next string
+	Body []byte
 }
 
 // WantsLogin says whether the site asks for a name and a password, in the one way Read can give them (Basic).
@@ -280,6 +283,19 @@ func moved(resp *http.Response) bool {
 		hops++
 	}
 	return hops > 0
+}
+
+var nextLink = regexp.MustCompile(`<([^<>]+)>\s*;\s*rel="?next"?`)
+
+func nextOf(resp *http.Response) string {
+	for _, l := range resp.Header.Values("Link") {
+		if m := nextLink.FindStringSubmatch(l); m != nil {
+			if u, err := resp.Request.URL.Parse(m[1]); err == nil {
+				return u.String()
+			}
+		}
+	}
+	return ""
 }
 
 // RetryAfter reads a Retry-After header: seconds, or a date after now. Zero when there is none.
@@ -374,7 +390,7 @@ func (c *Client) get(ctx context.Context, r Request, encoding string) (*Answer, 
 	}
 	a := &Answer{Status: resp.StatusCode, URL: resp.Request.URL, Moved: moved(resp), ContentType: resp.Header.Get("Content-Type"),
 		ETag: resp.Header.Get("ETag"), LastModified: resp.Header.Get("Last-Modified"),
-		RetryAfter: resp.Header.Get("Retry-After"), Challenge: resp.Header.Values("WWW-Authenticate")}
+		RetryAfter: resp.Header.Get("Retry-After"), Challenge: resp.Header.Values("WWW-Authenticate"), Next: nextOf(resp)}
 	if resp.StatusCode == http.StatusNotModified {
 		return a, nil
 	}

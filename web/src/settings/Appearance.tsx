@@ -99,6 +99,19 @@ export function Appearance({ words, onNote, onFail }: PageProps) {
       </SettingsSection>
       <SettingsSection title={words.lists}>
         <SettingRow
+          label={words.fiveFirst}
+          description={words.fiveFirstLine}
+          control={
+            <Switch
+              checked={looks.fiveFirst !== false}
+              onChange={(fiveFirst) => change({ fiveFirst })}
+              label={words.fiveFirst}
+              hideLabel
+            />
+          }
+          inline
+        />
+        <SettingRow
           label={words.fiveAtATime}
           control={
             <Switch
@@ -117,6 +130,18 @@ export function Appearance({ words, onNote, onFail }: PageProps) {
               checked={looks.suggestions !== false}
               onChange={(suggestions) => change({ suggestions })}
               label={words.suggestions}
+              hideLabel
+            />
+          }
+          inline
+        />
+        <SettingRow
+          label={words.readAtEnd}
+          control={
+            <Switch
+              checked={looks.readAtEnd !== false}
+              onChange={(readAtEnd) => change({ readAtEnd })}
+              label={words.readAtEnd}
               hideLabel
             />
           }

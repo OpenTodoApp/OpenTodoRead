@@ -1,11 +1,25 @@
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
-import { sectionsFrom, shortcuts, type Scope } from './shortcuts'
+import { Button } from '../ui'
+import { sectionsFrom, type Scope } from './shortcuts'
 import { ShortcutKeys } from './ShortcutKeys'
+import { useShortcuts } from './useKeys'
 
 /** Every key there is, those of the screen a person is on first: what ? opens. As OpenTodo's sheet. */
-export function KeySheet({ words, here, onClose }: { words: Words; here: Scope; onClose: () => void }) {
+export function KeySheet({
+  words,
+  here,
+  onChange,
+  onClose,
+}: {
+  words: Words
+  here: Scope
+  /** Goes where the keys are changed. */
+  onChange: () => void
+  onClose: () => void
+}) {
+  const shortcuts = useShortcuts()
   return (
     // The first title takes the focus: the question mark beside the dialog's would, with a ring around it.
     <Dialog
@@ -41,6 +55,9 @@ export function KeySheet({ words, here, onClose }: { words: Words; here: Scope; 
           </section>
         ))}
       </div>
+      <Button variant="ghost" size="sm" onClick={onChange}>
+        {words.changeKeys}
+      </Button>
     </Dialog>
   )
 }

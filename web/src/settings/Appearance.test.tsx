@@ -172,11 +172,13 @@ describe('Appearance', () => {
     app()
     await screen.findByText(en.moreThemes)
     const paste = (text: string) =>
-      fireEvent.paste(document.body, { clipboardData: { getData: () => text } as unknown as DataTransfer })
-    paste('hello')
-    expect(screen.queryByRole('alert')).toBeNull()
+      fireEvent.paste(document.body, { clipboardData: { getData: () => text, files: [] } as unknown as DataTransfer })
     paste('{"opentodoTheme": 1,')
     expect((await screen.findByRole('alert')).textContent).toBe(en.themeProblem('json', ''))
+    expect(screen.queryByRole('dialog')).toBeNull() // a theme is not a text to read later
+    paste('hello')
+    expect(screen.getByRole('alert').textContent).toBe(en.themeProblem('json', ''))
+    expect(await screen.findByDisplayValue('hello')).toBeTruthy()
   })
 
   it('leaves nothing of the look on the sign-in screen', async () => {

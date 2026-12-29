@@ -8,6 +8,14 @@ La prima volta Read ti chiede un sito che ti piace. Poi scegli **Aggiungi una fo
 
 Arrivi da un altro lettore? Importa il suo file OPML da **Scaricamento e OPML**.
 
+## Bluesky, Mastodon e YouTube
+
+Su Bluesky e Mastodon una discussione di più post è un solo articolo, e un post citato si legge dentro. Un post con un avviso sul contenuto mostra l’avviso: premilo per leggere. Quello che un account ricondivide, e quello che risponde ad altri, resta fuori. Anche un feed che qualcuno ha creato su Bluesky è una fonte: scrivi l’indirizzo della sua pagina.
+
+Per portare qui le persone che segui, scrivi il tuo account in **Aggiungi una fonte**, guardalo e scegli **Chi segue**. Scegli quelle che vale la pena leggere qui: ognuna diventa una fonte, nella cartella che vuoi. Read chiede le prime mille.
+
+Se il tuo account Mastodon nasconde chi segue, scarica lì l’elenco, da **Preferenze › Importa ed esporta**, e importa quel file in **Scaricamento e OPML**. Il file `subscriptions.csv` che Google Takeout dà per YouTube funziona allo stesso modo.
+
 ## Un sito senza feed
 
 Alcuni siti non hanno un feed, o non lo danno a un server come il tuo. Quando non c’è, Read segue la pagina stessa, e i nuovi link che ci trova diventano articoli. Dagli la pagina che elenca le notizie, come `/news` o `/blog`, non la pagina iniziale.

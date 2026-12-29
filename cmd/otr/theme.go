@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"slices"
 	"strings"
@@ -17,6 +18,8 @@ type look struct {
 	Mode, Light, Dark, Accent string
 	SidebarFolders            bool
 	FiveAtATime, Suggestions  bool
+	ReadAtEnd, FiveFirst      bool
+	Keys                      map[string][]string
 	Themes                    []struct{ ID, Name, Author, Kind string }
 }
 
@@ -33,7 +36,7 @@ func (l look) find(id string) (full, side string, err error) {
 // theme shows how Read looks, or changes it: each word is a mode, a theme, or an
 // accent: #rrggbb, or "accent" for the theme's own. switches are what else is shown, on or off by the name the API has;
 // an empty one stays as it is.
-func theme(ctx context.Context, c *client, words []string, file, rm string, switches map[string]string, asJSON bool, out io.Writer) error {
+func theme(ctx context.Context, c *client, words []string, file, rm string, switches map[string]string, keys []string, asJSON bool, out io.Writer) error {
 	const path = "/api/v1/appearance"
 	var raw json.RawMessage
 	var err error
@@ -44,7 +47,7 @@ func theme(ctx context.Context, c *client, words []string, file, rm string, swit
 		case "on", "off":
 			change[name] = v == "on"
 		default:
-			return errors.New("otr theme: -folders, -five and -suggest are on or off")
+			return errors.New("otr theme: -folders, -five, -suggest, -read-at-end and -five-first are on or off")
 		}
 	}
 	switch {
@@ -68,6 +71,26 @@ func theme(ctx context.Context, c *client, words []string, file, rm string, swit
 	var l look
 	if err := json.Unmarshal(raw, &l); err != nil {
 		return err
+	}
+	if len(keys) > 0 {
+		own := maps.Clone(l.Keys)
+		if own == nil {
+			own = map[string][]string{}
+		}
+		for _, k := range keys {
+			action, list, ok := strings.Cut(k, "=")
+			switch {
+			case k == "reset":
+				own = map[string][]string{}
+			case !ok || action == "":
+				return errors.New(`otr theme: -key NAME=KEY,KEY, such as -key next=j,↓; NAME= turns it off, and "reset" goes back to the app's own`)
+			case list == "":
+				own[action] = []string{}
+			default:
+				own[action] = strings.Split(list, ",")
+			}
+		}
+		change["keys"] = own
 	}
 	if len(words) > 0 || len(change) > 0 {
 		for _, w := range words {
@@ -97,8 +120,12 @@ func theme(ctx context.Context, c *client, words []string, file, rm string, swit
 		return err
 	}
 	onOff := map[bool]string{true: "on", false: "off"}
-	fmt.Fprintf(out, "Mode: %s\nAccent: %s\nFolders in the sidebar: %s\nFive at a time: %s\nSuggestions: %s\n\n", l.Mode, cmp.Or(l.Accent, "the theme's"),
-		onOff[l.SidebarFolders], onOff[l.FiveAtATime], onOff[l.Suggestions])
+	fmt.Fprintf(out, "Mode: %s\nAccent: %s\nFolders in the sidebar: %s\nFive at a time: %s\nSuggestions: %s\nRead at the end: %s\nOpens on the five of today: %s\n", l.Mode, cmp.Or(l.Accent, "the theme's"),
+		onOff[l.SidebarFolders], onOff[l.FiveAtATime], onOff[l.Suggestions], onOff[l.ReadAtEnd], onOff[l.FiveFirst])
+	for _, action := range slices.Sorted(maps.Keys(l.Keys)) {
+		fmt.Fprintf(out, "Key %s: %s\n", action, cmp.Or(strings.Join(l.Keys[action], ", "), "none"))
+	}
+	fmt.Fprintln(out)
 	w := tabwriter.NewWriter(out, 0, 0, 2, ' ', 0)
 	for _, t := range l.Themes {
 		used := ""

@@ -79,6 +79,9 @@ func headerOf(raw []byte) Header {
 	h.From, h.Name = sender(msg.Header)
 	h.Subject = decodeHeader(msg.Header.Get("Subject"))
 	h.Date, _ = msg.Header.Date()
+	for _, k := range []string{"To", "Cc", "Delivered-To", "X-Original-To"} {
+		h.To += strings.ToLower(strings.Join(msg.Header[k], " ")) + " "
+	}
 	h.List = msg.Header.Get("List-Id") != "" || msg.Header.Get("List-Unsubscribe") != ""
 	return h
 }

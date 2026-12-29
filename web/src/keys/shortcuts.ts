@@ -31,7 +31,10 @@ export const shortcuts = [
 
   { id: 'next', keys: ['j', '↓'], section: 'list' },
   { id: 'previous', keys: ['k', '↑'], section: 'list' },
-  { id: 'open', keys: ['Enter'], section: 'list' },
+  { id: 'open', keys: ['Enter', '→'], section: 'list' },
+  { id: 'readNext', keys: ['Ctrl+↓'], section: 'list' },
+  { id: 'unreadNext', keys: ['Shift+↓'], section: 'list' },
+  { id: 'readRow', keys: ['m'], section: 'list' },
   { id: 'later', keys: ['d'], section: 'list' },
   { id: 'skip', keys: ['x'], section: 'list' },
   { id: 'leave', keys: ['Esc'], section: 'list' },
@@ -40,15 +43,64 @@ export const shortcuts = [
   { id: 'nextArticle', keys: ['j'], section: 'article' },
   { id: 'previousArticle', keys: ['k'], section: 'article' },
   { id: 'markRead', keys: ['m'], section: 'article' },
+  { id: 'readOn', keys: ['n'], section: 'article' },
+  { id: 'unreadOn', keys: ['u'], section: 'article' },
+  { id: 'whole', keys: ['f'], section: 'article' },
   { id: 'keep', keys: ['s'], section: 'article' },
   { id: 'original', keys: ['v'], section: 'article' },
   { id: 'close', keys: ['Esc'], section: 'article' },
 ] as const satisfies readonly Declared[]
 
-export type Shortcut = (typeof shortcuts)[number]
-export type ShortcutId = Shortcut['id']
+export type ShortcutId = (typeof shortcuts)[number]['id']
+export type Shortcut = Declared & { id: ShortcutId }
 
-export function scopeOf(s: Shortcut): Scope {
+/** The shortcuts a person changed, each with its keys: none turns it off. The server keeps them (Settings › Keyboard). */
+export type OwnKeys = Partial<Record<string, readonly string[]>>
+
+/** The arrows for everything: up and down also between articles, right opens and left goes back. The letters stay. */
+export const ARROWS: OwnKeys = {
+  nextArticle: ['j', '↓'],
+  previousArticle: ['k', '↑'],
+  readOn: ['n', 'Ctrl+↓'],
+  unreadOn: ['u', 'Shift+↓'],
+  close: ['Esc', '←'],
+}
+
+/** Every shortcut with the keys it has for this person. The command bar's is fixed: it works while one writes. */
+export function shortcutsWith(own: OwnKeys = {}): Shortcut[] {
+  return shortcuts.map((s) => ({ ...s, keys: (s.id !== 'commands' && own[s.id]) || s.keys }))
+}
+
+/** Whether two shortcuts can be asked for at the same moment, so that one key cannot mean both. */
+const together = (a: Scope, b: Scope) => a === b || a === 'everywhere' || b === 'everywhere'
+
+/** The changes with `keys` given to a shortcut. A key means one thing: it leaves the shortcut that had it. What is as
+ * the app has it is not kept. */
+export function give(own: OwnKeys, id: ShortcutId, keys: readonly string[]): OwnKeys {
+  const all = shortcutsWith(own)
+  const scope = scopeOf(all.find((s) => s.id === id)!)
+  const next = all.map((s) =>
+    s.id === id
+      ? { ...s, keys }
+      : together(scopeOf(s), scope)
+        ? { ...s, keys: s.keys.filter((k) => !keys.includes(k)) }
+        : s,
+  )
+  return Object.fromEntries(
+    next
+      .filter((s, i) => s.keys.join(' ') !== shortcuts[i].keys.join(' ') || s.keys.length !== shortcuts[i].keys.length)
+      .map((s) => [s.id, s.keys]),
+  )
+}
+
+/** The shortcut that already has a key where `id` works. */
+export function holder(own: OwnKeys, id: ShortcutId, key: string): Shortcut | undefined {
+  const all = shortcutsWith(own)
+  const scope = scopeOf(all.find((s) => s.id === id)!)
+  return all.find((s) => s.id !== id && together(scopeOf(s), scope) && s.keys.includes(key))
+}
+
+export function scopeOf(s: Pick<Shortcut, 'section'>): Scope {
   return s.section === 'go' ? 'everywhere' : s.section
 }
 

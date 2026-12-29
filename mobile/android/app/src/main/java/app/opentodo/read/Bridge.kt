@@ -12,6 +12,7 @@ object Bridge {
             "today" -> Today.parse(message)?.let {
                 Prefs.setToday(c, message)
                 TodayWidget.refresh(c)
+                WidgetServer.want(c)
             }
             "signed-out" -> forget(c)
         }
@@ -20,6 +21,7 @@ object Bridge {
     /** Signing out or changing server: the widget empties. */
     fun forget(c: Context) {
         Prefs.setToday(c, null)
+        Prefs.setWidgetKey(c, null)
         TodayWidget.refresh(c)
     }
 }

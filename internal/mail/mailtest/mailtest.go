@@ -208,7 +208,7 @@ func (s *Server) serve(conn net.Conn) {
 					var keep []string
 					for l := range strings.SplitSeq(head, "\r\n") {
 						k, _, _ := strings.Cut(l, ":")
-						if slices.Contains([]string{"FROM", "SUBJECT", "DATE", "LIST-ID", "LIST-UNSUBSCRIBE"}, strings.ToUpper(k)) {
+						if slices.Contains([]string{"FROM", "SUBJECT", "DATE", "LIST-ID", "LIST-UNSUBSCRIBE", "TO", "CC", "DELIVERED-TO", "X-ORIGINAL-TO"}, strings.ToUpper(k)) {
 							keep = append(keep, l)
 						}
 					}

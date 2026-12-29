@@ -8,7 +8,7 @@ Premi **Cambia** accanto alla tua immagine. **Iniziali e disegni** ha le tue ini
 
 ## La lingua
 
-Read parla inglese, italiano e ucraino: usa la prima che il tuo dispositivo chiede. **Lingua dell’interfaccia** ne sceglie un’altra, solo per questo dispositivo; **Lingua del dispositivo** torna indietro. Questa guida è in inglese e in italiano.
+Read parla inglese, italiano, ucraino e russo: usa la prima che il tuo dispositivo chiede. **Lingua dell’interfaccia** ne sceglie un’altra, solo per questo dispositivo; **Lingua del dispositivo** torna indietro. Questa guida è in inglese e in italiano.
 
 ## Il tuo indirizzo email
 

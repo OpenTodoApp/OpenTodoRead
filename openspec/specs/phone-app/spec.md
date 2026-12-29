@@ -56,7 +56,7 @@ server's main frame and SHALL ignore any it does not know.
 - **THEN** the app does not receive it
 
 ### Requirement: A widget with the five
-The Android app SHALL offer a home-screen widget showing today's five as the page last told them and how many are
+The Android app SHALL offer a home-screen widget showing today's five, as the page or the server last told them, and how many are
 left; a row SHALL open its article in the app. Signing out or changing server SHALL empty it.
 Every row shown SHALL be whole: where the height is short the widget SHALL leave out the sources before any title, and
 where the titles do not fit either it SHALL leave out the articles already read first.
@@ -100,7 +100,7 @@ use no third-party code.
 
 ### Requirement: Sharing and the widget on iPhone
 The share extension SHALL open the web app's share sheet with the shared page. The widget "Your five" SHALL show the
-five the page last told the app, in small, medium and large sizes, and a title SHALL open its article in the app.
+five the page or the server last told the app, in small, medium and large sizes, and a title SHALL open its article in the app.
 
 #### Scenario: Sharing from Safari
 - **WHEN** the person shares a page from Safari to Read
@@ -264,3 +264,30 @@ any server is chosen.
 
 - **WHEN** a person who has not connected a server taps "Contact us"
 - **THEN** the project's contact page opens in their browser
+
+### Requirement: The widget asks by itself
+The apps SHALL get, with the page's sign-in, a key for the widget that opens today's five (title, source, minutes, read or
+not) and nothing else. The key SHALL be kept only on the phone, out of backups, and SHALL end when the person signs out,
+when their sign-in ends, and when the app is given another server. With it the widget SHALL ask the server about every hour,
+never before 5 in the morning on the phone's clock, and SHALL keep the five it has when there is no answer. Five that did
+not come today SHALL be shown with their day.
+
+#### Scenario: In the morning
+- **WHEN** the app was not opened since yesterday and the widget asks after 5
+- **THEN** the server chooses the five of the day if nobody asked before, and the widget shows them
+
+#### Scenario: Read elsewhere
+- **WHEN** an article of the five was read on a computer
+- **THEN** the widget shows it in a quieter colour the next time it asks
+
+#### Scenario: No answer
+- **WHEN** the server does not answer and the five came yesterday
+- **THEN** the widget keeps them and shows yesterday's date
+
+#### Scenario: The key elsewhere
+- **WHEN** the widget's key is sent to any other route, or a token to the widget's
+- **THEN** the server answers 401
+
+#### Scenario: Signed out
+- **WHEN** the person signs that phone out, from any device
+- **THEN** its widget's key opens nothing

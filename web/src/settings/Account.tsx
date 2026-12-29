@@ -92,6 +92,7 @@ function Language({ words, onNote }: Pick<PageProps, 'words' | 'onNote'>) {
           <option value="en">English</option>
           <option value="it">Italiano</option>
           <option value="uk">Українська</option>
+          <option value="ru">Русский</option>
         </Select>
       }
     />

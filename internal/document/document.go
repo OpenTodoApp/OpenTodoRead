@@ -24,7 +24,14 @@ const (
 	Markdown = "text/markdown"
 	Text     = "text/plain"
 	HTML     = "text/html"
+	DOCX     = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 )
+
+// Pictures reports whether a file of this type has pictures of its own to show: a book, a Word document, or one picture.
+func Pictures(kind string) bool { return kind == EPUB || kind == DOCX || IsPicture(kind) }
+
+// IsPicture says whether a type is a picture's.
+func IsPicture(kind string) bool { return strings.HasPrefix(kind, "image/") }
 
 var (
 	// ErrUnknown says that a file is of no kind read here.
@@ -62,7 +69,18 @@ func Kind(name string, start []byte) string {
 		if bytes.Contains(start[:min(len(start), 200)], []byte(EPUB)) || ext(name) == ".epub" {
 			return EPUB
 		}
+		if ext(name) == ".docx" {
+			return DOCX
+		}
 		return ""
+	case bytes.HasPrefix(start, []byte("\x89PNG\r\n\x1a\n")):
+		return "image/png"
+	case bytes.HasPrefix(start, []byte("\xff\xd8\xff")):
+		return "image/jpeg"
+	case bytes.HasPrefix(start, []byte("GIF8")):
+		return "image/gif"
+	case bytes.HasPrefix(start, []byte("RIFF")) && bytes.HasPrefix(start[min(len(start), 8):], []byte("WEBP")):
+		return "image/webp"
 	case bytes.IndexByte(start, 0) >= 0 && !bytes.HasPrefix(start, []byte{0xFF, 0xFE}) && !bytes.HasPrefix(start, []byte{0xFE, 0xFF}):
 		return "" // not text
 	}
@@ -90,8 +108,16 @@ func Read(kind string, f io.ReaderAt, size int64) (*Document, error) {
 		d, err = readPDF(f, size)
 	case Markdown, Text, HTML:
 		d, err = readText(kind, io.NewSectionReader(f, 0, size))
+	case DOCX:
+		d, err = readDOCX(f, size)
 	default:
-		return nil, ErrUnknown
+		if !IsPicture(kind) {
+			return nil, ErrUnknown
+		}
+		if size > mostImage {
+			return nil, ErrBroken
+		}
+		d = &Document{Parts: []Part{{HTML: `<img src="/picture" alt="">`}}}
 	}
 	if err != nil {
 		return nil, err

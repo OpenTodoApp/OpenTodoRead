@@ -22,6 +22,8 @@ export type Player = {
   watch: (fn: () => void) => () => void
   /** Calls fn each time the person's place in an episode changes for the server too. */
   onHeard: (fn: (id: number, got: Got) => void) => () => void
+  /** Calls fn with what was just heard to its end, once the player let it go. */
+  onOver: (fn: (item: Item) => void) => () => void
   /** Plays an episode from where the person stopped, or from a second of it. */
   play: (item: Item, at?: number) => void
   /** Says an article from a place of it. */
@@ -78,6 +80,7 @@ export function createPlayer(audio: HTMLAudioElement | null, server: Server, spe
   let shown: Shown = { now: null, speed: savedSpeed(), plays: { episodes: !!audio, articles: false } }
   const watchers = new Set<() => void>()
   const listeners = new Set<(id: number, got: Got) => void>()
+  const ends = new Set<(item: Item) => void>()
   // The second last told; null until something played, as what was not heard has no place to keep.
   let told: number | null = null
   // The last word that did not reach the server, said again when there is a network.
@@ -183,6 +186,10 @@ export function createPlayer(audio: HTMLAudioElement | null, server: Server, spe
     onHeard(fn) {
       listeners.add(fn)
       return () => listeners.delete(fn)
+    },
+    onOver(fn) {
+      ends.add(fn)
+      return () => ends.delete(fn)
     },
     play(item, at) {
       const now = shown.now
@@ -372,6 +379,7 @@ export function createPlayer(audio: HTMLAudioElement | null, server: Server, spe
     if (!isEpisode(now.item)) sendPlace(now.item.id, 0, true)
     else send(now.item.id, { position: Math.floor(el.currentTime), finished: true })
     player.close()
+    ends.forEach((fn) => fn(now.item))
   })
   on('error', () => (saying() || audio?.hasAttribute('src')) && set({ state: 'failed' }))
 
