@@ -31,6 +31,8 @@ import { Piece } from './Piece'
 import { untitled } from './untitled'
 import { Similar } from './Similar'
 import { Summary, type SummaryWriting } from './Summary'
+import { Pages, type Turned } from './Pages'
+import { useTextLook } from './textLook'
 import { TextLookMenu } from './TextLookMenu'
 import { useChapters } from './contents'
 import { ContentsMenu } from './ContentsMenu'
@@ -42,7 +44,7 @@ import { stateOf } from './state'
 import { fileOf, hasPages, originalOf, pageTurn } from './original'
 import { PdfPages } from './PdfPages'
 import { Video } from './Video'
-import { isTimed, paragraphOf, placeIn, secondIn, usePlace } from './usePlace'
+import { goToPlace, isTimed, placeIn, secondIn, usePlace } from './usePlace'
 import { useWatch } from './useWatch'
 import { WholeText, type PageWork } from './WholeText'
 import { MakeSpeech, WriteSaid } from './SoundWork'
@@ -167,7 +169,8 @@ export function ArticleView({
   const wholeKey = useKeyOf('whole')
   const turnPage = pageTurn(item, page, { onPage, onFeed })
   const { press, watching, watch, heard } = useWatch(item.id)
-  const { read, on } = useReadSoFar(item.id)
+  const soFar = useReadSoFar(item.id)
+  const [turned, setTurned] = useState<Turned>({ read: 0, on: false })
   const player = usePlayer()
   const { now, plays } = useShown(player)
   const mine = now?.item.id === item.id
@@ -181,6 +184,10 @@ export function ArticleView({
   /** Only pictures of pages: there is no text to choose. */
   const blank = hasPages(item) && !item.content && !item.summary
   const pages = blank || look.pages
+  /** The text itself a page at a time, for what is only read: not for what is heard or watched. */
+  const canPage = !pages && !isEpisode(item) && !item.video
+  const paged = useTextLook().flow === 'pages' && canPage
+  const { read, on } = paged ? turned : soFar
   // Opening an article does not mark it read: its end does. An episode is read once it is heard, where it can be.
   const onEnd =
     !readAtEnd || item.read || (isEpisode(item) && plays.episodes) ? undefined : () => onPatch(item.id, { read: true })
@@ -192,6 +199,7 @@ export function ArticleView({
     onEnd,
     // What was put off waits for the person to say it, and the rest of a text may still be coming from its page.
     !putOff(item) && item.page !== 'wanted' && !item.video,
+    paged,
   )
   const html = translation?.content ?? item.content ?? `<p>${item.summary}</p>`
   const bare = useMemo(() => untitled(translation?.title ?? item.title, html), [translation, item.title, html])
@@ -200,8 +208,7 @@ export function ArticleView({
   const showPages = (on: boolean) => setChosen({ ...look, pages: on, place: on ? placeIn(text.current!) : look.place })
   // Back to the text where it was left.
   useLayoutEffect(() => {
-    if (chosen && !chosen.pages && chosen.place > 0 && text.current)
-      paragraphOf(text.current, chosen.place)?.scrollIntoView()
+    if (chosen && !chosen.pages && chosen.place > 0 && text.current) goToPlace(text.current, chosen.place)
     // oxlint-disable-next-line react/exhaustive-deps
   }, [chosen?.pages])
   /** From the paragraph at the top of the page. */
@@ -442,8 +449,37 @@ export function ArticleView({
       )}
     </>
   )
+  const article = (
+    <>
+      <p className="flex items-center gap-1.5 text-meta text-muted">
+        {!item.url && (
+          <Icon
+            name={item.file ? 'file-text' : 'mail'}
+            size="xs"
+            label={item.file ? words.document : words.newsletter}
+          />
+        )}
+        <span>
+          {item.source} — <time dateTime={item.published}>{date}</time>
+          {item.author ? ` · ${item.author}` : ''}
+          {minutes ? ` · ${words.minutes(minutes)}` : ''}
+          {item.read ? ` · ${whereIs(item, words, lang)}` : ''}
+        </span>
+      </p>
+      <h1 {...spoken} className={bare ? 'sr-only' : 'article-title mt-4 text-strong'}>
+        {translation?.title ?? item.title}
+      </h1>
+      {body}
+    </>
+  )
+  const others = similar.length > 0 && (
+    <Similar words={words} lang={lang} items={similar} decide={decide} onOpen={onOpen} inset={paged} />
+  )
   return (
-    <div {...edge} className="relative flex min-h-full touch-pan-y touch-pinch-zoom flex-col max-lg:min-h-dvh">
+    <div
+      {...edge}
+      className={`relative flex touch-pan-y touch-pinch-zoom flex-col ${paged ? 'h-[calc(100dvh-var(--player-room,0px))] overflow-hidden lg:h-full' : 'min-h-full max-lg:min-h-dvh'}`}
+    >
       {episode && <Glow of={cover} />}
       <div
         role="progressbar"
@@ -458,9 +494,9 @@ export function ArticleView({
           style={{ width: `${read}%` }}
         />
       </div>
-      {/* The few tools of reading leave while one reads on, and are back with the first move up, or the keys on them. */}
+      {/* The few tools of reading leave while one reads on (in pages only on a phone, as their room is there anyway), and are back with the first move up, or the keys on them. */}
       <div
-        className={`sticky top-0 z-10 flex h-12 items-center gap-1 px-3 transition-[translate,opacity] duration-(--duration-emphasis) ease-calm focus-within:translate-y-0 focus-within:opacity-100 max-lg:box-content max-lg:pt-[env(safe-area-inset-top)] motion-reduce:transition-none ${episode && read === 0 ? '' : 'bg-surface/95 backdrop-blur'} ${on ? '-translate-y-full opacity-0' : ''}`}
+        className={`sticky top-0 z-10 flex h-12 items-center gap-1 px-3 transition-[translate,opacity] duration-(--duration-emphasis) ease-calm focus-within:translate-y-0 focus-within:opacity-100 max-lg:box-content max-lg:pt-[env(safe-area-inset-top)] motion-reduce:transition-none ${episode && read === 0 ? '' : 'bg-surface/95 backdrop-blur'} ${on ? `-translate-y-full opacity-0 ${paged ? 'lg:translate-y-0 lg:opacity-100' : ''}` : ''}`}
       >
         <Tool label={words.back} className={whole ? '' : 'lg:hidden'} onClick={onBack}>
           <Icon name="arrow-left" />
@@ -520,7 +556,7 @@ export function ArticleView({
               <Icon name="file-text" />
             </Tool>
           )}
-          {!pages && <TextLookMenu words={words} onWidth={onTextWidth} />}
+          {!pages && <TextLookMenu words={words} onWidth={onTextWidth} pages={canPage} />}
           {/* The rest is in one sheet, by name. */}
           <Tool label={words.moreActions} onClick={() => setMore(true)}>
             <Icon name="ellipsis" />
@@ -585,30 +621,17 @@ export function ArticleView({
             {body}
           </div>
         </div>
+      ) : paged ? (
+        <Pages key={item.id} words={words} onTurn={setTurned}>
+          {article}
+          {others}
+        </Pages>
       ) : (
         <div className={`mx-auto w-full max-w-[var(--read-width,38rem)] px-5 pt-4 lg:px-8 lg:pt-6 ${foot}`}>
-          <p className="flex items-center gap-1.5 text-meta text-muted">
-            {!item.url && (
-              <Icon
-                name={item.file ? 'file-text' : 'mail'}
-                size="xs"
-                label={item.file ? words.document : words.newsletter}
-              />
-            )}
-            <span>
-              {item.source} — <time dateTime={item.published}>{date}</time>
-              {item.author ? ` · ${item.author}` : ''}
-              {minutes ? ` · ${words.minutes(minutes)}` : ''}
-              {item.read ? ` · ${whereIs(item, words, lang)}` : ''}
-            </span>
-          </p>
-          <h1 {...spoken} className={bare ? 'sr-only' : 'article-title mt-4 text-strong'}>
-            {translation?.title ?? item.title}
-          </h1>
-          {body}
+          {article}
         </div>
       )}
-      {similar.length > 0 && <Similar words={words} lang={lang} items={similar} decide={decide} onOpen={onOpen} />}
+      {!paged && others}
       {keptOpen && !keptOpen.wide && keptMenuOf(false)}
       <PhoneActions
         words={words}
@@ -616,6 +639,7 @@ export function ArticleView({
         episode={episode}
         how={how}
         onHighlight={pages ? undefined : () => setHow(true)}
+        fade={!pages && !paged}
         away={on}
       />
     </div>
@@ -631,6 +655,7 @@ function PhoneActions({
   episode,
   how,
   onHighlight,
+  fade,
   away,
 }: {
   words: Words
@@ -639,6 +664,8 @@ function PhoneActions({
   how: boolean
   /** Absent over the pages of a file: words are selected in its text. */
   onHighlight?: () => void
+  /** The text goes on under the bar. */
+  fade: boolean
   /** The person reads on: the bar leaves with the tools above, and is back with them. */
   away: boolean
 }) {
@@ -658,7 +685,7 @@ function PhoneActions({
       data-reading
       className={`pointer-events-none fixed inset-x-0 bottom-0 z-bar transition-[translate,opacity] duration-(--duration-emphasis) ease-calm focus-within:translate-y-0 focus-within:opacity-100 motion-reduce:transition-none lg:hidden ${away && !how ? 'translate-y-full opacity-0' : ''}`}
     >
-      {onHighlight && <div aria-hidden="true" className="absolute inset-x-0 bottom-0 bar-fade" />}
+      {fade && <div aria-hidden="true" className="absolute inset-x-0 bottom-0 bar-fade" />}
       <div className="relative mx-auto flex max-w-[30rem] flex-col items-center gap-2 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {how && (
           <p role="status" className="rounded-full bg-pop px-3 py-1.5 text-hint text-default shadow-2">

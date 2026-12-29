@@ -149,7 +149,9 @@ const MARGIN = 16 * 16
  * else they stay under their paragraphs. */
 export function layBeside(root: HTMLElement) {
   const page = root.closest('article')?.getBoundingClientRect().right ?? window.innerWidth
-  root.toggleAttribute('data-margin', page - root.getBoundingClientRect().right >= MARGIN)
+  // In pages, what is beside the text is another page.
+  const room = !root.closest('[data-pages]') && page - root.getBoundingClientRect().right >= MARGIN
+  root.toggleAttribute('data-margin', room)
   const top = root.getBoundingClientRect().top
   let free = 0
   for (const note of root.querySelectorAll<HTMLElement>('[data-beside]')) {

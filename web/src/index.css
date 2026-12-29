@@ -1190,6 +1190,36 @@
   }
 }
 
+/* A text in pages (reader/Pages.tsx): columns as tall as the page, one after the other. What scrolls inside a text cannot go
+   on over the page, so code wraps, and a table or a picture is never taller than the page. */
+.pages {
+  column-fill: auto;
+  orphans: 2;
+  widows: 2;
+  & :is(h1, h2, h3, h4) {
+    break-after: avoid;
+  }
+  & :is(img, video, iframe, figure, tr, summary, button, li:has(> button), aside:not(:has([open]))) {
+    break-inside: avoid;
+  }
+  & .article :is(img, video, iframe) {
+    max-height: calc(var(--page-height) - 4rem);
+    object-fit: contain;
+  }
+  & .article img {
+    width: auto;
+  }
+  & .article pre {
+    white-space: pre-wrap;
+    overflow: visible;
+    box-decoration-break: clone;
+  }
+  & .article table {
+    max-height: calc(var(--page-height) - 2rem);
+    overflow: auto;
+  }
+}
+
 /* Into the settings and back (settings/motion.ts), as OpenTodo's page transitions: for the length of the slide the page
    and what stays around it have names, so only the page moves. Taps reach the new page at once. */
 :root[data-nav] {

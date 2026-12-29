@@ -7,19 +7,30 @@ import {
   faces,
   setTextLook,
   TEXT_FACES,
+  TEXT_FLOWS,
   TEXT_SIZES,
   TEXT_SPACINGS,
   TEXT_WIDTHS,
   textScale,
   useTextLook,
+  type TextFlow,
   type TextLook,
   type TextSpacing,
   type TextWidth,
 } from './textLook'
 
-/** The button above an article for its text's size, spacing, width and type. The menu hangs from the bar the button is in, so that it
+/** The button above an article for its text's size, spacing, width and type, and for reading it in pages. The menu hangs from the bar the button is in, so that it
  * stays on a phone's screen. */
-export function TextLookMenu({ words, onWidth }: { words: Words; onWidth?: () => void }) {
+export function TextLookMenu({
+  words,
+  onWidth,
+  pages = false,
+}: {
+  words: Words
+  onWidth?: () => void
+  /** What is read here can be in pages. */
+  pages?: boolean
+}) {
   const look = useTextLook()
   const [open, setOpen] = useState(false)
   const wide = globalThis.matchMedia?.('(min-width: 1024px)').matches ?? true
@@ -27,6 +38,7 @@ export function TextLookMenu({ words, onWidth }: { words: Words; onWidth?: () =>
     <TextLookPanel
       words={words}
       look={look}
+      pages={pages}
       onChange={(change) => {
         setTextLook(change)
         if (change.width) onWidth?.()
@@ -71,10 +83,12 @@ const Part = ({ className = '', children }: { className?: string; children: stri
 export function TextLookPanel({
   words,
   look,
+  pages,
   onChange,
 }: {
   words: Words
   look: TextLook
+  pages?: boolean
   onChange: (change: Partial<TextLook>) => void
 }) {
   const at = TEXT_SIZES.indexOf(look.size)
@@ -100,6 +114,15 @@ export function TextLookPanel({
         </span>
         {step(1, words.textLarger, 'text-h2')}
       </div>
+      {pages && (
+        <SegmentedControl<TextFlow>
+          label={words.textFlow}
+          options={TEXT_FLOWS.map((id) => ({ id, label: words.textFlows[id] }))}
+          value={look.flow}
+          onChange={(flow) => onChange({ flow })}
+          className="w-full max-lg:*:min-h-11"
+        />
+      )}
       <Part>{words.textSpacing}</Part>
       <SegmentedControl<TextSpacing>
         label={words.textSpacing}

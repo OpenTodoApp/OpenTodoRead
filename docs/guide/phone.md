@@ -36,7 +36,7 @@ Some people put a proxy in front of their server that lets in only the devices w
 ## Zoom
 
 - In the app, and with Read on the home screen, two fingers do not enlarge the page. To have it, turn on **Zoom with two fingers** in **Settings › Appearance**, on that phone. In a browser it is on until you turn it off.
-- To read with larger text, choose **Aa** in an article.
+- To read with larger text, choose **Aa** in an article. **Pages**, there too, turns it a page at a time with a swipe or a tap.
 
 ## What the app keeps
 

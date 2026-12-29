@@ -39,6 +39,8 @@ The two letters above an article make its text larger, up to one and a half time
 
 You also choose the typeface: the one of your device, **Literata**, made for books, **Inter**, or **Atkinson**, whose letters are easy to tell apart. Titles follow it. Each device keeps its own choices, and the typefaces come from your server.
 
+**Pages**, in the same menu, turns the text a page at a time, as in a book, instead of scrolling it. On a wide window two pages stand side by side; with the **Wide** column there is one. On a phone swipe, or tap at the right and at the left of the screen; a tap in the middle brings the buttons back. On a computer press `→` and `←`, the space bar, turn the wheel, or use the two arrows at the foot, beside the number of the page. In pages long lines of code wrap. If you listen to the article the page turns with the voice. Podcasts, videos and the original pages of a PDF stay as they are.
+
 Leave an article half read and it opens at the same paragraph the next time, on your other devices too. Once you have reached its end it opens from the top.
 
 ## Listening to an article
@@ -99,7 +101,7 @@ A book, or an article, of ten minutes or more with at least three chapters or he
 
 In a list, `j` and `k`, or the arrows, move; `Enter` or `→` opens, `d` puts off, `x` skips, `m` marks read or unread. `Ctrl+↓` marks an article read and goes to the next, `Shift+↓` leaves it unread and goes to the next. `v` begins choosing many: then `v` or `Enter` ticks the row you are on, `d`, `x` and `m` decide for all those chosen, and `Esc` ends it.
 
-In an article, `j` and `k` go to the next and the previous one, and the arrows scroll the text. `n` marks it read and goes to the next, `u` leaves it unread and goes to the next, `m` marks it read or unread. `f` reads the whole text from its page, or goes back to the feed's. `s` keeps it, `v` opens the original and `Esc` goes back.
+In an article, `j` and `k` go to the next and the previous one, and the arrows scroll the text or, in pages, turn it, as the space bar does. `n` marks it read and goes to the next, `u` leaves it unread and goes to the next, `m` marks it read or unread. `f` reads the whole text from its page, or goes back to the feed's. `s` keeps it, `v` opens the original and `Esc` goes back.
 
 From anywhere, `/` searches, and `g` followed by a letter goes to a place: `t` Today, `h` Podcasts, `l` Library, `m` what you kept, `e` Explore, `s` Settings. `?` shows all the keys, those of the screen you are on first.
 

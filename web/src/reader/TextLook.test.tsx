@@ -58,6 +58,18 @@ it('changes the space between the lines and the typeface, and remembers', async 
   expect(root('--read-font')).toBe('')
 })
 
+it('is read in pages only where it can be', async () => {
+  await start('{"flow":"pages"}')
+  expect(screen.queryByRole('radio', { name: en.textFlows.pages })).toBeNull()
+  cleanup()
+  const { TextLookMenu } = await import('./TextLookMenu')
+  render(<TextLookMenu words={en} pages />)
+  fireEvent.click(screen.getByRole('button', { name: en.textLook }))
+  expect(screen.getByRole('radio', { name: en.textFlows.pages }).getAttribute('aria-checked')).toBe('true')
+  fireEvent.click(screen.getByRole('radio', { name: en.textFlows.scroll }))
+  expect(JSON.parse(localStorage.getItem('otr.text')!).flow).toBe('scroll')
+})
+
 it('starts as usual when what was kept cannot be read', async () => {
   await start('{"size":"huge","width":')
   expect(screen.getByRole('status').textContent).toBe('100%')

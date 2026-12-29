@@ -2,12 +2,19 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Mark } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, copyText, Icon } from '../ui'
+import { bring, pagesOf } from '../reader/places'
 import { AskPassage, type AskAbout } from './AskPassage'
 import type { From } from './out'
 import { QuotePicture } from './QuotePicture'
 import { layBeside, paint, selected, unpaint, writeBeside } from './marks'
 
-type Bar = { quote: string; at: number; x: number; y: number; mode?: 'note' | 'ask' }
+/** Where something stands over the text: from the corner of its box, or of the window when the text is in pages, whose box
+ * is cut in columns. */
+type Place = { x: number; y: number; fixed: boolean }
+type Bar = Place & { quote: string; at: number; mode?: 'note' | 'ask' }
+
+/** How tall the note of a highlight is: in pages it stays above the foot of the window. */
+const NOTE = 190
 
 /** The highest a bar may start in the window: under the tools of the article, with its own height. */
 const BAR = 112
@@ -46,7 +53,7 @@ export function Prose({
   const box = useRef<HTMLDivElement>(null)
   const [bar, setBar] = useState<Bar | null>(null)
   const [note, setNote] = useState('')
-  const [open, setOpen] = useState<{ mark: Mark; x: number; y: number } | null>(null)
+  const [open, setOpen] = useState<(Place & { mark: Mark }) | null>(null)
   const [picture, setPicture] = useState('')
   const [copied, setCopied] = useState(false)
 
@@ -78,9 +85,10 @@ export function Prose({
         return
       }
       const r = window.getSelection()!.getRangeAt(0).getBoundingClientRect()
-      const o = box.current.getBoundingClientRect()
+      const fixed = !!pagesOf(box.current)
+      const o = fixed ? { left: 0, top: 0 } : box.current.getBoundingClientRect()
       // Of a long selection the first line may be out of view: the bar stays in it, under the tools of the article.
-      setBar({ ...at, x: r.left - o.left + r.width / 2, y: Math.max(r.top, BAR) - o.top })
+      setBar({ ...at, x: r.left - o.left + r.width / 2, y: Math.max(r.top, BAR) - o.top, fixed })
       setNote('')
       setCopied(false)
     }
@@ -102,8 +110,10 @@ export function Prose({
     const m = el && marks.find((x) => String(x.id) === (el.dataset.mark ?? el.dataset.beside))
     if (!m || !box.current) return
     const r = el.getBoundingClientRect()
-    const o = box.current.getBoundingClientRect()
-    setOpen({ mark: m, x: r.left - o.left + r.width / 2, y: r.bottom - o.top })
+    const fixed = !!pagesOf(box.current)
+    const o = fixed ? { left: 0, top: 0 } : box.current.getBoundingClientRect()
+    const y = fixed ? Math.min(r.bottom, window.innerHeight - NOTE) : r.bottom - o.top
+    setOpen({ mark: m, x: r.left - o.left + r.width / 2, y, fixed })
     setNote(m.note ?? '')
   }
 
@@ -135,7 +145,7 @@ export function Prose({
           role="toolbar"
           aria-label={words.selection}
           style={{ '--x': `${bar.x}px`, '--y': `${bar.y}px` } as React.CSSProperties}
-          className="fixed inset-x-4 bottom-6 z-overlay flex flex-col gap-2 rounded-control border border-default bg-surface p-1 shadow-2 lg:absolute lg:right-auto lg:bottom-[calc(100%_-_var(--y)_+_6px)] lg:left-[clamp(0px,calc(var(--x)_-_9rem),calc(100%_-_18rem))] lg:w-[18rem]"
+          className={`fixed inset-x-4 bottom-6 z-overlay flex flex-col gap-2 rounded-control border border-default bg-surface p-1 shadow-2 ${bar.fixed ? 'lg:bottom-[calc(100vh_-_var(--y)_+_6px)]' : 'lg:absolute lg:bottom-[calc(100%_-_var(--y)_+_6px)]'} lg:right-auto lg:left-[clamp(0px,calc(var(--x)_-_9rem),calc(100%_-_18rem))] lg:w-[18rem]`}
         >
           {bar.mode === 'ask' && onAsk ? (
             <AskPassage
@@ -210,7 +220,7 @@ export function Prose({
         <form
           aria-label={words.highlightNote}
           style={below(open.x, open.y)}
-          className="absolute z-overlay flex w-[18rem] flex-col gap-2 rounded-control border border-default bg-surface p-2 shadow-2"
+          className={`${open.fixed ? 'fixed' : 'absolute'} z-overlay flex w-[18rem] flex-col gap-2 rounded-control border border-default bg-surface p-2 shadow-2`}
           onSubmit={(e) => {
             e.preventDefault()
             onNote?.(open.mark.id, note.trim())
@@ -271,7 +281,7 @@ export function Prose({
 function goTo(root: HTMLElement | null, id: string) {
   const to = [...(root?.querySelectorAll<HTMLElement>('[id]') ?? [])].find((el) => el.id === id)
   if (!to) return
-  to.scrollIntoView({ block: amid(to) ? 'center' : 'start' })
+  bring(to, { block: amid(to) ? 'center' : 'start' })
   if (!to.matches('a[href]')) to.tabIndex = -1
   to.focus({ preventScroll: true })
 }

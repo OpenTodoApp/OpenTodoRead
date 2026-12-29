@@ -1,5 +1,6 @@
 import { useLayoutEffect, useState, type RefObject } from 'react'
 import type { BookChapter } from '../api'
+import { bring, pagesOf } from './places'
 
 /** A chapter of a text: its name, how deep it is under the others, the minutes it takes with those under it, and which
  * heading of the text it is, or the id of the place where a book's own contents lead. */
@@ -139,6 +140,12 @@ export function chapterNow(box: HTMLElement | null, chapters: Chapter[]): number
   const starts = startsOf(box, chapters)
   const first = starts.find((el) => el)
   if (!first) return -1
+  const pages = pagesOf(first)
+  if (pages) {
+    // In pages: the last that starts on the screen or before it.
+    const edge = pages.getBoundingClientRect().left + pages.clientWidth - 1
+    return starts.findLastIndex((el) => (el?.getBoundingClientRect().left ?? Infinity) < edge)
+  }
   // On a computer the text scrolls in its own pane, which starts a little below the top of the window.
   const line = Math.max(0, first.closest('article')?.getBoundingClientRect().top ?? 0) + stop(first) + 8
   return starts.findLastIndex((el) => (el?.getBoundingClientRect().top ?? Infinity) <= line)
@@ -148,7 +155,7 @@ export function chapterNow(box: HTMLElement | null, chapters: Chapter[]): number
 export function goToChapter(box: HTMLElement | null, chapter: Chapter) {
   const [to] = startsOf(box, [chapter])
   if (!to) return
-  to.scrollIntoView()
+  bring(to)
   if (!to.matches('a[href]')) to.tabIndex = -1
   to.focus({ preventScroll: true })
 }

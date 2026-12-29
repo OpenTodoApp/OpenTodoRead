@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Read an article in pages, like a book.** Choose **Pages** in the **Aa** menu of an article, or of a web page you kept, and it turns a page
+  at a time instead of scrolling: two pages side by side on a wide window, one on a phone. Swipe or tap at the sides, press the arrows or the
+  space bar, or turn the wheel. It opens at the page where you stopped, and turns by itself while the article is read aloud. Each device keeps
+  its own choice.
 - **Lists you can look through at a glance.** The rows of a list and of the library show the picture of the article, and a list is divided by
   day, then by month. **Cards view** has large pictures, and a card without one shows the first words of the article.
 - **Today, once you have read it all, says so and what comes next.** One title, **Five more** right under it, and below what you read today.

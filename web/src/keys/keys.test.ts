@@ -80,8 +80,23 @@ describe('a key', () => {
     expect(press(['j', 's', '['], 'everywhere').ran).toEqual(['sidebar'])
   })
 
-  it('leaves the arrows to an article, which they scroll', () => {
-    expect(press(['ArrowDown', 'ArrowUp'], 'article')).toEqual({ ran: [], taken: [false, false] })
+  it('turns the pages of an article, and leaves its keys to one that scrolls', () => {
+    const keys = ['ArrowRight', ' ', 'ArrowLeft', { key: ' ', shiftKey: true }]
+    expect(press(keys, 'article').ran).toEqual([...['pageNext', 'pageNext', 'pageBack', 'pageBack']])
+    const e = new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true })
+    keyPresses()(e, 'article', { close: () => {} })
+    expect(e.defaultPrevented).toBe(false)
+  })
+
+  it('presses the button that has the focus with the space bar', () => {
+    expect(press([' '], 'article', add('<button>Listen</button>')).ran).toEqual([])
+  })
+
+  it('leaves g to who has places to go', () => {
+    const e = [new KeyboardEvent('keydown', { key: 'g' }), new KeyboardEvent('keydown', { key: 't', cancelable: true })]
+    const listen = keyPresses()
+    for (const k of e) listen(k, 'article', { pageNext: () => {} })
+    expect(e[1].defaultPrevented).toBe(false)
   })
 
   it('keeps its use in the browser when there is nothing to do', () => {
@@ -166,7 +181,7 @@ describe("the person's own keys", () => {
     const list = ['ArrowRight', down({ shiftKey: true }), down({ ctrlKey: true })]
     expect(press(list, 'list').ran).toEqual(['open', 'unreadNext', 'readNext'])
     const article = ['ArrowDown', 'ArrowUp', down({ ctrlKey: true }), down({ shiftKey: true }), 'ArrowLeft', 'j']
-    expect(press(article, 'article').ran).toEqual(['nextArticle'])
+    expect(press(article, 'article').ran).toEqual(['pageBack', 'nextArticle'])
     expect(press(article, 'article', undefined, 100, ARROWS).ran).toEqual([
       ...['nextArticle', 'previousArticle', 'readOn', 'unreadOn', 'close', 'nextArticle'],
     ])
