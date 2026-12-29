@@ -918,7 +918,6 @@ export const ru: Words = {
   changeWhatCounts: 'Изменить, что учитывается',
   arrived: (n, from) => `Из ${ofArticles(n)} от ${ofSources(from)} за день.`,
   nothingArrived: 'За последний день нового не было, поэтому выбрано из более ранних.',
-  alreadyRead: 'Прочитано',
   whyAndActions: (title) => `Почему здесь и что сделать: ${title}`,
   short: {
     covered: (n) => (n === 1 ? '+1 источник' : sources(n)),
@@ -1238,8 +1237,6 @@ export const ru: Words = {
     kept: (when) => `Сохранена ${when}`.trim(),
     onDay: (weekday) => `${weekday === 'вторник' ? 'во' : 'в'} ${String(weekday).replace(/а$/, 'у')}`,
     onDate: (date) => date,
-    move: (state, title) => `${state}. Переместить «${title}»`,
-    where: 'Где она',
     moved: {
       later: 'Теперь среди статей к чтению',
       read: 'Теперь среди прочитанных',

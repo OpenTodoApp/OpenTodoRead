@@ -112,7 +112,7 @@ export function KeptMenu({
     </>
   )
   return wide ? (
-    <Popover className="me-3 w-80" onClose={onClose}>
+    <Popover className="start-0 end-auto! w-80" onClose={onClose}>
       {panel}
     </Popover>
   ) : (

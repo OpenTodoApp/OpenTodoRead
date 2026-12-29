@@ -16,9 +16,9 @@ Niente è contato, e qui non c’è niente da svuotare.
 
 ## Dov’è un articolo
 
-Alla fine di ogni riga poche parole dicono dov’è l’articolo: **Da leggere**, **Iniziato**, **Letto**, **Saltato** o **Mai aperto**. Sono un pulsante, sul telefono un’icona: premilo per dire altro, o per conservare l’articolo. La riga resta dov’era, con le parole nuove, e **Annulla** torna indietro. Lo stesso pulsante è sopra un articolo aperto.
+Sotto ogni titolo poche parole dicono dov’è l’articolo: **Da leggere**, **Iniziato**, **Letto**, **Saltato** o **Mai aperto**. I [pulsanti di ogni articolo](deciding.md) lo spostano. La riga resta dov’era, con le parole nuove, e **Annulla** torna indietro.
 
-Aprire un articolo lo rende **Iniziato**, non letto. È letto quando arrivi in fondo, o quando lo dici tu. Uno che sta tutto nello schermo è letto dopo dieci secondi. **Mai aperto** fa anche dimenticare a Read dov’eri arrivato.
+Aprire un articolo lo rende **Iniziato**, non letto. È letto quando arrivi in fondo, o quando lo dici tu. Uno che sta tutto nello schermo è letto dopo dieci secondi. Premi la spunta di un articolo letto e torna **Mai aperto**: Read dimentica anche dov’eri arrivato.
 
 Un segnalibro sulla riga dice che hai conservato l’articolo, e in quale categoria.
 

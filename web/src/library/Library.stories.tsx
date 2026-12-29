@@ -6,7 +6,8 @@ import { NOW } from '../proposals/api-fixtures'
 import type { Tab } from '../reader/route'
 import { KeptFront } from './KeptPane'
 import { LibraryPage } from './LibraryPage'
-import { StateButton } from './StateButton'
+import type { Decide } from '../reader/ItemRow'
+import { LibraryRow } from './LibraryRow'
 
 // Every article in one place ("Libreria", proposal A of Proposals/library, chosen by the maintainer), with a library of
 // some weeks, one of two articles and an empty one.
@@ -86,6 +87,15 @@ const kept: Kept[] = [
   },
 ]
 
+const deciding = (): Decide => ({
+  selected: false,
+  collections: ['Le cose semplici durano?'],
+  onRead: nothing,
+  onLater: nothing,
+  onKeep: nothing,
+  onSkip: nothing,
+  onCollect: async () => true,
+})
 const page = (tab: Tab, items: Item[], q = '', pane: ReactNode = null, found: Kept[] = []) => (
   <div className="flex min-h-dvh bg-surface">
     <LibraryPage
@@ -116,8 +126,7 @@ const page = (tab: Tab, items: Item[], q = '', pane: ReactNode = null, found: Ke
       onWatch={nothing}
       onMute={nothing}
       onMenu={nothing}
-      onMove={nothing}
-      onKeep={nothing}
+      decide={deciding}
     />
   </div>
 )
@@ -158,23 +167,24 @@ export const Search: StoryObj = {
 }
 export const NotFound: StoryObj = { name: 'Una ricerca senza esito', render: () => page('recent', [], 'maratona') }
 
-/** Where an article is, in each of its states, and as it stands on the article's own page. */
+/** An article in each of its states: said in words, and by the button that is on. */
 export const Where: StoryObj = {
   name: 'Dov’è',
   render: () => (
-    <main className="flex min-h-dvh flex-col items-start gap-3 bg-surface p-6">
-      {(['new', 'later', 'started', 'read', 'skipped'] as const).map((s, i) => (
-        <StateButton
-          key={s}
-          item={article(20 + i, `Articolo ${i + 1}`, 'Il Post', 4, s, 3)}
-          words={words}
-          lang="it"
-          now={NOW}
-          framed={i % 2 === 0}
-          onMove={nothing}
-          onKeep={nothing}
-        />
-      ))}
+    <main className="min-h-dvh bg-surface">
+      <ul className="page page--list">
+        {(['new', 'later', 'started', 'read', 'skipped'] as const).map((s, i) => (
+          <LibraryRow
+            key={s}
+            item={article(20 + i, `Articolo ${i + 1}`, 'Il Post', 4, s, 3)}
+            words={words}
+            lang="it"
+            now={NOW}
+            decide={deciding()}
+            onOpen={nothing}
+          />
+        ))}
+      </ul>
     </main>
   ),
 }

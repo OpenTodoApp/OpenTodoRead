@@ -1,14 +1,16 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Item, Kept } from '../api'
 import type { Words } from '../i18n/words'
 import { isEpisode, minutesOf } from '../reader/episodes'
 import { stateOf } from '../reader/state'
 import { hueOf, Icon } from '../ui'
-import { StateButton, type Moves } from './StateButton'
-import { since } from './when'
+import { CardSheet } from '../reader/CardSheet'
+import { EntryBar } from '../reader/EntryBar'
+import type { Decide } from '../reader/ItemRow'
+import { since, whereIs } from './when'
 
 /** An article in the library: its title in the type it is read in, where it is from, how long there is to its end, where
- * it is kept, and at the end of the line where it is. Moving it changes the words: the row stays. */
+ * it is kept and where it is, in words, and what can be decided about it. Moving it changes the words: the row stays. */
 export function LibraryRow({
   item,
   words,
@@ -16,9 +18,9 @@ export function LibraryRow({
   now,
   selected = false,
   dated = true,
+  decide,
   onOpen,
-  ...moves
-}: Moves & {
+}: {
   item: Item
   words: Words
   lang: string
@@ -27,38 +29,69 @@ export function LibraryRow({
   selected?: boolean
   /** Whether it says the day it was read: not under that day. */
   dated?: boolean
+  decide: Decide
   onOpen: (item: Item) => void
 }) {
+  const [sheet, setSheet] = useState<'later' | true | false>(false)
   const state = stateOf(item)
   const over = state === 'read' || state === 'skipped'
   const minutes = minutesOf(item)
   const left = state === 'started' && !isEpisode(item) ? item.left : undefined
   return (
-    <Row
-      id={item.id}
-      title={item.title}
-      source={item.source}
-      quiet={over}
-      selected={selected}
-      onOpen={() => onOpen(item)}
-      end={<StateButton item={item} words={words} lang={lang} now={now} dated={dated} quiet {...moves} />}
-    >
-      {isEpisode(item) && <Icon name="headphones" size="xs" label={words.episode} className="shrink-0" />}
-      {!!minutes && (
-        <span className="shrink-0">
-          ·{' '}
-          {left
-            ? words.library.minutesToEnd(left)
-            : (item.position && !over ? words.minutesLeft : words.minutes)(minutes)}
+    <>
+      <Row
+        id={item.id}
+        title={item.title}
+        source={item.source}
+        quiet={over}
+        selected={selected}
+        onOpen={() => onOpen(item)}
+        end={
+          <EntryBar
+            item={item}
+            words={words}
+            lang={lang}
+            decide={decide}
+            onMore={(menu) => setSheet(menu ?? true)}
+            atEnd
+            className="-ms-2 @2xl:ms-0"
+          />
+        }
+      >
+        {isEpisode(item) && <Icon name="headphones" size="xs" label={words.episode} className="shrink-0" />}
+        {!!minutes && (
+          <span className="shrink-0">
+            ·{' '}
+            {left
+              ? words.library.minutesToEnd(left)
+              : (item.position && !over ? words.minutesLeft : words.minutes)(minutes)}
+          </span>
+        )}
+        {!!item.kept && (
+          <span className="flex min-w-0 items-center gap-1 text-accent">
+            <Icon name="bookmark" size="xs" label={words.kept} className="shrink-0 fill-current" />
+            {item.keptIn && <span className="truncate max-lg:sr-only">{item.keptIn.split('/').join(' › ')}</span>}
+          </span>
+        )}
+        <span className={`flex shrink-0 items-center gap-1 ${over ? '' : 'text-accent'}`}>
+          <span aria-hidden="true" className="text-muted">
+            ·
+          </span>
+          {whereIs(item, words, lang, now, dated)}
         </span>
+      </Row>
+      {sheet && (
+        <CardSheet
+          item={item}
+          words={words}
+          lang={lang}
+          reasons={[]}
+          decide={decide}
+          start={sheet === 'later' ? sheet : undefined}
+          onClose={() => setSheet(false)}
+        />
       )}
-      {!!item.kept && (
-        <span className="flex min-w-0 items-center gap-1 text-accent">
-          <Icon name="bookmark" size="xs" label={words.kept} className="shrink-0 fill-current" />
-          {item.keptIn && <span className="truncate max-lg:sr-only">{item.keptIn.split('/').join(' › ')}</span>}
-        </span>
-      )}
-    </Row>
+    </>
   )
 }
 
@@ -119,25 +152,27 @@ function Row({
   return (
     <li
       data-id={id}
-      className={`group/row flex min-w-0 items-start gap-2 border-b border-soft py-1 last:border-b-0 ${selected ? 'rounded-card bg-selected-row' : ''}`}
+      className={`group/row @container relative min-w-0 border-b has-aria-expanded:z-overlay border-soft py-1 last:border-b-0 ${selected ? 'rounded-card bg-selected-row' : ''}`}
     >
-      <button
-        type="button"
-        onClick={onOpen}
-        className="min-w-0 flex-1 cursor-pointer rounded-control py-2.5 text-start"
-      >
-        <span
-          className={`line-clamp-2 font-serif text-[1.0625rem] leading-snug max-lg:text-[1.1875rem] group-hover/row:underline ${quiet ? 'text-muted' : 'text-strong'}`}
+      <div className="flex flex-col @2xl:flex-row @2xl:items-center @2xl:gap-6">
+        <button
+          type="button"
+          onClick={onOpen}
+          className="min-w-0 flex-1 cursor-pointer rounded-control py-2.5 text-start"
         >
-          {title}
-        </span>
-        <span className="mt-1 flex min-w-0 items-center gap-1.5 text-meta text-muted">
-          <span aria-hidden="true" data-hue={hueOf(source)} className="size-2 shrink-0 rounded-full bg-hue-solid" />
-          <span className="truncate">{source}</span>
-          {children}
-        </span>
-      </button>
-      <span className="mt-1.5 shrink-0">{end}</span>
+          <span
+            className={`line-clamp-2 font-serif text-[1.0625rem] leading-snug max-lg:text-[1.1875rem] group-hover/row:underline ${quiet ? 'text-muted' : 'text-strong'}`}
+          >
+            {title}
+          </span>
+          <span className="mt-1 flex min-w-0 items-center gap-1.5 text-meta text-muted">
+            <span aria-hidden="true" data-hue={hueOf(source)} className="size-2 shrink-0 rounded-full bg-hue-solid" />
+            <span className="truncate">{source}</span>
+            {children}
+          </span>
+        </button>
+        <div className="shrink-0 max-lg:pb-1">{end}</div>
+      </div>
     </li>
   )
 }

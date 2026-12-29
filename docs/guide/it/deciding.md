@@ -5,15 +5,17 @@ Per quasi tutti gli articoli basta il titolo per decidere, senza aprirli. Ogni r
 ## Le scelte
 
 - **Aprilo**: fai clic sulla riga. Si apre a tutta finestra, ed è letto quando arrivi in fondo; fino ad allora è **Iniziato**. Per tenere la lista accanto sul computer, premi `]` o il pulsante in cima alla lista.
+- **Letto** (la spunta): ne sai abbastanza, o l’hai letto altrove.
 - **Più tardi**: esce dalla lista e torna stasera, domani o nel weekend, oppure resta nella [libreria](library.md), tra quelli **Da leggere**, finché hai tempo.
-- **In una raccolta**: lo metti sotto un nome [tuo](collections.md).
+- **In una raccolta**: lo metti sotto un nome [tuo](collections.md). È dietro i tre puntini.
+- **Conserva**: va nella tua [memoria](memory.md), per sempre.
 - **Salta**: è segnato come letto senza aprirlo.
 
-I pulsanti compaiono quando passi sopra una riga. Sul telefono i suoi tre puntini li aprono per nome; oppure fai scorrere la riga a destra per più tardi e a sinistra per saltarla. Ogni scelta si può annullare per qualche secondo. Ciò che hai rimandato torna subito con **Più tardi › Adesso**.
+I pulsanti sono gli stessi, nello stesso ordine, ovunque compaia un articolo o un episodio, e nella sua pagina: la spunta, **Più tardi**, **Conserva**, **Salta**, e tre puntini con il resto, per nome. Quello acceso dice dov’è l’articolo; premi di nuovo **Letto** o **Salta** per tornare indietro. Sul telefono puoi anche far scorrere la riga a destra per più tardi e a sinistra per saltarla. Ogni scelta si può annullare per qualche secondo. Ciò che hai rimandato torna subito con **Più tardi › Adesso**.
 
 ## Schede o righe
 
-Ogni lista parte come righe. Il pulsante a griglia in cima a una lista la trasforma in schede con l’immagine, come in Oggi ed Esplora, e poi di nuovo in righe. La scelta resta su questo dispositivo e vale anche sul telefono. Le schede vanno su una sola colonna dove la lista è stretta: sul telefono, o accanto a un articolo aperto. Una scheda fa quello che fa una riga: premila per aprire l’articolo, i suoi tre puntini (o un dito che la tiene premuta) mostrano i motivi e le azioni, con un dito la fai scorrere a destra per più tardi e a sinistra per saltarla, e i pulsanti compaiono quando passi sopra la scheda.
+Ogni lista parte come righe. Il pulsante a griglia in cima a una lista la trasforma in schede con l’immagine, come in Oggi ed Esplora, e poi di nuovo in righe. La scelta resta su questo dispositivo e vale anche sul telefono. Le schede vanno su una sola colonna dove la lista è stretta: sul telefono, o accanto a un articolo aperto. Una scheda fa quello che fa una riga: premila per aprire l’articolo, i pulsanti sotto il titolo decidono, i suoi tre puntini (o un dito che la tiene premuta) mostrano anche i motivi, e con un dito la fai scorrere a destra per più tardi e a sinistra per saltarla.
 
 ## Prima i più vecchi
 

@@ -397,6 +397,7 @@ export const Article: StoryObj = {
   render: () => (
     <article className="bg-surface">
       <ArticleView
+        decide={() => deciding(false)}
         words={words}
         item={article}
         lang="it"
@@ -471,6 +472,7 @@ const withFile = () => {
 const reading = (item: Item) => (
   <article className="bg-surface">
     <ArticleView
+      decide={() => deciding(false)}
       words={words}
       item={item}
       lang="it"
@@ -531,6 +533,7 @@ export const VideoArticle: StoryObj = {
   render: () => (
     <article className="bg-surface">
       <ArticleView
+        decide={() => deciding(false)}
         words={words}
         item={videoArticle}
         lang="it"
@@ -585,6 +588,7 @@ export const CollectedArticle: StoryObj = {
   render: () => (
     <article className="bg-surface">
       <ArticleView
+        decide={() => deciding(false)}
         words={words}
         item={{
           ...article,
@@ -687,6 +691,7 @@ export const EpisodeSaid: StoryObj = {
     <PlayerContext value={still({ item: saidEpisode, state: 'playing', at: 1893, length: 3250 })}>
       <article className="bg-surface">
         <ArticleView
+          decide={() => deciding(false)}
           words={words}
           item={saidEpisode}
           lang="it"
@@ -789,6 +794,7 @@ export const ArticleHeard: StoryObj = {
     >
       <article className="bg-surface">
         <ArticleView
+          decide={() => deciding(false)}
           words={words}
           item={article}
           lang="it"
@@ -821,6 +827,7 @@ export const ArticleKnown: StoryObj = {
   render: () => (
     <article className="bg-surface">
       <ArticleView
+        decide={() => deciding(false)}
         words={words}
         item={article}
         lang="it"
@@ -1139,6 +1146,7 @@ function Brought({ content, translation }: { content?: string; translation?: Tra
   return (
     <article className="bg-surface">
       <ArticleView
+        decide={() => deciding(false)}
         words={words}
         item={{
           ...article,
@@ -1164,7 +1172,6 @@ function Brought({ content, translation }: { content?: string; translation?: Tra
         onBack={nothing}
         onPatch={nothing}
         onLabel={nothing}
-        onLater={nothing}
         onMark={nothing}
         onMarkNote={nothing}
         onUnmark={nothing}
@@ -1180,13 +1187,17 @@ export const SaveAPage: StoryObj = {
   render: () => <SavePage words={words} onSaved={nothing} onClose={nothing} />,
 }
 
-const deciding = (selected: boolean): Decide => ({
-  selected,
-  collections: labels.map((l) => l.label),
-  onLater: nothing,
-  onCollect: async () => true,
-  onSkip: nothing,
-})
+function deciding(selected: boolean): Decide {
+  return {
+    selected,
+    collections: labels.map((l) => l.label),
+    onLater: nothing,
+    onCollect: async () => true,
+    onSkip: nothing,
+    onRead: nothing,
+    onKeep: nothing,
+  }
+}
 
 const marks: Mark[] = [
   {
@@ -1281,6 +1292,7 @@ export const ArticleNoted: StoryObj = {
   render: () => (
     <article className="h-dvh overflow-y-auto bg-surface">
       <ArticleView
+        decide={() => deciding(false)}
         words={words}
         item={{
           ...article,

@@ -946,7 +946,6 @@ export const en = {
   arrived: (articles: number, sources: number) =>
     `Out of ${articles} ${articles === 1 ? 'article' : 'articles'} from ${sources} ${sources === 1 ? 'source' : 'sources'} in a day.`,
   nothingArrived: 'Nothing new came in during the last day, so I looked further back.',
-  alreadyRead: 'Read',
   whyAndActions: (title: string) => `Why and what to do: ${title}`,
   /** Why an article is here, in a word or two, on its card; the whole reason shows on hover or in its sheet. */
   short: {
@@ -1279,8 +1278,6 @@ export const en = {
     kept: (when: string) => `Kept ${when}`.trim(),
     onDay: (weekday: string) => `on ${weekday}`,
     onDate: (date: string) => `on ${date}`,
-    move: (state: string, title: string) => `${state}. Move “${title}”`,
-    where: 'Where it is',
     moved: {
       later: 'It is among those to read',
       read: 'It is among those read',
@@ -2671,7 +2668,6 @@ export const it: Words = {
   arrived: (articles: number, sources: number) =>
     `Fra ${articles} ${articles === 1 ? 'articolo' : 'articoli'} di ${sources} ${sources === 1 ? 'fonte' : 'fonti'} in un giorno.`,
   nothingArrived: 'Nelle ultime 24 ore non è arrivato niente di nuovo, ho guardato più indietro.',
-  alreadyRead: 'Letto',
   whyAndActions: (title: string) => `Perché e cosa farne: ${title}`,
   short: {
     covered: (n: number) => (n === 1 ? '+1 fonte' : `${n} fonti`),
@@ -3002,8 +2998,6 @@ export const it: Words = {
     kept: (when: string) => `Conservato ${when}`.trim(),
     onDay: (weekday: string) => weekday,
     onDate: (date: string) => `il ${date}`,
-    move: (state: string, title: string) => `${state}. Sposta «${title}»`,
-    where: 'Dove sta',
     moved: {
       later: 'È tra quelli da leggere',
       read: 'È tra i letti',

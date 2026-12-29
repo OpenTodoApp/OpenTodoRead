@@ -124,8 +124,13 @@ original follows. The line is as high in every state, so nothing moves when the 
 
 An article has one card in every list (`ItemRow`, chosen on 2026-12-22 with `Proposals/five-page`): one line with the source,
 the minutes and the reason as a badge of a word or two, then the title on at most two lines. It never shows the article's text and
-never grows. The actions take the end of the line under the pointer, on focus and on the card the keys are on, where the time was;
-nothing lies over the text. The whole reason is a tooltip on the badge. Without a pointer the dots open `CardSheet`, a
+never grows. The whole reason is a tooltip on the badge.
+
+What a person decides about an entry is `EntryBar` (pixari, 2026-12-29: "more visible and consistent for every entry"; before, they showed
+under the pointer and differed from place to place): read, later, keep, skip, then the dots, always in sight and always in that order. It is at the
+end of a row that is wide, under the title of a narrow one, of a card and of an episode, and among the tools of the article's page, with words on a
+computer; under the thumb on a phone. The button that is lit says where the entry is, so no other mark repeats it. `actsOn` is the one list of
+them: a new action of every entry goes there. The dots, or a held finger, open `CardSheet`, a
 `Dialog` with `sheet`, which comes from the bottom. A new list of articles uses this card; a kept thing has its own, because it shows
 its highlight.
 
@@ -136,8 +141,8 @@ one highlight until 2026-12-26, when the maintainer found it out of place: it st
 memory. On a day with fewer than five, what waits under To read is under them. Once all is read the end comes first. It counts nothing. The article is the only large thing: the greeting is
 a quiet line. What explains the choice is in a dialog behind "Why these?" (`Day.tsx`): each of the five with one reason, never
 what waits beyond them.
-A `Piece` shows a source, the minutes, a title and the article's own picture; its actions are in `CardSheet`, behind dots that
-show under the pointer. An article without a picture has only words: nothing is drawn in its place.
+A `Piece` shows a source, the minutes, a title and the article's own picture; its decisions are under the title
+(`EntryBar`). An article without a picture has only words: nothing is drawn in its place.
 
 An article is read with nothing around (same proposal): the window is one `Sheet` with `whole`, the tools are five at most
 and leave while the page goes down, the rest is in the sheet of the three dots, and what it is about comes after its text.

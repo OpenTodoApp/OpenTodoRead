@@ -35,7 +35,10 @@ import { TextLookMenu } from './TextLookMenu'
 import { useChapters } from './contents'
 import { ContentsMenu } from './ContentsMenu'
 import { putOff } from './place'
-import { StateButton, type Moves } from '../library/StateButton'
+import { whereIs } from '../library/when'
+import { actsOn, EntryBar } from './EntryBar'
+import type { Decide } from './ItemRow'
+import { stateOf } from './state'
 import { fileOf, hasPages, originalOf, pageTurn } from './original'
 import { PdfPages } from './PdfPages'
 import { Video } from './Video'
@@ -71,11 +74,10 @@ export function ArticleView({
   onOpen,
   onBack,
   onPatch,
-  onHeard,
   onCorrect,
   onLabel,
   onRemoveAILabels,
-  moves,
+  decide,
   marks,
   onKeep,
   inMemory,
@@ -86,7 +88,6 @@ export function ArticleView({
   onOpenTodo,
   known = [],
   onOpenKept,
-  onLater,
   columns,
   whole = false,
   readAtEnd = true,
@@ -125,15 +126,13 @@ export function ArticleView({
   onOpen: (it: Item) => void
   onBack: () => void
   onPatch: (id: number, s: Pick<Item, 'read'>) => void
-  /** Says that the open episode was heard, or, of one that was, that it was not. */
-  onHeard?: () => void
   /** The person's thumb: more like this, or less; the same one again takes it back. */
   onCorrect?: (more: boolean) => void
   onLabel: (id: number, label: string, on: boolean) => void
   /** Takes the article out of every collection the AI put it in. */
   onRemoveAILabels: (id: number) => void
-  /** Says where the article is, and moves it. */
-  moves?: Moves
+  /** What can be decided about it, and about those offered after it. */
+  decide?: (item: Item) => Decide
   /** The person's highlights, when the article is kept. */
   marks?: Mark[]
   onKeep: () => void
@@ -150,8 +149,6 @@ export function ArticleView({
   /** What the person already kept close to this article, each with its highlights. */
   known?: Kept[]
   onOpenKept?: (id: number) => void
-  /** Puts the article off for later and goes back. */
-  onLater?: () => void
   /** On a computer: whether the article is alone, without the list beside it, and changing it. */
   columns?: { one: boolean; onToggle: () => void }
   /** Nothing is beside the article: the way back shows on a computer too. */
@@ -230,7 +227,6 @@ export function ArticleView({
   /** The menu of what the memory holds of an article. */
   const [keptMenu, setKeptMenu] = useState<{ id: number; wide: boolean }>()
   const keptOpen = keptMenu?.id === item.id && item.kept ? keptMenu : undefined
-  const keepBox = useRef<HTMLDivElement>(null)
   // Keeping never leaves the article: pressed again, it says where it is kept.
   function pressKeep() {
     if (!item.kept || !inMemory) onKeep()
@@ -239,8 +235,38 @@ export function ArticleView({
   }
   function closeKept() {
     setKeptMenu(undefined)
-    if (keptOpen?.wide) keepBox.current?.querySelector('button')?.focus()
   }
+  const keptMenuOf = (wide: boolean) =>
+    inMemory && (
+      <KeptMenu
+        {...inMemory}
+        key={item.kept}
+        words={words}
+        keptId={item.kept!}
+        wide={wide}
+        onForgotten={() => {
+          closeKept()
+          inMemory.onForgotten()
+        }}
+        onClose={closeKept}
+      />
+    )
+  /** What is decided here: done with the article, one goes back to where it was opened, unless its list is beside it. */
+  const mineTo = ((): Decide | undefined => {
+    const own = decide?.(item)
+    if (!own) return
+    const back = (run: (it: Item) => void, leaves: boolean) => () => {
+      run(item)
+      if (leaves && (whole || !(window.matchMedia?.('(min-width: 1024px)').matches ?? true))) onBack()
+    }
+    return {
+      ...own,
+      onRead: back(own.onRead, stateOf(item) !== 'read'),
+      onLater: (_: Item, until: string) => back((it) => own.onLater(it, until), !!until)(),
+      onSkip: back(own.onSkip, stateOf(item) !== 'skipped'),
+      onKeep: pressKeep,
+    }
+  })()
   useEffect(() => {
     if (!how) return
     const t = setTimeout(() => setHow(false), 3500)
@@ -410,7 +436,7 @@ export function ArticleView({
             {words.thenIfYouLike}
           </h2>
           <ul className="mt-5">
-            <Piece item={next} words={words} lang={lang} onOpen={onOpen} />
+            <Piece item={next} words={words} lang={lang} decide={decide?.(next)} onOpen={onOpen} />
           </ul>
         </section>
       )}
@@ -449,8 +475,16 @@ export function ArticleView({
             <Icon name={columns.one ? 'panel-left-open' : 'panel-left-close'} />
           </Tool>
         )}
-        {moves && (
-          <StateButton item={item} words={words} lang={lang} framed short={hasPages(item) && !blank} {...moves} />
+        {mineTo && (
+          <EntryBar
+            item={item}
+            words={words}
+            lang={lang}
+            decide={mineTo}
+            kept={keptOpen?.wide && keptMenuOf(true)}
+            named
+            className="max-lg:hidden"
+          />
         )}
         {hasPages(item) && !blank && (
           <SegmentedControl
@@ -475,30 +509,6 @@ export function ArticleView({
               </Tool>
             )
           )}
-          <div ref={keepBox} className="contents">
-            <Tool
-              label={item.kept ? words.kept : words.keep}
-              expanded={item.kept ? !!keptOpen : undefined}
-              className={`max-lg:hidden ${keptOpen ? 'bg-selected' : ''}`}
-              onClick={pressKeep}
-            >
-              <Icon name="bookmark" className={item.kept ? 'fill-current text-accent' : ''} />
-            </Tool>
-            {keptOpen && inMemory && (
-              <KeptMenu
-                {...inMemory}
-                key={item.kept}
-                words={words}
-                keptId={item.kept!}
-                wide={keptOpen.wide}
-                onForgotten={() => {
-                  closeKept()
-                  inMemory.onForgotten()
-                }}
-                onClose={closeKept}
-              />
-            )}
-          </div>
           {turnPage && !pages && (
             <Tool
               label={item.page === 'read' ? words.pageBack : words.pageTake}
@@ -533,9 +543,6 @@ export function ArticleView({
           onSummarise={onSummarise}
           onOpenTodo={onOpenTodo}
           onCorrect={onCorrect}
-          onLater={onLater}
-          onPatch={onPatch}
-          onHeard={episode ? onHeard : undefined}
           onClose={() => setMore(false)}
         />
       )}
@@ -570,7 +577,7 @@ export function ArticleView({
               {item.author && item.author !== item.source ? ` · ${item.author}` : ''}
               {length ? ` · ${words.minutes(length)}` : ''}
             </p>
-            <Episode words={words} item={item} onHeard={onHeard} />
+            <Episode words={words} item={item} />
           </header>
           <div
             className={`mx-auto w-full max-w-[var(--read-width,38rem)] min-w-0 max-lg:mt-8 ${whole ? 'lg:mx-0 lg:*:first:mt-0' : 'lg:mt-8'}`}
@@ -592,6 +599,7 @@ export function ArticleView({
               {item.source} — <time dateTime={item.published}>{date}</time>
               {item.author ? ` · ${item.author}` : ''}
               {minutes ? ` · ${words.minutes(minutes)}` : ''}
+              {item.read ? ` · ${whereIs(item, words, lang)}` : ''}
             </span>
           </p>
           <h1 {...spoken} className={bare ? 'sr-only' : 'article-title mt-4 text-strong'}>
@@ -600,21 +608,14 @@ export function ArticleView({
           {body}
         </div>
       )}
-      {similar.length > 0 && <Similar words={words} lang={lang} items={similar} onOpen={onOpen} />}
+      {similar.length > 0 && <Similar words={words} lang={lang} items={similar} decide={decide} onOpen={onOpen} />}
+      {keptOpen && !keptOpen.wide && keptMenuOf(false)}
       <PhoneActions
         words={words}
-        kept={!!item.kept}
-        how={how}
-        onKeep={pressKeep}
-        onHighlight={pages ? undefined : () => setHow(true)}
-        onLater={onLater}
-        read={item.read}
+        acts={mineTo && actsOn(item, words, mineTo)}
         episode={episode}
-        onRead={() => {
-          if (episode && onHeard) return onHeard()
-          onPatch(item.id, { read: !item.read })
-          if (!item.read) onBack()
-        }}
+        how={how}
+        onHighlight={pages ? undefined : () => setHow(true)}
         away={on}
       />
     </div>
@@ -626,35 +627,29 @@ export function ArticleView({
  * read, it makes it unread and stays. */
 function PhoneActions({
   words,
-  kept,
-  how,
-  onKeep,
-  onHighlight,
-  onLater,
-  read,
+  acts = [],
   episode,
-  onRead,
+  how,
+  onHighlight,
   away,
 }: {
   words: Words
-  kept: boolean
+  acts?: ReturnType<typeof actsOn>
+  episode: boolean
   how: boolean
-  onKeep: () => void
   /** Absent over the pages of a file: words are selected in its text. */
   onHighlight?: () => void
-  onLater?: () => void
-  read: boolean
-  episode: boolean
-  onRead: () => void
   /** The person reads on: the bar leaves with the tools above, and is back with them. */
   away: boolean
 }) {
-  const actions: { label: string; icon: IconName; on?: boolean; opens?: boolean; run?: () => void }[] = [
-    // Once kept it opens a sheet, rather than going back to not kept.
-    { label: kept ? words.kept : words.keep, icon: 'bookmark', on: kept, opens: kept, run: onKeep },
+  const actions: { label: string; icon: IconName; on?: boolean; off?: boolean; opens?: boolean; run: () => void }[] = [
+    // Under the thumb the word says where it is; once kept, pressing it opens what the memory holds.
+    ...acts.map((a) => ({
+      ...a,
+      label: a.id === 'read' ? (episode ? words.heard : words.isRead) : a.label,
+      opens: a.id === 'keep' && a.on,
+    })),
     ...(onHighlight ? [{ label: words.highlight, icon: 'highlighter' as const, run: onHighlight }] : []),
-    { label: words.readLater, icon: 'clock', run: onLater },
-    { label: episode ? words.heard : words.isRead, icon: 'check', on: read, run: onRead },
   ]
   return (
     <div
@@ -681,7 +676,7 @@ function PhoneActions({
               type="button"
               aria-pressed={a.opens ? undefined : a.on}
               aria-haspopup={a.opens && 'dialog'}
-              disabled={!a.run}
+              disabled={a.off}
               onClick={a.run}
               className={`flex h-12 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-full text-hint select-none [-webkit-tap-highlight-color:transparent] disabled:cursor-default disabled:opacity-40 ${
                 a.on ? 'bg-accent-soft text-accent' : 'text-muted'
@@ -898,9 +893,6 @@ function MoreSheet({
   onSummarise,
   onOpenTodo,
   onCorrect,
-  onLater,
-  onPatch,
-  onHeard,
   onClose,
 }: {
   words: Words
@@ -919,10 +911,6 @@ function MoreSheet({
   onSummarise: () => void
   onOpenTodo?: () => void
   onCorrect?: (more: boolean) => void
-  onLater?: () => void
-  onPatch: (id: number, s: Pick<Item, 'read'>) => void
-  /** Says that the open episode was heard, or, of one that was, that it was not. */
-  onHeard?: () => void
   onClose: () => void
 }) {
   const row =
@@ -958,18 +946,6 @@ function MoreSheet({
       ? [{ icon: 'file-text' as const, label: whole.on ? words.pageBack : words.pageTake, run: after(whole.run) }]
       : []),
     ...lining.map((a) => ({ ...a, run: after(a.run) })),
-    ...(onLater ? [{ icon: 'clock' as const, label: words.readLater, run: after(onLater) }] : []),
-    {
-      icon: item.read ? 'circle' : 'check',
-      label: onHeard
-        ? item.read
-          ? words.markUnheard
-          : words.markHeard
-        : item.read
-          ? words.markUnread
-          : words.markRead,
-      run: after(onHeard ?? (() => onPatch(item.id, { read: !item.read }))),
-    },
     ...(otd?.linked && !(otd.sent && otd.task)
       ? [{ icon: 'list-checks' as const, label: words.otdSend, run: after(() => onOpenTodo?.()) }]
       : []),

@@ -5,15 +5,17 @@ Most articles can be decided from their title, without opening them. Each row in
 ## The choices
 
 - **Open it**: click the row. It opens on the whole window, and it is read once you reach its end; until then it is **Started**. To keep the list beside it on a computer, press `]` or the button at the top of the list.
+- **Read** (the tick): you know enough, or read it elsewhere.
 - **Later**: it leaves the list and comes back tonight, tomorrow, at the weekend, or stays in the [library](library.md), under **To read**, until you have time.
-- **In a collection**: it is filed under a name of [yours](collections.md).
+- **In a collection**: it is filed under a name of [yours](collections.md). It is behind the three dots.
+- **Keep**: it goes into your [memory](memory.md) for good.
 - **Skip**: it is marked read without being opened.
 
-The buttons show when you point at a row. On a phone its three dots open them by name; or swipe the row right for later and left to skip. Each choice can be undone for a few seconds. What you put off comes back at once with **Later › Now**.
+The buttons are the same, in the same order, wherever an article or an episode is shown, and on its own page: the tick, **Later**, **Keep**, **Skip**, and three dots with the rest by name. The one that is lit says where the article is; press **Read** or **Skip** again to take it back. On a phone you can also swipe the row right for later and left to skip. Each choice can be undone for a few seconds. What you put off comes back at once with **Later › Now**.
 
 ## Cards or rows
 
-Every list starts as rows. The grid button at the top of a list turns it into picture cards, as in Today and Explore, and back to rows. The choice is kept on this device and works on a phone too. The cards take one column where the list is narrow: on a phone, or beside an open article. A card does what a row does: press it to open the article, its three dots (or a held finger) show the reasons and the actions, a finger swipes it right for later and left to skip, and the buttons show when you point at it.
+Every list starts as rows. The grid button at the top of a list turns it into picture cards, as in Today and Explore, and back to rows. The choice is kept on this device and works on a phone too. The cards take one column where the list is narrow: on a phone, or beside an open article. A card does what a row does: press it to open the article, the buttons under its title decide, its three dots (or a held finger) show the reasons too, and a finger swipes it right for later and left to skip.
 
 ## Oldest first
 

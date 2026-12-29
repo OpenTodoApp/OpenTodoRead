@@ -947,7 +947,6 @@ export const uk: Words = {
   arrived: (articles, sources) =>
     `З ${articles} ${p(articles, 'статті', 'статей', 'статей')} із ${sources} ${p(sources, 'джерела', 'джерел', 'джерел')} за добу.`,
   nothingArrived: 'За добу нічого нового, тому беру давніші статті.',
-  alreadyRead: 'Прочитані',
   whyAndActions: (title: string) => `Чому й що робити: ${title}`,
   short: {
     covered: (n: number) => (n === 1 ? '+1 джерело' : `${n} ${p(n, 'джерело', 'джерела', 'джерел')}`),
@@ -1278,8 +1277,6 @@ export const uk: Words = {
     kept: (when) => `Збережено ${when}`.trim(),
     onDay: (weekday) => `у ${String(weekday).replace(/а$/, 'у').replace(/я$/, 'ю')}`,
     onDate: (date) => date,
-    move: (state, title) => `${state}. Перемістити «${title}»`,
-    where: 'Де вона',
     moved: {
       later: 'Тепер серед статей до читання',
       read: 'Тепер серед прочитаних',

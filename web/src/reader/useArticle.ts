@@ -236,6 +236,7 @@ export function useArticle(words: Words, lang: string) {
     summary: shown?.text,
     summaryWriting,
     similar: at(similar, id) ?? [],
+    changeSimilar: (change: (list: Item[]) => Item[]) => setSimilar((s) => s && { ...s, value: change(s.value) }),
     summing: !!summing,
     translation: at(translation, id),
     translate,

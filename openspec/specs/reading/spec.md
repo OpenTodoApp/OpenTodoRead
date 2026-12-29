@@ -60,9 +60,9 @@ read already it SHALL show so, and pressing it SHALL make it unread and stay.
 
 A row in the list SHALL show what is needed to decide without opening it: source, time, minutes to read, when a
 put-off article came back, how many other sources cover the same story, and the rule that collected it. A tap or
-click on a row SHALL open the article beside the list. The decisions (read now, later, into a collection, skip) SHALL
-sit in a small bar of icons on the row that does not change its height: shown on hover or focus with a pointer and on
-the row selected with the keys. Skipping SHALL mark it read without opening it. Each decision SHALL take the article
+click on a row SHALL open the article beside the list. The decisions SHALL be the same ones, in the same order and with the same words, wherever an entry is shown: read (or heard), later, keep, skip, then one button for the rest. They SHALL always be in
+sight, on every row, card and episode with a pointer, a finger or the keys, and on the page of the entry; the one that says where it
+is SHALL be marked, and pressed again it SHALL take that back, but for what is kept, which opens where it is kept. Skipping SHALL mark it read without opening it. Each decision SHALL take the article
 out of a list it no longer belongs to, also when the article was opened before, and SHALL be undoable for a few
 seconds. On a touch screen a row SHALL swipe
 right for later and left to skip.
@@ -81,6 +81,16 @@ right for later and left to skip.
 
 - **WHEN** a person opens an article from the unread list, goes back and skips it
 - **THEN** it leaves the list
+
+#### Scenario: The same everywhere
+
+- **WHEN** a person looks at an article in a list, on Today, in Explore, in the library, and at an episode among the podcasts
+- **THEN** each shows read, later, keep and skip in that order, without pointing at it
+
+#### Scenario: Read, and taken back
+
+- **WHEN** a person presses read on a row, then again on the same article in the library
+- **THEN** it is read, then as if never opened, and each can be undone for a few seconds
 
 ### Requirement: Reading later
 
@@ -379,10 +389,10 @@ Read SHALL NOT take the page again by itself. All of it SHALL be on the API, the
 ### Requirement: One card for an article
 
 An article SHALL have the same card in every list and among similar articles; Today has its own: its source, how long it takes to
-read, why it is here in a word or two when there is a reason, and its title; no text of the article. With a pointer or
-the keyboard the card SHALL show its actions (later, a collection, skip, the thumbs) without covering its text, and resting on
-the reason SHALL tell the whole of it. Without a pointer a button SHALL open a sheet with every reason and the same
-actions by name.
+read, why it is here in a word or two when there is a reason, and its title; no text of the article. The decisions SHALL be at the
+end of a wide row and under the title of a narrow one, without covering its text, and resting on
+the reason SHALL tell the whole of it. The button after them, and a held finger, SHALL open a sheet with every reason, the same
+decisions by name, a collection and the thumbs.
 
 #### Scenario: A reason in a word
 
@@ -817,9 +827,9 @@ closed, and Escape SHALL close it. What the public demo refuses to do SHALL not 
 ### Requirement: Where an article is
 
 Every article SHALL be in one state: new (never opened), later (put off), started (opened, and neither at its end nor
-said to be read), read, or skipped (marked read and never opened). An article SHALL say its state in words in the library
-and at the top of its own page, with the day it was read or skipped, on a button that moves it: to read, read, never
-opened, and kept or not. Moving it SHALL be undoable for a few seconds. In the library a moved article SHALL stay in its
+said to be read), read, or skipped (marked read and never opened). An article SHALL say its state in words in the library, and once read
+at the top of its own page, with the day it was read or skipped. The decisions beside it SHALL move it: to read, read, never
+opened, skipped, and kept or not. Moving it SHALL be undoable for a few seconds. In the library a moved article SHALL stay in its
 row with its new words until the person goes elsewhere. The API, MCP and `otr` SHALL say the state and change it.
 
 #### Scenario: Opened and left

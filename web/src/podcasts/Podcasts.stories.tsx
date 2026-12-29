@@ -109,7 +109,8 @@ const acts = {
     onLater: nothing,
     onCollect: async () => true,
     onSkip: nothing,
-    onHeard: nothing,
+    onRead: nothing,
+    onKeep: nothing,
   }),
 }
 
@@ -211,6 +212,7 @@ export const Hearing: StoryObj = {
     <PlayerContext value={still({ item: lighthouse, state: 'playing', at: 1871, length: 2820 })}>
       <article className="bg-surface">
         <ArticleView
+          decide={acts.decide}
           whole
           words={words}
           item={{
@@ -239,7 +241,6 @@ export const Hearing: StoryObj = {
           onMarkNote={nothing}
           onUnmark={nothing}
           onSource={nothing}
-          onHeard={nothing}
         />
       </article>
     </PlayerContext>
