@@ -16,8 +16,6 @@ The first episode has the whole player: drag the line, go back or ahead, change 
 
 While you read on in an article on a phone, a paused episode steps aside. Scroll up and it is back.
 
-While you read on in an article on a phone, a paused episode steps aside. Scroll up and it is back.
-
 ## The page of a podcast
 
 It has what the podcast says of itself and all its episodes. **Listen** plays the first you have not heard. For a story told in order, the arrows at the top start from the oldest. **Pin** puts it in the sidebar.
