@@ -6,6 +6,10 @@ Read belongs to one person: you. In **Settings › Account** you change your nam
 
 Press **Change** beside your picture. **Initials and drawings** has your initials and five drawings, in the colour you choose. **A photo** takes an image from your device: drag it under the round window, and make it larger with **Zoom**. Only the square you see is sent, without the place or date the file may carry. It stays on your server.
 
+## The language
+
+Read speaks English, Italian and Ukrainian, in the first of them your device asks for. **Interface language** chooses another one, for this device only; **Device language** goes back. This guide is in English and Italian.
+
 ## Your email address
 
 It is what you sign in with, so changing it asks for your password. Read sends no mail to check the new address: read it again before you save.

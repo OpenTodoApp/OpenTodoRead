@@ -1,8 +1,9 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useId, useState, type FormEvent, type ReactNode } from 'react'
 import { api, Refusal, type Person } from '../api'
+import { languagePreference, saveLanguagePreference, type LanguagePreference } from '../i18n/language'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
-import { Button, Face, Field, Problem, SettingRow, SettingsSection } from '../ui'
+import { Button, Face, Field, Problem, Select, SettingRow, SettingsSection } from '../ui'
 import { canConnect, useEnded } from '../signin'
 import { FaceDialog } from './FaceDialog'
 import type { PageProps } from './page'
@@ -65,6 +66,37 @@ function Change({
 
 /** What a setting is now: a long name or address goes on the next line, whole. */
 const Value = ({ children }: { children: string }) => <span className="break-words">{children}</span>
+
+/** The language of the app on this device. The words are read when it opens, so choosing another opens it again. */
+function Language({ words, onNote }: Pick<PageProps, 'words' | 'onNote'>) {
+  const id = useId()
+  function choose(to: LanguagePreference) {
+    try {
+      saveLanguagePreference(to)
+      location.reload()
+    } catch {
+      onNote(words.languageNotKept)
+    }
+  }
+  return (
+    <SettingRow
+      label={words.interfaceLanguage}
+      htmlFor={id}
+      control={
+        <Select
+          id={id}
+          defaultValue={languagePreference()}
+          onChange={(e) => choose(e.target.value as LanguagePreference)}
+        >
+          <option value="device">{words.deviceLanguage}</option>
+          <option value="en">English</option>
+          <option value="it">Italiano</option>
+          <option value="uk">Українська</option>
+        </Select>
+      }
+    />
+  )
+}
 
 export function Account({
   words,
@@ -141,6 +173,7 @@ export function Account({
             )}
           </>
         )}
+        <Language words={words} onNote={onNote} />
       </SettingsSection>
       <SettingsSection title={words.session}>
         <SettingRow

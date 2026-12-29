@@ -21,6 +21,7 @@ import { Drawer } from './reader/Drawer'
 import { DropPanel } from './reader/DropPanel'
 import { NewCollection } from './reader/NewCollection'
 import { ItemRow, type Decide } from './reader/ItemRow'
+import { Piece } from './reader/Piece'
 import { Keys } from './reader/Keys'
 import { CommandBar } from './keys/CommandBar'
 import { KeySheet } from './keys/KeySheet'
@@ -71,6 +72,7 @@ import { pinOf, samePin, togglePin } from './reader/pins'
 import { useAppearance } from './theme/appearance'
 import { isEpisode } from './reader/episodes'
 import { useArticle } from './reader/useArticle'
+import { cardsGrid, useCards } from './reader/useCards'
 import { useColumns, width } from './reader/useColumns'
 import { useAsk } from './reader/useAsk'
 import { useFollowed } from './reader/useFollowed'
@@ -135,6 +137,7 @@ export function Reader({
   const player = usePlayer()
   const { plays, now: inPlayer } = useShown(player)
   const [columns, setColumns] = useColumns()
+  const [cards, setCards] = useCards()
   const followed = useFollowed(onOut)
   const {
     sources,
@@ -1435,6 +1438,7 @@ export function Reader({
                       onAsk={() => aiReady && void asker.ask(typed.trim())}
                       onMenu={() => setMenu(true)}
                       columns={onToday ? undefined : { ...room, away: !!open }}
+                      cards={{ on: cards, run: () => setCards(!cards) }}
                       order={
                         items.length > 0 && !onToday && place.show !== 'read'
                           ? { oldest: list.order === 'oldest', onTurn: () => void turn() }
@@ -1535,29 +1539,36 @@ export function Reader({
                   ) : (
                     <ul
                       ref={listRef}
-                      className={`phone-group flex-1 overflow-y-auto lg:px-1 lg:pb-4 max-lg:mb-4 max-lg:flex-none ${empty ? 'hidden' : ''}`}
+                      className={
+                        cards
+                          ? `${cardsGrid} flex-1 overflow-y-auto ${empty ? 'hidden' : ''}`
+                          : `phone-group flex-1 overflow-y-auto lg:px-1 lg:pb-4 max-lg:mb-4 max-lg:flex-none ${empty ? 'hidden' : ''}`
+                      }
                     >
-                      {(resting || (onToday && !typed) ? [] : shown).map((item, i) => (
-                        <ItemRow
-                          number={list.order === 'own' ? i + 1 : undefined}
-                          within={place.label}
-                          key={item.id}
-                          item={item}
-                          words={words}
-                          lang={lang}
-                          active={open?.id === item.id}
-                          onOpen={(it) => void show(it)}
-                          onCorrect={(it, more) => void list.correct(it, more)}
-                          decide={deciding(item)}
-                        />
-                      ))}
+                      {(resting || (onToday && !typed) ? [] : shown).map((item, i) => {
+                        const row = {
+                          item,
+                          words,
+                          lang,
+                          number: list.order === 'own' ? i + 1 : undefined,
+                          active: open?.id === item.id,
+                          onOpen: (it: Item) => void show(it),
+                          onCorrect: (it: Item, more: boolean) => void list.correct(it, more),
+                          decide: deciding(item),
+                        }
+                        return cards ? (
+                          <Piece key={item.id} inList {...row} />
+                        ) : (
+                          <ItemRow key={item.id} within={place.label} {...row} />
+                        )
+                      })}
                       {list.loaded && paced && !resting && through && (rest > 0 || items.length > 0) && (
-                        <li>
+                        <li className="col-span-full">
                           <Pause words={words} rest={rest} onGo={() => void nextFive()} onStop={() => stop(true)} />
                         </li>
                       )}
                       {list.hasMore && !paced && (
-                        <li className="px-2 pt-2">
+                        <li className="col-span-full px-2 pt-2">
                           <Button variant="ghost" size="sm" onClick={() => void list.more()}>
                             {words.more}
                           </Button>

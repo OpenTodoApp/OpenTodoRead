@@ -11,6 +11,10 @@ Most articles can be decided from their title, without opening them. Each row in
 
 The buttons show when you point at a row. On a phone its three dots open them by name; or swipe the row right for later and left to skip. Each choice can be undone for a few seconds. What you put off comes back at once with **Later › Now**.
 
+## Cards or rows
+
+Every list starts as rows. The grid button at the top of a list turns it into picture cards, as in Today and Explore, and back to rows. The choice is kept on this device and works on a phone too. The cards take one column where the list is narrow: on a phone, or beside an open article. A card does what a row does: press it to open the article, its three dots (or a held finger) show the reasons and the actions, a finger swipes it right for later and left to skip, and the buttons show when you point at it.
+
 ## Oldest first
 
 Lists start from the newest. The two arrows at the top of a list turn it around, to read a blog or a series in the order it was written. A source and a folder remember it, on every device; the other lists start from the newest again next time. **Today** has its own order.

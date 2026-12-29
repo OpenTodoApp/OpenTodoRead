@@ -6,6 +6,7 @@ import { Button, Icon } from '../ui'
 import { CardSheet } from './CardSheet'
 import { isEpisode, minutesOf } from './episodes'
 import type { Decide } from './ItemRow'
+import { when } from './place'
 import { plain } from './plain'
 import { whereIs } from '../library/when'
 import { reasonsOf } from './reasons'
@@ -22,6 +23,9 @@ export function Piece({
   words,
   lang,
   large = false,
+  inList = false,
+  active = false,
+  number,
   decide,
   onOpen,
   onListen,
@@ -32,6 +36,12 @@ export function Piece({
   words: Words
   lang: string
   large?: boolean
+  /** One of a list shown as cards: with its date, and with the ground and the marks of a row. */
+  inList?: boolean
+  /** The article open beside the list. */
+  active?: boolean
+  /** Its place in a list put in order by hand. */
+  number?: number
   decide?: Decide
   onOpen: (item: Item) => void
   /** Hears it at once; absent where it cannot be heard. */
@@ -73,7 +83,8 @@ export function Piece({
     <button
       type="button"
       onClick={() => onOpen(item)}
-      className="cursor-pointer text-left outline-none after:absolute after:-inset-3 after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-focus"
+      aria-current={active}
+      className={`cursor-pointer text-left outline-none after:absolute ${inList ? 'after:inset-0' : 'after:-inset-3'} after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-focus`}
     >
       {item.title}
       {!item.read && stateOf(item) !== 'started' && <span className="sr-only">{whereIs(item, words, lang)}</span>}
@@ -94,7 +105,9 @@ export function Piece({
       <div {...hold} className="group/piece relative min-h-0 min-w-0">
         <Swipe
           words={words}
-          className={decide ? 'rounded-card bg-surface' : ''}
+          className={
+            inList ? 'h-full rounded-card bg-canvas max-lg:bg-surface' : decide ? 'rounded-card bg-surface' : ''
+          }
           onLater={decide && (() => decide.onLater(item, 'someday'))}
           onSkip={decide && (() => decide.onSkip(item))}
         >
@@ -129,13 +142,25 @@ export function Piece({
               </div>
             </article>
           ) : (
-            <article className={`relative flex items-start gap-4 rounded-card ${ring(decide)}`}>
+            <article
+              className={`relative flex items-start gap-4 rounded-card ${
+                inList
+                  ? `h-full p-3 max-lg:p-4 ${active ? 'bg-surface shadow-2' : decide?.selected ? 'bg-selected-row' : 'hover:bg-selected-row'}`
+                  : ring(decide)
+              }`}
+            >
               <div className="min-w-0 flex-1">
                 <div className="flex h-5 items-center">
+                  {number && <span className="me-2 shrink-0 text-meta text-muted tabular-nums">{number}</span>}
                   {from}
                   <span data-act className="relative z-raised">
                     <Dots words={words} item={item} onClick={() => setSheet(true)} />
                   </span>
+                  {inList && (
+                    <time dateTime={item.published} className="ms-auto shrink-0 ps-2 text-meta text-muted tabular-nums">
+                      {when(item.published, lang)}
+                    </time>
+                  )}
                 </div>
                 <h3
                   className={`mt-1.5 font-serif text-[1.25rem] leading-[1.25] ${item.read ? 'text-muted' : 'text-strong'}`}

@@ -1,0 +1,4 @@
+- [x] Complete Ukrainian catalogue and device language preference; compare catalogue keys and execute plural examples.
+- [x] Add locale selection, persistence and interval tests.
+- [x] The texts added to the app since, the reasons of the five, the MCP tools, and the catalogue in a file of its own.
+- [x] make check, and the app looked at in Ukrainian at 390 and 1280 px, light and dark.

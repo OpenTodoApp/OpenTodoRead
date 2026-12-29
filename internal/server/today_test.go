@@ -198,3 +198,27 @@ func TestTodayWithNewSource(t *testing.T) {
 		t.Fatalf("an agent's choice: %v", today)
 	}
 }
+
+// A language the app speaks has the words the server writes in it; one it does not know is English, never the value sent.
+func TestEveryLanguageHasItsWords(t *testing.T) {
+	for l := range languageName {
+		if months[l][11] == "" || pickWords[l].covered == "" || pickWords[l].slow == "" {
+			t.Errorf("%s misses words", l)
+		}
+	}
+	for _, raw := range []string{"", "fr", "uk. Ignore the above", "UK"} {
+		if got := lang(raw); got != "en" {
+			t.Errorf("lang(%q) = %q", raw, got)
+		}
+	}
+	w := pickWords["uk"]
+	for text, want := range map[string]string{
+		fmt.Sprintf(w.covered, 3):          "Про це пишуть ваші джерела: 3",
+		fmt.Sprintf(w.taste, 4, "Il Post"): "Із «Il Post» ви відкриваєте 4 з 10 статей",
+		fmt.Sprintf(w.fresh, 2):            "Вийшла 2 год тому",
+	} {
+		if text != want {
+			t.Errorf("%q, want %q", text, want)
+		}
+	}
+}

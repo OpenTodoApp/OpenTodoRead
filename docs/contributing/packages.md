@@ -40,7 +40,7 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | `web/src/theme/` | Themes: OpenTodo's documents, catalogue and kit (copied by `scripts/sync-themes.mjs`), the choice, and reading a theme from a file, a paste or a link. |
 | `web/src/settings/` | The settings page, one file per section, at `/settings/<section>`. |
 | `web/src/proposals/` | Design proposals for the maintainer to choose, on the fixed data of `api-fixtures.ts`. |
-| `web/src/i18n/words.ts` | Every word a person reads, in English and Italian. |
+| `web/src/i18n/words.ts` | Every word a person reads, in English and Italian; Ukrainian is in `uk.ts`, fetched only by who reads in it. |
 | `web/src/api.ts` | The HTTP API's types and calls. |
 
 ## Conventions

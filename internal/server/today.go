@@ -332,6 +332,9 @@ var pickWords = map[string]pickWording{
 	"it": {"Ne parlano %d delle tue fonti", "Regola: %s", "Di %[2]s apri %[1]d articoli su 10", "Tra i più recenti", "Di prima: di nuovo c’è poco",
 		"Riprende «%s», che hai conservato", "Uscito %d ore fa", "Appena uscito", "Hai chiesto più articoli di %s", "Hai chiesto meno articoli di %s",
 		"L’AI sta ancora scegliendo: questi sono secondo i tuoi segnali, e i suoi prenderanno il loro posto."},
+	"uk": {"Про це пишуть ваші джерела: %d", "Ваше правило: %s", "Із «%[2]s» ви відкриваєте %[1]d з 10 статей", "Серед найновіших", "Раніше: нового мало",
+		"Продовжує збережене «%s»", "Вийшла %d год тому", "Щойно вийшла", "Ви просили більше з «%s»", "Ви просили менше з «%s»",
+		"ШІ ще обирає: це статті за вашими сигналами, його вибір замінить їх."},
 }
 
 // candidates are the person's unread articles of the last days, best first by the signals: how many sources cover
