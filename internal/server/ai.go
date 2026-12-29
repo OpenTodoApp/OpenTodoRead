@@ -490,8 +490,8 @@ type summaryIn struct {
 
 // summaryOf is a short summary of an article, made by the AI once per language and kept until its instructions change.
 func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, in summaryIn) (string, error) {
-	if in.Language != "" && summaryLanguages[in.Language] == "" {
-		return "", errSummaryLanguage
+	if in.Language != "" && in.Language != ofArticle && languages[in.Language] == "" {
+		return "", errLanguage
 	}
 	if _, err := s.Store.Item(ctx, id); errors.Is(err, store.ErrNotFound) {
 		return "", errNotFound

@@ -80,6 +80,11 @@ func (s *Server) passage(ctx context.Context, v *visitor, in passageAsk) (string
 			"Two or three short sentences. If you are not sure, say so."
 		ask = "Explain the selected words."
 	case "translate":
+		l, err := target(in.Lang)
+		if err != nil {
+			return "", err
+		}
+		to = languages[l]
 		system += "Translate them into " + to + " as they are meant there. Give only the translation."
 		ask = "Translate the selected words."
 	case "ask":
@@ -161,7 +166,10 @@ func (s *Server) translation(w http.ResponseWriter, r *http.Request, v *visitor)
 // translate goes on translating an article, some requests to the model at a time, and keeps what it has: what is
 // paid for once is not asked for again, whoever stops in the middle.
 func (s *Server) translate(ctx context.Context, v *visitor, id int64, language string) (*translated, error) {
-	l := lang(language)
+	l, err := target(language)
+	if err != nil {
+		return nil, err
+	}
 	s.translating.Lock() // so that two devices do not pay for the same
 	defer s.translating.Unlock()
 	it, err := s.wholeItem(ctx, id)
@@ -221,7 +229,7 @@ func (s *Server) translate(ctx context.Context, v *visitor, id int64, language s
 			}
 			done.Model = c.Model
 			wg.Go(func() {
-				given[n], errs[n] = s.translateParts(context.WithoutCancel(ctx), m, languageName[l], which, text)
+				given[n], errs[n] = s.translateParts(context.WithoutCancel(ctx), m, languages[l], which, text)
 			})
 		}
 		wg.Wait()

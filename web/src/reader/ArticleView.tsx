@@ -8,6 +8,8 @@ import {
   type PointerEvent,
   type ReactNode,
 } from 'react'
+import { LanguageSelect } from './LanguageSelect'
+import { rightToLeft, translationChoices, type TranslationChoice } from './languages'
 import type { Entity, Item, Kept, Mark, OTDItem, Translation } from '../api'
 import type { Words } from '../i18n/words'
 import { usePlayer, useShown } from '../player/usePlayer'
@@ -57,6 +59,8 @@ export function ArticleView({
   onSummarise,
   translation,
   onTranslate,
+  into = 'interface',
+  onInto,
   onAsk,
   onAbout,
   onOpen,
@@ -102,9 +106,12 @@ export function ArticleView({
   onWritten?: () => void
   similar: Item[]
   onSummarise: () => void
-  /** The article in the person's language, null while its first words are awaited; and showing it, or the original again. */
+  /** The article in another language, null while its first words are awaited; and showing it, or the original again. */
   translation?: Translation | null
   onTranslate?: () => void
+  /** What it is translated into, and another. */
+  into?: TranslationChoice
+  onInto?: (choice: TranslationChoice) => void
   /** Asks the AI about words selected in the text. */
   onAsk?: AskAbout
   onAbout: (e: Entity) => void
@@ -234,6 +241,9 @@ export function ArticleView({
     setLabel('')
   }
   const episode = isEpisode(item)
+  /** The language of the text, for what reads it aloud and for its direction. */
+  const spoken =
+    translation && into !== 'interface' ? { lang: into, dir: rightToLeft(into) ? 'rtl' : undefined } : undefined
   const cover = { name: item.source, picture: item.picture }
   const minutes = minutesOf(item)
   // What is left of an episode is in its player.
@@ -244,7 +254,7 @@ export function ArticleView({
   const body = (
     <>
       {translation !== undefined && onTranslate && (
-        <Translated words={words} at={translation} onOriginal={onTranslate} />
+        <Translated words={words} at={translation} into={into} onInto={onInto} onOriginal={onTranslate} />
       )}
       {otd?.sent && otd.task && (
         <a
@@ -288,7 +298,7 @@ export function ArticleView({
           />
         </div>
       )}
-      <div ref={text} hidden={pages} className="mt-10">
+      <div ref={text} {...spoken} hidden={pages} className="mt-10">
         <EpisodeText
           item={item}
           onSecond={item.video ? watch : undefined}
@@ -522,7 +532,10 @@ export function ArticleView({
               of={cover}
               className="mx-auto w-full max-w-[min(18rem,42dvh)] rounded-surface shadow-3 lg:max-w-[min(100%,46dvh)]"
             />
-            <h1 className="mt-7 font-serif text-[1.625rem] leading-[1.16] tracking-[-0.01em] break-words text-strong">
+            <h1
+              {...spoken}
+              className="mt-7 font-serif text-[1.625rem] leading-[1.16] tracking-[-0.01em] break-words text-strong"
+            >
               {translation?.title ?? item.title}
             </h1>
             <p className="mt-2 text-body text-default">
@@ -563,7 +576,9 @@ export function ArticleView({
               {minutes ? ` · ${words.minutes(minutes)}` : ''}
             </span>
           </p>
-          <h1 className="article-title mt-4 text-strong">{translation?.title ?? item.title}</h1>
+          <h1 {...spoken} className="article-title mt-4 text-strong">
+            {translation?.title ?? item.title}
+          </h1>
           {body}
         </div>
       )}
@@ -811,10 +826,22 @@ function Known({ words, known, onOpen }: { words: Words; known: Kept[]; onOpen?:
 }
 
 /** Says that the text is a translation, whose, and how far it is. */
-function Translated({ words, at, onOriginal }: { words: Words; at: Translation | null; onOriginal: () => void }) {
+function Translated({
+  words,
+  at,
+  into,
+  onInto,
+  onOriginal,
+}: {
+  words: Words
+  at: Translation | null
+  into: TranslationChoice
+  onInto?: (choice: TranslationChoice) => void
+  onOriginal: () => void
+}) {
   const whole = !!at && at.translated >= at.total
   return (
-    <p className="mt-3 flex flex-wrap items-center gap-x-3 text-meta text-muted">
+    <div className="mt-3 flex flex-wrap items-center gap-x-3 text-meta text-muted">
       <span role="status" className="flex items-center gap-1.5">
         <Icon name="languages" size="xs" />
         {whole ? words.translatedBy(at.by) : words.translating(at ? Math.floor((100 * at.translated) / at.total) : 0)}
@@ -822,7 +849,17 @@ function Translated({ words, at, onOriginal }: { words: Words; at: Translation |
       <Button variant="link" size="sm" className="min-h-11 md:min-h-8" onClick={onOriginal}>
         {words.showOriginal}
       </Button>
-    </p>
+      {onInto && (
+        <LanguageSelect
+          words={words}
+          choices={translationChoices}
+          className="ui-input--quiet min-w-0 max-lg:min-h-11"
+          aria-label={words.translateInto}
+          value={into}
+          onChoose={onInto}
+        />
+      )}
+    </div>
   )
 }
 

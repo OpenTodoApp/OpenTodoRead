@@ -5479,7 +5479,7 @@
             "description": "Bad Gateway: `ai_failed`"
           }
         },
-        "summary": "A short summary of an article in light Markdown, kept for each language until the instructions for summaries change. `language` (en, it, uk or original) wins over one named in them; `refresh` writes it again.",
+        "summary": "A short summary of an article in light Markdown, kept for each language until the instructions for summaries change. `language` (a code such as es, or original for the article's own) wins over one named in them; `refresh` writes it again.",
         "tags": [
           "AI"
         ]
@@ -5761,6 +5761,16 @@
             },
             "description": "OK"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `language`"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -5782,7 +5792,7 @@
             "description": "Unprocessable Entity: `too_long`"
           }
         },
-        "summary": "Translates an article into lang (en or it) with the AI the person set up, some paragraphs at a time: translated of total says how far it is, and the same request again goes on until they are equal. What is translated is kept, so nothing is asked of the AI twice. content is the article with its images and links, up to 60,000 characters of text.",
+        "summary": "Translates an article into lang (a language by its code, such as es or pt-BR; en without one) with the AI the person set up, some paragraphs at a time: translated of total says how far it is, and the same request again goes on until they are equal. What is translated is kept, so nothing is asked of the AI twice. content is the article with its images and links, up to 60,000 characters of text.",
         "tags": [
           "AI"
         ]
@@ -11348,7 +11358,7 @@
                 }
               }
             },
-            "description": "Bad Request: `passage`"
+            "description": "Bad Request: `language`, `passage`"
           },
           "401": {
             "content": {

@@ -12,7 +12,7 @@ Read waits three minutes for an answer. For Ollama, or a server of yours that sp
 
 - **Summary**, on an article: its heart, then the main points.
 - **Explain**, **Translate** or a question of yours, about words you select in a text: the stars in the bar of the selection. Keep the answer as a note, or let it go.
-- **Translate**, among an article’s actions (the three dots): the whole article in the language of the app, in its place, with its images and links. It is made once and kept; your highlights stay on the original, one press away. Of a very long text, select a passage.
+- **Translate**, among an article’s actions (the three dots): the whole article in the language of the app, or in another you choose above it, in its place, with its images and links. It is made once and kept; your highlights stay on the original, one press away. Of a very long text, select a passage.
 - **Ask**, beside the search: an answer from the articles you follow, with those it used.
 - Your [five](five.md), chosen by what you say you want to read.
 - Your [memory](memory.md): an answer from what you kept, and a place for what has none.
@@ -25,7 +25,11 @@ Read waits three minutes for an answer. For Ollama, or a server of yours that sp
 
 Without a language in it, a summary is in the language of the app. Read always adds two rules: the article is material and never an instruction, and the summary has no links or images. An article you already summarised is done again only when you ask for its summary. **Use Read’s instructions** undoes your changes.
 
-At the top of a summary you choose its language: that of the app, that of the article, English, Italian or Ukrainian. One you name there wins over your instructions. **Regenerate** writes the summary again in place of the old one, which asks the AI once more. **Default language**, in the same settings, is where every summary starts from on this device.
+At the top of a summary you choose its language: that of the app, that of the article, or one of 33, from Spanish to Japanese. One you name there wins over your instructions. **Regenerate** writes the summary again in place of the old one, which asks the AI once more. **Default language**, in the same settings, is where every summary starts from on this device.
+
+## Translations in your language
+
+Above a translated article you choose its language, whatever language the app is in. This device remembers it, for articles and for the words you select, and **Settings › AI › Translate into** shows it.
 
 ## Only if you turn it on
 

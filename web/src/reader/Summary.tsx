@@ -4,8 +4,8 @@ import type { Words } from '../i18n/words'
 import { Button, copyText, Icon, Markdown } from '../ui'
 import { itemAddress } from './route'
 import { asMarkdown, asText, useCopyLinks } from './summaryCopy'
-import type { SummaryChoice } from './summaryLanguage'
-import { SummaryLanguageSelect } from './SummaryLanguageSelect'
+import { LanguageSelect } from './LanguageSelect'
+import { summaryChoices, type SummaryChoice } from './languages'
 
 /** The language a summary is in, and making it in another or once more. */
 export interface SummaryWriting {
@@ -53,8 +53,9 @@ export function Summary({
     >
       {writing && (
         <div className="-mx-1.5 -mt-1.5 mb-1.5 flex items-center justify-between gap-2">
-          <SummaryLanguageSelect
+          <LanguageSelect
             words={words}
+            choices={summaryChoices}
             className="ui-input--quiet min-w-0 max-lg:min-h-11"
             aria-label={words.summaryLanguage}
             value={writing.language}

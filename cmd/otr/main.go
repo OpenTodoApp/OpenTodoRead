@@ -95,12 +95,13 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            for your own use. -renew makes a new address and ends the old one; -stop ends the feed
   otr share -kept ID [-renew] [-stop]   share a page with the title, the link, your highlights and your notes of
                            something kept, never its text, and print its address: whoever has it reads the page
-  otr summary ID [-in LANGUAGE] [-again]   a short summary of an article (needs the AI set up); -in en, it, uk or
-                           original (the article's own) wins over a language named in your instructions, -again writes
-                           it once more
-  otr translate ID         an article in your language, by your AI; made once and kept
-  otr explain ID WORDS…    what these words of an article mean there (needs the AI set up); -translate translates them,
-                           -question TEXT asks something about them; -kept ID WORDS… for something kept
+  otr summary ID [-in LANGUAGE] [-again]   a short summary of an article (needs the AI set up); -in es (or
+                           another code), or original (the article's own), wins over a language named in your
+                           instructions, -again writes it once more
+  otr translate ID [-in LANGUAGE]   an article in your language, or in the one you give (es, de, pt-BR, …), by your AI;
+                           made once and kept
+  otr explain ID WORDS…    what these words of an article mean there (needs the AI set up); -translate translates them
+                           (-in LANGUAGE into another), -question TEXT asks something about them; -kept ID WORDS… for something kept
   otr summary [-prompt TEXT]   the instructions the AI gets for a summary; -prompt changes them, -prompt "" goes back
                            to Read's own
   otr wait [MINUTES]       how long Read waits for your AI to answer: 3, 10, 30 or 60 minutes, for a slow model at home
@@ -1341,7 +1342,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		if err != nil {
 			return err
 		}
-		path, body := fmt.Sprintf("/api/v1/items/%d/translation", list[0]), map[string]string{"lang": language()}
+		path, body := fmt.Sprintf("/api/v1/items/%d/translation", list[0]), map[string]string{"lang": cmp.Or(*inLanguage, language())}
 		for {
 			var r struct {
 				Translation struct {
@@ -1387,7 +1388,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			return errors.New(how)
 		}
 		if *translate {
-			body["do"] = "translate"
+			body["do"], body["lang"] = "translate", cmp.Or(*inLanguage, language())
 		} else if *question != "" {
 			body["do"], body["question"] = "ask", *question
 		}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   api,
   Refusal,
@@ -10,6 +10,9 @@ import {
   type Suggestion,
   type Watcher,
 } from '../api'
+
+/** For how long what was read is not read again, in milliseconds. */
+const FRESH = 5_000
 
 /** What the sidebar lists, read together and again every minute while the app is in view: the sources with their
  * unread counts, the places pinned, the collections, the rules proposed from skipped articles, what is talked about and the watchers. */
@@ -26,38 +29,59 @@ export function useFollowed(onOut: () => void) {
   const [watchers, setWatchers] = useState<Watcher[]>([])
   const [apps, setApps] = useState<FamilyApp[]>([])
 
+  // When the sources were last asked for.
+  const asked = useRef(0)
+
   const reload = useCallback(async () => {
-    try {
-      const [s, l, g, e, w, p, a] = await Promise.all([
-        api.sources(),
-        api.labels(),
-        api.suggestions().catch(() => ({ suggestions: [] })), // they need the server: without a network, none
-        api.entities(),
-        api.watchers(),
-        api.pins(),
-        api.yourApps().catch(() => undefined), // away: those already there stay
-      ])
-      setSources(s.sources)
-      setKnown(true)
-      setWatchers(w.watchers)
-      setLabels(l.labels)
-      setPins(p.pins)
-      if (a) setApps(a.apps)
-      setChosen(p.chosen)
-      setSuggestions(g.suggestions)
-      setTalked(e.entities.slice(0, 8))
-    } catch (e) {
-      if (e instanceof Refusal && e.status === 401) onOut()
-    }
+    // Each part is shown when it comes: one that fails does not leave the others as they were.
+    const part = <T>(answer: Promise<T>, show: (r: T) => void) =>
+      answer.then(show).catch((e) => void (e instanceof Refusal && e.status === 401 && onOut()))
+    asked.current = Date.now()
+    await Promise.all([
+      part(api.sources(), (r) => {
+        setSources(r.sources)
+        setKnown(true)
+      }),
+      part(api.labels(), (r) => setLabels(r.labels)),
+      // They need the server: without a network, none.
+      part(
+        api.suggestions().catch(() => ({ suggestions: [] })),
+        (r) => setSuggestions(r.suggestions),
+      ),
+      part(api.entities(), (r) => setTalked(r.entities.slice(0, 8))),
+      part(api.watchers(), (r) => setWatchers(r.watchers)),
+      part(api.pins(), (r) => {
+        setPins(r.pins)
+        setChosen(r.chosen)
+      }),
+      part(api.yourApps(), (r) => setApps(r.apps)),
+    ])
   }, [onOut])
+
+  /** Reads the unread counts again, unless they were just read: a list opened now may have what they do not count yet. */
+  const recount = useCallback(() => {
+    if (Date.now() - asked.current < FRESH) return
+    asked.current = Date.now()
+    api.sources().then(
+      (r) => setSources(r.sources),
+      () => {}, // the list says that the server is away
+    )
+  }, [])
 
   useEffect(() => {
     // Reading the server is the external system this effect follows; the state is set when it answers.
     // oxlint-disable-next-line react/set-state-in-effect
     void reload()
-    // New articles arrive in the background: look again now and then, while the app is open.
-    const t = setInterval(() => document.visibilityState === 'visible' && void reload(), 60_000)
-    return () => clearInterval(t)
+    // New articles arrive in the background: look again now and then, while the app is open, and as soon as it is seen again.
+    const look = (after: number) =>
+      document.visibilityState === 'visible' && Date.now() - asked.current >= after && void reload()
+    const t = setInterval(() => look(0), 60_000)
+    const back = () => look(FRESH)
+    document.addEventListener('visibilitychange', back)
+    return () => {
+      clearInterval(t)
+      document.removeEventListener('visibilitychange', back)
+    }
   }, [reload])
 
   return {
@@ -77,5 +101,6 @@ export function useFollowed(onOut: () => void) {
     watchers,
     setWatchers,
     reload,
+    recount,
   }
 }

@@ -34,17 +34,6 @@ func (p summaryPrompt) text() string {
 	return string(p)
 }
 
-// summaryLanguages are those a summary can be asked for in by name, and how the AI is told. They are apart from
-// languageName, the languages Read itself speaks. Nothing a caller writes reaches the prompt.
-var summaryLanguages = map[string]string{
-	"en":       "Write in English",
-	"it":       "Write in Italian",
-	"uk":       "Write in Ukrainian",
-	"original": "Write in the language most of the article is in, without translating it",
-}
-
-var errSummaryLanguage = &failure{http.StatusBadRequest, "language", "Choose en, it, uk or original."}
-
 // summaryRules hold whatever the instructions say. The rule that the article is material is added to every prompt (ai.Guard).
 const summaryRules = "\n\nWrite light Markdown without links, images, tables or code, and nothing before or after the summary. "
 
@@ -53,9 +42,13 @@ func (p summaryPrompt) system(l string) string {
 	return p.text() + summaryRules + "Write in " + languageName[l] + ", unless the instructions above name another language."
 }
 
-// systemIn is the whole prompt in a language chosen by name.
+// systemIn is the whole prompt in a language chosen by name, or in the article's own.
 func (p summaryPrompt) systemIn(language string) string {
-	return p.text() + summaryRules + summaryLanguages[language] + ", even if the instructions above name another language."
+	in := "Write in " + languages[language]
+	if language == ofArticle {
+		in = "Write in the language most of the article is in, without translating it"
+	}
+	return p.text() + summaryRules + in + ", even if the instructions above name another language."
 }
 
 // keptIn names the summary kept in a language chosen by name. With the person's instructions, which may name a language,
