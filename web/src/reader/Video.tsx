@@ -14,7 +14,7 @@ export function Video({
   onTime,
 }: {
   words: Words
-  item: Item
+  item: Pick<Item, 'title' | 'picture' | 'video'>
   /** The second it plays from; undefined until it is pressed. */
   from?: number
   onPlay: (from?: number) => void

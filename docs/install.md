@@ -27,7 +27,7 @@ Two settings matter to most people; [the others](../README.md#run-it) can wait.
 - `OTR_ALLOW_PRIVATE`: `true` lets Read fetch feeds from your own network.
 
 Everything Read knows is in `/data`, with [a backup a day](backups.md) in `/data/backups`. Copy that folder somewhere
-else too.
+else too, whole: the originals of your books and PDFs are in it, beside the archives.
 
 **Https.** Put a reverse proxy with a certificate in front (Caddy, Traefik, Nginx Proxy Manager) and set
 `OTR_PUBLIC_URL`. It must pass the `Host` header. Installing Read as an app on a phone and reading offline need https.

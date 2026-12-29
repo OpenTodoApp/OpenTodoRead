@@ -3,6 +3,7 @@ package backup
 import (
 	"archive/tar"
 	"compress/gzip"
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -28,36 +29,105 @@ const maxFile = 64 << 30
 var secretName = regexp.MustCompile(`^` + secrets.Dir + `/[a-z0-9_-]+\.json$`)
 
 // Restore replaces the database and the secrets of dataDir with those of the archive, after checking every file
-// against the manifest. What it replaces is kept beside, named *.before-restore-<time>. The server must be stopped.
-func Restore(archive, dataDir string, now time.Time) (Manifest, error) {
+// against the manifest. What it replaces is kept beside, named *.before-restore-<time>. The server must be stopped. The
+// originals come from beside the archive; those it does not find, or finds damaged, are returned and stop nothing.
+func Restore(ctx context.Context, archive, dataDir string, now time.Time) (Manifest, []Missing, error) {
 	db := filepath.Join(dataDir, store.File)
 	if _, err := os.Stat(db + "-wal"); err == nil {
-		return Manifest{}, ErrRunning
+		return Manifest{}, nil, ErrRunning
 	}
 	work, err := os.MkdirTemp(dataDir, ".restoring-")
 	if err != nil {
-		return Manifest{}, err
+		return Manifest{}, nil, err
 	}
 	defer func() { _ = os.RemoveAll(work) }()
 	m, err := extract(archive, work)
 	if err != nil {
-		return Manifest{}, err
+		return Manifest{}, nil, err
+	}
+	missing, err := bringOriginals(ctx, m, filepath.Join(work, store.File), filepath.Dir(archive), dataDir)
+	if err != nil {
+		return Manifest{}, nil, fmt.Errorf("bringing the originals back: %w", err)
 	}
 	suffix := ".before-restore-" + now.UTC().Format(nameTime)
 	for _, old := range []string{db, filepath.Join(dataDir, secrets.Dir)} {
 		if err := os.Rename(old, old+suffix); err != nil && !errors.Is(err, os.ErrNotExist) {
-			return Manifest{}, err
+			return Manifest{}, nil, err
 		}
 	}
 	if err := os.Rename(filepath.Join(work, store.File), db); err != nil {
-		return Manifest{}, err
+		return Manifest{}, nil, err
 	}
 	if _, err := os.Stat(filepath.Join(work, secrets.Dir)); err == nil {
 		if err := os.Rename(filepath.Join(work, secrets.Dir), filepath.Join(dataDir, secrets.Dir)); err != nil {
-			return Manifest{}, err
+			return Manifest{}, nil, err
 		}
 	}
-	return m, nil
+	return m, missing, nil
+}
+
+// Missing is an original that a backup needs and that was not found whole.
+type Missing struct{ Title, Hash string }
+
+// bringOriginals puts the originals that the backup needs in the data folder, where some may be already. It only adds.
+func bringOriginals(ctx context.Context, m Manifest, db, beside, dataDir string) (missing []Missing, err error) {
+	if len(m.Originals) == 0 {
+		return nil, nil
+	}
+	all, err := store.OriginalsIn(ctx, db)
+	if err != nil {
+		return nil, err
+	}
+	to := filepath.Join(dataDir, store.OriginalsFolder)
+	for _, o := range all {
+		if store.CheckOriginal(to, o.Hash) == nil {
+			continue
+		}
+		found := false
+		for _, from := range []string{beside, filepath.Join(dataDir, Folder)} {
+			err := store.LinkOriginal(filepath.Join(from, store.OriginalsFolder), to, o.Hash)
+			if err == nil {
+				found = true
+				break
+			}
+			if !errors.Is(err, store.ErrOriginalMissing) && !errors.Is(err, store.ErrOriginalDamaged) {
+				return nil, err
+			}
+		}
+		if !found {
+			missing = append(missing, Missing{o.Name, o.Hash})
+		}
+	}
+	return missing, nil
+}
+
+// manifestOf reads what an archive says it holds.
+func manifestOf(archive string) (Manifest, error) {
+	f, err := os.Open(archive)
+	if err != nil {
+		return Manifest{}, err
+	}
+	defer func() { _ = f.Close() }()
+	m, _, err := readManifest(f)
+	return m, err
+}
+
+// readManifest reads the manifest, the first file of an archive, and leaves the archive at the next.
+func readManifest(f io.Reader) (Manifest, *tar.Reader, error) {
+	gz, err := gzip.NewReader(f)
+	if err != nil {
+		return Manifest{}, nil, fmt.Errorf("not a backup of OpenTodo Read: %w", err)
+	}
+	tr := tar.NewReader(gz)
+	h, err := tr.Next()
+	if err != nil || h.Name != manifestName || h.Size > maxManifest {
+		return Manifest{}, nil, errors.New("not a backup of OpenTodo Read: no manifest first")
+	}
+	var m Manifest
+	if err := json.NewDecoder(io.LimitReader(tr, maxManifest)).Decode(&m); err != nil || m.Format != Format {
+		return Manifest{}, nil, errors.New("not a backup of OpenTodo Read: unreadable manifest")
+	}
+	return m, tr, nil
 }
 
 // extract checks the archive and writes its files under dir.
@@ -67,18 +137,9 @@ func extract(archive, dir string) (Manifest, error) {
 		return Manifest{}, err
 	}
 	defer func() { _ = f.Close() }()
-	gz, err := gzip.NewReader(f)
+	m, tr, err := readManifest(f)
 	if err != nil {
-		return Manifest{}, fmt.Errorf("not a backup of OpenTodo Read: %w", err)
-	}
-	tr := tar.NewReader(gz)
-	h, err := tr.Next()
-	if err != nil || h.Name != manifestName || h.Size > 1<<20 {
-		return Manifest{}, errors.New("not a backup of OpenTodo Read: no manifest first")
-	}
-	var m Manifest
-	if err := json.NewDecoder(io.LimitReader(tr, 1<<20)).Decode(&m); err != nil || m.Format != Format {
-		return Manifest{}, errors.New("not a backup of OpenTodo Read: unreadable manifest")
+		return Manifest{}, err
 	}
 	if m.SchemaVersion > store.SchemaVersion() {
 		return Manifest{}, fmt.Errorf("this backup is from a newer version of the app (database %d, this one knows %d): update the app first",

@@ -83,6 +83,7 @@ func readEPUB(f io.ReaderAt, size int64) (*Document, error) {
 	dir := path.Dir(c.Roots[0].Path)
 	type file struct{ name, kind string }
 	files, cover := map[string]file{}, ""
+	nav, older := "", "" // the files with its list of chapters
 	coverID := ""
 	for _, m := range p.Metas {
 		if m.Name == "cover" {
@@ -94,6 +95,11 @@ func readEPUB(f io.ReaderAt, size int64) (*Document, error) {
 		files[m.ID] = file{name, m.Type}
 		if strings.HasPrefix(m.Type, "image/") && (strings.Contains(m.Properties, "cover-image") || m.ID == coverID) {
 			cover = name
+		}
+		if slices.Contains(strings.Fields(m.Properties), "nav") {
+			nav = name
+		} else if m.Type == "application/x-dtbncx+xml" {
+			older = name
 		}
 	}
 	d := &Document{Author: strings.Join(trimmed(p.Authors), ", ")}
@@ -127,6 +133,7 @@ func readEPUB(f io.ReaderAt, size int64) (*Document, error) {
 	if first < 0 {
 		return nil, ErrBroken
 	}
+	d.Chapters = chaptersOf(z, nav, older)
 	// The cover is often drawn by a page that shows nothing once cleaned: it is put first by itself.
 	if cover != "" && !strings.Contains(d.Parts[first].HTML, "<img") {
 		d.Parts = append([]Part{{HTML: `<img src="/` + (&url.URL{Path: cover}).EscapedPath() + `" alt="">`}}, d.Parts...)

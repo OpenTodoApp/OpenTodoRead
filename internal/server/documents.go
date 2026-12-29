@@ -26,6 +26,7 @@ const (
 var (
 	errDocumentKind   = &failure{http.StatusBadRequest, "document_kind", "Read reads EPUB, PDF, Markdown, text and HTML files."}
 	errDocumentLocked = &failure{http.StatusUnprocessableEntity, "document_locked", "This file is locked, with a password or by the shop it comes from, so it cannot be read here."}
+	errOriginalGone   = &failure{http.StatusNotFound, "original_missing", "The original of this is not on the server any more. Bring in the same file again to put it back."}
 	errDocumentBroken = &failure{http.StatusUnprocessableEntity, "document_broken", "This file cannot be read: it may be damaged."}
 )
 
@@ -59,6 +60,9 @@ func (s *Server) readDocument(ctx context.Context, name string, file []byte, sou
 	s.documents.Lock() // one at a time: a book takes memory
 	defer s.documents.Unlock()
 	var it *store.Item
+	if err := s.Store.MendFile(ctx, hash, file); err != nil {
+		return nil, err
+	}
 	f, err := s.Store.FileOf(ctx, hash)
 	if err == nil {
 		it, err = s.Store.Item(ctx, f.Item)
@@ -115,9 +119,13 @@ func (s *Server) fileText(ctx context.Context, name, kind, hash string, file []b
 	for i, p := range d.Parts {
 		pieces[i] = content.Piece(p)
 	}
-	safe, text := content.CleanFile(pieces, hash, kind == document.EPUB, s.Signer)
+	chapters := make([]content.Chapter, len(d.Chapters))
+	for i, c := range d.Chapters {
+		chapters[i] = content.Chapter(c)
+	}
+	safe, text, chapters := content.CleanFile(pieces, chapters, hash, kind == document.EPUB, s.Signer)
 	in := store.NewItem{GUID: "file:" + hash, Title: content.Line(d.Title, 300), Author: content.Line(d.Author, 200), Published: s.Now(),
-		Content: safe, Text: text, EnclosureType: kind}
+		Content: safe, Text: text, EnclosureType: kind, Chapters: chapters}
 	if in.Title == "" {
 		in.Title = document.Name(name)
 	}
@@ -134,7 +142,10 @@ func (s *Server) storeFile(ctx context.Context, in store.NewItem, name, hash str
 	if err != nil {
 		return 0, err
 	}
-	return id, s.Store.SetFile(ctx, id, name, in.EnclosureType, hash, file)
+	if err := s.Store.SetFile(ctx, id, name, in.EnclosureType, hash, file); err != nil {
+		return 0, err
+	}
+	return id, s.Store.SetChapters(ctx, id, in.Chapters)
 }
 
 // itemFile gives the original back.
@@ -153,6 +164,13 @@ func (s *Server) itemFile(w http.ResponseWriter, r *http.Request, _ *visitor) er
 	} else if err != nil {
 		return err
 	}
+	original, err := f.Open(r.Context())
+	if errors.Is(err, store.ErrOriginalMissing) {
+		return errOriginalGone
+	} else if err != nil {
+		return err
+	}
+	defer func() { _ = original.Close() }()
 	how := "attachment"
 	h := w.Header()
 	h.Set("Content-Type", f.Type)
@@ -169,7 +187,7 @@ func (s *Server) itemFile(w http.ResponseWriter, r *http.Request, _ *visitor) er
 	h.Set("Content-Disposition", mime.FormatMediaType(how, map[string]string{"filename": name}))
 	h.Set("Cache-Control", "private, no-cache")
 	h.Set("ETag", `"`+f.Hash+`"`)
-	http.ServeContent(w, r, "", time.Time{}, io.NewSectionReader(f.Reader(r.Context()), 0, f.Size))
+	http.ServeContent(w, r, "", time.Time{}, io.NewSectionReader(original, 0, f.Size))
 	return nil
 }
 
@@ -185,7 +203,14 @@ func (s *Server) fileImage(ctx context.Context, address string) ([]byte, error) 
 	} else if err != nil {
 		return nil, err
 	}
-	body, err := document.Image(f.Reader(ctx), f.Size, strings.TrimPrefix(u.Path, "/"))
+	original, err := f.Open(ctx)
+	if errors.Is(err, store.ErrOriginalMissing) {
+		return nil, errNotFound
+	} else if err != nil {
+		return nil, err
+	}
+	defer func() { _ = original.Close() }()
+	body, err := document.Image(original, f.Size, strings.TrimPrefix(u.Path, "/"))
 	if err != nil {
 		return nil, errImage
 	}

@@ -7,6 +7,11 @@ import (
 	"mime/multipart"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/readlater"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
 // form is a request's body with these files in it, and its kind.
@@ -183,4 +188,104 @@ func TestImportLibraryListFirst(t *testing.T) {
 	if one := b.must(200, "GET", fmt.Sprintf("/api/v1/memory/%v", k["id"]), nil)["kept"].(map[string]any); !strings.Contains(one["content"].(string), "the pier says") {
 		t.Errorf("%v", one)
 	}
+}
+
+// A video of a Reader library has its player and its times, under Later and in the memory. One brought in before Read kept
+// the times gets them from the same files, and its highlights, its note and where the person was stay.
+func TestImportLibraryVideos(t *testing.T) {
+	const later, archived = "https://www.youtube.com/watch?v=abcdefghij1", "https://youtube.com/watch/?v=abcdefghij2"
+	rows := "Title,URL,ID,Document tags,Saved date,Reading progress,Location,Seen\n" +
+		"How tides work," + later + "," + libraryID(1) + ",,2024-05-06 07:08:09+00:00,0,new,True\n" +
+		"Why the moon," + archived + "," + libraryID(2) + ",,2024-05-06 07:08:09+00:00,0,archive,True\n"
+	said := func(about string) string {
+		var b strings.Builder
+		for i := range 40 {
+			fmt.Fprintf(&b, `<p><span data-rw-transcript-version="2" data-rw-start="%d.18">%s is said %d </span><span data-rw-start="%d.5">and then more.</span></p>`, i*5, about, i, i*5+2)
+		}
+		return b.String() + `<script type="text/plain"><p><span data-rw-start="0">Written again.</span></p></script>`
+	}
+	zipped := packed(t, "Library/a ("+libraryID(1)+").html", said("the tide"), "Library/b ("+libraryID(2)+").html", said("the moon"))
+
+	send := func(b *browser) map[string]any {
+		t.Helper()
+		body, kind := form(t, rows, zipped)
+		b.kind = kind
+		defer func() { b.kind = "" }()
+		return b.must(200, "POST", importPath, body)
+	}
+	look := func(b *browser) (item, kept map[string]any) {
+		t.Helper()
+		it := b.must(200, "GET", "/api/v1/items?show=later", nil)["items"].([]any)[0].(map[string]any)
+		k := b.must(200, "GET", "/api/v1/memory", nil)["kept"].([]any)[0].(map[string]any)
+		return b.must(200, "GET", fmt.Sprintf("/api/v1/items/%v", it["id"]), nil)["item"].(map[string]any),
+			b.must(200, "GET", fmt.Sprintf("/api/v1/memory/%v", k["id"]), nil)["kept"].(map[string]any)
+	}
+	check := func(item, kept map[string]any) {
+		t.Helper()
+		if item["page"] != "said" {
+			t.Errorf("not what is said: %v", item["page"])
+		}
+		for id, it := range map[string]map[string]any{"abcdefghij1": item, "abcdefghij2": kept} {
+			text, _ := it["content"].(string)
+			if !strings.HasPrefix(text, `<p data-at="0" data-clock="0:00">`) || strings.Count(text, "data-at") < 3 || strings.Contains(text, "again") {
+				t.Errorf("%s: %s", id, text)
+			}
+			if picture, _ := it["picture"].(string); it["video"] != "https://www.youtube-nocookie.com/embed/"+id || !strings.HasPrefix(picture, "/api/v1/image") {
+				t.Errorf("%s: %v, %v", id, it["video"], picture)
+			}
+		}
+	}
+
+	t.Run("new", func(t *testing.T) {
+		b := signedUp(t, newServer(t, "http://localhost:8080", false))
+		if got := send(b); got["added"] != 2.0 {
+			t.Fatalf("%v", got)
+		}
+		check(look(b))
+	})
+
+	t.Run("here already without its times", func(t *testing.T) {
+		s := newServer(t, "http://localhost:8080", false)
+		b := signedUp(t, s)
+		plain := func(about, address string) store.Page {
+			safe, text := content.Clean(said(about), nil, s.Signer)
+			return store.Page{URL: address, Title: about, Source: "youtube.com", Content: safe, Text: text}
+		}
+		id, err := s.addSaved(t.Context(), plain("the tide", later), later, s.Now(), "Saved")
+		if err == nil {
+			err = s.Store.ImportLater(t.Context(), id, nil, s.Now(), true, s.Now())
+		}
+		if err == nil {
+			err = s.Store.SetPlace(t.Context(), id, 500, s.Now())
+		}
+		if err == nil {
+			_, err = s.Store.Import(t.Context(), []store.Imported{{Page: plain("the moon", archived), Category: "Sky", Note: "Mine.",
+				Quotes: []readlater.Quote{{Text: "the moon is said 3 and then more. the moon is said 4"}}}}, s.Now())
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if item, kept := look(b); strings.Contains(item["content"].(string)+kept["content"].(string), "data-at") {
+			t.Fatal("it has times already")
+		}
+		touched := func() any { // from the list, as opening an article touches it
+			return b.must(200, "GET", "/api/v1/items?show=later", nil)["items"].([]any)[0].(map[string]any)["touched"]
+		}
+		week := s.Now().Add(7 * 24 * time.Hour)
+		s.Now = func() time.Time { return week }
+		for range 2 {
+			before := touched()
+			if got := send(b); got["added"] != 0.0 {
+				t.Fatalf("%v", got)
+			}
+			if after := touched(); before == nil || after != before {
+				t.Errorf("touched %v, before %v", after, before)
+			}
+			item, kept := look(b)
+			check(item, kept)
+			if item["place"] != 500.0 || kept["note"] != "Mine." || kept["category"] != "Sky" || len(kept["marks"].([]any)) != 1 {
+				t.Errorf("place %v, note %v, category %v, marks %v", item["place"], kept["note"], kept["category"], kept["marks"])
+			}
+		}
+	})
 }

@@ -207,7 +207,7 @@ by Claude on 2026-12-24 while the maintainer was away; the others were two lists
 field holds it, and a version the AI rewrites lands in that field with a way back, never beside it to only accept; what
 it would choose today is shown before anything is saved. An AI's text that a person will keep follows the same rule.
 
-A video is its still picture until it is pressed (`Video`). While it plays it stays at the top, no taller than about a third of the window,
+A video is its still picture until it is pressed (`Video`), in an article and in the memory. While it plays it stays at the top, no taller than about a third of the window,
 so that what is said can be read under it, with the mark of an episode's on the paragraph being said; the tools of the article come back in the room above it. It says neither how to use the times nor
 that a video has no transcript: the guide does.
 

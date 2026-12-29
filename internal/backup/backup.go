@@ -1,6 +1,6 @@
 // Package backup keeps copies of everything a server knows: a consistent snapshot of the database and the secrets
-// files, in one archive with a manifest that says what is in it and the checksum of each file. The server makes one a
-// day and keeps the newest few; the owner can make one at any time, and restore one with the server stopped
+// files, in one archive with a manifest that says what is in it and the checksum of each file. The originals of books and
+// documents are beside the archives, each once however many need it, as they never change. The server makes one a day and keeps the newest few; the owner can make one at any time, and restore one with the server stopped
 // (docs/backups.md).
 package backup
 
@@ -37,6 +37,11 @@ const Every = 24 * time.Hour
 
 const manifestName = "manifest.json"
 
+// maxManifest is the largest manifest read: some hundred bytes for each original.
+const maxManifest = 64 << 20
+
+const makingPrefix = ".making-"
+
 // Manifest is the first file of an archive.
 type Manifest struct {
 	Format        string `json:"format"`
@@ -44,6 +49,8 @@ type Manifest struct {
 	SchemaVersion int    `json:"schemaVersion"`
 	CreatedAt     string `json:"createdAt"` // RFC 3339, UTC
 	Files         []File `json:"files"`
+	// Originals are the files beside the archives that this one needs, each named by its SHA-256.
+	Originals []File `json:"originals,omitempty"`
 }
 
 // File is one file of an archive after the manifest.
@@ -58,6 +65,8 @@ type Info struct {
 	Name      string    `json:"name"`
 	Size      int64     `json:"size"`
 	CreatedAt time.Time `json:"createdAt"`
+	// Missing are the titles of what came from a file that is nowhere to be found, so that this backup lacks it.
+	Missing []string `json:"-"`
 }
 
 var nameRE = regexp.MustCompile(`^read-(\d{8}-\d{6})\.tar\.gz$`)
@@ -88,7 +97,7 @@ func (b *Backups) Make(ctx context.Context, now time.Time) (Info, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return Info{}, err
 	}
-	work, err := os.MkdirTemp(dir, ".making-")
+	work, err := os.MkdirTemp(dir, makingPrefix)
 	if err != nil {
 		return Info{}, err
 	}
@@ -116,6 +125,10 @@ func (b *Backups) Make(ctx context.Context, now time.Time) (Info, error) {
 		}
 		m.Files = append(m.Files, f)
 	}
+	missing, err := b.keepOriginals(ctx, db, &m)
+	if err != nil {
+		return Info{}, fmt.Errorf("keeping the originals: %w", err)
+	}
 	name := "read-" + now.UTC().Format(nameTime) + ".tar.gz"
 	final := filepath.Join(dir, name)
 	if _, err := os.Stat(final); err == nil {
@@ -128,14 +141,41 @@ func (b *Backups) Make(ctx context.Context, now time.Time) (Info, error) {
 	if err := os.Rename(partial, final); err != nil {
 		return Info{}, err
 	}
-	if err := b.prune(); err != nil {
+	if err := b.prune(filepath.Base(work)); err != nil {
 		return Info{}, err
 	}
 	st, err := os.Stat(final)
 	if err != nil {
 		return Info{}, err
 	}
-	return Info{Name: name, Size: st.Size(), CreatedAt: now.UTC().Truncate(time.Second)}, nil
+	return Info{Name: name, Size: st.Size(), CreatedAt: now.UTC().Truncate(time.Second), Missing: missing}, nil
+}
+
+func (b *Backups) originals() string { return filepath.Join(b.dir(), store.OriginalsFolder) }
+
+// keepOriginals puts the originals that this copy of the database needs beside the archives, and names them in the
+// manifest. It returns the titles of those it does not find: a backup without one is better than none.
+func (b *Backups) keepOriginals(ctx context.Context, db string, m *Manifest) (missing []string, err error) {
+	all, err := store.OriginalsIn(ctx, db)
+	if err != nil {
+		return nil, err
+	}
+	for _, o := range all {
+		m.Originals = append(m.Originals, File{Name: o.Hash, Size: o.Size, SHA256: o.Hash})
+		path, err := store.OriginalPath(b.originals(), o.Hash)
+		if err == nil {
+			if st, statErr := os.Stat(path); statErr == nil && st.Size() == o.Size {
+				continue // since another day
+			}
+			err = store.LinkOriginal(filepath.Join(b.DataDir, store.OriginalsFolder), b.originals(), o.Hash)
+		}
+		if errors.Is(err, store.ErrOriginalMissing) || errors.Is(err, store.ErrOriginalDamaged) {
+			missing = append(missing, o.Name)
+		} else if err != nil {
+			return nil, err
+		}
+	}
+	return missing, nil
 }
 
 func describe(name, path string) (File, error) {
@@ -254,7 +294,9 @@ func (b *Backups) Due(now time.Time) (bool, error) {
 	return len(all) == 0 || now.Sub(all[0].CreatedAt) >= Every, nil
 }
 
-func (b *Backups) prune() error {
+// prune removes the oldest archives beyond Keep, then the originals that no archive left needs. own is the folder that the
+// backup being made works in.
+func (b *Backups) prune(own string) error {
 	keep := max(b.Keep, 1)
 	all, err := b.List()
 	if err != nil {
@@ -263,6 +305,43 @@ func (b *Backups) prune() error {
 	for _, old := range all[min(keep, len(all)):] {
 		if err := os.Remove(filepath.Join(b.dir(), old.Name)); err != nil {
 			return err
+		}
+	}
+	return b.pruneOriginals(all[:min(keep, len(all))], own)
+}
+
+func (b *Backups) pruneOriginals(left []Info, own string) error {
+	files, err := os.ReadDir(b.originals())
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	} else if err != nil {
+		return err
+	}
+	needed := map[string]bool{}
+	for _, a := range left {
+		m, err := manifestOf(filepath.Join(b.dir(), a.Name))
+		if err != nil {
+			return nil // what it needs is not known: nothing goes this time
+		}
+		for _, o := range m.Originals {
+			needed[o.Name] = true
+		}
+	}
+	// Another backup being made (the command, while the server works) has put its originals here and has no archive yet.
+	making, err := filepath.Glob(filepath.Join(b.dir(), makingPrefix+"*"))
+	if err != nil {
+		return err
+	}
+	for _, other := range making {
+		if st, err := os.Stat(other); err == nil && filepath.Base(other) != own && time.Since(st.ModTime()) < Every {
+			return nil
+		}
+	}
+	for _, f := range files {
+		if !needed[f.Name()] && f.Type().IsRegular() {
+			if err := os.Remove(filepath.Join(b.originals(), f.Name())); err != nil {
+				return err
+			}
 		}
 	}
 	return nil

@@ -48,7 +48,8 @@ monitor at `/readyz`. Everything else: [observability.md](observability.md).
 ## Back up
 
 The server writes a backup of the database and its secrets to `/data/backups` once a day and keeps the newest 7
-(`OTR_BACKUPS` changes how many). Copy that folder off the server too, for example with Coolify's volume backups, which
+(`OTR_BACKUPS` changes how many), with the originals of your books and PDFs beside them in `originals/`. Copy the whole
+folder off the server too, for example with Coolify's volume backups, which
 should stop the container while they copy. Restoring and a drill: [backups.md](backups.md).
 
 ## If you forgot the password

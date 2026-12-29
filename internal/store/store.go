@@ -10,6 +10,8 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sync"
+	"time"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/secrets"
 
@@ -29,6 +31,9 @@ type Store struct {
 	// Keys and tokens live outside the database (package secrets): the AI's keys, the OpenTodo token, the
 	// mailbox's password, the names and passwords of sources and the server's own keys.
 	aiKeys, otdTokens, serverKeys, mailPasswords, sourceLogins *secrets.File
+	// files is over the folder of originals and what the database says is in it; alone is since when a file there has no article.
+	files sync.Mutex
+	alone map[string]time.Time
 }
 
 // ErrNotFound says that there is no such row.
@@ -621,6 +626,8 @@ var migrations = []string{
 	 UPDATE sources SET etag = '', last_modified = '', next_fetch = 0
 	   WHERE id IN (SELECT source_id FROM items WHERE enclosure_url != '' AND lower(enclosure_type) LIKE 'audio/%');
 	 DELETE FROM picks WHERE item_id IN (SELECT id FROM items WHERE enclosure_url != '' AND lower(enclosure_type) LIKE 'audio/%');`,
+	// 56: the contents a book gives of itself.
+	`ALTER TABLE item_files ADD COLUMN chapters TEXT NOT NULL DEFAULT ''; -- JSON: content.Chapter; empty: it gives none`,
 }
 
 const databaseFile = "read.db"

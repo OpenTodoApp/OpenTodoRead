@@ -117,6 +117,8 @@ type Server struct {
 	// waitingWake starts reading the pages of saved links now; importMu lets one file in at a time.
 	waitingWake chan struct{}
 	importMu    sync.Mutex
+	// uploads are the files being sent in parts (uploads.go).
+	uploads uploads
 	// boxes are the sandboxes of the demo's visitors (demo.go).
 	boxes sandboxes
 	// tried is the last request tried for the five and what the AI chose by it (try.go).
@@ -330,6 +332,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			limit = maxDocument
 		case r.URL.Path == "/api/v1/opml":
 			limit = maxOPML
+		case r.URL.Path == partsPath:
+			limit = maxPart
 		case strings.HasPrefix(r.URL.Path, "/api/v1/memory/import"):
 			limit = maxImport
 		case strings.HasPrefix(r.URL.Path, appAPI):

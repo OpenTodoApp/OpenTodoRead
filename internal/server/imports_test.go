@@ -229,6 +229,7 @@ func TestImportOnTheDemoAndPrivateAddresses(t *testing.T) {
 	v.must(200, "POST", "/api/v1/demo", nil)
 	v.must(403, "POST", importPath, "url,time_added\nhttps://a.example/,1\n")
 	v.must(403, "POST", importPath+"/preview", "url,time_added\nhttps://a.example/,1\n")
+	v.must(403, "POST", partsPath, "url,time_added\nhttps://a.example/,1\n")
 
 	s := newServer(t, "http://localhost:8080", false)
 	asked := 0

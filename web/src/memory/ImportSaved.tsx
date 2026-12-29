@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react'
-import { api, Refusal, type Imported } from '../api'
+import { Refusal, type Imported } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
 import { Button, Problem } from '../ui'
+import { why } from '../why'
 import { FileButton } from './FileRow'
+import { Sending } from './sending'
 
 /** The links saved in another app, or what was highlighted in books there, from the file it gave: first what is in it, then, if the person says so, into
  * the memory. */
@@ -27,29 +29,26 @@ export function ImportSaved({
   const [found, setFound] = useState(known)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
+  const [sending] = useState(() => new Sending())
+  const [gone, setGone] = useState<number>() // how much of a large file, while it is sent
   const reason = useCallback(
-    (e: unknown) => {
-      if (!(e instanceof Refusal)) return words.offline
-      return e.code === 'not_saved_links' ? words.importNotTheirs : e.message || words.offline
-    },
+    (e: unknown) => (e instanceof Refusal && e.code === 'not_saved_links' ? words.importNotTheirs : why(e, words)),
     [words],
   )
 
   useEffect(() => {
     if (known) return
-    let gone = false
-    api.importSaved(files, true).then(
-      (r) => !gone && setFound(r),
+    const closed = new AbortController()
+    sending.ask(files, true, closed.signal, setGone).then(
+      (r) => !closed.signal.aborted && setFound(r),
       (e: unknown) => {
-        if (gone) return
+        if (closed.signal.aborted) return
         if (e instanceof Refusal && e.code === 'reader_list') setNoList(true)
         else setProblem(reason(e))
       },
     )
-    return () => {
-      gone = true
-    }
-  }, [files, known, reason])
+    return () => closed.abort()
+  }, [files, known, reason, sending])
 
   const reading = !found && !problem && !(noList && files.length === 1)
 
@@ -62,7 +61,7 @@ export function ImportSaved({
     setBusy(true)
     setProblem('')
     try {
-      onImported(await api.importSaved(files, false))
+      onImported(await sending.ask(files, false, new AbortController().signal, setGone))
     } catch (e) {
       setProblem(reason(e))
       setBusy(false)
@@ -99,9 +98,24 @@ export function ImportSaved({
         ) : (
           !problem && (
             <p role="status" className={`text-body ${reading ? 'text-muted' : 'text-default'}`}>
-              {reading ? words.importReading : words.importNoList}
+              {!reading ? words.importNoList : gone === undefined ? words.importReading : words.importSending}
             </p>
           )
+        )}
+        {gone !== undefined && (
+          <div
+            role="progressbar"
+            aria-label={words.importSending}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(gone * 100)}
+            className="h-1.5 overflow-hidden rounded-full bg-sunken"
+          >
+            <div
+              className="h-full rounded-full bg-accent transition-[width] duration-500"
+              style={{ width: `${Math.round(gone * 100)}%` }}
+            />
+          </div>
         )}
         <Problem>{problem}</Problem>
         <div className="flex justify-end gap-2">
