@@ -317,6 +317,7 @@ export function Memory({
       kept={k}
       lang={lang}
       active={at.kept === k.id}
+      placed={at.category !== k.category}
       onOpen={() => void show(k.id, !!at.kept)}
       onGrab={(e) => startDrag(e, k.title, { onDrop: (c) => c !== k.category && void move(k, c) })}
     />

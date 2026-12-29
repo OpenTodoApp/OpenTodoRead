@@ -136,7 +136,10 @@ export function Piece({
                 {lead && lead !== item.title && (
                   <p className="mt-3 line-clamp-4 font-serif text-[1.0625rem] leading-[1.6] text-default">{lead}</p>
                 )}
-                <div data-act className="relative z-raised mt-5 flex w-fit gap-2">
+                <div
+                  data-act
+                  className="relative z-raised mt-5 flex flex-wrap items-center gap-x-2 gap-y-3 has-aria-expanded:z-overlay"
+                >
                   {!item.read && (
                     <Button variant="primary" className="max-lg:min-h-11" onClick={() => onOpen(item)}>
                       {words.readThis}
@@ -147,8 +150,8 @@ export function Piece({
                       <Icon name="headphones" /> {words.listen}
                     </Button>
                   )}
+                  {bar(item.read && !onListen ? '-ms-2' : '')}
                 </div>
-                {bar('mt-3 -ms-2')}
               </div>
             </article>
           ) : (

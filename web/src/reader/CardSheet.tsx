@@ -82,14 +82,14 @@ export function CardSheet({
     return <KeptMenu {...keptMenuOf(item, decide.memory)} words={words} wide={false} onClose={onClose} />
   return (
     <Dialog title={item.title} words={words} onClose={onClose} menu>
-      {reasons.length > 0 && <ReasonList reasons={reasons} />}
-      {item.why && onCorrect && (
+      {!menu && reasons.length > 0 && <ReasonList reasons={reasons} />}
+      {!menu && item.why && onCorrect && (
         <p className="text-meta text-muted">
           {words.thumbLess(item.source)} {words.thumbMore(item.source)}
         </p>
       )}
       {actions.length > 0 && (
-        <div className={`-mx-2 ${reasons.length > 0 ? 'border-t border-soft pt-2' : ''}`}>
+        <div className={`-mx-2 ${!menu && reasons.length > 0 ? 'border-t border-soft pt-2' : ''}`}>
           {decide && menu === 'later' ? (
             <LaterMenu
               words={words}

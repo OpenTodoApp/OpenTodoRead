@@ -218,12 +218,10 @@ export function StatsView({
               </Part>
             </Chapter>
           )}
-          {stats.sources.all > 0 && (
+          {stats.sources.top.length + care.length > 0 && (
             <Chapter title={w.sources} lead={w.sourcesLead}>
-              <Part title={w.top}>
-                {stats.sources.top.length === 0 ? (
-                  <p className="text-body text-muted">{w.topNone}</p>
-                ) : (
+              {stats.sources.top.length > 0 && (
+                <Part title={w.top}>
                   <Ranks
                     rows={stats.sources.top.map((s) => ({
                       name: (
@@ -241,8 +239,8 @@ export function StatsView({
                       text: s.arrived >= s.opened ? w.of(n(s.opened), n(s.arrived)) : n(s.opened),
                     }))}
                   />
-                )}
-              </Part>
+                </Part>
+              )}
               {care.length > 0 && (
                 <Part title={w.care}>
                   <Facts onGo={onGo} rows={care} />

@@ -341,8 +341,12 @@ const openLibrary = async (tab: keyof typeof en.library.tabs = 'recent') => {
 /** One of the decisions always in sight on the row or card of an article. */
 const inBar = async (title: string, name: string) =>
   within(await screen.findByRole('toolbar', { name: en.decisions(title) })).getByRole('button', { name })
-/** What can be done with an article of Today, behind its dots. */
+/** What can be done with an article of Today, on its card or behind its dots. */
 const act = (title: string, name: string) => {
+  const inSight = within(screen.getAllByRole('toolbar', { name: en.decisions(title) })[0]).queryByRole('button', {
+    name,
+  })
+  if (inSight) return void fireEvent.click(inSight)
   fireEvent.click(screen.getByRole('button', { name: en.whyAndActions(title) }))
   fireEvent.click(within(screen.getByRole('dialog', { name: title })).getByRole('button', { name }))
 }
@@ -1437,11 +1441,13 @@ describe('Reader', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: en.undo }))
     expect(goOn().getByText('The lighthouse')).toBeTruthy()
-    // The same from the dots, where one begun is not skipped.
-    fireEvent.click(goOn().getByRole('button', { name: en.whyAndActions('The lighthouse') }))
-    const sheet = within(screen.getByRole('dialog'))
-    expect(sheet.queryByRole('button', { name: en.skip })).toBeNull()
-    fireEvent.click(sheet.getByRole('button', { name: en.markHeard }))
+    // One begun is not skipped, and with a pointer the dots do not say again what is beside them.
+    const bar = within(goOn().getByRole('toolbar', { name: en.decisions('The lighthouse') }))
+    expect((bar.getByRole('button', { name: en.skip }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(bar.getByRole('button', { name: en.whyAndActions('The lighthouse') }))
+    expect(within(screen.getByRole('dialog')).queryByRole('button', { name: en.markHeard })).toBeNull()
+    fireEvent(screen.getByRole('dialog'), new Event('close'))
+    fireEvent.click(bar.getByRole('button', { name: en.markHeard }))
     expect(goOn().getByText('The harbour')).toBeTruthy()
     // And from its own page, which goes back to where the person was.
     fireEvent.click(goOn().getByRole('button', { name: 'The harbour' }))
@@ -2060,8 +2066,7 @@ describe('the cards view', () => {
     expect(row().querySelector('article time')).toBeTruthy()
     expect(localStorage.getItem('otr.cards')).toBe('true')
     // The dots of a card open its reasons and actions; skip marks it read without opening it.
-    fireEvent.click(screen.getByRole('button', { name: en.whyAndActions('Go 2') }))
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Go 2' })).getByRole('button', { name: en.skip }))
+    act('Go 2', en.skip)
     await waitFor(() =>
       expect(calls.some((c) => c.method === 'PATCH' && c.body === JSON.stringify({ read: true }))).toBe(true),
     )
