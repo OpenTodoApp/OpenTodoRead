@@ -28,12 +28,15 @@ Rust plans a new edition for the compiler next year.
 		t.Errorf("summary %q", sum)
 	}
 	var rule struct {
-		Words         []string
-		Action, Label string
+		When []struct{ Values []string }
+		Then []struct{ Do string }
 	}
 	out, _ := m.Complete(t.Context(), Prompt{Ask: "Sentence: segna letti gli articoli su crypto", Task: TaskRule})
-	if json.Unmarshal([]byte(out), &rule) != nil || len(rule.Words) != 1 || rule.Words[0] != "crypto" || rule.Action != "read" {
+	if json.Unmarshal([]byte(out), &rule) != nil || len(rule.When) != 1 || rule.When[0].Values[0] != "crypto" || len(rule.Then) != 1 || rule.Then[0].Do != "read" {
 		t.Errorf("rule %q", out)
+	}
+	if out, _ = m.Complete(t.Context(), Prompt{Ask: "An article fits when all of this is true:\n- it is about this: \"a new compiler\"", Data: data, Task: TaskAbout}); out == "[]" {
+		t.Errorf("about %q", out)
 	}
 	out, _ = m.Complete(t.Context(), Prompt{Data: data, Task: TaskTag})
 	var tags []struct {

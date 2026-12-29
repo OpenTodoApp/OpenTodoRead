@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Rules in your own words.** With an AI set up, write a rule as you would say it, in *Settings › Rules*: “put long interviews with
+  scientists off to the weekend”. Read makes the rule, shows what it would take, and saves it only when you say so. A rule can also say
+  what an article is about, such as “celebrity gossip, not cinema”: your AI reads the start of each new article and decides, which costs a
+  little for each. Without an AI, rules are made with blocks as before.
+- *For scripts and agents:* `about` among the conditions of a rule, `ask` in `POST /api/v1/rules/preview`, `otr rules -say`. The answer of
+  `POST /api/v1/rules/draft` now fills `when` and `then`; `words`, `field` and `action` are there only when they say all of the rule.
 - **Русский.** Read speaks Russian, whole: the app, the reasons of your five, the answers of your AI and the digests in OpenTodo. It
   follows the language of your device, and *Settings › Account › Interface language* chooses another one, for each device. It was
   written without a native speaker: tell us what sounds wrong.
