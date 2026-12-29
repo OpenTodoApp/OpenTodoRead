@@ -1,5 +1,6 @@
 import {
   useEffect,
+  useMemo,
   useLayoutEffect,
   useRef,
   useState,
@@ -27,6 +28,7 @@ import { Dialog } from './Dialog'
 import { KeptMenu } from './KeptMenu'
 import { Cover, Glow } from '../podcasts/Cover'
 import { Piece } from './Piece'
+import { untitled } from './untitled'
 import { Similar } from './Similar'
 import { Summary, type SummaryWriting } from './Summary'
 import { TextLookMenu } from './TextLookMenu'
@@ -192,6 +194,7 @@ export function ArticleView({
     !putOff(item) && item.page !== 'wanted' && !item.video,
   )
   const html = translation?.content ?? item.content ?? `<p>${item.summary}</p>`
+  const bare = useMemo(() => untitled(translation?.title ?? item.title, html), [translation, item.title, html])
   const chapters = useChapters(text, html, isEpisode(item) || item.video ? 0 : item.minutes, item.chapters)
   const contents = !pages && chapters.length > 0
   const showPages = (on: boolean) => setChosen({ ...look, pages: on, place: on ? placeIn(text.current!) : look.place })
@@ -587,7 +590,7 @@ export function ArticleView({
               {minutes ? ` · ${words.minutes(minutes)}` : ''}
             </span>
           </p>
-          <h1 {...spoken} className="article-title mt-4 text-strong">
+          <h1 {...spoken} className={bare ? 'sr-only' : 'article-title mt-4 text-strong'}>
             {translation?.title ?? item.title}
           </h1>
           {body}

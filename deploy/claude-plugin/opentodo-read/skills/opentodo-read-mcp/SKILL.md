@@ -25,6 +25,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | Writing it | `write_transcript`, only when they ask for that episode, after telling them how long it is and where the sound goes: it may cost them money and takes minutes. `stop: true` stops it, and what is written so far is kept |
 | The rest of a long text | `read_article` or `read_kept` again, with `from` set to the `next` of the last answer |
 | A blog or a series from its first article | `list_articles` with `source` and `order: "oldest"`; `set_list_order` when they want the app to list it so from now on, or to show only unread, all or read (`show`) |
+| The people they follow on Bluesky or Mastodon, as sources | `list_follows` with their account; show them, then `follow_follows` with those they name in `only`. `all` only after telling them how many they are |
 | Their folders and sources in another order, or a source moved to a folder | `arrange_sources`, with the ids from `list_sources`; no folders puts all by name again |
 | Podcast episodes they left half heard, and where | `list_articles` with `show: "listening"` (`position` and `duration` in seconds) |
 | New podcast episodes, which are in no list of articles | `list_articles` with `show: "episodes"`; all of them with `query: "kind:podcast"`, or a podcast's with its `source` |

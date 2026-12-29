@@ -240,6 +240,8 @@ type preview struct {
 	// Followed is the one the person follows already; it may not be on the page any more.
 	Followed string        `json:"followed,omitempty"`
 	Lists    []previewList `json:"lists,omitempty"`
+	// Network is Bluesky or Mastodon when the source is an account there, which may follow others.
+	Network string `json:"network,omitempty"`
 }
 
 // previewList is one list of links of a page without a feed. PerDay is 0 when the page gives no dates.
@@ -303,7 +305,7 @@ func (s *Server) preview(ctx context.Context, address, list string, given *login
 	if s.Demo && !demoAllows(found.URL) {
 		return nil, errDemoURL
 	}
-	p := preview{URL: found.URL, Title: found.Title, SiteURL: found.SiteURL, Articles: []previewArticle{}, Alike: []string{}, Cites: []cited{}}
+	p := preview{Network: networkOf(found.URL), URL: found.URL, Title: found.Title, SiteURL: found.SiteURL, Articles: []previewArticle{}, Alike: []string{}, Cites: []cited{}}
 	if found.Feed != nil {
 		p.Description = content.Shorten(strings.TrimSpace(found.Feed.Description), 280)
 	}

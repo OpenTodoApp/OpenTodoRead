@@ -68,6 +68,16 @@ func (f *Fetcher) Find(ctx context.Context, address, list string, login *outboun
 }
 
 func (f *Fetcher) find(ctx context.Context, address, list string, login *outbound.Login, proxy bool) (*Found, error) {
+	found, err := f.findFeed(ctx, address, list, login, proxy)
+	if err == nil && found.Feed != nil && found.List == "" && login == nil {
+		if u, err := url.Parse(found.URL); err == nil {
+			f.posts(ctx, u, found.Feed, found.Proxy)
+		}
+	}
+	return found, err
+}
+
+func (f *Fetcher) findFeed(ctx context.Context, address, list string, login *outbound.Login, proxy bool) (*Found, error) {
 	address = strings.TrimSpace(address)
 	if page, asks := feed.Account(address); page != "" {
 		address = f.accountPage(ctx, page, asks, proxy)
@@ -89,6 +99,11 @@ func (f *Fetcher) find(ctx context.Context, address, list string, login *outboun
 			return nil, err
 		}
 		return pageFound(a.URL, proxy, []feed.List{{Path: list, Feed: parsed}}), nil
+	}
+	if chosen, err := f.chosen(ctx, address, proxy); err != nil {
+		return nil, err
+	} else if chosen != nil {
+		return &Found{URL: address, Title: titleOr(chosen.Title, u), SiteURL: address, Feed: chosen, Proxy: proxy}, nil
 	}
 	s := &search{f: f, login: login, proxy: proxy, asked: map[string]bool{}}
 	if found := s.platform(ctx, u); found != nil {

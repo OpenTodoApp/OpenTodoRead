@@ -76,6 +76,8 @@ var ways = map[string]way{
 	"PUT /api/v1/sources/{id}/every":    {mcp: "change_sources", cli: "sources -every"},
 	"PUT /api/v1/sources/{id}/login":    {mcp: "set_source_login", cli: "sources -login"},
 	"DELETE /api/v1/sources/{id}/login": {mcp: "set_source_login", cli: "sources -no-login"},
+	"GET /api/v1/sources/follows":       {mcp: "list_follows", cli: "follows"},
+	"POST /api/v1/sources/follows":      {mcp: "follow_follows", cli: "follows -only"},
 	"PUT /api/v1/sources/order":         {mcp: "arrange_sources", cli: "sources -arrange"},
 	"POST /api/v1/sources/refresh":      {cli: "fetch", gap: "an MCP tool to fetch now"},
 	"POST /api/v1/sources/{id}/refresh": {cli: "fetch", gap: "an MCP tool to fetch now"},

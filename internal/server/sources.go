@@ -21,6 +21,7 @@ import (
 func (s *Server) sourceRoutes() {
 	s.handle("GET /api/v1/sources", signedIn, s.sources)
 	s.handle("POST /api/v1/sources", signedIn, s.addSource)
+	s.followsRoutes()
 	s.handle("PUT /api/v1/sources/order", signedIn, s.arrangeSources)
 	s.handle("PATCH /api/v1/sources/{id}", signedIn, s.renameSource)
 	s.handle("DELETE /api/v1/sources/{id}", signedIn, s.removeSource)
@@ -356,38 +357,57 @@ func (s *Server) importOPML(w http.ResponseWriter, r *http.Request, v *visitor) 
 	}
 	entries, err := opml.Parse(body)
 	if err != nil {
-		return &failure{http.StatusBadRequest, "not_opml", "This file is not an OPML list of feeds."}
+		if entries = listed(body); len(entries) == 0 {
+			return &failure{http.StatusBadRequest, "not_opml", "This file is not an OPML list of feeds."}
+		}
 	}
-	added, skipped, full := 0, 0, false
+	done, err := s.followAll(r.Context(), entries)
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, done)
+	return nil
+}
+
+// joined says what became of a list of sources.
+type joined struct {
+	Added   int    `json:"added"`
+	Skipped int    `json:"skipped"`
+	Full    bool   `json:"full"`
+	Message string `json:"message"`
+}
+
+// followAll follows every feed of a list. Each is fetched in the background, at its turn.
+func (s *Server) followAll(ctx context.Context, entries []opml.Entry) (*joined, error) {
+	done := &joined{}
 	for i, e := range entries {
 		u, err := url.Parse(e.URL)
 		// An address the fetcher would refuse (another scheme, or a private one when the local network is not
 		// allowed) is skipped now, not kept as a source that fails for ever.
 		if err != nil || s.Client.Check(u) != nil || e.List != "" && feed.CheckPath(e.List) != nil {
-			skipped++
+			done.Skipped++
 			continue
 		}
 		title := e.Title
 		if title == "" {
 			title = u.Hostname()
 		}
-		_, err = s.Store.SubscribePage(r.Context(), u.String(), title, e.SiteURL, e.Folder, e.List, s.Now())
+		_, err = s.Store.SubscribePage(ctx, u.String(), title, e.SiteURL, e.Folder, e.List, s.Now())
 		if errors.Is(err, store.ErrTooManySources) {
-			skipped += len(entries) - i
-			full = true
+			done.Skipped += len(entries) - i
+			done.Full = true
 			break
 		} else if err != nil {
-			return err
+			return nil, err
 		}
-		added++
+		done.Added++
 	}
 	s.Fetcher.Wake()
-	msg := fmt.Sprintf("%d sources added", added)
-	if full {
-		msg += fmt.Sprintf("; the rest were not, because Read follows at most %d sources", store.MaxSources)
+	done.Message = fmt.Sprintf("%d sources added", done.Added)
+	if done.Full {
+		done.Message += fmt.Sprintf("; the rest were not, because Read follows at most %d sources", store.MaxSources)
 	}
-	s.answer(w, http.StatusOK, map[string]any{"added": added, "skipped": skipped, "full": full, "message": msg})
-	return nil
+	return done, nil
 }
 
 var errTooManySources = &failure{http.StatusConflict, "too_many_sources",

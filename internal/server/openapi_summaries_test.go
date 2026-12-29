@@ -73,6 +73,8 @@ var apiDocs = map[string]apiDoc{
 	"PATCH /api/v1/sources/{id}":        {"Sources", "Renames a source or moves it to a folder, for this person."},
 	"DELETE /api/v1/sources/{id}":       {"Sources", "Unfollows a source."},
 	"POST /api/v1/sources/{id}/refresh": {"Sources", "Fetches one source now."},
+	"GET /api/v1/sources/follows":       {"Sources", "The accounts that a public Bluesky or Mastodon account follows, each with its feed, and whether Read follows it already."},
+	"POST /api/v1/sources/follows":      {"Sources", "Follows as sources the accounts that a Bluesky or Mastodon account follows: those named, or all."},
 	"PUT /api/v1/sources/order":         {"Sources", "The person's own order of the folders and of the sources in each; a source goes into the folder it is named in, what is not named follows, and with no folders all go by name."},
 	"POST /api/v1/sources/refresh":      {"Sources", "Fetches every source of the person now."},
 	"GET /api/v1/fetching":              {"Sources", "How often the person's sources are fetched by default, and the intervals offered."},
@@ -81,7 +83,7 @@ var apiDocs = map[string]apiDoc{
 	"PUT /api/v1/sources/{id}/login":    {"Sources", "Gives a source the name and password its site asks for. They are tried first and kept only if they work, sent to that site alone and never answered again: a source's `login` says only `kept`, `wanted` or `refused`."},
 	"DELETE /api/v1/sources/{id}/login": {"Sources", "Forgets a source's name and password."},
 	"GET /api/v1/opml":                  {"Sources", "Exports the sources as OPML, with their folders. Names and passwords are left out; a comment in the file says how many sources have them."},
-	"POST /api/v1/opml":                 {"Sources", "Imports sources from OPML (up to 2 MB), with their folders."},
+	"POST /api/v1/opml":                 {"Sources", "Imports sources from OPML (up to 2 MB), with their folders, or from the file of the accounts you follow that Mastodon and YouTube give."},
 	"POST /api/v1/sources/bulk":         {"Sources", "One change to up to 500 sources at once: folder, interval, weight in the five, when their articles are read whole, or unfollow."},
 	"POST /api/v1/sources/preview":      {"Sources", "What following an address would bring, without following it: the feed, its pace, its last articles, where it fits. A page without a feed gives `lists`, the parts of it that may be its articles, the most likely first. `login` is the name and password of a site that asks for them (`login_wanted`)."},
 

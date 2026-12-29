@@ -1,0 +1,4 @@
+- [x] 1. Posts, quotes, threads and warnings from the networks' answers, with tests
+- [x] 2. Feeds made on Bluesky
+- [x] 3. Whom an account follows: API, MCP, CLI, app; files of Mastodon and YouTube
+- [x] 4. Guide, skills, threat model, changelog

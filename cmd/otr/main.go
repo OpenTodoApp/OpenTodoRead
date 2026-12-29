@@ -52,6 +52,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            asked for, or read from standard input, never an argument
   otr preview URL          what a site or feed would bring, without following it; of a page without a feed, the
                            parts that may be its articles, each with the path that follows it (-list PATH looks at one)
+  otr follows ACCOUNT [-only NAME,… | -all] [-folder NAME]   whom an account of Bluesky (@name.bsky.social) or
+      Mastodon (@name@server) follows; -only follows these, -all every one
   otr add URL [-folder NAME] [-list PATH]   follow a site or a feed; -list follows a page without a feed by that part
       -login NAME, here and in preview, when the site asks for a name and a password
   otr list [flags] [words] articles, newest first: unread by default, or those with the words
@@ -539,6 +541,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	fs.SetOutput(io.Discard)
 	asJSON := fs.Bool("json", false, "")
 	all := fs.Bool("all", false, "")
+	only := fs.String("only", "", "")
 	source := fs.String("source", "", "")
 	label := fs.String("label", "", "")
 	order := fs.String("order", "", "")
@@ -1904,6 +1907,58 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintln(t, show(x))
 		}
 		return t.Flush()
+	case "follows":
+		if len(words) != 1 {
+			return errors.New("otr follows ACCOUNT [-only NAME,… | -all] [-folder NAME]")
+		}
+		if *all || *only != "" {
+			body := map[string]any{"account": words[0], "all": *all, "only": splitList(*only)}
+			if folder != nil {
+				body["folder"] = *folder
+			}
+			if *asJSON {
+				return raw("POST", "/api/v1/sources/follows", body)
+			}
+			var r struct{ Message string }
+			if err := c.call(ctx, "POST", "/api/v1/sources/follows", body, &r); err != nil {
+				return err
+			}
+			fmt.Fprintln(out, r.Message+".")
+			return nil
+		}
+		path := "/api/v1/sources/follows?" + url.Values{"account": {words[0]}}.Encode()
+		if *asJSON {
+			return raw("GET", path, nil)
+		}
+		var r struct {
+			People []struct {
+				Name, Handle string
+				Following    bool
+			}
+			Left int
+			More bool
+		}
+		if err := c.call(ctx, "GET", path, nil, &r); err != nil {
+			return err
+		}
+		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		for _, p := range r.People {
+			mark := ""
+			if p.Following {
+				mark = "followed"
+			}
+			fmt.Fprintf(t, "%s\t%s\t%s\n", p.Handle, p.Name, mark)
+		}
+		if err := t.Flush(); err != nil {
+			return err
+		}
+		if r.More {
+			fmt.Fprintln(out, "There are more: these are the first.")
+		}
+		if r.Left > 0 {
+			fmt.Fprintf(out, "Left out, on networks without a feed: %d.\n", r.Left)
+		}
+		return nil
 	case "add":
 		if len(words) != 1 {
 			return errors.New("otr add URL [-folder NAME] [-list PATH] [-login NAME]")

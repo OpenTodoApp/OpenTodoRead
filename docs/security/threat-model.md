@@ -291,6 +291,11 @@ A feed, a site, or whoever controls its DNS.
   says; at most 24 in 20 seconds, three at a time, 16 MB each, none after a 429. Only a person who is signed in starts it.
   For a podcast on Apple Podcasts, Apple is asked for its feed; for `@name@server`, that server is asked where the account's page is, and only an https
   address is believed. Verified by `TestAccountPage` and `TestFindIsPolite` (`internal/fetch/find_test.go`).
+  For an account of Bluesky or Mastodon (`internal/social`, `internal/fetch/social.go`) the posts, and whom it follows, are asked of the
+  network without any account or key: of `public.api.bsky.app`, only when a source is on Bluesky, and of the account's own server, which
+  a next part of a list cannot leave. The answer becomes HTML that is sanitised like any article; each list of accounts is at most
+  thirteen questions, started by the person, closed on the demo, and each address in it is checked as an import's. Verified by
+  `TestBlueskyThreads`, `TestMastodon` (`internal/social`) and `TestFollows` (`internal/server/follows_test.go`).
   An episode's sound is passed on by `GET /api/v1/items/{id}/audio` (`internal/server/audio.go`), so that its host and the
   counters in front of it see the server and never the listener. The route takes an article's id, not an address; the
   same client checks the address and every redirect; only what says it is sound comes back, with `nosniff` and a policy of
