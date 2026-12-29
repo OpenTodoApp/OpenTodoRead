@@ -15,11 +15,11 @@ const bar = (state: State) => {
 }
 const pill = () => document.querySelectorAll<HTMLElement>('[data-player-bar]')[1]
 
-it('stays out of an article until it is played, then leaves with its bar when it is paused', () => {
+it('lies over nothing on a phone until it plays, then is a pill that leaves with its bar when paused', () => {
   const { rerender } = render(bar('paused'))
-  expect(pill().className).toContain('group-has-data-reading/app:hidden')
+  expect(document.querySelector('[data-played]')).toBeNull()
   rerender(bar('playing'))
-  expect(pill().className).not.toContain('group-has-data-reading/app:hidden')
+  expect(document.querySelector('[data-played]')).toBe(pill())
   expect(pill().className).not.toContain('group-has-data-away/app:opacity-0')
   rerender(bar('paused'))
   expect(pill().className).toContain('group-has-data-away/app:opacity-0')

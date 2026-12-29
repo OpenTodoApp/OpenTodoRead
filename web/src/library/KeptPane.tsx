@@ -133,7 +133,7 @@ export function KeptFront({
   const w = words.library
   const tops = categories.filter((c) => !c.path.includes('/'))
   const shelf = (key: string, icon: 'library' | 'layers', name: string, run: () => void) => (
-    <li key={key} className="min-w-0">
+    <li key={key} className="min-w-0 max-lg:shrink-0">
       <button
         type="button"
         onClick={run}
@@ -147,7 +147,10 @@ export function KeptFront({
   return (
     <>
       {tops.length + labels.length > 0 && (
-        <ul aria-label={w.shelves} className="mt-4 flex flex-wrap gap-x-5">
+        <ul
+          aria-label={w.shelves}
+          className="mt-4 flex flex-wrap gap-x-5 max-lg:-mx-5 max-lg:flex-nowrap max-lg:scroll-px-5 max-lg:overflow-x-auto max-lg:px-5 max-lg:[scrollbar-width:none]"
+        >
           {tops.map((c) => shelf(`c ${c.path}`, 'library', c.path, () => onShelf(c.path)))}
           {labels.map((l) => shelf(`l ${l.label}`, 'layers', l.label, () => onCollection(l.label)))}
         </ul>

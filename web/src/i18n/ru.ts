@@ -113,6 +113,7 @@ export const ru: Words = {
   sources: 'Источники',
   menu: 'Меню',
   moreActions: 'Ещё',
+  listOptions: 'Параметры',
   refreshing: 'Ищем новое',
   tabToday: 'Сегодня',
   places: 'Разделы',

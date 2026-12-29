@@ -32,6 +32,17 @@ export function dayName(iso: string, lang: string, now = Date.now()): string {
   return name[0].toLocaleUpperCase(lang) + name.slice(1)
 }
 
+/** The heading over the rows of a list by date: the day for a week, then the month. */
+export function periodName(iso: string, lang: string, now = Date.now()): string {
+  const ago = daysAgo(iso, now)
+  if (ago < 2) return dayName(iso, lang, now)
+  const name = new Date(iso).toLocaleDateString(
+    lang,
+    ago < 7 ? { weekday: 'long' } : { month: 'long', year: year(iso, now) },
+  )
+  return name[0].toLocaleUpperCase(lang) + name.slice(1)
+}
+
 /** The day after a word: "today", "yesterday", "on Wednesday", "on Dec 12". */
 export function since(iso: string, words: Words, lang: string, now = Date.now()): string {
   const ago = daysAgo(iso, now)

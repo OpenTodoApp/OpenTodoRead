@@ -92,8 +92,8 @@ skip back, move to any point, change the speed and close. It SHALL cover nothing
 only while an episode is in it. The player SHALL step aside while the page
 shows, large, the episode that is in it, and come back when that is scrolled away. An episode heard to the end SHALL leave the player.
 On a phone, while a person reads on in an article and its bar leaves, what plays SHALL go down into that room and what is
-paused SHALL leave with the bar, back when the bar is. The last episode, brought back when the app opens, SHALL not lie over an
-article before it is played.
+paused SHALL leave with the bar, back when the bar is. The last episode, brought back when the app opens, SHALL
+lie over no page of a phone before it is played: the podcasts' page SHALL open on it.
 
 #### Scenario: Reading something else
 
@@ -119,6 +119,11 @@ article before it is played.
 
 - **WHEN** a person opens the episode that plays, and then scrolls down to what is said
 - **THEN** there is one player at a time: the page's own, then the one at the foot when the page's is out of sight
+
+#### Scenario: An episode from yesterday, on a phone
+
+- **WHEN** a person opens Read on a phone with an episode half heard the day before
+- **THEN** nothing lies over the page, and Podcasts opens on that episode, ready to go on from its place
 
 ### Requirement: Skipping and speed
 

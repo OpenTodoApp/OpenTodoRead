@@ -8,6 +8,7 @@ import { CardSheet } from '../reader/CardSheet'
 import { pressing, Tick } from '../reader/choosing'
 import { EntryBar } from '../reader/EntryBar'
 import type { Decide } from '../reader/ItemRow'
+import { narrowThumb, Thumb, wideThumb } from '../reader/Thumb'
 import { KeptAct } from '../memory/KeptAct'
 import { since, whereIs } from './when'
 
@@ -48,6 +49,7 @@ export function LibraryRow({
         quiet={over}
         selected={selected}
         press={pressing(item, decide, onOpen)}
+        picture={(look) => <Thumb item={item} className={look} />}
         tick={decide.onPick && { on: decide.picked }}
         end={
           !decide.onPick && (
@@ -134,6 +136,7 @@ function Row({
   selected = false,
   press,
   tick,
+  picture,
   end,
   beside = false,
   children,
@@ -146,6 +149,8 @@ function Row({
   press: ComponentProps<'button'>
   /** The person is choosing: whether this one is chosen. */
   tick?: { on?: boolean }
+  /** Its picture, with the look it has in a narrow row or in a wide one. */
+  picture?: (look: string) => ReactNode
   end?: ReactNode
   /** The end is one button: beside the text on a phone too. */
   beside?: boolean
@@ -156,24 +161,33 @@ function Row({
       data-id={id}
       className={`group/row @container relative min-w-0 border-b has-aria-expanded:z-overlay border-soft py-1 last:border-b-0 ${tick?.on ? 'rounded-card bg-accent-soft' : selected ? 'rounded-card bg-selected-row' : ''} ${tick ? '-mx-3 ps-11 pe-3 select-none' : ''}`}
     >
-      {tick && <Tick on={tick.on} className="start-3 top-4" />}
+      {tick && <Tick on={tick.on} className="start-3 top-3.5" />}
       <div className={beside ? 'flex items-center gap-3' : 'flex flex-col @2xl:flex-row @2xl:items-center @2xl:gap-6'}>
-        <button
-          type="button"
-          {...press}
-          className={`min-w-0 flex-1 cursor-pointer rounded-control py-2.5 text-start ${tick ? 'after:absolute after:inset-0' : ''}`}
-        >
-          <span
-            className={`line-clamp-2 font-serif text-[1.0625rem] leading-snug max-lg:text-[1.1875rem] ${tick ? '' : 'group-hover/row:underline'} ${quiet ? 'text-muted' : 'text-strong'}`}
+        <div className="flex min-w-0 flex-1 items-start gap-4">
+          <button
+            type="button"
+            {...press}
+            className={`flex min-w-0 flex-1 cursor-pointer flex-col-reverse gap-1 rounded-control py-2.5 text-start ${tick ? 'after:absolute after:inset-0' : ''}`}
           >
-            {title}
-          </span>
-          <span className="mt-1 flex min-w-0 items-center gap-1.5 text-meta text-muted">
-            <span aria-hidden="true" data-hue={hueOf(source)} className="size-2 shrink-0 rounded-full bg-hue-solid" />
-            <span className="truncate">{source}</span>
-            {children}
-          </span>
-        </button>
+            {/* Said first, though it stands under where it is from. */}
+            <span
+              className={`line-clamp-2 font-serif text-[1.0625rem] leading-snug max-lg:text-[1.1875rem] ${tick ? '' : 'group-hover/row:underline'} ${quiet ? 'text-muted' : 'text-strong'}`}
+            >
+              {title}
+            </span>
+            <span className="flex h-5 min-w-0 items-center gap-1.5 text-meta text-muted">
+              <span
+                aria-hidden="true"
+                data-hue={hueOf(source)}
+                className="mx-0.5 size-2 shrink-0 rounded-full bg-hue-solid max-lg:hidden"
+              />
+              <span className="truncate">{source}</span>
+              {children}
+            </span>
+          </button>
+          {picture?.(`mt-3 ${narrowThumb}`)}
+        </div>
+        {picture?.(wideThumb)}
         {end && <div className="shrink-0 max-lg:pb-1">{end}</div>}
       </div>
     </li>

@@ -10,7 +10,7 @@ import { ahead, back, type Now, type Player } from './player'
 
 /** The room the bar takes at the foot of the window, for everything that lies there: put it on what holds the app. */
 export const playerRoom =
-  '[--player-room:calc(4rem+env(safe-area-inset-bottom))] max-lg:[--player-room:4rem] lg:has-data-episode-here:[--player-room:0px]'
+  '[--player-room:calc(4rem+env(safe-area-inset-bottom))] max-lg:[--player-room:0px] max-lg:has-data-played:[--player-room:4rem] lg:has-data-episode-here:[--player-room:0px]'
 
 const down = 'group-has-data-away/app:translate-y-17'
 const gone =
@@ -47,9 +47,10 @@ export function PlayerBar({
     </Key>
   )
   const episode = isEpisode(item)
-  // The last episode, brought back when the app opens, waits outside the articles until it plays.
+  // On a phone the last episode, brought back when the app opens, waits on the page of the podcasts, which opens
+  // on it, and nothing lies over the others until it plays.
   const [played, setPlayed] = useState(false)
-  if (state === 'playing' && !played) setPlayed(true)
+  if (state !== 'paused' && !played) setPlayed(true)
   // While one reads on, the bar of the article leaves: what plays goes down into its room, what is still leaves too.
   const goes = state === 'playing' || state === 'loading' ? down : gone
   const cover = (look: string) =>
@@ -98,24 +99,26 @@ export function PlayerBar({
         aria-hidden="true"
         className="pointer-events-none fixed inset-x-0 bottom-0 z-bar bar-fade group-has-data-phone-bar/app:hidden lg:hidden"
       />
-      <div
-        data-player-bar
-        data-played={played || undefined}
-        className={`${episode ? 'gap-3 ps-1.5' : 'ps-5'} fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-bar mx-auto flex max-w-[28rem] items-center overflow-hidden rounded-full border border-soft bg-pop py-1.5 pe-1.5 shadow-3 group-has-data-episode-here/app:hidden group-has-data-phone-bar/app:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] ${played ? goes : 'group-has-data-reading/app:hidden'} transition-[translate,opacity] duration-(--duration-emphasis) ease-calm focus-within:translate-y-0! focus-within:opacity-100! motion-reduce:transition-none lg:hidden`}
-      >
-        {cover('size-11 rounded-full')}
-        {name('flex-1')}
-        {state !== 'playing' && state !== 'loading' && close}
-        <PlayKey {...play} />
-        {length > 0 && (
-          <span aria-hidden="true" className="absolute inset-x-5 bottom-1 h-0.5 rounded-full bg-sunken">
-            <span
-              className="block h-full rounded-full bg-accent"
-              style={{ width: `${Math.min(100, (at / length) * 100)}%` }}
-            />
-          </span>
-        )}
-      </div>
+      {played && (
+        <div
+          data-player-bar
+          data-played
+          className={`${episode ? 'gap-3 ps-1.5' : 'ps-5'} fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-bar mx-auto flex max-w-[28rem] items-center overflow-hidden rounded-full border border-soft bg-pop py-1.5 pe-1.5 shadow-3 group-has-data-episode-here/app:hidden group-has-data-phone-bar/app:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] ${goes} transition-[translate,opacity] duration-(--duration-emphasis) ease-calm focus-within:translate-y-0! focus-within:opacity-100! motion-reduce:transition-none lg:hidden`}
+        >
+          {cover('size-11 rounded-full')}
+          {name('flex-1')}
+          {state !== 'playing' && state !== 'loading' && close}
+          <PlayKey {...play} />
+          {length > 0 && (
+            <span aria-hidden="true" className="absolute inset-x-5 bottom-1 h-0.5 rounded-full bg-sunken">
+              <span
+                className="block h-full rounded-full bg-accent"
+                style={{ width: `${Math.min(100, (at / length) * 100)}%` }}
+              />
+            </span>
+          )}
+        </div>
+      )}
     </section>
   )
 }

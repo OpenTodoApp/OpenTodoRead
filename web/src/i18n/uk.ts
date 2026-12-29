@@ -109,6 +109,7 @@ export const uk: Words = {
   sources: 'Джерела',
   menu: 'Меню',
   moreActions: 'Більше',
+  listOptions: 'Параметри',
   refreshing: 'Шукаємо нове',
   tabToday: 'Сьогодні',
   places: 'Місця',

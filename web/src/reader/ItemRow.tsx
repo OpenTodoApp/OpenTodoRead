@@ -13,6 +13,7 @@ import { whereIs } from '../library/when'
 import { reasonsOf } from './reasons'
 import { stateOf } from './state'
 import { Swipe } from './Swipe'
+import { narrowThumb, Thumb, wideThumb } from './Thumb'
 import { useHold } from './useHold'
 import { MoreSources, VersionList } from './Versions'
 
@@ -201,9 +202,15 @@ export function ItemRow({
                       onToggle={() => setSpread(!spread)}
                     />
                   )}
-                  {why && <Badge reasons={reasons} onAsk={() => setSheet(true)} phone={fresh ? 'max-lg:hidden' : ''} />}
+                  {why && (
+                    <Badge
+                      reasons={reasons}
+                      onAsk={() => setSheet(true)}
+                      phone={`@2xl:order-1 ${fresh ? 'max-lg:hidden' : ''}`}
+                    />
+                  )}
                   {chips.length > 0 && (
-                    <span className="flex shrink-0 items-center gap-1 max-lg:hidden">
+                    <span className="flex shrink-0 items-center gap-1 max-lg:hidden @2xl:order-1">
                       <Chip
                         hue={hueOf(chips[0])}
                         temporary={temporary.has(chips[0])}
@@ -214,7 +221,12 @@ export function ItemRow({
                       {chips.length > 1 && <span data-tip={chips.slice(1).join(', ')}>+{chips.length - 1}</span>}
                     </span>
                   )}
-                  <span className="ms-auto flex shrink-0 items-center gap-2">
+                  <span className="ms-auto flex shrink-0 items-center gap-2 @2xl:ms-0">
+                    {(sourced || !!minutes) && (
+                      <span aria-hidden="true" className="@max-2xl:hidden">
+                        ·
+                      </span>
+                    )}
                     {item.said !== undefined && (
                       <Icon
                         name={item.said ? 'thumbs-up' : 'thumbs-down'}
@@ -228,29 +240,33 @@ export function ItemRow({
                     </time>
                   </span>
                 </div>
-                {/* The button covers the whole card; what else can be pressed lies over it (z-raised, or later here). */}
-                <button
-                  type="button"
-                  {...pressing(item, decide, onOpen)}
-                  aria-current={active}
-                  className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
-                >
-                  <span
-                    className={`line-clamp-2 font-serif text-[1.0625rem] leading-snug max-lg:text-[1.1875rem] ${item.read ? 'text-muted' : 'text-strong'}`}
+                <div className="flex items-start gap-4">
+                  {/* The button covers the whole card; what else can be pressed lies over it (z-raised, or later here). */}
+                  <button
+                    type="button"
+                    {...pressing(item, decide, onOpen)}
+                    aria-current={active}
+                    className="min-w-0 flex-1 cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
                   >
-                    {item.title}
-                  </span>
-                  {lead && (
-                    <span className="mt-1 line-clamp-2 text-meta text-muted lg:hidden" data-excerpt>
-                      {lead}
+                    <span
+                      className={`line-clamp-2 font-serif text-[1.0625rem] leading-snug max-lg:text-[1.1875rem] ${item.read ? 'text-muted' : 'text-strong'}`}
+                    >
+                      {item.title}
                     </span>
-                  )}
-                  {!started && <span className="sr-only">{whereIs(item, words, lang)}</span>}
-                </button>
+                    {lead && (
+                      <span className="mt-1 line-clamp-2 text-meta text-muted lg:hidden" data-excerpt>
+                        {lead}
+                      </span>
+                    )}
+                    {!started && <span className="sr-only">{whereIs(item, words, lang)}</span>}
+                  </button>
+                  <Thumb item={item} className={narrowThumb} />
+                </div>
                 {spread && item.versions && onVersion && (
                   <VersionList item={item} words={words} lang={lang} id={versions} now={now} onOpen={onVersion} />
                 )}
               </div>
+              <Thumb item={item} className={wideThumb} />
               {decide && !picking && (
                 <EntryBar
                   item={item}

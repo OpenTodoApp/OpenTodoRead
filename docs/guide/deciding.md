@@ -4,7 +4,7 @@ Most articles can be decided from their title, without opening them. Each row in
 
 ## The choices
 
-- **Open it**: click the row. It opens on the whole window, and it is read once you reach its end; until then it is **Started**. To keep the list beside it on a computer, press `]` or the button at the top of the list.
+- **Open it**: click the row. It opens on the whole window, and it is read once you reach its end; until then it is **Started**. To keep the list beside it on a computer, press `]` or choose **Show the article column** behind the three dots at the top of the list.
 - **Read** (the tick): you know enough, or read it elsewhere.
 - **Later**: it leaves the list and comes back tonight, tomorrow, at the weekend, or stays in the [library](library.md), under **To read**, until you have time.
 - **In a collection**: it is filed under a name of [yours](collections.md). It is behind the three dots.
@@ -27,11 +27,11 @@ If you want every article on a row of its own, turn off **Show each piece of new
 
 ## Cards or rows
 
-Every list starts as rows. The grid button at the top of a list turns it into picture cards, as in Today and Explore, and back to rows. The choice is kept on this device and works on a phone too. The cards take one column where the list is narrow: on a phone, or beside an open article. A card does what a row does: press it to open the article, the buttons under its title decide, its three dots (or a held finger) show the reasons too, and a finger swipes it right for later and left to skip.
+Every list starts as rows. **Cards view**, behind the three dots at the top of a list, turns it into picture cards, as in Today and Explore, and back to rows. The choice is kept on this device and works on a phone too. The cards take one column where the list is narrow: on a phone, or beside an open article. A card does what a row does: press it to open the article, the buttons under its title decide, its three dots (or a held finger) show the reasons too, and a finger swipes it right for later and left to skip.
 
 ## Oldest first
 
-Lists start from the newest. The two arrows at the top of a list turn it around, to read a blog or a series in the order it was written. A source and a folder remember it, on every device; the other lists start from the newest again next time. **Today** has its own order.
+Lists start from the newest. **Oldest first**, behind the three dots at the top of a list, turns it around, to read a blog or a series in the order it was written. A source and a folder remember it, on every device; the other lists start from the newest again next time. **Today** has its own order.
 
 ## The text of an article
 
