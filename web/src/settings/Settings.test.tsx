@@ -126,6 +126,7 @@ function server(sources: unknown[] = []) {
         kept: { done: 4, all: 4 },
       })
     if (url === '/api/v1/search/try') return json({ ok: true, model: 'embeddinggemma', dims: 768 })
+    if (url === '/api/v1/discover/engine') return json({ engine: '', hasKey: false, ready: false })
     if (url === '/api/v1/tokens' && init.method === 'POST') {
       const { name, app } = JSON.parse(String(init.body)) as { name: string; app?: boolean }
       const token = { id: name, name, app, created: '2026-12-23T08:00:00Z' }

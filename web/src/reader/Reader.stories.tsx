@@ -20,6 +20,7 @@ import { CardSheet } from './CardSheet'
 import { DropPanel } from './DropPanel'
 import { EditionView } from './EditionView'
 import { ExplorePage } from './ExplorePage'
+import { notSearched } from '../discover/fixtures'
 import { FirstSource } from './FirstSource'
 import { ItemRow, type Decide } from './ItemRow'
 import { Piece } from './Piece'
@@ -366,7 +367,14 @@ export const NothingLeft: StoryObj = {
 export const FirstAddress: StoryObj = {
   render: () => (
     <div className="flex min-h-dvh bg-canvas">
-      <FirstSource words={words} onLook={nothing} onImport={nothing} onMail={nothing} onMenu={nothing} />
+      <FirstSource
+        words={words}
+        onLook={nothing}
+        onSubject={nothing}
+        onImport={nothing}
+        onMail={nothing}
+        onMenu={nothing}
+      />
     </div>
   ),
 }
@@ -986,6 +994,8 @@ const explorePage = (explore: ComponentProps<typeof ExplorePage>['explore']) => 
   <div className="min-h-dvh bg-surface">
     <ExplorePage
       explore={explore}
+      found={notSearched}
+      onLook={nothing}
       words={words}
       lang="it"
       talked={explore?.shelves.length ? talked.slice(0, 5) : []}

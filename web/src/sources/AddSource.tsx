@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api, Refusal, type Login, type Mail, type Preview, type Source } from '../api'
+import { isSubject } from '../discover/useDiscover'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Dialog } from '../reader/Dialog'
@@ -19,6 +20,7 @@ export function AddSource({
   onAdded,
   onMailFollowed,
   onManyFollowed,
+  onSubject,
   address = '',
   demo = false,
   tab: firstTab = 'site',
@@ -40,6 +42,8 @@ export function AddSource({
   demo?: boolean
   /** Which way to add opens first: a site, or the newsletters of the mailbox. */
   tab?: 'site' | 'mail'
+  /** A subject was written in place of an address: the web is searched for sites about it. Absent on the demo. */
+  onSubject?: (about: string) => void
   /** Newsletters from the mailbox were followed: how many. */
   onMailFollowed?: (n: number) => void
   /** Accounts that another one follows were followed: how many. */
@@ -102,10 +106,12 @@ export function AddSource({
   function submit(e: FormEvent) {
     e.preventDefault()
     if (preview) void follow()
+    else if (subject) onSubject?.(url)
     else void look(url, login)
   }
 
   const p = preview
+  const subject = !!onSubject && isSubject(url)
   // A page without a feed is followed by one of its parts; another part of one followed already can be chosen.
   const part = p?.lists?.find((l) => l.list === list)
   const articles = part?.articles ?? p?.articles ?? []
@@ -157,7 +163,11 @@ export function AddSource({
         />
       ) : (
         <form className="flex flex-col gap-5" onSubmit={submit}>
-          {!p && !again && !login && <p className="text-muted">{words.addSourceBody}</p>}
+          {!p && !again && !login && (
+            <p className="text-muted">
+              {words.addSourceBody} {onSubject && words.find.orSubject}
+            </p>
+          )}
           {!p && again && !problem && !login && <p className="text-muted">{words.looking}</p>}
           <div className={again ? 'hidden' : 'flex items-end gap-2'}>
             <Field
@@ -170,14 +180,15 @@ export function AddSource({
                 if (p) setPreview(null)
               }}
               placeholder="https://go.dev/blog"
-              inputMode="url"
+              inputMode={onSubject ? undefined : 'url'}
+              autoCapitalize="none"
               autoFocus
               data-focus
               required
             />
             {!p && !login && (
               <Button type="submit" disabled={busy || !url.trim()}>
-                {busy ? words.looking : words.look}
+                {busy ? words.looking : subject ? words.find.search : words.look}
               </Button>
             )}
           </div>

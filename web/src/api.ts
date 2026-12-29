@@ -700,6 +700,60 @@ async function call<T>(
   return json as T
 }
 
+/** A site to follow, found on the web: url is its feed, by the sites that recommend it. */
+export type FoundSite = {
+  url: string
+  title: string
+  siteUrl: string
+  description?: string
+  perDay: number
+  articles: { title: string; url: string; published?: string }[]
+  by: string[]
+}
+
+/** The search engine that finds new sites: the owner's, with their key, or their own SearXNG. */
+export type EngineId = 'tavily' | 'brave' | 'exa' | 'searxng'
+export type Engine = { engine: EngineId | ''; url?: string; hasKey: boolean; ready: boolean }
+export type EngineInput = { engine: EngineId; url?: string; key?: string }
+
+/** Searches the web for sites about a subject, and calls onSite with each as it is found. */
+async function discover(about: string, lang: string, onSite: (site: FoundSite) => void, signal: AbortSignal) {
+  let r: Response
+  try {
+    r = await fetch('/api/v1/discover', {
+      method: 'POST',
+      headers: { Accept: 'application/x-ndjson, application/json', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ about, lang }),
+      signal,
+    })
+  } catch {
+    if (!signal.aborted) heard()
+    throw new Refusal(0, 'offline', '')
+  }
+  heard(r)
+  if (!r.ok || !r.body) {
+    const { error } = (await r.json().catch(() => ({}))) as { error?: { code: string; message: string } }
+    throw new Refusal(r.status, error?.code ?? 'internal', error?.message ?? '')
+  }
+  const reader = r.body.pipeThrough(new TextDecoderStream()).getReader()
+  try {
+    for (let rest = ''; ;) {
+      const { value, done } = await reader.read()
+      if (done) break
+      const lines = (rest + value).split('\n')
+      rest = lines.pop() ?? ''
+      for (const line of lines) {
+        const said = JSON.parse(line) as { site?: FoundSite; done?: boolean }
+        if (said.site) onSite(said.site)
+        if (said.done) return
+      }
+    }
+  } catch {
+    // Cut in the middle: what was found stays.
+  }
+  throw new Refusal(0, 'offline', '')
+}
+
 export const pause = (ms: number) => new Promise((done) => setTimeout(done, ms))
 
 /**
@@ -1085,6 +1139,12 @@ export const api = {
     patient<{ placed: number; categories: Category[]; unplaced: number }>('POST', '/api/v1/memory/order'),
   /** What was started and left before its end, the last one first. */
   /** Something beyond the five: one article out of the ordinary, and a few for each folder. */
+  discover,
+  refuseSite: (url: string, back = false) => call<void>('POST', '/api/v1/discover/refused', { url, back }),
+  engine: () => call<Engine>('GET', '/api/v1/discover/engine'),
+  setEngine: (e: EngineInput) => call<Engine>('PUT', '/api/v1/discover/engine', e),
+  removeEngine: () => call<void>('DELETE', '/api/v1/discover/engine'),
+  tryEngine: (e: EngineInput) => call<{ found: number }>('POST', '/api/v1/discover/engine/try', e),
   explore: () => call<Explore>('GET', '/api/v1/explore'),
   /** The places at hand in the sidebar, in the person's order; not chosen, some stand in. */
   pins: () => call<{ pins: Pin[]; chosen: boolean }>('GET', '/api/v1/pins'),

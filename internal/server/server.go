@@ -67,7 +67,8 @@ type Server struct {
 	routes []route
 	limit  limiter
 	// aiLimit counts uses of the AI, which are paid for.
-	aiLimit limiter
+	aiLimit  limiter
+	webLimit limiter // searches of the web for new sites, each of which opens many of them
 	// feedLimit counts who asks for the shared feeds (share.go).
 	feedLimit limiter
 	// tagWake starts a pass of the tagger now, rather than at its next turn.
@@ -121,6 +122,8 @@ type Server struct {
 	// waitingWake starts reading the pages of saved links now; importMu lets one file in at a time.
 	waitingWake chan struct{}
 	importMu    sync.Mutex
+	// refusing is held while a site is added to those not to propose (discover.go).
+	refusing sync.Mutex
 	// uploads are the files being sent in parts (uploads.go).
 	uploads uploads
 	// boxes are the sandboxes of the demo's visitors (demo.go).
@@ -186,7 +189,7 @@ func New(c Config) *Server {
 		c.Observe = observe.New(c.Now, nil)
 	}
 	s := &Server{Config: c, mux: http.NewServeMux(), answersIn: answersIn, minute: time.Minute, limit: limiter{every: time.Minute, most: 10},
-		aiLimit: limiter{every: time.Minute, most: 20}, feedLimit: limiter{every: time.Minute, most: 60}, tagWake: make(chan struct{}, 1),
+		aiLimit: limiter{every: time.Minute, most: 20}, webLimit: limiter{every: time.Minute, most: 6}, feedLimit: limiter{every: time.Minute, most: 60}, tagWake: make(chan struct{}, 1),
 		vecWake: make(chan struct{}, 1), skyWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1), servicesWake: make(chan struct{}, 1),
 		pageWake: make(chan struct{}, 1), waitingWake: make(chan struct{}, 1), pageBusy: map[int64]chan struct{}{}, writing: newSoundWork[writtenSoFar](), speaking: newSoundWork[saidSoFar]()}
 	if c.Store != nil {
@@ -229,6 +232,7 @@ func New(c Config) *Server {
 	s.orderRoutes()
 	s.backRoutes()
 	s.exploreRoutes()
+	s.discoverRoutes()
 	s.queueRoutes()
 	s.howRoutes()
 	s.appearanceRoutes()

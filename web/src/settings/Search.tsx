@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
-import { api, Refusal, type SearchInput, type SearchModel, type SearchUse, type Tried } from '../api'
+import { api, Refusal, type Engine, type SearchInput, type SearchModel, type SearchUse, type Tried } from '../api'
+import { WebEngine } from '../discover/WebEngine'
 import { Notice, SaveBar, SegmentedControl, SettingRow, SettingsSection, useDraft } from '../ui'
 import type { PageProps } from './page'
 import { namesOf } from './EmbeddingRow'
@@ -22,6 +23,7 @@ export function Search({ words, demo, onNote, onFail }: PageProps) {
   const [model, setModel] = useState<SearchModel | null>(null)
   const saved = useMemo(() => draftOf(model), [model])
   const { draft: d, set, dirty, reset } = useDraft<Draft>(saved)
+  const [engine, setEngine] = useState<Engine | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [tried, setTried] = useState<{ with: string; result?: Tried; problem?: string } | null>(null)
@@ -31,6 +33,7 @@ export function Search({ words, demo, onNote, onFail }: PageProps) {
 
   useEffect(() => {
     api.search().then(setModel, (e) => fail.current(e))
+    api.engine().then(setEngine, (e) => fail.current(e))
   }, [])
   // While vectors are being made, how far it got is read again every few seconds.
   const making = model ? model.articles.done < model.articles.all || model.kept.done < model.kept.all : false
@@ -189,6 +192,13 @@ export function Search({ words, demo, onNote, onFail }: PageProps) {
             setError('')
           }}
         />
+      )}
+      {!demo && engine && (
+        <SettingsSection title={words.find.title} description={words.find.lead}>
+          <div className="py-4">
+            <WebEngine words={words} engine={engine} onChange={setEngine} />
+          </div>
+        </SettingsSection>
       )}
     </div>
   )

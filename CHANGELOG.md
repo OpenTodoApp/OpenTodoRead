@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Explore finds new sites on the web.** Write a subject at the top of Explore: Read searches the web, reads who recommends what, and
+  shows the sites that you can follow and that still write, with how much and who recommends them. Follow one with one press, or have it
+  never proposed again. It needs a search engine of yours, asked for at the first search: Tavily gives a key without a card, Brave and
+  Exa work too, and so does your own SearXNG. The key stays on your server. On the first screen and in **Add a source** you can write
+  a subject as well.
+- *For scripts and agents:* `POST /api/v1/discover` and `/discover/refused`; `otr find`; the tools `find_sources` and `refuse_site`.
 - **The same buttons on every entry, always in sight.** Read, Later, Keep and Skip are now on every row, card and episode, in the same
   order, and on the article's own page, with a pointer or a finger. The one that is lit says where the article is; press it again to take
   it back. Collections and the thumbs are behind the three dots beside them.

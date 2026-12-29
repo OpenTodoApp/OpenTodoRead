@@ -44,6 +44,12 @@ func (s *Store) SoundKey(name string) (string, error) { return s.aiKeys.Get(name
 // SetSoundKey replaces the key of a sound service; "" removes it.
 func (s *Store) SetSoundKey(name, key string) error { return s.aiKeys.Set(name, key) }
 
+// WebKey reads the key of the search engine that finds new sites.
+func (s *Store) WebKey() (string, error) { return s.webKeys.Get("key") }
+
+// SetWebKey replaces that key; "" removes it.
+func (s *Store) SetWebKey(key string) error { return s.webKeys.Set("key", key) }
+
 // moveSecrets moves what earlier versions kept in the database into the secrets files: the AI's keys (in the "ai"
 // setting), the OpenTodo tokens (otd_links.token) and the image key (the "image_key" setting). Each is written to
 // its file before it is removed from the database, so a stop in between loses nothing; once moved, there is nothing

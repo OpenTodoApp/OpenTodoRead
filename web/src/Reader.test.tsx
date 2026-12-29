@@ -367,12 +367,36 @@ describe('Reader', () => {
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     await screen.findByRole('heading', { name: en.firstSource })
     expect(screen.queryByRole('searchbox')).toBeNull()
-    fireEvent.change(screen.getByRole('textbox', { name: en.address }), { target: { value: ' go.dev/blog ' } })
+    fireEvent.change(screen.getByRole('textbox', { name: en.find.first }), { target: { value: ' go.dev/blog ' } })
     fireEvent.click(screen.getByRole('button', { name: en.look }))
     await screen.findByRole('dialog')
     await waitFor(() =>
       expect(calls.some((c) => c.url.includes('preview') && c.body?.includes('"go.dev/blog"'))).toBe(true),
     )
+  })
+
+  it('searches the web for a subject from the same line, and asks for an engine first', async () => {
+    server(0)
+    const answer = fetch
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      const r = await answer(url, init)
+      const say = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status })
+      if (url === '/api/v1/sources') return say({ sources: [] })
+      if (url.startsWith('/api/v1/suggestions')) return say({ suggestions: [] })
+      if (url.startsWith('/api/v1/items?')) return say({ items: [], next: '' })
+      if (url.startsWith('/api/v1/today')) return say({ picks: [] })
+      if (url === '/api/v1/discover') return say({ error: { code: 'no_engine', message: '' } }, 409)
+      if (url === '/api/v1/discover/engine') return say({ engine: '', hasKey: false, ready: false })
+      return r
+    })
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    const line = await screen.findByRole('textbox', { name: en.find.first })
+    fireEvent.change(line, { target: { value: 'physics' } })
+    fireEvent.submit(line.closest('form')!)
+    await screen.findByRole('dialog', { name: en.find.engine })
+    expect(await screen.findByText(en.find.connectAndSearch)).toBeTruthy()
+    expect(screen.getByRole('searchbox', { name: en.find.field })).toHaveProperty('value', 'physics')
+    history.replaceState(null, '', '/')
   })
 
   it('turns a suggestion into a rule', async () => {

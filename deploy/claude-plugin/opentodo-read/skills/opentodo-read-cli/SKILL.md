@@ -122,6 +122,8 @@ Prefer the user's existing categories, and say where you placed what.
 otr sources -json                  # with articles last week, opened in 30 days, care group
 otr sources -care broken -json     # broken, quiet, never or loved
 otr preview https://example.com    # what following it would bring, without following
+otr find physics made simple -json   # new sites on the web about a subject, with the engine they set up in the app; show them, and otr add what they choose
+otr find -refuse https://example.com # never propose a site again, only when they say so
 otr add https://example.com/feed.xml -folder Tech -json
 otr add https://example.com/news -list 'main h2 > a' -json   # a page without a feed, by a part of it from otr preview
 otr add https://example.com/private.xml -login ann -json < password.txt   # only when it answers that the site asks for them

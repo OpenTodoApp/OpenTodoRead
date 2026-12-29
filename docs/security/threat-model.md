@@ -26,6 +26,7 @@ for people who run Read and the disclosure policy.
 | The AI provider's keys | `<data>/secrets/ai.json` (0600); the address and model in the `ai` setting | Spending the owner's AI account; a pivot to their provider |
 | The keys of the services that write and speak | `<data>/secrets/ai.json` (0600), beside the AI's; its address and model in the `sound` setting | Spending the owner's account there |
 | Sounds made of articles | `<data>/sounds/` (0600 files in a 0700 folder), and the devices that played them | Say what the articles say; no more secret than the database |
+| The key of the search engine for new sites | `<data>/secrets/web.json` (0600); the engine and the address in the `web_search` setting | Spending the owner's searches there |
 | Names and passwords of sources that ask for them | `<data>/secrets/sources.json` (0600), by the source's id, each with the one site it is for | Reads what the person pays for or what their company keeps to itself |
 | The owner's OpenTodo token | `<data>/secrets/opentodo.json` (0600); the address in `otd_link` | Reads and writes that person's tasks in their OpenTodo |
 | The token of the owner's Notion, the password of their folder and the address of their own | `<data>/secrets/services.json` (0600); the addresses in `services` | Acts as that person in their Notion, as far as the token goes; reads and writes their files on that server; sends to their flow |
@@ -50,6 +51,7 @@ for people who run Read and the disclosure policy.
 | Browser → the owner's OpenID Connect provider and back | `/api/v1/oidc/start`, `/api/v1/oidc/callback` | Anyone with an account there |
 | Server → trace collector | `internal/observe` through `outbound.ForCollector` | The collector in `OTR_OTLP_URL`, only when the owner sets it |
 | Server → AI provider | `internal/ai`, `internal/embed` through `outbound.ForModel` | The provider the owner configured; the external search model, only when the owner chose one (the built-in model makes no request) |
+| Server → search engine | `internal/discover` through `outbound.ForModel` | The engine the owner set up, only when somebody searches for new sites: the words and the language |
 | Server → speech services | `internal/sound` through `outbound.ForSound` | The services the owner configured, only for an episode someone asked to have written or an article to have said |
 | Fetched text → browser | Article HTML, letters, titles, summaries | Whoever wrote the feed or the newsletter |
 | Fetched text → AI | Questions, summaries, passages, translations, tags, collections, rules on what articles are about, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
@@ -536,6 +538,22 @@ Notion, a folder on a WebDAV server and an address of their own, which what the 
   `TestPatient` and `TestPatientSurvivesAPanicAndIsBounded` (`internal/server/patient_test.go`).
 - **Not defended:** the provider sees the text of those articles and the questions people ask. The owner chooses the
   provider; `ForModel` may reach the local network because the owner may run Ollama at home.
+
+### A search for new sites
+
+The search engine, the pages it names, and an agent with a token.
+
+- **Defended:** a page or an engine that makes the server reach the local network; one that keeps it busy without end; script or
+  instructions in what a site says of itself; the engine's key read by a token or an agent, or sent to another host; the owner's
+  searches spent in a loop; a site followed without the person.
+- **Mechanism:** only the engine's own address, which a signed-in person set (`.humansOnly()`), may be on the local network; every page
+  and site it names is opened with the rules of any source (`internal/outbound`). At most 8 pages and 48 sites a search, in 40 seconds, and 6
+  searches a minute. The key is in `<data>/secrets/web.json`, never in an answer or a log, and stays on the engine's host through redirects. Names
+  and descriptions are plain text, cut short. The routes are closed on the demo.
+- **Tested by:** `TestDiscover`, `TestDiscoverKey` (`internal/server/discover_test.go`), `TestRefusals` (`internal/discover/engine_test.go`).
+- **Not defended:** the engine learns the words that are searched, and the sites that were found see a visit from the server. An agent that was
+  steered by an article, and has a token, can put words of the owner's into a search; the engine reads them, as an AI provider
+  would. What an engine proposes is as good as the web is: pages written to recommend a site are believed.
 
 ### Writing what is said in an episode
 

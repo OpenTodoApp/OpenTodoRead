@@ -39,6 +39,8 @@ Un modello di embedding trasforma un testo in numeri che si possono confrontare.
 
 Quando cambi modello, Read rifà i numeri in sottofondo. La ricerca funziona intanto, e migliora.
 
+Il motore che trova [nuovi siti sul web](explore.md) è nella stessa pagina, ed è un’altra cosa: non vede mai i tuoi articoli.
+
 ## Da altre parti
 
 `otr search`, l’API e un agente via MCP scelgono tra **Incorporato** e **Solo parole**. Un modello esterno si sceglie solo nell’app.
