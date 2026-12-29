@@ -18,6 +18,7 @@ import { ArticleView } from './ArticleView'
 import { CollectMenu } from './DecideMenus'
 import { CardSheet } from './CardSheet'
 import { DropPanel } from './DropPanel'
+import { Edits } from './Edits'
 import { EditionView } from './EditionView'
 import { ExplorePage } from './ExplorePage'
 import { notSearched, sites } from '../discover/fixtures'
@@ -40,7 +41,16 @@ import { TabBar } from './TabBar'
 import { TodayPage } from './TodayPage'
 import { cardsGrid } from './useCards'
 import { WhyThese } from './WhyThese'
-import { api, type Item, type LabelFeed, type Mark, type Pin, type SoundWork, type Translation } from '../api'
+import {
+  api,
+  type Changes,
+  type Item,
+  type LabelFeed,
+  type Mark,
+  type Pin,
+  type SoundWork,
+  type Translation,
+} from '../api'
 import { still } from '../player/still'
 import { PlayerContext } from '../player/usePlayer'
 import { ShareFeed } from './ShareFeed'
@@ -965,6 +975,62 @@ export const ArticleKnown: StoryObj = {
         onUnmark={nothing}
         onOpenKept={nothing}
       />
+    </article>
+  ),
+}
+
+// Edited twice after it came out: the line under its facts is open on what changed.
+const edits: Changes = {
+  versions: [
+    { id: 1, since: article.published, until: new Date(NOW - 5 * 3_600_000).toISOString() },
+    { id: 2, since: new Date(NOW - 5 * 3_600_000).toISOString(), until: new Date(NOW - 2 * 3_600_000).toISOString() },
+  ],
+  from: 1,
+  title: [
+    { text: 'L’Unione stringe le regole sull’intelligenza artificiale' },
+    { text: ' dal 2027', change: 'removed' },
+    { text: ' dal 2028', change: 'added' },
+  ],
+  paragraphs: [
+    {
+      same: 1,
+      parts: [
+        { text: 'Le nuove regole valgono per scuole, ospedali e ' },
+        { text: 'uffici', change: 'removed' },
+        { text: 'tribunali', change: 'added' },
+        { text: ', dove un errore costa caro a chi lo subisce.' },
+      ],
+    },
+    { parts: [{ text: 'Il voto finale è atteso entro l’estate.', change: 'removed' }] },
+    {
+      same: 3,
+      parts: [{ text: 'Una prima versione di questo articolo indicava un’altra data.', change: 'added' }],
+    },
+  ],
+}
+
+export const ArticleEdited: StoryObj = {
+  beforeEach: () => {
+    const was = api.changes
+    api.changes = async () => edits
+    return () => {
+      api.changes = was
+    }
+  },
+  play: async ({ canvasElement }) => {
+    canvasElement.querySelector<HTMLElement>('details summary')?.click()
+    await new Promise((done) => setTimeout(done, 50))
+  },
+  render: () => (
+    <article className="bg-surface px-5 pb-8">
+      <div className="mx-auto max-w-[38rem]">
+        <Edits
+          words={words}
+          item={{ ...article, edited: new Date(NOW - 2 * 3_600_000).toISOString() }}
+          lang="it"
+          now={NOW}
+        />
+      </div>
     </article>
   ),
 }

@@ -125,7 +125,19 @@ func Whole(feed, page string) string {
 	if len(start) < 20 || strings.Contains(string(letters(Text(page, MaxText))), string(start)) {
 		return page
 	}
-	return feed + "\n<hr>\n" + page
+	return feed + joint + page
+}
+
+// joint is between the two texts of Whole. A page writes its own lines as <hr/>.
+const joint = "\n<hr>\n"
+
+// WholeAgain is Whole, given as now, of an article that had the text was: its feed's text is above the page's only when
+// it was there before, not because an edit made their first words differ.
+func WholeAgain(feed, now, was string) string {
+	if strings.Contains(was, joint) {
+		return now
+	}
+	return strings.TrimPrefix(now, feed+joint)
 }
 
 // letters are the letters and digits of s in lower case, so that spaces and punctuation do not tell two texts apart.

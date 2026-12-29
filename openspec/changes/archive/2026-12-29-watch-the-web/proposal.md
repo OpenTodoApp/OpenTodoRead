@@ -12,6 +12,6 @@ also from sites they never heard of. The search engine they connected for new si
 
 ## Impact
 
-- Migration 64: `watchers.web`, `lang`, `web_at`, `web_problem`, and `web_seen` (hashes of the addresses looked at).
+- Migration 65: `watchers.web`, `lang`, `web_at`, `web_problem`, and `web_seen` (hashes of the addresses looked at).
 - `internal/server/webwatch.go`, `internal/store/webwatch.go`, `internal/discover`; guide, threat model.
 - Left out: a rhythm to choose, feeds of a news engine (Google News forbids it), an engine that comes with Read.

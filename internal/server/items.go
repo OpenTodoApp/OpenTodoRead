@@ -25,6 +25,7 @@ func (s *Server) itemRoutes() {
 	s.handle("GET /api/v1/items/{id}", signedIn, s.item)
 	s.handle("PATCH /api/v1/items/{id}", signedIn, s.setItem)
 	s.handle(audioRoute, signedIn.demoDenied(), s.audio)
+	s.handle("GET /api/v1/items/{id}/changes", signedIn, s.itemChanges)
 	s.handle("GET /api/v1/items/{id}/similar", signedIn, s.similarItems)
 	s.handle("POST /api/v1/items/read", signedIn, s.markRead)
 	s.handle("GET /api/v1/image", signedIn, s.image)
@@ -66,6 +67,8 @@ type itemView struct {
 	SaidBy    string `json:"saidBy,omitempty"`
 	Published string `json:"published"`
 	Read      bool   `json:"read"`
+	// Edited is when what the article says was last found changed, after it came out; …/changes says how.
+	Edited string `json:"edited,omitempty"`
 	// State is where the article is: new, later, started (opened, and not at its end), read, or skipped (marked read and
 	// never opened). ReadAt is when it was read or skipped, and Touched when the person last did anything with it.
 	State   string `json:"state"`
@@ -170,6 +173,7 @@ func itemOf(it *store.Item) itemView {
 		Summary: it.Summary, Content: it.Content, Published: it.Published.UTC().Format(time.RFC3339), Read: it.Read,
 		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, AILabels: it.AILabels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept, KeptIn: it.KeptIn, Said: it.Said,
 		Transcript: it.TranscriptURL != "", SaidBy: it.Page.SaidBy, Place: placeOf(it), Picture: it.Picture, Versions: versionsOf(it)}
+	v.Edited = stamp(it.EditedAt)
 	v.State, v.ReadAt, v.Touched = it.State(), stamp(it.ReadAt), stamp(it.TouchedAt)
 	if f := it.File(); f != "" {
 		v.File, v.EnclosureType = f, ""
