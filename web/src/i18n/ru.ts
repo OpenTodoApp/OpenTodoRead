@@ -607,7 +607,7 @@ export const ru: Words = {
   appearance: 'Оформление',
   appearanceLine: 'Светлое или тёмное, и тема для каждого.',
   mode: 'Режим',
-  modeSystem: 'Как в системе',
+  modeSystem: 'Авто',
   modeLight: 'Светлый',
   modeDark: 'Тёмный',
   pinchZoom: 'Масштаб двумя пальцами',
@@ -688,7 +688,7 @@ export const ru: Words = {
     '. За последнюю неделю ' +
     (n === 0
       ? 'ничего не вышло.'
-      : `${p(n, 'вышла', 'вышли', 'вышло')} ${articles(n)}; вы открыли ${opened || 'ни одной'}` +
+      : `${p(n, 'вышла', 'вышли', 'вышло')} ${articles(n)}; вы ${opened ? `открыли ${opened}` : 'не открыли ни одной'}` +
         (opened > 1 && few < all ? `, большую часть (80%) — из ${ofSources(few)}.` : '.')),
   careName: { broken: 'Не работают', quiet: 'Замолчали', never: 'Не читаете', loved: 'Любимые' },
   careHint: {
