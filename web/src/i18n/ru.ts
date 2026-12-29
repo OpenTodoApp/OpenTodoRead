@@ -1018,7 +1018,7 @@ export const ru: Words = {
   settings: 'Настройки',
   you: 'Вы',
   signOut: 'Выйти',
-  changePassword: 'Сменить пароль',
+  changePassword: 'Изменить пароль',
   oldPassword: 'Текущий пароль',
   newPassword: 'Новый пароль',
   passwordChanged: 'Пароль изменён. Другие устройства вышли.',

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Fragment, useEffect, useState } from 'react'
 import { ARROWS, give, holder, sectionsFrom, type OwnKeys, type ShortcutId } from '../keys/shortcuts'
 import { keyOf } from '../keys/press'
 import { cap } from '../keys/ShortcutKeys'
@@ -82,7 +82,7 @@ export function Keyboard({ words, onNote, onFail }: PageProps) {
                               <button
                                 key={k}
                                 type="button"
-                                aria-label={words.keyRemove(said.join(` ${words.keyThen} `), name)}
+                                aria-label={words.keyRemove(said.join(' '), name)}
                                 onClick={() =>
                                   change(
                                     give(
@@ -95,7 +95,9 @@ export function Keyboard({ words, onNote, onFail }: PageProps) {
                                 className="group inline-flex min-h-6 cursor-pointer items-center gap-1 rounded-chip px-0.5 hover:bg-hover pointer-coarse:min-h-11 pointer-coarse:px-1.5"
                               >
                                 {said.map((x) => (
-                                  <Kbd key={x}>{x}</Kbd>
+                                  <Fragment key={x}>
+                                    <Kbd>{x}</Kbd>{' '}
+                                  </Fragment>
                                 ))}
                                 <Icon name="x" size="xs" className="text-quiet group-hover:text-strong" />
                               </button>
