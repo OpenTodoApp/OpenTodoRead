@@ -11,7 +11,7 @@ Search for something and choose **Watch**, the eye beside the field, or choose *
 Tick **Look on the whole web too** and a watcher also finds new articles on sites you do not follow. Or search a subject at the top of [Explore](explore.md) and choose **Follow this subject on the whole web**, under the sites.
 
 - It uses your own search engine, the one of [Explore](explore.md); if you have none, Read asks for it there.
-- It searches at once, then three times a day. That is about 90 searches a month for each watcher, and at most 10 watchers can do it, so that together they stay within the free searches of a month.
+- It searches at once, then three times a day. That is about 90 searches a month for each watcher, and at most 10 watchers can do it. Tavily and Brave give about 1,000 a month for free, and a search in Explore uses two of them: with 10 watchers, about 50 searches in Explore are left.
 - Read opens each page and keeps only articles of the last two weeks that have all your words, at most 10 a search. An article has the name of its site. The sites you follow are left out, because their articles arrive anyway, and so are those you chose never to see again.
 - Choose words that say enough: `"James Webb"` finds better than `telescope`. `-word` and `-site:example.com` leave out; other filters do not work on the web.
 - If the engine refuses the key or the month's searches are finished, the list says so.

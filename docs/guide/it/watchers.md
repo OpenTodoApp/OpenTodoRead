@@ -11,7 +11,7 @@ Cerca qualcosa e scegli **Osserva**, l’occhio accanto al campo, o scegli **Nuo
 Spunta **Cerca anche su tutto il web** e un osservatore trova anche i nuovi articoli dei siti che non segui. Oppure cerca un argomento in cima a [Esplora](explore.md) e scegli **Segui questo argomento su tutto il web**, sotto i siti.
 
 - Usa il tuo motore di ricerca, quello di [Esplora](explore.md); se non ne hai uno, Read te lo chiede lì.
-- Cerca subito, poi tre volte al giorno. Sono circa 90 ricerche al mese per ogni osservatore, e possono farlo al massimo 10 osservatori, così insieme restano nelle ricerche gratuite di un mese.
+- Cerca subito, poi tre volte al giorno. Sono circa 90 ricerche al mese per ogni osservatore, e possono farlo al massimo 10 osservatori. Tavily e Brave ne danno circa 1000 al mese gratis, e una ricerca in Esplora ne usa due: con 10 osservatori restano circa 50 ricerche in Esplora.
 - Read apre ogni pagina e tiene solo gli articoli delle ultime due settimane che hanno tutte le tue parole, al massimo 10 per ricerca. Un articolo porta il nome del suo sito. I siti che segui restano fuori, perché i loro articoli arrivano comunque, e così quelli che hai scelto di non vedere più.
 - Scegli parole che dicono abbastanza: `"James Webb"` trova meglio di `telescopio`. `-parola` e `-sito:example.com` escludono; gli altri filtri sul web non funzionano.
 - Se il motore rifiuta la chiave o le ricerche del mese sono finite, la lista lo dice.
