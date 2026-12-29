@@ -35,6 +35,7 @@ otr today -json                    # the five of today, with why each was chosen
 otr list -json                     # unread, newest first; -all, -source ID, -label NAME, -n 50, or words
 otr list -source ID -all -order oldest -json   # from the first article, to read a series; add -remember only when they want the app to list it so
 otr list sqlite -json              # articles with these words
+                                   # news that several sources carry is one article: versions has the others, with their ids
 otr list -show recent -json        # what the user touched, the last first, with where each is; toread, read or new (never opened)
 otr read 42                        # one article as plain text, whole when its feed cuts it (-page, -feed to choose)
 otr read 42 -continue              # from where the user stopped; -stopped N sets it (a character of the text, 0 starts over)
@@ -186,6 +187,7 @@ otr theme '#3263c3' -json         # an accent of your own in every theme; the wo
 otr theme -file mine.opentodo-theme.json -json   # add a theme exported from OpenTodo and use it; -rm ID removes it
 otr theme -five-first off -json    # the app opens on every unread article, by date, not on the five of today
 otr theme -read-at-end off -json   # only the person marks an article read, not its end
+otr theme -news-once off -json     # every article has its row, also when several sources carry the same news
 otr theme -folders on -json         # the folders and sources in the app's sidebar, with unread counts; off takes them away
 ```
 

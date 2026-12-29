@@ -62,6 +62,43 @@ func (s *Store) JoinStory(ctx context.Context, item, other int64, now time.Time)
 	})
 }
 
+// Tale is the story an article is in (0: none) and how many articles that has.
+type Tale struct {
+	Story int64
+	Of    int
+}
+
+// Tales reads it for each of ids.
+func (s *Store) Tales(ctx context.Context, ids []int64) (map[int64]Tale, error) {
+	out := make(map[int64]Tale, len(ids))
+	err := s.each(ctx, func(scan func(...any) error) error {
+		var id int64
+		var t Tale
+		if err := scan(&id, &t.Story, &t.Of); err != nil {
+			return err
+		}
+		out[id] = t
+		return nil
+	}, `SELECT i.id, coalesce(a.story_id, 0), (SELECT count(*) FROM story_items b WHERE b.story_id = a.story_id)
+		FROM items i LEFT JOIN story_items a ON a.item_id = i.id WHERE i.id IN (SELECT value FROM json_each(?))`, idList(ids))
+	return out, err
+}
+
+// Titles reads the title of each of ids.
+func (s *Store) Titles(ctx context.Context, ids []int64) (map[int64]string, error) {
+	out := make(map[int64]string, len(ids))
+	err := s.each(ctx, func(scan func(...any) error) error {
+		var id int64
+		var title string
+		if err := scan(&id, &title); err != nil {
+			return err
+		}
+		out[id] = title
+		return nil
+	}, "SELECT id, title FROM items WHERE id IN (SELECT value FROM json_each(?))", idList(ids))
+	return out, err
+}
+
 // Stories says which story each of ids is in; an item in none is left out.
 func (s *Store) Stories(ctx context.Context, ids []int64) (map[int64]int64, error) {
 	out := map[int64]int64{}

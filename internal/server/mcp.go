@@ -171,7 +171,7 @@ var mcpTools = []schema{
 		"description": "The sources the person follows, with their folder and how many articles are unread. podcast is true for a podcast: its episodes are in no list of articles.",
 		"inputSchema": object(nil, schema{})},
 	{"name": "list_articles", "title": "Articles", "annotations": readOnly,
-		"description": "Articles, newest first unless order says otherwise, with their summary but not their text. Filter by what is unread, put off, touched lately, read, never opened or all, a source, a folder, a label, who or what they are about, or words to search. Articles on a subject the person muted (list_muted) are only found by query or about. Podcast episodes are apart: with show listening or episodes, with the source of a podcast, or found by query (kind:podcast is all of them), about or label.",
+		"description": "Articles, newest first unless order says otherwise, with their summary but not their text. Filter by what is unread, put off, touched lately, read, never opened or all, a source, a folder, a label, who or what they are about, or words to search. Articles on a subject the person muted (list_muted) are only found by query or about. Podcast episodes are apart: with show listening or episodes, with the source of a podcast, or found by query (kind:podcast is all of them), about or label. News that several sources carry is listed once: versions are the articles of the others, each with its id to read it. Of the unread, news the person read, opened, skipped or put off in one version is not listed again. set_appearance with newsOnce false lists every article.",
 		"inputSchema": object(nil, schema{
 			"show":   schema{"type": "string", "enum": []string{"unread", "all", "later", "listening", "episodes", store.ShelfRecent, store.ShelfToRead, store.ShelfRead, store.ShelfNew}, "description": "Default unread: what is unread and not put off until later, also when it was opened and left. later: what was put off. recent: what the person opened, read, skipped, put off, kept or put in a collection, the last touched first: for the article they saw the other day. toread: put off, or opened and not finished. read: what they read, the last first. new: what they never opened, skipped or not. listening: podcast episodes half heard, with position (where they continue) and duration, in seconds. episodes: unread podcast episodes nobody started."},
 			"source": str("A source id from list_sources."),
@@ -473,11 +473,11 @@ var mcpTools = []schema{
 		"description": "Keeps the price of a million tokens in and out of each AI model, by the model's name, replacing all the prices there were: reading_stats counts the cost with them. Only with prices the person gives or confirms.",
 		"inputSchema": object([]string{"prices"}, schema{"prices": schema{"type": "object", "additionalProperties": object([]string{"in", "out"}, schema{"in": schema{"type": "number", "minimum": 0}, "out": schema{"type": "number", "minimum": 0}})}})},
 	{"name": "appearance", "title": "How Read looks", "annotations": readOnly,
-		"description": "The mode (system: light or dark as the device; light; dark), the theme used for light and the one for dark, the person's own accent (#rrggbb, empty for the theme's), whether the sidebar lists the folders and sources with their unread counts (sidebarFolders), whether the lists to read stop every five articles (fiveAtATime), whether the app proposes rules above a list (suggestions), whether an article is marked read when its end is reached (readAtEnd), whether the app opens on the five of today or on every unread article by date (fiveFirst), the keyboard shortcuts the person changed (keys), and every theme there is: OpenTodo's own two, the palettes that come with it, and those the person added (user:…, with their document).",
+		"description": "The mode (system: light or dark as the device; light; dark), the theme used for light and the one for dark, the person's own accent (#rrggbb, empty for the theme's), whether the sidebar lists the folders and sources with their unread counts (sidebarFolders), whether the lists to read stop every five articles (fiveAtATime), whether the app proposes rules above a list (suggestions), whether an article is marked read when its end is reached (readAtEnd), whether the app opens on the five of today or on every unread article by date (fiveFirst), whether a list shows news that several sources carry once (newsOnce), the keyboard shortcuts the person changed (keys), and every theme there is: OpenTodo's own two, the palettes that come with it, and those the person added (user:…, with their document).",
 		"inputSchema": object(nil, schema{})},
 	{"name": "set_appearance", "title": "Change how Read looks", "annotations": changes,
 		"description": "Changes the mode, the theme for light, the theme for dark, the accent, whether the folders are in the sidebar, whether the lists to read stop every five articles, whether the app proposes rules, whether an article is read when its end is reached, whether the app opens on the five of today, or the keyboard shortcuts; what is left out stays. The app shows it when the person next looks at it. Only when the person asks.",
-		"inputSchema": object(nil, schema{"mode": schema{"type": "string", "enum": store.Modes}, "light": str("The id of a light theme from appearance."), "dark": str("The id of a dark theme from appearance."), "accent": str("A colour as #rrggbb for buttons, links and the current place, in every theme; made lighter or darker where it would be hard to read. Empty for the theme's own."), "sidebarFolders": schema{"type": "boolean", "description": "The folders and sources in the sidebar, each with how many articles are unread; off at first."}, "fiveAtATime": schema{"type": "boolean", "description": "Lists to read show five articles, then ask whether to go on; on at first."}, "suggestions": schema{"type": "boolean", "description": "The app proposes a rule, or more or fewer of a source, from what the person skips and corrects; on at first."}, "readAtEnd": schema{"type": "boolean", "description": "An article is marked read when its end is reached; on at first. Off, only the person marks it."}, "fiveFirst": schema{"type": "boolean", "description": "The app opens on Today, with its five; on at first. Off, it opens on every unread article, by date, and nothing is chosen for the person."}, "keys": schema{"type": "object", "additionalProperties": schema{"type": "array", "maxItems": 6, "items": schema{"type": "string"}}, "description": "Every shortcut that is not the app's own, replacing those of before: its name with its keys, such as {\"next\": [\"j\", \"↓\"]}; an empty list turns it off. The names and the first keys are in web/src/keys/shortcuts.ts of the project. An empty object goes back to the app's own."}})},
+		"inputSchema": object(nil, schema{"mode": schema{"type": "string", "enum": store.Modes}, "light": str("The id of a light theme from appearance."), "dark": str("The id of a dark theme from appearance."), "accent": str("A colour as #rrggbb for buttons, links and the current place, in every theme; made lighter or darker where it would be hard to read. Empty for the theme's own."), "sidebarFolders": schema{"type": "boolean", "description": "The folders and sources in the sidebar, each with how many articles are unread; off at first."}, "fiveAtATime": schema{"type": "boolean", "description": "Lists to read show five articles, then ask whether to go on; on at first."}, "suggestions": schema{"type": "boolean", "description": "The app proposes a rule, or more or fewer of a source, from what the person skips and corrects; on at first."}, "readAtEnd": schema{"type": "boolean", "description": "An article is marked read when its end is reached; on at first. Off, only the person marks it."}, "fiveFirst": schema{"type": "boolean", "description": "The app opens on Today, with its five; on at first. Off, it opens on every unread article, by date, and nothing is chosen for the person."}, "newsOnce": schema{"type": "boolean", "description": "News that several sources carry has one row in a list, with the others under it, and does not come back once read; on at first. Off, every article has its row."}, "keys": schema{"type": "object", "additionalProperties": schema{"type": "array", "maxItems": 6, "items": schema{"type": "string"}}, "description": "Every shortcut that is not the app's own, replacing those of before: its name with its keys, such as {\"next\": [\"j\", \"↓\"]}; an empty list turns it off. The names and the first keys are in web/src/keys/shortcuts.ts of the project. An empty object goes back to the app's own."}})},
 	{"name": "add_theme", "title": "Add a theme", "annotations": changes,
 		"description": "Adds a theme to the person's own (at most 20), and with use true chooses it for its side. The document is OpenTodo's theme format 1: opentodoTheme 1, id, name, author, licence, kind (light or dark), and seeds with canvas, surface, text and accent as #rrggbb or oklch(L C H); every other colour is derived from them with enough contrast, or set in tokens. Only when the person asks.",
 		"inputSchema": object([]string{"theme"}, schema{"theme": schema{"type": "object"}, "use": schema{"type": "boolean"}})},
@@ -634,6 +634,9 @@ func articles(list []store.Item) []map[string]any {
 		if !it.TouchedAt.IsZero() {
 			a["touched"] = stamp(it.TouchedAt)
 		}
+		if len(it.Versions) > 0 {
+			a["versions"] = versionsOf(&list[i])
+		}
 		sayHeard(a, &list[i])
 		out = append(out, a)
 	}
@@ -654,7 +657,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 	}
 	switch name {
 	case "list_sources":
-		subs, err := s.Store.Subscriptions(ctx, s.Now())
+		subs, err := s.followed(ctx)
 		if err != nil {
 			return nil, err
 		}
@@ -707,7 +710,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		if err != nil {
 			return nil, err
 		}
-		list, err := s.Store.Items(ctx, q)
+		list, err := s.listOnce(ctx, q)
 		if err != nil {
 			return nil, err
 		}

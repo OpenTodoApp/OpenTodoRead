@@ -66,7 +66,7 @@ func careOf(sub store.Subscription, st *store.SourceStats, weight int, now time.
 // sourceList is every source the person follows with how it writes and how they read it, and the summary.
 func (s *Server) sourceList(ctx context.Context) ([]sourceView, careSummary, error) {
 	var sum careSummary
-	subs, err := s.Store.Subscriptions(ctx, s.Now())
+	subs, err := s.followed(ctx)
 	if err != nil {
 		return nil, sum, err
 	}

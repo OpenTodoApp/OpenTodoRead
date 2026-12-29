@@ -657,7 +657,10 @@ var migrations = []string{
 	   PRIMARY KEY (rule_id, item_id)
 	 ) STRICT, WITHOUT ROWID;
 	 CREATE INDEX rule_waiting_item ON rule_waiting (item_id);`,
-	// 62: the other services what is kept goes to (OpenSpec change other-services). Their tokens are in secrets/services.json.
+	// 62: the lists show each piece of news once (OpenSpec change news-once), so a story must hold one alone. Those made
+	// before were found by the vectors only; the articles of the last days find theirs again at the next pass.
+	`DELETE FROM stories;`,
+	// 63: the other services what is kept goes to (OpenSpec change other-services). Their tokens are in secrets/services.json.
 	`CREATE TABLE services (
 	   name TEXT PRIMARY KEY,
 	   address TEXT NOT NULL, -- empty for Notion
