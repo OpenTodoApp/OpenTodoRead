@@ -8,7 +8,7 @@ import { usePlayer, useShown } from '../player/usePlayer'
 import { Icon, Problem } from '../ui'
 import { clock, isEpisode, silent } from './episodes'
 
-/** The whole player on an episode's own page: it moves the one of the app when this episode is in it, and puts it there
+/** The whole player, on an episode's own page and on the first one of the podcasts: it moves the one of the app when this episode is in it, and puts it there
  * from the first press, from where the person stopped. An article has it while it is being said, with the choice of the
  * voice. No episode plays on the demo. */
 export function Episode({ words, item }: { words: Words; item: Item }) {

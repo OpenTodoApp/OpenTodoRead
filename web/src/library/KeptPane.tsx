@@ -32,6 +32,8 @@ export function KeptPane({
   const [marks, setMarks] = useState<Mark[]>([])
   const [sitting, setSitting] = useState(false)
   const [problem, setProblem] = useState('')
+  // Read again after a change in it.
+  const [turn, setTurn] = useState(0)
   useEffect(() => {
     if (away) return
     let gone = false
@@ -50,7 +52,7 @@ export function KeptPane({
     return () => {
       gone = true
     }
-  }, [away, onOut])
+  }, [away, onOut, turn])
   useEffect(() => {
     if (away || sitting) return
     api.givenBack(6).then(
@@ -70,6 +72,7 @@ export function KeptPane({
           {...holds}
           {...go}
           onGoBackOver={() => setSitting(true)}
+          onChanged={() => setTurn((n) => n + 1)}
         />
       )}
       {sitting && (
@@ -94,6 +97,7 @@ type Go = {
   onShelf: (path: string) => void
   onCollection: (label: string) => void
   onGalaxy: () => void
+  demo?: boolean
 }
 
 /** The part of the library with what is kept: its categories and the collections by name, a few highlights given back,
@@ -112,6 +116,8 @@ export function KeptFront({
   onCollection,
   onGoBackOver,
   onGalaxy,
+  demo,
+  onChanged,
 }: Go &
   Holds & {
     words: Words
@@ -121,6 +127,8 @@ export function KeptFront({
     marks: Mark[]
     /** Goes back over a few highlights, one at a time. */
     onGoBackOver: () => void
+    /** Something kept changed, or was taken out. */
+    onChanged: () => void
   }) {
   const w = words.library
   const tops = categories.filter((c) => !c.path.includes('/'))
@@ -179,7 +187,16 @@ export function KeptFront({
             <h2 className="text-meta font-semibold text-muted">{w.keptLast}</h2>
             <ul className="mt-1">
               {kept.map((k) => (
-                <KeptLine key={k.id} kept={k} words={words} lang={lang} now={now} onOpen={onOpenKept} />
+                <KeptLine
+                  key={k.id}
+                  kept={k}
+                  words={words}
+                  lang={lang}
+                  now={now}
+                  demo={demo}
+                  onOpen={onOpenKept}
+                  onChanged={onChanged}
+                />
               ))}
             </ul>
           </section>

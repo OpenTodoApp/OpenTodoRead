@@ -4,6 +4,7 @@ import type { Words } from '../i18n/words'
 import { useQueue } from '../player/useQueue'
 import { Button, Icon } from '../ui'
 import { CardSheet } from './CardSheet'
+import { EntryBar } from './EntryBar'
 import { isEpisode, minutesOf } from './episodes'
 import type { Decide } from './ItemRow'
 import { when } from './place'
@@ -17,8 +18,8 @@ import { MoreSources, VersionList } from './Versions'
 
 /** An article as something to read rather than a row to decide on ("La soglia", chosen by the maintainer): where it is
  * from and how long it takes, its title in the type it will be read in, and its picture when it has one. Large, it
- * also has its first words and the way in. What can be decided is in its sheet, behind the dots with a pointer and a
- * held finger without one; a finger still swipes it, and the keys and the mouse still move it. */
+ * also has its first words and the way in. What can be decided is under its title (EntryBar), and all of it by name in its
+ * sheet, behind the dots or a held finger; a finger still swipes it, and the keys and the mouse still move it. */
 export function Piece({
   item,
   words,
@@ -54,7 +55,7 @@ export function Piece({
   /** One thing to press at its end, while small. */
   action?: ReactNode
 }) {
-  const [sheet, setSheet] = useState(false)
+  const [sheet, setSheet] = useState<'later' | true | false>(false)
   const [spread, setSpread] = useState(false)
   const versions = useId()
   const told = inList && item.versions ? onVersion : undefined
@@ -94,7 +95,7 @@ export function Piece({
       className={`cursor-pointer text-left outline-none after:absolute ${inList ? 'after:inset-0' : 'after:-inset-3'} after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-focus`}
     >
       {item.title}
-      {!item.read && stateOf(item) !== 'started' && <span className="sr-only">{whereIs(item, words, lang)}</span>}
+      {stateOf(item) !== 'started' && <span className="sr-only">{whereIs(item, words, lang)}</span>}
     </button>
   )
   const from = (
@@ -104,6 +105,17 @@ export function Piece({
       )}
     </From>
   )
+  const bar = (at: string) =>
+    decide && (
+      <EntryBar
+        item={item}
+        words={words}
+        lang={lang}
+        decide={decide}
+        onMore={(menu) => setSheet(menu ?? true)}
+        className={at}
+      />
+    )
 
   return (
     <li
@@ -115,7 +127,7 @@ export function Piece({
           : 'grid-rows-[1fr]'
       }`}
     >
-      <div {...hold} className="group/piece relative min-h-0 min-w-0">
+      <div {...hold} className="relative min-h-0 min-w-0 has-aria-expanded:z-overlay">
         <Swipe
           words={words}
           className={inList ? 'h-full rounded-card bg-surface' : decide ? 'rounded-card bg-surface' : ''}
@@ -137,7 +149,10 @@ export function Piece({
                 {lead && lead !== item.title && (
                   <p className="mt-3 line-clamp-4 font-serif text-[1.0625rem] leading-[1.6] text-default">{lead}</p>
                 )}
-                <div data-act className="relative z-raised mt-5 flex w-fit gap-2">
+                <div
+                  data-act
+                  className="relative z-raised mt-5 flex flex-wrap items-center gap-x-2 gap-y-3 has-aria-expanded:z-overlay"
+                >
                   {!item.read && (
                     <Button variant="primary" className="max-lg:min-h-11" onClick={() => onOpen(item)}>
                       {words.readThis}
@@ -148,7 +163,7 @@ export function Piece({
                       <Icon name="headphones" /> {words.listen}
                     </Button>
                   )}
-                  <Dots words={words} item={item} onClick={() => setSheet(true)} />
+                  {bar(item.read && !onListen ? 'flush' : '')}
                 </div>
               </div>
             </article>
@@ -164,9 +179,6 @@ export function Piece({
                 <div className="flex h-5 items-center">
                   {number && <span className="me-2 shrink-0 text-meta text-muted tabular-nums">{number}</span>}
                   {from}
-                  <span data-act className="relative z-raised">
-                    <Dots words={words} item={item} onClick={() => setSheet(true)} />
-                  </span>
                   {inList && (
                     <time dateTime={item.published} className="ms-auto shrink-0 ps-2 text-meta text-muted tabular-nums">
                       {when(item.published, lang)}
@@ -183,6 +195,7 @@ export function Piece({
                     <VersionList item={item} words={words} lang={lang} id={versions} onOpen={told} />
                   </div>
                 )}
+                {bar('mt-1 flush')}
               </div>
               {image}
               {action && (
@@ -202,6 +215,7 @@ export function Piece({
           reasons={reasonsOf(item, words, lang)}
           decide={decide}
           onCorrect={onCorrect}
+          start={sheet === 'later' ? 'later' : undefined}
           onVersion={onVersion}
           onClose={() => setSheet(false)}
         />
@@ -213,30 +227,12 @@ export function Piece({
 /** The card the keys are on. */
 const ring = (decide?: Decide) => (decide?.selected ? 'outline-2 outline-offset-8 outline-focus' : '')
 
-/** The way to the reasons and the actions: with a pointer once the card has it, with a finger only for who reads the
- * screen aloud, since holding the card does the same. */
-export function Dots({ words, item, onClick }: { words: Words; item: Item; onClick: () => void }) {
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className="ui-btn--icon group-hover/piece:opacity-100 focus-visible:opacity-100 pointer-coarse:sr-only pointer-fine:opacity-0"
-      aria-label={words.whyAndActions(item.title)}
-      aria-haspopup="dialog"
-      onClick={onClick}
-    >
-      <Icon name="ellipsis" size="sm" />
-    </Button>
-  )
-}
-
 /** Where it is from and how long it takes: all a piece says besides its title. */
 export function From({ item, words, children }: { item: Item; words: Words; children?: ReactNode }) {
   const minutes = minutesOf(item)
   const queued = useQueue().items.some((i) => i.id === item.id)
   return (
     <p className="flex min-w-0 items-center gap-2 text-meta text-muted">
-      {item.read && <Icon name="check" size="xs" label={words.alreadyRead} className="shrink-0 text-accent" />}
       {stateOf(item) === 'started' && (
         <Icon name="book-open" size="xs" label={words.library.started} className="shrink-0 text-accent" />
       )}

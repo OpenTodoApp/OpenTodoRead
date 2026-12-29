@@ -1,7 +1,7 @@
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
 import { Icon } from '../ui'
-import { ItemRow } from './ItemRow'
+import { ItemRow, type Decide } from './ItemRow'
 
 /** Other articles close to this one, after its end, for who asks: a band across the page on another ground, in the type of the app
  * and not of the article, so that nobody reads it as part of the text. */
@@ -9,11 +9,13 @@ export function Similar({
   words,
   lang,
   items,
+  decide,
   onOpen,
 }: {
   words: Words
   lang: string
   items: Item[]
+  decide?: (it: Item) => Decide
   onOpen: (it: Item) => void
 }) {
   return (
@@ -29,7 +31,7 @@ export function Similar({
           </summary>
           <ul className="-mx-3 mt-1">
             {items.map((it) => (
-              <ItemRow key={it.id} item={it} words={words} lang={lang} onOpen={onOpen} />
+              <ItemRow key={it.id} item={it} words={words} lang={lang} decide={decide?.(it)} onOpen={onOpen} />
             ))}
           </ul>
         </details>

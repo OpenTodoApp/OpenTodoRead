@@ -103,13 +103,14 @@ const podcasts = (over: Partial<Podcasts>): Podcasts => ({
 const acts = {
   onOpen: nothing,
   onListen: () => nothing,
-  onLetGo: nothing,
   decide: () => ({
     selected: false,
     collections: ['Da citare'],
     onLater: nothing,
     onCollect: async () => true,
     onSkip: nothing,
+    onRead: nothing,
+    onKeep: nothing,
   }),
 }
 
@@ -211,6 +212,7 @@ export const Hearing: StoryObj = {
     <PlayerContext value={still({ item: lighthouse, state: 'playing', at: 1871, length: 2820 })}>
       <article className="bg-surface">
         <ArticleView
+          decide={acts.decide}
           whole
           words={words}
           item={{

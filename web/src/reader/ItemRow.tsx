@@ -1,11 +1,11 @@
 import { useId, useMemo, useState, type PointerEvent } from 'react'
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
-import { Button, Chip, hueOf, Icon, type IconName } from '../ui'
+import { Chip, hueOf, Icon } from '../ui'
 import { CardSheet } from './CardSheet'
-import { CollectMenu, LaterMenu, Popover } from './DecideMenus'
+import { EntryBar } from './EntryBar'
 import { isEpisode, minutesOf } from './episodes'
-import { putOff, when } from './place'
+import { when } from './place'
 import { lead as firstWords } from './plain'
 import { ReasonList } from './ReasonList'
 import { whereIs } from '../library/when'
@@ -17,7 +17,7 @@ import { MoreSources, VersionList } from './Versions'
 
 /** What a card can decide without opening the article (the triage the maintainer chose: A, in the list). */
 export type Decide = {
-  /** The card the keys act on: its actions show, as under the pointer. */
+  /** The card the keys act on. */
   selected: boolean
   /** The card is going away after a decision, to the side it went. */
   leaving?: 'left' | 'right'
@@ -27,7 +27,21 @@ export type Decide = {
   onLater: (item: Item, until: string) => void
   /** Puts it in a collection or takes it out, and says whether that was saved. */
   onCollect: (item: Item, collection: string, on: boolean) => Promise<boolean>
+  /** Lets it pass without opening it; one skipped comes back. */
   onSkip: (item: Item) => void
+  /** Says that it was read, or heard, or, of one that was, that it was not. */
+  onRead: (item: Item) => void
+  /** Keeps it, or goes where it is kept. */
+  onKeep: (item: Item) => void
+  /** Of one that is kept, the menu of what is kept opens where it was pressed, instead of leaving the page. */
+  memory?: {
+    demo: boolean
+    onForgotten: (item: Item) => void
+    onPlaced: (item: Item, category: string) => void
+    onProblem: (problem: string) => void
+    /** Opens it, to see a highlight. */
+    onOpen: (item: Item) => void
+  }
   /** A press on the card, which may become a drag. */
   onGrab?: (item: Item, e: PointerEvent<HTMLElement>) => void
 }
@@ -35,10 +49,9 @@ export type Decide = {
 /** The one card of an article, in the five, every list and the similar ones ("La scheda", chosen by the maintainer): its
  * source, how long it takes and why it is here in a word or two, then the title, and nothing else. A tap opens it.
  *
- * With a pointer, or on the card the keys are on, the actions take the end of the first line: put it off, collect it,
- * skip it, more or less like this. Resting on the reason tells the whole of it. Without a pointer the dots open a sheet
- * with the reasons and the same actions by name, and a finger swipes it right for later and left to skip. The card
- * keeps its height; a decided one folds away toward its side. */
+ * What can be decided is always in sight (EntryBar): at the end of a wide row, under the title of a narrow one. Resting on
+ * the reason tells the whole of it. The dots, or a held finger, open a sheet with the reasons and every action by name; a
+ * finger swipes it right for later and left to skip. A decided one folds away toward its side. */
 export function ItemRow({
   item,
   number,
@@ -71,8 +84,7 @@ export function ItemRow({
   /** The person's thumb on it: more or less like this. */
   onCorrect?: (item: Item, more: boolean) => void
 }) {
-  const [menu, setMenu] = useState<'later' | 'collect' | null>(null)
-  const [sheet, setSheet] = useState(false)
+  const [sheet, setSheet] = useState<'later' | true | false>(false)
   const [spread, setSpread] = useState(false)
   const versions = useId()
   const minutes = minutesOf(item)
@@ -88,15 +100,6 @@ export function ItemRow({
   const fresh = why && reasons[0].icon === 'clock' && !item.later
   const leaving = decide?.leaving
   const acts = !!decide || !!onCorrect
-  const open = !!decide?.selected || !!menu
-  // The room the actions take at the end of the line, so they never lie over the source or the reason.
-  const room = decide
-    ? open
-      ? 'pointer-fine:pe-42'
-      : 'pointer-fine:group-hover/card:pe-42 pointer-fine:group-has-focus-visible/card:pe-42'
-    : onCorrect
-      ? 'pointer-fine:group-hover/card:pe-18 pointer-fine:group-has-focus-visible/card:pe-18'
-      : ''
   const hold = useHold(acts ? () => setSheet(true) : undefined)
   // What is pressed inside the actions is not the card.
   const onGrab = decide?.onGrab
@@ -105,11 +108,6 @@ export function ItemRow({
     ((e: PointerEvent<HTMLElement>) => {
       if (!(e.target as Element).closest('[role=toolbar], [data-act], dialog')) onGrab(item, e)
     })
-  const atRest = open
-    ? 'pointer-fine:hidden'
-    : acts
-      ? 'pointer-fine:group-hover/card:hidden pointer-fine:group-has-focus-visible/card:hidden'
-      : ''
 
   return (
     <li
@@ -121,10 +119,10 @@ export function ItemRow({
           : 'grid-rows-[1fr]'
       }`}
     >
-      <div className={menu ? '' : 'min-h-0'}>
+      <div className="min-h-0 has-aria-expanded:min-h-auto">
         <div
           {...hold}
-          className={`group/card @container relative isolate rounded-card max-lg:rounded-none ${menu ? 'z-overlay' : 'focus-within:z-raised hover:z-raised'}`}
+          className="@container relative isolate rounded-card focus-within:z-raised hover:z-raised has-aria-expanded:z-overlay max-lg:rounded-none"
         >
           <Swipe
             words={words}
@@ -133,201 +131,117 @@ export function ItemRow({
             onSkip={decide && (() => decide.onSkip(item))}
           >
             <div
-              className={`relative flex flex-col gap-1 rounded-card px-3 py-3 max-lg:rounded-none max-lg:px-3 ${
+              className={`relative flex flex-col rounded-card px-3 pt-3 pb-1.5 @2xl:flex-row @2xl:items-center @2xl:gap-6 @2xl:pb-3 max-lg:rounded-none ${
                 active ? 'bg-selected' : decide?.selected ? 'bg-selected-row' : 'hover:bg-selected-row'
               }`}
             >
-              <div
-                className={`flex h-5 min-w-0 items-center gap-2 text-meta text-muted ${room} ${acts ? 'pointer-coarse:lg:pe-9' : ''}`}
-              >
-                {number && <span className="min-w-4 shrink-0 tabular-nums">{number}</span>}
-                {stateOf(item) === 'skipped' ? (
-                  <Icon name="chevrons-right" size="xs" label={words.skipped} className="shrink-0" />
-                ) : item.read ? (
-                  <Icon name="check" size="xs" label={words.alreadyRead} className="shrink-0 text-accent" />
-                ) : started ? (
-                  <Icon name="book-open" size="xs" label={words.library.started} className="shrink-0 text-accent" />
-                ) : (
-                  <span
-                    aria-hidden="true"
-                    data-hue={hueOf(item.source)}
-                    className="mx-0.5 size-2 shrink-0 rounded-full bg-hue-solid max-lg:hidden"
-                  />
-                )}
-                {isEpisode(item) ? (
-                  <Icon
-                    name="headphones"
-                    size="xs"
-                    label={words.episode}
-                    className={`shrink-0 ${item.position ? 'text-accent' : ''}`}
-                  />
-                ) : (
-                  !item.url && (
-                    <Icon
-                      name={item.file ? 'file-text' : 'mail'}
-                      size="xs"
-                      label={item.file ? words.document : words.newsletter}
-                      className="shrink-0"
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <div className="flex h-5 min-w-0 items-center gap-2 text-meta text-muted">
+                  {number && <span className="min-w-4 shrink-0 tabular-nums">{number}</span>}
+                  {started ? (
+                    <Icon name="book-open" size="xs" label={words.library.started} className="shrink-0 text-accent" />
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      data-hue={hueOf(item.source)}
+                      className={`mx-0.5 size-2 shrink-0 rounded-full bg-hue-solid max-lg:hidden ${item.read ? 'opacity-40' : ''}`}
                     />
-                  )
-                )}
-                {sourced && <span className="truncate">{item.source}</span>}
-                {minutes ? (
-                  <>
-                    {sourced && <span aria-hidden="true">·</span>}
-                    <span className="shrink-0 tabular-nums">
-                      {(item.position ? words.minutesLeft : words.minutes)(minutes)}
+                  )}
+                  {isEpisode(item) ? (
+                    <Icon
+                      name="headphones"
+                      size="xs"
+                      label={words.episode}
+                      className={`shrink-0 ${item.position ? 'text-accent' : ''}`}
+                    />
+                  ) : (
+                    !item.url && (
+                      <Icon
+                        name={item.file ? 'file-text' : 'mail'}
+                        size="xs"
+                        label={item.file ? words.document : words.newsletter}
+                        className="shrink-0"
+                      />
+                    )
+                  )}
+                  {sourced && <span className="truncate">{item.source}</span>}
+                  {minutes ? (
+                    <>
+                      {sourced && <span aria-hidden="true">·</span>}
+                      <span className="shrink-0 tabular-nums">
+                        {(item.position ? words.minutesLeft : words.minutes)(minutes)}
+                      </span>
+                    </>
+                  ) : null}
+                  {item.versions && onVersion && (
+                    <MoreSources
+                      item={item}
+                      words={words}
+                      id={versions}
+                      open={spread}
+                      onToggle={() => setSpread(!spread)}
+                    />
+                  )}
+                  {why && <Badge reasons={reasons} onAsk={() => setSheet(true)} phone={fresh ? 'max-lg:hidden' : ''} />}
+                  {chips.length > 0 && (
+                    <span className="flex shrink-0 items-center gap-1 max-lg:hidden">
+                      <Chip
+                        hue={hueOf(chips[0])}
+                        temporary={temporary.has(chips[0])}
+                        title={temporary.has(chips[0]) ? words.temporaryLabel : undefined}
+                      >
+                        <span className="max-w-24 truncate">{chips[0]}</span>
+                      </Chip>
+                      {chips.length > 1 && <span data-tip={chips.slice(1).join(', ')}>+{chips.length - 1}</span>}
                     </span>
-                  </>
-                ) : null}
-                {item.versions && onVersion && (
-                  <MoreSources
-                    item={item}
-                    words={words}
-                    id={versions}
-                    open={spread}
-                    onToggle={() => setSpread(!spread)}
-                  />
-                )}
-                {!!item.kept && (
-                  <Icon name="bookmark" size="xs" label={words.kept} className="shrink-0 fill-current text-accent" />
-                )}
-                {why && (
-                  <Badge
-                    reasons={reasons}
-                    onAsk={() => setSheet(true)}
-                    phone={fresh ? 'max-lg:hidden' : ''}
-                    small={
-                      open
-                        ? '@max-lg:pointer-fine:sr-only'
-                        : '@max-lg:pointer-fine:group-hover/card:sr-only @max-lg:pointer-fine:group-has-focus-visible/card:sr-only'
-                    }
-                  />
-                )}
-                {chips.length > 0 && (
-                  <span className={`flex shrink-0 items-center gap-1 max-lg:hidden ${atRest}`}>
-                    <Chip
-                      hue={hueOf(chips[0])}
-                      temporary={temporary.has(chips[0])}
-                      title={temporary.has(chips[0]) ? words.temporaryLabel : undefined}
-                    >
-                      <span className="max-w-24 truncate">{chips[0]}</span>
-                    </Chip>
-                    {chips.length > 1 && <span data-tip={chips.slice(1).join(', ')}>+{chips.length - 1}</span>}
+                  )}
+                  <span className="ms-auto flex shrink-0 items-center gap-2">
+                    {item.said !== undefined && (
+                      <Icon
+                        name={item.said ? 'thumbs-up' : 'thumbs-down'}
+                        size="xs"
+                        label={item.said ? words.moreLikeThis : words.lessLikeThis}
+                        className={`fill-current ${item.said ? 'text-accent' : ''}`}
+                      />
+                    )}
+                    <time dateTime={item.published} className="tabular-nums">
+                      {when(item.published, lang, now)}
+                    </time>
                   </span>
-                )}
-                <span className={`ms-auto flex shrink-0 items-center gap-2 ${atRest}`}>
-                  {item.said !== undefined && (
-                    <Icon
-                      name={item.said ? 'thumbs-up' : 'thumbs-down'}
-                      size="xs"
-                      label={item.said ? words.moreLikeThis : words.lessLikeThis}
-                      className={`fill-current ${item.said ? 'text-accent' : ''}`}
-                    />
-                  )}
-                  <time dateTime={item.published} className="tabular-nums">
-                    {when(item.published, lang, now)}
-                  </time>
-                </span>
-              </div>
-              {/* The button covers the whole card; what else can be pressed lies over it (z-raised, or later here). */}
-              <button
-                type="button"
-                onClick={() => onOpen(item)}
-                aria-current={active}
-                className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
-              >
-                <span
-                  className={`line-clamp-2 font-serif text-[1.0625rem] leading-snug max-lg:text-[1.1875rem] ${item.read ? 'text-muted' : 'text-strong'}`}
-                >
-                  {item.title}
-                </span>
-                {lead && (
-                  <span className="mt-1 line-clamp-2 text-meta text-muted lg:hidden" data-excerpt>
-                    {lead}
-                  </span>
-                )}
-                {!item.read && !started && <span className="sr-only">{whereIs(item, words, lang)}</span>}
-              </button>
-              {spread && item.versions && onVersion && (
-                <VersionList item={item} words={words} lang={lang} id={versions} now={now} onOpen={onVersion} />
-              )}
-              {acts && (
-                <div
-                  role="toolbar"
-                  aria-label={words.decisions(item.title)}
-                  className={`absolute end-1 top-1.5 items-center pointer-coarse:hidden ${
-                    open ? 'flex' : 'hidden group-hover/card:flex group-has-focus-visible/card:flex'
-                  }`}
-                >
-                  {decide && (
-                    <>
-                      <Act
-                        label={words.readLater}
-                        icon="clock"
-                        expanded={menu === 'later'}
-                        onClick={() => setMenu(menu === 'later' ? null : 'later')}
-                      />
-                      <Act
-                        label={words.toCollection}
-                        icon="layers"
-                        expanded={menu === 'collect'}
-                        onClick={() => setMenu(menu === 'collect' ? null : 'collect')}
-                      />
-                      <Act label={words.skip} icon="x" onClick={() => decide.onSkip(item)} />
-                    </>
-                  )}
-                  {onCorrect && (
-                    <>
-                      <Act
-                        label={words.moreLikeThis}
-                        icon="thumbs-up"
-                        pressed={item.said === true}
-                        onClick={() => onCorrect(item, true)}
-                      />
-                      <Act
-                        label={words.lessLikeThis}
-                        icon="thumbs-down"
-                        pressed={item.said === false}
-                        onClick={() => onCorrect(item, false)}
-                      />
-                    </>
-                  )}
-                  {decide && menu && (
-                    <Popover onClose={() => setMenu(null)}>
-                      {menu === 'later' ? (
-                        <LaterMenu
-                          words={words}
-                          lang={lang}
-                          off={putOff(item)}
-                          onPick={(until) => {
-                            setMenu(null)
-                            decide.onLater(item, until)
-                          }}
-                        />
-                      ) : (
-                        <CollectMenu
-                          words={words}
-                          collections={decide.collections}
-                          chosen={item.labels}
-                          onChoose={(c, on) => decide.onCollect(item, c, on)}
-                          onClose={() => setMenu(null)}
-                        />
-                      )}
-                    </Popover>
-                  )}
                 </div>
-              )}
-              {acts && (
-                <Button
-                  variant="ghost"
-                  className="ui-btn--icon absolute end-0 top-0 size-11 pointer-coarse:inline-flex pointer-fine:hidden max-lg:sr-only"
-                  aria-label={words.whyAndActions(item.title)}
-                  aria-haspopup="dialog"
-                  onClick={() => setSheet(true)}
+                {/* The button covers the whole card; what else can be pressed lies over it (z-raised, or later here). */}
+                <button
+                  type="button"
+                  onClick={() => onOpen(item)}
+                  aria-current={active}
+                  className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
                 >
-                  <Icon name="ellipsis" size="sm" />
-                </Button>
+                  <span
+                    className={`line-clamp-2 font-serif text-[1.0625rem] leading-snug max-lg:text-[1.1875rem] ${item.read ? 'text-muted' : 'text-strong'}`}
+                  >
+                    {item.title}
+                  </span>
+                  {lead && (
+                    <span className="mt-1 line-clamp-2 text-meta text-muted lg:hidden" data-excerpt>
+                      {lead}
+                    </span>
+                  )}
+                  {!started && <span className="sr-only">{whereIs(item, words, lang)}</span>}
+                </button>
+                {spread && item.versions && onVersion && (
+                  <VersionList item={item} words={words} lang={lang} id={versions} now={now} onOpen={onVersion} />
+                )}
+              </div>
+              {decide && (
+                <EntryBar
+                  item={item}
+                  words={words}
+                  lang={lang}
+                  decide={decide}
+                  onMore={(menu) => setSheet(menu ?? true)}
+                  atEnd
+                  className="flush mt-0.5 @2xl:ms-0 @2xl:mt-0"
+                />
               )}
             </div>
           </Swipe>
@@ -341,6 +255,7 @@ export function ItemRow({
           reasons={reasons}
           decide={decide}
           onCorrect={onCorrect}
+          start={sheet === 'later' ? 'later' : undefined}
           onVersion={onVersion}
           onClose={() => setSheet(false)}
         />
@@ -353,12 +268,10 @@ export function ItemRow({
  * pressing it opens the same in the card's sheet. */
 function Badge({
   reasons,
-  small,
   phone,
   onAsk,
 }: {
   reasons: Reasoned
-  small: string
   /** How it shows on a phone: a quiet word, or nothing. */
   phone: string
   onAsk: () => void
@@ -378,7 +291,7 @@ function Badge({
         className="relative z-raised inline-flex cursor-pointer items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-hint text-accent max-lg:bg-transparent max-lg:px-0"
       >
         <Icon name={reasons[0].icon} size="xs" />
-        <span className={`max-w-32 truncate ${small}`}>{reasons[0].short}</span>
+        <span className="max-w-32 truncate">{reasons[0].short}</span>
       </button>
       <span
         id={id}
@@ -394,33 +307,3 @@ function Badge({
 }
 
 type Reasoned = ReturnType<typeof reasonsOf>
-
-/** One action of the bar: a menu says whether it is open, a thumb whether it is given. */
-function Act({
-  label,
-  icon,
-  pressed,
-  expanded,
-  onClick,
-}: {
-  label: string
-  icon: IconName
-  pressed?: boolean
-  expanded?: boolean
-  onClick: () => void
-}) {
-  return (
-    <Button
-      variant="ghost"
-      size="sm"
-      className={`ui-btn--icon ${expanded ? 'bg-selected' : ''} ${pressed ? (icon === 'thumbs-up' ? 'text-accent' : 'text-strong') : ''}`}
-      aria-label={label}
-
-      aria-pressed={pressed}
-      aria-expanded={expanded}
-      onClick={onClick}
-    >
-      <Icon name={icon} size="sm" className={pressed ? 'fill-current' : ''} />
-    </Button>
-  )
-}

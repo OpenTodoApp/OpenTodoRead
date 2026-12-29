@@ -36,7 +36,7 @@ The article you left halfway in the last two weeks is one line at the top. The c
 
 ## Correcting them
 
-**More like this** and **Less like this** are behind the three dots that show when you point at an article, with why it is here, **Later** and **Skip**; on a phone hold the article, or swipe it. Less gives its place to the next. After a few corrections Read may propose a rule, or more or less of a source, and does it only if you say yes.
+**More like this** and **Less like this** are behind the three dots of an article, with why it is here; on a phone you can also hold the article. Less gives its place to the next. After a few corrections Read may propose a rule, or more or less of a source, and does it only if you say yes.
 
 ## Changing what counts
 

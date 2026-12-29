@@ -71,6 +71,17 @@ export function StatsView({
   )
   const axis = <Dates from={days[0].date} to={stats.to} long={long} />
 
+  // What has nothing to look after says nothing.
+  const care = (
+    [
+      [w.never, stats.sources.never, 'never'],
+      [w.quiet, stats.sources.quiet, 'quiet'],
+      [w.broken, stats.sources.broken, 'broken'],
+      [w.loud, stats.sources.loud],
+    ] as const
+  )
+    .filter(([, count]) => count > 0)
+    .map(([name, count, goal]): Fact => [name, n(count), goal && { to: 'sources', care: goal }])
   const legend = [
     {
       name: w.arrived,
@@ -207,12 +218,10 @@ export function StatsView({
               </Part>
             </Chapter>
           )}
-          {stats.sources.all > 0 && (
+          {stats.sources.top.length + care.length > 0 && (
             <Chapter title={w.sources} lead={w.sourcesLead}>
-              <Part title={w.top}>
-                {stats.sources.top.length === 0 ? (
-                  <p className="text-body text-muted">{w.topNone}</p>
-                ) : (
+              {stats.sources.top.length > 0 && (
+                <Part title={w.top}>
                   <Ranks
                     rows={stats.sources.top.map((s) => ({
                       name: (
@@ -230,19 +239,13 @@ export function StatsView({
                       text: s.arrived >= s.opened ? w.of(n(s.opened), n(s.arrived)) : n(s.opened),
                     }))}
                   />
-                )}
-              </Part>
-              <Part title={w.care}>
-                <Facts
-                  onGo={onGo}
-                  rows={[
-                    [w.never, n(stats.sources.never), { to: 'sources', care: 'never' }],
-                    [w.quiet, n(stats.sources.quiet), { to: 'sources', care: 'quiet' }],
-                    [w.broken, n(stats.sources.broken), { to: 'sources', care: 'broken' }],
-                    [w.loud, n(stats.sources.loud)],
-                  ]}
-                />
-              </Part>
+                </Part>
+              )}
+              {care.length > 0 && (
+                <Part title={w.care}>
+                  <Facts onGo={onGo} rows={care} />
+                </Part>
+              )}
             </Chapter>
           )}
           <Chapter title={w.memory} lead={w.memoryLead}>

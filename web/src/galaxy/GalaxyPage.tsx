@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, Refusal, type Galaxy, type GalaxyStar } from '../api'
 import type { Words } from '../i18n/words'
-import { Button, Icon, Problem } from '../ui'
+import { HelpLink } from '../help/HelpLink'
+import { MenuButton } from '../reader/MenuButton'
+import { Icon, Problem } from '../ui'
 import { GalaxyView, type Chosen } from './GalaxyView'
 import { sameTheme } from './sky'
 
@@ -140,17 +142,18 @@ export function GalaxyPage({
 
   if (!galaxy || galaxy.state !== 'ready')
     return (
-      <main
-        aria-label={words.galaxy.title}
-        className="flex min-h-[70dvh] min-w-0 flex-1 flex-col items-center justify-center gap-4 p-8 text-center"
-      >
-        <Button className="lg:hidden" onClick={onMenu}>
-          <Icon name="menu" />
-          {words.menu}
-        </Button>
+      <main aria-label={words.galaxy.title} className="flex min-h-[70dvh] min-w-0 flex-1 flex-col px-4 pt-4 lg:px-6">
+        <header className="flex items-center gap-3">
+          <h1 className="page-title">{words.galaxy.title}</h1>
+          <HelpLink words={words} page="galaxy" topic={words.galaxy.title} className="mr-auto" />
+          <MenuButton words={words} onMenu={onMenu} />
+        </header>
         <Problem>{problem}</Problem>
         {galaxy && !problem && (
-          <p role="status" className="flex max-w-[36ch] flex-col items-center gap-4 text-body text-muted">
+          <p
+            role="status"
+            className="m-auto flex max-w-[36ch] text-center flex-col items-center gap-4 text-body text-muted"
+          >
             <span className={galaxy.state === 'making' ? 'motion-safe:animate-pulse' : ''}>
               <Icon name="orbit" size="lg" />
             </span>

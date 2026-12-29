@@ -4,13 +4,14 @@ import type { Item, Source } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { dayName } from '../library/when'
+import { usePlayer, useShown } from '../player/usePlayer'
 import { useQueue } from '../player/useQueue'
 import { useQueueAll } from '../player/useQueueActions'
-import { useInView } from '../player/useInView'
-import { Dots } from '../reader/Piece'
+import { Episode } from '../reader/Episode'
+import { EntryBar } from '../reader/EntryBar'
 import { Button, Icon, Problem } from '../ui'
 import { Cover, Glow } from './Cover'
-import { EpisodeRow, EpisodeSheet, lengthOf, PlayRound, Track, useHears, type Acts } from './EpisodeRow'
+import { EpisodeRow, EpisodeSheet, lengthOf, useHears, type Acts } from './EpisodeRow'
 import { shownOf, type Podcasts } from './usePodcasts'
 
 const serif = 'font-serif text-strong'
@@ -63,7 +64,13 @@ export function PodcastsPage({
   const { openQueue } = useQueue()
   const lineUp = useQueueAll(found?.items ?? [])
   const searching = typed !== undefined
-  const at = area && shownOf(area)
+  const player = usePlayer()
+  // As it was on arriving: the page does not turn around while something else is put on.
+  const { now: loaded } = useShown(player)
+  const [mine, setMine] = useState(loaded?.item.id)
+  // The one of last time comes to the player a moment after the page.
+  if (!mine && loaded?.state === 'paused') setMine(loaded.item.id)
+  const at = area && shownOf(area, mine)
   const front = searching ? undefined : at?.front
   // Nobody is followed and nothing is left: the page says how to begin.
   const empty = !searching && at && !front && shows.length === 0 && at.later.length === 0
@@ -172,7 +179,7 @@ export function PodcastsPage({
               item={front}
               words={words}
               lang={lang}
-              hears={hears(front)}
+              onListen={onListen}
               onSource={shows.some((s) => s.id === front.sourceId) ? () => onShow(front.sourceId) : undefined}
               {...acts}
             />
@@ -226,33 +233,27 @@ export function PodcastsPage({
   )
 }
 
-/** The episode the page opens on: the one to go on with, or the newest. */
+/** The episode the page opens on, the one to go on with or the newest, with the whole player of its own page. */
 function Front({
   item,
   words,
   lang,
-  hears: { mine, on, done, press },
+  onListen,
   onSource,
   onOpen,
   decide,
-  onLetGo,
-}: Omit<Acts, 'onListen'> & {
+}: Acts & {
   item: Item
   words: Words
   lang: string
-  hears: ReturnType<ReturnType<typeof useHears>>
   onSource?: () => void
 }) {
-  const [sheet, setSheet] = useState(false)
-  const [box, here] = useInView()
-  const length = lengthOf(item, words)
+  const [sheet, setSheet] = useState<'later' | true | false>(false)
   return (
     <section
-      ref={box}
-      data-episode-here={(mine && here) || undefined}
       aria-label={item.position ? words.pickUp : words.newEpisode}
       data-id={item.id}
-      className="group/piece mt-6 grid items-center gap-7 lg:mt-10 lg:grid-cols-[18rem_1fr] lg:gap-12"
+      className="mt-6 grid items-center gap-7 lg:mt-10 lg:grid-cols-[18rem_1fr] lg:gap-12"
     >
       <button
         type="button"
@@ -272,20 +273,28 @@ function Front({
           ) : (
             <span className="truncate">{item.source}</span>
           )}
-          <Dots words={words} item={item} onClick={() => setSheet(true)} />
         </div>
         <h2 className={`${serif} mt-2 text-[1.875rem] leading-[1.12] tracking-[-0.015em] lg:text-[2.75rem]`}>
           <button type="button" onClick={() => onOpen(item)} className="cursor-pointer text-left">
             <span className="line-clamp-4">{item.title}</span>
           </button>
         </h2>
-        <div className="mt-7 flex min-h-16 items-center gap-5">
-          {press && <PlayRound big title={item.title} words={words} on={on} onClick={press} />}
-          <div className="min-w-0 max-w-96 flex-1">
-            {done > 0 && <Track done={done} className="mb-2" />}
-            <p className="text-meta text-default">{length}</p>
+        {onListen(item) ? (
+          <div className="max-w-[30rem]">
+            <Episode words={words} item={item} />
           </div>
-        </div>
+        ) : (
+          <p className="mt-7 text-meta text-default">{lengthOf(item, words)}</p>
+        )}
+        <EntryBar
+          item={item}
+          words={words}
+          lang={lang}
+          decide={decide(item)}
+          onMore={(menu) => setSheet(menu ?? true)}
+          named
+          className="flush mt-5"
+        />
       </div>
       {sheet && (
         <EpisodeSheet
@@ -293,7 +302,7 @@ function Front({
           words={words}
           lang={lang}
           decide={decide}
-          onLetGo={onLetGo}
+          start={sheet}
           onClose={() => setSheet(false)}
         />
       )}

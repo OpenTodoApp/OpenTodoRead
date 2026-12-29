@@ -107,7 +107,10 @@ export function SettingsView({
 
   if (!wide)
     return (
-      <div className="w-full min-w-0 px-4 pt-[env(safe-area-inset-top)] pb-[calc(4rem+var(--player-room,0px))]">
+      <div
+        data-ground
+        className="w-full min-w-0 px-4 pt-[env(safe-area-inset-top)] pb-[calc(4rem+var(--player-room,0px))]"
+      >
         <div className="flex h-14 items-center">
           <Button
             variant="ghost"

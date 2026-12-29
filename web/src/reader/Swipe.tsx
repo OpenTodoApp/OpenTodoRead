@@ -80,7 +80,7 @@ export function Swipe({
           <span
             className={`flex items-center gap-2 transition-transform duration-(--duration-ui) ease-spring ${armed ? 'scale-110' : 'scale-90'}`}
           >
-            <Icon name={swipe === 'later' ? 'clock' : 'x'} />
+            <Icon name={swipe === 'later' ? 'clock' : 'chevrons-right'} />
             {swipe === 'later' ? words.readLater : words.skip}
           </span>
         </div>

@@ -74,7 +74,7 @@ export function VersionList({
             className="grid w-full cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 rounded-control px-2 py-1.5 text-left text-meta text-muted outline-none hover:bg-hover focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus @md:grid-cols-[auto_minmax(0,1fr)_auto] pointer-coarse:min-h-11"
           >
             <span className="flex min-w-0 items-center gap-1.5 @md:max-w-40">
-              {v.read && <Icon name="check" size="xs" label={words.alreadyRead} className="shrink-0 text-accent" />}
+              {v.read && <Icon name="check" size="xs" label={words.isRead} className="shrink-0 text-accent" />}
               <span className="truncate">{v.source}</span>
             </span>
             <span

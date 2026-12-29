@@ -7,7 +7,7 @@ import { useQueue } from '../player/useQueue'
 import { Dialog } from '../reader/Dialog'
 import { isEpisode, minutesOf } from '../reader/episodes'
 import { useHold } from '../reader/useHold'
-import { Dots } from '../reader/Piece'
+import { EntryBar } from '../reader/EntryBar'
 import { Button, Icon, Switch } from '../ui'
 import { Cover } from './Cover'
 import { EpisodeSheet, lengthOf, PlayRound, Track, useHears, type Acts } from './EpisodeRow'
@@ -165,7 +165,6 @@ function Row({
   onPlay,
   onOpen,
   decide,
-  onLetGo,
 }: Omit<Acts, 'onListen'> & {
   item: Item
   words: Words
@@ -181,13 +180,13 @@ function Row({
   }
   onPlay: () => void
 }) {
-  const [sheet, setSheet] = useState(false)
+  const [sheet, setSheet] = useState<'later' | true | false>(false)
   const hold = useHold(() => setSheet(true))
   const length = lengthOf(item, words)
   return (
     <li
       data-id={item.id}
-      className={`group/piece relative flex items-center gap-3 rounded-card px-2 py-2.5 select-none ${moved ? 'z-raised bg-pop shadow-3' : mine ? 'bg-accent-soft' : ''}`}
+      className={`relative flex has-aria-expanded:z-overlay items-center gap-3 rounded-card px-2 py-2.5 select-none ${moved ? 'z-raised bg-pop shadow-3' : mine ? 'bg-accent-soft' : ''}`}
     >
       <button
         type="button"
@@ -220,9 +219,16 @@ function Row({
           </button>
         </h2>
         {done > 0 && <Track done={done} className="mt-1.5 max-w-48" />}
+        <EntryBar
+          item={item}
+          words={words}
+          lang={lang}
+          decide={decide(item)}
+          onMore={(menu) => setSheet(menu ?? true)}
+          className="flush mt-0.5"
+        />
       </div>
       <span className="relative z-raised flex shrink-0 items-center">
-        <Dots words={words} item={item} onClick={() => setSheet(true)} />
         {(press ?? !isEpisode(item)) && (
           <PlayRound title={item.title} words={words} on={on} onClick={on && press ? press : onPlay} />
         )}
@@ -233,7 +239,7 @@ function Row({
           words={words}
           lang={lang}
           decide={decide}
-          onLetGo={onLetGo}
+          start={sheet}
           onClose={() => setSheet(false)}
         />
       )}
