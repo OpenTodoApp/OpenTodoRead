@@ -1,5 +1,6 @@
 // Accessibility gate, as OpenTodo's: every workbench story, light and dark, through axe-core with the WCAG 2.2 AA rules.
-// Fails on any serious or critical violation and names the story, the theme and the rule.
+// Fails on any serious or critical violation, and on what hangs outside the part that scrolls it, and names the story, the
+// theme and the rule.
 //   cd web && npm run build-storybook && cd .. && node scripts/ui-check/a11y.mjs
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -64,6 +65,25 @@ await Promise.all(
         },
         { tags: RULES.tags, impacts: RULES.impacts },
       );
+      // What is placed absolutely in a part that scrolls must hang from inside it: otherwise it stays behind when the part
+      // scrolls, and makes the window longer than the app (an empty band under it).
+      const loose = await page.evaluate(() => {
+        const scrolls = (e) =>
+          /auto|scroll/.test(getComputedStyle(e).overflowY);
+        return [...document.querySelectorAll("#storybook-root *")]
+          .filter((e) => {
+            if (getComputedStyle(e).position !== "absolute" || !e.offsetParent)
+              return false;
+            let up = e.parentElement;
+            while (up && up !== e.offsetParent && !scrolls(up))
+              up = up.parentElement;
+            return up && up !== e.offsetParent;
+          })
+          .slice(0, 3)
+          .map((e) => `${e.tagName.toLowerCase()}.${e.className}`);
+      });
+      if (loose.length)
+        found.push(`placed outside the part that scrolls: ${loose.join(", ")}`);
       for (const f of found) failures.push(`${story.id} [${theme}]: ${f}`);
       await page.close();
     }
