@@ -28,6 +28,31 @@ final class ReadTests: XCTestCase {
         XCTAssertNil(Today.kind(["kind": "today"]))
     }
 
+    func testWhenTheWidgetAsks() {
+        var rome = Calendar(identifier: .gregorian)
+        rome.timeZone = TimeZone(identifier: "Europe/Rome")!
+        func at(_ hour: Int, _ minute: Int = 0) -> Date { rome.date(from: DateComponents(year: 2026, month: 12, day: 29, hour: hour, minute: minute))! }
+        XCTAssertFalse(WidgetServer.due(at(1), seen: nil, calendar: rome))
+        XCTAssertTrue(WidgetServer.due(at(5), seen: at(0, 10), calendar: rome))
+        XCTAssertTrue(WidgetServer.due(at(8), seen: nil, calendar: rome))
+        XCTAssertFalse(WidgetServer.due(at(8, 5), seen: at(8), calendar: rome))
+        XCTAssertEqual(WidgetServer.next(after: at(1), calendar: rome), at(5))
+        XCTAssertEqual(WidgetServer.next(after: at(8), calendar: rome), at(9))
+        XCTAssertNil(Today(picks: [], seen: at(8)).oldDay(at: at(23), calendar: rome))
+        XCTAssertEqual(Today(picks: [], seen: at(8)).oldDay(at: at(24), calendar: rome), at(8))
+        XCTAssertNil(Today(picks: []).oldDay(at: at(8), calendar: rome))
+    }
+
+    func testWhatTheServerSaysToTheWidget() {
+        let now = Date()
+        let body = Data(#"{"picks":[{"id":4,"title":"One","source":"Il Post","minutes":3,"read":true}]}"#.utf8)
+        XCTAssertEqual(WidgetServer.read(status: 200, body: body, now: now),
+                       .five(Today(picks: [Today.Pick(id: 4, title: "One", source: "Il Post", minutes: 3, read: true)], seen: now)))
+        XCTAssertEqual(WidgetServer.read(status: 401, body: nil), .ended)
+        XCTAssertEqual(WidgetServer.read(status: 200, body: Data("<html>".utf8)), .nothing)
+        XCTAssertEqual(WidgetServer.read(status: 502, body: nil), .nothing)
+    }
+
     func testLinksOpenArticlesOnTheServer() {
         XCTAssertEqual(AppLink.path(AppLink.item(42)), "/?item=42")
         XCTAssertNil(AppLink.path(URL(string: "opentodoread://item/zero")!))

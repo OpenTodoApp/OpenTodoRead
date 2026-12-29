@@ -4,8 +4,8 @@ import Security
 /// The certificate a server asks of the phone itself (mutual TLS; spec phone-app, "A server that asks for a
 /// certificate"). iOS gives an app no access to the certificates installed in Settings, which only Apple's apps can use
 /// (QA1745), so the person gives the app their `.p12` file. Its key and certificates go in the app's own keychain, on
-/// this device only; the file and its password are not kept. There is one, for one server, and nothing else of the app
-/// is in the keychain, so forgetting it empties the app's identities, keys and certificates.
+/// this device only; the file and its password are not kept. There is one, for one server, and no other certificate or
+/// key of the app is in the keychain (the widget's is a password there), so forgetting it empties the app's identities, keys and certificates.
 enum ClientIdentity {
     enum Problem: Error, Equatable { case password, unreadable, keychain }
 

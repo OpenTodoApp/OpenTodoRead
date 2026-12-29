@@ -644,6 +644,12 @@ var migrations = []string{
 	 ) STRICT;`,
 	// 59: an address made for newsletters, in the mailbox.
 	`ALTER TABLE mailbox ADD COLUMN letters TEXT NOT NULL DEFAULT '';`,
+	// 60: the keys of the phones' widgets, which open today's five only.
+	`CREATE TABLE widget_keys (
+	   session BLOB PRIMARY KEY REFERENCES sessions(hash) ON DELETE CASCADE, -- the sign-in of the phone, which ends it
+	   hash BLOB NOT NULL UNIQUE,
+	   made_at INTEGER NOT NULL
+	 ) STRICT;`,
 }
 
 const databaseFile = "read.db"

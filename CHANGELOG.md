@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The widget has the five of the day before you open Read.** It asks your server about every hour, from 5 in the morning, and shows as
+  read what you read elsewhere. If the server does not answer, the five it has show their day. This needs the next version of the phone
+  apps. On an iPhone, a server that asks for a certificate leaves the widget as it was.
 - **An address for newsletters.** With your mailbox connected, Read makes an address that only you know. Subscribe with it, and whoever
   writes to it is followed by itself. Change it when you want. A mailbox that is only for newsletters can be connected as such, too, and
   a newsletter you stop following does not come back.

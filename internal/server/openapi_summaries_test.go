@@ -141,6 +141,9 @@ var apiDocs = map[string]apiDoc{
 	"DELETE /api/v1/push/devices/{id}": {"Watchers", "Stops notifying a device."},
 	"POST /api/v1/push/test":           {"Watchers", "Sends a notification to the browser that asks, to try it."},
 
+	"POST /api/v1/widget/key":            {"Your five", "Makes the key of the widget on the phone signed in, in place of the one it had: it opens the five for the widget and nothing else, and ends with the phone's sign-in. In the app: a token cannot."},
+	"GET /api/v1/widget/today":           {"Your five", "The five of today as a phone's widget shows them, with the widget's own key as the bearer; chosen at the first call of the day."},
+	"DELETE /api/v1/widget/key":          {"Your five", "Ends the widget's key it is called with."},
 	"GET /api/v1/today":                  {"Your five", "The person's five of today, each with why it was chosen and its signals, and the next best beyond them; chosen at the first call of the day."},
 	"POST /api/v1/today/again":           {"Your five", "Chooses the five anew."},
 	"PUT /api/v1/today":                  {"Your five", "Sets the five by hand or as an agent: up to 10 articles, best first, each with why."},

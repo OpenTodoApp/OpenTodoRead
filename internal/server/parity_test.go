@@ -188,6 +188,9 @@ var ways = map[string]way{
 	"DELETE /api/v1/marks/{id}":          {mcp: "change_highlight", cli: "highlights -rm"},
 
 	// The five of today.
+	"POST /api/v1/widget/key":            {only: "the phone app's widget; get_today and otr today give the five"},
+	"GET /api/v1/widget/today":           {only: "the phone app's widget; get_today and otr today give the five"},
+	"DELETE /api/v1/widget/key":          {only: "the phone app's widget"},
 	"GET /api/v1/today":                  {mcp: "get_today", cli: "today"},
 	"PUT /api/v1/today":                  {mcp: "pick_today", cli: "today"},
 	"POST /api/v1/today/again":           {mcp: "today_candidates", cli: "today"},

@@ -220,6 +220,7 @@ func New(c Config) *Server {
 	s.importRoutes()
 	s.askRoutes()
 	s.todayRoutes()
+	s.widgetRoutes()
 	s.correctRoutes()
 	s.orderRoutes()
 	s.backRoutes()
@@ -251,8 +252,11 @@ func (s *Server) handle(pattern string, p policy, h handler) {
 			return
 		}
 		who := s.visitor
-		if p.kind == rssApp.kind {
+		switch p.kind {
+		case rssApp.kind:
 			who = s.appVisitor
+		case widgetKey.kind:
+			who = s.widgetVisitor
 		}
 		v, err := who(r)
 		switch {

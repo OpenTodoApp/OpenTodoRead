@@ -8,18 +8,35 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import android.text.format.DateUtils
 import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
+import java.time.LocalDate
+import java.time.ZoneId
+import kotlin.concurrent.thread
 
 /**
- * "Your five" on the home screen: today's five as the page last told them, the ones read in a quieter colour, each
- * opening its article in the app (`/?item=ID`), the title opening Read. Nothing is fetched by the widget itself: it
- * has no session, so it shows what the app saw, and says to open Read when it has seen nothing. What is shown fits its
- * height (WidgetFit), so no row is cut.
+ * "Your five" on the home screen: today's five, the ones read in a quieter colour, each opening its article in the app
+ * (`/?item=ID`), the title opening Read. About every hour the widget asks the server (WidgetServer); without an answer
+ * it keeps what it has, with its day once that is not today, and says to open Read when it has seen nothing. What is
+ * shown fits its height (WidgetFit), so no row is cut.
  */
 class TodayWidget : AppWidgetProvider() {
-    override fun onUpdate(c: Context, manager: AppWidgetManager, ids: IntArray) = draw(c, manager, ids)
+    override fun onUpdate(c: Context, manager: AppWidgetManager, ids: IntArray) {
+        draw(c, manager, ids)
+        if (Prefs.widgetKey(c) == null) return
+        val app = c.applicationContext
+        val asking = goAsync()
+        thread {
+            try {
+                WidgetServer.ask(app)
+                refresh(app)
+            } finally {
+                asking.finish()
+            }
+        }
+    }
 
     /** Made taller or shorter. */
     override fun onAppWidgetOptionsChanged(c: Context, manager: AppWidgetManager, id: Int, options: Bundle) =
@@ -29,6 +46,8 @@ class TodayWidget : AppWidgetProvider() {
         private val rows = intArrayOf(R.id.row1, R.id.row2, R.id.row3, R.id.row4, R.id.row5)
         private val titles = intArrayOf(R.id.title1, R.id.title2, R.id.title3, R.id.title4, R.id.title5)
         private val sources = intArrayOf(R.id.source1, R.id.source2, R.id.source3, R.id.source4, R.id.source5)
+
+        private const val DAY = DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_NO_YEAR or DateUtils.FORMAT_ABBREV_ALL
 
         fun refresh(c: Context) {
             val manager = AppWidgetManager.getInstance(c)
@@ -48,6 +67,7 @@ class TodayWidget : AppWidgetProvider() {
         internal fun views(c: Context, height: Int): RemoteViews {
             val origin = Prefs.origin(c)
             val today = origin?.let { Prefs.today(c) }
+            val old = Prefs.seen(c)?.takeIf { it.atZone(ZoneId.systemDefault()).toLocalDate() != LocalDate.now() }
             val v = RemoteViews(c.packageName, R.layout.widget_today)
             v.setOnClickPendingIntent(R.id.widget_head, open(c, 0, null))
             val metrics = c.resources.displayMetrics
@@ -58,6 +78,7 @@ class TodayWidget : AppWidgetProvider() {
                 R.id.widget_count,
                 when {
                     today == null -> ""
+                    old != null -> DateUtils.formatDateTime(c, old.toEpochMilli(), DAY)
                     today.left == 0 -> c.getString(R.string.widget_done)
                     else -> c.resources.getQuantityString(R.plurals.widget_left, today.left, today.left)
                 },

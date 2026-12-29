@@ -265,6 +265,8 @@ func who(p policy) string {
 	switch {
 	case p.kind == "public":
 		parts = append(parts, "No sign-in needed ("+p.reason+").")
+	case p.kind == widgetKey.kind:
+		parts = append(parts, "With the key of a phone's widget, `otw_…`, as the bearer, and nothing else.")
 	default:
 		parts = append(parts, "Signed in, with a session or a token.")
 	}
@@ -480,6 +482,8 @@ func buildOpenAPI(routes []route) (map[string]any, []string) {
 		switch {
 		case rt.policy.kind == "public":
 			op["security"] = []any{}
+		case rt.policy.kind == widgetKey.kind:
+			op["security"] = []any{map[string]any{"widget": []any{}}}
 		case rt.policy.humans:
 			op["security"] = []any{map[string]any{"session": []any{}}}
 		}
@@ -533,7 +537,7 @@ func buildOpenAPI(routes []route) (map[string]any, []string) {
 			}
 			errs[code][name] = true
 		}
-		if rt.policy.kind != "public" {
+		if rt.policy.kind == signedIn.kind {
 			add(http.StatusUnauthorized, "signed_out")
 		}
 		if rt.policy.humans {
@@ -593,6 +597,7 @@ func buildOpenAPI(routes []route) (map[string]any, []string) {
 		"components": map[string]any{
 			"securitySchemes": map[string]any{
 				"token":   map[string]any{"type": "http", "scheme": "bearer", "description": "An API token, `otr_…`, made in Settings › Connected apps or with `otr login`."},
+				"widget":  map[string]any{"type": "http", "scheme": "bearer", "description": "The key of a phone's widget, `otw_…`, which opens its own routes only."},
 				"session": map[string]any{"type": "apiKey", "in": "cookie", "name": "__Host-read", "description": "The app's session cookie (`read` over plain http)."},
 			},
 			"schemas": map[string]any{"Error": map[string]any{

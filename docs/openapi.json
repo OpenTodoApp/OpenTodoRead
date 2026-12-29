@@ -38,6 +38,11 @@
         "description": "An API token, `otr_…`, made in Settings › Connected apps or with `otr login`.",
         "scheme": "bearer",
         "type": "http"
+      },
+      "widget": {
+        "description": "The key of a phone's widget, `otw_…`, which opens its own routes only.",
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -4174,7 +4179,7 @@
                 }
               }
             },
-            "description": "Unauthorized: `signed_out`"
+            "description": "Unauthorized: `signed_out`, `token`"
           }
         },
         "summary": "One article with its safe content, its state, its story and what it echoes.",
@@ -6509,7 +6514,7 @@
                 }
               }
             },
-            "description": "Unauthorized: `signed_out`"
+            "description": "Unauthorized: `signed_out`, `token`"
           }
         },
         "summary": "The person's mailbox, how it is read, and who sends newsletters there.",
@@ -19029,7 +19034,7 @@
                 }
               }
             },
-            "description": "Unauthorized: `signed_out`"
+            "description": "Unauthorized: `signed_out`, `token`"
           }
         },
         "summary": "The person's five of today, each with why it was chosen and its signals, and the next best beyond them; chosen at the first call of the day.",
@@ -20946,7 +20951,7 @@
                 }
               }
             },
-            "description": "Unauthorized: `signed_out`"
+            "description": "Unauthorized: `signed_out`, `token`"
           },
           "403": {
             "content": {
@@ -21561,6 +21566,151 @@
         "summary": "Marks what a watcher found as seen.",
         "tags": [
           "Watchers"
+        ]
+      }
+    },
+    "/api/v1/widget/key": {
+      "delete": {
+        "description": "With the key of a phone's widget, `otw_…`, as the bearer, and nothing else.",
+        "operationId": "deleteWidgetKey",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "widget": []
+          }
+        ],
+        "summary": "Ends the widget's key it is called with.",
+        "tags": [
+          "Your five"
+        ]
+      },
+      "post": {
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
+        "operationId": "postWidgetKey",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`, `token`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Makes the key of the widget on the phone signed in, in place of the one it had: it opens the five for the widget and nothing else, and ends with the phone's sign-in. In the app: a token cannot.",
+        "tags": [
+          "Your five"
+        ]
+      }
+    },
+    "/api/v1/widget/today": {
+      "get": {
+        "description": "With the key of a phone's widget, `otw_…`, as the bearer, and nothing else.",
+        "operationId": "getWidgetToday",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "picks": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "minutes": {
+                            "type": "integer"
+                          },
+                          "read": {
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "minutes",
+                          "read",
+                          "source",
+                          "title"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "picks"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `widget_key`"
+          }
+        },
+        "security": [
+          {
+            "widget": []
+          }
+        ],
+        "summary": "The five of today as a phone's widget shows them, with the widget's own key as the bearer; chosen at the first call of the day.",
+        "tags": [
+          "Your five"
         ]
       }
     }
