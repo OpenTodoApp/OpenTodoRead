@@ -878,7 +878,7 @@ export const en = {
   greeting: (hour: number, name: string) =>
     `${hour < 5 || hour >= 18 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon'}${name && `, ${name}`}`,
   pickUp: 'Go on',
-  letGo: 'Let it go',
+  letGo: 'Remove from here',
   readThis: 'Read',
   othersOfToday: 'The others of today',
   fromYourMemory: 'From your memory',
@@ -927,6 +927,8 @@ export const en = {
   noEpisodeFound: 'No episode has these words.',
   pinPodcast: 'Pin',
   podcastPinned: 'Pinned',
+  markHeard: 'Mark heard',
+  markUnheard: 'Mark not heard',
   markAllHeard: 'Mark all heard',
   markAllHeardAsk: (n: number) => (n === 1 ? 'Mark 1 episode heard?' : `Mark ${n} episodes heard?`),
   markAllHeardBody: (podcast: string) => `Every new episode of “${podcast}”. This cannot be undone.`,
@@ -2604,7 +2606,7 @@ export const it: Words = {
   greeting: (hour: number, name: string) =>
     `${hour < 5 || hour >= 18 ? 'Buonasera' : hour < 13 ? 'Buongiorno' : 'Buon pomeriggio'}${name && `, ${name}`}`,
   pickUp: 'Riprendi',
-  letGo: 'Lascia andare',
+  letGo: 'Togli da qui',
   readThis: 'Leggi',
   othersOfToday: 'Le altre di oggi',
   fromYourMemory: 'Dalla tua memoria',
@@ -2652,6 +2654,8 @@ export const it: Words = {
   noEpisodeFound: 'Nessun episodio ha queste parole.',
   pinPodcast: 'Fissa',
   podcastPinned: 'Fissato',
+  markHeard: 'Segna come ascoltato',
+  markUnheard: 'Segna come non ascoltato',
   markAllHeard: 'Segna tutti ascoltati',
   markAllHeardAsk: (n: number) =>
     n === 1 ? 'Segnare 1 episodio come ascoltato?' : `Segnare ${n} episodi come ascoltati?`,

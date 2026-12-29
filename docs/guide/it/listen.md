@@ -7,10 +7,12 @@ Un podcast non è un articolo da smaltire: è per la passeggiata, la cucina, gli
 - **L’episodio da riprendere**, sui colori della sua copertina. Se nessuno è a metà, è il più nuovo che non hai iniziato.
 - **Lasciati a metà**: gli altri episodi che hai iniziato.
 - **I tuoi podcast**: le loro copertine. Scegline uno per la sua pagina.
-- **Giorno per giorno**: gli episodi nuovi, con una spunta su quelli ascoltati.
+- **Giorno per giorno**: gli episodi nuovi.
 - **Per dopo**: quelli che hai rimandato.
 
-Il pulsante di ognuno lo fa partire, e il titolo lo apre. I puntini accanto, o un dito tenuto premuto, lo rimandano, lo mettono in una raccolta, lo segnano come ascoltato o lo lasciano andare. La lente cerca solo tra gli episodi.
+Il primo episodio ha il player intero: trascina la linea, vai indietro o avanti, cambia velocità. Il pulsante degli altri li fa partire, e il titolo apre l’episodio.
+
+**Segna come ascoltato** manda via un episodio con cui hai finito, anche a metà: esce dalla pagina, dal player e da **In coda**. È sotto il player, qui e nella pagina dell’episodio, e nei puntini di ogni episodio, o con un dito tenuto premuto. **Annulla** lo riporta. I puntini servono anche a rimandare un episodio o a metterlo in una raccolta. La lente cerca solo tra gli episodi.
 
 Mentre leggi un articolo sul telefono, un episodio in pausa si fa da parte. Torna su con il dito e riappare.
 

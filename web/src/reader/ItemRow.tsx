@@ -28,6 +28,8 @@ export type Decide = {
   /** Puts it in a collection or takes it out, and says whether that was saved. */
   onCollect: (item: Item, collection: string, on: boolean) => Promise<boolean>
   onSkip: (item: Item) => void
+  /** Says that an episode was heard, or, of one that was, that it was not. */
+  onHeard?: (item: Item) => void
   /** A press on the card, which may become a drag. */
   onGrab?: (item: Item, e: PointerEvent<HTMLElement>) => void
 }

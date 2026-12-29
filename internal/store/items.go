@@ -481,7 +481,7 @@ func (q Query) where() (string, []any) {
 		where = append(where, isLater)
 	}
 	if q.Heard {
-		where = append(where, "coalesce(st.heard, 0) > 0")
+		where = append(where, "coalesce(st.heard, 0) > 0 AND coalesce(st.read_at, 0) = 0")
 	}
 	if q.Episodes {
 		where = append(where, isAudio+" AND coalesce(st.heard, 0) = 0")

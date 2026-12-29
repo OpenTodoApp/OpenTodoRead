@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Podcasts you are done with go away.** An episode marked heard could stay at the top of Podcasts for good, and *Let it go* did nothing
+  to it. Now **Mark heard** sends it away at once, from the page, the player and Up next, with an Undo. It is on the podcasts' page, on
+  the episode's own page and behind the dots, always with the same name. The first episode of the page has the whole player, too.
+- *For scripts and agents:* the episodes half heard (`show=listening`, `otr listen`) no longer include those you marked read.
 - **Each piece of news once.** When several of your sources carry the same news, a list shows it on one row. Beside its source, **+2
   sources** opens the others under it, each with its title. Read one, put it off or skip it, and the others are no longer unread. Read
   also recognises the same news much better than before, by its title and its text, on your server and without AI. If you want every

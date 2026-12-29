@@ -853,7 +853,7 @@ export const ru: Words = {
   greeting: (hour, name) =>
     `${hour < 5 || hour >= 18 ? 'Добрый вечер' : hour < 12 ? 'Доброе утро' : 'Добрый день'}${name && `, ${name}`}`,
   pickUp: 'Продолжить',
-  letGo: 'Отпустить',
+  letGo: 'Убрать отсюда',
   readThis: 'Читать',
   othersOfToday: 'Остальные на сегодня',
   fromYourMemory: 'Из вашей памяти',
@@ -901,6 +901,8 @@ export const ru: Words = {
   noEpisodeFound: 'Выпусков с такими словами нет.',
   pinPodcast: 'Закрепить',
   podcastPinned: 'Закреплён',
+  markHeard: 'Отметить прослушанным',
+  markUnheard: 'Отметить непрослушанным',
   markAllHeard: 'Отметить всё прослушанным',
   markAllHeardAsk: (n) => `Отметить прослушанными ${n} ${p(n, 'выпуск', 'выпуска', 'выпусков')}?`,
   markAllHeardBody: (podcast) => `Все новые выпуски «${podcast}». Отменить это нельзя.`,

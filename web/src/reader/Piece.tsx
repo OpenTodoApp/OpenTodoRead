@@ -214,13 +214,24 @@ export function Piece({
 const ring = (decide?: Decide) => (decide?.selected ? 'outline-2 outline-offset-8 outline-focus' : '')
 
 /** The way to the reasons and the actions: with a pointer once the card has it, with a finger only for who reads the
- * screen aloud, since holding the card does the same. */
-export function Dots({ words, item, onClick }: { words: Words; item: Item; onClick: () => void }) {
+ * screen aloud, since holding the card does the same. shown keeps them in sight with a pointer, as among the podcasts,
+ * where nothing else says that an episode can be sent away. */
+export function Dots({
+  words,
+  item,
+  shown = false,
+  onClick,
+}: {
+  words: Words
+  item: Item
+  shown?: boolean
+  onClick: () => void
+}) {
   return (
     <Button
       variant="ghost"
       size="sm"
-      className="ui-btn--icon group-hover/piece:opacity-100 focus-visible:opacity-100 pointer-coarse:sr-only pointer-fine:opacity-0"
+      className={`ui-btn--icon group-hover/piece:opacity-100 focus-visible:opacity-100 pointer-coarse:sr-only ${shown ? '' : 'pointer-fine:opacity-0'}`}
       aria-label={words.whyAndActions(item.title)}
       aria-haspopup="dialog"
       onClick={onClick}
