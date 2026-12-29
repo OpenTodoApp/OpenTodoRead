@@ -301,16 +301,26 @@ func (s *Store) FetchAllNow(ctx context.Context, now time.Time) (int, error) {
 // Subscriptions lists the sources followed, by folder and name, with how many items are among the
 // unread at now (what is put off until later is not).
 func (s *Store) Subscriptions(ctx context.Context, now time.Time) ([]Subscription, error) {
+	return s.subscriptions(ctx, now, listedNow)
+}
+
+// SubscriptionsOnce is Subscriptions counting what Query.Once lists: not another article on news the person knows.
+func (s *Store) SubscriptionsOnce(ctx context.Context, now time.Time) ([]Subscription, error) {
+	return s.subscriptions(ctx, now, listedNow+" AND NOT "+known)
+}
+
+func (s *Store) subscriptions(ctx context.Context, now time.Time, listed string) ([]Subscription, error) {
 	logins, err := s.sourceLogins.Load()
 	if err != nil {
 		return nil, err
 	}
 	var chosen, since int64
+	// #nosec G202 -- fixed conditions of this package; values are parameters
 	rows, err := s.rd.QueryContext(ctx, "SELECT "+sourceColumns+`, sub.title, sub.folder, sub.every, sub.pages, sub.created_at,
 		(SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id
-		 WHERE i.source_id = s.id AND `+listedNow+`),
+		 WHERE i.source_id = s.id AND `+listed+`),
 		(SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id
-		 WHERE i.source_id = s.id AND `+isAudio+` AND `+listedNow+`),
+		 WHERE i.source_id = s.id AND `+isAudio+` AND `+listed+`),
 		coalesce((SELECT avg(audio) >= 0.5 FROM (SELECT `+isAudio+` AS audio FROM items i
 		 WHERE i.source_id = s.id ORDER BY i.published DESC LIMIT 10)), 0), s.picture, s.about, sub.shows
 		FROM subscriptions sub JOIN sources s ON s.id = sub.source_id LEFT JOIN folder_ways w ON w.folder = sub.folder

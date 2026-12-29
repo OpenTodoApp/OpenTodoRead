@@ -39,6 +39,7 @@ export const en = {
   everything: 'Everything',
   readOnes: 'Read',
   coveredBy: (n: number) => (n === 1 ? 'One more source on this' : `${n} more sources on this`),
+  moreSources: (n: number) => (n === 1 ? '+1 source' : `+${n} sources`),
   byRule: (c: string) => `A rule put it in ${c}`,
   backAt: (when: string) => `Back ${when}`,
   whenTime: 'When you have time',
@@ -361,9 +362,29 @@ export const en = {
   removeAILabels: 'Remove the AI’s',
   removeLabel: (l: string) => `Take it out of ${l}`,
   rules: 'Rules',
+  ruleSayLabel: 'Write a rule in your own words',
+  ruleSayPlaceholder: 'For example: put long interviews with scientists off to the weekend',
+  ruleSaySend: 'Make the rule',
+  ruleSaying: 'Making the rule…',
+  ruleLeft: (what: string) => `Not in the rule: ${what}`,
+  ruleAboutPlaceholder: 'For example: celebrity gossip, not cinema',
+  ruleAsks: (n: number, days: number) =>
+    `${n === 1 ? 'article' : 'articles'} of the last ${days} days for the AI to read`,
+  ruleAsk: (n: number) => (n === 1 ? 'Try it on the newest one' : `Try it on the newest ${n}`),
+  ruleAsking: 'The AI is reading…',
+  ruleAsked: (n: number) => `of the newest ${n} articles`,
+  ruleAskNow: (n: number) =>
+    n === 1
+      ? 'Saved, the AI also reads the 1 still unread'
+      : n > 200
+        ? 'Saved, the AI also reads the newest 200 still unread'
+        : `Saved, the AI also reads the ${n} still unread`,
+  ruleWaiting: (n: number) => (n === 1 ? 'The AI has 1 article to read' : `The AI has ${n} articles to read`),
+  ruleNoAI: 'It waits: no AI is set up',
   ruleStarts: 'When an article arrives',
   ruleJoin: { with: 'with', and: 'and', then: 'then' },
   ruleFields: {
+    about: 'Subject',
     title: 'Title',
     text: 'Text',
     author: 'Author',
@@ -419,6 +440,7 @@ export const en = {
     long: ['Long podcasts, at the weekend', 'more than 40 minutes, put off'],
   },
   ruleSay: {
+    about: ['about', 'not about'],
     title: ['title with', 'title without'],
     text: ['text with', 'text without'],
     author: ['by', 'not by'],
@@ -627,6 +649,7 @@ export const en = {
   readAtEnd: 'Mark read at the end of an article',
   fiveFirst: 'Open on the five of today',
   fiveFirstLine: 'Off, Read opens on every unread article, by date.',
+  newsOnce: 'Show each piece of news once',
   suggestions: 'Suggest rules from what I skip',
   byDay: 'By day',
   byNight: 'At night',
@@ -855,7 +878,7 @@ export const en = {
   greeting: (hour: number, name: string) =>
     `${hour < 5 || hour >= 18 ? 'Good evening' : hour < 12 ? 'Good morning' : 'Good afternoon'}${name && `, ${name}`}`,
   pickUp: 'Go on',
-  letGo: 'Let it go',
+  letGo: 'Remove from here',
   readThis: 'Read',
   othersOfToday: 'The others of today',
   fromYourMemory: 'From your memory',
@@ -949,6 +972,8 @@ export const en = {
   noEpisodeFound: 'No episode has these words.',
   pinPodcast: 'Pin',
   podcastPinned: 'Pinned',
+  markHeard: 'Mark heard',
+  markUnheard: 'Mark not heard',
   markAllHeard: 'Mark all heard',
   markAllHeardAsk: (n: number) => (n === 1 ? 'Mark 1 episode heard?' : `Mark ${n} episodes heard?`),
   markAllHeardBody: (podcast: string) => `Every new episode of “${podcast}”. This cannot be undone.`,
@@ -1734,6 +1759,7 @@ export const en = {
       tag: 'Who and what articles are about',
       pick: 'Choosing your five',
       'draft-prompt': 'Rewriting your instructions',
+      about: 'Rules on what articles are about',
       collect: 'Putting articles in collections',
       write: 'Writing what is said in podcasts',
       speak: 'Saying articles',
@@ -1796,6 +1822,7 @@ export const it: Words = {
   everything: 'Tutto',
   readOnes: 'Letti',
   coveredBy: (n: number) => (n === 1 ? 'Ne scrive anche un’altra fonte' : `Ne scrivono altre ${n} fonti`),
+  moreSources: (n: number) => (n === 1 ? '+1 fonte' : `+${n} fonti`),
   byRule: (c: string) => `Una regola l’ha messo in ${c}`,
   backAt: (when: string) => `Torna ${when}`,
   whenTime: 'Quando hai tempo',
@@ -2113,9 +2140,29 @@ export const it: Words = {
   removeAILabels: 'Togli quelle dell’AI',
   removeLabel: (l: string) => `Togli da ${l}`,
   rules: 'Regole',
+  ruleSayLabel: 'Scrivi una regola a parole tue',
+  ruleSayPlaceholder: 'Per esempio: rimanda al weekend le interviste lunghe a scienziati',
+  ruleSaySend: 'Crea la regola da questa frase',
+  ruleSaying: 'Preparo la regola…',
+  ruleLeft: (what: string) => `Non è nella regola: ${what}`,
+  ruleAboutPlaceholder: 'Per esempio: gossip sulle celebrità, non il cinema',
+  ruleAsks: (n: number, days: number) =>
+    `${n === 1 ? 'articolo' : 'articoli'} degli ultimi ${days} giorni da far leggere all’AI`,
+  ruleAsk: (n: number) => (n === 1 ? 'Prova sul più recente' : `Prova sui ${n} più recenti`),
+  ruleAsking: 'L’AI sta leggendo…',
+  ruleAsked: (n: number) => (n === 1 ? 'sull’articolo più recente' : `dei ${n} articoli più recenti`),
+  ruleAskNow: (n: number) =>
+    n === 1
+      ? 'Salvata, l’AI legge anche l’unico ancora da leggere'
+      : n > 200
+        ? 'Salvata, l’AI legge anche i 200 più recenti ancora da leggere'
+        : `Salvata, l’AI legge anche i ${n} ancora da leggere`,
+  ruleWaiting: (n: number) => (n === 1 ? 'L’AI ha 1 articolo da leggere' : `L’AI ha ${n} articoli da leggere`),
+  ruleNoAI: 'In attesa: nessuna AI configurata',
   ruleStarts: 'Quando arriva un articolo',
   ruleJoin: { with: 'con', and: 'e', then: 'allora' },
   ruleFields: {
+    about: 'Argomento',
     title: 'Titolo',
     text: 'Testo',
     author: 'Autore',
@@ -2173,6 +2220,7 @@ export const it: Words = {
     long: ['I podcast lunghi, nel weekend', 'più di 40 minuti, rimandati'],
   },
   ruleSay: {
+    about: ['su', 'non su'],
     title: ['titolo con', 'titolo senza'],
     text: ['testo con', 'testo senza'],
     author: ['di', 'non di'],
@@ -2378,6 +2426,7 @@ export const it: Words = {
   readAtEnd: 'Segna letto alla fine di un articolo',
   fiveFirst: 'Apri sui cinque di oggi',
   fiveFirstLine: 'Se è spento, Read si apre su tutti gli articoli non letti, per data.',
+  newsOnce: 'Mostra ogni notizia una volta sola',
   suggestions: 'Proponi regole da ciò che salto',
   byDay: 'Di giorno',
   byNight: 'Di notte',
@@ -2602,7 +2651,7 @@ export const it: Words = {
   greeting: (hour: number, name: string) =>
     `${hour < 5 || hour >= 18 ? 'Buonasera' : hour < 13 ? 'Buongiorno' : 'Buon pomeriggio'}${name && `, ${name}`}`,
   pickUp: 'Riprendi',
-  letGo: 'Lascia andare',
+  letGo: 'Togli da qui',
   readThis: 'Leggi',
   othersOfToday: 'Le altre di oggi',
   fromYourMemory: 'Dalla tua memoria',
@@ -2695,6 +2744,8 @@ export const it: Words = {
   noEpisodeFound: 'Nessun episodio ha queste parole.',
   pinPodcast: 'Fissa',
   podcastPinned: 'Fissato',
+  markHeard: 'Segna come ascoltato',
+  markUnheard: 'Segna come non ascoltato',
   markAllHeard: 'Segna tutti ascoltati',
   markAllHeardAsk: (n: number) =>
     n === 1 ? 'Segnare 1 episodio come ascoltato?' : `Segnare ${n} episodi come ascoltati?`,
@@ -3487,6 +3538,7 @@ export const it: Words = {
       tag: 'Di chi e di cosa parlano gli articoli',
       pick: 'Scegliere i tuoi 5',
       'draft-prompt': 'Riscrivere le tue istruzioni',
+      about: 'Regole su cosa trattano gli articoli',
       collect: 'Mettere gli articoli nelle raccolte',
       write: 'Scrivere quello che si dice nei podcast',
       speak: 'Leggere articoli ad alta voce',

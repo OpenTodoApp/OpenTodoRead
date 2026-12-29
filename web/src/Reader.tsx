@@ -91,6 +91,7 @@ import { readOffline, sendReads, tellPlace } from './offline/reads'
 import { refreshCopy } from './offline/copy'
 import { FirstSource } from './reader/FirstSource'
 import { TodayPage } from './reader/TodayPage'
+import { rowOf, withVersionRead } from './reader/versions'
 import { useHalfway } from './reader/useHalfway'
 import { GalaxyPage } from './galaxy/GalaxyPage'
 import { AddSource } from './sources/AddSource'
@@ -593,7 +594,10 @@ export function Reader({
 
   /** Changes an article everywhere it is shown; not in the list when it is told apart (list.decided). */
   function put(item: Item, change: Partial<Item>, inList = true) {
-    const set = (i: Item) => (i.id === item.id ? { ...i, ...change } : i)
+    const set = (i: Item) => {
+      if (i.id === item.id) return { ...i, ...change }
+      return change.read === undefined ? i : withVersionRead(i, item.id, change.read)
+    }
     const all = (list: Item[]) => list.map(set)
     if (inList) setItems(all)
     list.changeWaiting(all)
@@ -622,6 +626,7 @@ export function Reader({
 
   /** Puts an article where the person says it is. Its row stays, with other words, and it can be undone for a while. */
   function move(item: Item, to: Move) {
+    if (to === 'read' && isEpisode(item) && !item.read) return hearOut(item)
     const change = moved(to)
     put(item, change)
     tell(item.id, to, to === 'later' ? { later: 'someday' } : { state: to })
@@ -646,7 +651,7 @@ export function Reader({
     if (at.finished) patch(id, { read: true })
   }
 
-  const { failed: unqueued } = useQueue()
+  const { failed: unqueued, items: queued, queue } = useQueue()
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect
     if (unqueued) setProblem(words.offline)
@@ -730,6 +735,24 @@ export function Reader({
     })
     put(item, change, false)
     tell(item.id, state, { read: true })
+  }
+
+  /** The person says that they heard an episode: it leaves the player, what is lined up and the first page of the
+   * podcasts, and would start over. Of one that was heard, that it was not. */
+  function hearOut(item: Item) {
+    if (item.read) return patch(item.id, { read: false })
+    // Its last word on where it is comes before ours.
+    if (player?.shown().now?.item.id === item.id) player.close()
+    const lined = queued.some((i) => i.id === item.id)
+    if (lined) queue?.leave(item.id)
+    const change = { ...moved('read'), position: undefined }
+    list.decided(item, words.heard, change, () => {
+      put({ ...item, ...change }, asIt(item, change), false)
+      tell(item.id, stateOf(item), backTo(item))
+      if (lined) queue?.add([item])
+    })
+    put(item, change, false)
+    tell(item.id, 'read', { state: 'read', position: 0 })
   }
 
   /** A pull on a phone: the sources are asked for what is new, then the list and the counts are read again. */
@@ -932,7 +955,7 @@ export function Reader({
   const inLibrary = under === '/library' && (!!open || !library.typed.trim() || library.loaded)
   const scope = memory || (page && page !== '/library') || settings ? 'everywhere' : open ? 'article' : 'list'
   const around = inLibrary ? library.items : laid ? [] : shown
-  const at = around.findIndex((i) => i.id === (open?.id ?? peek))
+  const at = rowOf(around, open?.id ?? peek)
   const peeked = open ? undefined : around[at]
   /** Marks the article a person is on, read or not, and goes on to the next: open when it was, else its row. */
   function mark(item: Item, read: boolean) {
@@ -1031,7 +1054,7 @@ export function Reader({
     }
     const left = (i: Item) => i.id !== it.id && waits(i)
     if (under === '/explore') return explore?.shelves.flatMap((s) => s.items).find(left)
-    const at = shown.findIndex((i) => i.id === it.id)
+    const at = rowOf(shown, it.id)
     return shown.slice(at + 1).find(left) ?? shown.find(left) ?? items.find(left)
   }
   // Today's own page, unless a search is being written or there is nothing at all to show.
@@ -1053,6 +1076,7 @@ export function Reader({
     // Out of the collection looked at, its card goes, with a way back.
     onCollect: (it, c, on) => (!on && place.label === c ? collect(it, c) : setLabel(it, c, on)),
     onSkip: skip,
+    onHeard: hearOut,
     onGrab: grab,
   })
   /** What a card of Explore can decide: gone at once, as it is nowhere else on the page. */
@@ -1188,7 +1212,7 @@ export function Reader({
     searchRef.current?.focus()
   }
   /** What an episode does on the pages of the podcasts. */
-  const episodes = { onOpen: (it: Item) => void show(it), onListen: listenTo, decide: deciding, onLetGo: letGo }
+  const episodes = { onOpen: (it: Item) => void show(it), onListen: listenTo, decide: deciding }
   /** What the button that says where an article is does with it. */
   const moves = {
     onMove: move,
@@ -1540,6 +1564,7 @@ export function Reader({
                         more={rest > 0}
                         decide={deciding}
                         onOpen={(it) => void show(it)}
+                        onVersion={(id) => void openById(id)}
                         onListen={listenTo}
                         onCorrect={(it, more) => void list.correct(it, more)}
                         onResume={resume}
@@ -1570,6 +1595,7 @@ export function Reader({
                           number: list.order === 'own' ? i + 1 : undefined,
                           active: open?.id === item.id,
                           onOpen: (it: Item) => void show(it),
+                          onVersion: (id: number) => void openById(id),
                           onCorrect: (it: Item, more: boolean) => void list.correct(it, more),
                           decide: deciding(item),
                         }
@@ -1659,6 +1685,10 @@ export function Reader({
                         onOpen={(it) => void show(it)}
                         onBack={article.close}
                         onPatch={patch}
+                        onHeard={() => {
+                          hearOut(open)
+                          if (!open.read) article.close()
+                        }}
                         onCorrect={(more) => void list.correct(open, more)}
                         onLabel={(_, label, on) => void setLabel(open, label, on)}
                         onRemoveAILabels={removeAILabels}

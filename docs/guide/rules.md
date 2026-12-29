@@ -2,6 +2,19 @@
 
 A rule does the boring part for you: when an article like this arrives, do that. For example, mark read whatever has “sponsored” in the title, or put [off](deciding.md) long podcasts until the weekend.
 
+## In your own words
+
+With an [AI](ai.md) set up, write the rule as you would say it, at the top of **Settings › Rules**: “put long interviews with scientists off to the weekend”. Read turns it into the blocks below, tries it on your articles and waits: nothing is saved until you choose **Create the rule**. What it could not put in the rule, it says.
+
+Such a rule can have one more block, **Subject**: what the article is about, in your words, such as “celebrity gossip, not cinema”. No list of words would find that, so your AI reads the title and the start of each article that meets the other blocks, and decides.
+
+- It costs a little for each article. Add a source, a folder or a kind to have it read fewer. **Settings › Statistics** shows what it used.
+- It acts within some minutes of an article arriving. When you save the rule, it also reads your unread articles of the last 30 days, the newest 200 at most.
+- It can be wrong. When it is not sure it leaves the article alone, and what a rule does you can undo on the article.
+- Your AI is off or does not answer: the articles wait, and nothing happens to them.
+
+Without an AI you have everything else on this page, and none of it needs one.
+
 ## Making one
 
 Choose **New rule** in **Settings › Rules**, or one of the four to start from. A rule reads from top to bottom:
@@ -50,4 +63,4 @@ Sometimes one subject is everywhere: an election, a tournament, a launch. Search
 
 ## From elsewhere
 
-`otr rules` and `otr mute`, the API and an agent over MCP do the same.
+`otr rules` (with `-say "your sentence"` too) and `otr mute`, the API and an agent over MCP do the same.

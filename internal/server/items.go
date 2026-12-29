@@ -35,7 +35,7 @@ func (s *Server) itemRoutes() {
 	s.handle("GET /api/v1/rules", signedIn, s.rules)
 	s.handle("POST /api/v1/rules", signedIn, s.addRule)
 	s.handle("PATCH /api/v1/rules/{id}", signedIn, s.changeRule)
-	s.handle("POST /api/v1/rules/preview", signedIn, s.previewRule)
+	s.handle("POST /api/v1/rules/preview", signedIn, s.patiently(s.previewRule))
 	s.handle("DELETE /api/v1/rules/{id}", signedIn, s.deleteRule)
 	s.handle("GET /api/v1/suggestions", signedIn, s.suggestions)
 	s.handle("POST /api/v1/suggestions/dismiss", signedIn, s.dismiss)
@@ -87,6 +87,9 @@ type itemView struct {
 	Labels []string `json:"labels"`
 	// AILabels are the labels the AI put on it; a temporary one the AI made too.
 	AILabels []store.AILabel `json:"aiLabels,omitempty"`
+	// Versions are the other articles on the same news, the newest first: in a list that shows each piece of news once,
+	// where they have no row of their own.
+	Versions []versionView `json:"versions,omitempty"`
 	// Covered is how many other sources write about the same news; ByRule the collection a rule put it in.
 	Covered int    `json:"covered,omitempty"`
 	ByRule  string `json:"byRule,omitempty"`
@@ -115,6 +118,24 @@ type spokenView struct {
 	Voice   string            `json:"voice"`
 	Seconds int               `json:"seconds"`
 	Marks   []store.SoundMark `json:"marks"`
+}
+
+// versionView is another article on the same news.
+type versionView struct {
+	ID         int64  `json:"id"`
+	SourceID   string `json:"sourceId"`
+	SourceName string `json:"source"`
+	Title      string `json:"title"`
+	Published  string `json:"published"`
+	Read       bool   `json:"read"`
+}
+
+func versionsOf(it *store.Item) []versionView {
+	var out []versionView
+	for _, v := range it.Versions {
+		out = append(out, versionView{v.ID, v.SourceID, v.SourceName, v.Title, stamp(v.Published), v.Read})
+	}
+	return out
 }
 
 // echoOf names a kept article.
@@ -147,7 +168,7 @@ func itemOf(it *store.Item) itemView {
 	v := itemView{ID: it.ID, SourceID: it.SourceID, SourceName: it.SourceName, URL: it.URL, Title: it.Title, Author: it.Author,
 		Summary: it.Summary, Content: it.Content, Published: it.Published.UTC().Format(time.RFC3339), Read: it.Read,
 		EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Labels: it.Labels, AILabels: it.AILabels, Covered: it.Covered, ByRule: it.ByRule, Kept: it.Kept, KeptIn: it.KeptIn, Said: it.Said,
-		Transcript: it.TranscriptURL != "", SaidBy: it.Page.SaidBy, Place: placeOf(it), Picture: it.Picture}
+		Transcript: it.TranscriptURL != "", SaidBy: it.Page.SaidBy, Place: placeOf(it), Picture: it.Picture, Versions: versionsOf(it)}
 	v.State, v.ReadAt, v.Touched = it.State(), stamp(it.ReadAt), stamp(it.TouchedAt)
 	if f := it.File(); f != "" {
 		v.File, v.EnclosureType = f, ""
@@ -266,7 +287,7 @@ func (s *Server) items(w http.ResponseWriter, r *http.Request, v *visitor) error
 	if err != nil {
 		return err
 	}
-	list, err := s.Store.Items(r.Context(), q)
+	list, err := s.listOnce(r.Context(), q)
 	if err != nil {
 		return err
 	}
@@ -532,7 +553,17 @@ func (s *Server) markRead(w http.ResponseWriter, r *http.Request, v *visitor) er
 		if in.Source != "" || in.Folder != "" || in.UpTo != 0 || len(in.IDs) > markMost {
 			return errMark
 		}
-		n, err := s.Store.MarkItems(r.Context(), in.IDs, in.Read == nil || *in.Read, s.Now())
+		on, ids := in.Read == nil || *in.Read, in.IDs
+		once, err := s.newsOnce(r.Context())
+		if err != nil {
+			return err
+		}
+		if once && on { // the rows of a list go with their versions, which would take their places
+			if ids, err = s.Store.SameNews(r.Context(), ids); err != nil {
+				return err
+			}
+		}
+		n, err := s.Store.MarkItems(r.Context(), ids, on, s.Now())
 		if err != nil {
 			return err
 		}
@@ -679,7 +710,11 @@ func (s *Server) rules(w http.ResponseWriter, r *http.Request, v *visitor) error
 	if list == nil {
 		list = []store.Rule{}
 	}
-	s.answer(w, http.StatusOK, map[string]any{"rules": list})
+	_, ready, err := s.loadAI(r.Context())
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]any{"rules": list, "ai": ready})
 	return nil
 }
 
@@ -695,14 +730,37 @@ type ruleChange struct {
 	Paused *bool `json:"paused"`
 }
 
+// addedRule keeps a new rule, and has the AI read for it soon when it asks.
+func (s *Server) addedRule(ctx context.Context, r *store.Rule) (int, error) {
+	if err := s.canAsk(ctx, r); err != nil {
+		return 0, err
+	}
+	n, err := s.Store.AddRule(ctx, r, s.Now())
+	if err != nil {
+		return 0, ruleErr(err)
+	}
+	return s.readFor(ctx, r, n)
+}
+
+func (s *Server) changedRule(ctx context.Context, r *store.Rule, paused *bool) (int, error) {
+	if err := s.canAsk(ctx, r); err != nil {
+		return 0, err
+	}
+	n, err := s.Store.ChangeRule(ctx, r, paused, s.Now())
+	if err != nil {
+		return 0, ruleErr(err)
+	}
+	return s.readFor(ctx, r, n)
+}
+
 func (s *Server) addRule(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	var in store.Rule
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	n, err := s.Store.AddRule(r.Context(), &in, s.Now())
+	n, err := s.addedRule(r.Context(), &in)
 	if err != nil {
-		return ruleErr(err)
+		return err
 	}
 	s.answer(w, http.StatusCreated, map[string]any{"rule": in, "applied": n})
 	return nil
@@ -714,9 +772,9 @@ func (s *Server) changeRule(w http.ResponseWriter, r *http.Request, v *visitor) 
 		return err
 	}
 	in.ID = r.PathValue("id")
-	n, err := s.Store.ChangeRule(r.Context(), &in.Rule, in.Paused, s.Now())
+	n, err := s.changedRule(r.Context(), &in.Rule, in.Paused)
 	if err != nil {
-		return ruleErr(err)
+		return err
 	}
 	s.answer(w, http.StatusOK, map[string]any{"rule": in.Rule, "applied": n})
 	return nil
@@ -725,22 +783,20 @@ func (s *Server) changeRule(w http.ResponseWriter, r *http.Request, v *visitor) 
 // previewDays is how far back a rule's preview looks.
 const previewDays = 30
 
-// previewRule says what a rule would match in the last previewDays, before it is kept.
+// previewRule says what a rule would match, before it is kept.
 func (s *Server) previewRule(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	var in store.Rule
+	var in struct {
+		store.Rule
+		Ask bool `json:"ask"`
+	}
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	seen, err := s.Store.PreviewRule(r.Context(), &in, s.Now(), previewDays, 5)
+	seen, err := s.seeRule(r.Context(), v, &in.Rule, in.Ask)
 	if err != nil {
-		return ruleErr(err)
+		return err
 	}
-	views := make([]itemView, len(seen.Sample))
-	for i := range seen.Sample {
-		views[i] = itemOf(&seen.Sample[i])
-	}
-	s.answer(w, http.StatusOK, map[string]any{"matches": seen.Matches, "total": seen.Total, "unread": seen.Unread,
-		"perDay": seen.PerDay, "days": previewDays, "items": views})
+	s.answer(w, http.StatusOK, seen)
 	return nil
 }
 

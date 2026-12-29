@@ -71,6 +71,7 @@ export function ArticleView({
   onOpen,
   onBack,
   onPatch,
+  onHeard,
   onCorrect,
   onLabel,
   onRemoveAILabels,
@@ -124,6 +125,8 @@ export function ArticleView({
   onOpen: (it: Item) => void
   onBack: () => void
   onPatch: (id: number, s: Pick<Item, 'read'>) => void
+  /** Says that the open episode was heard, or, of one that was, that it was not. */
+  onHeard?: () => void
   /** The person's thumb: more like this, or less; the same one again takes it back. */
   onCorrect?: (more: boolean) => void
   onLabel: (id: number, label: string, on: boolean) => void
@@ -532,6 +535,7 @@ export function ArticleView({
           onCorrect={onCorrect}
           onLater={onLater}
           onPatch={onPatch}
+          onHeard={episode ? onHeard : undefined}
           onClose={() => setMore(false)}
         />
       )}
@@ -566,7 +570,7 @@ export function ArticleView({
               {item.author && item.author !== item.source ? ` · ${item.author}` : ''}
               {length ? ` · ${words.minutes(length)}` : ''}
             </p>
-            <Episode words={words} item={item} />
+            <Episode words={words} item={item} onHeard={onHeard} />
           </header>
           <div
             className={`mx-auto w-full max-w-[var(--read-width,38rem)] min-w-0 max-lg:mt-8 ${whole ? 'lg:mx-0 lg:*:first:mt-0' : 'lg:mt-8'}`}
@@ -605,7 +609,9 @@ export function ArticleView({
         onHighlight={pages ? undefined : () => setHow(true)}
         onLater={onLater}
         read={item.read}
+        episode={episode}
         onRead={() => {
+          if (episode && onHeard) return onHeard()
           onPatch(item.id, { read: !item.read })
           if (!item.read) onBack()
         }}
@@ -626,6 +632,7 @@ function PhoneActions({
   onHighlight,
   onLater,
   read,
+  episode,
   onRead,
   away,
 }: {
@@ -637,6 +644,7 @@ function PhoneActions({
   onHighlight?: () => void
   onLater?: () => void
   read: boolean
+  episode: boolean
   onRead: () => void
   /** The person reads on: the bar leaves with the tools above, and is back with them. */
   away: boolean
@@ -646,7 +654,7 @@ function PhoneActions({
     { label: kept ? words.kept : words.keep, icon: 'bookmark', on: kept, opens: kept, run: onKeep },
     ...(onHighlight ? [{ label: words.highlight, icon: 'highlighter' as const, run: onHighlight }] : []),
     { label: words.readLater, icon: 'clock', run: onLater },
-    { label: words.isRead, icon: 'check', on: read, run: onRead },
+    { label: episode ? words.heard : words.isRead, icon: 'check', on: read, run: onRead },
   ]
   return (
     <div
@@ -892,6 +900,7 @@ function MoreSheet({
   onCorrect,
   onLater,
   onPatch,
+  onHeard,
   onClose,
 }: {
   words: Words
@@ -912,6 +921,8 @@ function MoreSheet({
   onCorrect?: (more: boolean) => void
   onLater?: () => void
   onPatch: (id: number, s: Pick<Item, 'read'>) => void
+  /** Says that the open episode was heard, or, of one that was, that it was not. */
+  onHeard?: () => void
   onClose: () => void
 }) {
   const row =
@@ -950,8 +961,14 @@ function MoreSheet({
     ...(onLater ? [{ icon: 'clock' as const, label: words.readLater, run: after(onLater) }] : []),
     {
       icon: item.read ? 'circle' : 'check',
-      label: item.read ? words.markUnread : words.markRead,
-      run: after(() => onPatch(item.id, { read: !item.read })),
+      label: onHeard
+        ? item.read
+          ? words.markUnheard
+          : words.markHeard
+        : item.read
+          ? words.markUnread
+          : words.markRead,
+      run: after(onHeard ?? (() => onPatch(item.id, { read: !item.read }))),
     },
     ...(otd?.linked && !(otd.sent && otd.task)
       ? [{ icon: 'list-checks' as const, label: words.otdSend, run: after(() => onOpenTodo?.()) }]

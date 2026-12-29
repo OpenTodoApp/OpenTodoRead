@@ -30,8 +30,8 @@ var apiTags = []apiTag{
 }
 
 var apiDocs = map[string]apiDoc{
-	"GET /api/v1/appearance":                {"Appearance", "The mode, the theme used for light and the one for dark, the person's own accent (`#rrggbb`, empty for the theme's), whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), whether the lists to read stop every five articles (`fiveAtATime`) and the app proposes rules (`suggestions`), whether an article is read when its end is reached (`readAtEnd`), whether the app opens on the five of today or on every unread article by date (`fiveFirst`), the keyboard shortcuts the person changed (`keys`), and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document)."},
-	"PATCH /api/v1/appearance":              {"Appearance", "Changes the mode (system, light, dark) the theme of a side or the accent (`#rrggbb`, or empty for the theme's own), or whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), the lists to read stop every five articles (`fiveAtATime`) or the app proposes rules (`suggestions`); what is left out stays."},
+	"GET /api/v1/appearance":                {"Appearance", "The mode, the theme used for light and the one for dark, the person's own accent (`#rrggbb`, empty for the theme's), whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), whether the lists to read stop every five articles (`fiveAtATime`) and the app proposes rules (`suggestions`), whether an article is read when its end is reached (`readAtEnd`), whether the app opens on the five of today or on every unread article by date (`fiveFirst`), whether a list shows news that several sources carry once (`newsOnce`), the keyboard shortcuts the person changed (`keys`), and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document)."},
+	"PATCH /api/v1/appearance":              {"Appearance", "Changes the mode (system, light, dark) the theme of a side or the accent (`#rrggbb`, or empty for the theme's own), or whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), the lists to read stop every five articles (`fiveAtATime`) the app proposes rules (`suggestions`), or a list shows news that several sources carry once (`newsOnce`); what is left out stays."},
 	"POST /api/v1/appearance/themes":        {"Appearance", "Adds a theme, as OpenTodo exports it, to the person's own (at most 20). `use` chooses it for its side. A theme already there is not added twice."},
 	"DELETE /api/v1/appearance/themes/{id}": {"Appearance", "Removes one of the person's own themes, by its id without `user:`; a side that used it goes back to OpenTodo's own look."},
 	"GET /api/v1/galaxy":                    {"Galaxy", "The whole map: every star (an article, or something kept) with its place, its theme, the smaller theme inside it (`part`) and the ids of the closest; and the themes. At most 12000: everything kept, then the newest of the last year. An `id` below 0 is minus the id of a kept thing whose article is gone. `state` is `making` while the first map is drawn (ask again in a moment) and `few` when there are fewer than `needs` articles; a map older than ten minutes is drawn again behind the answer."},
@@ -126,7 +126,7 @@ var apiDocs = map[string]apiDoc{
 	"GET /api/v1/rules":                {"Rules", "The person's rules."},
 	"POST /api/v1/rules":               {"Rules", "Adds a rule: a word, where to look for it, and what to do (label, keep, hide)."},
 	"PATCH /api/v1/rules/{id}":         {"Rules", "Changes a rule."},
-	"POST /api/v1/rules/preview":       {"Rules", "What a rule would have caught in the last 30 days, without saving it."},
+	"POST /api/v1/rules/preview":       {"Rules", "What a rule would have caught in the last 30 days, without saving it; with ask, the AI reads the newest 20 for a rule on what articles are about."},
 	"DELETE /api/v1/rules/{id}":        {"Rules", "Removes a rule."},
 	"GET /api/v1/mutes":                {"Rules", "The subjects muted, until when, and how many articles each hides."},
 	"POST /api/v1/mutes":               {"Rules", "Mutes a subject for a day, a week, a month or always: its unread articles leave the lists and today's five."},
@@ -219,7 +219,7 @@ var apiDocs = map[string]apiDoc{
 	"GET /api/v1/ai/wait":             {"AI", "How many minutes Read waits for an answer of the AI, and the choices."},
 	"PUT /api/v1/ai/wait":             {"AI", "Changes how long Read waits for the AI, for everything it asks it: longer for a slow model at home."},
 	"PUT /api/v1/summary/prompt":      {"AI", "Changes the instructions for summaries; empty goes back to Read's own."},
-	"POST /api/v1/rules/draft":        {"AI", "A rule drafted from a sentence, not saved."},
+	"POST /api/v1/rules/draft":        {"AI", "A rule drafted from a sentence, not saved; left is what of the sentence it does not do."},
 
 	"GET /api/v1/edition":       {"Edition", "Today's edition: the news most sources cover first."},
 	"POST /api/v1/edition/done": {"Edition", "Marks the edition's articles read."},

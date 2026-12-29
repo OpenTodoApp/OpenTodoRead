@@ -7,10 +7,12 @@ A podcast is not an article to get through: it is for the walk, the kitchen, tir
 - **The episode to go on with**, on the colours of its cover. When none is halfway, it is the newest you did not start.
 - **Half heard**: other episodes you started.
 - **Your podcasts**: their covers. Choose one for its page.
-- **By the day**: the new episodes, with a check on those you heard.
+- **By the day**: the new episodes.
 - **For later**: those you left for another day.
 
-The button of each one plays it, and its title opens it. The dots beside it, or a finger held on it, put it off, put it in a collection, mark it heard or let it go. The magnifier looks among the episodes alone.
+The first episode has the whole player: drag the line, go back or ahead, change the speed. The button of the others plays them, and a title opens its episode.
+
+**Mark heard** sends away an episode you are done with, also halfway: it leaves the page, the player and **Up next**. It is under the player, here and on the episode's own page, and behind the dots of every episode, or a finger held on it. **Undo** brings it back. The dots also put an episode off, or in a collection. The magnifier looks among the episodes alone.
 
 While you read on in an article on a phone, a paused episode steps aside. Scroll up and it is back.
 

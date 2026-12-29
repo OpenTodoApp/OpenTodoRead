@@ -165,7 +165,6 @@ function Row({
   onPlay,
   onOpen,
   decide,
-  onLetGo,
 }: Omit<Acts, 'onListen'> & {
   item: Item
   words: Words
@@ -222,21 +221,12 @@ function Row({
         {done > 0 && <Track done={done} className="mt-1.5 max-w-48" />}
       </div>
       <span className="relative z-raised flex shrink-0 items-center">
-        <Dots words={words} item={item} onClick={() => setSheet(true)} />
+        <Dots shown words={words} item={item} onClick={() => setSheet(true)} />
         {(press ?? !isEpisode(item)) && (
           <PlayRound title={item.title} words={words} on={on} onClick={on && press ? press : onPlay} />
         )}
       </span>
-      {sheet && (
-        <EpisodeSheet
-          item={item}
-          words={words}
-          lang={lang}
-          decide={decide}
-          onLetGo={onLetGo}
-          onClose={() => setSheet(false)}
-        />
-      )}
+      {sheet && <EpisodeSheet item={item} words={words} lang={lang} decide={decide} onClose={() => setSheet(false)} />}
     </li>
   )
 }

@@ -4,7 +4,6 @@ import type { Words } from '../i18n/words'
 import { withReads } from '../offline/reads'
 import { isEpisode } from '../reader/episodes'
 import { putOff } from '../reader/place'
-import { stateOf } from '../reader/state'
 
 /** A list the server gives by pages. */
 type Part = { items: Item[]; next?: string; order?: Order; upTo?: number }
@@ -13,12 +12,12 @@ export type Area = { half: Item[]; fresh: Part; later: Item[] }
 
 const none: Part = { items: [] }
 
-/** What the first page of the podcasts shows of its lists. An episode put off, brought back or let go while the page is
- * open changes place at once; one just heard, or started, stays where it is. */
+/** What the first page of the podcasts shows of its lists. An episode put off or brought back while the page is
+ * open changes place at once, and one that was heard or skipped leaves; one just started stays where it is. */
 export function shownOf({ half, fresh, later }: Area) {
   const all = [...half, ...fresh.items, ...later]
-  const here = (i: Item) => !putOff(i) && stateOf(i) !== 'skipped'
-  const begun = (i: Item) => !!i.position || i.read
+  const here = (i: Item) => !putOff(i) && !i.read
+  const begun = (i: Item) => !!i.position
   const [front, ...started] = half.filter((i) => here(i) && begun(i))
   const isNew = [...half.filter((i) => !begun(i)), ...fresh.items, ...later].filter(here).sort(byDate)
   return {
@@ -26,7 +25,7 @@ export function shownOf({ half, fresh, later }: Area) {
     front: front ?? isNew[0],
     started,
     fresh: front ? isNew : isNew.slice(1),
-    later: all.filter(putOff),
+    later: all.filter((i) => putOff(i) && !i.read),
   }
 }
 const byDate = (a: Item, b: Item) => Date.parse(b.published) - Date.parse(a.published)

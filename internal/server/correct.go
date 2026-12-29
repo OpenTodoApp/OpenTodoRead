@@ -83,7 +83,7 @@ func (s *Server) correct(ctx context.Context, v *visitor, id int64, more bool, l
 		}
 		next := append([]store.Pick{}, picks[:at]...)
 		for _, c := range all {
-			if !taken[c.item.ID] {
+			if !onNewsOf(&c.item, taken) {
 				next = append(next, c.pick())
 				break
 			}

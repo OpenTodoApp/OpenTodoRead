@@ -17,9 +17,9 @@ describe('the first page of the podcasts', () => {
     expect(area([], []).front).toBeUndefined()
   })
 
-  it('moves what is decided at once, and leaves in its place what is heard', () => {
+  it('moves what is decided at once, and lets go of what is heard', () => {
     const at = area(
-      [episode(1, { position: undefined })], // let go: new again
+      [episode(1), episode(7, { position: 60, read: true, state: 'read' })], // started over, and heard
       [
         episode(6, { later: 'someday', state: 'later' }),
         episode(5, { read: true, state: 'read' }),
@@ -28,7 +28,7 @@ describe('the first page of the podcasts', () => {
       ],
       [episode(2, { later: undefined, state: 'new' })], // brought back
     )
-    expect([at.front?.id, ids(at.fresh), ids(at.later)]).toEqual([5, [3, 2, 1], [6]])
+    expect([at.front?.id, ids(at.fresh), ids(at.later)]).toEqual([3, [2, 1], [6]])
   })
 })
 

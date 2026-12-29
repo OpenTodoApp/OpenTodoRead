@@ -142,7 +142,7 @@ var ways = map[string]way{
 	"PATCH /api/v1/rules/{id}":         {mcp: "change_rule", cli: "rules"},
 	"DELETE /api/v1/rules/{id}":        {mcp: "remove_rule", cli: "rules"},
 	"POST /api/v1/rules/preview":       {mcp: "preview_rule", cli: "rules"},
-	"POST /api/v1/rules/draft":         {mcp: "add_rule", gap: "a rule from a sentence on the CLI"},
+	"POST /api/v1/rules/draft":         {mcp: "add_rule", cli: "rules -say"},
 	"GET /api/v1/mutes":                {mcp: "list_muted", cli: "mute"},
 	"POST /api/v1/mutes":               {mcp: "mute_subject", cli: "mute"},
 	"POST /api/v1/mutes/preview":       {mcp: "preview_mute", cli: "mute -preview"},

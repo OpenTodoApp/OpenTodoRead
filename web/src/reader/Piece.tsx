@@ -1,4 +1,4 @@
-import { useMemo, useState, type PointerEvent, type ReactNode } from 'react'
+import { useId, useMemo, useState, type PointerEvent, type ReactNode } from 'react'
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
 import { useQueue } from '../player/useQueue'
@@ -13,6 +13,7 @@ import { reasonsOf } from './reasons'
 import { stateOf } from './state'
 import { Swipe } from './Swipe'
 import { useHold } from './useHold'
+import { MoreSources, VersionList } from './Versions'
 
 /** An article as something to read rather than a row to decide on ("La soglia", chosen by the maintainer): where it is
  * from and how long it takes, its title in the type it will be read in, and its picture when it has one. Large, it
@@ -28,6 +29,7 @@ export function Piece({
   number,
   decide,
   onOpen,
+  onVersion,
   onListen,
   onCorrect,
   action,
@@ -44,6 +46,8 @@ export function Piece({
   number?: number
   decide?: Decide
   onOpen: (item: Item) => void
+  /** Opens another article on the same news: from its line in a list, else from its sheet. */
+  onVersion?: (id: number) => void
   /** Hears it at once; absent where it cannot be heard. */
   onListen?: (item: Item) => void
   onCorrect?: (item: Item, more: boolean) => void
@@ -51,6 +55,9 @@ export function Piece({
   action?: ReactNode
 }) {
   const [sheet, setSheet] = useState(false)
+  const [spread, setSpread] = useState(false)
+  const versions = useId()
+  const told = inList && item.versions ? onVersion : undefined
   // The address of a picture that did not come: the card is then one of words alone.
   const [missing, setMissing] = useState('')
   const picture = item.picture && item.picture !== missing ? item.picture : undefined
@@ -90,7 +97,13 @@ export function Piece({
       {!item.read && stateOf(item) !== 'started' && <span className="sr-only">{whereIs(item, words, lang)}</span>}
     </button>
   )
-  const from = <From item={item} words={words} />
+  const from = (
+    <From item={item} words={words}>
+      {told && (
+        <MoreSources item={item} words={words} id={versions} open={spread} onToggle={() => setSpread(!spread)} />
+      )}
+    </From>
+  )
 
   return (
     <li
@@ -165,6 +178,11 @@ export function Piece({
                 >
                   {title}
                 </h3>
+                {spread && told && (
+                  <div className="mt-1.5">
+                    <VersionList item={item} words={words} lang={lang} id={versions} onOpen={told} />
+                  </div>
+                )}
               </div>
               {image}
               {action && (
@@ -184,6 +202,7 @@ export function Piece({
           reasons={reasonsOf(item, words, lang)}
           decide={decide}
           onCorrect={onCorrect}
+          onVersion={onVersion}
           onClose={() => setSheet(false)}
         />
       )}
@@ -195,13 +214,24 @@ export function Piece({
 const ring = (decide?: Decide) => (decide?.selected ? 'outline-2 outline-offset-8 outline-focus' : '')
 
 /** The way to the reasons and the actions: with a pointer once the card has it, with a finger only for who reads the
- * screen aloud, since holding the card does the same. */
-export function Dots({ words, item, onClick }: { words: Words; item: Item; onClick: () => void }) {
+ * screen aloud, since holding the card does the same. shown keeps them in sight with a pointer, as among the podcasts,
+ * where nothing else says that an episode can be sent away. */
+export function Dots({
+  words,
+  item,
+  shown = false,
+  onClick,
+}: {
+  words: Words
+  item: Item
+  shown?: boolean
+  onClick: () => void
+}) {
   return (
     <Button
       variant="ghost"
       size="sm"
-      className="ui-btn--icon group-hover/piece:opacity-100 focus-visible:opacity-100 pointer-coarse:sr-only pointer-fine:opacity-0"
+      className={`ui-btn--icon group-hover/piece:opacity-100 focus-visible:opacity-100 pointer-coarse:sr-only ${shown ? '' : 'pointer-fine:opacity-0'}`}
       aria-label={words.whyAndActions(item.title)}
       aria-haspopup="dialog"
       onClick={onClick}

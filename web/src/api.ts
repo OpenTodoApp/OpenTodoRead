@@ -30,7 +30,16 @@ export type Theme = { id: string; name: string; author: string; kind: Side; them
 export type AppearanceChange = Partial<
   Pick<
     Appearance,
-    'mode' | 'accent' | 'sidebarFolders' | 'fiveAtATime' | 'suggestions' | 'readAtEnd' | 'fiveFirst' | 'keys' | Side
+    | 'mode'
+    | 'accent'
+    | 'sidebarFolders'
+    | 'fiveAtATime'
+    | 'suggestions'
+    | 'readAtEnd'
+    | 'fiveFirst'
+    | 'newsOnce'
+    | 'keys'
+    | Side
   >
 >
 export type Appearance = {
@@ -46,6 +55,8 @@ export type Appearance = {
   readAtEnd?: boolean
   /** The app opens on the five of today; else on every unread article, by date. */
   fiveFirst?: boolean
+  /** Several articles on the same news are one row; else each has its own. */
+  newsOnce?: boolean
   /** The keyboard shortcuts the person changed (keys/shortcuts.ts). */
   keys?: Record<string, string[]>
   themes: Theme[]
@@ -296,6 +307,8 @@ export type Item = {
   later?: string
   /** How many other sources write about the same news. */
   covered?: number
+  /** Those articles, the newest first, where they have no row of their own. */
+  versions?: Version[]
   /** The collection a rule put it in. */
   byRule?: string
   /** The kept article it follows up, when there is one. */
@@ -305,6 +318,8 @@ export type Item = {
   /** The contents a book gives of itself: at is the id of an element of content. Only on a book read on its own. */
   chapters?: BookChapter[]
 }
+/** Another article on the same news. */
+export type Version = Pick<Item, 'id' | 'sourceId' | 'source' | 'title' | 'published' | 'read'>
 export type BookChapter = { name: string; depth: number; at: string }
 export type EntityKind = 'person' | 'org' | 'place' | 'topic'
 export type Entity = { id: number; kind: EntityKind; name: string }
@@ -324,16 +339,19 @@ export type Order = 'newest' | 'oldest' | 'own'
 export type RuleWordsField = 'title' | 'text' | 'author' | 'any'
 export type RuleKind = 'article' | 'podcast' | 'newsletter'
 /** A condition of a rule: one of values is there, or none with not. Words in the text fields, ids in source, names in
- * folder, RuleKind in kind; longer and shorter compare minutes. */
+ * folder, RuleKind in kind; in about the one value says in the person's words what an article is about, and the AI judges; longer and shorter compare minutes. */
 export type RuleCondition =
-  | { field: RuleWordsField | 'source' | 'folder' | 'kind'; not?: boolean; values: string[] }
+  | { field: RuleWordsField | 'about' | 'source' | 'folder' | 'kind'; not?: boolean; values: string[] }
   | { field: 'longer' | 'shorter'; minutes: number }
 export type RuleUntil = 'tomorrow' | 'weekend' | 'someday'
 export type RuleAction =
   { do: 'read' } | { do: 'keep' } | { do: 'queue' } | { do: 'label'; label: string } | { do: 'later'; until: RuleUntil }
 /** What a rule says: an article that meets every condition of when gets every action of then. */
 export type RuleBody = { when: RuleCondition[]; then: RuleAction[] }
-export type Rule = RuleBody & { id: string; paused: boolean; hits: number }
+/** waiting is how many articles the AI has still to read for it. */
+export type Rule = RuleBody & { id: string; paused: boolean; hits: number; waiting?: number }
+/** A rule written by the AI from a sentence, not kept; left is what the sentence asks for and the rule does not do. */
+export type RuleDraft = { rule: RuleBody; left?: string }
 /** What a rule would have taken: perDay counts it by day, today last; items are the newest few. */
 export type RulePreview = {
   matches: number
@@ -342,6 +360,10 @@ export type RulePreview = {
   perDay: number[]
   days: number
   items: Item[]
+  /** The rule needs the AI: until asked, matches are the articles that meet its other conditions. */
+  asks?: boolean
+  /** How many of them the AI read, the newest; then matches and items are those it took. */
+  asked?: number
 }
 /** A rule the reader proposes, from what is skipped: a word of a source that is never opened. */
 export type Suggestion = { key: string; sourceId: string; source: string; word: string; skipped: number }
@@ -981,13 +1003,17 @@ export const api = {
   unshareLabel: (label: string) => call<void>('DELETE', feedPath(label)),
   labels: () => call<{ labels: LabelCount[] }>('GET', '/api/v1/labels'),
   entities: () => call<{ entities: EntityCount[] }>('GET', '/api/v1/entities'),
-  rules: () => call<{ rules: Rule[] }>('GET', '/api/v1/rules'),
+  /** ai says whether there is one to write rules from a sentence and to judge what articles are about. */
+  rules: () => call<{ rules: Rule[]; ai?: boolean }>('GET', '/api/v1/rules'),
+  draftRule: (text: string) => patient<RuleDraft>('POST', '/api/v1/rules/draft', { text }),
   addRule: (r: RuleBody) => call<{ rule: Rule; applied: number }>('POST', '/api/v1/rules', r),
   /** All that a rule says, or only whether it is paused. */
   changeRule: (id: string, r: RuleBody | { paused: boolean }) =>
     call<{ rule: Rule; applied: number }>('PATCH', `/api/v1/rules/${encodeURIComponent(id)}`, r),
   /** What a rule would take among the articles of the last days, read or not; nothing is kept. */
   previewRule: (r: RuleBody) => call<RulePreview>('POST', '/api/v1/rules/preview', r),
+  /** The same for a rule on what articles are about: the AI reads the newest of those that meet the rest. */
+  askRule: (r: RuleBody) => patient<RulePreview>('POST', '/api/v1/rules/preview', { ...r, ask: true }),
   deleteRule: (id: string) => call<void>('DELETE', `/api/v1/rules/${encodeURIComponent(id)}`),
   watchers: () => call<{ watchers: Watcher[] }>('GET', '/api/v1/watchers'),
   addWatcher: (w: WatcherFields) => call<{ watcher: Watcher }>('POST', '/api/v1/watchers', w),

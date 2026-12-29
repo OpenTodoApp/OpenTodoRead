@@ -64,6 +64,10 @@ type Item struct {
 	// Picture is where the app asks for the picture that stands for it, an episode's or its podcast's; empty when it has
 	// none.
 	Picture string
+	// Versions are the other articles on the same news the person can read, the newest first, and story what holds them
+	// together (0: none); only where Versions was asked for them.
+	Versions []Version
+	story    int64
 	// key is its place in the list it came in, for the page after it.
 	key int64
 }
@@ -290,6 +294,8 @@ type Query struct {
 	Until                         time.Time
 	Followed, Read, Kept, NotKept bool
 	After                         int64 // only items stored after this one (by id)
+	// Once lists each piece of news once: see onceOnly, and known for the unread.
+	Once bool
 	// Oldest lists the oldest first, instead of the newest.
 	Oldest bool
 	// WithEpisodes lists podcast episodes among the articles, for the other RSS apps, which have one list (see apart).
@@ -444,6 +450,9 @@ func (q Query) where() (string, []any) {
 	if q.Unread {
 		where = append(where, expected, unreadNow)
 		args = append(args, q.Now.Unix())
+		if q.Once {
+			where = append(where, "NOT "+known)
+		}
 	}
 	if q.Unopened {
 		where = append(where, "NOT "+wasOpened)
@@ -472,7 +481,7 @@ func (q Query) where() (string, []any) {
 		where = append(where, isLater)
 	}
 	if q.Heard {
-		where = append(where, "coalesce(st.heard, 0) > 0")
+		where = append(where, "coalesce(st.heard, 0) > 0 AND coalesce(st.read_at, 0) = 0")
 	}
 	if q.Episodes {
 		where = append(where, isAudio+" AND coalesce(st.heard, 0) = 0")
@@ -526,6 +535,16 @@ const itemJoins = `JOIN sources s ON s.id = i.source_id
 
 // Items lists items, newest first unless q says otherwise. Content is left out: a list shows the summary.
 func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
+	if q.Limit <= 0 || q.Limit > 200 {
+		q.Limit = 50
+	}
+	if q.Once {
+		return s.itemsOnce(ctx, q)
+	}
+	return s.items(ctx, q)
+}
+
+func (s *Store) items(ctx context.Context, q Query) ([]Item, error) {
 	from, args := q.where()
 	key, keyArgs, way := q.key()
 	if q.Search != "" && q.SourceID == "" && key == "i.published" {
@@ -533,11 +552,7 @@ func (s *Store) Items(ctx context.Context, q Query) ([]Item, error) {
 		// itself SQLite looks up every match and sorts them: 0.2 s for a common word in a year of 200 sources.
 		from = strings.Replace(from, "FROM items i ", "FROM items i INDEXED BY items_published ", 1)
 	}
-	limit := q.Limit
-	if limit <= 0 || limit > 200 {
-		limit = 50
-	}
-	args = append(slices.Concat(keyArgs, args), limit)
+	args = append(slices.Concat(keyArgs, args), q.Limit)
 	// The page is chosen on ids alone, and only its rows get their columns: SQLite computes every column of every
 	// match before it sorts, and a column here runs five subqueries, so a search that matches thousands of articles
 	// took most of a second (finding S1 of docs/review/2026-12-21-architecture-review.md).

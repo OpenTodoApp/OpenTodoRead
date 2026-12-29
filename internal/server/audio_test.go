@@ -167,6 +167,15 @@ func TestEpisodePosition(t *testing.T) {
 	if it := item("long"); it["position"] != nil || it["read"] != true || half() != 0 {
 		t.Fatalf("heard: %v", it)
 	}
+	// One said to be heard is not half heard, wherever it was left.
+	b.must(204, "PATCH", at["long"], map[string]any{"state": "started", "position": 900})
+	if half() != 1 {
+		t.Fatal("begun again, it is half heard")
+	}
+	b.must(204, "PATCH", at["long"], map[string]any{"state": "read"})
+	if half() != 0 {
+		t.Fatal("read, it is still among those half heard")
+	}
 	// Without a length only the player knows the end.
 	b.must(204, "PATCH", at["unmeasured"], map[string]any{"position": 50})
 	if it := item("unmeasured"); it["position"] != 50.0 || it["read"] != false {
