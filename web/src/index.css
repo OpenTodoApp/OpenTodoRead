@@ -365,6 +365,8 @@
   --ot-hue-slate-text: color-mix(in oklch, var(--ot-hue-slate-solid) var(--ot-mix-hue-text-light), oklch(0 0 0));
 }
 :root {
+  /* The margin beside the column of a page, for a part that is as wide as the sheet (one-width; .page is the rest). */
+  --page-side: max(3rem, 50% - 28rem);
   --read-usual: ui-serif, 'Iowan Old Style', 'Charter', Georgia, serif;
   /* The greens of the marks of the family's apps (ui/AppMark.tsx): the same in every theme, as they are logos. */
   --brand-green: #12b886;
@@ -856,12 +858,16 @@
     background: linear-gradient(var(--border-color-soft), var(--border-color-soft)) center top / calc(100% - 1.5rem) 1px
       no-repeat;
   }
-  /* The room of a page beside the sidebar: every title starts at the same place. Lists take a narrower column. */
+  /* The room of a page beside the sidebar: one column, 56rem and its margins, for every page, so that going from one to
+     the next the title and both edges stay where they are (one-width). */
   .page {
     @apply mx-auto w-full max-w-[62rem] px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] lg:px-12 lg:pt-14;
   }
-  .page--list {
-    @apply max-w-[52rem];
+  /* What scrolls a page keeps the same room on both sides, or a page with a scrollbar would stand a little to the left. */
+  @media (width >= 64rem) {
+    :has(> .page) {
+      scrollbar-gutter: stable both-edges;
+    }
   }
   .ui-btn {
     @apply relative inline-flex max-w-full items-center justify-center gap-2 rounded-control text-center font-medium transition duration-(--duration-ui) ease-calm disabled:cursor-not-allowed disabled:opacity-50 aria-busy:cursor-progress;

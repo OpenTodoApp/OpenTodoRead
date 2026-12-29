@@ -164,12 +164,8 @@ export function SettingsView({
         >
           <SettingsList words={words} demo={demo} version={version} current={shown?.id} compact />
         </aside>
-        <main ref={column} className="min-h-0 min-w-0 overflow-y-auto">
-          <div
-            className={`px-8 pt-6 pb-16 ${shown?.id === 'sources' || shown?.id === 'opentodo' || shown?.id === 'rules' ? 'max-w-[76rem]' : shown ? 'max-w-[49rem]' : 'max-w-[59rem]'}`}
-          >
-            {page ?? <Home words={words} demo={demo} />}
-          </div>
+        <main ref={column} className="min-h-0 min-w-0 overflow-y-auto [scrollbar-gutter:stable]">
+          <div className="max-w-[60rem] px-8 pt-6 pb-16">{page ?? <Home words={words} demo={demo} />}</div>
         </main>
       </div>
       {said}

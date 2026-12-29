@@ -1473,7 +1473,7 @@ export function Reader({
               <div className="flex w-full min-w-0 flex-1 lg:min-h-0">
                 <section
                   aria-label={title}
-                  className={`w-full min-w-0 flex-col lg:min-h-0 lg:flex-1 ${todayPage ? '' : whole ? 'lg:*:pr-[max(1.5rem,50%-23rem)] lg:*:pl-[max(1.5rem,50%-23rem)] lg:pt-10' : ''} ${open ? 'hidden' : 'flex'} ${whole ? '' : 'lg:flex lg:border-r lg:border-default'}`}
+                  className={`w-full min-w-0 flex-col lg:min-h-0 lg:flex-1 ${todayPage ? '' : whole ? 'lg:*:pr-(--page-side) lg:*:pl-(--page-side) lg:pt-10' : ''} ${open ? 'hidden' : 'flex'} ${whole ? '' : 'lg:flex lg:border-r lg:border-default'}`}
                 >
                   {!todayPage && (!onToday || list.loaded) && (
                     <ListHeader

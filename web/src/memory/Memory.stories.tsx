@@ -597,7 +597,7 @@ const dossierProps = {
 export const Ask: StoryObj = {
   name: 'Cosa so di…',
   render: () => (
-    <div className="flex min-h-dvh">
+    <div className="page flex min-h-dvh max-lg:p-0">
       <DossierView {...dossierProps} subject="SQLite" dossier={dossier} />
     </div>
   ),
@@ -606,7 +606,7 @@ export const Ask: StoryObj = {
 export const AskWithoutAnswer: StoryObj = {
   name: 'Cosa so di… (prima della risposta)',
   render: () => (
-    <div className="flex min-h-dvh">
+    <div className="page flex min-h-dvh max-lg:p-0">
       <DossierView {...dossierProps} subject="SQLite" dossier={{ ...dossier, answer: undefined, cited: undefined }} />
     </div>
   ),
@@ -615,7 +615,7 @@ export const AskWithoutAnswer: StoryObj = {
 export const AskWithoutAI: StoryObj = {
   name: 'Cosa so di… (senza AI)',
   render: () => (
-    <div className="flex min-h-dvh">
+    <div className="page flex min-h-dvh max-lg:p-0">
       <DossierView
         {...dossierProps}
         subject="SQLite"
@@ -628,7 +628,7 @@ export const AskWithoutAI: StoryObj = {
 export const AskNothing: StoryObj = {
   name: 'Cosa so di… (niente)',
   render: () => (
-    <div className="flex min-h-dvh">
+    <div className="page flex min-h-dvh max-lg:p-0">
       <DossierView
         {...dossierProps}
         subject="Zebrafish"

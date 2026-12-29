@@ -354,199 +354,228 @@ export function Memory({
   )
   return (
     <>
-      <nav
-        aria-label={words.memory}
-        className="hidden w-56 shrink-0 overflow-y-auto border-r border-default px-3 pt-6 lg:block lg:min-h-0"
-      >
-        <Button variant="ghost" size="sm" className="-ms-1" onClick={toFront}>
-          <Icon name="arrow-left" size="sm" /> {words.library.tabs.kept}
-        </Button>
-        <h2 className={`px-2 pt-4 pb-1 ${SIDEBAR_HEADING}`}>{words.category}</h2>
-        <CategoryTree
-          words={words}
-          categories={categories}
-          unplaced={unplaced}
-          total={total}
-          category={asking ? undefined : category}
-          onCategory={choose}
-        />
-      </nav>
-      {asking ? (
-        <DossierView
-          key={asking}
-          words={words}
-          lang={lang}
-          subject={asking}
-          dossier={dossier}
-          answering={answering}
-          problem={problem}
-          onAsk={ask}
-          onAnswer={() => void answer(asking)}
-          onBack={leave}
-          onMenu={onMenu}
-          onOpenKept={(id) => void show(id)}
-          onOpenItem={(id) => void openItem(id)}
-          onCategory={choose}
-        />
-      ) : (
-        <>
-          <section
+      {/* From 1024 px a category stands in the column of every page, its tree at the end; beside a kept thing they are
+          three columns. */}
+      <div className={`contents ${at.kept ? '' : 'lg:block lg:min-h-0 lg:min-w-0 lg:flex-1 lg:overflow-y-auto'}`}>
+        <div
+          className={
+            at.kept ? 'contents' : 'page grid-cols-[minmax(0,1fr)_13rem] gap-x-12 pb-16 max-lg:contents lg:grid'
+          }
+        >
+          <nav
             aria-label={words.memory}
-            className={`w-full flex-col lg:flex lg:min-h-0 lg:overflow-y-auto ${at.kept ? 'hidden lg:w-[24rem] lg:flex-none lg:border-r lg:border-default' : 'flex lg:*:w-full lg:*:max-w-[56rem]'}`}
+            className={`hidden lg:block ${at.kept ? 'w-56 shrink-0 overflow-y-auto border-r border-default px-3 pt-6 lg:min-h-0' : 'order-last'}`}
           >
-            <header className="flex flex-col gap-3 px-4 pt-4 pb-3 max-lg:px-5 max-lg:pt-[env(safe-area-inset-top)] lg:px-6 lg:pt-14">
-              {/* On a phone: the bar with the menu, the actions and the help, then the title large (phone-look). */}
-              <div className="flex items-center gap-2 max-lg:flex-wrap max-lg:gap-x-1 max-lg:gap-y-0">
-                <Button
-                  variant="ghost"
-                  className="ui-btn--icon -ml-2 size-11 lg:hidden"
-                  aria-label={words.back}
-                  onClick={toFront}
-                >
-                  <Icon name="arrow-left" />
-                </Button>
-                <h1 className="page-title max-lg:order-10 max-lg:mt-1 max-lg:basis-full">
-                  {category === '-' ? words.unplaced : category.split('/').at(-1) || words.memoryAll}
-                </h1>
-                {shown !== undefined && shown > 0 && (
-                  <span className="mt-1 text-meta text-muted tabular-nums max-lg:hidden">{shown}</span>
-                )}
-                <HelpLink words={words} page="memory" topic={words.memory} className="max-lg:order-2 max-lg:-me-2" />
-                <span className="ml-auto flex items-center gap-1 max-lg:order-1">
-                  {total !== undefined && total > 0 && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      data-tip={words.orderMemoryHint}
-                      disabled={ordering}
-                      onClick={() => void order()}
-                    >
-                      <Icon name="sparkles" size="sm" />
-                      <span className="max-lg:sr-only">{words.orderMemory}</span>
-                    </Button>
-                  )}
-                  {category !== '-' && list.some((k) => k.markCount > 0) && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="ui-btn--icon"
-                      aria-label={words.goBackOver}
-                      onClick={() => setSitting(category)}
-                    >
-                      <Icon name="rotate-cw" />
-                    </Button>
-                  )}
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="ui-btn--icon"
-                    aria-label={words.keepPage}
-
-                    onClick={() => setKeeping(true)}
-                  >
-                    <Icon name="plus" />
+            {at.kept && (
+              <Button variant="ghost" size="sm" className="-ms-1" onClick={toFront}>
+                <Icon name="arrow-left" size="sm" /> {words.library.tabs.kept}
+              </Button>
+            )}
+            <h2 className={`px-2 pt-4 pb-1 ${SIDEBAR_HEADING}`}>{words.category}</h2>
+            <CategoryTree
+              words={words}
+              categories={categories}
+              unplaced={unplaced}
+              total={total}
+              category={asking ? undefined : category}
+              onCategory={choose}
+            />
+          </nav>
+          {asking ? (
+            <DossierView
+              key={asking}
+              words={words}
+              lang={lang}
+              subject={asking}
+              dossier={dossier}
+              answering={answering}
+              problem={problem}
+              onAsk={ask}
+              onAnswer={() => void answer(asking)}
+              onBack={leave}
+              onMenu={onMenu}
+              onOpenKept={(id) => void show(id)}
+              onOpenItem={(id) => void openItem(id)}
+              onCategory={choose}
+            />
+          ) : (
+            <>
+              <section
+                aria-label={words.memory}
+                className={`w-full min-w-0 flex-col ${at.kept ? 'hidden lg:flex lg:min-h-0 lg:w-[24rem] lg:flex-none lg:overflow-y-auto lg:border-r lg:border-default' : 'flex'}`}
+              >
+                {!at.kept && (
+                  <Button variant="ghost" className="-ms-3 self-start max-lg:hidden" onClick={toFront}>
+                    <Icon name="arrow-left" /> {words.library.tabs.kept}
                   </Button>
-                </span>
-              </div>
-              {ordered && (
-                <p role="status" className="text-meta text-muted">
-                  {ordered}
-                </p>
-              )}
-              {waiting > 0 && (
-                <p role="status" className="text-meta text-muted">
-                  {words.textsWaiting(waiting)}
-                </p>
-              )}
-              <label className="search-box">
-                <Icon name="search" size="sm" />
-                <input
-                  type="search"
-                  value={typed}
-                  onChange={(e) => setTyped(e.target.value)}
-                  aria-label={words.searchMemory}
-                  placeholder={words.search}
-                  maxLength={200}
-                />
-              </label>
-              {typed.trim() && (
-                <button
-                  type="button"
-                  onClick={() => ask(typed.trim())}
-                  className="-mt-1 flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 text-left text-body text-accent hover:bg-hover"
-                >
-                  <Icon name="library" size="sm" className="shrink-0" />
-                  <span className="min-w-0 truncate">{words.askAbout(typed.trim())}</span>
-                </button>
-              )}
-              {tops.length > 0 && (
-                <nav aria-label={words.category} className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 lg:hidden">
-                  {pill('', words.memoryAll)}
-                  {tops.map((c) => pill(c.path, c.path))}
-                  {unplaced > 0 && pill('-', words.unplaced)}
-                </nav>
-              )}
-            </header>
-            <Problem>{problem}</Problem>
-            <ul className="row-list flex flex-col px-2 pb-10 lg:px-3">{rows}</ul>
-            {next && (
-              <div className="px-6 pb-10">
-                <Button onClick={() => void load(next)}>{words.more}</Button>
-              </div>
-            )}
-            {loaded && list.length === 0 && (
-              <div className="flex flex-col gap-1 px-6 py-10 text-center">
-                <p className="text-body font-semibold text-strong">{q ? words.noKeptFound : words.nothingKept}</p>
-                {!q && (
-                  <>
-                    <p className="text-meta text-muted">{words.nothingKeptBody}</p>
-                    <Button className="mt-4 self-center" onClick={() => setKeeping(true)}>
-                      {words.keepPage}
-                    </Button>
-                  </>
                 )}
-              </div>
-            )}
-          </section>
-          <article
-            aria-label={open?.title}
-            className={`min-w-0 flex-1 bg-surface lg:overflow-y-auto lg:min-h-0 ${at.kept ? '' : 'hidden'}`}
-          >
-            {open && (
-              <KeptView
-                key={open.id}
-                words={words}
-                kept={open}
-                lang={lang}
-                categories={categories}
-                onBack={leave}
-                onPlace={(c) => void change(() => api.changeKept(open.id, { category: c }), open.id)}
-                onNote={(n) => void change(() => api.changeKept(open.id, { note: n }), open.id)}
-                onForget={() => void forget(open.id)}
-                onRead={() => change(() => api.keepPage(open.url, open.title), open.id)}
-                onMark={(quote, at, note) => void change(() => api.mark(open.id, { quote, at, note }), open.id)}
-                onMarkNote={(id, note) => void change(() => api.changeMark(id, { note }), open.id)}
-                onUnmark={(id) => void change(() => api.removeMark(id), open.id)}
-                onAsk={ai ? async (ask) => (await api.passage({ kept: open.id }, ask, lang)).text : undefined}
-                onShare={
-                  demo
-                    ? undefined
-                    : async (how) => {
-                        await (how === 'stop' ? api.unsharePage(open.id) : api.sharePage(open.id, how === 'renew'))
-                        setRead((await api.kept(open.id)).kept)
-                      }
-                }
-                related={links.related}
-                echoes={links.echoes}
-                onOpenKept={(id) => void show(id)}
-                onOpenItem={(id) => void openItem(id)}
-              />
-            )}
-          </article>
-          {keepDialog}
-          {over}
-        </>
-      )}
+                <header
+                  className={`flex flex-col gap-3 pb-3 max-lg:px-5 max-lg:pt-[env(safe-area-inset-top)] ${at.kept ? 'lg:px-6 lg:pt-14' : 'lg:pt-4'}`}
+                >
+                  {/* On a phone: the bar with the menu, the actions and the help, then the title large (phone-look). */}
+                  <div className="flex items-center gap-2 max-lg:flex-wrap max-lg:gap-x-1 max-lg:gap-y-0">
+                    <Button
+                      variant="ghost"
+                      className="ui-btn--icon -ml-2 size-11 lg:hidden"
+                      aria-label={words.back}
+                      onClick={toFront}
+                    >
+                      <Icon name="arrow-left" />
+                    </Button>
+                    <h1 className="page-title max-lg:order-10 max-lg:mt-1 max-lg:basis-full">
+                      {category === '-' ? words.unplaced : category.split('/').at(-1) || words.memoryAll}
+                    </h1>
+                    {shown !== undefined && shown > 0 && (
+                      <span className="mt-1 text-meta text-muted tabular-nums max-lg:hidden">{shown}</span>
+                    )}
+                    <HelpLink
+                      words={words}
+                      page="memory"
+                      topic={words.memory}
+                      className="max-lg:order-2 max-lg:-me-2"
+                    />
+                    <span className="ml-auto flex items-center gap-1 max-lg:order-1">
+                      {total !== undefined && total > 0 && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          data-tip={words.orderMemoryHint}
+                          disabled={ordering}
+                          onClick={() => void order()}
+                        >
+                          <Icon name="sparkles" size="sm" />
+                          <span className="max-lg:sr-only">{words.orderMemory}</span>
+                        </Button>
+                      )}
+                      {category !== '-' && list.some((k) => k.markCount > 0) && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="ui-btn--icon"
+                          aria-label={words.goBackOver}
+                          onClick={() => setSitting(category)}
+                        >
+                          <Icon name="rotate-cw" />
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="ui-btn--icon"
+                        aria-label={words.keepPage}
+
+                        onClick={() => setKeeping(true)}
+                      >
+                        <Icon name="plus" />
+                      </Button>
+                    </span>
+                  </div>
+                  {ordered && (
+                    <p role="status" className="text-meta text-muted">
+                      {ordered}
+                    </p>
+                  )}
+                  {waiting > 0 && (
+                    <p role="status" className="text-meta text-muted">
+                      {words.textsWaiting(waiting)}
+                    </p>
+                  )}
+                  <label className="search-box">
+                    <Icon name="search" size="sm" />
+                    <input
+                      type="search"
+                      value={typed}
+                      onChange={(e) => setTyped(e.target.value)}
+                      aria-label={words.searchMemory}
+                      placeholder={words.search}
+                      maxLength={200}
+                    />
+                  </label>
+                  {typed.trim() && (
+                    <button
+                      type="button"
+                      onClick={() => ask(typed.trim())}
+                      className="-mt-1 flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 text-left text-body text-accent hover:bg-hover"
+                    >
+                      <Icon name="library" size="sm" className="shrink-0" />
+                      <span className="min-w-0 truncate">{words.askAbout(typed.trim())}</span>
+                    </button>
+                  )}
+                  {tops.length > 0 && (
+                    <nav
+                      aria-label={words.category}
+                      className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 lg:hidden"
+                    >
+                      {pill('', words.memoryAll)}
+                      {tops.map((c) => pill(c.path, c.path))}
+                      {unplaced > 0 && pill('-', words.unplaced)}
+                    </nav>
+                  )}
+                </header>
+                <Problem>{problem}</Problem>
+                <ul className={`row-list flex flex-col px-2 pb-10 ${at.kept ? 'lg:px-3' : 'lg:-mx-3 lg:px-0'}`}>
+                  {rows}
+                </ul>
+                {next && (
+                  <div className="px-6 pb-10 lg:px-0">
+                    <Button onClick={() => void load(next)}>{words.more}</Button>
+                  </div>
+                )}
+                {loaded && list.length === 0 && (
+                  <div className="flex flex-col gap-1 px-6 py-10 text-center">
+                    <p className="text-body font-semibold text-strong">{q ? words.noKeptFound : words.nothingKept}</p>
+                    {!q && (
+                      <>
+                        <p className="text-meta text-muted">{words.nothingKeptBody}</p>
+                        <Button className="mt-4 self-center" onClick={() => setKeeping(true)}>
+                          {words.keepPage}
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                )}
+              </section>
+              <article
+                aria-label={open?.title}
+                className={`min-w-0 flex-1 bg-surface lg:overflow-y-auto lg:min-h-0 ${at.kept ? '' : 'hidden'}`}
+              >
+                {open && (
+                  <KeptView
+                    key={open.id}
+                    words={words}
+                    kept={open}
+                    lang={lang}
+                    categories={categories}
+                    onBack={leave}
+                    onPlace={(c) => void change(() => api.changeKept(open.id, { category: c }), open.id)}
+                    onNote={(n) => void change(() => api.changeKept(open.id, { note: n }), open.id)}
+                    onForget={() => void forget(open.id)}
+                    onRead={() => change(() => api.keepPage(open.url, open.title), open.id)}
+                    onMark={(quote, at, note) => void change(() => api.mark(open.id, { quote, at, note }), open.id)}
+                    onMarkNote={(id, note) => void change(() => api.changeMark(id, { note }), open.id)}
+                    onUnmark={(id) => void change(() => api.removeMark(id), open.id)}
+                    onAsk={ai ? async (ask) => (await api.passage({ kept: open.id }, ask, lang)).text : undefined}
+                    onShare={
+                      demo
+                        ? undefined
+                        : async (how) => {
+                            await (how === 'stop' ? api.unsharePage(open.id) : api.sharePage(open.id, how === 'renew'))
+                            setRead((await api.kept(open.id)).kept)
+                          }
+                    }
+                    related={links.related}
+                    echoes={links.echoes}
+                    onOpenKept={(id) => void show(id)}
+                    onOpenItem={(id) => void openItem(id)}
+                  />
+                )}
+              </article>
+              {keepDialog}
+              {over}
+            </>
+          )}
+        </div>
+      </div>
     </>
   )
 }

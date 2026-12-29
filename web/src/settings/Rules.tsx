@@ -79,7 +79,7 @@ export function Rules({ words, onNote, onFail }: PageProps) {
     )
 
   return (
-    <div className="max-w-[52rem] space-y-8">
+    <div className="space-y-8">
       <Head
         title={words.rules}
         help={<HelpLink words={words} page="rules" topic={words.rules} />}
