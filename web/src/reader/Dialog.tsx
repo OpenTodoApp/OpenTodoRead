@@ -1,16 +1,19 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Words } from '../i18n/words'
 import { Button, Icon } from '../ui'
+import { besideOpener } from '../ui/opener'
 import { useModal } from '../ui/useModal'
 
 /** A modal dialog in the middle of the screen; Escape closes it. On a phone every dialog comes from the bottom, as
- * OpenTodo's sheets do (phone-look); a sheet also closes with a tap outside it. */
+ * OpenTodo's sheets do (phone-look); a sheet also closes with a tap outside it. A menu is a sheet that, on a computer,
+ * opens beside the button that asked for it and leaves the page in sight. */
 export function Dialog({
   title,
   words,
   onClose,
   help,
-  sheet = false,
+  sheet: asSheet = false,
+  menu = false,
   wide = false,
   children,
 }: {
@@ -20,11 +23,32 @@ export function Dialog({
   /** Beside the title: the question mark that opens the guide. */
   help?: ReactNode
   sheet?: boolean
+  menu?: boolean
   /** Room for two columns. */
   wide?: boolean
   children: ReactNode
 }) {
   const ref = useModal()
+  const sheet = asSheet || menu
+  const [beside] = useState(() => (menu ? besideOpener() : undefined))
+  if (beside) {
+    const { max, ...at } = beside
+    return (
+      <dialog
+        ref={ref}
+        onClose={onClose}
+        aria-label={title}
+        onClick={(e) => e.target === ref.current && onClose()}
+        style={{ inset: 'auto', ...at, maxHeight: max }}
+        className="menu-in fixed m-0 w-72 overflow-y-auto rounded-card border border-default bg-pop p-0 text-default shadow-3 backdrop:bg-transparent"
+      >
+        <div className="flex flex-col gap-2 px-4 py-3">
+          <h2 className="line-clamp-2 text-meta font-semibold text-muted">{title}</h2>
+          {children}
+        </div>
+      </dialog>
+    )
+  }
   return (
     <dialog
       ref={ref}

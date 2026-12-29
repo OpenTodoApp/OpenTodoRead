@@ -40,12 +40,14 @@ export function CardSheet({
     onClose()
     run()
   }
+  // With a pointer the bar is right beside the menu, and each of its buttons says its name.
+  const [barBeside] = useState(() => !!globalThis.matchMedia?.('(min-width: 1024px) and (pointer: fine)').matches)
   const lining = useQueueActions(words, item)
   const actions: { icon: IconName; label: string; run: () => void; on?: boolean }[] = [
     ...(decide
       ? [
           ...actsOn(item, words, decide)
-            .filter((a) => !a.off)
+            .filter((a) => !a.off && !barBeside)
             .map((a) => ({
               ...a,
               run:
@@ -79,7 +81,7 @@ export function CardSheet({
   if (menu === 'kept' && item.kept && decide?.memory)
     return <KeptMenu {...keptMenuOf(item, decide.memory)} words={words} wide={false} onClose={onClose} />
   return (
-    <Dialog title={item.title} words={words} onClose={onClose} sheet>
+    <Dialog title={item.title} words={words} onClose={onClose} menu>
       {reasons.length > 0 && <ReasonList reasons={reasons} />}
       {item.why && onCorrect && (
         <p className="text-meta text-muted">
@@ -87,7 +89,7 @@ export function CardSheet({
         </p>
       )}
       {actions.length > 0 && (
-        <div className="-mx-2 border-t border-soft pt-2">
+        <div className={`-mx-2 ${reasons.length > 0 ? 'border-t border-soft pt-2' : ''}`}>
           {decide && menu === 'later' ? (
             <LaterMenu
               words={words}
@@ -111,9 +113,17 @@ export function CardSheet({
                     type="button"
                     aria-pressed={a.on}
                     onClick={a.run}
-                    className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-control px-2 text-left text-body text-default hover:bg-hover"
+                    className="flex min-h-9 w-full cursor-pointer items-center gap-3 rounded-control px-2 text-left max-lg:min-h-11 pointer-coarse:min-h-11 text-body text-default hover:bg-hover"
                   >
-                    <Icon name={a.icon} size="sm" className={a.on ? `text-accent ${a.icon === 'bookmark' || a.icon.startsWith('thumbs') ? 'fill-current' : ''}` : 'text-muted'} />
+                    <Icon
+                      name={a.icon}
+                      size="sm"
+                      className={
+                        a.on
+                          ? `text-accent ${a.icon === 'bookmark' || a.icon.startsWith('thumbs') ? 'fill-current' : ''}`
+                          : 'text-muted'
+                      }
+                    />
                     {a.label}
                   </button>
                 </li>

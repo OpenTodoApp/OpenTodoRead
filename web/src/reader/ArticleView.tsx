@@ -914,7 +914,7 @@ function MoreSheet({
   onClose: () => void
 }) {
   const row =
-    'flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-control px-2 text-left text-body text-default no-underline hover:bg-hover'
+    'flex min-h-9 w-full cursor-pointer items-center gap-3 rounded-control px-2 pointer-coarse:min-h-12 max-lg:min-h-12 text-left text-body text-default no-underline hover:bg-hover'
   const after = (run: () => void) => () => {
     onClose()
     run()
@@ -967,12 +967,16 @@ function MoreSheet({
       : []),
   ]
   return (
-    <Dialog title={item.title} words={words} onClose={onClose} sheet>
-      <ul className="-mx-2 -mt-2">
+    <Dialog title={item.title} words={words} onClose={onClose} menu>
+      <ul className="-mx-2 max-lg:-mt-2">
         {acts.map((a) => (
           <li key={a.label}>
             <button type="button" aria-pressed={a.on} disabled={a.off} onClick={a.run} className={row}>
-              <Icon name={a.icon} size="sm" className={a.on ? 'fill-current text-accent' : 'text-muted'} />
+              <Icon
+                name={a.icon}
+                size="sm"
+                className={a.on ? `text-accent ${a.icon.startsWith('thumbs') ? 'fill-current' : ''}` : 'text-muted'}
+              />
               {a.label}
             </button>
           </li>

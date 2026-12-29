@@ -131,7 +131,7 @@ under the pointer and differed from place to place): read, later, keep, skip, th
 end of a row that is wide, under the title of a narrow one, of a card and of an episode, and among the tools of the article's page, with words on a
 computer; under the thumb on a phone. The button that is lit says where the entry is, so no other mark repeats it. `actsOn` is the one list of
 them: a new action of every entry goes there. The dots, or a held finger, open `CardSheet`, a
-`Dialog` with `sheet`, which comes from the bottom. A new list of articles uses this card; a kept thing has its own, because it shows
+`Dialog` with `menu`, which comes from the bottom on a phone and, with a pointer, opens beside the button (`ui/opener.ts`). A new list of articles uses this card; a kept thing has its own, because it shows
 its highlight.
 
 Today is "La soglia" (proposal A of `Proposals/calm`, chosen on 2026-12-24 over two columns with the first article open and
