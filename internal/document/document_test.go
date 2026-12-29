@@ -5,6 +5,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -270,6 +271,9 @@ func TestApart(t *testing.T) {
 	}
 	if _, err := Apart(t.Context(), "/bin/false", PDF, []byte("%PDF-")); !errors.Is(err, ErrBroken) {
 		t.Errorf("%v", err)
+	}
+	if _, err := Apart(t.Context(), filepath.Join(t.TempDir(), "gone"), PDF, []byte("%PDF-")); !errors.Is(err, ErrNoReader) {
+		t.Errorf("a program that is not there: %v", err)
 	}
 	if d, err := Apart(t.Context(), "/bin/false", Text, []byte("x")); err != nil || len(d.Parts) != 1 {
 		t.Errorf("%v", err)

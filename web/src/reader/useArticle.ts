@@ -3,7 +3,13 @@ import { api, Refusal, type Item, type Kept, type Mark, type OTDItem, type Trans
 import type { Words } from '../i18n/words'
 import type { PageWork } from './WholeText'
 import type { SummaryWriting } from './Summary'
-import { summaryDefault, type SummaryChoice } from './summaryLanguage'
+import {
+  summaryLanguage,
+  translateInto,
+  translationLanguage,
+  type SummaryChoice,
+  type TranslationChoice,
+} from './languages'
 import { articleOpened, closeArticle, useArticleBack } from './route'
 
 /** Something that belongs to one article, so that it is never shown beside another. */
@@ -21,6 +27,7 @@ export function useArticle(words: Words, lang: string) {
   const [summary, setSummary] = useState<Of<{ text: string; language: SummaryChoice }> | null>(null)
   const [translation, setTranslation] = useState<Of<Translation | null> | null>(null)
   const translating = useRef(0)
+  const [into, setInto] = useState(translationLanguage.get)
   const [similar, setSimilar] = useState<Of<Item[]> | null>(null)
   /** The language of the summary being made. */
   const [summing, setSumming] = useState<SummaryChoice>()
@@ -126,7 +133,7 @@ export function useArticle(words: Words, lang: string) {
 
   function summarise() {
     if (open && summary?.id === open.id) setSummary(null)
-    else void writeSummary(summaryDefault())
+    else void writeSummary(summaryLanguage.get())
   }
 
   /** The summary in a language, or once more in the same. The one on screen stays until it comes, and when it fails. */
@@ -146,17 +153,25 @@ export function useArticle(words: Words, lang: string) {
     }
   }
 
-  /** Shows the open article in the person's language, as far as the AI is, until it is whole; again, the original. */
-  async function translate() {
+  /** Shows the open article in another language, or the original again. */
+  function translate() {
+    if (translation?.id !== open?.id) return void translateTo(into)
+    translating.current++
+    setTranslation(null)
+  }
+
+  /** Shows the open article in a language, as far as the AI is, until it is whole, and remembers the language. */
+  async function translateTo(choice: TranslationChoice) {
     if (!open) return
     const itemId = open.id
     const turn = ++translating.current // another press, or another article, stops it
-    if (translation?.id === itemId) return setTranslation(null)
+    translationLanguage.set(choice)
+    setInto(choice)
     setTranslation({ id: itemId, value: null })
     setProblem('')
     try {
       for (let whole = false; !whole;) {
-        const t = (await api.translation(itemId, lang)).translation
+        const t = (await api.translation(itemId, translateInto(lang, choice))).translation
         if (translating.current !== turn) return
         setTranslation({ id: itemId, value: t })
         whole = t.translated >= t.total
@@ -224,6 +239,8 @@ export function useArticle(words: Words, lang: string) {
     summing: !!summing,
     translation: at(translation, id),
     translate,
+    into,
+    translateTo,
     page: at(page, id),
     takePage,
     leavePage,

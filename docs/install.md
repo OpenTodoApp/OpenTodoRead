@@ -315,6 +315,9 @@ To keep it running on a Linux with systemd, copy the program to `/usr/bin/opento
 [`opentodoread.service`](../deploy/systemd/opentodoread.service) to `/etc/systemd/system/`. Check a download with
 `sha256sum -c SHA256SUMS --ignore-missing`.
 
+It asks nothing more of the system: no root, no Docker, no `/proc`. So it also runs on shared web hosting that lets you keep a
+program running, such as Plesk with SSH: start it with its whole path.
+
 ## If you forgot the password
 
 Run `reset-password` on the server, while Read runs. It prints a new password, signs every device out and disconnects your

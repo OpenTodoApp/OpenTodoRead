@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
@@ -78,7 +79,7 @@ var ErrMemory = errors.New("memory")
 // MaxNote is the longest note, and MaxQuote the longest highlight.
 const (
 	MaxNote  = 4000
-	MaxQuote = 4000
+	MaxQuote = 16000
 )
 
 // CleanCategory turns "Tecnologia / Database" into "Tecnologia/Database": parts trimmed, empty parts dropped.
@@ -555,15 +556,21 @@ func (s *Store) AddMark(ctx context.Context, keptID int64, quote string, at int,
 	return &m, err
 }
 
-// nearest is where quote starts in text, in characters, closest to at; -1 when it is not there.
+// nearest is where quote starts in text, in characters, closest to at; -1 when it is not there. Spaces do not count: where
+// one block of a page ends and the next begins, whoever copied the words may have one or none.
 func nearest(text, quote string, at int) int {
+	words, places := unspaced(text)
+	quote, _ = unspaced(quote)
+	if quote == "" {
+		return -1
+	}
 	best, bestDist := -1, -1
-	for from := 0; from <= len(text); {
-		i := strings.Index(text[from:], quote)
+	for from := 0; from <= len(words); {
+		i := strings.Index(words[from:], quote)
 		if i < 0 {
 			break
 		}
-		pos := utf8.RuneCountInString(text[:from+i])
+		pos := places[from+i]
 		d := pos - at
 		if d < 0 {
 			d = -d
@@ -574,6 +581,23 @@ func nearest(text, quote string, at int) int {
 		from += i + 1
 	}
 	return best
+}
+
+// unspaced is s without its spaces, and for each byte which character of s it is of.
+func unspaced(s string) (string, []int) {
+	var b strings.Builder
+	places := make([]int, 0, len(s))
+	n := 0
+	for _, r := range s {
+		if !unicode.IsSpace(r) {
+			for range b.Len() + utf8.RuneLen(r) - len(places) {
+				places = append(places, n)
+			}
+			b.WriteRune(r)
+		}
+		n++
+	}
+	return b.String(), places
 }
 
 // MarkChange is what to change of a highlight; nil leaves that as it is.

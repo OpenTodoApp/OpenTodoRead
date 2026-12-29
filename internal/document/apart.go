@@ -22,6 +22,9 @@ const (
 	mostMemory = 1 << 30
 )
 
+// ErrNoReader is a server that cannot start its own program again: it reads no PDF, rather than one inside itself.
+var ErrNoReader = errors.New("the program that reads a PDF did not start")
+
 // answer is what that program writes.
 type answer struct {
 	Document *Document
@@ -41,6 +44,9 @@ func Apart(ctx context.Context, program, kind string, file []byte) (*Document, e
 	cmd.Stdin = bytes.NewReader(file)
 	cmd.WaitDelay = time.Second
 	out, err := cmd.Output()
+	if cmd.Process == nil && ctx.Err() == nil {
+		return nil, fmt.Errorf("%w: %w", ErrNoReader, err)
+	}
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrBroken, err)
 	}

@@ -260,7 +260,8 @@ A feed, a site, or whoever controls its DNS.
   chapters a book gives of itself (`internal/document/chapters.go`) is held to the same, on the server and again in the app: names
   as text, the same limits, and only entries that lead to a place in that text, by an id Read makes; one that leads to a site, a
   script or a page the book does not have is left out (`TestCleanFileChapters`, `TestEPUBChapters`). A PDF is read by the server's own program started again (`opentodoread read-pdf`), without the server's
-  settings, for at most two minutes and 1 GB, because its reader is a library and a file can be made to keep it busy. The original is
+  settings, for at most two minutes and 1 GB, because its reader is a library and a file can be made to keep it busy; where the program
+  cannot be started again, PDFs are refused and never read inside the server. The original is
   given back only to who is signed in, sandboxed and as a download, except a PDF, which the browser's own viewer opens. The pages of a
   PDF are also drawn in the app (`web/src/reader/pdf.ts`) by PDF.js, served by Read, in a worker and under the app's own content
   security policy, which it did not loosen: no `eval`, no WebAssembly, nothing asked of another server. Only pictures of the pages are

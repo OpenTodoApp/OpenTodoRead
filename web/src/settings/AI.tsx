@@ -23,8 +23,8 @@ import {
   useDraft,
   type IconName,
 } from '../ui'
-import { setSummaryDefault, summaryDefault } from '../reader/summaryLanguage'
-import { SummaryLanguageSelect } from '../reader/SummaryLanguageSelect'
+import { LanguageSelect } from '../reader/LanguageSelect'
+import { summaryChoices, summaryLanguage, translationChoices, translationLanguage } from '../reader/languages'
 import { EmbeddingRow } from './EmbeddingRow'
 import type { PageProps } from './page'
 import { Failure, KeyRow, PromptField, TryRow } from './rows'
@@ -79,7 +79,8 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
   const [summaries, setSummaries] = useState<SummaryPrompt | null>(null)
   const savedPrompt = useMemo(() => ({ prompt: summaries?.prompt ?? '' }), [summaries])
   const { draft: p, set: setPrompt, dirty: promptDirty, reset: resetPrompt } = useDraft(savedPrompt)
-  const [language, setLanguage] = useState(summaryDefault)
+  const [language, setLanguage] = useState(summaryLanguage.get)
+  const [into, setInto] = useState(translationLanguage.get)
   // How long to wait for the model has a setting of its own: it stays when the AI changes.
   const [wait, setWait] = useState<AIWait | null>(null)
   const savedWait = useMemo(() => ({ minutes: wait?.minutes ?? 0 }), [wait])
@@ -96,6 +97,7 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
     key: useId(),
     prompt: useId(),
     language: useId(),
+    into: useId(),
     wait: useId(),
   }
 
@@ -334,13 +336,36 @@ export function AI({ words, demo, onNote, onFail }: PageProps) {
             description={words.summaryDefaultHint}
             htmlFor={id.language}
             control={
-              <SummaryLanguageSelect
+              <LanguageSelect
                 words={words}
+                choices={summaryChoices}
                 id={id.language}
                 value={language}
                 onChoose={(choice) => {
-                  setSummaryDefault(choice)
+                  summaryLanguage.set(choice)
                   setLanguage(choice)
+                }}
+              />
+            }
+          />
+        </SettingsSection>
+      )}
+
+      {now.ready && (
+        <SettingsSection title={words.translationsSection}>
+          <SettingRow
+            label={words.translateInto}
+            description={words.summaryDefaultHint}
+            htmlFor={id.into}
+            control={
+              <LanguageSelect
+                words={words}
+                choices={translationChoices}
+                id={id.into}
+                value={into}
+                onChoose={(choice) => {
+                  translationLanguage.set(choice)
+                  setInto(choice)
                 }}
               />
             }

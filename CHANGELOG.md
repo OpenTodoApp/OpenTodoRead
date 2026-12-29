@@ -36,6 +36,18 @@ until 1.0, a new 0.x may need a step, and it is written here.
   winslowb (@winslowb).
 - **Українська.** Read speaks Ukrainian, whole: the app, the reasons of your five and the digests in OpenTodo. It follows the language
   of your device, and *Settings › Account › Interface language* chooses another one, for each device. Thanks to Oleksandr (@kryvets).
+- **Read starts again on shared web hosting.** Since 0.8.0 the program stopped at once where the system has no `/proc`, as on some
+  Plesk hosting. It starts, and PDFs are still read in a process apart.
+- **Translate into your language.** Articles and the words you select are translated into the language you choose above a translation or in
+  Settings › AI, whatever language the app is in: Spanish, German, French and thirty more. The device remembers it. Summaries can be in the
+  same languages.
+- *For scripts and agents:* `lang` of a translation and `language` of a summary take any of these languages by its code, as do
+  `otr translate`, `otr explain -translate` and `otr summary` with `-in`. A translation into a code Read does not know is now refused, where it
+  came in English.
+- **The unread counts in the sidebar keep up.** They are read again when you open a list and when you come back to the app, not only
+  once a minute, and no longer stay old when another part of the sidebar cannot be read.
+- **Highlight as much as you like.** A selection over more than one paragraph, a line break, a list or a table is highlighted, where it
+  was refused. The bar stays in view when a selection is longer than the screen.
 
 ## 0.11.0 - 2026-12-28
 

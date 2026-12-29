@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { nearest, paint, textMap, unpaint, writeBeside } from './marks'
+import { nearest, paint, selected, textMap, unpaint, writeBeside } from './marks'
 
 function page(html: string) {
   const root = document.createElement('div')
@@ -14,8 +14,41 @@ describe('marks', () => {
   })
 
   it('finds the nearest of the same words', () => {
-    expect(nearest('the cat and the cat', 'the cat', 14)).toBe(12)
-    expect(nearest('the cat', 'dog', 0)).toBe(-1)
+    expect(nearest('the cat and the cat', 'the cat', 14)).toEqual({ from: 12, to: 19 })
+    expect(nearest('the cat', 'dog', 0)).toBeNull()
+    expect(nearest('the cat', ' ', 0)).toBeNull()
+  })
+
+  it('takes a selection over sentences, line breaks and paragraphs as the text has it, and paints it', () => {
+    const html = '<p>One. Two<br>more.</p><p>Three <b>is</b> here.</p><ul><li>Four</li><li>five.</li></ul>'
+    const root = page(html)
+    const after = document.createElement('p')
+    after.textContent = 'Not of the text.'
+    document.body.append(root, after)
+    const words = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    const nodes: Node[] = []
+    while (words.nextNode()) nodes.push(words.currentNode)
+    const take = (a: Node, i: number, b: Node, j: number) => {
+      window.getSelection()!.setBaseAndExtent(a, i, b, j)
+      return selected(root)
+    }
+    expect(take(nodes[0], 0, nodes[1], 5)).toEqual({ quote: 'One. Two more.', at: 0 })
+    const long = take(nodes[1], 0, nodes[6], 4)!
+    expect(long).toEqual({ quote: 'more. Three is here. Four five', at: 9 })
+    // Three clicks on the last paragraph end at the start of what comes after.
+    expect(take(nodes[6], 0, after, 0)).toEqual({ quote: 'five.', at: 35 })
+    expect(take(after, 0, after, 1)).toBeNull()
+    // A highlight made before, whose paragraphs were joined, is found too.
+    for (const quote of [long.quote, 'more.Three is here.Fourfive']) {
+      expect(paint(root, [{ id: 1, quote, at: long.at }])).toEqual([])
+      expect(Array.from(root.querySelectorAll('mark'), (m) => m.textContent).join('|')).toBe(
+        'more.|Three|is|here.|Four|five',
+      )
+      unpaint(root)
+    }
+    expect(root.innerHTML).toBe(html)
+    root.remove()
+    after.remove()
   })
 
   it('paints a highlight across tags and blocks, and takes it away', () => {

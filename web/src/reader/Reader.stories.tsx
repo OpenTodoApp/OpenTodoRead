@@ -1146,6 +1146,7 @@ function Brought({ content, translation }: { content?: string; translation?: Tra
         lang="it"
         translation={translation}
         onTranslate={nothing}
+        onInto={nothing}
         labels={[]}
         ai={false}
         similar={[]}
