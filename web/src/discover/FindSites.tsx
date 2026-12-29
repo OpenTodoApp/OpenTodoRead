@@ -177,8 +177,10 @@ function SiteRow({
         </Button>
       </li>
     )
+  // Some feeds describe themselves with their own name, or a stray character: their articles say more.
+  const described = (site.description ?? '').length > 3 && site.description !== name
   const says =
-    site.description ||
+    (described && site.description) ||
     site.articles
       .slice(0, 2)
       .map((a) => a.title)

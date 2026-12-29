@@ -114,7 +114,7 @@ export function LibraryPage({
   )
   return (
     <main aria-label={w.title} className="min-w-0 flex-1 bg-surface lg:min-h-0 lg:overflow-y-auto">
-      <div className="page page--list pb-16">
+      <div className={`page page--list ${choosing ? 'lg:flex lg:min-h-full lg:flex-col lg:pb-0' : 'pb-16'}`}>
         <header className="flex items-center gap-1">
           <h1 className="page-title">{w.title}</h1>
           <HelpLink words={words} page="library" topic={w.title} className="me-auto" />
@@ -253,8 +253,8 @@ export function LibraryPage({
             {lib.loaded && lib.items.length === 0 && <Nothing title={w.nothing[tab][0]}>{w.nothing[tab][1]}</Nothing>}
           </>
         )}
+        {choosing}
       </div>
-      {choosing}
       {others && (
         <Dialog title={w.which} words={words} onClose={() => setOthers(false)} sheet>
           <ul className="-mx-2">

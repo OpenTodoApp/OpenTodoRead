@@ -85,11 +85,11 @@ export function SelectionBar({
       aria-label={w.bar}
       data-act
       data-holds-notice
-      className="@container pointer-events-none z-bar px-4 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:pb-[calc(1rem+var(--player-room,0px)+env(safe-area-inset-bottom))] lg:sticky lg:bottom-0 lg:py-3"
+      className="@container pointer-events-none z-bar px-4 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-0 max-lg:pb-[calc(1rem+var(--player-room,0px)+env(safe-area-inset-bottom))] lg:sticky lg:bottom-0 lg:mt-auto lg:py-3 lg:in-[.page]:px-0"
     >
       <div aria-hidden="true" className="absolute inset-x-0 -top-8 bottom-0 h-auto! bar-fade" />
       <div
-        className={`pointer-events-auto relative mx-auto flex max-w-[46rem] flex-wrap items-center gap-x-1 rounded-surface border border-default bg-pop p-1.5 shadow-3 ${problem ? '' : ''}`}
+        className={`pointer-events-auto relative flex flex-wrap items-center gap-x-1 rounded-surface border border-default bg-pop p-1.5 shadow-3 ${problem ? '' : ''}`}
       >
         {problem && (
           <div className="mb-1 w-full @lg:order-first">

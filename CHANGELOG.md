@@ -10,6 +10,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
   collection together; one **Undo** takes it all back. **Select** is also behind an article's three dots, `Ctrl` or `Shift` with a press
   begins it, and so does `v`.
 - *For scripts and agents:* `GET /api/v1/items/ids`, `POST /api/v1/items/bulk` and `/bulk/undo`; `otr change`; the tool `change_articles`.
+- **No empty band under a long page on a computer.** In the Galaxy, in the answers from your memory and with the narrow sidebar, the
+  window could scroll past the end of the app.
 - **Explore finds new sites on the web.** Write a subject at the top of Explore: Read searches the web, reads who recommends what, and
   shows the sites that you can follow and that still write, with how much and who recommends them. Follow one with one press, or have it
   never proposed again. It needs a search engine of yours, asked for at the first search: Tavily gives a key without a card, Brave and
