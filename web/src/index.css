@@ -704,6 +704,11 @@
   body {
     @apply min-h-dvh bg-canvas text-default antialiased max-lg:bg-ground;
   }
+  /* What scrolls holds what is placed inside it. Otherwise words only a screen reader hears (sr-only is absolute) stay
+     behind when it scrolls, and make the window longer than the app. */
+  :where([class*='overflow-y-auto']) {
+    position: relative;
+  }
   /* One focus ring: whatever has no ring of its own draws the token ring. */
   :where(:focus-visible) {
     outline: 2px solid var(--color-focus);

@@ -8,6 +8,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Every page has the same width on a computer.** Going from Today to a folder, the library, what you kept, Podcasts, Explore or the
   Galaxy, the title and the edges stay where they are. The categories of what you kept are now on the right, and every page of the settings
   has one width too.
+- **No empty band under a long page on a computer.** In the Galaxy, in the answers from your memory and with the narrow sidebar, the
+  window could scroll past the end of the app.
 - **Explore finds new sites on the web.** Write a subject at the top of Explore: Read searches the web, reads who recommends what, and
   shows the sites that you can follow and that still write, with how much and who recommends them. Follow one with one press, or have it
   never proposed again. It needs a search engine of yours, asked for at the first search: Tavily gives a key without a card, Brave and
