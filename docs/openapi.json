@@ -18899,7 +18899,6 @@
                         "required": [
                           "id",
                           "labels",
-                          "minutes",
                           "published",
                           "read",
                           "signals",
@@ -19011,6 +19010,67 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "waiting": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "labels": {
+                            "items": {},
+                            "type": "array"
+                          },
+                          "minutes": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "read": {
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "touched": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "labels",
+                          "minutes",
+                          "published",
+                          "read",
+                          "source",
+                          "sourceId",
+                          "state",
+                          "summary",
+                          "title",
+                          "touched",
+                          "url"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     }
                   },
                   "required": [
@@ -19037,7 +19097,7 @@
             "description": "Unauthorized: `signed_out`, `token`"
           }
         },
-        "summary": "The person's five of today, each with why it was chosen and its signals, and the next best beyond them; chosen at the first call of the day.",
+        "summary": "The person's five of today, each with why it was chosen and its signals, and the next best beyond them; chosen at the first call of the day. On a day with fewer than five, waiting is what they have under To read.",
         "tags": [
           "Your five"
         ]
@@ -20216,6 +20276,71 @@
                           "title",
                           "url",
                           "why"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "waiting": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "labels": {
+                            "items": {},
+                            "type": "array"
+                          },
+                          "minutes": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "read": {
+                            "type": "boolean"
+                          },
+                          "said": {
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "touched": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "labels",
+                          "minutes",
+                          "published",
+                          "read",
+                          "said",
+                          "source",
+                          "sourceId",
+                          "state",
+                          "summary",
+                          "title",
+                          "touched",
+                          "url"
                         ],
                         "type": "object"
                       },

@@ -10,13 +10,15 @@ import { waits } from './state'
 /** Today as a page that begins and ends ("La soglia", chosen by the maintainer): what was left halfway in one line, one
  * article large, the others of the five small, and then it is over. What is highlighted comes back in the memory, never
  * here. Nothing is counted and nothing is to be emptied; why these five is one touch away. The first article not opened yet is the
- * large one; the others stay, quieter once read, until the next five. */
+ * large one; the others stay, quieter once read, until the next five.
+ * A day that brought few goes on with what waits under To read. */
 export function TodayPage({
   words,
   lang,
   me,
   now,
   picks,
+  waiting = [],
   halfway,
   more,
   decide,
@@ -38,6 +40,8 @@ export function TodayPage({
   now?: number
   /** The articles in view, without those skipped or put off. */
   picks: Item[]
+  /** What the person put off or left before its end, on a day that brought few. */
+  waiting?: Item[]
   /** What was left before its end. */
   halfway?: Item
   /** Whether there are others to read after these. */
@@ -63,7 +67,8 @@ export function TodayPage({
   // The moment the page was opened on.
   const [opened] = useState(() => Date.now())
   const at = new Date(now ?? opened)
-  const large = picks.find(waits)
+  const large = picks.find(waits) ?? waiting.find((p) => !p.read)
+  const toRead = waiting.filter((p) => p !== large)
   const others = picks.filter((p) => p !== large)
   const piece = (it: Item, big = false) => (
     <Piece
@@ -79,7 +84,9 @@ export function TodayPage({
     />
   )
   const end = (
-    <footer className="mt-16 flex flex-col items-start gap-4 border-t border-soft pt-14 pb-6">
+    <footer
+      className={`flex flex-col items-start gap-4 ${large ? 'mt-16 border-t border-soft pt-14 pb-6' : 'mt-14 pb-2 lg:mt-16'}`}
+    >
       <h2 className="font-serif text-[1.75rem] leading-tight text-strong lg:text-[2rem]">{words.thatsAll}</h2>
       <div className="-ms-3 flex flex-wrap gap-1">
         {more && (
@@ -105,7 +112,7 @@ export function TodayPage({
   )
 
   return (
-    <div className="mx-auto w-full max-w-[62rem] px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-10 lg:px-12 lg:pt-14 lg:pb-16">
+    <div className="page pb-10 lg:pb-16">
       <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="relative min-w-0">
           <button
@@ -127,6 +134,8 @@ export function TodayPage({
         {halfway && <Resume words={words} item={halfway} onGo={onResume} onLetGo={onLetGo} />}
       </header>
       {large && <ul className="mt-8 lg:mt-10">{piece(large, true)}</ul>}
+      {/* Once nothing waits the end comes first, and what was read is under it. */}
+      {!large && end}
       {others.length > 0 && (
         <ul
           aria-label={words.othersOfToday}
@@ -135,8 +144,14 @@ export function TodayPage({
           {others.map((it) => piece(it))}
         </ul>
       )}
+      {toRead.length > 0 && (
+        <section className="mt-12 border-t border-soft pt-10">
+          <h2 className="part-title">{words.library.tabs.toread}</h2>
+          <ul className="mt-6 grid gap-x-12 gap-y-8 lg:grid-cols-2">{toRead.map((it) => piece(it))}</ul>
+        </section>
+      )}
       {children && <div className="mt-12 empty:hidden">{children}</div>}
-      {end}
+      {large && end}
     </div>
   )
 }

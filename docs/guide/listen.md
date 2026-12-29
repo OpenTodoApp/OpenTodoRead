@@ -12,6 +12,8 @@ A podcast is not an article to get through: it is for the walk, the kitchen, tir
 
 The button of each one plays it, and its title opens it. The dots beside it, or a finger held on it, put it off, put it in a collection, mark it heard or let it go. The magnifier looks among the episodes alone.
 
+While you read on in an article on a phone, a paused episode steps aside. Scroll up and it is back.
+
 ## The page of a podcast
 
 It has what the podcast says of itself and all its episodes. **Listen** plays the first you have not heard. For a story told in order, the arrows at the top start from the oldest. **Pin** puts it in the sidebar.

@@ -12,6 +12,8 @@ Un podcast non è un articolo da smaltire: è per la passeggiata, la cucina, gli
 
 Il pulsante di ognuno lo fa partire, e il titolo lo apre. I puntini accanto, o un dito tenuto premuto, lo rimandano, lo mettono in una raccolta, lo segnano come ascoltato o lo lasciano andare. La lente cerca solo tra gli episodi.
 
+Mentre leggi un articolo sul telefono, un episodio in pausa si fa da parte. Torna su con il dito e riappare.
+
 ## La pagina di un podcast
 
 Ha quello che il podcast dice di sé e tutti i suoi episodi. **Ascolta** fa partire il primo che non hai ascoltato. Per una storia raccontata in ordine, le frecce in alto partono dal più vecchio. **Fissa** lo mette nella barra laterale.

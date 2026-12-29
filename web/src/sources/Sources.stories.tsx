@@ -74,7 +74,6 @@ const props = {
   onChanged: nothing,
   onNote: nothing,
   onFail: nothing,
-  onAdd: nothing,
 }
 
 export const List: StoryObj = {

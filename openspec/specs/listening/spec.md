@@ -91,6 +91,9 @@ view that says which episode it is and how far, pauses it, skips ahead and opens
 skip back, move to any point, change the speed and close. It SHALL cover nothing a person can press, and SHALL be there
 only while an episode is in it. The player SHALL step aside while the page
 shows, large, the episode that is in it, and come back when that is scrolled away. An episode heard to the end SHALL leave the player.
+On a phone, while a person reads on in an article and its bar leaves, what plays SHALL go down into that room and what is
+paused SHALL leave with the bar, back when the bar is. The last episode, brought back when the app opens, SHALL not lie over an
+article before it is played.
 
 #### Scenario: Reading something else
 
@@ -101,6 +104,11 @@ shows, large, the episode that is in it, and come back when that is scrolled awa
 
 - **WHEN** the person presses the episode's name in the player, on any page
 - **THEN** the episode's page opens, and the sound does not stop
+
+#### Scenario: Paused, and reading on a phone
+
+- **WHEN** a person pauses an episode, opens an article on a phone and scrolls down
+- **THEN** nothing lies over the text, and scrolling up brings the player back
 
 #### Scenario: Another episode
 

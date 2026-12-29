@@ -651,15 +651,11 @@ function PhoneActions({
   return (
     <div
       data-phone-bar
+      data-away={away && !how ? '' : undefined}
       data-reading
       className={`pointer-events-none fixed inset-x-0 bottom-0 z-bar transition-[translate,opacity] duration-(--duration-emphasis) ease-calm focus-within:translate-y-0 focus-within:opacity-100 motion-reduce:transition-none lg:hidden ${away && !how ? 'translate-y-full opacity-0' : ''}`}
     >
-      {onHighlight && (
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-[calc(7rem+env(safe-area-inset-bottom))] bg-linear-to-t from-surface via-surface/80 to-transparent"
-        />
-      )}
+      {onHighlight && <div aria-hidden="true" className="absolute inset-x-0 bottom-0 bar-fade" />}
       <div className="relative mx-auto flex max-w-[30rem] flex-col items-center gap-2 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         {how && (
           <p role="status" className="rounded-full bg-pop px-3 py-1.5 text-hint text-default shadow-2">

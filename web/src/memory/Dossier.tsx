@@ -1,3 +1,4 @@
+import { MenuButton } from '../reader/MenuButton'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import type { Dossier as DossierData, Mark } from '../api'
 import type { Words } from '../i18n/words'
@@ -82,25 +83,17 @@ export function DossierView({
   )
 
   return (
-    <div className="min-w-0 flex-1 overflow-y-auto bg-canvas lg:min-h-0">
+    <div className="min-w-0 flex-1 overflow-y-auto bg-surface lg:min-h-0">
       <div className="mx-auto flex max-w-[64rem] flex-col gap-8 px-4 pt-4 pb-16 lg:px-8 lg:pt-10">
         <p className="flex items-center gap-1 text-meta text-muted">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ui-btn--icon -ml-2 lg:hidden"
-            aria-label={words.menu}
-            onClick={onMenu}
-          >
-            <Icon name="menu" />
-          </Button>
           <Button variant="ghost" size="sm" className="-ml-2" onClick={onBack}>
             <Icon name="arrow-left" size="sm" />
             {words.library.tabs.kept}
           </Button>
+          <MenuButton words={words} onMenu={onMenu} className="ms-auto" />
         </p>
         <form onSubmit={submit} role="search">
-          <label className="flex items-center gap-3 rounded-card border border-default bg-surface px-4 py-4 shadow-1">
+          <label className="flex items-center gap-3 rounded-card bg-sunken px-4 py-4 focus-within:ring-2 focus-within:ring-focus/30">
             <Icon name="library" className="shrink-0 text-accent" />
             <input
               type="search"

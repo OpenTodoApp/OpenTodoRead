@@ -12,7 +12,7 @@ export const stateIcon: Record<State, IconName> = {
   later: 'clock',
   started: 'book-open',
   read: 'check',
-  skipped: 'x',
+  skipped: 'chevrons-right',
 }
 
 /** What the button can do with an article. */
@@ -30,6 +30,7 @@ export function StateButton({
   now,
   framed = false,
   short = false,
+  quiet = false,
   dated = true,
   onMove,
   onKeep,
@@ -42,6 +43,8 @@ export function StateButton({
   framed?: boolean
   /** On a phone only its icon shows. */
   short?: boolean
+  /** In a list on a phone: its icon alone, which leaves the line to the title. */
+  quiet?: boolean
   /** It says the day it was read or skipped. */
   dated?: boolean
 }) {
@@ -108,11 +111,15 @@ export function StateButton({
         }
         className={`flex min-h-8 cursor-pointer items-center gap-1.5 rounded-control px-2 text-meta whitespace-nowrap hover:bg-hover pointer-coarse:min-h-11 ${
           state === 'started' || state === 'later' ? 'text-accent' : 'text-muted'
-        } ${framed ? 'pointer-fine:border pointer-fine:border-default' : ''}`}
+        } ${quiet ? 'max-lg:min-w-11 max-lg:justify-center' : ''} ${framed ? 'pointer-fine:border pointer-fine:border-default' : ''}`}
       >
-        <Icon name={stateIcon[state]} size="xs" />
-        <span className={short ? 'max-lg:sr-only' : ''}>{label}</span>
-        <Icon name="chevron-right" size="xs" className={`rotate-90 ${framed ? '' : 'opacity-60'}`} />
+        <Icon name={stateIcon[state]} size={quiet ? 'sm' : 'xs'} />
+        <span className={short || quiet ? 'max-lg:sr-only' : ''}>{label}</span>
+        <Icon
+          name="chevron-right"
+          size="xs"
+          className={`rotate-90 ${framed ? '' : 'opacity-60'} ${quiet ? 'max-lg:hidden' : ''}`}
+        />
       </button>
       {open === 'menu' && (
         <Popover onClose={close} className={`w-60 ${framed ? 'start-0 end-auto!' : ''}`}>

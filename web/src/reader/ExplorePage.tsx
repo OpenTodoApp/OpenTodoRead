@@ -1,3 +1,4 @@
+import { MenuButton } from './MenuButton'
 import { useEffect, useState, type ReactNode } from 'react'
 import { api, type EntityCount, type Explore, type Item, type LabelCount, type Watcher } from '../api'
 import { HelpLink } from '../help/HelpLink'
@@ -66,23 +67,15 @@ export function ExplorePage({
       </Button>
     </li>
   )
-  const heading = 'font-serif text-[1.375rem] leading-tight text-strong'
+  const heading = 'part-title'
   return (
     <main aria-label={words.explore} className="min-w-0 flex-1 bg-surface lg:min-h-0 lg:overflow-y-auto">
-      <div className="mx-auto w-full max-w-[62rem] px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-16 lg:px-12 lg:pt-14">
+      <div className="page pb-16">
         <header className="flex flex-wrap items-center gap-x-1 gap-y-3 lg:justify-between">
           <div className="flex items-center gap-1 max-lg:basis-full">
-            <Button
-              variant="ghost"
-              className="ui-btn--icon -ms-3 size-11 lg:hidden"
-              aria-label={words.menu}
-              aria-haspopup="dialog"
-              onClick={onMenu}
-            >
-              <Icon name="menu" />
-            </Button>
-            <h1 className="font-serif text-[2rem] leading-[1.12] tracking-[-0.015em] text-strong">{words.explore}</h1>
-            <HelpLink words={words} page="explore" topic={words.explore} />
+            <h1 className="page-title">{words.explore}</h1>
+            <HelpLink words={words} page="explore" topic={words.explore} className="me-auto" />
+            <MenuButton words={words} onMenu={onMenu} />
           </div>
           <nav aria-label={words.exploreWays} className="-ms-3 flex flex-wrap lg:-me-3">
             <Button variant="ghost" className="max-lg:min-h-11" onClick={() => onPlace({ show: 'all' })}>

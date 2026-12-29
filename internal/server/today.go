@@ -66,6 +66,9 @@ type todayView struct {
 	Next *pickView `json:"next,omitempty"`
 	// Upcoming are the best few beyond the picks, Next first.
 	Upcoming []pickView `json:"upcoming"`
+	// Waiting is what the person put off or left before its end, the last touched first, when the day brought fewer than
+	// five: as many as are missing.
+	Waiting []itemView `json:"waiting,omitempty"`
 	// Fresh is how many articles came in the last day, read or not, and from how many sources.
 	Fresh struct {
 		Articles int `json:"articles"`
@@ -286,6 +289,27 @@ func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, 
 	}
 	if len(out.Upcoming) > 0 {
 		out.Next = &out.Upcoming[0]
+	}
+	out.Waiting, err = s.waiting(ctx, pickCount-len(out.Picks), taken)
+	return out, err
+}
+
+// waiting are at most n articles the person has under To read, besides these.
+func (s *Server) waiting(ctx context.Context, n int, besides map[int64]bool) ([]itemView, error) {
+	if n <= 0 {
+		return nil, nil
+	}
+	list, err := s.Store.Items(ctx, store.Query{Shelf: store.ShelfToRead, Now: s.Now(), Limit: n + len(besides)})
+	if err != nil {
+		return nil, err
+	}
+	var out []itemView
+	for i := range list {
+		if it := &list[i]; !besides[it.ID] && len(out) < n {
+			view := itemOf(it)
+			view.Content = ""
+			out = append(out, view)
+		}
 	}
 	return out, nil
 }

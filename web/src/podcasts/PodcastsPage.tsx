@@ -1,3 +1,4 @@
+import { MenuButton } from '../reader/MenuButton'
 import { useState, type ReactNode, type RefObject } from 'react'
 import type { Item, Source } from '../api'
 import { HelpLink } from '../help/HelpLink'
@@ -22,9 +23,7 @@ const row = 6
 export const Page = ({ label, glow, children }: { label: string; glow?: ReactNode; children: ReactNode }) => (
   <main aria-label={label} className="relative min-w-0 flex-1 bg-surface lg:min-h-0 lg:overflow-y-auto">
     {glow}
-    <div className="relative mx-auto w-full max-w-[66rem] px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-16 lg:px-12 lg:pt-10">
-      {children}
-    </div>
+    <div className="page relative pb-16">{children}</div>
   </main>
 )
 
@@ -94,15 +93,6 @@ export function PodcastsPage({
       glow={front && <Glow key={front.id} of={{ name: front.source, picture: front.picture }} />}
     >
       <header className="flex min-h-11 items-center gap-1">
-        <Button
-          variant="ghost"
-          className="ui-btn--icon -ms-3 size-11 lg:hidden"
-          aria-label={words.menu}
-          aria-haspopup="dialog"
-          onClick={onMenu}
-        >
-          <Icon name="menu" />
-        </Button>
         <h1 className={`${serif} text-[2rem] leading-[1.12] tracking-[-0.015em] ${searching ? 'max-lg:sr-only' : ''}`}>
           {words.podcasts}
         </h1>
@@ -151,7 +141,7 @@ export function PodcastsPage({
             {!empty && (
               <Button
                 variant="ghost"
-                className="ui-btn--icon -me-2 size-11"
+                className="ui-btn--icon size-11 lg:-me-2"
                 aria-label={words.followPodcast}
                 onClick={onAdd}
               >
@@ -160,6 +150,7 @@ export function PodcastsPage({
             )}
           </>
         )}
+        <MenuButton words={words} onMenu={onMenu} />
       </header>
       <Problem>{podcasts.problem}</Problem>
       {searching ? (

@@ -21,7 +21,7 @@ const groups: { id: CareGroup; icon: IconName; tone: string }[] = [
 ]
 const pagesWhen: Pages[] = ['opened', 'always', 'never']
 const weights = [-2, -1, 0, 1, 2]
-/** Up to this many sources are seen whole: no search, no folders to filter by, no empty groups. */
+/** Up to this many sources are seen whole: no search and no folders to filter by. */
 const few = 5
 
 type Props = {
@@ -34,7 +34,6 @@ type Props = {
   onChanged: (r?: { sources: Source[]; care?: CareSummary }) => void
   onNote: (note: string) => void
   onFail: (e: unknown) => void
-  onAdd: () => void
   /** Chooses again which links of a page without a feed are its articles. */
   onChoosePart?: (s: Source) => void
   /** The source whose card is open at first (the workbench). */
@@ -56,7 +55,6 @@ export function Care({
   onChanged,
   onNote,
   onFail,
-  onAdd,
   onChoosePart,
   opened,
   shows,
@@ -111,65 +109,56 @@ export function Care({
     setSelected(next)
   }
 
-  // With few sources a group with nothing in it says nothing.
-  const tiles = groups.filter((g) => sources.length > few || care.groups[g.id] > 0 || group === g.id)
+  // A group with nothing in it says nothing.
+  const tiles = groups.filter((g) => care.groups[g.id] > 0 || group === g.id)
   const all = shown.length > 0 && shown.every((s) => selected.has(s.id))
   // On a phone the boxes to choose several sources show once the person asks to select (phone-look).
   const [picking, setPicking] = useState(false)
-  const boxes = picking || selected.size > 0 ? '' : 'max-lg:hidden'
+  const boxes = picking || selected.size > 0 ? '' : 'hidden'
   return (
     <div className={current ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-6' : ''}>
       <section aria-label={words.yourSources} className="flex min-w-0 flex-col gap-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <p className="max-w-[60ch] text-body text-default">
-            {words.sourcesSummary(care.all, care.folders, care.week.articles, care.week.opened, care.week.few)}
-          </p>
-          <Button variant="primary" className="shrink-0 self-start" onClick={onAdd}>
-            <Icon name="plus" />
-            {words.addSource}
-          </Button>
-        </div>
-        <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-          {tiles.map((g) => {
-            const on = group === g.id
-            return (
-              <button
-                key={g.id}
-                type="button"
-                aria-pressed={on}
-                onClick={() => setGroup(on ? null : g.id)}
-                className={`flex cursor-pointer items-start gap-3 rounded-card border p-3 text-left max-lg:rounded-phone-card max-lg:border-transparent ${on ? 'border-accent bg-selected-row max-lg:border-accent' : 'border-default bg-surface hover:bg-hover'} ${on || care.groups[g.id] > 0 ? '' : 'max-lg:hidden'}`}
-              >
-                <span className="flex w-full flex-col gap-1.5">
-                  <span className="flex items-center justify-between">
-                    <span className="text-h2 leading-none text-strong tabular-nums">{care.groups[g.id]}</span>
-                    <span className={`grid size-7 shrink-0 place-items-center rounded-full ${g.tone}`}>
-                      <Icon name={g.icon} size="xs" />
-                    </span>
+        <p className="max-w-[60ch] text-body text-muted max-lg:hidden">
+          {words.sourcesSummary(care.all, care.folders, care.week.articles, care.week.opened, care.week.few)}
+        </p>
+        {tiles.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            {tiles.map((g) => {
+              const on = group === g.id
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setGroup(on ? null : g.id)}
+                  data-tip={words.careHint[g.id]}
+                  className={`flex min-h-9 cursor-pointer items-center gap-2 rounded-full border py-1 ps-1 pe-3.5 text-body pointer-coarse:min-h-11 pointer-coarse:ps-2 ${on ? 'border-accent bg-accent-soft text-on-accent-soft' : 'border-default text-default hover:bg-hover'}`}
+                >
+                  <span className={`grid size-7 shrink-0 place-items-center rounded-full ${g.tone}`}>
+                    <Icon name={g.icon} size="xs" />
                   </span>
-                  <span className="text-meta font-medium text-strong">{words.careName[g.id]}</span>
-                  <span className="text-hint text-muted">{words.careHint[g.id]}</span>
-                </span>
-              </button>
-            )
-          })}
-        </div>
+                  {words.careName[g.id]}
+                  <span className="text-muted tabular-nums">{care.groups[g.id]}</span>
+                </button>
+              )
+            })}
+          </div>
+        )}
         {sources.length > few && (
           <>
-            <label className="flex items-center gap-2 rounded-control bg-sunken px-3 py-2 max-lg:min-h-11 max-lg:rounded-xl max-lg:bg-surface">
-              <Icon name="search" size="sm" className="text-muted" />
+            <label className="search-box">
+              <Icon name="search" size="sm" />
               <input
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 aria-label={words.searchSources(sources.length)}
                 placeholder={words.searchSources(sources.length)}
-                className="min-w-0 flex-1 bg-transparent text-body text-default outline-none placeholder:text-faint"
               />
             </label>
             <nav
               aria-label={words.folder}
-              className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 lg:mx-0 lg:flex-wrap lg:px-0"
+              className="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-0.5 lg:mx-0 lg:flex-wrap lg:px-0"
             >
               <Pill on={folder === null} n={sources.length} onClick={() => setFolder(null)}>
                 {words.careAll}
@@ -194,10 +183,10 @@ export function Care({
             onClear={() => setSelected(new Set())}
           />
         )}
-        <div className="-mb-2 flex justify-end lg:hidden">
+        <div className="-my-2 flex justify-end">
           <Button
             variant="ghost"
-            size="sm"
+            className="-me-3 min-h-11"
             onClick={() => {
               if (picking) setSelected(new Set())
               setPicking(!picking)
@@ -206,8 +195,8 @@ export function Care({
             {picking ? words.doneSelecting : words.select}
           </Button>
         </div>
-        <div className="overflow-hidden rounded-card border border-default bg-surface max-lg:-mx-2 max-lg:rounded-phone-card max-lg:border-0">
-          <label className={`flex items-center gap-3 border-b border-default px-3 py-2 text-meta text-muted ${boxes}`}>
+        <div className="-mx-3">
+          <label className={`flex items-center gap-3 px-3 py-2 text-meta text-muted ${boxes}`}>
             <input
               type="checkbox"
               className="size-4 accent-accent"
@@ -225,11 +214,11 @@ export function Care({
             {words.selectAll(shown.length)}
           </label>
           {shown.length === 0 && <p className="px-3 py-6 text-meta text-muted">{words.noSourceFound}</p>}
-          <ul className="flex flex-col divide-y [&>*]:border-default max-lg:[&>*]:border-soft">
+          <ul className="row-list flex flex-col">
             {shown.map((s) => (
               <li
                 key={s.id}
-                className={`flex items-center gap-3 px-3 max-lg:px-4 ${open === s.id ? 'bg-selected-row' : 'hover:bg-hover'}`}
+                className={`flex items-center gap-3 rounded-card px-3 ${open === s.id ? 'bg-selected-row' : 'hover:bg-hover'}`}
               >
                 <input
                   type="checkbox"
@@ -242,7 +231,7 @@ export function Care({
                   type="button"
                   aria-expanded={open === s.id}
                   onClick={() => setOpen(open === s.id ? null : s.id)}
-                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2.5 text-left"
+                  className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-3 text-left"
                 >
                   <SourceAvatar name={s.name} />
                   <span className="flex min-w-0 flex-1 flex-col">
@@ -303,7 +292,7 @@ function Pill({ on, n, onClick, children }: { on: boolean; n: number; onClick: (
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3 py-1 text-meta ${on ? 'bg-accent text-on-accent' : 'border border-default bg-surface text-default hover:bg-hover'}`}
+      className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-body pointer-coarse:min-h-11 ${on ? 'bg-accent text-on-accent' : 'bg-sunken text-default hover:bg-hover'}`}
     >
       {children}
       <span className={`tabular-nums ${on ? '' : 'text-muted'}`}>{n}</span>
