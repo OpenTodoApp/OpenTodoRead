@@ -71,6 +71,10 @@ export const Senders: StoryObj = {
   name: 'Scegli chi leggere',
   render: () => <AddSource {...add} mail={connected} />,
 }
+export const Address: StoryObj = {
+  name: 'Un indirizzo per le newsletter',
+  render: () => <AddSource {...add} mail={{ ...connected, letters: 'nome+read-k3f9w2q7hd4m@fastmail.com' }} />,
+}
 export const NoneYet: StoryObj = {
   name: 'Nessuna newsletter',
   render: () => <AddSource {...add} mail={{ ...connected, senders: [] }} />,

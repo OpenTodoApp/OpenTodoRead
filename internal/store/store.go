@@ -642,6 +642,8 @@ var migrations = []string{
 	   place INTEGER, -- among the folders; NULL: after those with one, by name
 	   shows TEXT NOT NULL DEFAULT ''
 	 ) STRICT;`,
+	// 59: an address made for newsletters, in the mailbox.
+	`ALTER TABLE mailbox ADD COLUMN letters TEXT NOT NULL DEFAULT '';`,
 }
 
 const databaseFile = "read.db"

@@ -440,6 +440,9 @@ var mcpTools = []schema{
 			"dismiss": schema{"type": "array", "items": schema{"type": "string"}, "maxItems": 100},
 			"folder":  str("The sources' folder for those followed."),
 		})},
+	{"name": "newsletter_address", "title": "An address for newsletters", "annotations": changes,
+		"description": "Makes an address of the person's mailbox to subscribe to newsletters with (name+read-secret@domain): whoever writes to it becomes a source by itself. Making one ends the one of before; off true only ends it, and the sources it brought stay. mail_newsletters says which one there is, as letters. Only when the person asks: with a new one, they must give it to the newsletters they want to go on receiving here.",
+		"inputSchema": object(nil, schema{"off": schema{"type": "boolean"}})},
 	{"name": "list_backups", "title": "Backups", "annotations": readOnly,
 		"description": "The backups this server keeps (newest first, with size and time), how many it keeps (one a day; 0 when off) and the folder on the server. A backup holds the database and the secrets, and the originals of books and documents are beside the backups, each once; it is downloaded without them in the app, never through an agent.",
 		"inputSchema": object(nil, schema{})},
@@ -1463,6 +1466,18 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		if err := s.chooseSenders(ctx, in); err != nil {
+			return nil, err
+		}
+		return s.mailViewOf(ctx)
+	case "newsletter_address":
+		var in struct{ Off bool }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if s.Demo {
+			return nil, errDemo
+		}
+		if err := s.setLettersAddress(ctx, !in.Off); err != nil {
 			return nil, err
 		}
 		return s.mailViewOf(ctx)

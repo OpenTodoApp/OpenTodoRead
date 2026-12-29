@@ -55,6 +55,8 @@ type Header struct {
 	Date    time.Time
 	// List says that the message carries List-Id or List-Unsubscribe: the sign of a newsletter, not a person.
 	List bool
+	// To is every address it was sent or delivered to, as written, lowercased.
+	To string
 }
 
 // ErrSignIn says that the server refused the user name or the password.
@@ -285,7 +287,7 @@ func (c *Conn) Headers(uids []uint32) ([]Header, error) {
 		return nil, nil
 	}
 	resps, err := c.run("UID FETCH " + uidSet(uids) +
-		" (UID RFC822.SIZE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE LIST-ID LIST-UNSUBSCRIBE)])")
+		" (UID RFC822.SIZE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE LIST-ID LIST-UNSUBSCRIBE TO CC DELIVERED-TO X-ORIGINAL-TO)])")
 	if err != nil {
 		return nil, err
 	}

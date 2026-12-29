@@ -218,6 +218,8 @@ var ways = map[string]way{
 	"GET /api/v1/items/{id}/opentodo":  {mcp: "opentodo_link", cli: "opentodo"},
 	"POST /api/v1/items/{id}/opentodo": {mcp: "send_to_opentodo", cli: "opentodo"},
 	"GET /api/v1/mail":                 {mcp: "mail_newsletters", cli: "mail"},
+	"POST /api/v1/mail/address":        {mcp: "newsletter_address", cli: "mail -address new"},
+	"DELETE /api/v1/mail/address":      {mcp: "newsletter_address", cli: "mail -address off"},
 	"POST /api/v1/mail/check":          {mcp: "check_mail", cli: "mail -check"},
 	"POST /api/v1/mail/senders":        {mcp: "follow_newsletters", cli: "mail"},
 	"GET /api/v1/search":               {mcp: "search_model", cli: "search"},

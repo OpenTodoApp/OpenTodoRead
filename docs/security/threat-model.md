@@ -480,10 +480,14 @@ A feed, a site, or whoever controls its DNS.
   `demoDenied()` (`internal/server/mail.go`); in "senders" mode only letters with `List-Id` or `List-Unsubscribe` from
   senders the person chose are fetched; a letter's HTML goes through `content.Clean` like any article, and its images
   through the image proxy; mail sources (`mail:<address>`) are never fetched as feeds.
+  A letter to the address made for newsletters makes a source of its sender: the address has 60 random bits, and making
+  another ends it.
 - **Verified by:** `TestReadsWithoutChanging`, `TestWrongPassword` (`internal/mail/mail_test.go`),
-  `TestNewslettersFromTheMailbox`, `TestMailboxOfAWholeFolder`, `TestMailClosedToTokensAndTheDemo`
+  `TestNewslettersFromTheMailbox`, `TestMailboxOfAWholeFolder`, `TestAnAddressForNewsletters`,
+  `TestMailClosedToTokensAndTheDemo`
   (`internal/server/mail_test.go`), `TestMailboxPasswordIsASecret` (`internal/store/store_test.go`).
-- **Not defended:** whoever can read `/data/secrets` can read the whole mailbox with the password (the file is not
+- **Not defended:** whoever learns the address for newsletters, such as a newsletter that sells it, can add sources
+  until the person changes it. Whoever can read `/data/secrets` can read the whole mailbox with the password (the file is not
   encrypted): a person should give Read an app password, never their main one. Read sees the senders and subjects of
   the last 30 days of the folder it reads, to find newsletters. A newsletter's text is shown and may reach the AI like
   any article (as data, never as an instruction).
