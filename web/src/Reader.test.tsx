@@ -940,7 +940,7 @@ describe('Reader', () => {
     // The page keeps its title and the way to the sidebar, and with few sources offers another.
     expect(screen.getByRole('heading', { level: 1 })).toBeTruthy()
     expect(screen.queryByRole('button', { name: en.nextFive })).toBeNull()
-    fireEvent.click(within(screen.getByRole('contentinfo')).getByRole('button', { name: en.addSource }))
+    fireEvent.click(screen.getAllByRole('button', { name: en.addSource }).at(-1)!)
     expect(screen.getByRole('dialog', { name: en.addSource })).toBeTruthy()
   })
 

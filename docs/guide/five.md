@@ -26,13 +26,13 @@ Leave it empty and the signals choose alone.
 
 ## The page of today
 
-One article is large and the others are small: read what you like, in any order. The next one takes the large place when you have read the first. After them the page is over: **Five more** if you want them, or **Explore the rest**.
+One article is large and the others are small: read what you like, in any order. The next one takes the large place when you have read the first, which goes to **Read today**, at the foot of the page. After them the page is over: **Five more** if you want them, or **Explore the rest**.
 
 On a day with fewer than five, what you have **To read** in the [library](library.md) is under them.
 
 The article you left halfway in the last two weeks is one line at the top. The cross lets it go. Episodes are in [Podcasts](listen.md).
 
-**Why these?** at the end gives the reason for each, and out of how many articles they were chosen. From there you can change what counts, or have them chosen again.
+**Why these?** at the foot of the page gives the reason for each, and out of how many articles they were chosen. From there you can change what counts, or have them chosen again.
 
 ## Correcting them
 

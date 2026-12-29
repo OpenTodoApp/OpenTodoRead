@@ -903,6 +903,7 @@ export const uk: Words = {
   letGo: 'Прибрати звідси',
   readThis: 'Читати',
   othersOfToday: 'Інші на сьогодні',
+  readToday: 'Прочитано сьогодні',
   fromYourMemory: 'З вашої пам’яті',
   goBackOver: 'Повторити кілька',
   soonAgain: 'Скоро',

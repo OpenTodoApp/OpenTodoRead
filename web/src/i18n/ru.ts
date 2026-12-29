@@ -877,6 +877,7 @@ export const ru: Words = {
   letGo: 'Убрать отсюда',
   readThis: 'Читать',
   othersOfToday: 'Остальные на сегодня',
+  readToday: 'Прочитано сегодня',
   fromYourMemory: 'Из вашей памяти',
   goBackOver: 'Повторить несколько',
   soonAgain: 'Скоро',

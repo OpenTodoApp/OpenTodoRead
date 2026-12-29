@@ -7,6 +7,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 - **Lists you can look through at a glance.** The rows of a list and of the library show the picture of the article, and a list is divided by
   day, then by month. **Cards view** has large pictures, and a card without one shows the first words of the article.
+- **Today, once you have read it all, says so and what comes next.** One title, **Five more** right under it, and below what you read today.
 - **One menu at the top of a list, in words.** Pin, share, oldest first, cards, mark all read and the rest are behind the three dots, each with
   its name, instead of a row of icons.
 - **More room on a phone.** An episode you have not gone on with yet no longer lies over every page: it waits in Podcasts, which opens on it. The

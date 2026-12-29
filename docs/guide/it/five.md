@@ -26,7 +26,7 @@ Se la lasci vuota, scelgono solo i segnali.
 
 ## La pagina di oggi
 
-Un articolo è grande e gli altri sono piccoli: leggi quello che vuoi, nell’ordine che vuoi. Letto il primo, il prossimo prende il posto grande. Dopo di loro la pagina finisce: **Altri 5** se ti va, oppure **Esplora il resto**.
+Un articolo è grande e gli altri sono piccoli: leggi quello che vuoi, nell’ordine che vuoi. Letto il primo, il prossimo prende il posto grande e quello letto va in **Letti oggi**, in fondo alla pagina. Dopo di loro la pagina finisce: **Altri 5** se ti va, oppure **Esplora il resto**.
 
 In un giorno con meno di cinque articoli, sotto trovi quello che hai **Da leggere** nella [libreria](library.md).
 

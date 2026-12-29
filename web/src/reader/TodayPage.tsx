@@ -2,15 +2,20 @@ import { useState, type ReactNode } from 'react'
 import type { Item, Person } from '../api'
 import type { Words } from '../i18n/words'
 import { Button, Face, Icon } from '../ui'
+import { LibraryRow } from '../library/LibraryRow'
 import { isEpisode, minutesOf } from './episodes'
 import type { Decide } from './ItemRow'
 import { Piece } from './Piece'
 import { waits } from './state'
 
+/** The buttons that go on from here. */
+const act = 'rounded-full px-4 max-lg:min-h-11'
+
 /** Today as a page that begins and ends ("La soglia", chosen by the maintainer): what was left halfway in one line, one
  * article large, the others of the five small, and then it is over. What is highlighted comes back in the memory, never
  * here. Nothing is counted and nothing is to be emptied; why these five is one touch away. The first article not opened yet is the
- * large one; the others stay, quieter once read, until the next five.
+ * large one; what was read goes under the end, until the next five;
+ * once all of it is read the end is the title of the page, with what comes next under it.
  * A day that brought few goes on with what waits under To read. */
 export function TodayPage({
   words,
@@ -72,7 +77,10 @@ export function TodayPage({
   const at = new Date(now ?? opened)
   const large = picks.find(waits) ?? waiting.find((p) => !p.read)
   const toRead = waiting.filter((p) => p !== large)
-  const others = picks.filter((p) => p !== large)
+  const others = picks.filter((p) => p !== large && !p.read)
+  const done = picks.filter((p) => p !== large && p.read)
+  // Once nothing waits the page begins with its end: that is what there is to say today.
+  const over = !large && others.length === 0
   const piece = (it: Item, big = false) => (
     <Piece
       key={it.id}
@@ -87,34 +95,29 @@ export function TodayPage({
       onCorrect={onCorrect}
     />
   )
-  const end = (
-    <footer
-      className={`flex flex-col items-start gap-4 ${large ? 'mt-16 border-t border-soft pt-14 pb-6' : 'mt-14 pb-2 lg:mt-16'}`}
-    >
-      <h2 className="font-serif text-[1.75rem] leading-tight text-strong lg:text-[2rem]">{words.thatsAll}</h2>
-      <div className="-ms-3 flex flex-wrap gap-1">
-        {more && (
-          <Button variant="ghost" className="max-lg:min-h-11" onClick={onMore}>
-            {words.nextFive}
-          </Button>
-        )}
-        <Button variant="ghost" className="max-lg:min-h-11" onClick={onExplore}>
-          {words.exploreRest}
-        </Button>
-        {onWhy && (
-          <Button variant="ghost" className="max-lg:min-h-11" onClick={onWhy}>
-            {words.whyThese}
-          </Button>
-        )}
-        {!more && !large && onAdd && (
-          <Button variant="ghost" className="max-lg:min-h-11" onClick={onAdd}>
-            {words.addSource}
-          </Button>
-        )}
-      </div>
-    </footer>
+  const why = onWhy && (
+    <Button variant="ghost" className="shrink-0 whitespace-nowrap max-lg:min-h-11" onClick={onWhy}>
+      {words.whyThese}
+    </Button>
   )
-
+  const next = (
+    <div className="flex flex-wrap gap-2">
+      {more && (
+        <Button variant={over ? 'primary' : 'secondary'} className={act} onClick={onMore}>
+          {words.nextFive}
+        </Button>
+      )}
+      <Button className={act} onClick={onExplore}>
+        {words.exploreRest}
+      </Button>
+      {!more && over && onAdd && (
+        <Button className={act} onClick={onAdd}>
+          {words.addSource}
+        </Button>
+      )}
+      {done.length === 0 && why}
+    </div>
+  )
   return (
     <div className="page pb-10 lg:pb-16">
       <header className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -131,15 +134,16 @@ export function TodayPage({
           <p className="text-body text-muted first-letter:uppercase">
             {at.toLocaleDateString(lang, { weekday: 'long', day: 'numeric', month: 'long' })}
           </p>
-          <h1 className="mt-1 font-serif text-[1.5rem] leading-[1.2] tracking-[-0.01em] text-strong lg:text-[1.75rem]">
-            {words.greeting(at.getHours(), me.name.trim().split(/\s+/)[0] ?? '')}
+          <h1
+            className={`mt-1 ${over ? 'page-title' : 'font-serif text-[1.5rem] leading-[1.2] tracking-[-0.01em] text-strong lg:text-[1.75rem]'}`}
+          >
+            {over ? words.thatsAll : words.greeting(at.getHours(), me.name.trim().split(/\s+/)[0] ?? '')}
           </h1>
         </div>
         {halfway && <Resume words={words} item={halfway} onGo={onResume} onLetGo={onLetGo} />}
       </header>
       {large && <ul className="mt-8 lg:mt-10">{piece(large, true)}</ul>}
-      {/* Once nothing waits the end comes first, and what was read is under it. */}
-      {!large && end}
+      {over && <div className="mt-6">{next}</div>}
       {others.length > 0 && (
         <ul
           aria-label={words.othersOfToday}
@@ -155,7 +159,36 @@ export function TodayPage({
         </section>
       )}
       {children && <div className="mt-12 empty:hidden">{children}</div>}
-      {large && end}
+      {!over && (
+        <footer className="mt-16 flex flex-col items-start gap-5 border-t border-soft pt-14 pb-6">
+          <h2 className="font-serif text-[1.75rem] leading-tight text-strong lg:text-[2rem]">{words.thatsAll}</h2>
+          {next}
+        </footer>
+      )}
+      {/* What was read is under the end, in the library's rows, with the way to why it was chosen. */}
+      {done.length > 0 && (
+        <section className="mt-14">
+          <div className="-me-3 flex min-h-9 items-center justify-between gap-3">
+            <h2 className="text-meta font-semibold text-muted">{words.readToday}</h2>
+            {why}
+          </div>
+          <ul aria-label={words.readToday} className="mt-1">
+            {done.map((it) => (
+              <LibraryRow
+                key={it.id}
+                item={it}
+                words={words}
+                lang={lang}
+                now={now}
+                dated={false}
+                selected={decide(it).selected}
+                decide={decide(it)}
+                onOpen={onOpen}
+              />
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   )
 }
