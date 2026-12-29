@@ -4,7 +4,7 @@ import { en as words } from '../i18n/words'
 import { Pages } from './Pages'
 import { bring } from './places'
 
-/** A window 1000 wide that shows a text of `long`, moved by its scroller as a browser does. */
+/** A window 1000 wide, two pages, that shows a text of `long`, moved by its scroller as a browser does. */
 let long = 0
 const from = (el: Element) => (el.closest('[data-pages]') as HTMLElement | null)?.scrollLeft ?? 0
 beforeEach(() => {
@@ -47,15 +47,15 @@ const tap = (x: number, on: Element = screen.getByText('Far')) => {
 
 it('turns with the keys and the arrows, and stops at the ends', () => {
   const onTurn = start()
-  expect(at()).toBe('1 / 4')
+  expect(at()).toBe('1–2 / 7')
   fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
-  expect(at()).toBe('1 / 4')
+  expect(at()).toBe('1–2 / 7')
   fireEvent.keyDown(document.body, { key: ' ' })
-  expect(at()).toBe('2 / 4')
+  expect(at()).toBe('3–4 / 7')
   expect(onTurn).toHaveBeenLastCalledWith({ read: 33, on: true })
   fireEvent.click(screen.getByRole('button', { name: words.pageNext }))
   for (let i = 0; i < 4; i++) fireEvent.keyDown(document.body, { key: 'PageDown' })
-  expect(at()).toBe('4 / 4')
+  expect(at()).toBe('7 / 7')
   // At the end the tools are there.
   expect(onTurn).toHaveBeenLastCalledWith({ read: 100, on: false })
 })
@@ -63,22 +63,22 @@ it('turns with the keys and the arrows, and stops at the ends', () => {
 it('turns with a tap at the sides, and brings the tools with one in the middle', () => {
   const onTurn = start()
   tap(950)
-  expect(at()).toBe('2 / 4')
+  expect(at()).toBe('3–4 / 7')
   tap(500)
   expect(onTurn).toHaveBeenLastCalledWith({ read: 33, on: false })
   tap(50)
-  expect(at()).toBe('1 / 4')
+  expect(at()).toBe('1–2 / 7')
   tap(950, screen.getByRole('link'))
-  expect(at()).toBe('1 / 4')
+  expect(at()).toBe('1–2 / 7')
   // A mouse that clicks a text only clicks.
   fireEvent(screen.getByText('Far'), new MouseEvent('pointerdown', { bubbles: true }))
   fireEvent.click(screen.getByText('Far'), { clientX: 950 })
-  expect(at()).toBe('1 / 4')
+  expect(at()).toBe('1–2 / 7')
 })
 
 it('goes to the page of an element, also of a text that has just come', () => {
   start()
   long = 5200
   act(() => bring(screen.getByText('Far')))
-  expect(at()).toBe('3 / 6')
+  expect(at()).toBe('5–6 / 11')
 })

@@ -481,19 +481,22 @@ export function ArticleView({
       className={`relative flex touch-pan-y touch-pinch-zoom flex-col ${paged ? 'h-[calc(100dvh-var(--player-room,0px))] overflow-hidden lg:h-full' : 'min-h-full max-lg:min-h-dvh'}`}
     >
       {episode && <Glow of={cover} />}
-      <div
-        role="progressbar"
-        aria-label={words.readSoFar(read)}
-        aria-valuenow={read}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        className="pointer-events-none sticky top-0 z-20 h-0.5"
-      >
+      {/* Pages say their number at the foot. */}
+      {!paged && (
         <div
-          className="h-full bg-accent transition-[width] duration-(--duration-ui) ease-calm motion-reduce:transition-none"
-          style={{ width: `${read}%` }}
-        />
-      </div>
+          role="progressbar"
+          aria-label={words.readSoFar(read)}
+          aria-valuenow={read}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          className="pointer-events-none sticky top-0 z-20 h-0.5"
+        >
+          <div
+            className="h-full bg-accent transition-[width] duration-(--duration-ui) ease-calm motion-reduce:transition-none"
+            style={{ width: `${read}%` }}
+          />
+        </div>
+      )}
       {/* The few tools of reading leave while one reads on (in pages only on a phone, as their room is there anyway), and are back with the first move up, or the keys on them. */}
       <div
         className={`sticky top-0 z-10 flex h-12 items-center gap-1 px-3 transition-[translate,opacity] duration-(--duration-emphasis) ease-calm focus-within:translate-y-0 focus-within:opacity-100 max-lg:box-content max-lg:pt-[env(safe-area-inset-top)] motion-reduce:transition-none ${episode && read === 0 ? '' : 'bg-surface/95 backdrop-blur'} ${on ? `-translate-y-full opacity-0 ${paged ? 'lg:translate-y-0 lg:opacity-100' : ''}` : ''}`}

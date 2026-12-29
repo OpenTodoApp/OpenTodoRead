@@ -46,6 +46,8 @@ export function Pages({
 }) {
   const look = useTextLook()
   const [{ at, all }, setShown] = useState({ at: 0, all: 1 })
+  /** How many pages are on a screen, and in all. */
+  const [{ side, count }, setPages] = useState({ side: 1, count: 1 })
   const room = useRef<HTMLDivElement>(null)
   const view = useRef<HTMLDivElement>(null)
   const flow = useRef<HTMLDivElement>(null)
@@ -101,6 +103,9 @@ export function Pages({
       rail.current.style.width = '0'
       const screens = screenAt(v, end.current.getBoundingClientRect().left) + 1
       rail.current.style.width = `${screens * width}px`
+      const last = end.current.getBoundingClientRect().left - v.getBoundingClientRect().left + v.scrollLeft
+      const pages = Math.max(1, Math.floor((last + 1) / (width / count)) + 1)
+      setPages((p) => (p.side === count && p.count === pages ? p : { side: count, count: pages }))
       // The stops are there before the page is turned to: without them it would go back to the first.
       if (rail.current.childElementCount !== screens)
         rail.current.replaceChildren(
@@ -226,6 +231,7 @@ export function Pages({
     else tell({ ...now.current, on: !now.current.on })
   }
 
+  const first = at * side + 1
   const nextKey = useKeyOf('pageNext')
   const backKey = useKeyOf('pageBack')
   return (
@@ -255,7 +261,7 @@ export function Pages({
       </div>
       <div
         // A text on one page has nothing to turn; its room stays, so that nothing moves.
-        className={`${all > 1 ? '' : 'invisible'} flex shrink-0 items-center justify-center gap-2 text-meta text-muted tabular-nums max-lg:h-(--pages-foot,calc(5rem+env(safe-area-inset-bottom))) lg:h-12`}
+        className={`${all > 1 ? '' : 'invisible'} flex shrink-0 justify-center gap-2 text-meta text-muted tabular-nums max-lg:h-(--pages-foot,calc(6.25rem+env(safe-area-inset-bottom))) max-lg:pt-1 lg:items-center lg:h-12`}
       >
         <Button
           variant="ghost"
@@ -268,8 +274,9 @@ export function Pages({
         >
           <Icon name="chevron-left" />
         </Button>
-        <span role="status" aria-label={words.filePage(at + 1, all)} className="min-w-16 text-center">
-          {at + 1} / {all}
+        <span role="status" aria-label={words.filePage(first, count)} className="min-w-16 text-center">
+          {first}
+          {side > 1 && first < count && `–${first + 1}`} / {count}
         </span>
         <Button
           variant="ghost"

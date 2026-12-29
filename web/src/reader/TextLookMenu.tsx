@@ -107,13 +107,6 @@ export function TextLookPanel({
   )
   return (
     <div role="group" aria-label={words.textLook} className="flex flex-col gap-2 p-2">
-      <div className="flex items-center gap-2">
-        {step(-1, words.textSmaller, 'text-body')}
-        <span role="status" className="w-14 text-center text-meta text-default tabular-nums">
-          {Math.round(textScale[look.size] * 100)}%
-        </span>
-        {step(1, words.textLarger, 'text-h2')}
-      </div>
       {pages && (
         <SegmentedControl<TextFlow>
           label={words.textFlow}
@@ -123,6 +116,13 @@ export function TextLookPanel({
           className="w-full max-lg:*:min-h-11"
         />
       )}
+      <div className="flex items-center gap-2">
+        {step(-1, words.textSmaller, 'text-body')}
+        <span role="status" className="w-14 text-center text-meta text-default tabular-nums">
+          {Math.round(textScale[look.size] * 100)}%
+        </span>
+        {step(1, words.textLarger, 'text-h2')}
+      </div>
       <Part>{words.textSpacing}</Part>
       <SegmentedControl<TextSpacing>
         label={words.textSpacing}

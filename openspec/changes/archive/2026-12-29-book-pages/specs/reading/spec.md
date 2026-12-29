@@ -6,7 +6,7 @@ Above an article, and above a web page kept in the memory, a person SHALL choose
 page at a time. The choice SHALL be kept on the device and SHALL NOT change other devices. In pages no line SHALL be cut
 between two pages, nothing SHALL cover the text, and two pages SHALL stand side by side where both have room, unless the person chose the wide
 column. A page SHALL turn with a swipe, with a tap at the sides of a touch screen, with the arrows, the space bar and the page
-keys, with the wheel, and with two buttons on a computer; the number of the page and how many there are SHALL be shown. A tap on a
+keys, with the wheel, and with two buttons on a computer; the numbers of the pages in view and how many there are SHALL be shown. A tap on a
 link, a button or a highlight SHALL NOT turn the page. On a phone the tools SHALL leave as the person reads on, and a tap in the
 middle SHALL bring them back. Who asked for less motion SHALL see no movement. The article SHALL open at the page with the words where the person
 stopped, and SHALL stay at the same words when the size of the text or of the window changes, or when the text scrolls again. The

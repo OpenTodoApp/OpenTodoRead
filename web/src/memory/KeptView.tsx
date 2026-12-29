@@ -246,7 +246,7 @@ export function KeptView({
     <div
       className={
         paged // On a phone the bar of the places is under it, always.
-          ? 'flex h-[calc(100dvh-6.5rem-var(--player-room,0px)-env(safe-area-inset-bottom))] flex-col overflow-hidden [--pages-foot:2rem] lg:h-full'
+          ? 'flex h-[calc(100dvh-6.5rem-var(--player-room,0px)-env(safe-area-inset-bottom))] flex-col overflow-hidden [--pages-foot:2.25rem] lg:h-full'
           : undefined
       }
     >
