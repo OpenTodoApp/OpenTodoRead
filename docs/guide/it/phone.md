@@ -39,7 +39,7 @@ C'è chi mette davanti al server un proxy che lascia entrare solo i dispositivi 
 ## Zoom
 
 - Nell'app, e con Read nella schermata Home, due dita non ingrandiscono la pagina. Se lo vuoi, attiva **Zoom con due dita** in **Impostazioni › Aspetto**, su quel telefono. In un browser è attivo finché non lo spegni.
-- Per leggere con un testo più grande, scegli **Aa** in un articolo.
+- Per leggere con un testo più grande, scegli **Aa** in un articolo. Lì c’è anche **Pagine**, che lo gira una pagina alla volta, con il dito di lato o con un tocco.
 
 ## Cosa tiene l'app
 

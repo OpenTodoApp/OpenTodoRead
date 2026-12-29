@@ -6,6 +6,7 @@ import { SharePage } from '../memory/SharePage'
 import { Button, Icon, Problem } from '../ui'
 import { Popover } from './DecideMenus'
 import { Dialog } from './Dialog'
+import { bringMark } from './places'
 
 /** What the memory holds of the open article, without leaving it: a menu under the bar on a computer, a sheet on a
  * phone. */
@@ -112,7 +113,7 @@ export function KeptMenu({
             // Nothing behind an open sheet can be scrolled to.
             flushSync(onClose)
             if (onMark) return onMark()
-            document.querySelector(`mark[data-mark="${id}"]`)?.scrollIntoView({ block: 'center' })
+            bringMark(id)
           }}
           onShare={() => setSharing(true)}
           onForget={() => void work(() => api.forget(keptId)).then((done) => done && onForgotten())}

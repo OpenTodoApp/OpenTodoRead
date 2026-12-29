@@ -55,7 +55,7 @@ import { still } from '../player/still'
 import { PlayerContext } from '../player/usePlayer'
 import { ShareFeed } from './ShareFeed'
 import { MuteDialog } from './MuteDialog'
-import { textScale } from './textLook'
+import { setTextLook, textScale } from './textLook'
 import { TextLookPanel } from './TextLookMenu'
 import { WatcherDialog } from './WatcherDialog'
 import { WholeText } from './WholeText'
@@ -623,7 +623,8 @@ export const TextLook: StoryObj = {
     <div className="w-64 p-1">
       <TextLookPanel
         words={words}
-        look={{ size: 'large', width: 'default', spacing: 'default', face: 'default' }}
+        look={{ size: 'large', width: 'default', spacing: 'default', face: 'default', flow: 'pages' }}
+        pages
         onChange={nothing}
       />
     </div>
@@ -1261,6 +1262,25 @@ export const Contents: StoryObj = {
     window.scrollBy(0, -80)
     await drawn()
     canvasElement.querySelector<HTMLElement>(`[aria-label="${words.contents}"]`)!.click()
+  },
+}
+
+/** A long text in pages, as in a book: two side by side on a computer. The second screen, after a turn. */
+export const InPages: StoryObj = {
+  beforeEach: () => {
+    setTextLook({ flow: 'pages' })
+    return () => setTextLook({ flow: 'scroll' })
+  },
+  render: () => (
+    <div className="lg:h-dvh lg:*:h-full">
+      <PlayerContext value={still(null)}>{reading(book)}</PlayerContext>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready
+    const pages = canvasElement.querySelector('[data-pages]')!
+    pages.scrollTo({ left: pages.clientWidth, behavior: 'instant' })
+    await new Promise((done) => setTimeout(done, 300))
   },
 }
 

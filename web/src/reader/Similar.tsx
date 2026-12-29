@@ -11,19 +11,26 @@ export function Similar({
   items,
   decide,
   onOpen,
+  inset = false,
 }: {
   words: Words
   lang: string
   items: Item[]
   decide?: (it: Item) => Decide
   onOpen: (it: Item) => void
+  /** In a page of the article, and not across it. */
+  inset?: boolean
 }) {
   return (
     <aside
       aria-labelledby="similar"
-      className="mt-auto border-t border-default bg-sunken pt-6 pb-10 max-lg:pb-[calc(8rem+var(--player-room,0px)+env(safe-area-inset-bottom))]"
+      className={
+        inset
+          ? 'mt-10 rounded-card bg-sunken p-4'
+          : 'mt-auto border-t border-default bg-sunken pt-6 pb-10 max-lg:pb-[calc(8rem+var(--player-room,0px)+env(safe-area-inset-bottom))]'
+      }
     >
-      <div className="mx-auto max-w-[var(--read-width,38rem)] px-5 lg:px-8">
+      <div className={inset ? '' : 'mx-auto max-w-[var(--read-width,38rem)] px-5 lg:px-8'}>
         <details className="group/similar">
           <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1 text-body font-semibold text-strong [&::-webkit-details-marker]:hidden">
             <h2 id="similar">{words.similar}</h2>
