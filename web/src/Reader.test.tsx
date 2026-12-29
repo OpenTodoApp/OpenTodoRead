@@ -1203,7 +1203,11 @@ describe('Reader', () => {
     await settle(refreshAppearance)
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     const tree = within(await sidebar().findByRole('navigation', { name: en.sources }))
-    const names = () => tree.getAllByRole('button').map((b) => b.textContent || b.getAttribute('aria-label'))
+    const names = () =>
+      tree
+        .getAllByRole('button')
+        .filter((b) => b.getAttribute('aria-label') !== en.arrange)
+        .map((b) => b.textContent || b.getAttribute('aria-label'))
     expect(names()).toEqual([en.openFolder('Science'), 'Science7', 'Go2'])
     // The folder does not stand in for a pin as well.
     expect(within(sidebar().getByRole('navigation', { name: en.pinned })).getAllByRole('button')).toHaveLength(1)
@@ -1229,11 +1233,62 @@ describe('Reader', () => {
     settle(forgetAppearance)
   })
 
+  it('opens on every unread article for who wants no five, and keeps the order and the filter they chose', async () => {
+    const calls = server()
+    const plain = fetch
+    const source = { url: '', title: '', siteUrl: '', every: 0, unread: 1 }
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const json = (v: unknown) => new Response(JSON.stringify(v), { status: 200 })
+      if (url.startsWith('/api/v1/sources')) {
+        calls.push({ method: init?.method ?? 'GET', url, body: init?.body as string | undefined })
+        return json({
+          sources: [
+            { ...source, id: 's1', name: 'Go', folder: '' },
+            { ...source, id: 's2', name: 'Nature', folder: 'Science', show: 'read' },
+          ],
+          shows: { Science: 'all' },
+        })
+      }
+      if (url === '/api/v1/appearance')
+        return json({
+          ...{ mode: 'system', light: 'builtin:opentodo-light', dark: 'builtin:opentodo-dark', accent: '', themes: [] },
+          ...{ sidebarFolders: true, fiveFirst: false },
+        })
+      return plain(url, init)
+    })
+    await settle(refreshAppearance)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    // No five, and none asked for: the first place is what is unread.
+    expect(await screen.findByRole('heading', { level: 1, name: en.unread })).toBeTruthy()
+    expect(sidebar().getByRole('button', { name: en.unread }).getAttribute('aria-current')).toBe('page')
+    expect(calls.some((c) => c.url.startsWith('/api/v1/today'))).toBe(false)
+
+    const tree = within(await sidebar().findByRole('navigation', { name: en.sources }))
+    fireEvent.click(tree.getByRole('button', { name: /^Science/ }))
+    await waitFor(() => expect(calls.some((c) => /show=all.*folder=Science/.test(c.url))).toBe(true))
+    fireEvent.click(tree.getByRole('button', { name: en.openFolder('Science') }))
+    fireEvent.click(tree.getByRole('button', { name: /^Nature/ }))
+    await waitFor(() => expect(calls.some((c) => /show=read.*source=s2/.test(c.url))).toBe(true))
+    fireEvent.click(screen.getByRole('button', { name: en.all }))
+    await waitFor(() =>
+      expect(calls.findLast((c) => c.url === '/api/v1/items/order')?.body).toBe('{"source":"s2","show":"all"}'),
+    )
+
+    fireEvent.click(tree.getByRole('button', { name: en.arrange }))
+    fireEvent.click(tree.getByRole('button', { name: en.moveUp('Go') }))
+    const order = () => calls.findLast((c) => c.url === '/api/v1/sources/order')?.body
+    await waitFor(() => expect(order()).toBe('{"folders":[{"folder":"Science","sources":["s2","s1"]}]}'))
+    fireEvent.click(tree.getByRole('button', { name: en.byName }))
+    await waitFor(() => expect(order()).toBe('{"folders":[]}'))
+    localStorage.clear()
+    settle(forgetAppearance)
+  })
+
   it('shows what was read of a source with nothing unread', async () => {
     const calls = server()
     const answer = globalThis.fetch
     vi.stubGlobal('fetch', async (url: string, init?: RequestInit) =>
-      url.startsWith('/api/v1/items?') && url.includes('source=') && !url.includes('show=all')
+      url.startsWith('/api/v1/items?') && url.includes('source=') && !/show=(all|read)/.test(url)
         ? (calls.push({ url } as (typeof calls)[number]), new Response(JSON.stringify({ items: [] })))
         : url === '/api/v1/pins'
           ? new Response(JSON.stringify({ pins: [{ kind: 'source', ref: 's1', name: 'Go' }], chosen: true }))
@@ -1251,8 +1306,10 @@ describe('Reader', () => {
     fireEvent.click(await sidebar().findByRole('button', { name: /^Go/ }))
     fireEvent.click(await screen.findByRole('button', { name: en.unread }))
     fireEvent.click(await screen.findByRole('button', { name: en.showRead }))
-    await waitFor(() => expect(calls.some((c) => c.url.includes('source=s1') && c.url.includes('show=all'))).toBe(true))
-    expect(screen.getByRole('button', { name: en.all }).getAttribute('aria-pressed')).toBe('true')
+    await waitFor(() =>
+      expect(calls.some((c) => c.url.includes('source=s1') && c.url.includes('show=read'))).toBe(true),
+    )
+    expect(screen.getByRole('button', { name: en.readOnes }).getAttribute('aria-pressed')).toBe('true')
   })
 
   it('looks around in Explore, and comes back to it from an article', async () => {

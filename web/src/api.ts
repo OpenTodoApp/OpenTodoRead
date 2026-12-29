@@ -28,7 +28,10 @@ export type Side = 'light' | 'dark'
 export type Theme = { id: string; name: string; author: string; kind: Side; theme?: ThemeDocument }
 /** What can be changed of the appearance; what is left out stays. */
 export type AppearanceChange = Partial<
-  Pick<Appearance, 'mode' | 'accent' | 'sidebarFolders' | 'fiveAtATime' | 'suggestions' | Side>
+  Pick<
+    Appearance,
+    'mode' | 'accent' | 'sidebarFolders' | 'fiveAtATime' | 'suggestions' | 'readAtEnd' | 'fiveFirst' | 'keys' | Side
+  >
 >
 export type Appearance = {
   mode: Mode
@@ -39,6 +42,12 @@ export type Appearance = {
   /** On until the person says otherwise; one kept on the device before they existed has neither. */
   fiveAtATime?: boolean
   suggestions?: boolean
+  /** An article is read once its end is reached. */
+  readAtEnd?: boolean
+  /** The app opens on the five of today; else on every unread article, by date. */
+  fiveFirst?: boolean
+  /** The keyboard shortcuts the person changed (keys/shortcuts.ts). */
+  keys?: Record<string, string[]>
   themes: Theme[]
 }
 export type Source = {
@@ -78,7 +87,13 @@ export type Source = {
   /** Its room in the five, from -2 to 2. */
   weight?: number
   care?: Care
+  /** What the person chose for its list. */
+  show?: ListShow
 }
+/** What the list of a source or a folder shows. */
+export type ListShow = 'unread' | 'all' | 'read'
+/** A folder with the ids of its sources, in order; without a name, those in none. */
+export type Arranged = { folder: string; sources: string[] }
 /** The name and password of a source's site. They only go to the server, which never gives them back. */
 export type Login = { name: string; password: string }
 /** When a source's articles are read whole from their pages, if its feed cuts them. */
@@ -778,7 +793,13 @@ export const api = {
     call<Appearance & { id: string }>('POST', '/api/v1/appearance/themes', { theme, use }),
   removeTheme: (id: string) =>
     call<Appearance>('DELETE', `/api/v1/appearance/themes/${encodeURIComponent(id.replace(/^user:/, ''))}`),
-  sources: () => call<{ sources: Source[]; care?: CareSummary; later?: number }>('GET', '/api/v1/sources'),
+  sources: () =>
+    call<{ sources: Source[]; care?: CareSummary; later?: number; shows?: Record<string, ListShow> }>(
+      'GET',
+      '/api/v1/sources',
+    ),
+  /** The person's own order of the folders and of the sources in each; none is by name again. */
+  arrange: (folders: Arranged[]) => call<{ sources: Source[] }>('PUT', '/api/v1/sources/order', { folders }),
   changeSources: (ids: string[], change: SourcesChange) =>
     call<{ sources: Source[]; care: CareSummary }>('POST', '/api/v1/sources/bulk', { ids, ...change }),
   otd: () => call<OTDView>('GET', '/api/v1/opentodo'),
@@ -842,7 +863,8 @@ export const api = {
     return call<{ items: Item[]; next?: string; order: Order; upTo: number }>('GET', `/api/v1/items?${q}`)
   },
   /** Remembers the order of the list of a source or a folder. */
-  setListOrder: (p: { source?: string; folder?: string; order: Order }) => call<void>('PUT', '/api/v1/items/order', p),
+  setListOrder: (p: { source?: string; folder?: string; order?: Order; show?: ListShow }) =>
+    call<void>('PUT', '/api/v1/items/order', p),
   /** What this device keeps to read without a network, most wanted first. */
   offline: () => call<{ articles: Copy[]; kept: Copy[]; sources: string[] }>('GET', '/api/v1/offline'),
   item: (id: number) => call<{ item: Item }>('GET', `/api/v1/items/${id}`),

@@ -46,6 +46,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
       -every 15, 30, 60, 180, 360, 720, 1440 or 0 (your default); -weight -2..2 (room in your five);
       -pages opened (default), always or never: when articles are read whole from their own pages;
       -proxy on reads them through the server's proxy (OTR_PROXY), off directly
+  otr sources -arrange [FOLDER[:ID,ID…]]…   your own order: these folders first, and in each these sources first (a source
+                           goes into the folder it is named in; :ID,ID are those in none); alone, all by name again
   otr sources ID -login NAME | -no-login   the name and password its site asks for, or forget them; the password is
                            asked for, or read from standard input, never an argument
   otr preview URL          what a site or feed would bring, without following it; of a page without a feed, the
@@ -57,7 +59,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
       -show recent|toread|read|new   the lists of your library: what you touched, the last first; what you put off or left
             before its end; what you read; what you never opened. Each says where the article is
       -order oldest from the first one, to read a blog or a series as it was written; chosen as the app lists it
-      -order oldest|newest -remember with -source or -folder: the app lists it so from now on
+      -order oldest|newest and -show unread|all|read, with -remember and -source or -folder: the app lists it so from now on
       a search, here and in otr watch and otr memory, goes in single quotes when it says more than words:
       otr list 'apple -recipe "vision pro" title:review author:gruber source:verge'
       ("exact words", -word to leave out, title: author: source: to look only there)
@@ -195,6 +197,10 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr theme -folders on|off   the folders and sources in the app's sidebar, with how many articles are unread
   otr theme -five on|off      lists to read that stop every five articles; off, they go on
   otr theme -suggest on|off   the rules the app proposes above a list
+  otr theme -read-at-end on|off   an article is marked read when its end is reached; off, only you mark it
+  otr theme -five-first on|off   the app opens on the five of today; off, on every unread article by date
+  otr theme -key NAME=KEY,KEY   a keyboard shortcut of the app, such as next=j,↓ or markRead=m,Shift+m; NAME= turns it off,
+                           and -key reset goes back to the app's own
   otr mcp                  the settings for an MCP client, such as Claude
   otr skill [-mcp]         the guide for an AI agent that uses otr (or, with -mcp, the MCP server); no sign-in needed
   otr version              this otr's version
@@ -631,6 +637,11 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	folders := fs.String("folders", "", "")
 	five := fs.String("five", "", "")
 	suggest := fs.String("suggest", "", "")
+	fiveFirst := fs.String("five-first", "", "")
+	readAtEnd := fs.String("read-at-end", "", "")
+	var keys []string
+	fs.Func("key", "", func(v string) error { keys = append(keys, v); return nil })
+	arrange := fs.Bool("arrange", false, "")
 	saidFile := fs.String("transcript", "", "")
 	mcp := fs.Bool("mcp", false, "")
 	period := fs.String("period", "30", "")
@@ -783,9 +794,15 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		fmt.Fprintf(out, "%s <%s>, on %s\n", st.Me.Name, st.Me.Email, c.URL)
 		return nil
 	case "theme":
-		return theme(ctx, c, words, *themeFile, *rm, map[string]string{"sidebarFolders": *folders, "fiveAtATime": *five, "suggestions": *suggest}, *asJSON, out)
+		return theme(ctx, c, words, *themeFile, *rm, map[string]string{"sidebarFolders": *folders, "fiveAtATime": *five, "suggestions": *suggest, "readAtEnd": *readAtEnd, "fiveFirst": *fiveFirst}, keys, *asJSON, out)
 	case "sources":
 		path, body := "/api/v1/sources", any(nil)
+		if *arrange {
+			if err := c.call(ctx, "PUT", path+"/order", map[string]any{"folders": arrangement(words)}, nil); err != nil {
+				return err
+			}
+			words = nil
+		}
 		if folder != nil || every != nil || weight != nil || pages != nil || proxy != nil || *unfollow {
 			if len(words) == 0 {
 				return errors.New("otr sources ID… -folder NAME | -every MIN | -weight N | -pages opened|always|never | -proxy on|off | -unfollow")
@@ -952,10 +969,10 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			q.Set("order", *order)
 		}
 		if *remember {
-			if *order == "" || (*source == "") == (folder == nil) {
-				return errors.New("otr list -source ID | -folder NAME -order oldest|newest -remember")
+			if *order == "" && *show == "" || (*source == "") == (folder == nil) {
+				return errors.New("otr list -source ID | -folder NAME [-order oldest|newest] [-show unread|all|read] -remember")
 			}
-			in := map[string]string{"source": *source, "folder": q.Get("folder"), "order": *order}
+			in := map[string]string{"source": *source, "folder": q.Get("folder"), "order": *order, "show": *show}
 			if err := c.call(ctx, "PUT", "/api/v1/items/order", in, nil); err != nil {
 				return err
 			}
@@ -3160,4 +3177,23 @@ func sayActions(then []ruleActionOut) string {
 		all = append(all, strings.TrimSpace(a.Do+" "+a.Label+a.Until))
 	}
 	return strings.Join(all, ", ")
+}
+
+// folderOrder is one folder of an arrangement, with the ids of its first sources.
+type folderOrder struct {
+	Folder  string   `json:"folder"`
+	Sources []string `json:"sources"`
+}
+
+// arrangement reads FOLDER or FOLDER:ID,ID words. A folder may have a colon in its name: the ids are after the last.
+func arrangement(words []string) []folderOrder {
+	all := []folderOrder{}
+	for _, w := range words {
+		f := folderOrder{Folder: w, Sources: []string{}}
+		if i := strings.LastIndex(w, ":"); i >= 0 && !strings.Contains(w[i:], " ") {
+			f.Folder, f.Sources = w[:i], strings.Split(w[i+1:], ",")
+		}
+		all = append(all, f)
+	}
+	return all
 }

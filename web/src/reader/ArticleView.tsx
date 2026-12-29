@@ -13,6 +13,7 @@ import { rightToLeft, translationChoices, type TranslationChoice } from './langu
 import { useQueueActions } from '../player/useQueueActions'
 import type { Entity, Item, Kept, Mark, OTDItem, Translation } from '../api'
 import type { Words } from '../i18n/words'
+import { useKeyOf } from '../keys/useKeys'
 import { usePlayer, useShown } from '../player/usePlayer'
 import { Button, Chip, hueOf, Icon, Problem, SegmentedControl, type IconName } from '../ui'
 import { Episode } from './Episode'
@@ -33,7 +34,7 @@ import { useChapters } from './contents'
 import { ContentsMenu } from './ContentsMenu'
 import { putOff } from './place'
 import { StateButton, type Moves } from '../library/StateButton'
-import { fileOf, hasPages, originalOf } from './original'
+import { fileOf, hasPages, originalOf, pageTurn } from './original'
 import { PdfPages } from './PdfPages'
 import { Video } from './Video'
 import { isTimed, paragraphOf, placeIn, secondIn, usePlace } from './usePlace'
@@ -85,6 +86,7 @@ export function ArticleView({
   onLater,
   columns,
   whole = false,
+  readAtEnd = true,
   next,
   onTextWidth,
   onSource,
@@ -149,6 +151,8 @@ export function ArticleView({
   columns?: { one: boolean; onToggle: () => void }
   /** Nothing is beside the article: the way back shows on a computer too. */
   whole?: boolean
+  /** Whether its end makes it read; else only the person does. */
+  readAtEnd?: boolean
   /** The next article to read, offered once at the end. */
   next?: Item
   /** The person chose how wide the text is: its column makes room for it. */
@@ -157,6 +161,9 @@ export function ArticleView({
   onSource?: () => void
 }) {
   const [label, setLabel] = useState('')
+  const columnsKey = useKeyOf('columns')
+  const wholeKey = useKeyOf('whole')
+  const turnPage = pageTurn(item, page, { onPage, onFeed })
   const { press, watching, watch, heard } = useWatch(item.id)
   const { read, on } = useReadSoFar(item.id)
   const player = usePlayer()
@@ -173,7 +180,8 @@ export function ArticleView({
   const blank = hasPages(item) && !item.content && !item.summary
   const pages = blank || look.pages
   // Opening an article does not mark it read: its end does. An episode is read once it is heard, where it can be.
-  const onEnd = item.read || (isEpisode(item) && plays.episodes) ? undefined : () => onPatch(item.id, { read: true })
+  const onEnd =
+    !readAtEnd || item.read || (isEpisode(item) && plays.episodes) ? undefined : () => onPatch(item.id, { read: true })
   const text = usePlace(
     item,
     // A translation has places of its own, and the pages are not the text.
@@ -428,7 +436,7 @@ export function ArticleView({
         {columns && (
           <Tool
             label={columns.one ? words.showList : words.hideList}
-            shortcut="]"
+            shortcut={columnsKey}
             className="max-lg:hidden"
             onClick={columns.onToggle}
           >
@@ -485,6 +493,17 @@ export function ArticleView({
               />
             )}
           </div>
+          {turnPage && !pages && (
+            <Tool
+              label={item.page === 'read' ? words.pageBack : words.pageTake}
+              shortcut={wholeKey}
+              pressed={item.page === 'read'}
+              className="max-lg:hidden"
+              onClick={turnPage}
+            >
+              <Icon name="file-text" />
+            </Tool>
+          )}
           {!pages && <TextLookMenu words={words} onWidth={onTextWidth} />}
           {/* The rest is in one sheet, by name. */}
           <Tool label={words.moreActions} onClick={() => setMore(true)}>
@@ -501,6 +520,7 @@ export function ArticleView({
           summing={summing}
           listen={contents ? listen : undefined}
           onListen={pressListen}
+          whole={turnPage && !pages ? { on: item.page === 'read', run: turnPage } : undefined}
           translated={translation !== undefined}
           onTranslate={onTranslate}
           otd={otd}
@@ -864,6 +884,7 @@ function MoreSheet({
   summing,
   listen,
   onListen,
+  whole,
   translated,
   onTranslate,
   otd,
@@ -882,6 +903,8 @@ function MoreSheet({
   /** Hearing the article, or pausing it, when the bar has no room for it. */
   listen?: { label: string; on: boolean }
   onListen: () => void
+  /** Its whole text from its page, or the feed's again. */
+  whole?: { on: boolean; run: () => void }
   translated: boolean
   onTranslate?: () => void
   otd?: OTDItem
@@ -920,6 +943,9 @@ function MoreSheet({
             run: after(onTranslate),
           },
         ]
+      : []),
+    ...(whole
+      ? [{ icon: 'file-text' as const, label: whole.on ? words.pageBack : words.pageTake, run: after(whole.run) }]
       : []),
     ...lining.map((a) => ({ ...a, run: after(a.run) })),
     ...(onLater ? [{ icon: 'clock' as const, label: words.readLater, run: after(onLater) }] : []),

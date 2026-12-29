@@ -2,6 +2,7 @@ import type { ReactNode, RefObject } from 'react'
 import { HelpLink } from '../help/HelpLink'
 import type { GuidePage } from '../help/pages'
 import type { Words } from '../i18n/words'
+import { useKeyOf } from '../keys/useKeys'
 import { Button, Icon } from '../ui'
 import { SearchField } from './SearchField'
 
@@ -83,6 +84,7 @@ export function ListHeader({
   children: ReactNode
 }) {
   const { title: phoneTitle = true, search: phoneSearch = true, pills: phonePills = true } = phone
+  const columnsKey = useKeyOf('columns')
   const none = !phoneTitle && !phoneSearch && !phonePills
   return (
     <header
@@ -193,7 +195,7 @@ export function ListHeader({
               size="sm"
               className="ui-btn--icon max-lg:hidden"
               aria-label={columns.one ? words.showArticleColumn : words.hideArticleColumn}
-              aria-keyshortcuts="]"
+              aria-keyshortcuts={columnsKey}
               onClick={columns.onToggle}
             >
               <Icon name={columns.one ? 'panel-right-open' : 'panel-right-close'} />

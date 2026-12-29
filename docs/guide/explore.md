@@ -19,4 +19,6 @@ If you follow many sources, you may want to see where something is new. Turn on 
 
 ## From elsewhere
 
-`otr explore` shows the same, `otr pins` lists what is at hand and changes it, and `otr theme -folders on` puts the folders in the sidebar; so do the API and an agent over MCP.
+They stay in your own order. On a computer, drag a source or a folder where you want it: onto a folder to put it in, or out of it at the bottom. With the keyboard, `Alt` and an arrow move the one you are on. On a phone too, the two arrows beside **Sources** show buttons that move each one up or down, through the folders. **By name**, beside them, puts all in order by name again. The order is the same on every device and in **Settings › Sources**.
+
+`otr explore` shows the same, `otr pins` lists what is at hand and changes it, and `otr theme -folders on` puts the folders in the sidebar and `otr sources -arrange` puts them in order; so do the API and an agent over MCP.

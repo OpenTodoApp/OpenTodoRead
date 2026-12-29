@@ -9,7 +9,7 @@ export default meta
 
 const sheet = (here: Scope) => (
   <div className="h-dvh bg-canvas">
-    <KeySheet words={words} here={here} onClose={() => {}} />
+    <KeySheet words={words} here={here} onChange={() => {}} onClose={() => {}} />
   </div>
 )
 

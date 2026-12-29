@@ -30,7 +30,7 @@ var apiTags = []apiTag{
 }
 
 var apiDocs = map[string]apiDoc{
-	"GET /api/v1/appearance":                {"Appearance", "The mode, the theme used for light and the one for dark, the person's own accent (`#rrggbb`, empty for the theme's), whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), whether the lists to read stop every five articles (`fiveAtATime`) and the app proposes rules (`suggestions`), and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document)."},
+	"GET /api/v1/appearance":                {"Appearance", "The mode, the theme used for light and the one for dark, the person's own accent (`#rrggbb`, empty for the theme's), whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), whether the lists to read stop every five articles (`fiveAtATime`) and the app proposes rules (`suggestions`), whether an article is read when its end is reached (`readAtEnd`), whether the app opens on the five of today or on every unread article by date (`fiveFirst`), the keyboard shortcuts the person changed (`keys`), and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document)."},
 	"PATCH /api/v1/appearance":              {"Appearance", "Changes the mode (system, light, dark) the theme of a side or the accent (`#rrggbb`, or empty for the theme's own), or whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), the lists to read stop every five articles (`fiveAtATime`) or the app proposes rules (`suggestions`); what is left out stays."},
 	"POST /api/v1/appearance/themes":        {"Appearance", "Adds a theme, as OpenTodo exports it, to the person's own (at most 20). `use` chooses it for its side. A theme already there is not added twice."},
 	"DELETE /api/v1/appearance/themes/{id}": {"Appearance", "Removes one of the person's own themes, by its id without `user:`; a side that used it goes back to OpenTodo's own look."},
@@ -73,6 +73,7 @@ var apiDocs = map[string]apiDoc{
 	"PATCH /api/v1/sources/{id}":        {"Sources", "Renames a source or moves it to a folder, for this person."},
 	"DELETE /api/v1/sources/{id}":       {"Sources", "Unfollows a source."},
 	"POST /api/v1/sources/{id}/refresh": {"Sources", "Fetches one source now."},
+	"PUT /api/v1/sources/order":         {"Sources", "The person's own order of the folders and of the sources in each; a source goes into the folder it is named in, what is not named follows, and with no folders all go by name."},
 	"POST /api/v1/sources/refresh":      {"Sources", "Fetches every source of the person now."},
 	"GET /api/v1/fetching":              {"Sources", "How often the person's sources are fetched by default, and the intervals offered."},
 	"PUT /api/v1/fetching":              {"Sources", "Changes how often the person's sources are fetched by default."},
@@ -85,7 +86,7 @@ var apiDocs = map[string]apiDoc{
 	"POST /api/v1/sources/preview":      {"Sources", "What following an address would bring, without following it: the feed, its pace, its last articles, where it fits. A page without a feed gives `lists`, the parts of it that may be its articles, the most likely first. `login` is the name and password of a site that asks for them (`login_wanted`)."},
 
 	"GET /api/v1/items":                        {"Articles", "Articles, newest first: unread by default, or all, later, listening (episodes half heard), episodes (unread and not started), of a source, a folder, a label or with words; by pages. `show` also gives the lists of the library: recent, what the person did something with, the last touched first; toread, what they put off or opened and did not finish; read; and new, what they never opened. Episodes of podcasts are apart: a list over several sources has none, unless it is one of episodes, a label, or a search (`q=kind:podcast` finds them all). `order` is newest, oldest, or chosen: the one remembered for the source or folder, or a collection's own (own). The answer says the order, and `upTo` for marking all of them read."},
-	"PUT /api/v1/items/order":                  {"Articles", "Remembers the order, newest or oldest first, of the list of a source or of a folder; the app lists it so on every device."},
+	"PUT /api/v1/items/order":                  {"Articles", "Remembers the order of the list of a source or of a folder, newest or oldest first, and what it shows: unread, all or read; the app lists it so on every device."},
 	"GET /api/v1/items/{id}":                   {"Articles", "One article with its safe content, its state, its story and what it echoes."},
 	"POST /api/v1/items/{id}/page":             {"Articles", "Reads the whole text of an article from its own page and keeps it, when its feed cut it (page is wanted) or on request. Of an episode with a transcript, reads what is said in it (page is then said)."},
 	"DELETE /api/v1/items/{id}/page":           {"Articles", "Goes back to the text the feed gave of an article, and leaves its page alone."},

@@ -132,3 +132,29 @@ func TestAppearance(t *testing.T) {
 		t.Fatalf("not a theme, yet added: %v", got)
 	}
 }
+
+// The person's own keys are kept as they are, and an empty object goes back to the app's.
+func TestOwnKeys(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	b := &browser{t: t, s: s}
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "Ada", "password": "a long password"})
+	set := func(status int, keys any) map[string]any {
+		t.Helper()
+		out := b.must(status, "PATCH", "/api/v1/appearance", map[string]any{"keys": keys})
+		k, _ := out["keys"].(map[string]any)
+		return k
+	}
+	if k := set(200, map[string][]string{"next": {"j", "Shift+↓"}, "skip": {}}); len(k["next"].([]any)) != 2 || len(k["skip"].([]any)) != 0 {
+		t.Errorf("keys %v", k)
+	}
+	set(400, map[string][]string{"next": {""}})
+	set(400, map[string][]string{"<b>": {"j"}})
+	set(400, map[string][]string{"next": {"a", "b", "c", "d", "e", "f", "g"}})
+	out := b.must(200, "PATCH", "/api/v1/appearance", map[string]any{"readAtEnd": false})
+	if len(out["keys"].(map[string]any)) != 2 || out["readAtEnd"] != false {
+		t.Errorf("after another change %v", out)
+	}
+	if k := set(200, map[string][]string{}); len(k) != 0 {
+		t.Errorf("not back to the app's own: %v", k)
+	}
+}

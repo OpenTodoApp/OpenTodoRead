@@ -634,6 +634,14 @@ var migrations = []string{
 	   place INTEGER NOT NULL, -- the next one first
 	   added_at INTEGER NOT NULL
 	 ) STRICT;`,
+	// 58: the person's own order of what they follow, and what each list shows.
+	`ALTER TABLE subscriptions ADD COLUMN place INTEGER; -- in its folder; NULL: after those with one, by name
+	 ALTER TABLE subscriptions ADD COLUMN shows TEXT NOT NULL DEFAULT ''; -- unread, all or read; empty: not chosen
+	 CREATE TABLE folder_ways (
+	   folder TEXT PRIMARY KEY,
+	   place INTEGER, -- among the folders; NULL: after those with one, by name
+	   shows TEXT NOT NULL DEFAULT ''
+	 ) STRICT;`,
 }
 
 const databaseFile = "read.db"

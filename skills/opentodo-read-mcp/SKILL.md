@@ -24,7 +24,8 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | Whether an episode without a transcript can have one written | `transcript_state`: how long it is, and the model and host its sound would go to (none: they choose one in the app, Settings › Listening) |
 | Writing it | `write_transcript`, only when they ask for that episode, after telling them how long it is and where the sound goes: it may cost them money and takes minutes. `stop: true` stops it, and what is written so far is kept |
 | The rest of a long text | `read_article` or `read_kept` again, with `from` set to the `next` of the last answer |
-| A blog or a series from its first article | `list_articles` with `source` and `order: "oldest"`; `set_list_order` when they want the app to list it so from now on |
+| A blog or a series from its first article | `list_articles` with `source` and `order: "oldest"`; `set_list_order` when they want the app to list it so from now on, or to show only unread, all or read (`show`) |
+| Their folders and sources in another order, or a source moved to a folder | `arrange_sources`, with the ids from `list_sources`; no folders puts all by name again |
 | Podcast episodes they left half heard, and where | `list_articles` with `show: "listening"` (`position` and `duration` in seconds) |
 | New podcast episodes, which are in no list of articles | `list_articles` with `show: "episodes"`; all of them with `query: "kind:podcast"`, or a podcast's with its `source` |
 | The same news elsewhere | `similar_articles` |
@@ -95,7 +96,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 
 ## How it looks
 
-`appearance` lists the themes, OpenTodo's own, and what is used by day and by night; `set_appearance` changes it, and with `sidebarFolders` puts the folders and sources in the sidebar with their unread counts; with `fiveAtATime` false the lists to read go on without stopping every five, and with `suggestions` false the app proposes no rules. `add_theme` takes an OpenTodo theme: to make one from a wish ("warm, like old paper"), four `seeds` are enough and the rest is derived with enough contrast; `remove_theme` takes one of theirs away. Say what you changed, and only when they ask.
+`appearance` lists the themes, OpenTodo's own, and what is used by day and by night; `set_appearance` changes it, and with `sidebarFolders` puts the folders and sources in the sidebar with their unread counts; with `fiveAtATime` false the lists to read go on without stopping every five, and with `suggestions` false the app proposes no rules; with `fiveFirst` false the app opens on every unread article by date instead of the five, and with `readAtEnd` false only the person marks an article read. `keys` holds the keyboard shortcuts they changed. `add_theme` takes an OpenTodo theme: to make one from a wish ("warm, like old paper"), four `seeds` are enough and the rest is derived with enough contrast; `remove_theme` takes one of theirs away. Say what you changed, and only when they ask.
 
 ## Backups
 

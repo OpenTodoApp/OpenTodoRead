@@ -21,6 +21,7 @@ import (
 func (s *Server) sourceRoutes() {
 	s.handle("GET /api/v1/sources", signedIn, s.sources)
 	s.handle("POST /api/v1/sources", signedIn, s.addSource)
+	s.handle("PUT /api/v1/sources/order", signedIn, s.arrangeSources)
 	s.handle("PATCH /api/v1/sources/{id}", signedIn, s.renameSource)
 	s.handle("DELETE /api/v1/sources/{id}", signedIn, s.removeSource)
 	s.handle("POST /api/v1/sources/{id}/refresh", signedIn, s.refreshSource)
@@ -69,10 +70,12 @@ type sourceView struct {
 	// Weight is its room in the five, from -2 to 2; Care is its care group: broken, quiet, never, loved or empty.
 	Weight int    `json:"weight"`
 	Care   string `json:"care,omitempty"`
+	// Show is what the person chose for its list: unread, all or read; left out when they did not.
+	Show string `json:"show,omitempty"`
 }
 
 func viewOf(sub store.Subscription) sourceView {
-	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread, Episodes: sub.Episodes, Podcast: sub.Podcast, Picture: sub.Picture, About: sub.About, Pages: pagesName(sub.Pages), Proxy: sub.Proxy, List: sub.List, Login: loginState(sub)}
+	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread, Episodes: sub.Episodes, Podcast: sub.Podcast, Picture: sub.Picture, About: sub.About, Pages: pagesName(sub.Pages), Proxy: sub.Proxy, List: sub.List, Login: loginState(sub), Show: sub.Shows}
 	if !sub.LastFetch.IsZero() {
 		v.LastFetch = sub.LastFetch.UTC().Format("2006-01-02T15:04:05Z")
 		v.NextFetch = sub.NextFetch.UTC().Format("2006-01-02T15:04:05Z")
@@ -93,7 +96,11 @@ func (s *Server) sources(w http.ResponseWriter, r *http.Request, v *visitor) err
 	if err != nil {
 		return err
 	}
-	s.answer(w, http.StatusOK, map[string]any{"sources": list, "care": care, "later": later})
+	shows, err := s.Store.FolderShows(r.Context())
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]any{"sources": list, "care": care, "later": later, "shows": shows})
 	return nil
 }
 

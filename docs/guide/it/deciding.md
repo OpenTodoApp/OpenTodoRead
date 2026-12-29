@@ -59,9 +59,15 @@ La pagina di un video di YouTube, di un canale che segui o salvata nella libreri
 
 ## Quello che hai già letto
 
-Una fonte o una cartella si apre su ciò che è da leggere. Sopra il suo elenco, **Tutti** mostra anche ciò che hai letto. Ciò che fissi si apre su tutti i suoi articoli. Tutto quello che hai letto, da qualunque parte arrivi, è nella [libreria](library.md) tra i **Letti**. Quando non c’è niente da leggere, **Mostra quelli già letti** fa lo stesso.
+Una fonte o una cartella si apre su ciò che è da leggere. Sopra il suo elenco, **Tutti** mostra anche ciò che hai letto, e **Letti** solo quello. Da allora si apre così, su ogni dispositivo. Quando non c’è niente da leggere, **Mostra quelli già letti** ti ci porta una volta. Ciò che fissi si apre su tutti i suoi articoli finché non scegli altro. Tutto quello che hai letto, da qualunque parte arrivi, è nella [libreria](library.md) tra i **Letti**.
 
 Un elenco da leggere mostra cinque articoli alla volta, poi chiede se continuare. Per scorrerlo tutto, spegni **Fermati ogni cinque articoli** in **Impostazioni › Aspetto** (`otr theme -five off`). Oggi resta di cinque.
+
+Un articolo è letto quando arrivi alla fine. Se devi dirlo solo tu, spegni **Segna letto alla fine di un articolo** nello stesso posto (`otr theme -read-at-end off`).
+
+## Tutto ciò che è da leggere, senza i cinque
+
+Spegni **Apri sui cinque di oggi** in **Impostazioni › Aspetto** (`otr theme -five-first off`). Read si apre allora su **Non letti**: ogni articolo che non hai letto, di ogni fonte, per data. Niente è scelto per te né messo davanti ad altro. L’AI, le tue regole e la memoria funzionano come prima, e puoi riaccenderlo quando vuoi.
 
 ## L’indice di un testo lungo
 
@@ -69,9 +75,13 @@ Un libro o un articolo di almeno dieci minuti, con tre capitoli o titoli o più,
 
 ## Con la tastiera
 
-`j` e `k`, o le frecce, si spostano; `Invio` apre, `d` rimanda, `x` salta. In un articolo `j` e `k` vanno al successivo e al precedente, `m` lo segna letto o da leggere, `s` lo conserva, `v` apre l’originale ed `Esc` torna indietro; le frecce scorrono il testo.
+In un elenco `j` e `k`, o le frecce, si spostano; `Invio` o `→` apre, `d` rimanda, `x` salta, `m` segna letto o da leggere. `Ctrl+↓` segna letto un articolo e va al successivo, `Maiusc+↓` lo lascia da leggere e va al successivo.
+
+In un articolo `j` e `k` vanno al successivo e al precedente, e le frecce scorrono il testo. `n` lo segna letto e va al successivo, `u` lo lascia da leggere e va al successivo, `m` lo segna letto o da leggere. `f` legge il testo intero dalla sua pagina, o torna a quello del feed. `s` lo conserva, `v` apre l’originale ed `Esc` torna indietro.
 
 Da ogni posto `/` cerca, e `g` seguito da una lettera va in un posto: `t` Oggi, `h` Podcast, `l` Libreria, `m` ciò che hai conservato, `e` Esplora, `s` Impostazioni. `?` mostra tutti i tasti, prima quelli della schermata in cui sei.
+
+Ogni tasto si può cambiare in **Impostazioni › Tastiera**. Premi **+** accanto a ciò che fa, poi il tasto: fino a quattro per ciascuno. Premi un tasto già scelto per toglierlo. Un tasto fa una cosa sola in un posto, quindi lascia ciò che faceva prima. **Usa le frecce** fa fare tutto a loro: su e giù cambiano anche articolo, destra apre e sinistra torna indietro; le lettere restano. La barra dei comandi tiene il suo tasto. Da un terminale: `otr theme -key 'next=j,↓'`.
 
 `⌘K`, o `Ctrl+K` se non sei su un Mac, apre la barra dei comandi, anche mentre scrivi. Scrivi parte di un nome per andare a una fonte, una cartella, una raccolta, un osservatore, una schermata o una sezione delle impostazioni, o per aggiungere una fonte, salvare una pagina o creare un osservatore. Le frecce scelgono e `Invio` esegue. Per cercare nei tuoi articoli premi `/`.
 

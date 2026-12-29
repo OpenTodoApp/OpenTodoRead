@@ -59,9 +59,15 @@ The page of a YouTube video, from a channel you follow or saved in the library, 
 
 ## What you have already read
 
-A source or a folder opens on what is unread. Above its list, **All** shows what you have read too. What you pin opens on all of its articles. All you read, wherever it came from, is in the [library](library.md) under **Read**. When nothing is unread, **Show what you have read** does the same.
+A source or a folder opens on what is unread. Above its list, **All** shows what you have read too, and **Read** only that. It opens so from then on, on every device. When nothing is unread, **Show what you have read** takes you there once. What you pin opens on all of its articles until you choose otherwise. All you read, wherever it came from, is in the [library](library.md) under **Read**.
 
 A list to read shows five articles at a time, then asks whether to go on. To scroll through all of it instead, turn off **Stop every five articles** in **Settings › Appearance** (`otr theme -five off`). Today stays five.
+
+An article is read once you reach its end. If only you should say so, turn off **Mark read at the end of an article** in the same place (`otr theme -read-at-end off`).
+
+## Everything unread, and no five
+
+Turn off **Open on the five of today** in **Settings › Appearance** (`otr theme -five-first off`). Read then opens on **Unread**: every article you have not read, from every source, by date. Nothing is chosen for you or put before something else. The AI, your rules and the memory work as before, and you can turn it on again at any time.
 
 ## The contents of a long text
 
@@ -69,9 +75,13 @@ A book, or an article, of ten minutes or more with at least three chapters or he
 
 ## With the keyboard
 
-`j` and `k`, or the arrows, move; `Enter` opens, `d` puts off, `x` skips. In an article `j` and `k` go to the next and the previous one, `m` marks it read or unread, `s` keeps it, `v` opens the original and `Esc` goes back; the arrows scroll the text.
+In a list, `j` and `k`, or the arrows, move; `Enter` or `→` opens, `d` puts off, `x` skips, `m` marks read or unread. `Ctrl+↓` marks an article read and goes to the next, `Shift+↓` leaves it unread and goes to the next.
+
+In an article, `j` and `k` go to the next and the previous one, and the arrows scroll the text. `n` marks it read and goes to the next, `u` leaves it unread and goes to the next, `m` marks it read or unread. `f` reads the whole text from its page, or goes back to the feed's. `s` keeps it, `v` opens the original and `Esc` goes back.
 
 From anywhere, `/` searches, and `g` followed by a letter goes to a place: `t` Today, `h` Podcasts, `l` Library, `m` what you kept, `e` Explore, `s` Settings. `?` shows all the keys, those of the screen you are on first.
+
+Every key can be changed in **Settings › Keyboard**. Press **+** beside what it does, then the key: up to four for each. Press a key's cap to take it away. A key does one thing in one place, so it leaves what had it before. **Use the arrows** makes them do everything: up and down change article too, right opens and left goes back; the letters stay. The command bar keeps its key. From a terminal: `otr theme -key 'next=j,↓'`.
 
 `⌘K`, or `Ctrl+K` when you are not on a Mac, opens the command bar, also while you write. Type part of a name to go to a source, a folder, a collection, a watcher, a screen or a section of the settings, or to add a source, save a page or make a watcher. The arrows choose and `Enter` runs. To search your articles, press `/`.
 

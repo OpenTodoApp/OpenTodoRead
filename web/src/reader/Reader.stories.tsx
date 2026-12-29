@@ -579,6 +579,7 @@ export const CollectedList: StoryObj = {
           pins={pins}
           sources={sources.slice(0, 2)}
           watchers={watchers}
+          onArrange={() => {}}
           onPlace={nothing}
           onHome={nothing}
           onSearch={nothing}
@@ -857,6 +858,7 @@ export const Sidebar: StoryObj = {
         ]}
         sources={sources}
         watchers={watchers}
+        onArrange={() => {}}
         onPlace={nothing}
         onHome={nothing}
         onSearch={nothing}
@@ -879,6 +881,7 @@ export const SidebarWithFolders: StoryObj = {
         sources={sources}
         watchers={watchers}
         folders
+        onArrange={() => {}}
         onPlace={nothing}
         onHome={nothing}
         onSearch={nothing}
@@ -943,6 +946,7 @@ export const SidebarStrip: StoryObj = {
         ]}
         sources={sources}
         watchers={watchers}
+        onArrange={() => {}}
         onPlace={nothing}
         onHome={nothing}
         onSearch={nothing}

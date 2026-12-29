@@ -124,6 +124,7 @@ otr preview https://example.com    # what following it would bring, without foll
 otr add https://example.com/feed.xml -folder Tech -json
 otr add https://example.com/news -list 'main h2 > a' -json   # a page without a feed, by a part of it from otr preview
 otr add https://example.com/private.xml -login ann -json < password.txt   # only when it answers that the site asks for them
+otr sources -arrange Tech:3,4 News -json   # their own order: Tech first, with 3 and 4 first in it, then News; alone, by name again
 otr sources 3 -login ann < password.txt   # a source's name and password, tried first; -no-login forgets them
 otr sources 3 4 -folder Tech -json # one change to many: -folder, -every MIN, -weight -2..2, -pages opened|always|never or -unfollow
 otr fetch -json                    # fetch now, or one source by id
@@ -176,6 +177,8 @@ otr theme -json                    # the mode, the theme of each side, every the
 otr theme nord dark -json          # use Nord for its side, and always dark; system goes back to the device's mode
 otr theme '#3263c3' -json         # an accent of your own in every theme; the word accent goes back to the theme's
 otr theme -file mine.opentodo-theme.json -json   # add a theme exported from OpenTodo and use it; -rm ID removes it
+otr theme -five-first off -json    # the app opens on every unread article, by date, not on the five of today
+otr theme -read-at-end off -json   # only the person marks an article read, not its end
 otr theme -folders on -json         # the folders and sources in the app's sidebar, with unread counts; off takes them away
 ```
 

@@ -77,6 +77,7 @@ function Frame({ children, whole = false }: { children: ReactNode; whole?: boole
               ]}
               sources={[]}
               watchers={[]}
+              onArrange={() => {}}
               onPlace={none}
               onHome={none}
               onSearch={none}

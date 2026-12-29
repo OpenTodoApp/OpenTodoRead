@@ -642,11 +642,21 @@
                     "fiveAtATime": {
                       "type": "boolean"
                     },
+                    "fiveFirst": {
+                      "type": "boolean"
+                    },
+                    "keys": {
+                      "properties": {},
+                      "type": "object"
+                    },
                     "light": {
                       "type": "string"
                     },
                     "mode": {
                       "type": "string"
+                    },
+                    "readAtEnd": {
+                      "type": "boolean"
                     },
                     "sidebarFolders": {
                       "type": "boolean"
@@ -685,8 +695,11 @@
                     "accent",
                     "dark",
                     "fiveAtATime",
+                    "fiveFirst",
+                    "keys",
                     "light",
                     "mode",
+                    "readAtEnd",
                     "sidebarFolders",
                     "suggestions",
                     "themes"
@@ -708,7 +721,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "The mode, the theme used for light and the one for dark, the person's own accent (`#rrggbb`, empty for the theme's), whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), whether the lists to read stop every five articles (`fiveAtATime`) and the app proposes rules (`suggestions`), and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document).",
+        "summary": "The mode, the theme used for light and the one for dark, the person's own accent (`#rrggbb`, empty for the theme's), whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), whether the lists to read stop every five articles (`fiveAtATime`) and the app proposes rules (`suggestions`), whether an article is read when its end is reached (`readAtEnd`), whether the app opens on the five of today or on every unread article by date (`fiveFirst`), the keyboard shortcuts the person changed (`keys`), and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document).",
         "tags": [
           "Appearance"
         ]
@@ -730,8 +743,26 @@
                   "fiveAtATime": {
                     "type": "boolean"
                   },
+                  "keys": {
+                    "properties": {
+                      "next": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "skip": {
+                        "items": {},
+                        "type": "array"
+                      }
+                    },
+                    "type": "object"
+                  },
                   "mode": {
                     "type": "string"
+                  },
+                  "readAtEnd": {
+                    "type": "boolean"
                   },
                   "sidebarFolders": {
                     "type": "boolean"
@@ -761,11 +792,32 @@
                     "fiveAtATime": {
                       "type": "boolean"
                     },
+                    "fiveFirst": {
+                      "type": "boolean"
+                    },
+                    "keys": {
+                      "properties": {
+                        "next": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "skip": {
+                          "items": {},
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    },
                     "light": {
                       "type": "string"
                     },
                     "mode": {
                       "type": "string"
+                    },
+                    "readAtEnd": {
+                      "type": "boolean"
                     },
                     "sidebarFolders": {
                       "type": "boolean"
@@ -804,8 +856,11 @@
                     "accent",
                     "dark",
                     "fiveAtATime",
+                    "fiveFirst",
+                    "keys",
                     "light",
                     "mode",
+                    "readAtEnd",
                     "sidebarFolders",
                     "suggestions",
                     "themes"
@@ -824,7 +879,7 @@
                 }
               }
             },
-            "description": "Bad Request: `accent`, `theme`, `unclear`"
+            "description": "Bad Request: `accent`, `keys`, `theme`, `unclear`"
           },
           "401": {
             "content": {
@@ -918,14 +973,24 @@
                     "fiveAtATime": {
                       "type": "boolean"
                     },
+                    "fiveFirst": {
+                      "type": "boolean"
+                    },
                     "id": {
                       "type": "string"
+                    },
+                    "keys": {
+                      "properties": {},
+                      "type": "object"
                     },
                     "light": {
                       "type": "string"
                     },
                     "mode": {
                       "type": "string"
+                    },
+                    "readAtEnd": {
+                      "type": "boolean"
                     },
                     "sidebarFolders": {
                       "type": "boolean"
@@ -1019,9 +1084,12 @@
                     "accent",
                     "dark",
                     "fiveAtATime",
+                    "fiveFirst",
                     "id",
+                    "keys",
                     "light",
                     "mode",
+                    "readAtEnd",
                     "sidebarFolders",
                     "suggestions",
                     "themes"
@@ -1098,11 +1166,21 @@
                     "fiveAtATime": {
                       "type": "boolean"
                     },
+                    "fiveFirst": {
+                      "type": "boolean"
+                    },
+                    "keys": {
+                      "properties": {},
+                      "type": "object"
+                    },
                     "light": {
                       "type": "string"
                     },
                     "mode": {
                       "type": "string"
+                    },
+                    "readAtEnd": {
+                      "type": "boolean"
                     },
                     "sidebarFolders": {
                       "type": "boolean"
@@ -1196,8 +1274,11 @@
                     "accent",
                     "dark",
                     "fiveAtATime",
+                    "fiveFirst",
+                    "keys",
                     "light",
                     "mode",
+                    "readAtEnd",
                     "sidebarFolders",
                     "suggestions",
                     "themes"
@@ -3678,12 +3759,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": false,
                 "properties": {
                   "folder": {
                     "type": "string"
                   },
                   "order": {
+                    "type": "string"
+                  },
+                  "show": {
                     "type": "string"
                   },
                   "source": {
@@ -3708,7 +3791,7 @@
                 }
               }
             },
-            "description": "Bad Request: `order`, `unclear`"
+            "description": "Bad Request: `order`, `show`, `unclear`"
           },
           "401": {
             "content": {
@@ -3731,7 +3814,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Remembers the order, newest or oldest first, of the list of a source or of a folder; the app lists it so on every device.",
+        "summary": "Remembers the order of the list of a source or of a folder, newest or oldest first, and what it shows: unread, all or read; the app lists it so on every device.",
         "tags": [
           "Articles"
         ]
@@ -14704,6 +14787,14 @@
                     "later": {
                       "type": "integer"
                     },
+                    "shows": {
+                      "properties": {
+                        "Air": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
                     "sources": {
                       "items": {
                         "properties": {
@@ -14773,6 +14864,9 @@
                           "proxy": {
                             "type": "boolean"
                           },
+                          "show": {
+                            "type": "string"
+                          },
                           "siteUrl": {
                             "type": "string"
                           },
@@ -14820,6 +14914,7 @@
                   "required": [
                     "care",
                     "later",
+                    "shows",
                     "sources"
                   ],
                   "type": "object"
@@ -15150,6 +15245,10 @@
                     "later": {
                       "type": "integer"
                     },
+                    "shows": {
+                      "properties": {},
+                      "type": "object"
+                    },
                     "sources": {
                       "items": {
                         "properties": {
@@ -15254,6 +15353,7 @@
                   "required": [
                     "care",
                     "later",
+                    "shows",
                     "sources"
                   ],
                   "type": "object"
@@ -15304,6 +15404,242 @@
           }
         },
         "summary": "One change to up to 500 sources at once: folder, interval, weight in the five, when their articles are read whole, or unfollow.",
+        "tags": [
+          "Sources"
+        ]
+      }
+    },
+    "/api/v1/sources/order": {
+      "put": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "putSourcesOrder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "folders": {
+                    "items": {
+                      "properties": {
+                        "folder": {
+                          "type": "string"
+                        },
+                        "sources": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "care": {
+                      "properties": {
+                        "all": {
+                          "type": "integer"
+                        },
+                        "folders": {
+                          "type": "integer"
+                        },
+                        "groups": {
+                          "properties": {
+                            "broken": {
+                              "type": "integer"
+                            },
+                            "loved": {
+                              "type": "integer"
+                            },
+                            "never": {
+                              "type": "integer"
+                            },
+                            "quiet": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "broken",
+                            "loved",
+                            "never",
+                            "quiet"
+                          ],
+                          "type": "object"
+                        },
+                        "week": {
+                          "properties": {
+                            "articles": {
+                              "type": "integer"
+                            },
+                            "few": {
+                              "type": "integer"
+                            },
+                            "opened": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "articles",
+                            "few",
+                            "opened"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "all",
+                        "folders",
+                        "groups",
+                        "week"
+                      ],
+                      "type": "object"
+                    },
+                    "later": {
+                      "type": "integer"
+                    },
+                    "shows": {
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "sources": {
+                      "items": {
+                        "properties": {
+                          "articles30": {
+                            "type": "integer"
+                          },
+                          "care": {
+                            "type": "string"
+                          },
+                          "every": {
+                            "type": "integer"
+                          },
+                          "folder": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "opened30": {
+                            "type": "integer"
+                          },
+                          "openedWeeks": {
+                            "items": {
+                              "type": "integer"
+                            },
+                            "type": "array"
+                          },
+                          "pages": {
+                            "type": "string"
+                          },
+                          "proxy": {
+                            "type": "boolean"
+                          },
+                          "siteUrl": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "unread": {
+                            "type": "integer"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "weeks": {
+                            "items": {
+                              "type": "integer"
+                            },
+                            "type": "array"
+                          },
+                          "weight": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "articles30",
+                          "care",
+                          "every",
+                          "folder",
+                          "id",
+                          "name",
+                          "opened30",
+                          "openedWeeks",
+                          "pages",
+                          "proxy",
+                          "siteUrl",
+                          "title",
+                          "unread",
+                          "url",
+                          "weeks",
+                          "weight"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "care",
+                    "later",
+                    "shows",
+                    "sources"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `arrange`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "The person's own order of the folders and of the sources in each; a source goes into the folder it is named in, what is not named follows, and with no folders all go by name.",
         "tags": [
           "Sources"
         ]
@@ -15769,6 +16105,10 @@
                     "later": {
                       "type": "integer"
                     },
+                    "shows": {
+                      "properties": {},
+                      "type": "object"
+                    },
                     "sources": {
                       "items": {
                         "properties": {
@@ -15870,6 +16210,7 @@
                   "required": [
                     "care",
                     "later",
+                    "shows",
                     "sources"
                   ],
                   "type": "object"
@@ -16007,6 +16348,10 @@
                     "later": {
                       "type": "integer"
                     },
+                    "shows": {
+                      "properties": {},
+                      "type": "object"
+                    },
                     "sources": {
                       "items": {
                         "properties": {
@@ -16110,6 +16455,7 @@
                   "required": [
                     "care",
                     "later",
+                    "shows",
                     "sources"
                   ],
                   "type": "object"
@@ -16253,6 +16599,10 @@
                     "later": {
                       "type": "integer"
                     },
+                    "shows": {
+                      "properties": {},
+                      "type": "object"
+                    },
                     "sources": {
                       "items": {
                         "properties": {
@@ -16360,6 +16710,7 @@
                   "required": [
                     "care",
                     "later",
+                    "shows",
                     "sources"
                   ],
                   "type": "object"
@@ -16497,6 +16848,10 @@
                     "later": {
                       "type": "integer"
                     },
+                    "shows": {
+                      "properties": {},
+                      "type": "object"
+                    },
                     "sources": {
                       "items": {
                         "properties": {
@@ -16610,6 +16965,7 @@
                   "required": [
                     "care",
                     "later",
+                    "shows",
                     "sources"
                   ],
                   "type": "object"

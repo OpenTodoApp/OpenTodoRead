@@ -5,6 +5,18 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Your folders and sources in your own order.** With the folders in the sidebar, drag a source or a folder where you want it, into a
+  folder or out of it. `Alt` with an arrow does the same, and on a phone the two arrows beside **Sources**. It is the same on
+  all your devices.
+- **Your own keys.** **Settings › Keyboard** lists every shortcut, each with up to four keys that you press to add. One button makes the
+  arrows do everything, beside `j` and `k`. New: mark read or leave unread and go to the next (`Ctrl+↓` and `Shift+↓` in a list,
+  `n` and `u` in an article), `m` in a list, and `f` for the whole text. On a computer the whole text has a button above the article too.
+- **A source and a folder remember what they show:** unread, all or, new, only what you have read.
+- **Read without the five.** Turn off **Open on the five of today** in Settings › Appearance, and Read opens on every unread article, by
+  date, with nothing chosen for you. **Mark read at the end of an article** can be turned off too.
+- *For scripts and agents:* `PUT /api/v1/sources/order`, `show` in `PUT /api/v1/items/order`, and `fiveFirst`, `readAtEnd` and `keys` in
+  the appearance; `otr sources -arrange`, `otr list -show … -remember`, `otr theme -five-first`, `-read-at-end` and `-key`; the tool
+  `arrange_sources`.
 - **Up next: line up what you will hear.** Episodes and articles together, one after the other. Add them from their actions, or a whole
   podcast, collection or search at once; move them by dragging; or ask for episodes that fit in 15, 30 or 60 minutes. The next begins
   when one ends, unless you say to stop. It is the same on all your devices. A rule can add the new episodes of a podcast to the end.
