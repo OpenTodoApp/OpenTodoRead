@@ -619,6 +619,7 @@ export function Reader({
 
   /** Puts an article where the person says it is. Its row stays, with other words, and it can be undone for a while. */
   function move(item: Item, to: Move) {
+    if (to === 'read' && isEpisode(item) && !item.read) return hearOut(item)
     const change = moved(to)
     put(item, change)
     tell(item.id, to, to === 'later' ? { later: 'someday' } : { state: to })
@@ -643,7 +644,7 @@ export function Reader({
     if (at.finished) patch(id, { read: true })
   }
 
-  const { failed: unqueued } = useQueue()
+  const { failed: unqueued, items: queued, queue } = useQueue()
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect
     if (unqueued) setProblem(words.offline)
@@ -727,6 +728,24 @@ export function Reader({
     })
     put(item, change, false)
     tell(item.id, state, { read: true })
+  }
+
+  /** The person says that they heard an episode: it leaves the player, what is lined up and the first page of the
+   * podcasts, and would start over. Of one that was heard, that it was not. */
+  function hearOut(item: Item) {
+    if (item.read) return patch(item.id, { read: false })
+    // Its last word on where it is comes before ours.
+    if (player?.shown().now?.item.id === item.id) player.close()
+    const lined = queued.some((i) => i.id === item.id)
+    if (lined) queue?.leave(item.id)
+    const change = { ...moved('read'), position: undefined }
+    list.decided(item, words.heard, change, () => {
+      put({ ...item, ...change }, asIt(item, change), false)
+      tell(item.id, stateOf(item), backTo(item))
+      if (lined) queue?.add([item])
+    })
+    put(item, change, false)
+    tell(item.id, 'read', { state: 'read', position: 0 })
   }
 
   /** A pull on a phone: the sources are asked for what is new, then the list and the counts are read again. */
@@ -1044,6 +1063,7 @@ export function Reader({
     // Out of the collection looked at, its card goes, with a way back.
     onCollect: (it, c, on) => (!on && place.label === c ? collect(it, c) : setLabel(it, c, on)),
     onSkip: skip,
+    onHeard: hearOut,
     onGrab: grab,
   })
   /** What a card of Explore can decide: gone at once, as it is nowhere else on the page. */
@@ -1179,7 +1199,7 @@ export function Reader({
     searchRef.current?.focus()
   }
   /** What an episode does on the pages of the podcasts. */
-  const episodes = { onOpen: (it: Item) => void show(it), onListen: listenTo, decide: deciding, onLetGo: letGo }
+  const episodes = { onOpen: (it: Item) => void show(it), onListen: listenTo, decide: deciding }
   /** What the button that says where an article is does with it. */
   const moves = {
     onMove: move,
@@ -1647,6 +1667,10 @@ export function Reader({
                         onOpen={(it) => void show(it)}
                         onBack={article.close}
                         onPatch={patch}
+                        onHeard={() => {
+                          hearOut(open)
+                          if (!open.read) article.close()
+                        }}
                         onCorrect={(more) => void list.correct(open, more)}
                         onLabel={(_, label, on) => void setLabel(open, label, on)}
                         onRemoveAILabels={removeAILabels}

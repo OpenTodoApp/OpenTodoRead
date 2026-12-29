@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Podcasts you are done with go away.** An episode marked heard could stay at the top of Podcasts for good, and *Let it go* did nothing
+  to it. Now **Mark heard** sends it away at once, from the page, the player and Up next, with an Undo. It is on the podcasts' page, on
+  the episode's own page and behind the dots, always with the same name. The first episode of the page has the whole player, too.
+- *For scripts and agents:* the episodes half heard (`show=listening`, `otr listen`) no longer include those you marked read.
 - **One look everywhere.** Lists, sources, statistics and the library are now on the same light page as Today and your articles, with the
   same titles, starting at the same place on every page. Sources no longer begin with boxes at zero, and on a phone the library shows
   Recent, To read and Kept, with the rest behind the three dots.

@@ -165,7 +165,6 @@ function Row({
   onPlay,
   onOpen,
   decide,
-  onLetGo,
 }: Omit<Acts, 'onListen'> & {
   item: Item
   words: Words
@@ -227,16 +226,7 @@ function Row({
           <PlayRound title={item.title} words={words} on={on} onClick={on && press ? press : onPlay} />
         )}
       </span>
-      {sheet && (
-        <EpisodeSheet
-          item={item}
-          words={words}
-          lang={lang}
-          decide={decide}
-          onLetGo={onLetGo}
-          onClose={() => setSheet(false)}
-        />
-      )}
+      {sheet && <EpisodeSheet item={item} words={words} lang={lang} decide={decide} onClose={() => setSheet(false)} />}
     </li>
   )
 }

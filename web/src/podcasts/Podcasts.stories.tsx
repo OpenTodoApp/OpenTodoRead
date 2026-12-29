@@ -103,13 +103,13 @@ const podcasts = (over: Partial<Podcasts>): Podcasts => ({
 const acts = {
   onOpen: nothing,
   onListen: () => nothing,
-  onLetGo: nothing,
   decide: () => ({
     selected: false,
     collections: ['Da citare'],
     onLater: nothing,
     onCollect: async () => true,
     onSkip: nothing,
+    onHeard: nothing,
   }),
 }
 
@@ -239,6 +239,7 @@ export const Hearing: StoryObj = {
           onMarkNote={nothing}
           onUnmark={nothing}
           onSource={nothing}
+          onHeard={nothing}
         />
       </article>
     </PlayerContext>

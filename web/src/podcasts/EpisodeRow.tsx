@@ -19,8 +19,6 @@ export type Acts = {
   /** Hears it at once; absent where this device or the demo cannot. */
   onListen: (item: Item) => (() => void) | undefined
   decide: (item: Item) => Decide
-  /** Forgets where the person stopped in it. */
-  onLetGo: (item: Item) => void
 }
 
 /** Whether the player is on an episode, where it is, and what its button does. */
@@ -53,13 +51,11 @@ export function PlayRound({
   title,
   words,
   on,
-  big = false,
   onClick,
 }: {
   title: string
   words: Words
   on: boolean
-  big?: boolean
   onClick: () => void
 }) {
   return (
@@ -67,9 +63,9 @@ export function PlayRound({
       type="button"
       aria-label={`${on ? words.pause : words.listen}: ${title}`}
       onClick={onClick}
-      className={`grid shrink-0 cursor-pointer place-items-center rounded-full ${big ? 'size-16 bg-accent text-on-accent shadow-2 hover:bg-accent-hover' : 'size-11 border border-default bg-surface text-strong hover:bg-hover'}`}
+      className={`grid shrink-0 cursor-pointer place-items-center rounded-full size-11 border border-default bg-surface text-strong hover:bg-hover`}
     >
-      <Icon name={on ? 'pause' : 'play'} size={big ? 'lg' : 'md'} className="fill-current" />
+      <Icon name={on ? 'pause' : 'play'} size="md" className="fill-current" />
     </button>
   )
 }
@@ -87,20 +83,9 @@ export function EpisodeSheet({
   words,
   lang,
   decide,
-  onLetGo,
   onClose,
-}: Pick<Acts, 'decide' | 'onLetGo'> & { item: Item; words: Words; lang: string; onClose: () => void }) {
-  return (
-    <CardSheet
-      item={item}
-      words={words}
-      lang={lang}
-      reasons={[]}
-      decide={decide(item)}
-      onLetGo={item.position ? () => onLetGo(item) : undefined}
-      onClose={onClose}
-    />
-  )
+}: Pick<Acts, 'decide'> & { item: Item; words: Words; lang: string; onClose: () => void }) {
+  return <CardSheet item={item} words={words} lang={lang} reasons={[]} decide={decide(item)} onClose={onClose} />
 }
 
 /** An episode in a list: its cover, its title in the type of what is read, and the button that plays it. Its sheet, behind
@@ -113,7 +98,6 @@ export function EpisodeRow({
   hears,
   onOpen,
   decide,
-  onLetGo,
 }: Omit<Acts, 'onListen'> & {
   item: Item
   words: Words
@@ -187,16 +171,7 @@ export function EpisodeRow({
           </article>
         </Swipe>
       </div>
-      {sheet && (
-        <EpisodeSheet
-          item={item}
-          words={words}
-          lang={lang}
-          decide={decide}
-          onLetGo={onLetGo}
-          onClose={() => setSheet(false)}
-        />
-      )}
+      {sheet && <EpisodeSheet item={item} words={words} lang={lang} decide={decide} onClose={() => setSheet(false)} />}
     </li>
   )
 }

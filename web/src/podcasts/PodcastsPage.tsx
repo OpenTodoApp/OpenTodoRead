@@ -6,11 +6,11 @@ import type { Words } from '../i18n/words'
 import { dayName } from '../library/when'
 import { useQueue } from '../player/useQueue'
 import { useQueueAll } from '../player/useQueueActions'
-import { useInView } from '../player/useInView'
+import { Episode } from '../reader/Episode'
 import { Dots } from '../reader/Piece'
 import { Button, Icon, Problem } from '../ui'
 import { Cover, Glow } from './Cover'
-import { EpisodeRow, EpisodeSheet, lengthOf, PlayRound, Track, useHears, type Acts } from './EpisodeRow'
+import { EpisodeRow, EpisodeSheet, lengthOf, useHears, type Acts } from './EpisodeRow'
 import { shownOf, type Podcasts } from './usePodcasts'
 
 const serif = 'font-serif text-strong'
@@ -172,7 +172,7 @@ export function PodcastsPage({
               item={front}
               words={words}
               lang={lang}
-              hears={hears(front)}
+              onListen={onListen}
               onSource={shows.some((s) => s.id === front.sourceId) ? () => onShow(front.sourceId) : undefined}
               {...acts}
             />
@@ -226,30 +226,25 @@ export function PodcastsPage({
   )
 }
 
-/** The episode the page opens on: the one to go on with, or the newest. */
+/** The episode the page opens on, the one to go on with or the newest, with the whole player of its own page. */
 function Front({
   item,
   words,
   lang,
-  hears: { mine, on, done, press },
+  onListen,
   onSource,
   onOpen,
   decide,
-  onLetGo,
-}: Omit<Acts, 'onListen'> & {
+}: Acts & {
   item: Item
   words: Words
   lang: string
-  hears: ReturnType<ReturnType<typeof useHears>>
   onSource?: () => void
 }) {
   const [sheet, setSheet] = useState(false)
-  const [box, here] = useInView()
-  const length = lengthOf(item, words)
+  const heard = decide(item).onHeard
   return (
     <section
-      ref={box}
-      data-episode-here={(mine && here) || undefined}
       aria-label={item.position ? words.pickUp : words.newEpisode}
       data-id={item.id}
       className="group/piece mt-6 grid items-center gap-7 lg:mt-10 lg:grid-cols-[18rem_1fr] lg:gap-12"
@@ -279,24 +274,15 @@ function Front({
             <span className="line-clamp-4">{item.title}</span>
           </button>
         </h2>
-        <div className="mt-7 flex min-h-16 items-center gap-5">
-          {press && <PlayRound big title={item.title} words={words} on={on} onClick={press} />}
-          <div className="min-w-0 max-w-96 flex-1">
-            {done > 0 && <Track done={done} className="mb-2" />}
-            <p className="text-meta text-default">{length}</p>
+        {onListen(item) ? (
+          <div className="max-w-[30rem]">
+            <Episode words={words} item={item} onHeard={heard && (() => heard(item))} />
           </div>
-        </div>
+        ) : (
+          <p className="mt-7 text-meta text-default">{lengthOf(item, words)}</p>
+        )}
       </div>
-      {sheet && (
-        <EpisodeSheet
-          item={item}
-          words={words}
-          lang={lang}
-          decide={decide}
-          onLetGo={onLetGo}
-          onClose={() => setSheet(false)}
-        />
-      )}
+      {sheet && <EpisodeSheet item={item} words={words} lang={lang} decide={decide} onClose={() => setSheet(false)} />}
     </section>
   )
 }

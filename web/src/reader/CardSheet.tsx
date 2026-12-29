@@ -4,6 +4,7 @@ import type { Words } from '../i18n/words'
 import { useQueueActions } from '../player/useQueueActions'
 import { Icon, type IconName } from '../ui'
 import { CollectMenu, LaterMenu } from './DecideMenus'
+import { isEpisode } from './episodes'
 import { putOff } from './place'
 import { Dialog } from './Dialog'
 import type { Decide } from './ItemRow'
@@ -20,7 +21,6 @@ export function CardSheet({
   reasons,
   decide,
   onCorrect,
-  onLetGo,
   onClose,
 }: {
   item: Item
@@ -29,8 +29,6 @@ export function CardSheet({
   reasons: Reason[]
   decide?: Decide
   onCorrect?: (item: Item, more: boolean) => void
-  /** Forgets where the person stopped in it. */
-  onLetGo?: () => void
   onClose: () => void
 }) {
   const [menu, setMenu] = useState<'later' | 'collect' | null>(null)
@@ -44,11 +42,22 @@ export function CardSheet({
       ? [
           { icon: 'clock' as const, label: words.readLater, run: () => setMenu('later') },
           { icon: 'layers' as const, label: words.toCollection, run: () => setMenu('collect') },
-          { icon: 'x' as const, label: words.skip, run: after(() => decide.onSkip(item)) },
+        ]
+      : []),
+    // An episode begun is heard, or goes on: only what was not touched is skipped.
+    ...(decide && !item.read && !item.position
+      ? [{ icon: 'x' as const, label: words.skip, run: after(() => decide.onSkip(item)) }]
+      : []),
+    ...(decide?.onHeard && isEpisode(item)
+      ? [
+          {
+            icon: item.read ? ('circle' as const) : ('check' as const),
+            label: item.read ? words.markUnheard : words.markHeard,
+            run: after(() => decide.onHeard?.(item)),
+          },
         ]
       : []),
     ...lining.map((a) => ({ ...a, run: after(a.run) })),
-    ...(onLetGo ? [{ icon: 'rotate-ccw' as const, label: words.letGo, run: after(onLetGo) }] : []),
     ...(onCorrect
       ? [
           {
