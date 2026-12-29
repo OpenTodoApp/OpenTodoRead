@@ -114,7 +114,11 @@ export function EntryBar({
             }}
           >
             <Icon name={a.icon} size="sm" className={a.on && a.id === 'keep' ? 'fill-current' : ''} />
-            {named && <span className="max-lg:sr-only">{a.on && a.id === 'read' ? (isEpisode(item) ? words.heard : words.isRead) : a.label}</span>}
+            {named && (
+              <span className="max-lg:sr-only">
+                {a.on && a.id === 'read' ? (isEpisode(item) ? words.heard : words.isRead) : a.label}
+              </span>
+            )}
           </Button>
           {a.id === 'later' && later && (
             <Popover

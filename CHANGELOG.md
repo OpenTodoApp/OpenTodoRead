@@ -5,9 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+<<<<<<< HEAD
 - **The same buttons on every entry, always in sight.** Read, Later, Keep and Skip are now on every row, card and episode, in the same
   order, and on the article's own page, with a pointer or a finger. The one that is lit says where the article is; press it again to take
   it back. Collections and the thumbs are behind the three dots beside them.
+=======
+>>>>>>> origin/claude/project-thread-zzk433
 - **Podcasts you are done with go away.** An episode marked heard could stay at the top of Podcasts for good, and *Let it go* did nothing
   to it. Now **Mark heard** sends it away at once, from the page, the player and Up next, with an Undo. It is on the podcasts' page, on
   the episode's own page, always with the same name. The first episode of the page has the whole player, too.
