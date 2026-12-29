@@ -675,6 +675,24 @@
 
 /* The primitives' classes (src/ui), as in OpenTodo. */
 @layer components {
+  /* The title of a page and of a part of it, in the type articles are read in; and rows on the white page, a hairline
+     between them. */
+  .page-title {
+    font-family: var(--font-serif);
+    font-size: 2rem;
+    line-height: 1.12;
+    letter-spacing: -0.015em;
+    color: var(--text-color-strong);
+  }
+  .part-title {
+    font-family: var(--font-serif);
+    font-size: 1.375rem;
+    line-height: 1.25;
+    color: var(--text-color-strong);
+  }
+  .row-list > li + li {
+    border-top: 1px solid var(--border-color-soft);
+  }
   /* A group of rows on a phone (phone-look): inset from the edges, round, on the ground, a hairline between rows. On a
      computer it is the plain list it was. */
   .phone-group {

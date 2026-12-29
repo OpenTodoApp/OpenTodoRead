@@ -39,6 +39,8 @@ An embedding model turns a text into numbers that can be compared. **Settings â€
 
 When you change the model, Read makes the numbers again in the background. Search works meanwhile, and gets better.
 
+The search engine that finds [new sites on the web](explore.md) is on the same page, and is another thing: it never sees your articles.
+
 ## From elsewhere
 
 `otr search`, the API and an agent over MCP choose between **Built in** and **Words only**. An external model is chosen only in the app.

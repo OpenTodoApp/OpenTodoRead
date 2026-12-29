@@ -52,6 +52,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            asked for, or read from standard input, never an argument
   otr preview URL          what a site or feed would bring, without following it; of a page without a feed, the
                            parts that may be its articles, each with the path that follows it (-list PATH looks at one)
+  otr find WORDS [-in LANGUAGE]   new sites on the web about a subject, with the search engine set up in Settings ›
+                           Search; -in en, it, uk or ru. otr find -refuse URL never proposes one again
   otr follows ACCOUNT [-only NAME,… | -all] [-folder NAME]   whom an account of Bluesky (@name.bsky.social) or
       Mastodon (@name@server) follows; -only follows these, -all every one
   otr add URL [-folder NAME] [-list PATH]   follow a site or a feed; -list follows a page without a feed by that part
@@ -1910,6 +1912,50 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintln(t, show(x))
 		}
 		return t.Flush()
+	case "find":
+		if *refuse != "" {
+			body := map[string]any{"url": *refuse}
+			if err := c.call(ctx, "POST", "/api/v1/discover/refused", body, nil); err != nil {
+				return err
+			}
+			fmt.Fprintln(out, "It will not be proposed again.")
+			return nil
+		}
+		if len(words) == 0 {
+			return errors.New("otr find WORDS [-in LANGUAGE] | -refuse URL")
+		}
+		body := map[string]string{"about": strings.Join(words, " "), "lang": *inLanguage}
+		if *asJSON {
+			return raw("POST", "/api/v1/discover", body)
+		}
+		var r struct {
+			Sites []struct {
+				URL, Title, Description string
+				Articles                []struct{ Title string }
+				By                      []string
+			}
+		}
+		if err := c.call(ctx, "POST", "/api/v1/discover", body, &r); err != nil {
+			return err
+		}
+		if len(r.Sites) == 0 {
+			fmt.Fprintln(out, "Nothing new found. Try other words.")
+			return nil
+		}
+		for _, x := range r.Sites {
+			fmt.Fprintf(out, "%s  %s\n", x.Title, x.URL)
+			if x.Description != "" {
+				fmt.Fprintf(out, "  %s\n", x.Description)
+			}
+			if len(x.Articles) > 0 {
+				fmt.Fprintf(out, "  Latest: %s\n", x.Articles[0].Title)
+			}
+			if len(x.By) > 0 {
+				fmt.Fprintf(out, "  Recommended by %s\n", strings.Join(x.By, ", "))
+			}
+		}
+		fmt.Fprintln(out, "Follow one with otr add URL.")
+		return nil
 	case "follows":
 		if len(words) != 1 {
 			return errors.New("otr follows ACCOUNT [-only NAME,… | -all] [-folder NAME]")

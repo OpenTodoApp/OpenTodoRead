@@ -144,6 +144,10 @@ func TestCLI(t *testing.T) {
 				patched = append(patched, r.URL.Path+" "+string(raw))
 			}
 			_, _ = io.WriteString(w, `{"sources":[{"id":"s1","name":"News","folder":"Notizie","care":"never","weeks":[1,2,3,4,5,6,7,9],"articles30":30,"opened30":0,"weight":-1},{"id":"s2","name":"Blog","folder":"","weeks":[0,0,0,0,0,0,0,1],"articles30":2,"opened30":2,"weight":0,"care":"loved"}],"care":{"all":2,"folders":1,"groups":{"broken":0,"quiet":0,"never":1,"loved":1},"week":{"articles":10,"opened":2,"few":1}}}`)
+		case strings.HasPrefix(r.URL.Path, "/api/v1/discover"):
+			raw, _ := io.ReadAll(r.Body)
+			patched = append(patched, r.URL.Path+" "+string(raw))
+			_, _ = io.WriteString(w, `{"sites":[{"url":"https://tide.test/feed","title":"Tide","description":"Notes from the quay.","articles":[{"title":"Low water"}],"by":["harbours.test"]}]}`)
 		case r.URL.Path == "/api/v1/sources/preview":
 			if raw, _ := io.ReadAll(r.Body); strings.Contains(string(raw), "page.test") {
 				_, _ = io.WriteString(w, `{"preview":{"url":"https://page.test/news","title":"Quay","articles":[{"title":"The first ferry"}],"list":"main h2 > a","lists":[{"list":"main h2 > a","count":3,"articles":[{"title":"The first ferry"}]},{"list":"ol > li > a","count":4,"articles":[{"title":"Season tickets"}]}],"following":false}}`)
@@ -441,6 +445,15 @@ func TestCLI(t *testing.T) {
 	patched = nil
 	if _, err := do("add", "page.test", "-list", "main h2 > a", "-folder", "Sea", "-json"); err != nil || len(patched) != 1 || !strings.Contains(patched[0], `"folder":"Sea","list":"main h2 \u003e a"`) {
 		t.Fatalf("add a page: %v %v", err, patched)
+	}
+	patched = nil
+	if out, err := do("find", "the", "sea", "-in", "it"); err != nil || !strings.Contains(out, "Tide  https://tide.test/feed") || !strings.Contains(out, "Recommended by harbours.test") ||
+		len(patched) != 1 || patched[0] != `/api/v1/discover {"about":"the sea","lang":"it"}` {
+		t.Fatalf("find: %v %q %v", err, out, patched)
+	}
+	patched = nil
+	if _, err := do("find", "-refuse", "https://tide.test/feed"); err != nil || len(patched) != 1 || !strings.Contains(patched[0], "refused") {
+		t.Fatalf("find -refuse: %v %v", err, patched)
 	}
 	patched = nil
 	if _, err := do("follows", "@a@b.example", "-only", "@c@d.example", "-folder", "Sea", "-json"); err != nil || len(patched) != 1 || !strings.Contains(patched[0], `"account":"@a@b.example","all":false,"folder":"Sea","only":["@c@d.example"]`) {

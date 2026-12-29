@@ -4,7 +4,7 @@ A source is anything you follow: a site, a blog, a podcast, a feed or a [newslet
 
 ## Following one
 
-The first time, Read asks for one site you like. After that, choose **Add a source** and write the address of a site, as you would in a browser: Read looks for its feed, also when the site does not say it has one. A YouTube channel, a podcast on Apple Podcasts, a GitHub project or a Reddit community work too. So do accounts on Mastodon and Bluesky, also written as `@name@server` or `@name.bsky.social`. Before you follow it you see its latest articles, how much it writes and the folder it would fit in.
+The first time, Read asks for one site you like. After that, choose **Add a source** and write the address of a site, as you would in a browser: Read looks for its feed, also when the site does not say it has one. A YouTube channel, a podcast on Apple Podcasts, a GitHub project or a Reddit community work too. So do accounts on Mastodon and Bluesky, also written as `@name@server` or `@name.bsky.social`. You do not know an address? Write a subject instead, and Read [searches the web](explore.md) for sites. Before you follow it you see its latest articles, how much it writes and the folder it would fit in.
 
 Coming from another reader? Import its OPML file from **Fetching and OPML**.
 

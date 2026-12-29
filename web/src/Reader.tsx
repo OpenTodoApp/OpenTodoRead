@@ -94,6 +94,8 @@ import { TodayPage } from './reader/TodayPage'
 import { useHalfway } from './reader/useHalfway'
 import { GalaxyPage } from './galaxy/GalaxyPage'
 import { AddSource } from './sources/AddSource'
+import { useDiscover } from './discover/useDiscover'
+import { EngineDialog } from './discover/WebEngine'
 import { SourcesPage } from './sources/SourcesPage'
 import type { StatsGoal } from './stats/StatsView'
 import { StatsPage } from './stats/StatsPage'
@@ -217,6 +219,7 @@ export function Reader({
   const galaxyPage = page === '/galaxy'
   const laidPage = laid && !!page
   // Read again once an article put off or skipped there cannot be had back, for the one that takes its place.
+  const discover = useDiscover(() => void followed.reload())
   const [explore, setExplore] = useExplore(under === '/explore' && !list.undo)
   const podcasts = usePodcasts(under === '/podcasts' && podcastAt !== queueAt ? (podcastAt ?? '') : undefined, words)
   const podcastsRef = useRef<HTMLInputElement>(null)
@@ -1031,6 +1034,12 @@ export function Reader({
   const todayPage = onToday && items.length > 0 && !typed && !asker.asking && !asker.answer
   // From Today an article always has the whole window; from a list, unless the person wants the two side by side.
   const whole = columns.one || onToday || laid
+  /** Searches the web for sites about a subject, in Explore. */
+  function findSites(about: string) {
+    setAdding(false)
+    openPage('/explore')
+    void discover.search(about.trim())
+  }
   /** What a card of the list can decide. */
   const deciding = (item: Item): Decide => ({
     selected: peek === item.id && !open,
@@ -1333,6 +1342,8 @@ export function Reader({
           {under === '/explore' && !over && (
             <div className={open ? 'hidden' : 'contents'}>
               <ExplorePage
+                found={demo ? undefined : discover}
+                onLook={(address) => setAdding({ address })}
                 explore={explore}
                 words={words}
                 lang={lang}
@@ -1412,6 +1423,7 @@ export function Reader({
               words={words}
               inputRef={searchRef}
               onLook={(address) => setAdding({ address })}
+              onSubject={demo ? undefined : findSites}
               onImport={() => go({ view: 'settings', section: 'sources' })}
               onMail={() => setAdding('mail')}
               onMenu={() => setMenu(true)}
@@ -1893,6 +1905,17 @@ export function Reader({
           onRemoved={() => editing.watcher && watcherRemoved(editing.watcher.id)}
         />
       )}
+      {discover.asking && (
+        <EngineDialog
+          words={words}
+          searching={!!discover.about}
+          onClose={() => (discover.problem === 'no_engine' ? discover.close() : discover.ask(false))}
+          onReady={() => {
+            discover.ask(false)
+            if (discover.about) void discover.search(discover.about)
+          }}
+        />
+      )}
       {adding && (
         <AddSource
           words={words}
@@ -1901,8 +1924,11 @@ export function Reader({
           tab={adding === 'mail' ? 'mail' : 'site'}
           address={typeof adding === 'object' ? adding.address : undefined}
           onClose={() => setAdding(false)}
+          onSubject={demo ? undefined : findSites}
           onAdded={(s) => {
             setAdding(false)
+            const found = discover.sites.find((p) => p.site.url === s.url)
+            if (found) void discover.follow(found.site, s)
             void followed.reload()
             setPlace({ show: 'all', source: s.id })
           }}

@@ -120,3 +120,25 @@ func sameSite(a, b string) bool {
 	a, b = strings.TrimPrefix(strings.ToLower(a), "www."), strings.TrimPrefix(strings.ToLower(b), "www.")
 	return a == b || strings.HasSuffix(a, "."+b) || strings.HasSuffix(b, "."+a)
 }
+
+// Outward are the addresses that the text of a page links to on other sites, in its order: not those of its menus, its
+// head and its foot.
+func Outward(page []byte, base *url.URL) []string {
+	doc, err := html.Parse(bytes.NewReader(page))
+	if err != nil {
+		return nil
+	}
+	var out []string
+	for n := range doc.Descendants() {
+		if n.Type != html.ElementNode || n.Data != "a" || inFurniture(n) {
+			continue
+		}
+		u, err := base.Parse(strings.TrimSpace(attr(n, "href")))
+		if err != nil || u.Scheme != "http" && u.Scheme != "https" || sameSite(u.Hostname(), base.Hostname()) {
+			continue
+		}
+		u.Fragment = ""
+		out = append(out, u.String())
+	}
+	return out
+}

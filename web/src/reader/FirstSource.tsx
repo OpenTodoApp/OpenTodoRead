@@ -1,4 +1,5 @@
 import { useState, type RefObject } from 'react'
+import { isSubject } from '../discover/useDiscover'
 import type { Words } from '../i18n/words'
 import { Button, Icon, type IconName } from '../ui'
 
@@ -8,6 +9,7 @@ export function FirstSource({
   words,
   inputRef,
   onLook,
+  onSubject,
   onImport,
   onMail,
   onMenu,
@@ -16,12 +18,15 @@ export function FirstSource({
   inputRef?: RefObject<HTMLInputElement | null>
   /** Shows the source at an address before it is followed. */
   onLook: (address: string) => void
+  /** Searches the web for sites about a subject; absent on the demo. */
+  onSubject?: (about: string) => void
   /** Where an OPML file is brought in. */
   onImport: () => void
   onMail: () => void
   onMenu: () => void
 }) {
   const [address, setAddress] = useState('')
+  const subject = !!onSubject && isSubject(address)
   const ways: [IconName, string, string, () => void][] = [
     ['list', words.firstImport, words.firstImportHow, onImport],
     ['mail', words.firstMail, words.firstMailHow, onMail],
@@ -48,23 +53,26 @@ export function FirstSource({
           className="flex items-center gap-2 border-b border-strong pb-2 focus-within:border-focus"
           onSubmit={(e) => {
             e.preventDefault()
-            if (address.trim()) onLook(address.trim())
+            const written = address.trim()
+            if (!written) return
+            if (subject) onSubject?.(written)
+            else onLook(written)
           }}
         >
           <input
             ref={inputRef}
-            aria-label={words.address}
-            placeholder={words.firstAddress}
+            aria-label={onSubject ? words.find.first : words.address}
+            placeholder={onSubject ? words.find.first : words.firstAddress}
             value={address}
             onChange={(e) => setAddress(e.target.value)}
-            inputMode="url"
+            inputMode={onSubject ? undefined : 'url'}
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
             className="min-h-11 min-w-0 flex-1 bg-transparent text-h2 font-normal text-strong outline-none placeholder:text-muted"
           />
           <Button variant="primary" type="submit" className="max-lg:min-h-11">
-            {words.look}
+            {subject ? words.find.search : words.look}
           </Button>
         </form>
         <ul className="-mx-3 flex flex-col">
