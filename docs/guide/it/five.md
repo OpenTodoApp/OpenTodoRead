@@ -36,7 +36,7 @@ L’articolo che hai lasciato a metà nelle ultime due settimane è una riga in 
 
 ## Correggerli
 
-**Di più così** e **Meno così** sono dietro i tre puntini che compaiono quando passi sopra un articolo, insieme al perché è lì, a **Più tardi** e a **Salta**; sul telefono tieni premuto l’articolo, o scorrilo di lato. «Meno così» lascia il posto al prossimo. Dopo qualche correzione Read può proporti una regola, o più o meno spazio a una fonte, e lo fa solo se dici di sì.
+**Di più così** e **Meno così** sono dietro i tre puntini di un articolo, insieme al perché è lì; sul telefono puoi anche tenere premuto l’articolo. «Meno così» lascia il posto al prossimo. Dopo qualche correzione Read può proporti una regola, o più o meno spazio a una fonte, e lo fa solo se dici di sì.
 
 ## Cambiare cosa conta
 

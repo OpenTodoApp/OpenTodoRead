@@ -48,7 +48,7 @@ import {
   type Page,
   type Tab,
 } from './reader/route'
-import { asIt, backTo, moved, stateOf, waits, type Move } from './reader/state'
+import { asIt, backTo, moved, stateOf, waits } from './reader/state'
 import { LibraryPage } from './library/LibraryPage'
 import { KeptPane } from './library/KeptPane'
 import { useLibrary } from './library/useLibrary'
@@ -601,6 +601,7 @@ export function Reader({
     setExplore((e) => e && inExplore(e, all))
     podcasts.change(all)
     library.setItems(all)
+    article.changeSimilar(all)
     setOpen((o) => (o ? set(o) : o))
     // What is read or put off is not among the unread.
     const counts = (i: Item) => Number(!i.read && !putOff(i))
@@ -619,23 +620,6 @@ export function Reader({
     const state = read ? 'read' : 'started'
     if (item) put(item, moved(state))
     tell(id, state, { state })
-  }
-
-  /** Puts an article where the person says it is. Its row stays, with other words, and it can be undone for a while. */
-  function move(item: Item, to: Move) {
-    if (to === 'read' && isEpisode(item) && !item.read) return hearOut(item)
-    const change = moved(to)
-    put(item, change)
-    tell(item.id, to, to === 'later' ? { later: 'someday' } : { state: to })
-    list.setUndo({
-      text: words.library.moved[to],
-      run: () => {
-        list.setUndo(null)
-        put({ ...item, ...change }, asIt(item, change))
-        tell(item.id, stateOf(item), backTo(item))
-      },
-    })
-    refreshCopy(20_000)
   }
 
   /** Shows where the person is in an episode or an article, as the player told the server. */
@@ -722,7 +706,24 @@ export function Reader({
     )
   }
 
+  /** Says that an article is as if never opened, and can be undone for a while. */
+  function renew(item: Item) {
+    const change = moved('new')
+    put(item, change)
+    tell(item.id, 'new', { state: 'new' })
+    list.setUndo({
+      text: words.library.moved.new,
+      run: () => {
+        list.setUndo(null)
+        put({ ...item, ...change }, asIt(item, change))
+        tell(item.id, stateOf(item), backTo(item))
+      },
+    })
+    refreshCopy(20_000)
+  }
+
   function skip(item: Item) {
+    if (stateOf(item) === 'skipped') return renew(item)
     if (item.read) return
     const state = stateOf(item) === 'started' ? 'read' : 'skipped'
     const change = moved(state)
@@ -734,22 +735,24 @@ export function Reader({
     tell(item.id, state, { read: true })
   }
 
-  /** The person says that they heard an episode: it leaves the player, what is lined up and the first page of the
-   * podcasts, and would start over. Of one that was heard, that it was not. */
-  function hearOut(item: Item) {
-    if (item.read) return patch(item.id, { read: false })
+  /** The person says that they read an article or heard an episode, which leaves the player, what is lined up and the
+   * first page of the podcasts, and would start over. Of one that was, that it was not. */
+  function finish(item: Item) {
+    if (stateOf(item) === 'read') return renew(item)
+    const episode = isEpisode(item)
     // Its last word on where it is comes before ours.
     if (player?.shown().now?.item.id === item.id) player.close()
     const lined = queued.some((i) => i.id === item.id)
     if (lined) queue?.leave(item.id)
-    const change = { ...moved('read'), position: undefined }
-    list.decided(item, words.heard, change, () => {
+    const change = { ...moved('read'), ...(episode && { position: undefined }) }
+    list.decided(item, episode ? words.heard : words.library.moved.read, change, () => {
       put({ ...item, ...change }, asIt(item, change), false)
       tell(item.id, stateOf(item), backTo(item))
       if (lined) queue?.add([item])
     })
     put(item, change, false)
-    tell(item.id, 'read', { state: 'read', position: 0 })
+    tell(item.id, 'read', { state: 'read', ...(episode && { position: 0 }) })
+    refreshCopy(20_000)
   }
 
   /** A pull on a phone: the sources are asked for what is new, then the list and the counts are read again. */
@@ -860,8 +863,10 @@ export function Reader({
   }
 
   /** Says in the list and the page that an article is out of the memory. */
-  function notKept(id: number) {
-    const none = (i: Item) => (i.id === id ? { ...i, kept: undefined, keptIn: undefined } : i)
+  const notKept = (id: number) => patchKept(id, { kept: undefined, keptIn: undefined })
+  /** Says in the list and the page what changed of what is kept. */
+  function patchKept(id: number, to: Partial<Item>) {
+    const none = (i: Item) => (i.id === id ? { ...i, ...to } : i)
     setItems((l) => l.map(none))
     library.setItems((l) => l.map(none))
     setOpen((o) => (o ? none(o) : o))
@@ -978,9 +983,8 @@ export function Reader({
     next: () => (around[at + 1] ? setPeek(around[at + 1].id) : false),
     previous: () => (at > 0 ? setPeek(around[at - 1].id) : false),
     open: () => (peeked ? void show(peeked) : false),
-    // In the library a moved article stays in its row.
-    later: () => (peeked ? (inLibrary ? move(peeked, 'later') : later(peeked, 'someday')) : false),
-    skip: () => (peeked ? (inLibrary ? move(peeked, 'skipped') : skip(peeked)) : false),
+    later: () => (peeked ? later(peeked, 'someday') : false),
+    skip: () => (peeked ? skip(peeked) : false),
     leave: () => (peeked ? setPeek(null) : false),
     readNext: () => (peeked ? mark(peeked, true) : false),
     unreadNext: () => (peeked ? mark(peeked, false) : false),
@@ -1067,7 +1071,15 @@ export function Reader({
     // Out of the collection looked at, its card goes, with a way back.
     onCollect: (it, c, on) => (!on && place.label === c ? collect(it, c) : setLabel(it, c, on)),
     onSkip: skip,
-    onHeard: hearOut,
+    onRead: finish,
+    onKeep: (it) => (it.kept ? goMemory({ category: it.keptIn || '-' }) : void remember(it, '')),
+    memory: {
+      demo,
+      onForgotten: (it) => notKept(it.id),
+      onPlaced: (it, category) => patchKept(it.id, { keptIn: category }),
+      onProblem: setProblem,
+      onOpen: (it) => void show(it),
+    },
     onGrab: grab,
   })
   /** What a card of Explore can decide: gone at once, as it is nowhere else on the page. */
@@ -1083,6 +1095,10 @@ export function Reader({
       },
       onSkip: (it) => {
         skip(it)
+        gone(it)
+      },
+      onRead: (it) => {
+        finish(it)
         gone(it)
       },
     }
@@ -1204,12 +1220,6 @@ export function Reader({
   }
   /** What an episode does on the pages of the podcasts. */
   const episodes = { onOpen: (it: Item) => void show(it), onListen: listenTo, decide: deciding }
-  /** What the button that says where an article is does with it. */
-  const moves = {
-    onMove: move,
-    onKeep: (item: Item) => (item.kept ? goMemory({ category: item.keptIn || '-' }) : void remember(item, '')),
-  }
-
   const room = { one: !!columns.one, onToggle: () => setColumns({ one: !columns.one }) }
   const sidebar = (onClose?: () => void) => (
     <Sidebar
@@ -1297,6 +1307,7 @@ export function Reader({
                     lang={lang}
                     labels={labels}
                     away={!!open}
+                    demo={demo}
                     onOut={failed}
                     onOpenKept={(id) => void goKept(id)}
                     onShelf={(category) => goMemory({ category })}
@@ -1315,7 +1326,7 @@ export function Reader({
                 onWatch={(q) => void watch(q)}
                 onMute={setMuting}
                 onMenu={() => setMenu(true)}
-                {...moves}
+                decide={deciding}
               />
             </div>
           )}
@@ -1673,14 +1684,10 @@ export function Reader({
                         onOpen={(it) => void show(it)}
                         onBack={article.close}
                         onPatch={patch}
-                        onHeard={() => {
-                          hearOut(open)
-                          if (!open.read) article.close()
-                        }}
                         onCorrect={(more) => void list.correct(open, more)}
                         onLabel={(_, label, on) => void setLabel(open, label, on)}
                         onRemoveAILabels={removeAILabels}
-                        moves={moves}
+                        decide={deciding}
                         marks={open.kept ? article.marks : []}
                         onKeep={() => keepOpen(open)}
                         inMemory={{
@@ -1694,10 +1701,6 @@ export function Reader({
                         otd={article.otd}
                         known={article.known}
                         onOpenKept={(id) => void goKept(id)}
-                        onLater={() => {
-                          later(open, 'someday')
-                          article.close()
-                        }}
                         next={nextAfter(open)}
                         onOpenTodo={article.sendToOpenTodo}
                       />

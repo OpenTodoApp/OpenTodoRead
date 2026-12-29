@@ -5,9 +5,17 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The same buttons on every entry, always in sight.** Read, Later, Keep and Skip are now on every row, card and episode, in the same
+  order, and on the article's own page, with a pointer or a finger. The one that is lit says where the article is; press it again to take
+  it back. Collections and the thumbs are behind the three dots beside them.
+- **What you kept, without leaving the page.** The lit bookmark on a row opens its category, its note and the way out of your memory, there.
+- **On a computer the three dots open a menu beside them**, not a window in the middle of the page.
+- **What you kept looks the same everywhere.** A category of your memory lists it as the library does: title, source, place and day, with the bookmark that opens its menu.
+- **Easier to see in the dark.** Searches and filters stand out from the page, in every theme.
+- **Podcasts open on the episode you are hearing**, never on another one beside it.
 - **Podcasts you are done with go away.** An episode marked heard could stay at the top of Podcasts for good, and *Let it go* did nothing
   to it. Now **Mark heard** sends it away at once, from the page, the player and Up next, with an Undo. It is on the podcasts' page, on
-  the episode's own page and behind the dots, always with the same name. The first episode of the page has the whole player, too.
+  the episode's own page, always with the same name. The first episode of the page has the whole player, too.
 - *For scripts and agents:* the episodes half heard (`show=listening`, `otr listen`) no longer include those you marked read.
 - **Each piece of news once.** When several of your sources carry the same news, a list shows it on one row. Beside its source, **+2
   sources** opens the others under it, each with its title. Read one, put it off or skip it, and the others are no longer unread. Read

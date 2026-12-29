@@ -948,7 +948,6 @@ export const en = {
   arrived: (articles: number, sources: number) =>
     `Out of ${articles} ${articles === 1 ? 'article' : 'articles'} from ${sources} ${sources === 1 ? 'source' : 'sources'} in a day.`,
   nothingArrived: 'Nothing new came in during the last day, so I looked further back.',
-  alreadyRead: 'Read',
   whyAndActions: (title: string) => `Why and what to do: ${title}`,
   /** Why an article is here, in a word or two, on its card; the whole reason shows on hover or in its sheet. */
   short: {
@@ -962,8 +961,6 @@ export const en = {
     chosen: 'Chosen for you',
     someday: 'When there is time',
   },
-  thumbLess: (source: string) => `Less like this: ${source} moves down a little, and the next one takes its place.`,
-  thumbMore: (source: string) => `More like this: more room for ${source} and articles like it.`,
   moreLikeThis: 'More like this',
   lessLikeThis: 'Less like this',
   replaced: 'Less like this: another took its place.',
@@ -1281,8 +1278,6 @@ export const en = {
     kept: (when: string) => `Kept ${when}`.trim(),
     onDay: (weekday: string) => `on ${weekday}`,
     onDate: (date: string) => `on ${date}`,
-    move: (state: string, title: string) => `${state}. Move “${title}”`,
-    where: 'Where it is',
     moved: {
       later: 'It is among those to read',
       read: 'It is among those read',
@@ -1299,7 +1294,6 @@ export const en = {
   memoryAll: 'All you kept',
   unplaced: 'To place',
   searchMemory: 'Search texts, highlights and notes',
-  keptOn: (when: string) => `kept ${when}`,
   keep: 'Keep',
   kept: 'Kept',
   savePage: 'Save for later',
@@ -1667,7 +1661,6 @@ export const en = {
     sources: 'The sources',
     sourcesLead: 'The bars are the articles you opened; beside them, out of how many arrived.',
     top: 'Most read',
-    topNone: 'You have not opened any yet.',
     of: (opened: string, arrived: string) => `${opened} of ${arrived}`,
     care: 'In need of care',
     never: 'Never opened in 30 days',
@@ -2675,7 +2668,6 @@ export const it: Words = {
   arrived: (articles: number, sources: number) =>
     `Fra ${articles} ${articles === 1 ? 'articolo' : 'articoli'} di ${sources} ${sources === 1 ? 'fonte' : 'fonti'} in un giorno.`,
   nothingArrived: 'Nelle ultime 24 ore non è arrivato niente di nuovo, ho guardato più indietro.',
-  alreadyRead: 'Letto',
   whyAndActions: (title: string) => `Perché e cosa farne: ${title}`,
   short: {
     covered: (n: number) => (n === 1 ? '+1 fonte' : `${n} fonti`),
@@ -2688,8 +2680,6 @@ export const it: Words = {
     chosen: 'Scelto per te',
     someday: 'Quando hai tempo',
   },
-  thumbLess: (source: string) => `Meno così: ${source} scende un po’ e al suo posto arriva il prossimo.`,
-  thumbMore: (source: string) => `Di più così: più spazio a ${source} e ad articoli simili.`,
   moreLikeThis: 'Di più così',
   lessLikeThis: 'Meno così',
   replaced: 'Meno così: al suo posto ce n’è un altro.',
@@ -3006,8 +2996,6 @@ export const it: Words = {
     kept: (when: string) => `Conservato ${when}`.trim(),
     onDay: (weekday: string) => weekday,
     onDate: (date: string) => `il ${date}`,
-    move: (state: string, title: string) => `${state}. Sposta «${title}»`,
-    where: 'Dove sta',
     moved: {
       later: 'È tra quelli da leggere',
       read: 'È tra i letti',
@@ -3024,7 +3012,6 @@ export const it: Words = {
   memoryAll: 'Tutti i conservati',
   unplaced: 'Da sistemare',
   searchMemory: 'Cerca nel testo, nelle sottolineature e nelle note',
-  keptOn: (when: string) => `conservato ${when}`,
   keep: 'Conserva',
   kept: 'Conservato',
   savePage: 'Salva per dopo',
@@ -3401,7 +3388,6 @@ export const it: Words = {
     sources: 'Le fonti',
     sourcesLead: 'Le barre sono gli articoli che hai aperto; accanto, su quanti ne sono arrivati.',
     top: 'Le più lette',
-    topNone: 'Non ne hai ancora aperto nessuno.',
     of: (opened: string, arrived: string) => `${opened} di ${arrived}`,
     care: 'Da sistemare',
     never: 'Mai aperte in 30 giorni',

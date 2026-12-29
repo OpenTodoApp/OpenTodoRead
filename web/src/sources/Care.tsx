@@ -115,6 +115,18 @@ export function Care({
   // On a phone the boxes to choose several sources show once the person asks to select (phone-look).
   const [picking, setPicking] = useState(false)
   const boxes = picking || selected.size > 0 ? '' : 'hidden'
+  const select = (
+    <Button
+      variant="ghost"
+      className="-me-3 min-h-11"
+      onClick={() => {
+        if (picking) setSelected(new Set())
+        setPicking(!picking)
+      }}
+    >
+      {picking ? words.doneSelecting : words.select}
+    </Button>
+  )
   return (
     <div className={current ? 'xl:grid xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start xl:gap-6' : ''}>
       <section aria-label={words.yourSources} className="flex min-w-0 flex-col gap-4">
@@ -146,16 +158,19 @@ export function Care({
         )}
         {sources.length > few && (
           <>
-            <label className="search-box">
-              <Icon name="search" size="sm" />
-              <input
-                type="search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                aria-label={words.searchSources(sources.length)}
-                placeholder={words.searchSources(sources.length)}
-              />
-            </label>
+            <div className="flex items-center gap-1">
+              <label className="search-box min-w-0 flex-1">
+                <Icon name="search" size="sm" />
+                <input
+                  type="search"
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  aria-label={words.searchSources(sources.length)}
+                  placeholder={words.searchSources(sources.length)}
+                />
+              </label>
+              {select}
+            </div>
             <nav
               aria-label={words.folder}
               className="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-0.5 lg:mx-0 lg:flex-wrap lg:px-0"
@@ -183,18 +198,7 @@ export function Care({
             onClear={() => setSelected(new Set())}
           />
         )}
-        <div className="-my-2 flex justify-end">
-          <Button
-            variant="ghost"
-            className="-me-3 min-h-11"
-            onClick={() => {
-              if (picking) setSelected(new Set())
-              setPicking(!picking)
-            }}
-          >
-            {picking ? words.doneSelecting : words.select}
-          </Button>
-        </div>
+        {sources.length <= few && <div className="-my-2 flex justify-end">{select}</div>}
         <div className="-mx-3">
           <label className={`flex items-center gap-3 px-3 py-2 text-meta text-muted ${boxes}`}>
             <input
@@ -292,7 +296,7 @@ function Pill({ on, n, onClick, children }: { on: boolean; n: number; onClick: (
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-body pointer-coarse:min-h-11 ${on ? 'bg-accent text-on-accent' : 'bg-sunken text-default hover:bg-hover'}`}
+      className={`flex shrink-0 cursor-pointer min-h-9 items-center gap-1.5 rounded-full px-3.5 text-body pointer-coarse:min-h-11 ${on ? 'bg-accent text-on-accent' : 'bg-sunken text-default hover:bg-hover'}`}
     >
       {children}
       <span className={`tabular-nums ${on ? '' : 'text-muted'}`}>{n}</span>

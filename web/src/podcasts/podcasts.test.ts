@@ -15,6 +15,10 @@ describe('the first page of the podcasts', () => {
     const none = area([], [episode(5), episode(4)])
     expect([none.front?.id, ids(none.fresh)]).toEqual([5, [4]])
     expect(area([], []).front).toBeUndefined()
+    // The one already in the player comes first: there are never two to go on with.
+    const both = [episode(1, { position: 60 }), episode(2, { position: 9 })]
+    const mine = shownOf({ half: both, fresh: { items: [] }, later: [] }, 2)
+    expect([mine.front?.id, ids(mine.started)]).toEqual([2, [1]])
   })
 
   it('moves what is decided at once, and lets go of what is heard', () => {

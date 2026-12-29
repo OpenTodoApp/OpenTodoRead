@@ -12,7 +12,7 @@ import { useAsk } from '../reader/useAsk'
 import { useWide } from '../settings/route'
 import { Button, Icon, Problem } from '../ui'
 import { KeptLine, LibraryRow } from './LibraryRow'
-import type { Moves } from './StateButton'
+import type { Decide } from '../reader/ItemRow'
 import type { Library } from './useLibrary'
 import { dayName } from './when'
 
@@ -21,7 +21,7 @@ const first: Tab[] = ['recent', 'toread', 'kept']
 
 /** Every article in one place ("Libreria", proposal A, chosen by the maintainer): what the person touched last, what
  * waits to be read, what was read, what is kept and what was never opened, by the day, with one search over all of it.
- * Each row says where the article is and moves it. Nothing is counted. */
+ * Each row says where the article is, and has what can be decided about it. Nothing is counted. */
 export function LibraryPage({
   words,
   lang,
@@ -40,13 +40,15 @@ export function LibraryPage({
   onWatch,
   onMute,
   onMenu,
-  ...moves
-}: Moves & {
+  decide,
+}: {
   words: Words
   lang: string
   library: Library
   tab: Tab
   now?: number
+  /** What can be decided about an article. */
+  decide: (item: Item) => Decide
   /** The row the keys are on. */
   peek?: number | null
   canAsk: boolean
@@ -82,7 +84,7 @@ export function LibraryPage({
       selected={peek === it.id}
       dated={!!typed || tab === 'new'}
       onOpen={onOpen}
-      {...moves}
+      decide={decide(it)}
     />
   )
   const days = useMemo(() => {
@@ -127,7 +129,6 @@ export function LibraryPage({
             name={w.find}
             hint={w.find}
             fieldRef={fieldRef}
-            onSurface
             typed={lib.typed}
             canAsk={canAsk}
             asking={asker.asking}
@@ -213,7 +214,15 @@ export function LibraryPage({
                     <h2 className="text-meta font-semibold text-muted">{w.alsoKept}</h2>
                     <ul className="mt-1">
                       {lib.kept.map((k) => (
-                        <KeptLine key={k.id} kept={k} words={words} lang={lang} now={now} onOpen={onOpenKept} />
+                        <KeptLine
+                          key={k.id}
+                          kept={k}
+                          words={words}
+                          lang={lang}
+                          now={now}
+                          onOpen={onOpenKept}
+                          onChanged={() => void lib.reload()}
+                        />
                       ))}
                     </ul>
                   </section>

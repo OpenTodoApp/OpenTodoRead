@@ -2,7 +2,8 @@ import type { PointerEvent } from 'react'
 import type { Category, Kept } from '../api'
 import type { Words } from '../i18n/words'
 import { hueOf, Icon } from '../ui'
-import { when } from '../reader/place'
+import { KeptAct } from './KeptAct'
+import { since } from '../library/when'
 
 /** The categories of the memory as a tree (design A, "Biblioteca", chosen by the maintainer): everything, each path
  * with what it holds and below, and what is not placed yet. category is the one shown: "" for everything, "-" for
@@ -55,15 +56,18 @@ export function CategoryTree({
   )
 }
 
-/** One kept thing in the list: its source, when it was kept, the title, its first highlight with its note, its place
- * and how many highlights and notes it has. */
+/** One kept thing in the list: as a row of the library: its title, its source, its place and when it was kept, how many
+ * highlights and notes it has; then the first highlight with its note. */
 export function KeptRow({
   words,
   kept: k,
   lang,
   now,
   active,
+  placed = true,
+  demo,
   onOpen,
+  onChanged,
   onGrab,
 }: {
   words: Words
@@ -71,30 +75,58 @@ export function KeptRow({
   lang: string
   now?: number
   active: boolean
+  /** Whether it says its category: not in the list of that one. */
+  placed?: boolean
+  demo?: boolean
   onOpen: () => void
+  /** Its category changed, or it was taken out. */
+  onChanged?: () => void
   /** A press on it, which may become a drag to a category. */
   onGrab?: (e: PointerEvent<HTMLElement>) => void
 }) {
   const first = k.marks[0]
   return (
-    <li onPointerDown={onGrab} className="data-dragging:opacity-50">
+    <li
+      onPointerDown={onGrab}
+      className={`relative flex items-start gap-1 rounded-card pe-2 has-aria-expanded:z-overlay data-dragging:opacity-50 ${active ? 'bg-selected' : 'hover:bg-hover'}`}
+    >
       <button
         type="button"
         onClick={onOpen}
         aria-current={active ? 'true' : undefined}
-        className={`flex w-full cursor-pointer flex-col gap-2 rounded-card px-4 py-3 text-left max-lg:rounded-none ${active ? 'bg-selected' : 'hover:bg-hover'}`}
+        className="flex min-w-0 flex-1 cursor-pointer flex-col gap-2 rounded-card px-3 py-3 text-left"
       >
-        <span className="flex min-w-0 items-center gap-2 text-meta text-muted">
-          <span
-            aria-hidden="true"
-            data-hue={hueOf(k.source)}
-            className="size-2 shrink-0 rounded-full bg-hue-solid max-lg:hidden"
-          />
-          <span className="truncate text-default">{k.source}</span>
-          <span aria-hidden="true">·</span>
-          <span className="shrink-0">{words.keptOn(when(k.keptAt, lang, now))}</span>
+        <span className="flex min-w-0 flex-col gap-1">
+          <span className="line-clamp-2 font-serif text-[1.0625rem] leading-snug text-strong max-lg:text-[1.1875rem]">
+            {k.title}
+          </span>
+          <span className="flex min-w-0 items-center gap-1.5 text-meta text-muted">
+            <span aria-hidden="true" data-hue={hueOf(k.source)} className="size-2 shrink-0 rounded-full bg-hue-solid" />
+            <span className="truncate">{k.source}</span>
+            {k.category && placed && <span className="min-w-0 truncate">· {k.category.split('/').join(' › ')}</span>}
+            {!k.category && <span className="shrink-0">· {words.unplaced}</span>}
+            {k.placedBy === 'ai' && (
+              <span data-tip={words.placedByAi} aria-label={words.placedByAi} className="shrink-0">
+                <Icon name="sparkles" size="xs" />
+              </span>
+            )}
+            <span className="shrink-0">· {since(k.keptAt, words, lang, now)}</span>
+            <span className="ms-auto flex shrink-0 items-center gap-3 ps-2 max-lg:hidden tabular-nums">
+              {k.markCount > 0 && (
+                <span className="flex items-center gap-1" data-tip={words.highlights(k.markCount)}>
+                  <Icon name="highlighter" size="xs" />
+                  <span aria-label={words.highlights(k.markCount)}>{k.markCount}</span>
+                </span>
+              )}
+              {k.noteCount > 0 && (
+                <span className="flex items-center gap-1" data-tip={words.notes(k.noteCount)}>
+                  <Icon name="pencil" size="xs" />
+                  <span aria-label={words.notes(k.noteCount)}>{k.noteCount}</span>
+                </span>
+              )}
+            </span>
+          </span>
         </span>
-        <span className="line-clamp-2 font-serif text-[1.0625rem] leading-snug text-strong">{k.title}</span>
         {first && (
           <span className="flex flex-col gap-1">
             <span className="line-clamp-3 border-l-2 border-accent pl-3 font-serif text-[0.9375rem] leading-[1.5] text-muted">
@@ -108,38 +140,12 @@ export function KeptRow({
             )}
           </span>
         )}
-        <span className="flex flex-wrap items-center justify-between gap-2 text-meta text-muted">
-          <span className="flex min-w-0 items-center gap-1">
-            {k.category ? (
-              <>
-                <Icon name="folder" size="xs" className="shrink-0" />
-                <span className="truncate">{k.category.split('/').join(' › ')}</span>
-              </>
-            ) : (
-              <span className="text-faint">{words.unplaced}</span>
-            )}
-            {k.placedBy === 'ai' && (
-              <span data-tip={words.placedByAi} aria-label={words.placedByAi} className="text-faint">
-                <Icon name="sparkles" size="xs" />
-              </span>
-            )}
-          </span>
-          <span className="flex items-center gap-3 text-faint tabular-nums">
-            {k.markCount > 0 && (
-              <span className="flex items-center gap-1" data-tip={words.highlights(k.markCount)}>
-                <Icon name="highlighter" size="xs" />
-                <span aria-label={words.highlights(k.markCount)}>{k.markCount}</span>
-              </span>
-            )}
-            {k.noteCount > 0 && (
-              <span className="flex items-center gap-1" data-tip={words.notes(k.noteCount)}>
-                <Icon name="pencil" size="xs" />
-                <span aria-label={words.notes(k.noteCount)}>{k.noteCount}</span>
-              </span>
-            )}
-          </span>
-        </span>
       </button>
+      {onChanged && (
+        <span className="py-3">
+          <KeptAct kept={k} words={words} demo={demo} onOpen={onOpen} onChanged={onChanged} />
+        </span>
+      )}
     </li>
   )
 }

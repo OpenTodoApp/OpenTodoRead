@@ -949,7 +949,6 @@ export const uk: Words = {
   arrived: (articles, sources) =>
     `З ${articles} ${p(articles, 'статті', 'статей', 'статей')} із ${sources} ${p(sources, 'джерела', 'джерел', 'джерел')} за добу.`,
   nothingArrived: 'За добу нічого нового, тому беру давніші статті.',
-  alreadyRead: 'Прочитані',
   whyAndActions: (title: string) => `Чому й що робити: ${title}`,
   short: {
     covered: (n: number) => (n === 1 ? '+1 джерело' : `${n} ${p(n, 'джерело', 'джерела', 'джерел')}`),
@@ -962,8 +961,6 @@ export const uk: Words = {
     chosen: 'Обрано для вас',
     someday: 'Коли буде час',
   },
-  thumbLess: (source: string) => `Менше такого: вагу «${source}» трохи знижено, статтю замінила наступна.`,
-  thumbMore: (source: string) => `Більше такого: більше місця для «${source}» і схожих статей.`,
   moreLikeThis: 'Більше такого',
   lessLikeThis: 'Менше такого',
   replaced: 'Менше такого: статтю замінено.',
@@ -1280,8 +1277,6 @@ export const uk: Words = {
     kept: (when) => `Збережено ${when}`.trim(),
     onDay: (weekday) => `у ${String(weekday).replace(/а$/, 'у').replace(/я$/, 'ю')}`,
     onDate: (date) => date,
-    move: (state, title) => `${state}. Перемістити «${title}»`,
-    where: 'Де вона',
     moved: {
       later: 'Тепер серед статей до читання',
       read: 'Тепер серед прочитаних',
@@ -1297,7 +1292,6 @@ export const uk: Words = {
   memoryAll: 'Усе збережене',
   unplaced: 'Нерозподілені',
   searchMemory: 'Пошук текстів, виділень і нотаток',
-  keptOn: (when: string) => `збережено ${when}`,
   keep: 'До пам’яті',
   kept: 'У пам’яті',
   savePage: 'Зберегти на потім',
@@ -1697,7 +1691,6 @@ export const uk: Words = {
     sources: 'Джерела',
     sourcesLead: 'Смуги показують відкриті статті, поруч — скільки загалом надійшло.',
     top: 'Найчитаніші',
-    topNone: 'Ви ще нічого не відкрили.',
     of: (opened: string, arrived: string) => `${opened} з ${arrived}`,
     care: 'Потребують уваги',
     never: 'Не відкриті за 30 днів',

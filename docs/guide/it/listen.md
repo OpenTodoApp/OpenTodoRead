@@ -12,9 +12,7 @@ Un podcast non è un articolo da smaltire: è per la passeggiata, la cucina, gli
 
 Il primo episodio ha il player intero: trascina la linea, vai indietro o avanti, cambia velocità. Il pulsante degli altri li fa partire, e il titolo apre l’episodio.
 
-**Segna come ascoltato** manda via un episodio con cui hai finito, anche a metà: esce dalla pagina, dal player e da **In coda**. È sotto il player, qui e nella pagina dell’episodio, e nei puntini di ogni episodio, o con un dito tenuto premuto. **Annulla** lo riporta. I puntini servono anche a rimandare un episodio o a metterlo in una raccolta. La lente cerca solo tra gli episodi.
-
-Mentre leggi un articolo sul telefono, un episodio in pausa si fa da parte. Torna su con il dito e riappare.
+**Segna come ascoltato** manda via un episodio con cui hai finito, anche a metà: esce dalla pagina, dal player e da **In coda**. È la spunta, il primo dei pulsanti che ogni episodio ha, qui e nella sua pagina. **Annulla** lo riporta. Gli altri lo rimandano, lo conservano o lo saltano, e i puntini lo mettono in una raccolta. La lente cerca solo tra gli episodi.
 
 ## La pagina di un podcast
 
