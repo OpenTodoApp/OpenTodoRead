@@ -39,6 +39,7 @@ otr list sqlite -json              # articles with these words
 otr list -show recent -json        # what the user touched, the last first, with where each is; toread, read or new (never opened)
 otr read 42                        # one article as plain text, whole when its feed cuts it (-page, -feed to choose)
 otr read 42 -continue              # from where the user stopped; -stopped N sets it (a character of the text, 0 starts over)
+otr read 42 -changes               # what changed in one since it came out, when it has "edited": [-gone-] and {+new+}
 otr mark 42 43 -json               # read; -unread undoes it; -state new, started or skipped says where it is
 otr later 42 -until tomorrow -json # tonight, tomorrow, weekend, someday or an RFC 3339 time; -until "" takes back
 otr later https://example.org/post  # any web page, to read later: an article, not yet in the memory

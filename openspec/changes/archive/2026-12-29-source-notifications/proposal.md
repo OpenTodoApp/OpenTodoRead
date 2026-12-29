@@ -13,6 +13,6 @@ to know of every new article has to make up words for it, and the apps from the 
 
 ## Impact
 
-- Migration 64 (`subscriptions.notify`, `push_devices.app`, `notices`), `internal/server/push.go`, `internal/server/widget.go`,
+- Migration 65 (`subscriptions.notify`, `push_devices.app`, `notices`), `internal/server/push.go`, `internal/server/widget.go`,
   `web/src/notify`, `web/public/sw.js`, `mobile/android`, `mobile/ios`, threat model, guide.
 - Left out: a relay that would notify the phone apps at once. It is a server of the project, which the owner decides on.

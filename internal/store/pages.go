@@ -103,10 +103,10 @@ func (s *Store) SetPage(ctx context.Context, id int64, content, text string, sai
 	return s.inTx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO item_pages (item_id, content, text, said, said_by, tries, tried_at) VALUES (?, ?, ?, ?, ?, 1, ?)
 			ON CONFLICT DO UPDATE SET content = excluded.content, text = excluded.text, said = excluded.said, said_by = excluded.said_by, tries = tries + 1,
-			tried_at = excluded.tried_at, refused = 0`, id, content, text, said, by, now.Unix()); err != nil {
+			tried_at = excluded.tried_at, refused = 0, look_at = 0`, id, content, text, said, by, now.Unix()); err != nil {
 			return err
 		}
-		if err := textChanged(ctx, tx, id, content, text); err != nil {
+		if err := otherText(ctx, tx, id, content, text); err != nil {
 			return err
 		}
 		if _, err := tx.ExecContext(ctx, "UPDATE items SET picture = ? WHERE id = ? AND picture = ''", pictureOf(content), id); err != nil {
@@ -142,15 +142,22 @@ func (s *Store) RefusePage(ctx context.Context, id int64, text string) error {
 		if err := tx.QueryRowContext(ctx, "SELECT content FROM items WHERE id = ?", id).Scan(&content); err != nil {
 			return err
 		}
-		return textChanged(ctx, tx, id, content, text)
+		return otherText(ctx, tx, id, content, text)
 	})
 }
 
+// otherText is textChanged for a text that is not the one before with some edits: a place in that is none in this.
+func otherText(ctx context.Context, tx *sql.Tx, id int64, content, text string) error {
+	if _, err := tx.ExecContext(ctx, "UPDATE item_states SET place = 0 WHERE item_id = ? AND place > 0", id); err != nil {
+		return err
+	}
+	return textChanged(ctx, tx, id, content, text)
+}
+
 // textChanged makes what is derived from an article's text follow it: search finds the new words, its vectors are made
-// again, the kept copy has it too, and a place in the old text is none in the new.
+// again, and the kept copy has it too.
 func textChanged(ctx context.Context, tx *sql.Tx, id int64, content, text string) error {
-	for _, q := range []string{"DELETE FROM items_fts WHERE rowid = ?", "DELETE FROM vectors WHERE item_id = ?",
-		"UPDATE item_states SET place = 0 WHERE item_id = ? AND place > 0"} {
+	for _, q := range []string{"DELETE FROM items_fts WHERE rowid = ?", "DELETE FROM vectors WHERE item_id = ?"} {
 		if _, err := tx.ExecContext(ctx, q, id); err != nil {
 			return err
 		}

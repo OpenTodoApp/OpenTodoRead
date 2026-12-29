@@ -68,6 +68,8 @@ type Item struct {
 	// together (0: none); only where Versions was asked for them.
 	Versions []Version
 	story    int64
+	// EditedAt is when what it says was last found changed, after it came out (zero: never).
+	EditedAt time.Time
 	// key is its place in the list it came in, for the page after it.
 	key int64
 }
@@ -177,9 +179,13 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 				if err = setTranscript(ctx, tx, id, it.TranscriptURL); err != nil {
 					return err
 				}
-				var old string
-				if err = tx.QueryRowContext(ctx, "SELECT content || title || url FROM items WHERE id = ?", id).Scan(&old); err != nil || old == it.Content+it.Title+it.URL {
+				var was, title, address string
+				if err = tx.QueryRowContext(ctx, "SELECT content, title, url FROM items WHERE id = ?", id).Scan(&was, &title, &address); err != nil ||
+					was == it.Content && title == it.Title && address == it.URL {
 					break
+				}
+				if err = feedEdited(ctx, tx, id, title, was, it, now); err != nil {
+					return err
 				}
 				_, err = tx.ExecContext(ctx, `UPDATE items SET url = ?, title = ?, author = ?, content = ?, summary = ?
 					WHERE id = ?`, it.URL, it.Title, it.Author, it.Content, it.Summary, id)
@@ -397,7 +403,8 @@ var itemColumns = `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, '
 	(SELECT f.more FROM pick_feedback f WHERE f.item_id = i.id),
 	coalesce(p.content, '') != '', coalesce(p.said, 0), coalesce(p.said_by, ''), i.transcript_url, coalesce(p.tries, 0), coalesce(p.tried_at, 0), coalesce(p.refused, 0), coalesce(sub.pages, ''), coalesce(sub.proxy, 0),
 	i.enclosure_seconds, coalesce(st.heard, 0), coalesce(st.heard_at, 0), coalesce(st.place, 0), i.fetched_at,
-	CASE WHEN i.picture = '' AND ` + isAudio + ` THEN (SELECT f.picture FROM sources f WHERE f.id = i.source_id) ELSE i.picture END`
+	CASE WHEN i.picture = '' AND ` + isAudio + ` THEN (SELECT f.picture FROM sources f WHERE f.id = i.source_id) ELSE i.picture END,
+	coalesce((SELECT max(e.until) FROM item_edits e WHERE e.item_id = i.id AND e.page = (coalesce(p.content, '') != '')), 0)`
 
 // UnreadAt says whether the article is among the unread at now, as unreadNow does: not read, nor put off until later.
 func (it *Item) UnreadAt(now time.Time) bool {
@@ -408,12 +415,12 @@ func (it *Item) UnreadAt(now time.Time) bool {
 // scanItem reads itemColumns, and what comes after them into more.
 func scanItem(row interface{ Scan(...any) error }, more ...any) (*Item, error) {
 	var it Item
-	var published, readAt, touchedAt, openedAt, laterAt, laterUntil, triedAt, heardAt, fetched int64
+	var published, readAt, touchedAt, openedAt, laterAt, laterUntil, triedAt, heardAt, fetched, editedAt int64
 	var labels, byAI string
 	err := row.Scan(append([]any{&it.ID, &it.SourceID, &it.SourceName, &it.URL, &it.Title, &it.Author, &it.Content, &it.Summary,
 		&it.EnclosureURL, &it.EnclosureType, &published, &readAt, &touchedAt, &labels, &byAI, &laterAt, &laterUntil, &it.Size, &it.Covered, &it.ByRule, &it.Kept, &it.KeptIn, &it.Echo, &it.EchoTitle, &openedAt, &it.Said,
 		&it.FromPage, &it.Page.Said, &it.Page.SaidBy, &it.TranscriptURL, &it.Page.Tries, &triedAt, &it.Page.Refused, &it.Page.When, &it.Page.Proxy,
-		&it.Seconds, &it.Heard, &heardAt, &it.Place, &fetched, &it.Picture}, more...)...)
+		&it.Seconds, &it.Heard, &heardAt, &it.Place, &fetched, &it.Picture, &editedAt}, more...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -429,6 +436,7 @@ func scanItem(row interface{ Scan(...any) error }, more ...any) (*Item, error) {
 	}
 	it.ReadAt, it.OpenedAt, it.TouchedAt = moment(readAt), moment(openedAt), moment(touchedAt)
 	it.HeardAt, it.LaterAt, it.LaterUntil = moment(heardAt), moment(laterAt), moment(laterUntil)
+	it.EditedAt = moment(editedAt)
 	it.Read, it.Opened = readAt > 0, openedAt > 0
 	return &it, errors.Join(json.Unmarshal([]byte(labels), &it.Labels), json.Unmarshal([]byte(byAI), &it.AILabels))
 }

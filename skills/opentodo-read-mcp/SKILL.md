@@ -29,6 +29,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | Their folders and sources in another order, or a source moved to a folder | `arrange_sources`, with the ids from `list_sources`; no folders puts all by name again |
 | Podcast episodes they left half heard, and where | `list_articles` with `show: "listening"` (`position` and `duration` in seconds) |
 | New podcast episodes, which are in no list of articles | `list_articles` with `show: "episodes"`; all of them with `query: "kind:podcast"`, or a podcast's with its `source` |
+| What an article said before it was edited (it has `edited`) | `article_changes` |
 | The same news elsewhere | `similar_articles` |
 | What is unread since they last caught up, as stories | `get_edition` |
 | Their sources, folders and labels | `list_sources`, `list_labels` |

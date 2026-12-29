@@ -247,6 +247,10 @@ A feed, a site, or whoever controls its DNS.
   through the same client (`Client.Check` first, then the dialer's check), 20 seconds, 4 MB, HTML only, at most 60,000
   elements, three tries, never on the demo. The article found in it (`content.Article`) passes through `content.Clean`
   like a feed's HTML: same allow-list, images through the signed route; it reaches the AI as material like any article.
+  The page is asked for once more, by the same way, a day after for an article the person chose, or when its feed changes
+  (`lookAgain`); one that gives much less than before is not taken. What an article said before an edit is kept as plain
+  text, at most ten versions of 200,000 characters, and compared in bounded time (`internal/diff`, `TestLongTexts`); the app
+  shows it as text, never as HTML.
   A page without a feed is followed by its links (`internal/feed/page.go`): fetched by the same client, parsed as HTML and
   never run, at most 200,000 nodes, 5,000 links and 200 articles. Only http(s) links without user info become articles, their
   titles and lines are text, escaped, then through `content.Clean`. The part of the page is a path of tags and classes of at
