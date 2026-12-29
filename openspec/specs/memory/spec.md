@@ -393,6 +393,10 @@ The same thing SHALL be there once: the same address, the same file or the same 
 again SHALL add only what is new and give what is there only what it lacks; it SHALL NOT put back under Later what the person
 read or took off, nor change a category or a note.
 
+What is said in a YouTube video SHALL keep the times the zip gives it, as "A video with its words" (saving) has them. One brought in
+without them SHALL get them from the same files, with its highlights, its note, its category and the place where the person stopped
+as they were; when a highlight is not in the text with times, the text SHALL stay as it is.
+
 The CSV alone SHALL work as a file of saved links. The zip alone SHALL be refused, saying that the CSV is needed with it. It SHALL be
 possible in the app, on the API and the CLI. The demo SHALL bring in nothing.
 
@@ -420,6 +424,11 @@ possible in the app, on the API and the CLI. The demo SHALL bring in nothing.
 
 - **WHEN** the person takes an article out of Later and brings the same files in again
 - **THEN** nothing is added, and the article is not under Later
+
+#### Scenario: The times of a video
+
+- **WHEN** a library with a video was brought in without its times, the person highlighted it, and they bring the same files in again
+- **THEN** nothing is added, each paragraph of the video says when it is said, and the highlight and the note are there
 
 #### Scenario: The list first
 

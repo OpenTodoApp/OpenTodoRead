@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { Category, Dossier, Kept, Mark } from '../api'
-import { it as words } from '../i18n/words'
+import { en, it as words } from '../i18n/words'
 import { items, NOW } from '../proposals/api-fixtures'
 import { KeptPanel } from '../reader/KeptMenu'
 import { DossierView } from './Dossier'
@@ -189,6 +189,40 @@ export const Picture: StoryObj = {
       from={{ title: kept[0].title, source: kept[0].source }}
       onClose={nothing}
     />
+  ),
+}
+
+/** The page of a video, as a Reader library brings it: its player above what is said, whose times play it. */
+export const KeptVideo: StoryObj = {
+  render: () => (
+    <article className="min-h-dvh bg-surface">
+      <KeptView
+        words={en}
+        kept={{
+          ...kept[0],
+          title: 'How tides work',
+          source: 'youtube.com',
+          url: 'https://www.youtube.com/watch?v=abcdefghijk',
+          author: 'Coast Channel',
+          category: 'Readwise/sea',
+          published: undefined,
+          marks: [],
+          video: 'https://www.youtube-nocookie.com/embed/abcdefghijk',
+          picture: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360"><rect width="480" height="360" fill="steelblue"/><circle cx="340" cy="110" r="46" fill="white" opacity=".6"/><path d="M0 250q120-50 240 0t240 0v110H0z" fill="darkslategray"/></svg>')}`,
+          content:
+            '<p data-at="0" data-clock="0:00">Stand on a beach for a day and you will see the water come in, and go out, twice. Nobody pushes it. The moon is far away, and still it moves every sea there is.</p><p data-at="42" data-clock="0:42">The sea on the side of the moon is pulled a little more than the ground under it. On the other side the ground is pulled more than the sea. So there are two swells, and we turn under both.</p><p data-at="96" data-clock="1:36">When the sun is in line with the moon the two pull together, and the tide is higher.</p>',
+        }}
+        lang="en"
+        categories={categories}
+        onBack={nothing}
+        onPlace={nothing}
+        onNote={nothing}
+        onForget={nothing}
+        onMark={nothing}
+        onMarkNote={nothing}
+        onUnmark={nothing}
+      />
+    </article>
   ),
 }
 

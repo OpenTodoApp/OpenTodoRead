@@ -47,6 +47,7 @@ Poi, in **Conserva una pagina web**, sotto **Da Pocket, Omnivore, Readwise o un 
 
 - Quello che lì era ancora da leggere va nella [libreria](library.md) tra quelli **Da leggere**, con le sue etichette come [raccolte](collections.md). Quello che avevi archiviato va nella memoria, in una categoria con il nome della sua prima etichetta.
 - I PDF, gli EPUB e le newsletter arrivano dallo `.zip`, e così i testi delle pagine web, anche di quelle che non ci sono più.
+- Un video di YouTube ha [il suo lettore](deciding.md), e quello che vi si dice conserva i suoi tempi. Se l’hai portato prima che Read li conservasse, gli stessi file li aggiungono; le tue sottolineature e le tue note restano.
 - Quello che è solo passato dai tuoi feed resta fuori, e Read ti dice quanti erano. Per seguire gli stessi feed, scegli **Export Feeds as OPML** in Reader e importa quel file dalle [Fonti](sources.md).
 - Una cosa che è già qui, per il suo indirizzo o perché è lo stesso file, non c’è due volte. Gli stessi file un’altra volta portano solo quello che è nuovo: quello che hai letto qui, o tolto da Da leggere, resta così.
 - Il punto a cui eri arrivato non resta. Un PDF bloccato o rovinato resta fuori, oppure resta come link se ha un indirizzo.

@@ -449,6 +449,9 @@ export type Kept = {
   marks: Mark[]
   markCount: number
   noteCount: number
+  /** The player of the video it is the page of, and its still picture; only on something read on its own. */
+  video?: string
+  picture?: string
   /** Where its highlights and notes are shared; only on something read on its own. */
   page?: SharedPage
 }

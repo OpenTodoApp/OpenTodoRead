@@ -16,6 +16,7 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/readlater"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/transcript"
 )
 
 // Bringing in what a person saved in Pocket or Omnivore, and what they highlighted on a Kindle or in Readwise (OpenSpec:
@@ -276,7 +277,8 @@ func (s *Server) bringBooks(ctx context.Context, f *readlater.File, bring bool, 
 }
 
 // savedLink is a link of a file as it is kept: its text made safe, in a category named after where it comes from and its
-// first tag. The memory has one place for each thing, so when there are more tags they are all in its note.
+// first tag. The memory has one place for each thing, so when there are more tags they are all in its note. Of a video, what
+// is said keeps its times.
 func (s *Server) savedLink(f *readlater.File, l *readlater.Link) store.Imported {
 	in := store.Imported{Category: f.From, Note: l.Note, Quotes: l.Quotes, SavedAt: l.Saved, Page: store.Page{URL: l.URL,
 		Title: content.Line(l.Title, 300), Author: content.Line(l.Author, 200), Source: store.Site(l.URL), Published: l.Published}}
@@ -293,6 +295,13 @@ func (s *Server) savedLink(f *readlater.File, l *readlater.Link) store.Imported 
 		in.Note = strings.TrimSpace("#" + strings.Join(l.Tags, " #") + "\n\n" + in.Note)
 	}
 	if page := f.Page(l); page != "" {
+		if content.VideoID(l.URL) != "" {
+			if said := transcript.FromReader(page); said != nil {
+				in.Content, in.Said = transcript.HTML(transcript.Paragraphs(said)), true
+				in.Text = content.Text(in.Content, content.MaxText)
+				return in
+			}
+		}
 		var at *url.URL
 		if l.URL != "" {
 			at, _ = url.Parse(l.URL) // CleanAddress made it

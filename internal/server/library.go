@@ -128,9 +128,14 @@ func (s *Server) bringOne(ctx context.Context, f *readlater.File, l *readlater.L
 		return added > 0, err
 	case it != nil:
 		id = it.ID
-		if !hasFile && !it.Page.Refused && utf8.RuneCountInString(in.Text) > utf8.RuneCountInString(content.Text(it.Content, content.MaxText)) {
-			if err := s.Store.SetPage(ctx, id, in.Content, in.Text, false, "", now); err != nil {
+		if !hasFile && !it.Page.Refused && in.Better(it.Content, content.Text(it.Content, content.MaxText)) {
+			if err := s.Store.SetPage(ctx, id, in.Content, in.Text, in.Said, "", now); err != nil {
 				return false, err
+			}
+			if in.Said && it.Place > 0 && it.Place < utf8.RuneCountInString(in.Text) { // the same words: they go on from there, on the day they were at it
+				if err := s.Store.SetPlace(ctx, id, it.Place, savedOr(it.TouchedAt, now)); err != nil {
+					return false, err
+				}
 			}
 		}
 	case file != nil:
@@ -148,8 +153,17 @@ func (s *Server) bringOne(ctx context.Context, f *readlater.File, l *readlater.L
 		if in.Title == "" {
 			in.Title = f.From
 		}
-		if id, err = s.addSaved(ctx, in.Page, guid, savedOr(l.Saved, now), source); err != nil {
+		page := in.Page
+		if in.Said { // what is said is beside what an article came with, which here is nothing
+			page.Content, page.Text = "", ""
+		}
+		if id, err = s.addSaved(ctx, page, guid, savedOr(l.Saved, now), source); err != nil {
 			return false, err
+		}
+		if in.Said {
+			if err := s.Store.SetPage(ctx, id, in.Content, in.Text, true, "", now); err != nil {
+				return false, err
+			}
 		}
 	}
 	if !l.Unread {

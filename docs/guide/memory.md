@@ -47,6 +47,7 @@ Then, in **Keep a web page**, under **From Pocket, Omnivore, Readwise or a Kindl
 
 - What was still to read there goes in the [library](library.md) under **To read**, with its tags as [collections](collections.md). What you had archived goes in the memory, in a category named after its first tag.
 - PDFs, EPUBs and newsletters come from the `.zip`, and so do the texts of web pages, also of those that are gone.
+- A YouTube video has [its player](deciding.md), and what is said in it keeps its times. If you brought it in before Read kept them, the same files again add them; your highlights and notes stay.
 - What only passed through your feeds is left out, and Read says how many there were. To follow the same feeds, choose **Export Feeds as OPML** in Reader and import that file from [Sources](sources.md).
 - Something that is here already, by its address or as the same file, is not there twice. The same files again bring in only what is new: what you read here, or took out of To read, stays so.
 - How far you had read is not kept. A PDF that is locked or damaged is left out, or stays as a link when it has an address.

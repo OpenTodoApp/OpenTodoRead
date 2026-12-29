@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/words"
 )
@@ -182,6 +183,14 @@ func (s *Server) categories(w http.ResponseWriter, r *http.Request, v *visitor) 
 	return nil
 }
 
+// keptPage is something kept as its own page shows it.
+type keptPage struct {
+	*store.Kept
+	// Video is the address of the player of the video it is the page of, and Picture its still picture, through this server.
+	Video   string `json:"video,omitempty"`
+	Picture string `json:"picture,omitempty"`
+}
+
 func (s *Server) keptOne(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	id, err := pathID(r)
 	if err != nil {
@@ -195,7 +204,11 @@ func (s *Server) keptOne(w http.ResponseWriter, r *http.Request, v *visitor) err
 	if err != nil {
 		return err
 	}
-	s.answer(w, http.StatusOK, map[string]any{"kept": k, "page": page})
+	one := keptPage{Kept: k}
+	if video := content.VideoID(k.URL); video != "" {
+		one.Video, one.Picture = content.VideoPlayer(video), s.Signer.ImagePath(content.VideoPicture(video))
+	}
+	s.answer(w, http.StatusOK, map[string]any{"kept": one, "page": page})
 	return nil
 }
 
