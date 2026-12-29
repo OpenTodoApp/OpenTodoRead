@@ -13085,6 +13085,9 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "ai": {
+                      "type": "boolean"
+                    },
                     "rules": {
                       "items": {
                         "properties": {
@@ -13129,6 +13132,9 @@
                               "type": "object"
                             },
                             "type": "array"
+                          },
+                          "waiting": {
+                            "type": "integer"
                           },
                           "when": {
                             "items": {
@@ -13176,6 +13182,7 @@
                     }
                   },
                   "required": [
+                    "ai",
                     "rules"
                   ],
                   "type": "object"
@@ -13230,6 +13237,9 @@
                     "items": {
                       "properties": {
                         "do": {
+                          "type": "string"
+                        },
+                        "label": {
                           "type": "string"
                         }
                       },
@@ -13322,6 +13332,9 @@
                           },
                           "type": "array"
                         },
+                        "waiting": {
+                          "type": "integer"
+                        },
                         "when": {
                           "items": {
                             "properties": {
@@ -13397,6 +13410,16 @@
               }
             },
             "description": "Unauthorized: `signed_out`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `no_ai`"
           }
         },
         "summary": "Adds a rule: a word, where to look for it, and what to do (label, keep, hide).",
@@ -13431,6 +13454,9 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "left": {
+                      "type": "string"
+                    },
                     "rule": {
                       "properties": {
                         "action": {
@@ -13459,6 +13485,9 @@
                           "items": {
                             "properties": {
                               "do": {
+                                "type": "string"
+                              },
+                              "label": {
                                 "type": "string"
                               }
                             },
@@ -13521,6 +13550,16 @@
             },
             "description": "OK"
           },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `sentence`"
+          },
           "401": {
             "content": {
               "application/json": {
@@ -13530,9 +13569,29 @@
               }
             },
             "description": "Unauthorized: `signed_out`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `no_ai`"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unprocessable Entity: `no_rule`"
           }
         },
-        "summary": "A rule drafted from a sentence, not saved.",
+        "summary": "A rule drafted from a sentence, not saved; left is what of the sentence it does not do.",
         "tags": [
           "AI"
         ]
@@ -13546,9 +13605,13 @@
           "content": {
             "application/json": {
               "schema": {
+                "additionalProperties": false,
                 "properties": {
                   "action": {
                     "type": "string"
+                  },
+                  "ask": {
+                    "type": "boolean"
                   },
                   "except": {
                     "items": {
@@ -13558,6 +13621,37 @@
                   },
                   "field": {
                     "type": "string"
+                  },
+                  "then": {
+                    "items": {
+                      "properties": {
+                        "do": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "when": {
+                    "items": {
+                      "properties": {
+                        "field": {
+                          "type": "string"
+                        },
+                        "values": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
                   },
                   "words": {
                     "items": {
@@ -13578,12 +13672,21 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "asked": {
+                      "type": "integer"
+                    },
+                    "asks": {
+                      "type": "boolean"
+                    },
                     "days": {
                       "type": "integer"
                     },
                     "items": {
                       "items": {
                         "properties": {
+                          "author": {
+                            "type": "string"
+                          },
                           "id": {
                             "type": "integer"
                           },
@@ -13684,7 +13787,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "What a rule would have caught in the last 30 days, without saving it.",
+        "summary": "What a rule would have caught in the last 30 days, without saving it; with ask, the AI reads the newest 20 for a rule on what articles are about.",
         "tags": [
           "Rules"
         ]
@@ -13860,6 +13963,9 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "waiting": {
+                          "type": "integer"
                         },
                         "when": {
                           "items": {

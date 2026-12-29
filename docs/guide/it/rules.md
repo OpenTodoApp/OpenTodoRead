@@ -2,6 +2,19 @@
 
 Una regola fa per te la parte noiosa: quando arriva un articolo così, fai questo. Per esempio, segna come letto tutto ciò che ha «sponsorizzato» nel titolo, o [rimanda](deciding.md) i podcast lunghi al weekend.
 
+## A parole tue
+
+Con un’[AI](ai.md) configurata, scrivi la regola come la diresti, in cima a **Impostazioni › Regole**: «rimanda al weekend le interviste lunghe a scienziati». Read la trasforma nei blocchi qui sotto, la prova sui tuoi articoli e aspetta: non si salva niente finché non scegli **Crea la regola**. Se qualcosa non può entrare nella regola, te lo dice.
+
+Una regola così può avere un blocco in più, **Argomento**: di che cosa parla l’articolo, a parole tue, come «gossip sulle celebrità, non il cinema». Nessun elenco di parole lo troverebbe, quindi la tua AI legge il titolo e l’inizio di ogni articolo che rispetta gli altri blocchi, e decide.
+
+- Costa un poco per ogni articolo. Aggiungi una fonte, una cartella o un tipo per fargliene leggere meno. **Impostazioni › Statistiche** mostra quanto ha usato.
+- Agisce entro alcuni minuti da quando arriva un articolo. Quando salvi la regola legge anche i tuoi non letti degli ultimi 30 giorni, al massimo i 200 più recenti.
+- Può sbagliare. Quando non è sicura lascia stare l’articolo, e quello che fa una regola si può annullare sull’articolo.
+- Se l’AI è spenta o non risponde, gli articoli aspettano e non succede loro niente.
+
+Senza AI hai tutto il resto di questa pagina, e niente di quello che resta ne ha bisogno.
+
 ## Crearne una
 
 Scegli **Nuova regola** in **Impostazioni › Regole**, o una delle quattro da cui partire. Una regola si legge dall’alto in basso:
@@ -50,4 +63,4 @@ A volte un argomento è ovunque: un’elezione, un torneo, un lancio. Cercalo e 
 
 ## Da altre parti
 
-`otr rules` e `otr mute`, l’API e un agente via MCP fanno lo stesso.
+`otr rules` (anche con `-say "la tua frase"`) e `otr mute`, l’API e un agente via MCP fanno lo stesso.

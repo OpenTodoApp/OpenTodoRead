@@ -125,6 +125,7 @@ const (
 	TaskAsk         = "ask"
 	TaskSummary     = "summary"
 	TaskRule        = "rule"
+	TaskAbout       = "about" // whether articles are about what a rule says
 	TaskTag         = "tag"
 	TaskPick        = "pick"
 	TaskDraftPrompt = "draft-prompt"
