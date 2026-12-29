@@ -40,7 +40,9 @@ export const shortcuts = [
   { id: 'select', keys: ['v'], section: 'list' },
   { id: 'leave', keys: ['Esc'], section: 'list' },
 
-  // The arrows scroll the text.
+  // The arrows scroll the text, or turn its pages (reader/Pages.tsx).
+  { id: 'pageNext', keys: ['→', 'Space'], section: 'article' },
+  { id: 'pageBack', keys: ['←', 'Shift+Space'], section: 'article' },
   { id: 'nextArticle', keys: ['j'], section: 'article' },
   { id: 'previousArticle', keys: ['k'], section: 'article' },
   { id: 'markRead', keys: ['m'], section: 'article' },
@@ -60,6 +62,7 @@ export type OwnKeys = Partial<Record<string, readonly string[]>>
 
 /** The arrows for everything: up and down also between articles, right opens and left goes back. The letters stay. */
 export const ARROWS: OwnKeys = {
+  pageBack: ['Shift+Space'],
   nextArticle: ['j', '↓'],
   previousArticle: ['k', '↑'],
   readOn: ['n', 'Ctrl+↓'],

@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-/** How large, how wide, how far apart and in which type articles are on this device (it is about its screen and who holds it, so it is not on the
+/** How large, how wide, how far apart, in which type and whether in pages articles are on this device (it is about its screen and who holds it, so it is not on the
  * server). The styles read it from the root: --read-scale, --read-width, --read-pane, --read-leading and --read-font (index.css, Reader). */
 export const TEXT_SIZES = ['default', 'large', 'larger', 'largest'] as const
 export type TextSize = (typeof TEXT_SIZES)[number]
@@ -11,7 +11,10 @@ export type TextSpacing = (typeof TEXT_SPACINGS)[number]
 /** The typefaces to read in: the device's serif, or one that comes with Read, loaded once it is chosen (index.css). */
 export const TEXT_FACES = ['default', 'literata', 'inter', 'atkinson'] as const
 export type TextFace = (typeof TEXT_FACES)[number]
-export type TextLook = { size: TextSize; width: TextWidth; spacing: TextSpacing; face: TextFace }
+/** Whether the text scrolls or is turned a page at a time (Pages.tsx). */
+export const TEXT_FLOWS = ['scroll', 'pages'] as const
+export type TextFlow = (typeof TEXT_FLOWS)[number]
+export type TextLook = { size: TextSize; width: TextWidth; spacing: TextSpacing; face: TextFace; flow: TextFlow }
 
 const leading: Record<TextSpacing, string> = { tight: '0.88', default: '', airy: '1.16' }
 export const faces: Record<TextFace, string> = {
@@ -31,7 +34,7 @@ const room: Record<TextWidth, { text: string; pane: string } | null> = {
 }
 
 const key = 'otr.text'
-const usual: TextLook = { size: 'default', width: 'default', spacing: 'default', face: 'default' }
+const usual: TextLook = { size: 'default', width: 'default', spacing: 'default', face: 'default', flow: 'scroll' }
 
 function read(): TextLook {
   try {
@@ -41,6 +44,7 @@ function read(): TextLook {
       width: TEXT_WIDTHS.find((w) => w === c?.width) ?? 'default',
       spacing: TEXT_SPACINGS.find((s) => s === c?.spacing) ?? 'default',
       face: TEXT_FACES.find((f) => f === c?.face) ?? 'default',
+      flow: TEXT_FLOWS.find((f) => f === c?.flow) ?? 'scroll',
     }
   } catch {
     return usual

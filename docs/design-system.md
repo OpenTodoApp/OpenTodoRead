@@ -85,6 +85,12 @@ steps, and three widths, in one small menu above the article (`TextLookMenu`). T
 on the root. What is read (the text, its title, the summary, the quotes) multiplies its size by the first; the frame of the
 app does not. A wider text widens the article's column, unless its edge is dragged after.
 
+In the same menu a text can be read in pages (`web/src/reader/Pages.tsx`, change `book-pages`, 2026-12-29): CSS columns as tall as the page, in a
+row that scrolls sideways with a stop at each screen, so a finger moves them as the system does. Two pages stand side by side where each
+has 24rem. The room of the tools above and of the bar below is always kept, so that nothing covers a line or moves when they leave. What goes to a
+place in a text uses `bring` and `goToPlace` (`places.ts`, `usePlace.ts`), never `scrollIntoView`, which knows nothing of pages. Inside `.pages` what
+scrolls by itself cannot go on over the page: code wraps, and a table or a picture is never taller than one.
+
 Above the account, and above the settings in the strip, are the person's other apps of the family (`YourApps.tsx`; a row of
 icons without names, prototype A chosen by pixari on 2026-12-27, the same in every app). `AppMark` draws each mark: the frame in
 the text's colour, its greens the same in every theme. The name is a tip.

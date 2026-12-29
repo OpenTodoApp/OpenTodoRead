@@ -39,6 +39,8 @@ Le due lettere sopra un articolo ne ingrandiscono il testo, fino a una volta e m
 
 Scegli anche il carattere: quello del dispositivo, **Literata**, fatto per i libri, **Inter**, o **Atkinson**, con lettere facili da distinguere. I titoli lo seguono. Ogni dispositivo tiene le sue scelte, e i caratteri arrivano dal tuo server.
 
+**Pagine**, nello stesso menu, fa girare il testo una pagina alla volta, come in un libro, invece di farlo scorrere. In una finestra larga le pagine sono due, affiancate; con la colonna **Largo** è una sola. Sul telefono scorri con il dito di lato, o tocca lo schermo a destra e a sinistra; un tocco al centro fa tornare i pulsanti. Sul computer premi `→` e `←`, la barra spaziatrice, gira la rotella, o usa le due frecce in fondo, accanto al numero della pagina. Nelle pagine le righe lunghe di codice vanno a capo. Se ascolti l’articolo, la pagina gira insieme alla voce. I podcast, i video e le pagine originali di un PDF restano come sono.
+
 Se lasci un articolo a metà, la volta dopo si apre allo stesso paragrafo, anche sugli altri tuoi dispositivi. Quando sei arrivato in fondo riparte dall’inizio.
 
 ## Che cosa è cambiato in un articolo
@@ -107,7 +109,7 @@ Un libro o un articolo di almeno dieci minuti, con tre capitoli o titoli o più,
 
 In un elenco `j` e `k`, o le frecce, si spostano; `Invio` o `→` apre, `d` rimanda, `x` salta, `m` segna letto o da leggere. `Ctrl+↓` segna letto un articolo e va al successivo, `Maiusc+↓` lo lascia da leggere e va al successivo. `v` comincia a sceglierne molti: poi `v` o `Invio` mette la spunta alla riga in cui sei, `d`, `x` e `m` decidono per tutti quelli scelti, ed `Esc` finisce.
 
-In un articolo `j` e `k` vanno al successivo e al precedente, e le frecce scorrono il testo. `n` lo segna letto e va al successivo, `u` lo lascia da leggere e va al successivo, `m` lo segna letto o da leggere. `f` legge il testo intero dalla sua pagina, o torna a quello del feed. `s` lo conserva, `v` apre l’originale ed `Esc` torna indietro.
+In un articolo `j` e `k` vanno al successivo e al precedente, e le frecce scorrono il testo o, con le pagine, le girano, come la barra spaziatrice. `n` lo segna letto e va al successivo, `u` lo lascia da leggere e va al successivo, `m` lo segna letto o da leggere. `f` legge il testo intero dalla sua pagina, o torna a quello del feed. `s` lo conserva, `v` apre l’originale ed `Esc` torna indietro.
 
 Da ogni posto `/` cerca, e `g` seguito da una lettera va in un posto: `t` Oggi, `h` Podcast, `l` Libreria, `m` ciò che hai conservato, `e` Esplora, `s` Impostazioni. `?` mostra tutti i tasti, prima quelli della schermata in cui sei.
 

@@ -15,7 +15,7 @@ const named: Record<string, string> = {
   ' ': 'Space',
 }
 /** Where a key is a letter of a text, or belongs to the dialog. */
-const TYPING = 'input, textarea, select, dialog, [contenteditable]'
+export const TYPING = 'input, textarea, select, dialog, [contenteditable]'
 /** What moves with the arrows by itself. */
 const OWN_ARROWS =
   'video, audio, [role=menu], [role=listbox], [role=radiogroup], [role=tablist], [role=slider], [role=separator]'
@@ -59,8 +59,9 @@ export function keyPresses() {
     const key = keyOf(e)
     if (!key) return
     if (named[e.key] && key !== 'Esc' && at?.closest(OWN_ARROWS)) return
-    // Enter on a button or a link presses it.
+    // Enter on a button or a link presses it, and so does the space bar on a button.
     if (key === 'Enter' && at?.closest('button, a[href], summary')) return
+    if (e.key === ' ' && at?.closest('button, summary')) return
     const pressed = waiting ? `g ${key}` : key
     const does = (scope: Scope) => shortcuts.find((s) => scopeOf(s) === scope && s.keys.includes(pressed))
     for (const s of [does(here), here === 'everywhere' ? undefined : does('everywhere')]) {
@@ -71,6 +72,8 @@ export function keyPresses() {
     }
     // The letter after g is spent, also when it leads nowhere: g then x skips nothing.
     if (waiting && !/^(Ctrl|Alt)\+/.test(key)) e.preventDefault()
-    else if (key === 'g') since = e.timeStamp
+    // Only who has places to go waits for their letter.
+    else if (key === 'g' && shortcuts.some((s) => handlers[s.id] && s.keys.some((k) => k.startsWith('g '))))
+      since = e.timeStamp
   }
 }

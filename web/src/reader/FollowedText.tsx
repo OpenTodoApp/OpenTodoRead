@@ -1,5 +1,7 @@
 import { useEffect, useRef, type ComponentProps, type MouseEvent } from 'react'
 import { Prose } from '../memory/Prose'
+import { textMap } from '../memory/marks'
+import { bringPoint, onScreen, pagesOf } from './places'
 import { paragraphAt, paragraphOf } from './usePlace'
 
 type Props = ComponentProps<typeof Prose> & {
@@ -22,6 +24,7 @@ export function FollowedText({ said, at, place, paused, live, onPress, ...prose 
   const selecting = useRef(false)
   const last = useRef<HTMLElement | null>(null)
   const wasPaused = useRef(false)
+  const wasAt = useRef<number>(undefined)
 
   useEffect(() => {
     const before = last.current
@@ -33,6 +36,20 @@ export function FollowedText({ said, at, place, paused, live, onPress, ...prose 
           : null
     const started = wasPaused.current && !paused
     wasPaused.current = paused
+    const pages = pagesOf(box.current)
+    const from = wasAt.current
+    wasAt.current = place
+    if (pages && place !== undefined) {
+      if (before !== next) before?.removeAttribute('data-now')
+      next?.setAttribute('data-now', '')
+      last.current = next
+      // A paragraph may go on over the page: the page turns with the voice, for who was there.
+      const { points } = textMap(box.current!.querySelector('.article')!)
+      const at = points[place]
+      const there = from !== undefined && !!points[from] && onScreen(pages, points[from])
+      if (at && (started || there) && !onScreen(pages, at)) bringPoint(pages, at, pace())
+      return
+    }
     if (before === next && !started) return
     before?.removeAttribute('data-now')
     next?.setAttribute('data-now', '')
