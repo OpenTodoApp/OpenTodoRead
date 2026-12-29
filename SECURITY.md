@@ -118,6 +118,12 @@ You can link your own OpenTodo with an API token made there. Requests to it go t
 any other; only you in the app (not a token, not the demo) can link, try or unlink it, and the token is never
 shown again. It is kept in `<data>/secrets/opentodo.json`, not in the database, and removed when you unlink it. Give Read an `agent` or `full` token, never an `admin` one.
 
+### Notion, a folder and an address of your own
+
+Off until you connect one, with a token or a password you make there. The token is kept in `<data>/secrets/services.json` and never shown
+again. Only you in the app (not a token, not the demo) can say where what you keep goes. For Notion, the token of an internal
+connection reaches only the pages you share with it; a personal one reaches everything you do.
+
 ### Web and container
 
 - A strict content security policy (only this server, no inline scripts, no framing), `nosniff`, no referrer, no
@@ -132,7 +138,7 @@ shown again. It is kept in `<data>/secrets/opentodo.json`, not in the database, 
 
 No telemetry and no third-party requests. The server contacts only the sources people follow (and their images), the
 addresses a watcher is told to call, the push service of a browser you allowed to be notified (Google's, Apple's,
-Mozilla's: the messages are encrypted for that browser), the OpenTodo you linked, and the AI provider the owner
+Mozilla's: the messages are encrypted for that browser), the OpenTodo and the other services you connected, and the AI provider the owner
 configured.
 
 ## Checks

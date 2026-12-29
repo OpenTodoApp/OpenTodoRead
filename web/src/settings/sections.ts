@@ -11,6 +11,7 @@ export type SectionId =
   | 'today'
   | 'notifications'
   | 'opentodo'
+  | 'services'
   | 'search'
   | 'listening'
   | 'ai'
@@ -72,6 +73,13 @@ export function groups(words: Words, demo: boolean): Group[] {
                 line: words.opentodoLine,
                 lead: words.opentodoBody,
                 help: 'opentodo' as const,
+              },
+              {
+                id: 'services' as const,
+                icon: 'upload' as const,
+                label: words.services,
+                line: words.servicesLine,
+                help: 'services' as const,
               },
             ]),
       ],

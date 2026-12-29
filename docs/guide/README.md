@@ -19,6 +19,7 @@ What each part of Read is for and how to use it. The question mark beside a titl
 - [Connected apps](agents.md)
 - [Other RSS apps](apps.md)
 - [OpenTodo](opentodo.md)
+- [Other services](services.md)
 - [Statistics](statistics.md)
 - [Themes](themes.md)
 - [Read on your phone](phone.md)

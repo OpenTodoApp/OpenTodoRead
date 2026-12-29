@@ -14587,6 +14587,721 @@
         ]
       }
     },
+    "/api/v1/services": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getServices",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "services": {
+                      "items": {
+                        "properties": {
+                          "account": {
+                            "type": "string"
+                          },
+                          "address": {
+                            "type": "string"
+                          },
+                          "checkedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "choices": {
+                            "properties": {
+                              "lang": {
+                                "type": "string"
+                              },
+                              "text": {
+                                "type": "boolean"
+                              },
+                              "what": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "lang",
+                              "text",
+                              "what"
+                            ],
+                            "type": "object"
+                          },
+                          "connected": {
+                            "type": "boolean"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "problem": {
+                            "type": "string"
+                          },
+                          "refused": {
+                            "items": {
+                              "properties": {
+                                "id": {
+                                  "type": "integer"
+                                },
+                                "title": {
+                                  "type": "string"
+                                },
+                                "why": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "title",
+                                "why"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
+                          },
+                          "sent": {
+                            "type": "integer"
+                          },
+                          "waiting": {
+                            "type": "integer"
+                          },
+                          "why": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "connected",
+                          "name",
+                          "refused",
+                          "sent",
+                          "waiting"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "services"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "The three services (`notion`, `folder`, `hook`): whether each is connected, what goes, how much went and waits, and what went wrong. No token, no password, and of a hook only its site.",
+        "tags": [
+          "Services"
+        ]
+      }
+    },
+    "/api/v1/services/{name}": {
+      "delete": {
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
+        "operationId": "deleteServicesName",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Disconnects a service. What went stays there.",
+        "tags": [
+          "Services"
+        ]
+      },
+      "put": {
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
+        "operationId": "putServicesName",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "address": {
+                    "type": "string"
+                  },
+                  "before": {
+                    "type": "boolean"
+                  },
+                  "choices": {
+                    "properties": {
+                      "lang": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "boolean"
+                      },
+                      "what": {
+                        "type": "string"
+                      }
+                    },
+                    "type": "object"
+                  },
+                  "page": {
+                    "type": "string"
+                  },
+                  "secret": {
+                    "type": "string"
+                  },
+                  "user": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "account": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "type": "string"
+                    },
+                    "checkedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "choices": {
+                      "properties": {
+                        "lang": {
+                          "type": "string"
+                        },
+                        "text": {
+                          "type": "boolean"
+                        },
+                        "what": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "lang",
+                        "text",
+                        "what"
+                      ],
+                      "type": "object"
+                    },
+                    "connected": {
+                      "type": "boolean"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "refused": {
+                      "items": {},
+                      "type": "array"
+                    },
+                    "sent": {
+                      "type": "integer"
+                    },
+                    "waiting": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "address",
+                    "choices",
+                    "connected",
+                    "name",
+                    "refused",
+                    "sent",
+                    "waiting"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `service_address`, `service_choices`, `service_page`, `service_token`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Connects a service, tried first. `page` is where the database goes in Notion (an id, or `workspace`); without it, a new token serves the same database. `before` sends what was kept until now too.",
+        "tags": [
+          "Services"
+        ]
+      }
+    },
+    "/api/v1/services/{name}/choices": {
+      "put": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "putServicesNameChoices",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "text": {
+                    "type": "boolean"
+                  },
+                  "what": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "account": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "type": "string"
+                    },
+                    "checkedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "choices": {
+                      "properties": {
+                        "lang": {
+                          "type": "string"
+                        },
+                        "text": {
+                          "type": "boolean"
+                        },
+                        "what": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "lang",
+                        "text",
+                        "what"
+                      ],
+                      "type": "object"
+                    },
+                    "connected": {
+                      "type": "boolean"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "problem": {
+                      "type": "string"
+                    },
+                    "refused": {
+                      "items": {},
+                      "type": "array"
+                    },
+                    "sent": {
+                      "type": "integer"
+                    },
+                    "waiting": {
+                      "type": "integer"
+                    },
+                    "why": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "account",
+                    "address",
+                    "checkedAt",
+                    "choices",
+                    "connected",
+                    "name",
+                    "refused",
+                    "sent",
+                    "waiting"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `service_not_connected`"
+          }
+        },
+        "summary": "What goes: `all` that is kept or only what is `marked`, and whether with its text. What is left out stays as it is.",
+        "tags": [
+          "Services"
+        ]
+      }
+    },
+    "/api/v1/services/{name}/send": {
+      "post": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "postServicesNameSend",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "account": {
+                      "type": "string"
+                    },
+                    "address": {
+                      "type": "string"
+                    },
+                    "checkedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "choices": {
+                      "properties": {
+                        "lang": {
+                          "type": "string"
+                        },
+                        "text": {
+                          "type": "boolean"
+                        },
+                        "what": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "lang",
+                        "text",
+                        "what"
+                      ],
+                      "type": "object"
+                    },
+                    "connected": {
+                      "type": "boolean"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "refused": {
+                      "items": {},
+                      "type": "array"
+                    },
+                    "sent": {
+                      "type": "integer"
+                    },
+                    "waiting": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "account",
+                    "address",
+                    "checkedAt",
+                    "choices",
+                    "connected",
+                    "name",
+                    "refused",
+                    "sent",
+                    "waiting"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `service_not_connected`"
+          }
+        },
+        "summary": "Sends what waits now, for a few seconds; the rest goes on in the background.",
+        "tags": [
+          "Services"
+        ]
+      }
+    },
+    "/api/v1/services/{name}/try": {
+      "post": {
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
+        "operationId": "postServicesNameTry",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "secret": {
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "account": {
+                      "type": "string"
+                    },
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "pages": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "title"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "problem": {
+                      "type": "string"
+                    },
+                    "why": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "ok"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Tries a service without saving it: `secret` is Notion's token or the folder's password. For Notion, `pages` are where its database can go; a hook gets a message of the type `test`.",
+        "tags": [
+          "Services"
+        ]
+      }
+    },
     "/api/v1/setup": {
       "post": {
         "description": "No sign-in needed (the account is made before anyone can sign in; it needs the code in the log). Closed on the public demo.",
@@ -22132,6 +22847,10 @@
     {
       "description": "The link to the person's own OpenTodo, both ways.",
       "name": "OpenTodo"
+    },
+    {
+      "description": "Notion, a folder on a WebDAV server and an address of the person's: where what they keep goes by itself.",
+      "name": "Services"
     },
     {
       "description": "Newsletters from the person's own mailbox, read over IMAP: never changed, the password never shown.",

@@ -11,6 +11,7 @@ import { Notifications } from './Notifications'
 import { Keyboard } from './Keyboard'
 import { Listening } from './Listening'
 import { Search } from './Search'
+import { Services } from './Services'
 import { OpenTodo } from './OpenTodo'
 import { go, useWide } from './route'
 import { Rules } from './Rules'
@@ -276,6 +277,8 @@ function Page({
       return <Notifications {...props} />
     case 'opentodo':
       return <OpenTodo {...props} />
+    case 'services':
+      return <Services {...props} />
     case 'search':
       return <Search {...props} />
     case 'listening':

@@ -9,8 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"unicode"
 
+	"github.com/OpenTodoApp/OpenTodoRead/internal/services"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
@@ -138,87 +138,29 @@ func (s *Server) exportMarkdown(ctx context.Context, w http.ResponseWriter, sinc
 func markdownPath(e store.Exported) string {
 	parts := []string{"memory"}
 	for _, c := range strings.Split(e.Category, "/") {
-		if c = safeName(c, 60); c != "" {
+		if c = services.SafeName(c, 60); c != "" {
 			parts = append(parts, c)
 		}
 	}
 	if len(parts) == 1 {
 		parts = append(parts, "Not placed")
 	}
-	title := safeName(e.Title, 80)
+	title := services.SafeName(e.Title, 80)
 	if title == "" {
 		title = "Untitled"
 	}
 	return strings.Join(parts, "/") + "/" + e.KeptAt.UTC().Format("2006-01-02") + " " + title + " (" + strconv.FormatInt(e.ID, 10) + ").md"
 }
 
-func safeName(s string, most int) string {
-	var b strings.Builder
-	for _, r := range s {
-		switch {
-		case unicode.IsLetter(r), unicode.IsDigit(r), r == ' ', r == '-', r == '_', r == ',', r == '\'':
-			b.WriteRune(r)
-		default:
-			b.WriteRune(' ')
-		}
-	}
-	out := strings.Join(strings.Fields(b.String()), " ")
-	if r := []rune(out); len(r) > most {
-		out = strings.TrimSpace(string(r[:most]))
-	}
-	return out
-}
-
-// markdownOf is a kept thing as Markdown: front matter (strings quoted as JSON, which YAML reads), the note, the
-// highlights with their notes, then the text.
+// markdownOf is a kept thing as a Markdown file, its text a paragraph a line.
 func markdownOf(e store.Exported) string {
+	t := thingOf(e, "")
 	var b strings.Builder
-	q := func(s string) string { raw, _ := json.Marshal(s); return string(raw) }
-	b.WriteString("---\n")
-	fmt.Fprintf(&b, "title: %s\nurl: %s\n", q(e.Title), q(e.URL))
-	if e.Author != "" {
-		fmt.Fprintf(&b, "author: %s\n", q(e.Author))
-	}
-	fmt.Fprintf(&b, "source: %s\n", q(e.Source))
-	if !e.Published.IsZero() {
-		fmt.Fprintf(&b, "published: %s\n", e.Published.UTC().Format(time.RFC3339))
-	}
-	fmt.Fprintf(&b, "kept: %s\n", e.KeptAt.UTC().Format(time.RFC3339))
-	if e.Category != "" {
-		fmt.Fprintf(&b, "category: %s\n", q(e.Category))
-	}
-	fmt.Fprintf(&b, "id: %d\n---\n\n# %s\n\n", e.ID, oneLine(e.Title))
-	if e.Note != "" {
-		fmt.Fprintf(&b, "%s\n\n", quoteBlock(e.Note, "**Note:** "))
-	}
-	if len(e.Marks) > 0 {
-		b.WriteString("## Highlights\n\n")
-		for _, m := range e.Marks {
-			b.WriteString(quoteBlock(m.Quote, "") + "\n")
-			if m.Note != "" {
-				fmt.Fprintf(&b, "\n%s\n", m.Note)
-			}
-			b.WriteString("\n")
-		}
-	}
-	b.WriteString("## Text\n\n")
 	for _, p := range strings.Split(e.Text, "\n") {
 		if p = strings.TrimSpace(p); p != "" {
 			b.WriteString(p + "\n\n")
 		}
 	}
-	return b.String()
-}
-
-func oneLine(s string) string { return strings.Join(strings.Fields(s), " ") }
-
-func quoteBlock(s, lead string) string {
-	lines := strings.Split(strings.TrimSpace(s), "\n")
-	for i, l := range lines {
-		if i == 0 {
-			l = lead + l
-		}
-		lines[i] = "> " + strings.TrimSpace(l)
-	}
-	return strings.Join(lines, "\n")
+	t.Text = strings.TrimSpace(b.String())
+	return services.File(t)
 }

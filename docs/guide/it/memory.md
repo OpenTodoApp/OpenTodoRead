@@ -77,6 +77,7 @@ Una categoria dice dove sta una cosa. Per mettere vicini alcuni articoli di cate
 - **Una cosa.** Aprila e scegli **Condividi**. **Copia le sottolineature in Markdown** è per un’app di note. **Condividine una pagina** ti dà un indirizzo per un amico: chi lo ha legge il titolo, le tue sottolineature e le tue note, anche quelle che aggiungerai, e mai il testo. **Nuovo indirizzo** chiude il vecchio, e spegnere l’interruttore chiude la pagina. Perché arrivi a chi è fuori casa, il server deve essere raggiungibile da lì.
 - **Una sottolineatura.** Premila, poi l’immagine: diventa una figura con la sua origine, da salvare o mandare. Si fa sul tuo dispositivo.
 - **Tutto.** **Impostazioni › Fonti** esporta la memoria intera, come file Markdown o in un solo file JSON.
+- **Da sola, su Notion o un altro servizio.** [Collegalo](services.md) una volta, e quello che conservi ci va in pochi minuti.
 - **Una cartella sempre aggiornata**, per esempio di Obsidian: `otr export -into CARTELLA`. Rifallo e scrive solo quello che è cambiato. Un file che hai modificato lì resta com’è.
 
 ## Da altre parti

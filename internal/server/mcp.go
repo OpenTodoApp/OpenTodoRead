@@ -15,6 +15,7 @@ import (
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/readlater"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/services"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
@@ -430,6 +431,19 @@ var mcpTools = []schema{
 	{"name": "sync_opentodo", "title": "Bring Read and OpenTodo together now", "annotations": changes,
 		"description": "Does now what happens every few minutes: what was done in OpenTodo becomes read here, what was read here is completed there, and what waits is sent. Says how many of each, and what went wrong.",
 		"inputSchema": object(nil, schema{})},
+	{"name": "list_services", "title": "Other services", "annotations": readOnly,
+		"description": "The other services what the person keeps goes to by itself: notion (a database in their Notion), folder (Markdown files on a WebDAV server such as Nextcloud) and hook (an address of theirs that gets JSON). For each: whether it is connected and as whom, what goes (choices.what: all that is kept, or only what is marked with a highlight or a note; choices.text: the article's text too), how many things went and how many wait, those it refused and why, and what stopped the last pass. Connecting is done by the person in the app, in Settings › Other services.",
+		"inputSchema": object(nil, schema{})},
+	{"name": "set_service_choices", "title": "Choose what goes to a service", "annotations": changes,
+		"description": "Changes what goes to a connected service; what is left out stays as it is. What went already is brought up to date, and nothing is deleted there. Only when the person asks; tell them what changed.",
+		"inputSchema": object([]string{"name"}, schema{
+			"name": schema{"type": "string", "enum": services.Names},
+			"what": schema{"type": "string", "enum": []string{"all", "marked"}},
+			"text": schema{"type": "boolean"},
+		})},
+	{"name": "send_to_service", "title": "Send to a service now", "annotations": changes,
+		"description": "Sends now what waits for a connected service, which otherwise goes by itself within a few minutes. With much to send it goes on in the background: list_services says how many wait.",
+		"inputSchema": object([]string{"name"}, schema{"name": schema{"type": "string", "enum": services.Names}})},
 	{"name": "mail_newsletters", "title": "Newsletters from the mailbox", "annotations": readOnly,
 		"description": "Whether the person connected their mailbox (read only, over IMAP) and how: senders (only the senders they follow) or folder (every message of one folder). Lists who sends newsletters there in the last 30 days: name, address, how many a week, the last subject, and whether the person follows it (then it is a source, with sourceId) or said no. Connecting is done by the person in the app.",
 		"inputSchema": object(nil, schema{})},
@@ -1461,6 +1475,30 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, errNotLinked
 		}
 		return s.otdPass(ctx)
+	case "list_services":
+		return s.servicesOf(ctx)
+	case "set_service_choices":
+		var in struct {
+			Name string
+			What *string
+			Text *bool
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if s.Demo {
+			return nil, errDemo
+		}
+		return s.setServiceChoices(ctx, in.Name, in.What, in.Text)
+	case "send_to_service":
+		var in struct{ Name string }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		if s.Demo {
+			return nil, errDemo
+		}
+		return s.sendNow(ctx, in.Name)
 	case "mail_newsletters":
 		return s.mailViewOf(ctx)
 	case "follow_newsletters":

@@ -1,0 +1,6 @@
+- [x] 1.1 The HTML of an article becomes Markdown (`TestMarkdown`)
+- [x] 1.2 Notion, a folder and an address each receive, update, and respect what the person changed (`internal/services` tests)
+- [x] 1.3 The queue: order, stops, refusals, choices, what is forgotten (`TestServices…` in `internal/server`)
+- [x] 1.4 The six routes, their policies and descriptions, MCP and `otr services` (`TestEveryFeatureHasEveryWay`, `TestServicesOnTheDemo`)
+- [x] 1.5 Settings › Other services, looked at on phone and desktop, light and dark (stories `Settings/Services`, `Services.test.tsx`)
+- [x] 1.6 The guide in English and Italian, the threat model, the changelog

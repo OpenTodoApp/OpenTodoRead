@@ -19,6 +19,7 @@ export const PAGES = [
   'agents',
   'apps',
   'opentodo',
+  'services',
   'statistics',
   'themes',
   'phone',

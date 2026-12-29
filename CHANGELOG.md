@@ -81,6 +81,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
   going back without one.** 0.11.0 does not open data that this version has opened. The backup is in `/data/backups` (without
   Docker, `opentodoread backup`). To return, [restore it](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md#restoring-and-a-drill)
   with 0.11.0. Backups made after the update do not open in 0.11.0.
+- **What you keep goes to Notion by itself.** Connect Notion, a folder of files (Nextcloud, ownCloud, a NAS; Obsidian opens it as
+  notes) or an address of yours (n8n, Zapier, Make, a script) in Settings › Other services, with your own token or password. From
+  then on the articles you keep, with your highlights and notes, arrive there within a few minutes, and again when they change. You choose
+  whether everything goes or only what you highlighted, and with its text or not. What you change over there is never written over, and
+  nothing is deleted there. Nothing is sent until you connect one. *For scripts and agents:* `otr services`, `GET /api/v1/services`
+  and the MCP tools `list_services`, `set_service_choices` and `send_to_service`.
 - **Your books and PDFs no longer make every backup bigger.** Their originals are now files in the data folder, `originals/`, and
   not in the database. The backups share one copy of each, in `backups/originals/`. What you brought in before moves there by itself
   after the update, while Read works; nothing to do, and nothing is lost if it is stopped halfway. *If you copy your backups
