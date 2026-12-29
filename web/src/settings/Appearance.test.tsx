@@ -127,6 +127,7 @@ describe('Appearance', () => {
     app()
     for (const [name, key] of [
       [en.fiveAtATime, 'fiveAtATime'],
+      [en.newsOnce, 'newsOnce'],
       [en.suggestions, 'suggestions'],
     ] as const) {
       const it = await screen.findByRole('switch', { name })

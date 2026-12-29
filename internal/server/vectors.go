@@ -1,7 +1,9 @@
 package server
 
 import (
+	"cmp"
 	"context"
+	"maps"
 	"slices"
 	"sort"
 	"sync"
@@ -126,7 +128,7 @@ func (s *Server) vectorPass(ctx context.Context) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	done := 0
+	done, titles := 0, map[int64]embed.Title{}
 	for len(waiting) > 0 {
 		batch := waiting[:min(vecBatch, len(waiting))]
 		waiting = waiting[len(batch):]
@@ -150,7 +152,7 @@ func (s *Server) vectorPass(ctx context.Context) (int, error) {
 		}
 		s.vecs.mu.Unlock()
 		for _, it := range batch {
-			if err := s.cluster(ctx, it.ID, e.Same()); err != nil {
+			if err := s.cluster(ctx, it.ID, e.Same(), titles); err != nil {
 				return done, err
 			}
 		}
@@ -210,30 +212,88 @@ func (s *Server) embedArticles(ctx context.Context, e embed.Embedder, articles [
 // storyHours is how far apart two articles on the same news can be published.
 const storyHours = 48
 
-// cluster puts an article in the story of the closest article of another source published near it, when the two are
-// on the same news.
-func (s *Server) cluster(ctx context.Context, id int64, same float32) error {
+// sameNews says whether two articles are on the same news, and how surely. Close vectors alone say that they are on one
+// subject ("how to start with a new iPhone", twice), and two accounts of one event can use other words: so the titles
+// count as much as the texts, and must share three telling words. Texts that are all but the same need no title.
+//
+// Measured on the front pages of 29 newspapers and magazines in English and Italian (915 articles, December 2026):
+// vectors at Same and above alone found 19 pairs, 3 of them on other news, and missed most of what several of them carried.
+func sameNews(vectors, same float32, title, other embed.Title) (sure float32, ok bool) {
+	alike, shared := title.Alike(other)
+	sure = vectors + alike
+	return sure, vectors >= same+0.15 || shared >= 3 && sure >= same+0.35
+}
+
+// farthest is how far below the embedder's Same the vectors of two articles on the same news can be.
+const farthest = 0.35
+
+// cluster puts an article in the story of the article of another source, published near it, that is most surely on the
+// same news. It joins a story only when it is on the same news as at least half of its articles: else one near the
+// last would draw in the next, up to all there is on a subject. The titles it reads stay in titles, for the next one.
+func (s *Server) cluster(ctx context.Context, id int64, same float32, titles map[int64]embed.Title) error {
 	// Only the articles published near it are compared: an exact scan of a few days, not a search of the year.
+	near := map[int64]float32{}
 	s.vecs.mu.RLock()
 	me, ok := s.vecs.about[id]
-	var best int64
-	bestScore := same
 	if mine, has := s.vecs.index.Get(id); ok && has {
 		q := mine.Vec(0)
 		for other, v := range s.vecs.about {
 			if other == id || v.source == me.source || absHours(v.published.Sub(me.published)) > storyHours {
 				continue
 			}
-			if h, has := s.vecs.index.Compare(other, q, vindex.Options{Whole: true}); has && h.Score >= bestScore {
-				best, bestScore = other, h.Score
+			if h, has := s.vecs.index.Compare(other, q, vindex.Options{Whole: true}); has && h.Score >= same-farthest {
+				near[other] = h.Score
 			}
 		}
 	}
 	s.vecs.mu.RUnlock()
-	if best == 0 {
+	if len(near) == 0 {
 		return nil
 	}
-	return s.Store.JoinStory(ctx, id, best, s.Now())
+	var unread []int64
+	for _, x := range append(slices.Collect(maps.Keys(near)), id) {
+		if titles[x] == nil {
+			unread = append(unread, x)
+		}
+	}
+	read, err := s.Store.Titles(ctx, unread)
+	if err != nil {
+		return err
+	}
+	for x, title := range read {
+		titles[x] = embed.TitleOf(title)
+	}
+	type match struct {
+		id   int64
+		sure float32
+	}
+	var found []match
+	var ids []int64
+	for other, score := range near {
+		if sure, ok := sameNews(score, same, titles[id], titles[other]); ok {
+			found, ids = append(found, match{other, sure}), append(ids, other)
+		}
+	}
+	if len(found) == 0 {
+		return nil
+	}
+	told, err := s.Store.Tales(ctx, ids)
+	if err != nil {
+		return err
+	}
+	in := map[int64]int{} // how many of each story are on the same news
+	for _, t := range told {
+		in[t.Story]++
+	}
+	slices.SortFunc(found, func(a, b match) int {
+		return cmp.Or(cmp.Compare(b.sure, a.sure), cmp.Compare(a.id, b.id))
+	})
+	for _, m := range found {
+		if t := told[m.id]; t.Story == 0 || 2*in[t.Story] >= t.Of {
+			return s.Store.JoinStory(ctx, id, m.id, s.Now())
+		}
+	}
+	return nil
 }
 
 // clusterRecent puts in stories the articles of the last storyHours that are in none.
@@ -252,11 +312,12 @@ func (s *Server) clusterRecent(ctx context.Context, same float32) error {
 	if err != nil {
 		return err
 	}
+	titles := map[int64]embed.Title{}
 	for _, id := range ids {
 		if in[id] != 0 {
 			continue
 		}
-		if err := s.cluster(ctx, id, same); err != nil {
+		if err := s.cluster(ctx, id, same, titles); err != nil {
 			return err
 		}
 	}
