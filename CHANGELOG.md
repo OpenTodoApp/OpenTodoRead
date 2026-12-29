@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Follow a subject on the whole web.** A watcher can also find new articles on sites you do not follow: tick **Look on the whole web too**, or
+  search a subject in Explore and choose **Follow this subject on the whole web**. It uses the search engine you connected, with your
+  own key, three times a day; articles come in under the name of their site, with the watcher's dot and notifications.
+- *For scripts and agents:* `web` on watchers in the API; `otr watch -web on`; `web` in the tools `watch` and `change_watcher`.
 - **Lists you can look through at a glance.** The rows of a list and of the library show the picture of the article, and a list is divided by
   day, then by month. **Cards view** has large pictures, and a card without one shows the first words of the article.
 - **Today, once you have read it all, says so and what comes next.** One title, **Five more** right under it, and below what you read today.

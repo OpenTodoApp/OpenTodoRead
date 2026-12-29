@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 )
 
 type fake func(*http.Request) (int, string)
@@ -51,6 +52,32 @@ func TestEngines(t *testing.T) {
 		}[engine]
 		if sent != want {
 			t.Errorf("%s was asked\n%s\nnot\n%s", engine, sent, want)
+		}
+	}
+}
+
+// What a watcher asks: the last week, and when each page is from, as each engine says it.
+func TestLatest(t *testing.T) {
+	now := time.Date(2026, 12, 29, 9, 0, 0, 0, time.UTC)
+	for engine, x := range map[string]struct{ answer, asked string }{
+		Tavily:  {`{"results":[{"url":"https://a.test/x","published_date":"Mon, 28 Dec 2026 10:00:00 GMT"}]}`, `"time_range":"week"`},
+		Exa:     {`{"results":[{"url":"https://a.test/x","publishedDate":"2026-12-28T10:00:00.000Z"}]}`, `"startPublishedDate":"2026-12-22T09:00:00Z"`},
+		Brave:   {`{"web":{"results":[{"url":"https://a.test/x","page_age":"2026-12-28T10:00:00"}]}}`, `freshness=pw`},
+		SearXNG: {`{"results":[{"url":"https://a.test/x","publishedDate":"2026-12-28T10:00:00"},{"url":"https://a.test/y","publishedDate":null}]}`, `time_range=week`},
+	} {
+		c := Config{Engine: engine, Key: "k", URL: "https://search.home"}
+		var sent string
+		h := &http.Client{Transport: fake(func(r *http.Request) (int, string) {
+			sent = r.URL.String()
+			if r.Body != nil {
+				raw, _ := io.ReadAll(r.Body)
+				sent += string(raw)
+			}
+			return 200, x.answer
+		})}
+		got, err := c.Latest(t.Context(), h, "birds", "", now)
+		if err != nil || len(got) == 0 || !got[0].Published.Equal(time.Date(2026, 12, 28, 10, 0, 0, 0, time.UTC)) || !strings.Contains(sent, x.asked) {
+			t.Errorf("%s: %v %v, asked %s", engine, got, err, sent)
 		}
 	}
 }

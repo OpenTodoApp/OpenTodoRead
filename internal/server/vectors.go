@@ -147,7 +147,7 @@ func (s *Server) vectorPass(ctx context.Context) (int, error) {
 		}
 		s.vecs.mu.Lock()
 		for i, it := range batch {
-			s.vecs.about[it.ID] = articleAbout{source: it.SourceID, published: it.Published, kept: it.Published.Before(since)}
+			s.vecs.about[it.ID] = articleAbout{source: it.Origin, published: it.Published, kept: it.Published.Before(since)}
 			s.vecs.index.Put(it.ID, embed.Pack([][]float32{docs[i]}).Join(passages[i]))
 		}
 		s.vecs.mu.Unlock()
@@ -349,7 +349,7 @@ func (s *Server) loadVectors(ctx context.Context, model string, since time.Time)
 	index := vindex.NewMemory(1, s.articleVectors(model))
 	about := map[int64]articleAbout{}
 	err := s.Store.Vectors(ctx, model, since, 0, func(v store.Vector) {
-		about[v.ItemID] = articleAbout{source: v.SourceID, published: v.Published, kept: v.Kept}
+		about[v.ItemID] = articleAbout{source: v.Origin, published: v.Published, kept: v.Kept}
 		index.Put(v.ItemID, embed.Pack([][]float32{embed.Decode(v.Vec)}).Join(embed.Unpack(v.Passages)))
 	})
 	if err != nil {

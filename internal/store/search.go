@@ -19,6 +19,7 @@ const (
 	hasWords = "has_words"
 	folded   = "folded"
 	onSite   = "on_site"
+	siteOf   = "site_of"
 	isVideo  = "is_video"
 )
 
@@ -34,6 +35,7 @@ func init() {
 	})
 	ofTexts(folded, 1, func(s []string) driver.Value { return words.Fold(s[0]) })
 	ofTexts(onSite, 2, func(s []string) driver.Value { return words.OnSite(s[0], s[1]) })
+	ofTexts(siteOf, 1, func(s []string) driver.Value { return Site(s[0]) })
 	ofTexts(isVideo, 1, func(s []string) driver.Value { return content.VideoID(s[0]) != "" })
 }
 

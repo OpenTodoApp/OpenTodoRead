@@ -323,6 +323,15 @@ func TestCLI(t *testing.T) {
 		t.Fatalf("watch words: %q %v %v", out, err, patched)
 	}
 	patched = nil
+	patched = nil
+	if _, err := do("watch", "-web", "on", "go", "release"); err != nil || patched[0] != `/api/v1/watchers {"web":true,"words":"go release"}` {
+		t.Fatalf("watch -web words: %v %v", err, patched)
+	}
+	patched = nil
+	if out, err := do("watch", "w1", "-web", "off"); err != nil || !strings.Contains(out, "your sources only") || patched[0] != `/api/v1/watchers/w1 {"web":false}` {
+		t.Fatalf("watch ID -web: %q %v %v", out, err, patched)
+	}
+	patched = nil
 	if out, err := do("watch", "-news", "w1"); err != nil || !strings.Contains(out, "Why SQLite") || strings.Join(patched, ";") != "/api/v1/watchers/w1/seen" {
 		t.Fatalf("watch -news: %q %v %v", out, err, patched)
 	}

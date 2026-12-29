@@ -86,7 +86,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 - `read_later` with `until`: an RFC 3339 time within a year, `"someday"` (the default) or `""` to take back. Compute "tonight" (19:00), "tomorrow" (8:00) or "the weekend" (Saturday 9:00) in the user's time zone.
 - `set_episode_position` sets where a podcast episode goes on from (`position` in seconds, 0 to start over), or that it was heard to the end (`finished: true`, which marks it read).
 - `set_reading_place` sets where an article goes on from (`place`, a character of its text; 0 to start over). `read_article` gives the `place` where they stopped: pass it as `from` to go on with them.
-- `watch` adds a watcher for words, from now on, and `change_watcher` changes one. `notify: true` sends a notification to the devices the person allowed (`devices` in `list_watchers`; they allow one in the app, Settings › Notifications): only when they ask for it. An address to tell is set only by the person in the app.
+- `watch` adds a watcher for words, from now on, and `change_watcher` changes one. `notify: true` sends a notification to the devices the person allowed (`devices` in `list_watchers`; they allow one in the app, Settings › Notifications): only when they ask for it. An address to tell is set only by the person in the app. `web: true` also brings articles from sites they do not follow, three searches a day with their own search engine: only when they ask to follow a subject on the web, with words that are few and precise.
 
 ## Sources and newsletters
 

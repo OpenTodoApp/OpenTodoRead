@@ -345,7 +345,7 @@ func (r *Rule) arrivalColumns() string {
 	if slices.ContainsFunc(r.When, func(c Condition) bool { return c.Field == "longer" || c.Field == "shorter" }) {
 		size = "length(" + itemContent + ")"
 	}
-	return `i.id, i.source_id, coalesce(nullif(sub.title, ''), s.title, ''), sub.folder, s.url, i.title, i.summary, i.author,
+	return `i.id, i.source_id, ` + sourceName + `, sub.folder, s.url, i.title, i.summary, i.author,
 	i.published, i.enclosure_url, i.enclosure_type, i.enclosure_seconds, ` + size
 }
 

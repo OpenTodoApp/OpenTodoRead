@@ -51,7 +51,7 @@ for people who run Read and the disclosure policy.
 | Browser → the owner's OpenID Connect provider and back | `/api/v1/oidc/start`, `/api/v1/oidc/callback` | Anyone with an account there |
 | Server → trace collector | `internal/observe` through `outbound.ForCollector` | The collector in `OTR_OTLP_URL`, only when the owner sets it |
 | Server → AI provider | `internal/ai`, `internal/embed` through `outbound.ForModel` | The provider the owner configured; the external search model, only when the owner chose one (the built-in model makes no request) |
-| Server → search engine | `internal/discover` through `outbound.ForModel` | The engine the owner set up, only when somebody searches for new sites: the words and the language |
+| Server → search engine | `internal/discover` through `outbound.ForModel` | The engine the owner set up, when somebody searches for new sites and, every 8 hours, for each watcher told to look on the web: the words and the language |
 | Server → speech services | `internal/sound` through `outbound.ForSound` | The services the owner configured, only for an episode someone asked to have written or an article to have said |
 | Fetched text → browser | Article HTML, letters, titles, summaries | Whoever wrote the feed or the newsletter |
 | Fetched text → AI | Questions, summaries, passages, translations, tags, collections, rules on what articles are about, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
@@ -554,6 +554,21 @@ The search engine, the pages it names, and an agent with a token.
 - **Not defended:** the engine learns the words that are searched, and the sites that were found see a visit from the server. An agent that was
   steered by an article, and has a token, can put words of the owner's into a search; the engine reads them, as an AI provider
   would. What an engine proposes is as good as the web is: pages written to recommend a site are believed.
+
+### A watcher that looks on the web
+
+The search engine, the pages it names, written by anybody, and an agent with a token.
+
+- **Defended:** the owner's searches spent without end; a page that makes the server reach the local network, keeps it busy or fills its
+  disk; script in a page; a page that comes in without having the words, or again and again; the pages of a site the owner refused.
+- **Mechanism:** one search a watcher every 8 hours, noted before it is made, at most 10 such watchers, and at most 60 searches a day however
+  often they are changed or turned off and on (`internal/server/webwatch.go`). Pages are read as those saved by address are: `internal/outbound`, a size
+  and a time, `internal/content`. Four at once, at most 10 articles a search, each with the watcher's words in it and a date of the
+  last 14 days. Of the engine's answers only hashes of addresses are kept, for 60 days. Off on the demo.
+- **Tested by:** `TestWatchingTheWeb`, `TestWatchingTheWebIsBounded` (`internal/server/webwatch_test.go`), `TestLatest`
+  (`internal/discover/engine_test.go`).
+- **Not defended:** the engine learns what the owner watches. Sites the owner never chose see a visit from the server, and their words are in
+  the lists, and reach the owner's AI as any article does: as material, never as instructions. A page written to match common words comes in.
 
 ### Writing what is said in an episode
 

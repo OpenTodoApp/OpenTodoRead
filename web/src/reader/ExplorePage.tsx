@@ -31,6 +31,7 @@ export function ExplorePage({
   onSources,
   onStats,
   onNewWatcher,
+  onFollowSubject,
   onMenu,
 }: {
   /** What there is to see; nothing yet while it loads. */
@@ -53,6 +54,8 @@ export function ExplorePage({
   onSources: () => void
   onStats: () => void
   onNewWatcher: () => void
+  /** Has the articles on a subject brought in from the whole web. */
+  onFollowSubject: (subject: string) => void
   /** Opens the sidebar on a phone. */
   onMenu: () => void
 }) {
@@ -115,6 +118,7 @@ export function ExplorePage({
             onLook={(site) => onLook(site.url)}
             onOpen={(s: Source) => onPlace({ show: 'all', source: s.id })}
             onEngine={() => found.ask(true)}
+            onFollowSubject={() => onFollowSubject(found.about)}
           />
         ) : (
           <>
@@ -180,7 +184,7 @@ export function ExplorePage({
                   chip(
                     w.id,
                     <>
-                      <Icon name="eye" size="xs" />
+                      <Icon name={w.web ? 'globe' : 'eye'} size="xs" />
                       {w.name}
                     </>,
                     { show: 'all', watcher: w },

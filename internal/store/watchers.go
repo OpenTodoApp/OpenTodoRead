@@ -13,16 +13,24 @@ import (
 // Watcher is a person's standing question over what arrives: the words to look for, as search finds them, and or an
 // entity. New counts the matches fetched since the person last looked.
 type Watcher struct {
-	ID       string    `json:"id"`
-	Name     string    `json:"name"`
-	Words    string    `json:"words"`
-	EntityID int64     `json:"entityId,omitempty"`
-	Hook     string    `json:"hook,omitempty"`
-	Notify   bool      `json:"notify"` // tells the devices the person allowed (push.go)
-	New      int       `json:"new"`
-	SeenID   int64     `json:"-"`
-	ToldID   int64     `json:"-"`
-	ToldAt   time.Time `json:"-"`
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	Words    string `json:"words"`
+	EntityID int64  `json:"entityId,omitempty"`
+	Hook     string `json:"hook,omitempty"`
+	Notify   bool   `json:"notify"` // tells the devices the person allowed (push.go)
+	// Web says that it looks for articles on the whole web too (webwatch.go), and Lang the language to look in first.
+	// WebAt is when it last did, and WebProblem why it could not, as a code of the API.
+	Web        bool      `json:"web"`
+	Lang       string    `json:"lang,omitempty"`
+	WebAt      time.Time `json:"webAt,omitzero"`
+	WebProblem string    `json:"webProblem,omitempty"`
+	// WebNow says that it is looking there now; the server knows.
+	WebNow bool      `json:"webNow,omitempty"`
+	New    int       `json:"new"`
+	SeenID int64     `json:"-"`
+	ToldID int64     `json:"-"`
+	ToldAt time.Time `json:"-"`
 }
 
 // ErrWatcher says that a watcher is not complete.
@@ -40,6 +48,9 @@ func (w *Watcher) Check() error {
 	case len(w.Name) > 80, len(w.Words) > 200, len(w.Hook) > 500, w.EntityID < 0:
 		return ErrWatcher
 	}
+	if w.Web && !webAble(words.Parse(w.Words)) {
+		return ErrWebWords
+	}
 	return nil
 }
 
@@ -48,16 +59,19 @@ func (w *Watcher) Query(now time.Time) Query {
 	return Query{Search: w.Words, Entity: w.EntityID, Now: now}
 }
 
-const watcherColumns = "id, name, words, entity_id, hook, notify, seen_id, told_id, told_at"
+const watcherColumns = "id, name, words, entity_id, hook, notify, seen_id, told_id, told_at, web, lang, web_at, web_problem"
 
 func scanWatcher(row interface{ Scan(...any) error }) (*Watcher, error) {
 	var w Watcher
-	var told int64
-	err := row.Scan(&w.ID, &w.Name, &w.Words, &w.EntityID, &w.Hook, &w.Notify, &w.SeenID, &w.ToldID, &told)
+	var told, web int64
+	err := row.Scan(&w.ID, &w.Name, &w.Words, &w.EntityID, &w.Hook, &w.Notify, &w.SeenID, &w.ToldID, &told, &w.Web, &w.Lang, &web, &w.WebProblem)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
 	w.ToldAt = time.Unix(told, 0)
+	if web > 0 {
+		w.WebAt = time.Unix(web, 0)
+	}
 	return &w, err
 }
 
@@ -128,31 +142,51 @@ func (s *Store) AddWatcher(ctx context.Context, w *Watcher, now time.Time) error
 	if err := w.Check(); err != nil {
 		return err
 	}
+	w.WebAt, w.WebProblem = time.Time{}, ""
 	newest, err := s.newest(ctx)
 	if err != nil {
 		return err
 	}
 	w.ID, w.SeenID, w.ToldID, w.ToldAt = NewID(), newest, newest, now
-	_, err = s.db.ExecContext(ctx, `INSERT INTO watchers (id, name, words, entity_id, hook, notify, created_at, seen_id, told_id, told_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, w.ID, w.Name, w.Words, w.EntityID, w.Hook, w.Notify, now.Unix(), newest, newest, now.Unix())
+	_, err = s.db.ExecContext(ctx, `INSERT INTO watchers (id, name, words, entity_id, hook, notify, created_at, seen_id, told_id, told_at, web, lang)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, w.ID, w.Name, w.Words, w.EntityID, w.Hook, w.Notify, now.Unix(), newest, newest, now.Unix(), w.Web, w.Lang)
 	return err
 }
 
-// ChangeWatcher keeps a watcher's new name, words, entity, hook and whether it notifies. One that told nobody until now,
-// or looks for something else, tells only what comes next.
-func (s *Store) ChangeWatcher(ctx context.Context, w *Watcher) error {
+// ChangeWatcher keeps a watcher's new name, words, entity, hook, whether it notifies and whether it looks on the web. One
+// that told nobody until now, or looks for something else, tells only what comes next. What it found on the web and does
+// not look for any more goes, and it looks there again when it has something new to look for.
+func (s *Store) ChangeWatcher(ctx context.Context, w *Watcher, now time.Time) error {
 	if err := w.Check(); err != nil {
 		return err
 	}
-	return affected(s.db.ExecContext(ctx, `UPDATE watchers SET
-		told_id = iif((hook = '' AND NOT notify) OR words != ?1 OR entity_id != ?2, (SELECT coalesce(max(id), 0) FROM items), told_id),
-		words = ?1, entity_id = ?2, name = ?3, hook = ?4, notify = ?5 WHERE id = ?6`,
-		w.Words, w.EntityID, w.Name, w.Hook, w.Notify, w.ID))
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		if err := affected(tx.ExecContext(ctx, `UPDATE watchers SET
+			told_id = iif((hook = '' AND NOT notify) OR words != ?1 OR entity_id != ?2, (SELECT coalesce(max(id), 0) FROM items), told_id),
+			web_at = iif(words != ?1 OR web != ?7, 0, web_at), web_problem = iif(words != ?1 OR web != ?7, '', web_problem),
+			words = ?1, entity_id = ?2, name = ?3, hook = ?4, notify = ?5, web = ?7, lang = ?8 WHERE id = ?6`,
+			w.Words, w.EntityID, w.Name, w.Hook, w.Notify, w.ID, w.Web, w.Lang)); err != nil {
+			return err
+		}
+		if !w.Web {
+			return errors.Join(forgetFinds(ctx, tx, w.ID, nil), closeWeb(ctx, tx))
+		}
+		q := w.Query(now)
+		return forgetFinds(ctx, tx, w.ID, &q)
+	})
 }
 
-// RemoveWatcher forgets a watcher.
+// RemoveWatcher forgets a watcher, and what it alone found on the web.
 func (s *Store) RemoveWatcher(ctx context.Context, id string) error {
-	return affected(s.db.ExecContext(ctx, "DELETE FROM watchers WHERE id = ?", id))
+	return s.inTx(ctx, func(tx *sql.Tx) error {
+		if err := forgetFinds(ctx, tx, id, nil); err != nil {
+			return err
+		}
+		if err := affected(tx.ExecContext(ctx, "DELETE FROM watchers WHERE id = ?", id)); err != nil {
+			return err
+		}
+		return closeWeb(ctx, tx)
+	})
 }
 
 // SeeWatcher says that the person looked at the watcher: its matches are no longer new.

@@ -263,6 +263,12 @@ func SiteKey(address string) string {
 	return host + "/" + strings.ToLower(first)
 }
 
+// Elsewhere says that an address is of no site to follow or to read an article on: a network, a shop, a dictionary.
+func Elsewhere(address string) bool {
+	key := SiteKey(address)
+	return key == "" || never(key)
+}
+
 var shared = map[string]bool{"medium.com": true, "substack.com": true, "youtube.com": true, "dev.to": true, "blogs.com": true,
 	"tumblr.com": true, "blog.giallozafferano.it": true, "sites.google.com": true, "github.com": true}
 
