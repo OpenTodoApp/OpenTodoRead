@@ -6,6 +6,7 @@ import { Button, Icon } from '../ui'
 import { CardSheet } from './CardSheet'
 import { pressing, Tick } from './choosing'
 import { EntryBar } from './EntryBar'
+import { editedSince } from './Edits'
 import { isEpisode, minutesOf } from './episodes'
 import type { Decide } from './ItemRow'
 import { when } from './place'
@@ -261,6 +262,12 @@ export function From({ item, words, children }: { item: Item; words: Words; chil
           <span className="shrink-0">{(item.position ? words.minutesLeft : words.minutes)(minutes)}</span>
         </>
       ) : null}
+      {editedSince(item) && (
+        <>
+          <span aria-hidden="true">·</span>
+          <span className="shrink-0 font-medium text-default">{words.editedShort}</span>
+        </>
+      )}
       {children}
     </p>
   )

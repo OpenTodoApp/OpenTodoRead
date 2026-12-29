@@ -197,7 +197,7 @@ export function ItemRow({
                   {editedSince(item) && (
                     <>
                       <span aria-hidden="true">·</span>
-                      <span className="shrink-0 text-accent">{words.editedShort}</span>
+                      <span className="shrink-0 font-medium text-default">{words.editedShort}</span>
                     </>
                   )}
                   {item.versions && onVersion && (

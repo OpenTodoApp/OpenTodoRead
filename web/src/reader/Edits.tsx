@@ -55,9 +55,9 @@ export function Edits({
     <details
       open={open}
       onToggle={(e) => setOpen(e.currentTarget.open)}
-      className="group mt-5 rounded-card open:bg-sunken open:p-4"
+      className="group relative mt-5 rounded-card open:bg-sunken open:p-4"
     >
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-meta text-muted hover:text-strong max-lg:min-h-11 max-lg:group-open:-my-2 [&::-webkit-details-marker]:hidden">
+      <summary className="flex cursor-pointer list-none items-center gap-2 text-meta text-default hover:text-strong max-lg:-my-2 max-lg:min-h-11 [&::-webkit-details-marker]:hidden">
         <Icon name="history" size="xs" />
         {words.editedOn(since(item.edited, words, lang, now))}
         <Icon
@@ -68,11 +68,11 @@ export function Edits({
       </summary>
       {failed && <Problem>{words.offline}</Problem>}
       {found && (
-        <div className="mt-3 flex flex-col gap-3 font-serif text-[calc(1.0625rem*var(--read-scale,1))] leading-[1.6] text-default">
+        <div className="mt-4 flex flex-col gap-4 font-serif text-[calc(1.0625rem*var(--read-scale,1))] leading-[1.6] text-default">
           {found.versions.length > 1 && (
             <Select
               aria-label={words.editedCompare}
-              className="ui-input--quiet -ms-2 max-w-full self-start font-sans max-lg:min-h-11"
+              className="ui-input--quiet max-w-full self-start font-sans max-lg:-ms-2 max-lg:-mb-2 max-lg:min-h-11 lg:absolute lg:end-2 lg:top-2 lg:w-auto"
               value={found.from}
               onChange={(e) => setFrom(Number(e.target.value))}
             >
@@ -93,16 +93,9 @@ export function Edits({
             </p>
           )}
           {found.paragraphs.map((p, i) => (
-            <div key={i}>
-              {!!p.same && (
-                <p aria-hidden="true" className="mb-3 leading-none text-faint">
-                  …
-                </p>
-              )}
-              <p className="break-words">
-                <Parts words={words} parts={p.parts} />
-              </p>
-            </div>
+            <p key={i} className="break-words">
+              <Parts words={words} parts={p.parts.map(near)} />
+            </p>
           ))}
           {!found.title && found.paragraphs.length === 0 && (
             <p className="font-sans text-meta text-muted">{words.editedNothing}</p>
@@ -120,6 +113,17 @@ function readVersion(v: Changes, seen?: string): number | undefined {
 
 const moment = (iso: string, lang: string) =>
   new Date(iso).toLocaleString(lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+
+/** How much of what did not change is shown beside what did. */
+const around = 90
+
+/** A long stretch that did not change keeps only the words next to those that did. */
+function near(p: ChangedPart, i: number, all: ChangedPart[]): ChangedPart {
+  if (p.change) return p
+  const before = i > 0 ? p.text.slice(0, around).replace(/\S*$/, '') : ''
+  const after = i < all.length - 1 ? p.text.slice(-around).replace(/^\S*/, '') : ''
+  return before.length + after.length + around < p.text.length ? { text: `${before}…${after}` } : p
+}
 
 function Parts({ words, parts }: { words: Words; parts: ChangedPart[] }) {
   return parts.map((p, i) =>
