@@ -13,6 +13,12 @@ Most articles can be decided from their title, without opening them. Each row in
 
 The buttons are the same, in the same order, wherever an article or an episode is shown, and on its own page: the tick, **Later**, **Keep**, **Skip**, and three dots with the rest by name. The one that is lit says where the article is; press **Read** or **Skip** again to take it back, or **Keep** for its category, its note and the way out of your memory. On a phone you can also swipe the row right for later and left to skip. Each choice can be undone for a few seconds. What you put off comes back at once with **Later › Now**.
 
+## Many at once
+
+The ticked square at the top of a list, or of the [library](library.md), lets you choose many articles and decide on all of them together. Press the rows you want; with `Shift` you take all those between two. **Select all** takes the whole list, also what is not on the screen yet, or everything there is in it from the source of an article you chose. Then mark them read, put them off, keep them, skip them or put them in a collection, from the bar at the bottom.
+
+You can also begin from an article: **Select** behind its three dots or, on a computer, a press with `Ctrl` (`⌘` on a Mac). **Undo** takes the whole change back, and stays a little longer than for one article. Up to 5000 are changed at once, and up to 500 kept. **Skip** marks read only what was not, and leaves it out of **Recent**.
+
 ## The same news from several sources
 
 When several of your sources carry the same news, a list shows it once. **+2 sources**, beside its source, opens the others under it: press one to read it there instead. Once you read, put off or skip one of them, the others are no longer among the unread; what you already did something with keeps its own row. Read tells it from the titles and the texts, on your server and without AI, so now and then it takes two articles for one or misses a pair.
@@ -91,7 +97,7 @@ A book, or an article, of ten minutes or more with at least three chapters or he
 
 ## With the keyboard
 
-In a list, `j` and `k`, or the arrows, move; `Enter` or `→` opens, `d` puts off, `x` skips, `m` marks read or unread. `Ctrl+↓` marks an article read and goes to the next, `Shift+↓` leaves it unread and goes to the next.
+In a list, `j` and `k`, or the arrows, move; `Enter` or `→` opens, `d` puts off, `x` skips, `m` marks read or unread. `Ctrl+↓` marks an article read and goes to the next, `Shift+↓` leaves it unread and goes to the next. `v` begins choosing many: then `v` or `Enter` ticks the row you are on, `d`, `x` and `m` decide for all those chosen, and `Esc` ends it.
 
 In an article, `j` and `k` go to the next and the previous one, and the arrows scroll the text. `n` marks it read and goes to the next, `u` leaves it unread and goes to the next, `m` marks it read or unread. `f` reads the whole text from its page, or goes back to the feed's. `s` keeps it, `v` opens the original and `Esc` goes back.
 
@@ -103,4 +109,4 @@ Every key can be changed in **Settings › Keyboard**. Press **+** beside what i
 
 ## From elsewhere
 
-`otr list` (with `-order oldest`), `otr later` and `otr keep`, the API and an agent over MCP do the same.
+`otr list` (with `-order oldest`), `otr later`, `otr keep` and, for many at once, `otr change`, the API and an agent over MCP do the same.

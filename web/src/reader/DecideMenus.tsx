@@ -55,7 +55,7 @@ export function Popover({
   )
 }
 
-function MenuItem({
+export function MenuItem({
   children,
   hint,
   on,

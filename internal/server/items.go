@@ -21,6 +21,7 @@ import (
 func (s *Server) itemRoutes() {
 	s.handle("GET /api/v1/items", signedIn, s.items)
 	s.handle("PUT /api/v1/items/order", signedIn, s.setListOrder)
+	s.bulkRoutes()
 	s.handle("GET /api/v1/items/{id}", signedIn, s.item)
 	s.handle("PATCH /api/v1/items/{id}", signedIn, s.setItem)
 	s.handle(audioRoute, signedIn.demoDenied(), s.audio)
@@ -262,22 +263,31 @@ func query(r *http.Request, v *visitor, now time.Time) (store.Query, error) {
 	return q, nil
 }
 
-func (s *Server) items(w http.ResponseWriter, r *http.Request, v *visitor) error {
+// listed is the list a request asks for.
+func (s *Server) listed(r *http.Request, v *visitor) (store.Query, error) {
 	q, err := query(r, v, s.Now())
 	if err != nil {
-		return err
+		return q, err
 	}
 	if id := r.URL.Query().Get("watcher"); id != "" { // what a watcher finds, with the other filters
 		w, err := s.Store.Watcher(r.Context(), id)
 		if errors.Is(err, store.ErrNotFound) {
-			return errNotFound
+			return q, errNotFound
 		} else if err != nil {
-			return err
+			return q, err
 		}
 		q.Search, q.Entity = w.Words, w.EntityID
 		if r.URL.Query().Get("new") == "1" { // only what is new since the person last looked
 			q.After = w.SeenID
 		}
+	}
+	return q, nil
+}
+
+func (s *Server) items(w http.ResponseWriter, r *http.Request, v *visitor) error {
+	q, err := s.listed(r, v)
+	if err != nil {
+		return err
 	}
 	order, err := s.putInOrder(r.Context(), &q, r.URL.Query().Get("order"))
 	if err != nil {

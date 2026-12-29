@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type ComponentProps, type ReactNode } from 'react'
 import type { Item, Kept } from '../api'
 import type { Words } from '../i18n/words'
 import { isEpisode, minutesOf } from '../reader/episodes'
 import { stateOf } from '../reader/state'
 import { hueOf, Icon } from '../ui'
 import { CardSheet } from '../reader/CardSheet'
+import { pressing, Tick } from '../reader/choosing'
 import { EntryBar } from '../reader/EntryBar'
 import type { Decide } from '../reader/ItemRow'
 import { KeptAct } from '../memory/KeptAct'
@@ -46,17 +47,20 @@ export function LibraryRow({
         source={item.source}
         quiet={over}
         selected={selected}
-        onOpen={() => onOpen(item)}
+        press={pressing(item, decide, onOpen)}
+        tick={decide.onPick && { on: decide.picked }}
         end={
-          <EntryBar
-            item={item}
-            words={words}
-            lang={lang}
-            decide={decide}
-            onMore={(menu) => setSheet(menu ?? true)}
-            atEnd
-            className="flush @2xl:ms-0"
-          />
+          !decide.onPick && (
+            <EntryBar
+              item={item}
+              words={words}
+              lang={lang}
+              decide={decide}
+              onMore={(menu) => setSheet(menu ?? true)}
+              atEnd
+              className="flush @2xl:ms-0"
+            />
+          )
         }
       >
         {isEpisode(item) && <Icon name="headphones" size="xs" label={words.episode} className="shrink-0" />}
@@ -112,7 +116,7 @@ export function KeptLine({
     <Row
       title={k.title}
       source={k.source}
-      onOpen={() => onOpen(k.id)}
+      press={{ onClick: () => onOpen(k.id) }}
       beside
       end={<KeptAct kept={k} words={words} demo={demo} onOpen={() => onOpen(k.id)} onChanged={onChanged} />}
     >
@@ -128,7 +132,8 @@ function Row({
   source,
   quiet = false,
   selected = false,
-  onOpen,
+  press,
+  tick,
   end,
   beside = false,
   children,
@@ -138,7 +143,9 @@ function Row({
   source: string
   quiet?: boolean
   selected?: boolean
-  onOpen: () => void
+  press: ComponentProps<'button'>
+  /** The person is choosing: whether this one is chosen. */
+  tick?: { on?: boolean }
   end?: ReactNode
   /** The end is one button: beside the text on a phone too. */
   beside?: boolean
@@ -147,16 +154,17 @@ function Row({
   return (
     <li
       data-id={id}
-      className={`group/row @container relative min-w-0 border-b has-aria-expanded:z-overlay border-soft py-1 last:border-b-0 ${selected ? 'rounded-card bg-selected-row' : ''}`}
+      className={`group/row @container relative min-w-0 border-b has-aria-expanded:z-overlay border-soft py-1 last:border-b-0 ${tick?.on ? 'rounded-card bg-accent-soft' : selected ? 'rounded-card bg-selected-row' : ''} ${tick ? '-mx-3 ps-11 pe-3 select-none' : ''}`}
     >
+      {tick && <Tick on={tick.on} className="start-3 top-4" />}
       <div className={beside ? 'flex items-center gap-3' : 'flex flex-col @2xl:flex-row @2xl:items-center @2xl:gap-6'}>
         <button
           type="button"
-          onClick={onOpen}
-          className="min-w-0 flex-1 cursor-pointer rounded-control py-2.5 text-start"
+          {...press}
+          className={`min-w-0 flex-1 cursor-pointer rounded-control py-2.5 text-start ${tick ? 'after:absolute after:inset-0' : ''}`}
         >
           <span
-            className={`line-clamp-2 font-serif text-[1.0625rem] leading-snug max-lg:text-[1.1875rem] group-hover/row:underline ${quiet ? 'text-muted' : 'text-strong'}`}
+            className={`line-clamp-2 font-serif text-[1.0625rem] leading-snug max-lg:text-[1.1875rem] ${tick ? '' : 'group-hover/row:underline'} ${quiet ? 'text-muted' : 'text-strong'}`}
           >
             {title}
           </span>

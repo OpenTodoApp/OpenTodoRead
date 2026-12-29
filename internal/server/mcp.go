@@ -214,6 +214,19 @@ var mcpTools = []schema{
 	{"name": "mark_read", "title": "Mark read", "annotations": changes,
 		"description": "Marks articles read, or unread with read false, which leaves one that was opened among those to finish. state says more: new is as if they never opened it, started is opened and to finish, skipped is set aside without reading.",
 		"inputSchema": object([]string{"ids"}, schema{"ids": ids, "read": schema{"type": "boolean", "description": "Default true."}, "state": schema{"type": "string", "enum": []string{store.StateNew, store.StateStarted, store.StateRead, store.StateSkipped}, "description": "In place of read."}})},
+	{"name": "change_articles", "title": "Change many articles", "annotations": changes,
+		"description": "Makes one change to many articles at once, up to 5000: those of ids, or everything in a list (in), such as every unread article of a source, also what list_articles did not show. do: read; new, as if never opened; later, until a time; skip, which marks read what is unread and leaves the rest alone; keep, in the person's memory, 500 at most; label and unlabel. Look first with preview true, which only counts, and tell the person how many before changing a whole list. The answer has undo: calling again with undo alone gives every article back as it was, until the next change of many.",
+		"inputSchema": object(nil, schema{
+			"ids": schema{"type": "array", "items": schema{"type": "integer"}, "maxItems": markMost, "description": "Article ids; or use in."},
+			"in": schema{"type": "object", "additionalProperties": false, "description": "A list, as list_articles takes it: at least one of these.", "properties": schema{
+				"show":   schema{"type": "string", "enum": []string{"unread", "all", "later", "listening", "episodes", store.ShelfRecent, store.ShelfToRead, store.ShelfRead, store.ShelfNew}, "description": "Default unread."},
+				"source": str("A source id from list_sources."), "folder": str("A folder's name."), "label": str("A label."), "query": str("Words, as in list_articles.")}},
+			"except":  schema{"type": "array", "items": schema{"type": "integer"}, "description": "Ids to leave out."},
+			"do":      schema{"type": "string", "enum": []string{store.StateRead, store.StateNew, store.DoLater, store.DoSkip, store.DoKeep, store.DoLabel, store.DoUnlabel}},
+			"until":   str("For later: an RFC 3339 time within a year, or someday (the default)."),
+			"to":      str("The label, or the category what is kept goes in."),
+			"preview": schema{"type": "boolean", "description": "Only says how many articles it would reach."},
+			"undo":    str("The undo of the last change, alone: takes it back.")})},
 	{"name": "read_later", "title": "Read later", "annotations": changes,
 		"description": "Puts articles off to read later: they leave the unread until then, and stay under later until read. until is an RFC 3339 time within a year, \"someday\" (the default) for when the person has time, or \"\" to take them back.",
 		"inputSchema": object([]string{"ids"}, schema{"ids": ids, "until": schema{"type": "string"}})},
@@ -685,7 +698,11 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
-		q := store.Query{Now: s.Now(), SourceID: in.Source, Folder: in.Folder, Label: in.Label, Search: in.Query, Limit: in.Limit}
+		q, err := toolQuery(listArgs{in.Show, in.Source, in.Folder, in.Label, in.Query}, s.Now())
+		if err != nil {
+			return nil, err
+		}
+		q.Limit = in.Limit
 		if in.About != "" {
 			e, err := s.Store.FindEntity(ctx, in.About)
 			if errors.Is(err, store.ErrNotFound) {
@@ -694,21 +711,6 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 				return nil, err
 			}
 			q.Entity = e.ID
-		}
-		switch in.Show {
-		case "", "unread":
-			q.Unread = true
-		case "later":
-			q.Later = true
-		case "listening":
-			q.Heard = true
-		case "episodes":
-			q.Unread, q.Episodes = true, true
-		case "all":
-		default:
-			if q.Shelf = in.Show; !slices.Contains(store.Shelves, q.Shelf) {
-				return nil, &failure{http.StatusBadRequest, "show", "show is unread, all, later, listening, episodes, recent, toread, read or new; what is kept is in search_memory."}
-			}
 		}
 		if q.Limit <= 0 || q.Limit > 50 {
 			q.Limit = 20
@@ -839,6 +841,8 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return map[string]any{"entities": list}, nil
+	case "change_articles":
+		return s.toolChange(ctx, decode)
 	case "mark_read":
 		var in struct {
 			IDs   []int64

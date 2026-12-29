@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Decide on many articles at once.** The ticked square at the top of a list and of the library lets you choose articles by hand, a whole
+  list, or everything from a source, also what is not on the screen yet. Mark them read, put them off, keep them, skip them or put them in a
+  collection together; one **Undo** takes it all back. **Select** is also behind an article's three dots, `Ctrl` or `Shift` with a press
+  begins it, and so does `v`.
+- *For scripts and agents:* `GET /api/v1/items/ids`, `POST /api/v1/items/bulk` and `/bulk/undo`; `otr change`; the tool `change_articles`.
 - **Every page has the same width on a computer.** Going from Today to a folder, the library, what you kept, Podcasts, Explore or the
   Galaxy, the title and the edges stay where they are. The categories of what you kept are now on the right, and every page of the settings
   has one width too.

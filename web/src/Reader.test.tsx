@@ -601,6 +601,83 @@ describe('Reader', () => {
     expect((await inBar('Go 2', en.skip)).hasAttribute('data-on')).toBe(false)
   })
 
+  /** The server above, which also changes many articles at once: 40 in the list, of which the screen has some. */
+  const many = (refuses = false) => {
+    const calls = server(4)
+    const answer = fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const r = await answer(url, init)
+      if (url.startsWith('/api/v1/items/ids?'))
+        return new Response(JSON.stringify({ ids: Array.from({ length: 40 }, (_, i) => i + 1) }))
+      if (url === '/api/v1/items/bulk')
+        return refuses
+          ? new Response(JSON.stringify({ error: { code: 'bulk', message: 'Not now.' } }), { status: 400 })
+          : new Response(JSON.stringify({ changed: JSON.parse(init!.body as string).ids.length, undo: 'back' }))
+      return r
+    })
+    return { calls, sent: () => calls.filter((c) => c.url === '/api/v1/items/bulk').map((c) => JSON.parse(c.body!)) }
+  }
+  const tick = (name: RegExp) => screen.findByRole('checkbox', { name })
+  const bar = () => within(screen.getByRole('toolbar', { name: en.many.bar }))
+
+  it('decides on the articles chosen in a list, all at once, and takes it back', async () => {
+    const { calls, sent } = many()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await inList()
+    await screen.findByRole('button', { name: /^Article 3/ })
+    fireEvent.click(screen.getByRole('button', { name: en.many.select }))
+    expect(screen.queryByRole('toolbar', { name: en.decisions('Article 2') })).toBeNull()
+    fireEvent.click(await tick(/^Article 2/))
+    fireEvent.click(await tick(/^Article 4/), { shiftKey: true })
+    fireEvent.click(await tick(/^Article 3/))
+    expect((await tick(/^Article 3/)).getAttribute('aria-checked')).toBe('false')
+    expect(bar().getByText(en.many.chosen(2))).toBeTruthy()
+    fireEvent.click(bar().getByRole('button', { name: en.skip }))
+    expect(await screen.findByText(en.many.skip(2))).toBeTruthy()
+    expect(sent()).toEqual([{ ids: [2, 4], do: 'skip' }])
+    // They are gone from what is to read, and choosing is over.
+    expect(screen.queryByText('Article 2')).toBeNull()
+    expect(screen.queryByRole('toolbar', { name: en.many.bar })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.undo }))
+    await waitFor(() =>
+      expect(calls.some((c) => c.url === '/api/v1/items/bulk/undo' && c.body === '{"undo":"back"}')).toBe(true),
+    )
+    expect(await screen.findByText('Article 2')).toBeTruthy()
+  })
+
+  it('chooses all there is from a source, also what is not on the screen', async () => {
+    const { calls, sent } = many()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await openLibrary()
+    await screen.findByRole('button', { name: /^Article 3/ })
+    // Held with a key, a press begins choosing; the menu of an article does too.
+    fireEvent.click(screen.getByRole('button', { name: /^Article 3/ }), { ctrlKey: true })
+    fireEvent.click(bar().getByRole('button', { name: en.many.all }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Go' }))
+    expect(await screen.findByText(en.many.chosen(40))).toBeTruthy()
+    expect(calls.some((c) => c.url === '/api/v1/items/ids?show=recent&source=s1&order=chosen')).toBe(true)
+    fireEvent.click(bar().getByRole('button', { name: en.readLater }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: en.someday }))
+    await waitFor(() => expect(sent()).toHaveLength(1))
+    expect(sent()[0]).toMatchObject({ do: 'later' })
+    expect(sent()[0].ids).toHaveLength(40)
+    // The rows of the library stay, and say so.
+    expect((await inBar('Article 2', en.readLater)).hasAttribute('data-on')).toBe(true)
+  })
+
+  it('chooses with the keys, and keeps what was chosen when it is not done', async () => {
+    const { sent } = many(true)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await inList()
+    await screen.findByRole('button', { name: /^Article 3/ })
+    for (const key of ['j', 'v', 'j', 'v', 'x']) fireEvent.keyDown(document.body, { key })
+    await waitFor(() => expect(sent()).toEqual([{ ids: [1, 2], do: 'skip' }]))
+    expect(await screen.findByText('Not now.')).toBeTruthy()
+    expect(bar().getByText(en.many.chosen(2))).toBeTruthy()
+    fireEvent.keyDown(document.body, { key: 'Escape' })
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
+
   it('goes from a row of the library to the next with the keys', async () => {
     const calls = server(3)
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)

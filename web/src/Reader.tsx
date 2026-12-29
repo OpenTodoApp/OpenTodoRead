@@ -29,6 +29,8 @@ import { useKeys } from './keys/useKeys'
 import { barCommands } from './reader/barCommands'
 import { viewName } from './reader/filters'
 import { ListHeader } from './reader/ListHeader'
+import { SelectionBar, selectionBarRoom, type Bulk } from './reader/SelectionBar'
+import { useSelection } from './reader/useSelection'
 import { EmptyList, placeTitle, ProposalNote, SourceErrorNote, SuggestionNote } from './reader/ListNotes'
 import { MarkAllDialog } from './reader/MarkAllDialog'
 import { Pause, useEnough } from './reader/pace'
@@ -891,6 +893,7 @@ export function Reader({
 
   async function show(item: Item) {
     setPeek(null)
+    selection.end()
     if (!open) cameFrom.current = window.scrollY
     article.show(item)
     window.scrollTo({ top: 0 }) // on a phone the article replaces the list
@@ -955,13 +958,184 @@ export function Reader({
     }
   }
 
+  const currentSource = place.source ? sources.find((s) => s.id === place.source) : undefined
+  const title = placeTitle(words, place, currentSource, byDate)
+  const count = currentSource
+    ? currentSource.unread
+    : place.folder
+      ? articlesIn(sources.filter((s) => s.folder === place.folder))
+      : plain(place) && !place.q
+        ? articlesIn(sources)
+        : 0
+  // Unread beyond those in view: what "the rest stays here" counts.
+  const unreadShown = shown.filter((i) => !i.read && !putOff(i)).length
+  const rest = paced ? Math.max(0, count - unreadShown) : 0
+  // "Done, or keep going?" comes once the five are gone through: each opened, put off or skipped.
+  const through = shown.every((i) => !waits(i))
+  // Today is a page of its own, which ends by itself; the other lists to read stop when the person says so.
+  const onToday = isToday(place) && !byDate
+  const resting = paced && enough && items.length > 0 && !onToday
+
+  // The list whose articles can be chosen, to decide on many at once: that of a place, or a part of the library.
+  const inLists = !memory && !page && !over && !laid && !(onToday && !typed)
+  const chooseIn: Place | { show: Exclude<Tab, 'kept'> } | { show: 'all'; q: string } | undefined = inLists
+    ? place
+    : page === '/library' && !over
+      ? library.q
+        ? { show: 'all', q: library.q }
+        : tab !== 'kept'
+          ? { show: tab }
+          : undefined
+      : undefined
+  const listed = inLists ? items : library.items
+  const selection = useSelection(JSON.stringify(chooseIn ?? null))
+  const canSelect = !!chooseIn && listed.length > 0 && !resting
+  const [changing, setChanging] = useState(false)
+  // Why the last thing asked about many was not done.
+  const [refused, setRefused] = useState('')
+  /** Begins choosing, or ends it. */
+  function select(item?: Item) {
+    if (!canSelect) return
+    selection.start(item?.id)
+    setRefused('')
+    feel('selection')
+    // What was in the rows is gone, so that they moved.
+    if (item)
+      requestAnimationFrame(() =>
+        document.querySelector(`[data-id="${item.id}"]`)?.scrollIntoView?.({ block: 'nearest' }),
+      )
+  }
+  function pick(item: Item, range: boolean) {
+    selection.press(
+      item.id,
+      (inLists ? shown : library.items).map((i) => i.id),
+      range,
+    )
+    feel('selection')
+  }
+  /** Chooses everything the list holds, also what is not on the screen, or all there is in it from a source. */
+  async function pickAll(source?: string) {
+    if (!chooseIn) return
+    setChanging(true)
+    setRefused('')
+    try {
+      selection.add((await api.itemIds({ ...chooseIn, ...(source && { source }) })).ids)
+    } catch (e) {
+      setRefused(failed(e))
+    } finally {
+      setChanging(false)
+    }
+  }
+  const readAgain = () => Promise.all([inLists ? list.reload() : library.reload(), followed.reload(), queue?.load()])
+  /** Makes one change to all those chosen, which can be taken back for a while. */
+  async function change(bulk: Bulk): Promise<boolean> {
+    const ids = [...selection.ids]
+    if (!ids.length || changing) return false
+    // Its last word on where it is comes before ours.
+    if (bulk.do === 'read' && ids.includes(player?.shown().now?.item.id ?? -1)) player?.close()
+    setChanging(true)
+    setRefused('')
+    let done
+    try {
+      const until = bulk.do === 'later' && bulk.until !== 'someday' ? bulk.until : undefined
+      done = await api.bulk({ ids, ...bulk, until })
+    } catch (e) {
+      setRefused(failed(e))
+      return false
+    } finally {
+      setChanging(false)
+    }
+    selection.end()
+    const { changed, kept, undo } = done
+    if (!undo) return true
+    const to = (i: Item): Partial<Item> => {
+      switch (bulk.do) {
+        case 'skip':
+          return i.read ? {} : moved(stateOf(i) === 'started' ? 'read' : 'skipped')
+        case 'keep':
+          return kept?.[i.id] ? { kept: kept[i.id], keptIn: '' } : {}
+        case 'later':
+          return moved('later', bulk.until)
+        case 'label':
+          return { labels: [...new Set([...i.labels, bulk.label])] }
+        case 'unlabel':
+          return { labels: i.labels.filter((l) => l !== bulk.label) }
+        default:
+          return { ...moved(bulk.do), ...(isEpisode(i) && { position: undefined }) }
+      }
+    }
+    const here = listed.filter((i) => selection.ids.has(i.id))
+    here.forEach((i) => put(i, to(i)))
+    if (inLists) {
+      // As after one decision, what no longer belongs to the list leaves it.
+      const leaves =
+        (place.show === 'unread' && ['read', 'later', 'skip'].includes(bulk.do)) ||
+        (bulk.do === 'unlabel' && place.label === bulk.label)
+      if (leaves) setItems((l) => l.filter((i) => !selection.ids.has(i.id)))
+      // What is not on the screen changed too, or nothing is left on it: the list is read again.
+      if (here.length < ids.length || (leaves && here.length === items.length)) void list.reload()
+    }
+    void followed.reload()
+    if (bulk.do === 'read') void queue?.load()
+    refreshCopy(20_000)
+    feel('success')
+    const w = words.many
+    list.setUndo({
+      text: bulk.do === 'label' || bulk.do === 'unlabel' ? w[bulk.do](changed, bulk.label) : w[bulk.do](changed),
+      stay: 12_000, // it may be about hundreds
+      go:
+        bulk.do === 'later'
+          ? () => openLibrary('toread')
+          : bulk.do === 'keep'
+            ? () => openLibrary('kept')
+            : bulk.do === 'label'
+              ? () => setPlace({ show: 'all', label: bulk.label })
+              : undefined,
+      run: () => {
+        list.setUndo(null)
+        api.undoBulk(undo).then(
+          () => void readAgain(),
+          (e) => setProblem(failed(e)),
+        )
+      },
+    })
+    return true
+  }
+  /** What a card can decide where many can be chosen. */
+  const choosing = (item: Item): Decide => ({
+    ...deciding(item),
+    ...(selection.on
+      ? { selected: peek === item.id, picked: selection.ids.has(item.id), onPick: pick }
+      : { onSelect: canSelect ? select : undefined }),
+  })
+  const selectIt = canSelect ? { on: selection.on, run: () => (selection.on ? selection.end() : select()) } : undefined
+  const chosenFrom = [...new Map(listed.filter((i) => selection.ids.has(i.id)).map((i) => [i.sourceId, i.source]))].map(
+    ([id, name]) => ({ id, name }),
+  )
+  const selectionBar = selection.on && canSelect && (
+    <SelectionBar
+      words={words}
+      lang={lang}
+      ids={selection.ids}
+      items={listed}
+      collections={labels.map((l) => l.label)}
+      sources={inLists && place.source ? [] : chosenFrom.slice(0, 4)}
+      busy={changing}
+      problem={refused}
+      onAll={(source) => void pickAll(source)}
+      onDo={change}
+      onDone={selection.end}
+    />
+  )
+
   // What each key does here (keys/shortcuts.ts has them all). On a page of its own (the memory, the sources…) there is no
   // list to move in.
   const inLibrary = under === '/library' && (!!open || !library.typed.trim() || library.loaded)
-  const scope = memory || (page && page !== '/library') || settings ? 'everywhere' : open ? 'article' : 'list'
+  const scope =
+    memory || (page && page !== '/library') || settings ? 'everywhere' : open && !selection.on ? 'article' : 'list'
   const around = inLibrary ? library.items : laid ? [] : shown
   const at = rowOf(around, open?.id ?? peek)
-  const peeked = open ? undefined : around[at]
+  const peeked = open && !selection.on ? undefined : around[at]
   /** Marks the article a person is on, read or not, and goes on to the next: open when it was, else its row. */
   function mark(item: Item, read: boolean) {
     if (item.read !== read) patch(item.id, { read })
@@ -985,13 +1159,25 @@ export function Reader({
     // Deciding in the list: the keys move between rows, and act on the one they are on.
     next: () => (around[at + 1] ? setPeek(around[at + 1].id) : false),
     previous: () => (at > 0 ? setPeek(around[at - 1].id) : false),
-    open: () => (peeked ? void show(peeked) : false),
-    later: () => (peeked ? later(peeked, 'someday') : false),
-    skip: () => (peeked ? skip(peeked) : false),
-    leave: () => (peeked ? setPeek(null) : false),
-    readNext: () => (peeked ? mark(peeked, true) : false),
-    unreadNext: () => (peeked ? mark(peeked, false) : false),
-    readRow: () => (peeked ? patch(peeked.id, { read: !peeked.read }) : false),
+    ...(selection.on
+      ? {
+          open: () => (peeked ? pick(peeked, false) : false),
+          select: () => (peeked ? pick(peeked, false) : false),
+          later: () => void change({ do: 'later', until: 'someday' }),
+          skip: () => void change({ do: 'skip' }),
+          readRow: () => void change({ do: 'read' }),
+          leave: selection.end,
+        }
+      : {
+          open: () => (peeked ? void show(peeked) : false),
+          select: () => (canSelect ? select(peeked) : false),
+          later: () => (peeked ? later(peeked, 'someday') : false),
+          skip: () => (peeked ? skip(peeked) : false),
+          leave: () => (peeked ? setPeek(null) : false),
+          readNext: () => (peeked ? mark(peeked, true) : false),
+          unreadNext: () => (peeked ? mark(peeked, false) : false),
+          readRow: () => (peeked ? patch(peeked.id, { read: !peeked.read }) : false),
+        }),
     nextArticle: () => (at >= 0 && at < around.length - 1 ? void show(around[at + 1]) : false),
     previousArticle: () => (at > 0 ? void show(around[at - 1]) : false),
     markRead: () => (open ? patch(open.id, { read: !open.read }) : false),
@@ -1015,23 +1201,6 @@ export function Reader({
     if (id) document.querySelectorAll(`[data-id="${id}"]`).forEach((row) => row.scrollIntoView?.({ block: 'nearest' }))
   }, [open, peek])
 
-  const currentSource = place.source ? sources.find((s) => s.id === place.source) : undefined
-  const title = placeTitle(words, place, currentSource, byDate)
-  const count = currentSource
-    ? currentSource.unread
-    : place.folder
-      ? articlesIn(sources.filter((s) => s.folder === place.folder))
-      : plain(place) && !place.q
-        ? articlesIn(sources)
-        : 0
-  // Unread beyond those in view: what "the rest stays here" counts.
-  const unreadShown = shown.filter((i) => !i.read && !putOff(i)).length
-  const rest = paced ? Math.max(0, count - unreadShown) : 0
-  // "Done, or keep going?" comes once the five are gone through: each opened, put off or skipped.
-  const through = shown.every((i) => !waits(i))
-  // Today is a page of its own, which ends by itself; the other lists to read stop when the person says so.
-  const onToday = isToday(place) && !byDate
-  const resting = paced && enough && items.length > 0 && !onToday
   // The five of today, while the five in view are today's: shown as their own small edition.
   const fiveView = onToday && !!today && today.picks.length > 0 && batch.join() === today.picks.map((x) => x.id).join()
   // On a day that brought fewer than five, what waits under To read goes on after them.
@@ -1258,7 +1427,7 @@ export function Reader({
 
   return (
     <div
-      className={`flex min-h-dvh flex-col lg:bg-sidebar ${over ? 'max-lg:bg-ground' : 'max-lg:bg-surface'} lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 ${open || over ? '' : tabBarRoom}`}
+      className={`flex min-h-dvh flex-col lg:bg-sidebar ${over ? 'max-lg:bg-ground' : 'max-lg:bg-surface'} lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 ${open || over ? '' : selectionBar ? selectionBarRoom : tabBarRoom}`}
     >
       {reached !== 'server' && (
         <p role="status" className="bg-info-soft px-4 py-1.5 text-center text-meta text-on-info-soft">
@@ -1335,7 +1504,9 @@ export function Reader({
                 onWatch={(q) => void watch(q)}
                 onMute={setMuting}
                 onMenu={() => setMenu(true)}
-                decide={deciding}
+                onSelect={selectIt}
+                choosing={selectionBar}
+                decide={choosing}
               />
             </div>
           )}
@@ -1497,6 +1668,7 @@ export function Reader({
                       }
                       onQueue={place.label || place.q ? lineUp : undefined}
                       onMarkAll={canMarkAll && !onToday ? () => setMarking(true) : undefined}
+                      onSelect={selectIt}
                       onWatch={place.watcher ? undefined : () => void watch(typed)}
                       onMute={place.watcher ? undefined : () => setMuting(typed.trim())}
                       onEdit={
@@ -1608,7 +1780,7 @@ export function Reader({
                           onOpen: (it: Item) => void show(it),
                           onVersion: (id: number) => void openById(id),
                           onCorrect: (it: Item, more: boolean) => void list.correct(it, more),
-                          decide: deciding(item),
+                          decide: choosing(item),
                         }
                         return cards ? (
                           <Piece key={item.id} inList {...row} />
@@ -1644,6 +1816,7 @@ export function Reader({
                       }
                     />
                   )}
+                  {selectionBar}
                 </section>
 
                 <div
@@ -1726,7 +1899,9 @@ export function Reader({
           )}
         </Sheet>
       </div>
-      {!open && !over && <TabBar words={words} current={home} byDate={byDate} onTab={goHome} onAsk={find} />}
+      {!open && !over && !selectionBar && (
+        <TabBar words={words} current={home} byDate={byDate} onTab={goHome} onAsk={find} />
+      )}
       {asksWhy && fiveView && today && (
         <WhyThese
           words={words}

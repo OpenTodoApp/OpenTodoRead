@@ -127,6 +127,12 @@ the minutes and the reason as a badge of a word or two, then the title on at mos
 never grows, but for news that several sources carry: **+2 sources** beside its source opens the others under the title
 (`Versions.tsx`, 2026-12-29), indented on a hairline, the source quiet and the title in the text's colour. The whole reason is a tooltip on the badge.
 
+Many entries are decided on at once in a list and in the library (pixari, 2026-12-29): `useSelection` holds what is chosen,
+also what is not on the screen, and ends when the list is another. While choosing, a card is a checkbox (`choosing.tsx`: a
+round tick at its start, `accent-soft` under it) and has nothing else on it: no `EntryBar`, no swipe, no drag. `SelectionBar` is
+under the list, and on a phone in place of the tabs: the count, **Select all**, the decisions of `EntryBar` in the same order and
+collections, which are a menu away for one. One undo takes it all back.
+
 What a person decides about an entry is `EntryBar` (pixari, 2026-12-29: "more visible and consistent for every entry"; before, they showed
 under the pointer and differed from place to place): read, later, keep, skip, then the dots, always in sight and always in that order. It is at the
 end of a row that is wide, under the title of a narrow one, of a card and of an episode, and among the tools of the article's page, with words on a
