@@ -20,7 +20,7 @@ import { CardSheet } from './CardSheet'
 import { DropPanel } from './DropPanel'
 import { EditionView } from './EditionView'
 import { ExplorePage } from './ExplorePage'
-import { notSearched } from '../discover/fixtures'
+import { notSearched, sites } from '../discover/fixtures'
 import { FirstSource } from './FirstSource'
 import { ItemRow, type Decide } from './ItemRow'
 import { Piece } from './Piece'
@@ -990,11 +990,12 @@ export const SidebarWithFolders: StoryObj = {
   ),
 }
 
-const explorePage = (explore: ComponentProps<typeof ExplorePage>['explore']) => (
-  <div className="min-h-dvh bg-surface">
+const explorePage = (explore: ComponentProps<typeof ExplorePage>['explore'], found = notSearched) => (
+  // As the app holds it: on a computer the page scrolls in its own frame, never the window.
+  <div className="flex min-h-dvh bg-surface lg:h-dvh lg:min-h-0">
     <ExplorePage
       explore={explore}
-      found={notSearched}
+      found={found}
       onLook={nothing}
       words={words}
       lang="it"
@@ -1029,6 +1030,16 @@ export const Explore: StoryObj = {
 
 // Nothing unread: the ways in stay.
 export const ExploreSeen: StoryObj = { render: () => explorePage({ shelves: [] }) }
+
+// As many sites as a search can find: more than a window holds.
+export const ExploreFound: StoryObj = {
+  render: () =>
+    explorePage(null, {
+      ...notSearched,
+      about: 'fisica',
+      sites: [0, 1, 2].flatMap((n) => sites.map((site) => ({ site: { ...site, url: `${site.url}?${n}` } }))),
+    }),
+}
 
 // The sidebar folded to icons, with the button on its edge that opens it.
 export const SidebarStrip: StoryObj = {

@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, expect, it, vi } from 'vitest'
 import { en } from '../i18n/words'
 import { FoundSites } from './FindSites'
-import { sites } from './fixtures'
+import { notSearched, sites } from './fixtures'
 import { isSubject, useDiscover } from './useDiscover'
 import { EngineDialog } from './WebEngine'
 
@@ -84,6 +84,23 @@ it('shows the sites as they come, follows one, puts one away and brings it back'
     `POST /discover/refused {"url":"${sites[1].url}","back":false}`,
     `POST /discover/refused {"url":"${sites[1].url}","back":true}`,
   ])
+})
+
+it('shows two articles where a site describes itself with nothing', () => {
+  const articles = [{ title: 'First' }, { title: 'Second' }] as (typeof sites)[0]['articles']
+  const found = ['2', sites[0].title].map((description, n) => ({
+    site: { ...sites[0], url: `https://${n}.example`, description, articles },
+  }))
+  render(
+    <FoundSites
+      words={en}
+      found={{ ...notSearched, about: 'physics', sites: found }}
+      onLook={nothing}
+      onOpen={nothing}
+      onEngine={nothing}
+    />,
+  )
+  expect(screen.getAllByText('First · Second')).toHaveLength(2)
 })
 
 it('asks for an engine when there is none, and says what an engine refused', async () => {
