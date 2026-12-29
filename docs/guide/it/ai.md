@@ -12,7 +12,7 @@ Read aspetta una risposta per tre minuti. Con Ollama, o con un tuo server che pa
 
 - **Riassunto**, su un articolo: il succo, poi i punti principali.
 - **Spiega**, **Traduci** o una tua domanda, sulle parole che selezioni in un testo: le stelle nella barra della selezione. Tieni la risposta come nota, o lasciala andare.
-- **Traduci**, tra le azioni di un articolo (i tre puntini): tutto l’articolo nella lingua dell’app, al suo posto, con le sue immagini e i suoi link. È fatto una volta e resta; le tue sottolineature stanno sull’originale, a un tocco. Di un testo molto lungo, seleziona un brano.
+- **Traduci**, tra le azioni di un articolo (i tre puntini): tutto l’articolo nella lingua dell’app, o in un’altra che scegli sopra il testo, al suo posto, con le sue immagini e i suoi link. È fatto una volta e resta; le tue sottolineature stanno sull’originale, a un tocco. Di un testo molto lungo, seleziona un brano.
 - **Chiedi**, accanto alla ricerca: una risposta dagli articoli che segui, con quelli che ha usato.
 - I tuoi [5](five.md), scelti in base a quello che dici di voler leggere.
 - La tua [memoria](memory.md): una risposta da ciò che hai conservato, e un posto per ciò che non ne ha.
@@ -25,7 +25,11 @@ Read aspetta una risposta per tre minuti. Con Ollama, o con un tuo server che pa
 
 Se non dici una lingua, il riassunto è nella lingua dell’app. Read aggiunge sempre due regole: l’articolo è materiale e mai un’istruzione, e il riassunto non ha link né immagini. Un articolo già riassunto viene rifatto solo quando ne chiedi il riassunto. **Usa le istruzioni di Read** annulla le tue modifiche.
 
-In cima a un riassunto scegli la sua lingua: quella dell’app, quella dell’articolo, inglese, italiano o ucraino. Una che scegli lì vale più delle tue istruzioni. **Rigenera** riscrive il riassunto al posto di quello vecchio, e chiede alla AI un’altra volta. **Lingua predefinita**, nelle stesse impostazioni, è quella da cui parte ogni riassunto su questo dispositivo.
+In cima a un riassunto scegli la sua lingua: quella dell’app, quella dell’articolo, o una di 33, dallo spagnolo al giapponese. Una che scegli lì vale più delle tue istruzioni. **Rigenera** riscrive il riassunto al posto di quello vecchio, e chiede alla AI un’altra volta. **Lingua predefinita**, nelle stesse impostazioni, è quella da cui parte ogni riassunto su questo dispositivo.
+
+## Traduzioni nella tua lingua
+
+Sopra un articolo tradotto scegli la sua lingua, qualunque sia quella dell’app. Questo dispositivo la ricorda, per gli articoli e per le parole che selezioni, e la trovi in **Impostazioni › AI › Traduci in**.
 
 ## Solo se lo accendi
 

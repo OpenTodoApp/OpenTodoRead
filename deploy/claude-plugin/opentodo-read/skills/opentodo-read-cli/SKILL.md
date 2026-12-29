@@ -60,9 +60,9 @@ otr share Weekend -json            # share a label as a feed anyone with its add
 otr share -kept 7                  # a page with the title, link, highlights and notes of something kept (never its text) at an
                                    # address anyone who has it reads: only when they ask for that page. -renew, -stop
 otr summary 42                     # three to five points (needs the AI)
-otr summary 42 -in uk              # in en, it, uk or original (the article's own); -again writes it once more, only when they ask
+otr summary 42 -in uk              # in es, uk, … or original (the article's own); -again writes it once more, only when they ask
 otr explain 42 herd immunity       # words of an article, by their AI; -translate, or -question TEXT
-otr translate 42                   # the whole article in their language, by their AI, kept in Read; it may cost them
+otr translate 42 -in es            # the whole article in that language (theirs without -in), by their AI, kept in Read; it may cost them
 otr summary -json                  # the instructions for summaries; -prompt TEXT changes them, only when they ask
 otr wait 30                        # how long Read waits for a slow AI, in minutes; only when they ask
 otr ask "what was said about SQLite this week?"   # an answer with its sources (needs the AI)

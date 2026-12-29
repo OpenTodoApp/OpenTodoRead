@@ -1538,7 +1538,9 @@ export function Reader({
                         similar={article.similar}
                         onSummarise={article.summarise}
                         translation={article.translation}
-                        onTranslate={() => void article.translate()}
+                        onTranslate={article.translate}
+                        into={article.into}
+                        onInto={(choice) => void article.translateTo(choice)}
                         onAsk={async (ask) => (await api.passage({ item: open.id }, ask, lang)).text}
                         onAbout={(e) => setPlace({ show: 'all', entity: e })}
                         onOpen={(it) => void show(it)}
