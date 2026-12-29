@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Read an article in pages, like a book.** Choose **Pages** in the **Aa** menu of an article, or of a web page you kept, and it turns a page
+  at a time instead of scrolling: two pages side by side on a wide window, one on a phone. Swipe or tap at the sides, press the arrows or the
+  space bar, or turn the wheel. It opens at the page where you stopped, and turns by itself while the article is read aloud. Each device keeps
+  its own choice.
 - **See what changed in an article after it came out.** When an article is edited, a line under its title says when: open it for the
   paragraphs that changed, with the old words struck through and the new ones underlined. It starts from what you had read, or from the
   article as it came out. One that changed after you read it says **Edited** in the lists. Edits from before this version were not kept.
