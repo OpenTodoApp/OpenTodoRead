@@ -57,6 +57,15 @@ func (s *Server) exploreOf(ctx context.Context) (exploreView, error) {
 	if err != nil {
 		return out, err
 	}
+	// What the watchers found on the web is not from the person's sources: it is under its watcher.
+	web := ""
+	subs = slices.DeleteFunc(subs, func(sub store.Subscription) bool {
+		if sub.URL != store.WebSourceURL {
+			return false
+		}
+		web = sub.ID
+		return true
+	})
 	picks, err := s.Store.Picks(ctx)
 	if err != nil {
 		return out, err
@@ -95,7 +104,9 @@ func (s *Server) exploreOf(ctx context.Context) (exploreView, error) {
 		if err != nil {
 			return out, err
 		}
-		list = slices.DeleteFunc(list, func(it store.Item) bool { return onNewsOf(&it, shown) || folder == "" && !loose[it.SourceID] })
+		list = slices.DeleteFunc(list, func(it store.Item) bool {
+			return onNewsOf(&it, shown) || it.SourceID == web || folder == "" && !loose[it.SourceID]
+		})
 		if len(list) > 0 {
 			items := fromDifferent(list, shelfItems)
 			for _, it := range items { // news on one shelf is on no other

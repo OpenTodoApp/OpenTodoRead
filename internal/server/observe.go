@@ -32,6 +32,7 @@ const (
 	jobMemory    = "memory"
 	jobGalaxy    = "galaxy"
 	jobWatchers  = "watchers"
+	jobWeb       = "web"
 	jobOpenTodo  = "opentodo"
 	jobServices  = "services"
 	jobMail      = "mail"
@@ -64,6 +65,7 @@ func (s *Server) observeSelf() {
 	}
 	if !s.Demo {
 		s.Observe.Expect(jobPages, pagesEvery)
+		s.Observe.Expect(jobWeb, webTick)
 		s.Observe.Expect(jobImported, waitingEvery)
 		s.Observe.Expect(jobOriginals, originalsEvery)
 	}

@@ -212,6 +212,10 @@ func (s *Store) Unsubscribe(ctx context.Context, sourceID string) error {
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrNotFound
 	}
+	// Without the source of what is found on the web, no watcher looks there.
+	if _, err := s.db.ExecContext(ctx, "UPDATE watchers SET web = 0 WHERE (SELECT url FROM sources WHERE id = ?) = ?", sourceID, WebSourceURL); err != nil {
+		return err
+	}
 	// A sender of newsletters is refused, or its next letter would bring it back where all are followed.
 	if _, err := s.db.ExecContext(ctx, "UPDATE mail_senders SET dismissed_at = max(last_at, 1) WHERE source_id = ?", sourceID); err != nil {
 		return err

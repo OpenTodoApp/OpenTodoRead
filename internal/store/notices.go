@@ -89,7 +89,7 @@ func (s *Store) SourcesToTell(ctx context.Context) ([]ToldSource, error) {
 	rows, err := s.rd.QueryContext(ctx, `SELECT * FROM (SELECT s.id, coalesce(nullif(sub.title, ''), s.title), sub.notify_from AS told,
 			coalesce((SELECT max(i.id) FROM items i WHERE i.source_id = s.id), 0) AS newest
 		FROM subscriptions sub JOIN sources s ON s.id = sub.source_id
-		WHERE sub.notify AND (sub.notify_from >= 0 OR s.last_fetch > 0) AND s.url != ?) WHERE newest > told`, SavedSourceURL)
+		WHERE sub.notify AND (sub.notify_from >= 0 OR s.last_fetch > 0) AND s.url NOT IN (?, ?)) WHERE newest > told`, SavedSourceURL, WebSourceURL)
 	if err != nil {
 		return nil, err
 	}

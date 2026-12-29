@@ -27,7 +27,7 @@ import { ItemRow, type Decide } from './ItemRow'
 import { Piece } from './Piece'
 import { Keys } from './Keys'
 import { ListHeader } from './ListHeader'
-import { EmptyList } from './ListNotes'
+import { EmptyList, WebNote } from './ListNotes'
 import { MarkAllDialog } from './MarkAllDialog'
 import { Pause } from './pace'
 import { reasonsOf } from './reasons'
@@ -315,6 +315,40 @@ export const WatcherEdit: StoryObj = {
         onClose={nothing}
         onSaved={nothing}
         onRemoved={nothing}
+      />
+    </div>
+  ),
+}
+
+// A watcher that looks on the web too, where the search engine said no last time.
+export const WatcherOfTheWeb: StoryObj = {
+  render: () => (
+    <div className="h-dvh bg-canvas">
+      <WatcherDialog
+        words={words}
+        watcher={{ ...watchers[1], web: true, webProblem: 'engine_limit' }}
+        demo={false}
+        onClose={nothing}
+        onSaved={nothing}
+        onRemoved={nothing}
+      />
+    </div>
+  ),
+}
+
+// What a list says of its watcher on the web: looking, and why it could not; and an empty one that could look there.
+export const WatcherOnTheWeb: StoryObj = {
+  render: () => (
+    <div className="flex min-h-dvh flex-col gap-4 bg-surface py-4">
+      <WebNote words={words} watcher={{ ...watchers[0], web: true, webNow: true }} onEngine={nothing} />
+      <WebNote words={words} watcher={{ ...watchers[0], web: true, webProblem: 'engine_key' }} onEngine={nothing} />
+      <EmptyList
+        words={words}
+        place={{ show: 'all', q: 'go release' }}
+        noSources={false}
+        onAdd={nothing}
+        onImport={nothing}
+        onWeb={nothing}
       />
     </div>
   ),
@@ -1065,6 +1099,7 @@ const explorePage = (explore: ComponentProps<typeof ExplorePage>['explore'], fou
       explore={explore}
       found={found}
       onLook={nothing}
+      onFollowSubject={nothing}
       words={words}
       lang="it"
       talked={explore?.shelves.length ? talked.slice(0, 5) : []}

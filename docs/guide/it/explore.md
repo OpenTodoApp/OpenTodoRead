@@ -16,7 +16,9 @@ La prima volta Read ti chiede un motore di ricerca, perché per cercare sul web 
 - **Brave** ed **Exa**: gratis anche loro per qualche centinaio di ricerche al mese; Brave chiede una carta, Exa può chiederla.
 - **SearXNG**: un motore tuo, senza chiave. Nel suo `settings.yml`, `search.formats` deve contenere `json`.
 
-Incolla la chiave e scegli **Collega e cerca**. Puoi cambiarla in **Impostazioni › Ricerca ed embedding**. Al motore arrivano le parole che cerchi, solo quando cerchi.
+Incolla la chiave e scegli **Collega e cerca**. Puoi cambiarla in **Impostazioni › Ricerca ed embedding**. Al motore arrivano le parole che cerchi, e quelle degli [osservatori](watchers.md) che lasci cercare sul web.
+
+Sotto i siti, **Segui questo argomento su tutto il web** crea un osservatore che ti porta ogni nuovo articolo su quell’argomento.
 
 ## Che cosa c’è
 

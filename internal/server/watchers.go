@@ -71,8 +71,25 @@ var (
 	errWatcher   = &failure{http.StatusBadRequest, "watcher", "A watcher needs words to look for or someone or something to follow."}
 	errHook      = &failure{http.StatusBadRequest, "hook", "The address to tell must be http or https, on a network this server may reach."}
 	errNoWatcher = &failure{http.StatusNotFound, "not_found", "This person has no such watcher; list_watchers names them."}
+	errWebWords  = &failure{http.StatusBadRequest, "web_words", "The web is searched with words, \"exact words\", -word, title:, author: and -site: only, and at least one to look for."}
+	errWebMost   = &failure{http.StatusConflict, "web_most", "At most " + strconv.Itoa(store.MostWebWatchers) + " watchers look on the web, to stay within the free searches of a month."}
 	errNoHooks   = &failure{http.StatusForbidden, "demo", "The demo tells no address and no device."}
 )
+
+// watcherErr is what the store says of a watcher, as the API says it.
+func watcherErr(err error) error {
+	switch {
+	case errors.Is(err, store.ErrWatcher):
+		return errWatcher
+	case errors.Is(err, store.ErrWebWords):
+		return errWebWords
+	case errors.Is(err, store.ErrWebMost):
+		return errWebMost
+	case errors.Is(err, store.ErrNotFound):
+		return errNoWatcher
+	}
+	return err
+}
 
 func (s *Server) watchers(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	list, err := s.Store.Watchers(r.Context(), s.Now())
@@ -82,12 +99,33 @@ func (s *Server) watchers(w http.ResponseWriter, r *http.Request, v *visitor) er
 	if list == nil {
 		list = []store.Watcher{}
 	}
+	for i := range list {
+		_, now := s.webNow.Load(list[i].ID)
+		list[i].WebNow = now || list[i].Web && list[i].WebAt.IsZero()
+	}
 	s.answer(w, http.StatusOK, map[string]any{"watchers": list})
 	return nil
 }
 
-// checkTells refuses an address the server would not reach, and on the demo telling anyone.
-func (s *Server) checkTells(w *store.Watcher) error {
+// checkWatcher refuses an address the server would not reach, the web without an engine or beyond what it is for, and on
+// the demo telling anyone and the web. was says that it looked on the web already.
+func (s *Server) checkWatcher(ctx context.Context, w *store.Watcher, was bool) error {
+	if languageName[w.Lang] == "" {
+		w.Lang = ""
+	}
+	if w.Web && !was {
+		if s.Demo {
+			return errDemo
+		}
+		if _, ok, err := s.engine(ctx); err != nil {
+			return err
+		} else if !ok {
+			return errNoEngine
+		}
+		if err := s.Store.WebRoom(ctx, w.ID); err != nil {
+			return watcherErr(err)
+		}
+	}
 	if s.Demo && (w.Hook != "" || w.Notify) {
 		return errNoHooks
 	}
@@ -101,17 +139,41 @@ func (s *Server) checkTells(w *store.Watcher) error {
 	return nil
 }
 
+// newWatcher keeps a new watcher, and has it look on the web at once if it is to.
+func (s *Server) newWatcher(ctx context.Context, w *store.Watcher) error {
+	w.ID = ""
+	if err := s.checkWatcher(ctx, w, false); err != nil {
+		return err
+	}
+	if err := s.Store.AddWatcher(ctx, w, s.Now()); err != nil {
+		return watcherErr(err)
+	}
+	if w.Web {
+		s.wakeWeb()
+	}
+	return nil
+}
+
+// keepWatcher keeps what changed in a watcher; web says whether it looked on the web before.
+func (s *Server) keepWatcher(ctx context.Context, w *store.Watcher, web bool) error {
+	if err := s.checkWatcher(ctx, w, web); err != nil {
+		return err
+	}
+	if err := s.Store.ChangeWatcher(ctx, w, s.Now()); err != nil {
+		return watcherErr(err)
+	}
+	if w.Web {
+		s.wakeWeb()
+	}
+	return nil
+}
+
 func (s *Server) addWatcher(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	var in store.Watcher
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	if err := s.checkTells(&in); err != nil {
-		return err
-	}
-	if err := s.Store.AddWatcher(r.Context(), &in, s.Now()); errors.Is(err, store.ErrWatcher) {
-		return errWatcher
-	} else if err != nil {
+	if err := s.newWatcher(r.Context(), &in); err != nil {
 		return err
 	}
 	s.answer(w, http.StatusCreated, map[string]any{"watcher": in})
@@ -126,19 +188,12 @@ func (s *Server) changeWatcher(w http.ResponseWriter, r *http.Request, v *visito
 	} else if err != nil {
 		return err
 	}
+	web := in.Web
 	if err := read(r, in); err != nil {
 		return err
 	}
-	if err := s.checkTells(in); err != nil {
-		return err
-	}
 	in.ID = r.PathValue("id")
-	switch err := s.Store.ChangeWatcher(r.Context(), in); {
-	case errors.Is(err, store.ErrWatcher):
-		return errWatcher
-	case errors.Is(err, store.ErrNotFound):
-		return errNotFound
-	case err != nil:
+	if err := s.keepWatcher(r.Context(), in, web); err != nil {
 		return err
 	}
 	w.WriteHeader(http.StatusNoContent)

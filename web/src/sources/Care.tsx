@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import {
   api,
+  fetched,
   type Care as CareGroup,
   type CareSummary,
   type Fetching,
@@ -250,7 +251,7 @@ export function Care({
                       {s.error ? (
                         <span className="text-danger">{`${words.sourceError}: ${whyOf(s, words)}`}</span>
                       ) : (
-                        `${s.folder || words.noFolder} · ${siteOf(s.siteUrl || s.url)}`
+                        [s.folder || words.noFolder, siteOf(s.siteUrl || s.url)].filter(Boolean).join(' · ')
                       )}
                     </span>
                   </span>
@@ -547,7 +548,7 @@ function Card({
         <SourceAvatar name={s.name} size="lg" />
         <div className="flex min-w-0 flex-1 flex-col">
           <h2 className="truncate text-h2 text-strong">{s.name}</h2>
-          {s.url !== 'saved:' && (
+          {fetched(s) && (
             <a
               href={s.siteUrl || s.url}
               target="_blank"
@@ -600,7 +601,7 @@ function Card({
           </Select>
           <span className="text-hint text-muted">{words.roomHint}</span>
         </label>
-        {!demo && s.url !== 'saved:' && (
+        {!demo && fetched(s) && (
           <div className="flex items-center justify-between gap-3 px-3 py-3">
             <label htmlFor="card-notify" className={`${label} flex-1 cursor-pointer`}>
               {s.podcast ? words.notifyEpisodes : words.notifyArticles}
@@ -632,7 +633,7 @@ function Card({
             </Select>
           </label>
         )}
-        {fetching && !demo && s.url !== 'saved:' && (
+        {fetching && !demo && fetched(s) && (
           <label className={row}>
             <span className={label}>{words.checkEvery}</span>
             <Select

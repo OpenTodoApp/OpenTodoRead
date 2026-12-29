@@ -23073,6 +23073,9 @@
                           "id": {
                             "type": "string"
                           },
+                          "lang": {
+                            "type": "string"
+                          },
                           "name": {
                             "type": "string"
                           },
@@ -23081,6 +23084,19 @@
                           },
                           "notify": {
                             "type": "boolean"
+                          },
+                          "web": {
+                            "type": "boolean"
+                          },
+                          "webAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "webNow": {
+                            "type": "boolean"
+                          },
+                          "webProblem": {
+                            "type": "string"
                           },
                           "words": {
                             "type": "string"
@@ -23091,6 +23107,7 @@
                           "name",
                           "new",
                           "notify",
+                          "web",
                           "words"
                         ],
                         "type": "object"
@@ -23134,10 +23151,16 @@
                   "hook": {
                     "type": "string"
                   },
+                  "lang": {
+                    "type": "string"
+                  },
                   "name": {
                     "type": "string"
                   },
                   "notify": {
+                    "type": "boolean"
+                  },
+                  "web": {
                     "type": "boolean"
                   },
                   "words": {
@@ -23164,6 +23187,9 @@
                         "id": {
                           "type": "string"
                         },
+                        "lang": {
+                          "type": "string"
+                        },
                         "name": {
                           "type": "string"
                         },
@@ -23171,6 +23197,9 @@
                           "type": "integer"
                         },
                         "notify": {
+                          "type": "boolean"
+                        },
+                        "web": {
                           "type": "boolean"
                         },
                         "words": {
@@ -23182,6 +23211,7 @@
                         "name",
                         "new",
                         "notify",
+                        "web",
                         "words"
                       ],
                       "type": "object"
@@ -23204,7 +23234,7 @@
                 }
               }
             },
-            "description": "Bad Request: `hook`, `watcher`"
+            "description": "Bad Request: `hook`, `watcher`, `web_words`"
           },
           "401": {
             "content": {
@@ -23225,9 +23255,19 @@
               }
             },
             "description": "Forbidden: `demo`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `no_engine`, `web_most`"
           }
         },
-        "summary": "Watches for articles with some words from now on.",
+        "summary": "Watches for articles with some words from now on, and with web on the whole web too, three searches a day of the owner's engine.",
         "tags": [
           "Watchers"
         ]
@@ -23409,6 +23449,9 @@
                   "notify": {
                     "type": "boolean"
                   },
+                  "web": {
+                    "type": "boolean"
+                  },
                   "words": {
                     "type": "string"
                   }
@@ -23454,7 +23497,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Changes a watcher: its words, its name, its address, whether it notifies. What is not named stays as it is.",
+        "summary": "Changes a watcher: its words, its name, its address, whether it notifies, whether it looks on the web. What is not named stays as it is.",
         "tags": [
           "Watchers"
         ]

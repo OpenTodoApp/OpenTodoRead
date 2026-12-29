@@ -14,6 +14,8 @@ import (
 	"net/url"
 	"strings"
 	"time"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/feed"
 )
 
 // The engines. Read has no key of its own: each owner brings theirs.
@@ -64,8 +66,11 @@ func (c *Config) Check() error {
 	return nil
 }
 
-// Result is a page the engine found.
-type Result struct{ URL, Title string }
+// Result is a page the engine found. Published is when the engine takes it to be from; zero when it does not say.
+type Result struct {
+	URL, Title string
+	Published  time.Time
+}
 
 // base are the engines' addresses.
 var base = map[string]string{
@@ -83,9 +88,18 @@ const (
 // Search asks the engine for the pages about query, in a language by preference. h must keep the key on the engine's
 // own site (outbound.ForModel).
 func (c Config) Search(ctx context.Context, h *http.Client, query, lang string) ([]Result, error) {
+	return c.ask(ctx, h, query, lang, time.Time{})
+}
+
+// Latest is Search for the pages of the last week, as the engine dates them.
+func (c Config) Latest(ctx context.Context, h *http.Client, query, lang string, now time.Time) ([]Result, error) {
+	return c.ask(ctx, h, query, lang, now.AddDate(0, 0, -7))
+}
+
+func (c Config) ask(ctx context.Context, h *http.Client, query, lang string, since time.Time) ([]Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, engineTime)
 	defer cancel()
-	r, err := c.request(ctx, query, lang)
+	r, err := c.request(ctx, query, lang, since)
 	if err != nil {
 		return nil, err
 	}
@@ -102,7 +116,13 @@ func (c Config) Search(ctx context.Context, h *http.Client, query, lang string) 
 	if resp.StatusCode != http.StatusOK {
 		return nil, c.refusal(resp.StatusCode, body)
 	}
-	type page struct{ URL, Title string }
+	type page struct {
+		URL, Title string
+		// When, as each engine calls it.
+		Published1 string `json:"published_date"`
+		Published2 string `json:"publishedDate"`
+		Published3 string `json:"page_age"`
+	}
 	var got struct {
 		Results []page
 		Web     struct{ Results []page }
@@ -115,12 +135,13 @@ func (c Config) Search(ctx context.Context, h *http.Client, query, lang string) 
 	}
 	out := []Result{}
 	for _, p := range append(got.Results, got.Web.Results...) {
-		out = append(out, Result(p))
+		out = append(out, Result{URL: p.URL, Title: p.Title, Published: feed.ParseTime(cmp.Or(p.Published1, p.Published2, p.Published3))})
 	}
 	return out[:min(perSearch, len(out))], nil
 }
 
-func (c Config) request(ctx context.Context, query, lang string) (*http.Request, error) {
+// request asks for the pages since then, or for all when since is zero.
+func (c Config) request(ctx context.Context, query, lang string, since time.Time) (*http.Request, error) {
 	at := cmp.Or(base[c.Engine], c.URL+"/search")
 	post := func(body map[string]any) (*http.Request, error) {
 		raw, err := json.Marshal(body)
@@ -137,9 +158,17 @@ func (c Config) request(ctx context.Context, query, lang string) (*http.Request,
 	}
 	switch c.Engine {
 	case Tavily:
-		return post(map[string]any{"query": query, "max_results": perSearch, "search_depth": "basic"})
+		body := map[string]any{"query": query, "max_results": perSearch, "search_depth": "basic"}
+		if !since.IsZero() {
+			body["topic"], body["time_range"], body["include_published_date"] = "general", "week", true
+		}
+		return post(body)
 	case Exa:
-		return post(map[string]any{"query": query, "numResults": 10}) // more cost more
+		body := map[string]any{"query": query, "numResults": 10} // more cost more
+		if !since.IsZero() {
+			body["startPublishedDate"] = since.UTC().Format(time.RFC3339)
+		}
+		return post(body)
 	}
 	q := url.Values{"q": {query}}
 	if c.Engine == Brave {
@@ -147,9 +176,15 @@ func (c Config) request(ctx context.Context, query, lang string) (*http.Request,
 		q.Set("country", "ALL")
 		q.Set("search_lang", cmp.Or(lang, "en"))
 		q.Set("result_filter", "web")
+		if !since.IsZero() {
+			q.Set("freshness", "pw")
+		}
 	} else {
 		q.Set("format", "json")
 		q.Set("language", cmp.Or(lang, "all"))
+		if !since.IsZero() {
+			q.Set("time_range", "week")
+		}
 	}
 	r, err := http.NewRequestWithContext(ctx, http.MethodGet, at+"?"+q.Encode(), nil)
 	if err == nil && c.Engine == Brave {

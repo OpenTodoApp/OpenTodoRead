@@ -21,6 +21,7 @@ const page = (found: Partial<Discover>) => (
           words={words}
           found={{ ...notSearched, ...found }}
           onLook={nothing}
+          onFollowSubject={nothing}
           onOpen={nothing}
           onEngine={nothing}
         />

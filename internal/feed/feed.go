@@ -280,7 +280,7 @@ func parseXML(body []byte, base *url.URL) (*Feed, error) {
 		f.Picture = resolve(base, cover(x.Channel.Images))
 		for _, e := range append(x.Channel.Items, x.Items...) {
 			it := Item{URL: resolve(base, rssLink(e.Link)), Title: clean(e.Title.Text), Author: clean(firstOf(e.DCCreator, e.author())),
-				Content: firstOf(e.Encoded, e.Description), Published: parseTime(firstOf(e.PubDate, e.DCDate)),
+				Content: firstOf(e.Encoded, e.Description), Published: ParseTime(firstOf(e.PubDate, e.DCDate)),
 				EnclosureURL: resolve(base, e.Enclosure.URL), EnclosureType: e.Enclosure.Type, Seconds: seconds(e.Duration),
 				TranscriptURL: transcriptOf(e.Transcripts, x.Channel.Language, base), Picture: e.picture(base)}
 			it.GUID = firstOf(strings.TrimSpace(e.GUID), e.About, it.URL)
@@ -297,7 +297,7 @@ func parseXML(body []byte, base *url.URL) (*Feed, error) {
 			entry := rebase(base, e.Base)
 			body := e.text()
 			it := Item{URL: resolve(entry, atomLink(e.Link, "alternate")), Title: clean(e.Title.value()),
-				Content: firstOf(body.value(), e.Summary.value()), Published: parseTime(firstOf(e.Published, e.Updated)), Picture: e.picture(entry)}
+				Content: firstOf(body.value(), e.Summary.value()), Published: ParseTime(firstOf(e.Published, e.Updated)), Picture: e.picture(entry)}
 			if it.URL == "" && body.Src != "" { // content elsewhere: that is the article
 				it.URL = resolve(entry, body.Src)
 			}
@@ -358,7 +358,7 @@ func parseJSON(body []byte, base *url.URL) (*Feed, error) {
 	}
 	f := &Feed{Title: clean(j.Title), SiteURL: resolve(base, j.HomePage), Description: clean(j.Description), Picture: resolve(base, j.Icon)}
 	for _, e := range j.Items {
-		it := Item{URL: resolve(base, e.URL), Title: clean(e.Title), Published: parseTime(firstOf(e.DatePublished, e.DateModified)), Picture: resolve(base, firstOf(e.Image, e.Banner))}
+		it := Item{URL: resolve(base, e.URL), Title: clean(e.Title), Published: ParseTime(firstOf(e.DatePublished, e.DateModified)), Picture: resolve(base, firstOf(e.Image, e.Banner))}
 		switch {
 		case e.ContentHTML != "":
 			it.Content = e.ContentHTML
@@ -523,7 +523,8 @@ var layouts = []string{time.RFC3339Nano, time.RFC3339, time.RFC1123Z, time.RFC11
 var zones = map[string]int{"UT": 0, "GMT": 0, "Z": 0, "EST": -5, "EDT": -4, "CST": -6, "CDT": -5, "MST": -7, "MDT": -6,
 	"PST": -8, "PDT": -7, "CET": 1, "CEST": 2, "BST": 1, "IST": 5, "JST": 9, "AEST": 10, "AEDT": 11}
 
-func parseTime(s string) time.Time {
+// ParseTime reads a moment written as feeds and programs write it; zero for anything else.
+func ParseTime(s string) time.Time {
 	s = strings.TrimSpace(s)
 	for _, l := range layouts {
 		t, err := time.Parse(l, s)

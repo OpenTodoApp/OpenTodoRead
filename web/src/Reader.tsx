@@ -11,6 +11,7 @@ import {
 import { flushSync } from 'react-dom'
 import {
   api,
+  fetched,
   Refusal,
   type Category,
   type Chosen,
@@ -40,7 +41,7 @@ import { viewName } from './reader/filters'
 import { ListHeader } from './reader/ListHeader'
 import { SelectionBar, selectionBarRoom, type Bulk } from './reader/SelectionBar'
 import { useSelection } from './reader/useSelection'
-import { EmptyList, placeTitle, ProposalNote, SourceErrorNote, SuggestionNote } from './reader/ListNotes'
+import { EmptyList, placeTitle, ProposalNote, SourceErrorNote, SuggestionNote, WebNote } from './reader/ListNotes'
 import { MarkAllDialog } from './reader/MarkAllDialog'
 import { Pause, useEnough } from './reader/pace'
 import { Pills } from './reader/Pills'
@@ -257,10 +258,10 @@ export function Reader({
   const [adding, setAdding] = useState<false | 'site' | 'mail' | { address: string }>(false)
   // The subject to mute, from a search, while its dialog is open.
   const [muting, setMuting] = useState<string>()
-  // The watcher dialog: a new watcher, or the one to change.
   // The collection whose feed is open.
   const [sharing, setSharing] = useState('')
-  const [editing, setEditing] = useState<{ watcher?: Watcher } | null>(null)
+  // The watcher dialog: a new watcher, with its words when they are known, or the one to change.
+  const [editing, setEditing] = useState<{ watcher?: Watcher; words?: string; web?: boolean } | null>(null)
   // The article being dragged, with the category it is kept under; and the one a new collection is being named for.
   const [held, setHeld] = useState<{ item: Item; keptIn?: string } | null>(null)
   const [categories, setCategories] = useState<Category[]>([])
@@ -537,6 +538,25 @@ export function Reader({
       })
     }
   }
+
+  // The watcher shown, as it is now. While it looks on the web it is asked again, and then what it found is listed.
+  const watcherHere = place.watcher && (watchers.find((w) => w.id === place.watcher!.id) ?? place.watcher)
+  const looking = !!watcherHere?.webNow
+  useEffect(() => {
+    if (!looking) return
+    const t = setInterval(
+      () =>
+        api.watchers().then(
+          (r) => setWatchers(r.watchers),
+          () => {},
+        ),
+      3000,
+    )
+    return () => {
+      clearInterval(t)
+      setPlaceOnly((p) => (p.watcher ? { ...p } : p))
+    }
+  }, [looking, setWatchers])
 
   function watcherSaved(w: Watcher) {
     setEditing(null)
@@ -1625,6 +1645,7 @@ export function Reader({
                 onSources={() => openPage('/sources')}
                 onStats={() => openPage('/statistics')}
                 onNewWatcher={() => setEditing({})}
+                onFollowSubject={(subject) => setEditing({ words: subject, web: true })}
                 onMenu={() => setMenu(true)}
               />
             </div>
@@ -1724,7 +1745,7 @@ export function Reader({
                           : undefined
                       }
                       onNotify={
-                        currentSource && !demo && currentSource.url !== 'saved:'
+                        currentSource && !demo && fetched(currentSource)
                           ? {
                               on: !!currentSource.notify,
                               run: () => void notifySource(currentSource, !currentSource.notify),
@@ -1738,7 +1759,7 @@ export function Reader({
                       onMute={place.watcher ? undefined : () => setMuting(typed.trim())}
                       onEdit={
                         place.watcher
-                          ? { label: words.editWatcher, run: () => setEditing({ watcher: place.watcher }) }
+                          ? { label: words.editWatcher, run: () => setEditing({ watcher: watcherHere }) }
                           : undefined
                       }
                       onKeep={
@@ -1794,6 +1815,7 @@ export function Reader({
                       }
                     />
                   )}
+                  {watcherHere && <WebNote words={words} watcher={watcherHere} onEngine={() => discover.ask(true)} />}
                   <div className="px-4">
                     <Problem>{list.problem}</Problem>
                   </div>
@@ -1887,6 +1909,11 @@ export function Reader({
                       onAll={
                         (place.source || place.folder) && place.show === 'unread' && !place.q
                           ? () => setPlace({ ...place, show: 'read' })
+                          : undefined
+                      }
+                      onWeb={
+                        watcherHere && !watcherHere.web && !demo
+                          ? () => setEditing({ watcher: watcherHere, web: true })
                           : undefined
                       }
                     />
@@ -2179,6 +2206,8 @@ export function Reader({
         <WatcherDialog
           words={words}
           watcher={editing.watcher}
+          typed={editing.words}
+          web={editing.web}
           demo={demo}
           onClose={() => setEditing(null)}
           onSaved={watcherSaved}
@@ -2192,6 +2221,7 @@ export function Reader({
           onClose={() => (discover.problem === 'no_engine' ? discover.close() : discover.ask(false))}
           onReady={() => {
             discover.ask(false)
+            void followed.reload() // what could not look on the web tries again
             if (discover.about) void discover.search(discover.about)
           }}
         />

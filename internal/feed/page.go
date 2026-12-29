@@ -588,7 +588,7 @@ func summaryIn(record *html.Node, title string) string {
 func dateIn(record *html.Node, address string) time.Time {
 	for c := range record.Descendants() {
 		if c.Type == html.ElementNode && c.Data == "time" {
-			if t := parseTime(attr(c, "datetime")); !t.IsZero() {
+			if t := ParseTime(attr(c, "datetime")); !t.IsZero() {
 				return t
 			}
 		}

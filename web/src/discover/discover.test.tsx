@@ -32,7 +32,16 @@ function Page({ onFollowed = nothing }: { onFollowed?: () => void }) {
     <>
       <button onClick={() => void found.search('physics')}>go</button>
       {found.asking && <p>asked for an engine</p>}
-      {found.about && <FoundSites words={en} found={found} onLook={nothing} onOpen={nothing} onEngine={nothing} />}
+      {found.about && (
+        <FoundSites
+          words={en}
+          found={found}
+          onLook={nothing}
+          onFollowSubject={nothing}
+          onOpen={nothing}
+          onEngine={nothing}
+        />
+      )}
     </>
   )
 }
@@ -96,6 +105,7 @@ it('shows two articles where a site describes itself with nothing', () => {
       words={en}
       found={{ ...notSearched, about: 'physics', sites: found }}
       onLook={nothing}
+      onFollowSubject={nothing}
       onOpen={nothing}
       onEngine={nothing}
     />,

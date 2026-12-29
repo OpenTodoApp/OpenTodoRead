@@ -11,6 +11,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Notifications in the phone apps,** for watchers and for sources, with no server of ours in between: the app asks yours. On Android that
   is about every 15 minutes; on an iPhone iOS decides when, and it can be hours. It needs the next version of the apps.
 - *For scripts and agents:* `notify` in `POST /api/v1/sources/bulk`; `otr sources ID -notify on`; `notify` in the tool `change_sources`.
+- **Follow a subject on the whole web.** A watcher can also find new articles on sites you do not follow: tick **Look on the whole web too**, or
+  search a subject in Explore and choose **Follow this subject on the whole web**. It uses the search engine you connected, with your
+  own key, three times a day; articles come in under the name of their site, with the watcher's dot and notifications.
+- *For scripts and agents:* `web` on watchers in the API; `otr watch -web on`; `web` in the tools `watch` and `change_watcher`.
 - **Read an article in pages, like a book.** Choose **Pages** in the **Aa** menu of an article, or of a web page you kept, and it turns a page
   at a time instead of scrolling: two pages side by side on a wide window, one on a phone. Swipe or tap at the sides, press the arrows or the
   space bar, or turn the wheel. It opens at the page where you stopped, and turns by itself while the article is read aloud. Each device keeps

@@ -49,7 +49,7 @@ type careSummary struct {
 
 func careOf(sub store.Subscription, st *store.SourceStats, weight int, now time.Time) string {
 	switch {
-	case sub.URL == store.SavedSourceURL: // it brings what the person puts there, and nothing by itself
+	case sub.URL == store.SavedSourceURL, sub.URL == store.WebSourceURL: // one has what the person puts there, the other what their watchers find
 		return ""
 	case sub.Failures > 0:
 		return careBroken

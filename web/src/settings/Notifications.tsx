@@ -1,5 +1,5 @@
 import { useEffect, useId, useState } from 'react'
-import { api, Refusal, type Device, type Source, type Watcher } from '../api'
+import { api, fetched, Refusal, type Device, type Source, type Watcher } from '../api'
 import type { Words } from '../i18n/words'
 import { asksFrom, type Asks } from '../notify/app'
 import { tryHere, useDevices, whyNot, type Hurdle, type Tried } from '../notify/device'
@@ -127,7 +127,7 @@ export function NotificationsView({
     setTouched((list) => [...list, s.id])
     onSource(s, notify)
   }
-  const follows = (sources ?? []).filter((s) => s.url !== 'saved:')
+  const follows = (sources ?? []).filter(fetched)
   const listed = follows.filter((s) => s.notify || touched.includes(s.id))
   const left = follows.filter((s) => !listed.includes(s))
   const others = (devices ?? []).filter((d) => !d.here)

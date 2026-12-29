@@ -697,7 +697,20 @@ var migrations = []string{
 	 CREATE INDEX item_edits_item ON item_edits (item_id, page, until);
 	 ALTER TABLE item_pages ADD COLUMN look_at INTEGER NOT NULL DEFAULT 0; -- 0: not again; 1: at the next pass
 	 CREATE INDEX item_pages_look ON item_pages (look_at) WHERE look_at > 0;`,
-	// 65: sources that notify, phone apps that are notified by asking, and what they are told (notices.go).
+	// 65: watchers that look on the web too (webwatch.go), and what each was given there, by a sum of its address: 0 for
+	// what was not an article for it.
+	`ALTER TABLE watchers ADD COLUMN web INTEGER NOT NULL DEFAULT 0;
+	 ALTER TABLE watchers ADD COLUMN lang TEXT NOT NULL DEFAULT '';
+	 ALTER TABLE watchers ADD COLUMN web_at INTEGER NOT NULL DEFAULT 0; -- when it last looked there
+	 ALTER TABLE watchers ADD COLUMN web_problem TEXT NOT NULL DEFAULT ''; -- why it could not, as a code of the API
+	 CREATE TABLE web_seen (
+	   watcher_id TEXT NOT NULL REFERENCES watchers(id) ON DELETE CASCADE,
+	   sum BLOB NOT NULL,
+	   item_id INTEGER NOT NULL,
+	   seen_at INTEGER NOT NULL,
+	   PRIMARY KEY (watcher_id, sum)
+	 ) STRICT, WITHOUT ROWID;`,
+	// 66: sources that notify, phone apps that are notified by asking, and what they are told (notices.go).
 	`ALTER TABLE subscriptions ADD COLUMN notify INTEGER NOT NULL DEFAULT 0;
 	 ALTER TABLE subscriptions ADD COLUMN notify_from INTEGER NOT NULL DEFAULT 0; -- the last item told, or -1 until its first fetch
 	 ALTER TABLE push_devices ADD COLUMN app INTEGER NOT NULL DEFAULT 0; -- a phone app: it asks, and has no address

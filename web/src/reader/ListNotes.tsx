@@ -1,4 +1,5 @@
-import type { PickProposal, Source, Suggestion } from '../api'
+import type { PickProposal, Source, Suggestion, Watcher } from '../api'
+import { problemOf } from '../discover/WebEngine'
 import type { Words } from '../i18n/words'
 import { Button, Icon } from '../ui'
 import { readFilters } from './filters'
@@ -89,6 +90,26 @@ export function SourceErrorNote({ words, source, onRefresh }: { words: Words; so
   )
 }
 
+/** What a watcher is doing on the web: looking, or why it cannot. Nothing when all is well. */
+export function WebNote({ words, watcher, onEngine }: { words: Words; watcher: Watcher; onEngine: () => void }) {
+  if (!watcher.web) return null
+  if (watcher.webNow)
+    return (
+      <p role="status" className="mb-2 flex items-center gap-2 px-5 py-2 text-meta text-muted lg:px-0">
+        <Icon name="globe" size="xs" className="motion-safe:animate-pulse" /> {words.watcherWebNow}
+      </p>
+    )
+  if (!watcher.webProblem) return null
+  return (
+    <p className="mx-2 mb-2 rounded-card bg-danger-soft px-4 py-2 text-meta text-danger">
+      {problemOf(words, watcher.webProblem)}{' '}
+      <Button variant="link" onClick={onEngine}>
+        {words.find.change}
+      </Button>
+    </p>
+  )
+}
+
 /** An empty list, and why: no sources yet, nothing found, or nothing left in the place. */
 export function EmptyList({
   words,
@@ -97,6 +118,7 @@ export function EmptyList({
   onAdd,
   onImport,
   onAll,
+  onWeb,
 }: {
   words: Words
   place: Place
@@ -106,6 +128,8 @@ export function EmptyList({
   onImport: () => void
   /** Shows the articles already read too, of a source or a folder with nothing unread. */
   onAll?: () => void
+  /** Lets the watcher look on the web too. */
+  onWeb?: () => void
 }) {
   const [title, body] = noSources
     ? [words.noSources, words.noSourcesBody]
@@ -137,6 +161,11 @@ export function EmptyList({
           </Button>
           <Button onClick={onImport}>{words.importFile}</Button>
         </div>
+      )}
+      {!noSources && onWeb && (
+        <Button className="mt-2" onClick={onWeb}>
+          <Icon name="globe" size="sm" /> {words.watcherWeb}
+        </Button>
       )}
       {!noSources && onAll && (
         <Button className="mt-2" onClick={onAll}>
