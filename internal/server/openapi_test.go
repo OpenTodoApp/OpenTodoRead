@@ -46,7 +46,7 @@ type routeCalls struct {
 	body      *shape // JSON bodies of calls that succeeded
 	bodyType  string // the media type of a body that is not JSON
 	answers   map[int]*shape
-	media     map[int]string // the media type of an answer that is not JSON
+	media     map[int]map[string]bool // the media types of an answer that is not JSON
 	errors    map[int]map[string]bool
 	succeeded bool
 }
@@ -62,7 +62,7 @@ func record(s *Server, r *http.Request, body []byte, w *httptest.ResponseRecorde
 	c := recorded.calls[pattern]
 	if c == nil {
 		c = &routeCalls{params: map[string]*shape{}, query: map[string]*shape{}, answers: map[int]*shape{},
-			media: map[int]string{}, errors: map[int]map[string]bool{}}
+			media: map[int]map[string]bool{}, errors: map[int]map[string]bool{}}
 		recorded.calls[pattern] = c
 	}
 	_, path, _ := strings.Cut(pattern, " ")
@@ -113,7 +113,12 @@ func record(s *Server, r *http.Request, body []byte, w *httptest.ResponseRecorde
 			c.answers[w.Code].add(v)
 		}
 	default:
-		c.media[w.Code], _, _ = strings.Cut(ct, ";")
+		if kind, _, _ := strings.Cut(ct, ";"); kind != "" {
+			if c.media[w.Code] == nil {
+				c.media[w.Code] = map[string]bool{}
+			}
+			c.media[w.Code][kind] = true
+		}
 	}
 }
 
@@ -517,8 +522,12 @@ func buildOpenAPI(routes []route) (map[string]any, []string) {
 		for code, sh := range c.answers {
 			answer := map[string]any{"description": http.StatusText(code)}
 			switch {
-			case c.media[code] != "":
-				answer["content"] = map[string]any{c.media[code]: map[string]any{"schema": map[string]any{"type": "string", "format": "binary"}}}
+			case len(c.media[code]) > 0:
+				content := map[string]any{}
+				for kind := range c.media[code] {
+					content[kind] = map[string]any{"schema": map[string]any{"type": "string", "format": "binary"}}
+				}
+				answer["content"] = content
 			case code != http.StatusNoContent && len(sh.types) > 0:
 				answer["content"] = map[string]any{"application/json": map[string]any{"schema": sh.schema()}}
 			}
