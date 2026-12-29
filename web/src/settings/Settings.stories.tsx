@@ -3,7 +3,9 @@ import { useState, type ReactNode } from 'react'
 import { it as words } from '../i18n/words'
 import { Button, Select, SettingRow, SettingsSection } from '../ui'
 import { api } from '../api'
+import { uk } from '../i18n/uk'
 import { About as AboutPage } from './About'
+import { Account as AccountPage } from './Account'
 import { Muted as MutedSection } from './Muted'
 import { Analysis } from './AI'
 import { Listening as ListeningPage } from './Listening'
@@ -202,3 +204,8 @@ const connected = (name: string): StoryObj => ({
 })
 export const TokensClaude = connected(words.connect.claude.name)
 export const TokensClaudeCode = connected(words.connect.claudeCode.name)
+
+// The account in Ukrainian, with the choice of the language.
+export const Ukrainian: StoryObj = {
+  render: () => page(uk.account, <AccountPage {...props} words={uk} onMe={() => {}} onOut={() => {}} />),
+}

@@ -31,6 +31,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
   headings; without them they are the headings, as before. It is for the books you add from now on. Thanks to giba0 (@giba0).
 - *For scripts and agents:* `chapters` on a book read on its own (`GET /api/v1/items/{id}`): the name, the depth, and the id in
   `content` where each starts.
+- **Lists as cards.** The grid button at the top of a list shows its articles as cards with their pictures, as Today and Explore do,
+  and back to rows. The choice is kept on the device, and lists stay rows until you press it. A card decides as a row does. Thanks to
+  winslowb (@winslowb).
+- **Українська.** Read speaks Ukrainian, whole: the app, the reasons of your five and the digests in OpenTodo. It follows the language
+  of your device, and *Settings › Account › Interface language* chooses another one, for each device. Thanks to Oleksandr (@kryvets).
 - **Read starts again on shared web hosting.** Since 0.8.0 the program stopped at once where the system has no `/proc`, as on some
   Plesk hosting. It starts, and PDFs are still read in a process apart.
 - **Translate into your language.** Articles and the words you select are translated into the language you choose above a translation or in

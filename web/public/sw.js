@@ -90,9 +90,14 @@ async function found(m) {
 
 // A test is always a new notification, and the settings are told that it came (web/src/notify/device.ts).
 async function tried() {
-  const italian = (navigator.languages ?? [navigator.language]).find((l) => /^(it|en)/.test(l))?.startsWith('it')
+  const says = {
+    en: 'Notifications arrive on this device.',
+    it: 'Le notifiche arrivano su questo dispositivo.',
+    uk: 'Сповіщення надходять на цей пристрій.',
+  }
+  const spoken = (navigator.languages ?? [navigator.language]).map((l) => l.slice(0, 2)).find((l) => l in says)
   await self.registration.showNotification('OpenTodo Read', {
-    body: italian ? 'Le notifiche arrivano su questo dispositivo.' : 'Notifications arrive on this device.',
+    body: says[spoken ?? 'en'],
     icon: '/icon-192.png',
     badge: '/badge-96.png',
   })

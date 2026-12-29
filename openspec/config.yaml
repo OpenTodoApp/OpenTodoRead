@@ -16,7 +16,7 @@ context: |
   - One server, one person. No accounts for others, no roles; a household runs a Read each.
   Stack: Go (standard library HTTP) and SQLite (modernc, no cgo); React, TypeScript, Vite,
   Tailwind, Dexie; one container. CLI, MCP and a REST API are first-class.
-  Artifacts, code and commits are in English; the app is in English and Italian.
+  Artifacts, code and commits are in English; the app is in English, Italian and Ukrainian.
 
 rules:
   proposal:

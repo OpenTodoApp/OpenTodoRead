@@ -1,15 +1,17 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './App'
-import { wordsFor } from './i18n/words'
+import { loadWords, preferredLanguages } from './i18n/language'
+import { languageFor } from './i18n/words'
 import './index.css'
 import { catchThemeLink } from './theme/link'
 import './theme/zoom'
 import { Tips } from './ui'
 
 catchThemeLink()
-const words = wordsFor(navigator.languages)
-document.documentElement.lang = words === wordsFor(['it']) ? 'it' : 'en'
+const language = languageFor(preferredLanguages(navigator.languages))
+const words = await loadWords(language)
+document.documentElement.lang = language
 document.title = words.name
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
