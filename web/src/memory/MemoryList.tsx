@@ -82,7 +82,7 @@ export function KeptRow({
         type="button"
         onClick={onOpen}
         aria-current={active ? 'true' : undefined}
-        className={`flex w-full cursor-pointer flex-col gap-2 rounded-card px-4 py-3 text-left max-lg:rounded-none ${active ? 'bg-surface shadow-2' : 'hover:bg-hover'}`}
+        className={`flex w-full cursor-pointer flex-col gap-2 rounded-card px-4 py-3 text-left max-lg:rounded-none ${active ? 'bg-selected' : 'hover:bg-hover'}`}
       >
         <span className="flex min-w-0 items-center gap-2 text-meta text-muted">
           <span
@@ -94,10 +94,10 @@ export function KeptRow({
           <span aria-hidden="true">·</span>
           <span className="shrink-0">{words.keptOn(when(k.keptAt, lang, now))}</span>
         </span>
-        <span className="line-clamp-2 text-[0.9375rem] leading-[1.35] font-semibold text-strong">{k.title}</span>
+        <span className="line-clamp-2 font-serif text-[1.0625rem] leading-snug text-strong">{k.title}</span>
         {first && (
           <span className="flex flex-col gap-1">
-            <span className="line-clamp-3 border-l-2 border-accent pl-3 font-serif text-[0.9375rem] leading-[1.5] text-default">
+            <span className="line-clamp-3 border-l-2 border-accent pl-3 font-serif text-[0.9375rem] leading-[1.5] text-muted">
               {first.quote}
             </span>
             {first.note && (

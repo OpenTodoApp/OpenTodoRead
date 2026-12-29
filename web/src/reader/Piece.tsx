@@ -7,7 +7,7 @@ import { CardSheet } from './CardSheet'
 import { isEpisode, minutesOf } from './episodes'
 import type { Decide } from './ItemRow'
 import { when } from './place'
-import { plain } from './plain'
+import { lead as firstWords } from './plain'
 import { whereIs } from '../library/when'
 import { reasonsOf } from './reasons'
 import { stateOf } from './state'
@@ -61,7 +61,7 @@ export function Piece({
   // The address of a picture that did not come: the card is then one of words alone.
   const [missing, setMissing] = useState('')
   const picture = item.picture && item.picture !== missing ? item.picture : undefined
-  const lead = useMemo(() => plain(item.summary), [item.summary])
+  const lead = useMemo(() => firstWords(item.summary), [item.summary])
   const hold = useHold(decide || onCorrect ? () => setSheet(true) : undefined)
   const leaving = decide?.leaving
   const grab =
@@ -118,9 +118,7 @@ export function Piece({
       <div {...hold} className="group/piece relative min-h-0 min-w-0">
         <Swipe
           words={words}
-          className={
-            inList ? 'h-full rounded-card bg-canvas max-lg:bg-surface' : decide ? 'rounded-card bg-surface' : ''
-          }
+          className={inList ? 'h-full rounded-card bg-surface' : decide ? 'rounded-card bg-surface' : ''}
           onLater={decide && (() => decide.onLater(item, 'someday'))}
           onSkip={decide && (() => decide.onSkip(item))}
         >
@@ -158,7 +156,7 @@ export function Piece({
             <article
               className={`relative flex items-start gap-4 rounded-card ${
                 inList
-                  ? `h-full p-3 max-lg:p-4 ${active ? 'bg-surface shadow-2' : decide?.selected ? 'bg-selected-row' : 'hover:bg-selected-row'}`
+                  ? `h-full p-3 max-lg:p-4 ${active ? 'bg-selected' : decide?.selected ? 'bg-selected-row' : 'hover:bg-selected-row'}`
                   : ring(decide)
               }`}
             >

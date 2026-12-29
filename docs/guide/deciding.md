@@ -27,7 +27,9 @@ Lists start from the newest. The two arrows at the top of a list turn it around,
 
 ## The text of an article
 
-The two letters above an article make its text larger, up to one and a half times, and its column narrower or wider. Each device keeps its own choice. On a phone the text always fills the screen, so there is only the size.
+The two letters above an article make its text larger, up to one and a half times, bring its lines closer or further apart, and make its column narrower or wider. On a phone the text always fills the screen, so there is no width.
+
+You also choose the typeface: the one of your device, **Literata**, made for books, **Inter**, or **Atkinson**, whose letters are easy to tell apart. Titles follow it. Each device keeps its own choices, and the typefaces come from your server.
 
 Leave an article half read and it opens at the same paragraph the next time, on your other devices too. Once you have reached its end it opens from the top.
 

@@ -46,6 +46,20 @@ func TestOneLibrary(t *testing.T) {
 	b.must(200, "GET", bridges, nil)
 	expect("recent", "Bridges started")
 	expect("toread", "Bridges started")
+	// A day with fewer than five goes on with what waits, each article once.
+	today := b.must(200, "GET", "/api/v1/today", nil)
+	var picked, waiting []any
+	for _, p := range today["picks"].([]any) {
+		picked = append(picked, p.(map[string]any)["id"])
+	}
+	if w, ok := today["waiting"].([]any); ok {
+		for _, it := range w {
+			waiting = append(waiting, it.(map[string]any)["id"])
+		}
+	}
+	if !slices.Contains(waiting, ids["Bridges"]) || slices.ContainsFunc(waiting, func(id any) bool { return slices.Contains(picked, id) }) {
+		t.Errorf("today: %v and waiting %v", picked, waiting)
+	}
 	if a := b.must(200, "GET", "/api/v1/items?show=recent", nil)["items"].([]any)[0].(map[string]any); a["touched"] != "2026-12-20T09:00:00Z" || a["readAt"] != nil {
 		t.Errorf("touched: %v", a)
 	}

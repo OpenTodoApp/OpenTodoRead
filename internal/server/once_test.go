@@ -176,6 +176,17 @@ func TestTheFiveHaveANewsOnce(t *testing.T) {
 			id = it["id"].(float64)
 		}
 	}
+	// Under To read in another version, it does not stand below the five a second time.
+	for _, x := range today["picks"].([]any) {
+		if it := x.(map[string]any); it["id"] == id {
+			other := it["versions"].([]any)[0].(map[string]any)["id"].(float64)
+			b.must(204, "PATCH", fmt.Sprintf("/api/v1/items/%.0f", other), map[string]any{"later": "someday"})
+			if w := b.must(200, "GET", "/api/v1/today", nil)["waiting"]; w != nil {
+				t.Errorf("the news waits below itself: %v", w)
+			}
+			b.must(204, "PATCH", fmt.Sprintf("/api/v1/items/%.0f", other), map[string]any{"state": "new", "later": ""})
+		}
+	}
 	all, err := s.candidates(t.Context(), "en")
 	if err != nil || len(all) != 4 {
 		t.Fatalf("%d candidates, %v", len(all), err)

@@ -6,7 +6,7 @@ import { CardSheet } from './CardSheet'
 import { CollectMenu, LaterMenu, Popover } from './DecideMenus'
 import { isEpisode, minutesOf } from './episodes'
 import { putOff, when } from './place'
-import { plain } from './plain'
+import { lead as firstWords } from './plain'
 import { ReasonList } from './ReasonList'
 import { whereIs } from '../library/when'
 import { reasonsOf } from './reasons'
@@ -43,6 +43,7 @@ export function ItemRow({
   item,
   number,
   within,
+  sourced = true,
   words,
   lang,
   active = false,
@@ -57,6 +58,8 @@ export function ItemRow({
   number?: number
   /** The collection whose list it is in: its name is over the list. */
   within?: string
+  /** Whether it says its source: not in the list of one. */
+  sourced?: boolean
   words: Words
   lang: string
   active?: boolean
@@ -79,7 +82,7 @@ export function ItemRow({
   const chips = item.labels.filter((l) => l !== item.byRule && l !== within)
   const temporary = new Set(item.aiLabels?.filter((l) => l.temporary).map((l) => l.label))
   // On a phone a card shows a few words of the article under its title, as a reader's list does.
-  const excerpt = useMemo(() => plain(item.summary), [item.summary])
+  const excerpt = useMemo(() => firstWords(item.summary), [item.summary])
   const lead = excerpt && excerpt !== item.title ? excerpt : ''
   // "New" says nothing on a phone, where an unread title is already bold.
   const fresh = why && reasons[0].icon === 'clock' && !item.later
@@ -125,20 +128,22 @@ export function ItemRow({
         >
           <Swipe
             words={words}
-            className={`rounded-card max-lg:rounded-none ${decide ? 'bg-canvas max-lg:bg-surface' : ''}`}
+            className={`rounded-card max-lg:rounded-none ${decide ? 'bg-surface' : ''}`}
             onLater={decide && (() => decide.onLater(item, 'someday'))}
             onSkip={decide && (() => decide.onSkip(item))}
           >
             <div
-              className={`relative flex flex-col gap-1 rounded-card px-3 py-3 max-lg:rounded-none max-lg:px-4 ${
-                active ? 'bg-surface shadow-2' : decide?.selected ? 'bg-selected-row' : 'hover:bg-selected-row'
+              className={`relative flex flex-col gap-1 rounded-card px-3 py-3 max-lg:rounded-none max-lg:px-3 ${
+                active ? 'bg-selected' : decide?.selected ? 'bg-selected-row' : 'hover:bg-selected-row'
               }`}
             >
               <div
                 className={`flex h-5 min-w-0 items-center gap-2 text-meta text-muted ${room} ${acts ? 'pointer-coarse:lg:pe-9' : ''}`}
               >
                 {number && <span className="min-w-4 shrink-0 tabular-nums">{number}</span>}
-                {item.read ? (
+                {stateOf(item) === 'skipped' ? (
+                  <Icon name="chevrons-right" size="xs" label={words.skipped} className="shrink-0" />
+                ) : item.read ? (
                   <Icon name="check" size="xs" label={words.alreadyRead} className="shrink-0 text-accent" />
                 ) : started ? (
                   <Icon name="book-open" size="xs" label={words.library.started} className="shrink-0 text-accent" />
@@ -166,10 +171,10 @@ export function ItemRow({
                     />
                   )
                 )}
-                <span className="truncate">{item.source}</span>
+                {sourced && <span className="truncate">{item.source}</span>}
                 {minutes ? (
                   <>
-                    <span aria-hidden="true">·</span>
+                    {sourced && <span aria-hidden="true">·</span>}
                     <span className="shrink-0 tabular-nums">
                       {(item.position ? words.minutesLeft : words.minutes)(minutes)}
                     </span>
@@ -233,7 +238,7 @@ export function ItemRow({
                 className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
               >
                 <span
-                  className={`line-clamp-2 text-body font-semibold max-lg:text-title ${item.read ? 'text-muted' : 'text-strong'}`}
+                  className={`line-clamp-2 font-serif text-[1.0625rem] leading-snug max-lg:text-[1.1875rem] ${item.read ? 'text-muted' : 'text-strong'}`}
                 >
                   {item.title}
                 </span>

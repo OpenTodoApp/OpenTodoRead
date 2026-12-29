@@ -650,7 +650,14 @@ var migrations = []string{
 	   hash BLOB NOT NULL UNIQUE,
 	   made_at INTEGER NOT NULL
 	 ) STRICT;`,
-	// 61: the lists show each piece of news once (OpenSpec change news-once), so a story must hold one alone. Those made
+	// 61: the articles the AI has still to read for a rule on what they are about (asking.go).
+	`CREATE TABLE rule_waiting (
+	   rule_id TEXT NOT NULL REFERENCES rules(id) ON DELETE CASCADE,
+	   item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+	   PRIMARY KEY (rule_id, item_id)
+	 ) STRICT, WITHOUT ROWID;
+	 CREATE INDEX rule_waiting_item ON rule_waiting (item_id);`,
+	// 62: the lists show each piece of news once (OpenSpec change news-once), so a story must hold one alone. Those made
 	// before were found by the vectors only; the articles of the last days find theirs again at the next pass.
 	`DELETE FROM stories;`,
 }

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"unicode"
@@ -94,6 +95,19 @@ func (demo) ask(_ context.Context, p Prompt) (string, Tokens, error) {
 		return p.Data, Tokens{}, nil // the text as it is: a pretend model speaks no language
 	case TaskRule:
 		return demoRule(strings.TrimPrefix(p.Ask, "Sentence: ")), Tokens{}, nil
+	case TaskAbout:
+		// The demo takes the articles whose title or text has one of the long words of what the rule says.
+		fit := []int{}
+		for _, a := range pieces {
+			for _, w := range frequent(p.Ask[strings.Index(p.Ask, "\n")+1:], 20) {
+				if strings.Contains(strings.ToLower(a.title+" "+a.text), w) {
+					fit = append(fit, a.n)
+					break
+				}
+			}
+		}
+		raw, err := json.Marshal(fit)
+		return string(raw), Tokens{}, err
 	case TaskPick:
 		why := map[bool]string{true: "(Demo) Scelto senza modello, tra i primi", false: "(Demo) Chosen without a model, among the first"}[it]
 		var out []map[string]any
@@ -162,12 +176,19 @@ func (demo) ask(_ context.Context, p Prompt) (string, Tokens, error) {
 // demoRule reads a sentence the way a person types it to the demo: the last long word is what to look for.
 func demoRule(sentence string) string {
 	low := strings.ToLower(sentence)
-	action, label := "read", ""
+	action := map[string]string{"do": "read"}
+	has := func(any ...string) bool {
+		return slices.ContainsFunc(any, func(w string) bool { return strings.Contains(low, w) })
+	}
 	switch {
-	case strings.Contains(low, "salva") || strings.Contains(low, "conserva") || strings.Contains(low, "keep") || strings.Contains(low, "save"):
-		action = "keep"
-	case strings.Contains(low, "etichett") || strings.Contains(low, "label"):
-		action = "label"
+	case has("conserva", "salva", "keep", "save", "збереж", "сохран"):
+		action["do"] = "keep"
+	case has("raccolta", "collection", "etichett", "label", "колекц", "коллекц"):
+		action["do"] = "label"
+	case has("weekend"):
+		action["do"], action["until"] = "later", "weekend"
+	case has("più tardi", "rimanda", "later", "put off", "пізніше", "позже"):
+		action["do"], action["until"] = "later", "someday"
 	}
 	var word string
 	for _, w := range strings.FieldsFunc(low, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
@@ -176,12 +197,17 @@ func demoRule(sentence string) string {
 		}
 	}
 	if word == "" {
-		return `{"words": []}`
+		return `{"when": [], "then": []}`
 	}
-	if action == "label" {
-		label = word
+	if action["do"] == "label" {
+		r := []rune(word)
+		action["label"] = strings.ToUpper(string(r[:1])) + string(r[1:])
 	}
-	raw, _ := json.Marshal(map[string]any{"words": []string{word}, "field": "any", "source": "", "action": action, "label": label})
+	when := []map[string]any{{"field": "any", "values": []string{word}}}
+	if has("podcast", "подкаст") {
+		when = append(when, map[string]any{"field": "kind", "values": []string{"podcast"}})
+	}
+	raw, _ := json.Marshal(map[string]any{"when": when, "then": []any{action}, "left": ""})
 	return string(raw)
 }
 
@@ -212,7 +238,7 @@ func init() {
 	for _, w := range strings.Fields(`segna letti letto lette leggi salva salvali etichetta parlano parla tutti
 		quelli quello quella sono degli delle della dello mark read save label everything about that with from which their there
 		these those would could should articles article articoli articolo where while other after before through between
-		because people really another always without within`) {
+		because people really about weekend podcast raccolta collection metti mettili conserva rimanda rimandali tardi parlano this true article fits another always without within`) {
 		demoStop[w] = true
 	}
 }

@@ -35,7 +35,7 @@ func (s *Server) itemRoutes() {
 	s.handle("GET /api/v1/rules", signedIn, s.rules)
 	s.handle("POST /api/v1/rules", signedIn, s.addRule)
 	s.handle("PATCH /api/v1/rules/{id}", signedIn, s.changeRule)
-	s.handle("POST /api/v1/rules/preview", signedIn, s.previewRule)
+	s.handle("POST /api/v1/rules/preview", signedIn, s.patiently(s.previewRule))
 	s.handle("DELETE /api/v1/rules/{id}", signedIn, s.deleteRule)
 	s.handle("GET /api/v1/suggestions", signedIn, s.suggestions)
 	s.handle("POST /api/v1/suggestions/dismiss", signedIn, s.dismiss)
@@ -710,7 +710,11 @@ func (s *Server) rules(w http.ResponseWriter, r *http.Request, v *visitor) error
 	if list == nil {
 		list = []store.Rule{}
 	}
-	s.answer(w, http.StatusOK, map[string]any{"rules": list})
+	_, ready, err := s.loadAI(r.Context())
+	if err != nil {
+		return err
+	}
+	s.answer(w, http.StatusOK, map[string]any{"rules": list, "ai": ready})
 	return nil
 }
 
@@ -726,14 +730,37 @@ type ruleChange struct {
 	Paused *bool `json:"paused"`
 }
 
+// addedRule keeps a new rule, and has the AI read for it soon when it asks.
+func (s *Server) addedRule(ctx context.Context, r *store.Rule) (int, error) {
+	if err := s.canAsk(ctx, r); err != nil {
+		return 0, err
+	}
+	n, err := s.Store.AddRule(ctx, r, s.Now())
+	if err != nil {
+		return 0, ruleErr(err)
+	}
+	return s.readFor(ctx, r, n)
+}
+
+func (s *Server) changedRule(ctx context.Context, r *store.Rule, paused *bool) (int, error) {
+	if err := s.canAsk(ctx, r); err != nil {
+		return 0, err
+	}
+	n, err := s.Store.ChangeRule(ctx, r, paused, s.Now())
+	if err != nil {
+		return 0, ruleErr(err)
+	}
+	return s.readFor(ctx, r, n)
+}
+
 func (s *Server) addRule(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	var in store.Rule
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	n, err := s.Store.AddRule(r.Context(), &in, s.Now())
+	n, err := s.addedRule(r.Context(), &in)
 	if err != nil {
-		return ruleErr(err)
+		return err
 	}
 	s.answer(w, http.StatusCreated, map[string]any{"rule": in, "applied": n})
 	return nil
@@ -745,9 +772,9 @@ func (s *Server) changeRule(w http.ResponseWriter, r *http.Request, v *visitor) 
 		return err
 	}
 	in.ID = r.PathValue("id")
-	n, err := s.Store.ChangeRule(r.Context(), &in.Rule, in.Paused, s.Now())
+	n, err := s.changedRule(r.Context(), &in.Rule, in.Paused)
 	if err != nil {
-		return ruleErr(err)
+		return err
 	}
 	s.answer(w, http.StatusOK, map[string]any{"rule": in.Rule, "applied": n})
 	return nil
@@ -756,22 +783,20 @@ func (s *Server) changeRule(w http.ResponseWriter, r *http.Request, v *visitor) 
 // previewDays is how far back a rule's preview looks.
 const previewDays = 30
 
-// previewRule says what a rule would match in the last previewDays, before it is kept.
+// previewRule says what a rule would match, before it is kept.
 func (s *Server) previewRule(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	var in store.Rule
+	var in struct {
+		store.Rule
+		Ask bool `json:"ask"`
+	}
 	if err := read(r, &in); err != nil {
 		return err
 	}
-	seen, err := s.Store.PreviewRule(r.Context(), &in, s.Now(), previewDays, 5)
+	seen, err := s.seeRule(r.Context(), v, &in.Rule, in.Ask)
 	if err != nil {
-		return ruleErr(err)
+		return err
 	}
-	views := make([]itemView, len(seen.Sample))
-	for i := range seen.Sample {
-		views[i] = itemOf(&seen.Sample[i])
-	}
-	s.answer(w, http.StatusOK, map[string]any{"matches": seen.Matches, "total": seen.Total, "unread": seen.Unread,
-		"perDay": seen.PerDay, "days": previewDays, "items": views})
+	s.answer(w, http.StatusOK, seen)
 	return nil
 }
 

@@ -97,7 +97,24 @@ func fakeModel(t *testing.T) (*httptest.Server, *atomic.Int32, *atomic.Value) {
 		case strings.Contains(system, "what a person reads today"):
 			answer = "Sure:\n[{\"n\": 2, \"why\": \"fits the prompt\"}, {\"n\": 2, \"why\": \"twice\"}, {\"n\": 99, \"why\": \"nowhere\"}]"
 		case strings.Contains(system, "into one rule"):
-			answer = "```json\n{\"words\": [\"funding\", \"raises\"], \"field\": \"title\", \"source\": \"News\", \"action\": \"read\", \"label\": \"\"}\n```"
+			switch {
+			case strings.Contains(in.Messages[1].Content, "hello"):
+				answer = `{"when": [], "then": [], "left": ""}`
+			case strings.Contains(in.Messages[1].Content, "Il Post"): // a source that is not followed
+				answer = `{"when": [{"field": "about", "values": ["storage"]}, {"field": "source", "values": ["Il Post"]}], "then": [{"do": "label", "label": "databases"}], "left": "ring a bell"}`
+			default:
+				answer = "```json\n{\"when\": [{\"field\": \"title\", \"values\": [\"funding\", \"raises\"]}, {\"field\": \"source\", \"values\": [\"news\"]}], \"then\": [{\"do\": \"read\"}]}\n```"
+			}
+		case strings.Contains(system, "which articles of a feed reader"):
+			// Only what names SQLite is about storage; numbers that are not there are passed over.
+			fit := []int{99, 0}
+			for i, part := range strings.Split(in.Messages[1].Content, "<article n=")[1:] {
+				if strings.Contains(part, "SQLite") {
+					fit = append(fit, i+1, i+1)
+				}
+			}
+			raw, _ := json.Marshal(fit)
+			answer = "These: " + string(raw)
 		}
 		_ = json.NewEncoder(w).Encode(map[string]any{"choices": []any{map[string]any{"message": map[string]any{"content": answer}}}})
 	}))
@@ -201,6 +218,9 @@ func TestAI(t *testing.T) {
 	if r := b.must(200, "GET", "/api/v1/rules", nil)["rules"].([]any); len(r) != 0 {
 		t.Fatalf("a draft was saved: %v", r)
 	}
+
+	b.must(422, "POST", "/api/v1/rules/draft", map[string]string{"text": "hello"})
+	b.must(400, "POST", "/api/v1/rules/draft", map[string]string{"text": " "})
 
 	b.must(204, "DELETE", "/api/v1/ai", nil)
 	if key, _, _ := s.Store.AIKeys(); key != "" {

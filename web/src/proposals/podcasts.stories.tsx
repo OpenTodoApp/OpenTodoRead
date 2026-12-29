@@ -87,7 +87,7 @@ function Frame({ children, whole = false }: { children: ReactNode; whole?: boole
         )}
         <Sheet whole={whole}>{children}</Sheet>
       </div>
-      {!whole && <TabBar words={words} current="podcasts" page onTab={none} onAsk={none} />}
+      {!whole && <TabBar words={words} current="podcasts" onTab={none} onAsk={none} />}
     </div>
   )
 }

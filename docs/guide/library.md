@@ -10,11 +10,13 @@ Every article is here, whatever you did with it; episodes are in [Podcasts](list
 - **Kept** has your [memory](memory.md): your categories and collections, a few highlights and what you kept last.
 - **Never opened** has everything else, by the day it came out.
 
+On a phone **Read** and **Never opened** are behind the three dots.
+
 Nothing is counted, and nothing here is to be emptied.
 
 ## Where an article is
 
-At the end of each row a few words say where the article is: **To read**, **Started**, **Read**, **Skipped** or **Never opened**. They are a button: press it to say otherwise, or to keep the article. The row stays where it was, with its new words, and **Undo** takes it back. The same button is above an open article.
+At the end of each row a few words say where the article is: **To read**, **Started**, **Read**, **Skipped** or **Never opened**. They are a button, on a phone an icon: press it to say otherwise, or to keep the article. The row stays where it was, with its new words, and **Undo** takes it back. The same button is above an open article.
 
 Opening an article makes it **Started**, not read. It is read once you reach its end, or when you say so. One that fits on the screen whole is read after ten seconds. **Never opened** also makes Read forget how far you were.
 

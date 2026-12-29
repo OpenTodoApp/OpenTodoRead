@@ -92,7 +92,7 @@ export function SettingsView({
       {shown.id !== 'rules' && (
         <div>
           <div className="flex min-h-8 items-center gap-1">
-            <h1 className="text-h1 text-strong max-lg:text-display">{shown.label}</h1>
+            <h1 className="page-title">{shown.label}</h1>
             {shown.help && <HelpLink words={words} page={shown.help} topic={shown.label} />}
           </div>
           <p className="mt-2 max-w-[72ch] text-body text-muted max-lg:text-meta">{shown.lead ?? shown.line}</p>
@@ -121,7 +121,7 @@ export function SettingsView({
           <main className="pt-4">{page}</main>
         ) : (
           <main className="mx-auto max-w-[45rem]">
-            <h1 className="mt-1 mb-6 px-1 text-display text-strong">{words.settings}</h1>
+            <h1 className="page-title mt-1 mb-6 px-1">{words.settings}</h1>
             <SettingsList words={words} demo={demo} version={version} />
           </main>
         )}
@@ -207,7 +207,7 @@ const follow = (id: Section['id']) => (e: MouseEvent) => {
 export function Home({ words, demo }: { words: Words; demo: boolean }) {
   return (
     <div className="settings-in">
-      <h1 className="text-h1 text-strong">{words.settings}</h1>
+      <h1 className="page-title">{words.settings}</h1>
       <div className="mt-8 gap-x-10 xl:columns-2">
         {[...groups(words, demo), { id: 'read', label: words.name, sections: [about(words)] }].map((g) => (
           <section key={g.id} aria-labelledby={`home-${g.id}`} className="mb-10 break-inside-avoid">

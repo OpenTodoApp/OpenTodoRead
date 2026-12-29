@@ -27,6 +27,7 @@ import (
 const (
 	jobTag       = "tag"
 	jobCollect   = "collect"
+	jobRules     = "rules"
 	jobVectors   = "vectors"
 	jobMemory    = "memory"
 	jobGalaxy    = "galaxy"
@@ -56,7 +57,7 @@ func (s *Server) observeRoutes() {
 // one that never runs is seen as late. A visitor's sandbox on the demo does neither: its requests count with the rest.
 func (s *Server) observeSelf() {
 	s.Observe.Gauges(s.gauges)
-	for name, every := range map[string]time.Duration{jobTag: tagEvery, jobCollect: tagEvery, jobVectors: vecEvery, jobMemory: vecEvery,
+	for name, every := range map[string]time.Duration{jobTag: tagEvery, jobCollect: tagEvery, jobRules: tagEvery, jobVectors: vecEvery, jobMemory: vecEvery,
 		jobWatchers: tellPass, jobOpenTodo: otdEvery, jobMail: mailEvery, jobSweep: sweepEvery} {
 		s.Observe.Expect(name, every)
 	}

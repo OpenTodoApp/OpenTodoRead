@@ -12,7 +12,8 @@ Choose a token by meaning: `bg-canvas` for the window, `bg-sidebar` for the side
 one step at a time; `border-default`, `border-soft`, `border-input`; `bg-accent` only for the one action, links and
 focus. A source or a label takes a palette hue with `data-hue` and `bg-hue-soft text-hue`. Type steps are `text-hint`,
 `text-meta`, `text-body`, `text-prose`, `text-h3`, `text-title`, `text-h2`, `text-h1`, `text-display`; an article's
-text is the system serif.
+text is the system serif, unless the person chooses another typeface above an article (`web/src/reader/textLook.ts`):
+Literata, Inter or Atkinson Hyperlegible Next, all SIL OFL, in `web/src/assets/fonts/` (384 kB, loaded only once chosen).
 
 `npm test` fails on a raw colour or a palette class in a screen, and when the two dark blocks differ.
 
@@ -47,11 +48,15 @@ logo and name at the top, the destinations, what is talked about, sources in fol
 foot (`web/src/reader/Sidebar.tsx`, built from `SidebarItem` and `SidebarGroup`). On a
 phone the menu button at the top of a screen opens it as a drawer.
 
-Below 1024 px a screen takes the look of OpenTodo's phone app (change `phone-look`, 2026-12-23, after pixari found the
-phone "basic and amateur"): the ground (`bg-ground`, a step under the canvas in light and in dark, from the theme's
-canvas), the rows of a list in a `.phone-group` (inset 0.75rem, `rounded-phone-card` 16 px, a hairline between rows), a
-`.phone-label` over a group, and a bar with the menu and the help above a large title (`text-display`) with a line under
-it. A card on a phone is a reader's row: the source and when, the title, two lines of the article; no "New", no dot, no
+Every page has one look (change `one-look`, 2026-12-29, after pixari asked for an app "veramente perfetta"): the surface, light as
+the paper of an article, a `.page-title` in the serif, `.part-title` over a part, and a `.row-list` on the page itself, with
+hairlines as wide as the text and no card around. `.page` is its room, 62rem, so that every title starts at the same place;
+`.page--list` is 52rem, for one column of articles. A plain search is a `.search-box`, a filter a flat pill on `bg-sunken`. On a phone the title comes
+first and the menu (`MenuButton`) last. What lies at the foot has `.bar-fade` behind it, so that no line shows between two bars. A count of zero, an
+empty chart or an empty column is left out.
+
+Below 1024 px the settings take the look of OpenTodo's phone app (change `phone-look`, 2026-12-23): rounded groups on the ground (`bg-ground`, a step
+under the canvas in light and in dark, from the theme's canvas). The lists had it too until `one-look`. A card on a phone is a reader's row: the source and when, the title, two lines of the article; no "New", no dot, no
 pills, no visible dots (holding the card opens its sheet; the button stays for screen readers).
 
 From 1024 px the person arranges the columns, kept on the device (`web/src/reader/useColumns.ts`). `Resizer` in `web/src/ui`
@@ -129,7 +134,7 @@ Today is "La soglia" (proposal A of `Proposals/calm`, chosen on 2026-12-24 over 
 over a choice by the time one has; it replaces "La giornata accanto"): a page that begins and ends (`TodayPage.tsx`), on the
 surface and in the serif of the articles. It holds one article large and the others small (`Piece.tsx`), and an end. It gave back
 one highlight until 2026-12-26, when the maintainer found it out of place: it stayed there all day. Highlights come back in the
-memory. It counts nothing. The article is the only large thing: the greeting is
+memory. On a day with fewer than five, what waits under To read is under them. Once all is read the end comes first. It counts nothing. The article is the only large thing: the greeting is
 a quiet line. What explains the choice is in a dialog behind "Why these?" (`Day.tsx`): each of the five with one reason, never
 what waits beyond them.
 A `Piece` shows a source, the minutes, a title and the article's own picture; its actions are in `CardSheet`, behind dots that
@@ -196,7 +201,7 @@ That the server has a newer version is said by one notice at the foot of the win
 What must not be covered, or would be lost by a reload, carries `data-holds-notice`, and the notice waits; on a phone it waits for the open article too. It is neutral, not a warning.
 
 An episode's player lives outside the pages (`web/src/player/`), as proposal A of `Proposals/podcast` ("Sotto la pagina"):
-on a computer one 4rem line under everything, on a phone a pill above the bar at the foot. It sets `--player-room`; what
+on a computer one 4rem line under everything, on a phone a pill above the bar at the foot. On a phone what is paused leaves with an article's bar while one reads on, and what plays goes down into its room (`data-away`). It sets `--player-room`; what
 is fixed at the foot of the window adds it. It names an episode by its cover, and steps aside while that episode is large in
 view (`data-episode-here`). The episode's page has the whole player under its title, which stays beside the text on a wide screen; a list says what is left. Both use the pieces of `Controls.tsx`. An article said by the device's voice is in the same player:
 headphones among its actions start it, the whole player is under its title while it is there, with the choice of the

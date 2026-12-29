@@ -1,3 +1,4 @@
+import { MenuButton } from '../reader/MenuButton'
 import { useState, type ReactNode } from 'react'
 import type { Insight, InsightKind, Price, Stats, StatsPeriod } from '../api'
 import { HelpLink } from '../help/HelpLink'
@@ -78,7 +79,13 @@ export function StatsView({
       more: w.fromSources(stats.sources.all),
       was: stats.before?.arrived,
     },
-    { name: w.opened, value: t.opened, dot: 'bg-stat-mid', more: w.reading(t.minutes), was: stats.before?.opened },
+    {
+      name: w.opened,
+      value: t.opened,
+      dot: 'bg-stat-mid',
+      more: t.minutes ? w.reading(t.minutes) : '',
+      was: stats.before?.opened,
+    },
     {
       name: w.kept,
       value: t.kept,
@@ -98,19 +105,11 @@ export function StatsView({
 
   return (
     <main aria-label={w.title} className="min-w-0 flex-1 overflow-y-auto lg:min-h-0">
-      <div className="mx-auto flex max-w-[72rem] flex-col gap-10 px-4 pt-4 pb-20 lg:px-10 lg:pt-8">
-        <header className="flex flex-wrap items-center gap-x-3 gap-y-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ui-btn--icon -ml-2 lg:hidden"
-            aria-label={words.menu}
-            onClick={onMenu}
-          >
-            <Icon name="menu" />
-          </Button>
-          <h1 className="text-h1 text-strong">{w.title}</h1>
+      <div className="page flex flex-col gap-10 pb-20">
+        <header className="flex flex-wrap items-center gap-x-1 gap-y-3">
+          <h1 className="page-title">{w.title}</h1>
           <HelpLink words={words} page="statistics" topic={w.title} className="mr-auto" />
+          <MenuButton words={words} onMenu={onMenu} />
           <SegmentedControl
             label={w.period}
             className="max-sm:w-full max-sm:*:min-h-10"
@@ -133,7 +132,7 @@ export function StatsView({
                       <span aria-hidden="true" className={`size-2.5 rounded-full ${l.dot}`} />
                       {l.name}
                     </dt>
-                    <dd className="text-[1.75rem] leading-none font-semibold tracking-[-0.03em] text-strong lg:text-[3.25rem]">
+                    <dd className="font-serif text-[2.25rem] leading-none tracking-[-0.03em] text-strong tabular-nums lg:text-[3.5rem]">
                       {n(l.value)}
                     </dd>
                     {l.more && <dd className="text-meta text-muted">{l.more}</dd>}
@@ -175,7 +174,7 @@ export function StatsView({
               ))}
             </ul>
           )}
-          {(t.opened > 0 || stats.five.chosen > 0) && (
+          {t.opened > 0 && (
             <Chapter title={w.how} lead={w.howLead}>
               <Part title={w.when} wide>
                 <Week
@@ -386,7 +385,7 @@ export function StatsView({
             </Part>
           </Chapter>
           {!none && (
-            <details className="border-t border-default pt-6">
+            <details className="border-t border-soft pt-8">
               <summary className="cursor-pointer py-2 text-body font-semibold text-strong">{w.numbers}</summary>
               <div className="mt-4 overflow-x-auto">
                 <table className="w-full text-body tabular-nums">
@@ -502,9 +501,9 @@ function Dates({ from, to, long }: { from: string; to: string; long: (d: string)
 
 function Chapter({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
   return (
-    <section className="grid gap-x-10 gap-y-5 border-t border-default pt-6 lg:grid-cols-[15rem_minmax(0,1fr)]">
+    <section className="grid gap-x-10 gap-y-5 border-t border-soft pt-8 lg:grid-cols-[15rem_minmax(0,1fr)]">
       <div className="flex flex-col gap-2">
-        <h2 className="text-h2 text-strong">{title}</h2>
+        <h2 className="part-title">{title}</h2>
         <p className="max-w-[40ch] text-body text-muted">{lead}</p>
       </div>
       <div className="grid min-w-0 gap-x-10 gap-y-8 md:grid-cols-2">{children}</div>

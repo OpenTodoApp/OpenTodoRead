@@ -10,11 +10,13 @@ Ogni articolo è qui, qualunque cosa tu ne abbia fatto; gli episodi sono in [Pod
 - **Conservati** ha la tua [memoria](memory.md): le categorie e le raccolte, qualche sottolineatura e ciò che hai conservato per ultimo.
 - **Mai aperti** ha tutto il resto, nel giorno in cui è uscito.
 
+Sul telefono **Letti** e **Mai aperti** sono dietro i tre puntini.
+
 Niente è contato, e qui non c’è niente da svuotare.
 
 ## Dov’è un articolo
 
-Alla fine di ogni riga poche parole dicono dov’è l’articolo: **Da leggere**, **Iniziato**, **Letto**, **Saltato** o **Mai aperto**. Sono un pulsante: premilo per dire altro, o per conservare l’articolo. La riga resta dov’era, con le parole nuove, e **Annulla** torna indietro. Lo stesso pulsante è sopra un articolo aperto.
+Alla fine di ogni riga poche parole dicono dov’è l’articolo: **Da leggere**, **Iniziato**, **Letto**, **Saltato** o **Mai aperto**. Sono un pulsante, sul telefono un’icona: premilo per dire altro, o per conservare l’articolo. La riga resta dov’era, con le parole nuove, e **Annulla** torna indietro. Lo stesso pulsante è sopra un articolo aperto.
 
 Aprire un articolo lo rende **Iniziato**, non letto. È letto quando arrivi in fondo, o quando lo dici tu. Uno che sta tutto nello schermo è letto dopo dieci secondi. **Mai aperto** fa anche dimenticare a Read dov’eri arrivato.
 

@@ -14,7 +14,7 @@ join some that are only on one subject: on 915 articles of 29 real newspapers, t
 
 ## Impact
 
-- `internal/embed/titles.go`, `internal/server/vectors.go`, `internal/store/versions.go`, migration 61 (forgets the stories,
+- `internal/embed/titles.go`, `internal/server/vectors.go`, `internal/store/versions.go`, migration 62 (forgets the stories,
   which are made again); `versions` in the lists of the API, MCP and `otr`; `newsOnce` in the appearance.
 - Nothing is written for the versions left out: it is worked out from what the person did, so it can be undone.
 - Left out: other RSS apps, the copy for reading offline and the edition stay as they are.

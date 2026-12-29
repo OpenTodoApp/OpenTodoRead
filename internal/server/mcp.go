@@ -477,7 +477,7 @@ var mcpTools = []schema{
 		"description": "Reads the person's mailbox now rather than at its next turn (every 10 minutes): new newsletters of the senders they follow become articles. Says what went wrong, if anything.",
 		"inputSchema": object(nil, schema{})},
 	{"name": "get_today", "title": "Your five of today", "annotations": changes,
-		"description": "The few unread articles chosen for the person today, best first, each with why and the signals that chose it; upcoming are the next best beyond them. Chosen by the reader's signals (how many sources cover it, the person's rules, the sources they open most), by the AI with the person's prompt, or by an agent with pick_today. The same choice stands for the day; again true chooses anew. by says what chose them; note says why the AI did not choose when the person asked it to.",
+		"description": "The few unread articles chosen for the person today, best first, each with why and the signals that chose it; upcoming are the next best beyond them; waiting, on a day with fewer than five, is what the person has under To read. Chosen by the reader's signals (how many sources cover it, the person's rules, the sources they open most), by the AI with the person's prompt, or by an agent with pick_today. The same choice stands for the day; again true chooses anew. by says what chose them; note says why the AI did not choose when the person asked it to.",
 		"inputSchema": object(nil, schema{"again": schema{"type": "boolean"}, "lang": schema{"type": "string", "enum": []string{"en", "it", "uk", "ru"}, "description": "The language of the reasons. Default en."}})},
 	{"name": "today_candidates", "title": "Candidates for today", "annotations": readOnly,
 		"description": "The person's unread articles of the last days that the five of today are chosen from, best first by the reader's signals, each with its strongest signal. Read the person's prompt with get_pick_prompt, choose, then set the choice with pick_today.",
@@ -539,14 +539,14 @@ var mcpTools = []schema{
 		"description": "Ends a mute now: the articles it hid are unread in the lists again; back says how many. Only when the person asks.",
 		"inputSchema": object([]string{"id"}, schema{"id": str("A mute id from list_muted.")})},
 	{"name": "add_rule", "title": "Add a rule", "annotations": schema{"readOnlyHint": false, "destructiveHint": false, "idempotentHint": false, "openWorldHint": false},
-		"description": "Adds a rule that acts on new articles and, now, on unread ones: an article that meets every condition of when gets every action of then. For words in one field and one action, words, except, field, source, action and label are a shorter way. Tell the person what rule you add.",
+		"description": "Adds a rule that acts on new articles and, now, on unread ones: an article that meets every condition of when gets every action of then. For words in one field and one action, words, except, field, source, action and label are a shorter way. One with an about condition waits for the server's AI to read the articles (waiting says how many) and needs one set up. Tell the person what rule you add.",
 		"inputSchema": object(nil, ruleSchema(nil))},
 	{"name": "list_rules", "title": "Rules", "annotations": readOnly,
 		"description": "The person's rules: a new article that meets every condition of when gets every action of then; with how many articles each caught, and whether it is paused. A rule that fits it is said in the short form too (words, except, field, sourceId, action, label).",
 		"inputSchema": object(nil, schema{})},
 	{"name": "preview_rule", "title": "Preview a rule", "annotations": readOnly,
-		"description": "What a rule would have caught in the last 30 days, without saving it: how many articles (matches of total), how many of them are unread, and the first five. Show it to the person before adding a rule.",
-		"inputSchema": object(nil, ruleSchema(nil))},
+		"description": "What a rule would have caught in the last 30 days, without saving it: how many articles (matches of total), how many of them are unread, and the first five. For a rule with about, matches are those that meet its other conditions, until ask is true: then the server's AI reads the newest 20 of them (asked says how many) and matches and articles are those it took. Show it to the person before adding a rule.",
+		"inputSchema": object(nil, ruleSchema(schema{"ask": schema{"type": "boolean", "description": "Have the server's AI read the newest 20 for an about condition. It spends the person's AI."}}))},
 	{"name": "change_rule", "title": "Change a rule", "annotations": changes,
 		"description": "Changes a rule (all of it at once, except paused; in the short form, without except, what it leaves out stays, [] empties it); it acts on unread articles now. Only when the person asks; tell them what changed.",
 		"inputSchema": object([]string{"id"}, ruleSchema(schema{
@@ -1774,11 +1774,11 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		rule := in.rule()
-		n, err := s.Store.AddRule(ctx, &rule, s.Now())
-		if errors.Is(err, store.ErrNotFound) {
+		n, err := s.addedRule(ctx, &rule)
+		if errors.Is(err, errNotFound) {
 			return nil, &failure{http.StatusNotFound, "not_found", "This person does not follow that source."}
 		} else if err != nil {
-			return nil, ruleErr(err)
+			return nil, err
 		}
 		return map[string]any{"rule": rule, "applied": n}, nil
 	case "list_rules":
@@ -1794,16 +1794,23 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		}
 		return map[string]any{"rules": list}, nil
 	case "preview_rule":
-		var in ruleInput
+		var in struct {
+			ruleInput
+			Ask bool
+		}
 		if err := decode(&in); err != nil {
 			return nil, err
 		}
 		rule := in.rule()
-		seen, err := s.Store.PreviewRule(ctx, &rule, s.Now(), previewDays, 5)
+		seen, err := s.seeRule(ctx, v, &rule, in.Ask)
 		if err != nil {
-			return nil, ruleErr(err)
+			return nil, err
 		}
-		return map[string]any{"matches": seen.Matches, "total": seen.Total, "unread": seen.Unread, "days": previewDays, "articles": articles(seen.Sample)}, nil
+		out := map[string]any{"matches": seen.Matches, "total": seen.Total, "unread": seen.Unread, "days": seen.Days, "articles": articles(seen.sample)}
+		if seen.Asks {
+			out["asks"], out["asked"] = true, seen.Asked
+		}
+		return out, nil
 	case "change_rule":
 		var in struct {
 			ID     string
@@ -1815,9 +1822,9 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		}
 		rule := in.rule()
 		rule.ID = in.ID
-		n, err := s.Store.ChangeRule(ctx, &rule, in.Paused, s.Now())
+		n, err := s.changedRule(ctx, &rule, in.Paused)
 		if err != nil {
-			return nil, ruleErr(err)
+			return nil, err
 		}
 		return map[string]any{"rule": rule, "applied": n}, nil
 	case "remove_rule":
@@ -2160,8 +2167,8 @@ func ruleSchema(more schema) schema {
 	all := schema{
 		"when": schema{"type": "array", "minItems": 1, "maxItems": 12, "description": "Conditions, all to be met; at least one without not.",
 			"items": object([]string{"field"}, schema{
-				"field": schema{"type": "string", "enum": []string{"title", "text", "author", "any", "source", "folder", "kind", "longer", "shorter"},
-					"description": "title, text, author and any (all three) look for words; source for ids from list_sources; folder for folder names; kind for article, podcast or newsletter; longer and shorter compare minutes."},
+				"field": schema{"type": "string", "enum": []string{"title", "text", "author", "any", "about", "source", "folder", "kind", "longer", "shorter"},
+					"description": "title, text, author and any (all three) look for words; about for what the article is about, one value in the person's own words, which the server's AI judges for every article (use words where words are enough); source for ids from list_sources; folder for folder names; kind for article, podcast or newsletter; longer and shorter compare minutes."},
 				"not":     schema{"type": "boolean", "description": "Met when none of values is there. Not for longer and shorter."},
 				"values":  schema{"type": "array", "items": schema{"type": "string"}, "maxItems": 20, "description": "One is enough. A word is also found inside longer ones; in quotes only as it is written."},
 				"minutes": schema{"type": "integer", "minimum": 1, "maximum": 1440, "description": "For longer and shorter: minutes to read, or to listen to. An article whose length is not known meets neither."},
