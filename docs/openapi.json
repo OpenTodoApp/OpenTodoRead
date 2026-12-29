@@ -8472,6 +8472,15 @@
       "post": {
         "description": "Signed in, with a session or a token. Closed on the public demo.",
         "operationId": "postMemoryImport",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "uploads",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -8531,6 +8540,24 @@
             },
             "description": "OK"
           },
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "waiting": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "waiting"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Accepted"
+          },
           "400": {
             "content": {
               "application/json": {
@@ -8560,9 +8587,119 @@
               }
             },
             "description": "Forbidden: `demo`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `upload_gone`"
           }
         },
         "summary": "Brings in the links saved in Pocket or Omnivore, and what was highlighted on a Kindle or in Readwise: the body is the file (.zip, up to 500 MB, a .csv, or My Clippings.txt), as application/octet-stream. Highlights of something without an address, such as a book, become one kept thing (onlyHighlights). Titles, tags, days, highlights and the texts in the file are kept; the other texts are read from their pages in the background. What is in the memory already is not kept twice. A Readwise Reader library is its .csv and its .zip, sent together as multipart/form-data, in any order: what was still to read goes under Later (later), the rest in the memory, and what only passed through its feeds is left out (feed). skipped have no web address and no file.",
+        "tags": [
+          "Memory"
+        ]
+      }
+    },
+    "/api/v1/memory/import/parts": {
+      "post": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "postMemoryImportParts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "at",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "upload",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "size": {
+                      "type": "integer"
+                    },
+                    "upload": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "size",
+                    "upload"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `upload_gone`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `upload_at`"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Request Entity Too Large: `too_large`"
+          }
+        },
+        "summary": "Sends a large file in parts, when what is in front of the server refuses it whole: the body is a part, 16 MB at most, as application/octet-stream. The first makes the file and answers its name (upload) and how much of it is there (size); each other gives them back as `upload` and `at`. A part that is there already changes nothing. Then bring it in, or preview it, with `uploads` in place of a body: one name, or the two of a Reader library with a comma between. It is there for an hour.",
         "tags": [
           "Memory"
         ]
@@ -8572,6 +8709,15 @@
       "post": {
         "description": "Signed in, with a session or a token. Closed on the public demo.",
         "operationId": "postMemoryImportPreview",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "uploads",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

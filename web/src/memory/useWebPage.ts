@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Refusal } from '../api'
 import type { Words } from '../i18n/words'
+import { why } from '../why'
 
 /** Has the server read the web page at an address, or a file: whether it is at it, and why it could not. */
 export function useWebPage(words: Words) {
@@ -13,14 +14,14 @@ export function useWebPage(words: Words) {
       done(await ask())
     } catch (e) {
       const code = e instanceof Refusal ? e.code : ''
-      const why: Record<string, string> = {
+      const known: Record<string, string> = {
         page_address: words.keepPageAddress,
         document_kind: words.fileKind,
         document_locked: words.fileLocked,
         document_broken: words.fileBroken,
         too_large: words.fileLarge,
       }
-      setProblem(why[code] ?? ((e instanceof Refusal && e.message) || words.offline))
+      setProblem(known[code] ?? why(e, words))
     } finally {
       setBusy(false)
     }

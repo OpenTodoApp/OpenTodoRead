@@ -329,8 +329,47 @@ export const ImportNoList: StoryObj = {
   beforeEach: () => {
     const real = window.fetch
     window.fetch = (input, init) =>
-      String(input).endsWith('/memory/import/preview')
+      String(input).includes('/memory/import/preview')
         ? Promise.resolve(Response.json({ error: { code: 'reader_list', message: '' } }, { status: 400 }))
+        : String(input).includes('/memory/import/parts')
+          ? Promise.resolve(Response.json({ upload: 'zip', size: 0 }))
+          : real(input, init)
+    return () => {
+      window.fetch = real
+    }
+  },
+  render: () => (
+    <ImportSaved words={words} files={[new File([], 'library.zip')]} onImported={nothing} onClose={nothing} />
+  ),
+}
+
+const large = [new File([new Uint8Array(20 * 1024 * 1024)], 'library.zip')]
+
+/** A large library on its way to the server, in parts. */
+export const ImportSending: StoryObj = {
+  beforeEach: () => {
+    const real = window.fetch
+    const part = 8 * 1024 * 1024
+    window.fetch = (input, init) => {
+      if (!String(input).includes('/memory/import/parts')) return real(input, init)
+      return String(input).includes('upload=')
+        ? new Promise(() => {})
+        : Promise.resolve(Response.json({ upload: 'zip', size: part }))
+    }
+    return () => {
+      window.fetch = real
+    }
+  },
+  render: () => <ImportSaved words={words} files={large} onImported={nothing} onClose={nothing} />,
+}
+
+/** What is in front of the server refuses even a small part of the file. */
+export const ImportRefused: StoryObj = {
+  beforeEach: () => {
+    const real = window.fetch
+    window.fetch = (input, init) =>
+      String(input).includes('/memory/import/parts')
+        ? Promise.resolve(new Response('<h1>413</h1>', { status: 413 }))
         : real(input, init)
     return () => {
       window.fetch = real

@@ -30,6 +30,9 @@ export const en = {
   tryDemo: 'Try the demo',
   demoBody: 'A private sandbox with real feeds, deleted after a day.',
   offline: 'The server cannot be reached. Check the connection and try again.',
+  proxyLarge: 'Something in front of your server, such as a proxy, refused this for its size before it reached Read.',
+  proxyAnswered: (status: number) =>
+    `Something in front of your server, such as a proxy, answered in its place (${status}). Try again in a moment.`,
   // Reading
   unread: 'Unread',
   all: 'All',
@@ -1222,6 +1225,7 @@ export const en = {
   importSaved: 'From Pocket, Omnivore, Readwise or a Kindle',
   importChoose: 'Choose the file',
   importReading: 'Reading the file…',
+  importSending: 'Sending the file…',
   importing: 'Bringing them in…',
   importFound: (from: string, n: number) => `${from}: ${n.toLocaleString('en')} ${n === 1 ? 'link' : 'links'}`,
   importBooks: (from: string, n: number) => `${from}: ${n.toLocaleString('en')} ${n === 1 ? 'book' : 'books'}`,
@@ -1642,6 +1646,10 @@ export const it: Words = {
   tryDemo: 'Prova la demo',
   demoBody: 'Uno spazio privato con feed veri, cancellato dopo un giorno.',
   offline: 'Il server non risponde. Controlla la connessione e riprova.',
+  proxyLarge:
+    'Qualcosa davanti al tuo server, per esempio un proxy, lo ha rifiutato per le dimensioni prima che arrivasse a Read.',
+  proxyAnswered: (status: number) =>
+    `Qualcosa davanti al tuo server, per esempio un proxy, ha risposto al suo posto (${status}). Riprova tra poco.`,
   unread: 'Non letti',
   all: 'Tutti',
   everything: 'Tutto',
@@ -2824,6 +2832,7 @@ export const it: Words = {
   importSaved: 'Da Pocket, Omnivore, Readwise o un Kindle',
   importChoose: 'Scegli il file',
   importReading: 'Leggo il file…',
+  importSending: 'Invio il file…',
   importing: 'Porto tutto qui…',
   importFound: (from: string, n: number) => `${from}: ${n.toLocaleString('it')} link`,
   importBooks: (from: string, n: number) => `${from}: ${n.toLocaleString('it')} ${n === 1 ? 'libro' : 'libri'}`,

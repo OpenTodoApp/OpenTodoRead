@@ -272,6 +272,9 @@ A feed, a site, or whoever controls its DNS.
   limits. The names in its zip only say which row of the list a file is for; its PDFs and EPUBs, 50 MB at most, are read as
   those a person sends are, one at a time, and one that is locked or damaged is passed over. Verified by `TestImportLibrary`
   (`internal/server/library_test.go`) and `TestReaderLibrary` (`internal/readlater/highlights_test.go`).
+  A large file may come in parts (`internal/server/uploads.go`), 16 MB at most each and 500 MB together: signed in only, closed on the
+  demo, under a random name the server gives. Three are on the disk at most, without a name, for an hour after their last use; a restart
+  leaves none. Verified by `TestImportParts` (`internal/server/uploads_test.go`).
   Highlights from a Kindle or Readwise (`internal/readlater/highlights.go`) come the same way, 100,000 at most, 64 MB of
   text; they are words, escaped, never HTML. Verified by `TestImportHighlights` (`internal/server/highlights_import_test.go`).
   Finding a feed asks a site for more than the address typed (`internal/fetch/find.go`): what its page names or links, the
