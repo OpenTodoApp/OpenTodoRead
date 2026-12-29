@@ -5,6 +5,10 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **See what changed in an article after it came out.** When an article is edited, a line under its title says when: open it for the
+  paragraphs that changed, with the old words struck through and the new ones underlined. It starts from what you had read, or from the
+  article as it came out. One that changed after you read it says **Edited** in the lists. Edits from before this version were not kept.
+- *For scripts and agents:* `GET /api/v1/items/{id}/changes`, and `edited` on an article; `otr read ID -changes`; the tool `article_changes`.
 - **Lists you can look through at a glance.** The rows of a list and of the library show the picture of the article, and a list is divided by
   day, then by month. **Cards view** has large pictures, and a card without one shows the first words of the article.
 - **Today, once you have read it all, says so and what comes next.** One title, **Five more** right under it, and below what you read today.

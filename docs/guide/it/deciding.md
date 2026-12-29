@@ -41,6 +41,14 @@ Scegli anche il carattere: quello del dispositivo, **Literata**, fatto per i lib
 
 Se lasci un articolo a metà, la volta dopo si apre allo stesso paragrafo, anche sugli altri tuoi dispositivi. Quando sei arrivato in fondo riparte dall’inizio.
 
+## Che cosa è cambiato in un articolo
+
+Gli articoli vengono modificati dopo l’uscita: si corregge un numero, sparisce un paragrafo. Read tiene quello che dicevano prima. Sotto il titolo una riga dice quando un articolo è stato modificato; premila per vedere solo i paragrafi cambiati, con le parole vecchie barrate e quelle nuove sottolineate. Parte dal testo che avevi letto, o dall’articolo com’era all’uscita; se le modifiche sono più di una scegli con quale testo confrontare.
+
+Un articolo cambiato dopo che l’hai aperto dice **Modificato** negli elenchi, e non torna fra quelli da leggere. Quando il suo testo viene dalla sua pagina, Read la riguarda una volta, il giorno dopo, se hai aperto, conservato o rimandato l’articolo. Read si accorge di una modifica quando legge di nuovo la fonte, e non può sapere che cosa è cambiato prima che tu la seguissi.
+
+`otr read ID -changes`, l’API e un agente via MCP mostrano lo stesso.
+
 ## Ascoltare un articolo
 
 Le cuffie sopra un articolo lo leggono ad alta voce, dal paragrafo a cui sei. Il lettore è quello dei [podcast](listen.md): va avanti mentre fai altro, si mette in pausa, salta e cambia velocità. Il paragrafo che si sta leggendo si distingue; premine un altro per ascoltare da lì. Se ti fermi, l’articolo si apre in quel punto su ogni dispositivo. Ascoltato fino in fondo, è segnato come letto. Il codice è saltato.

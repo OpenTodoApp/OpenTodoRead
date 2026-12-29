@@ -6,6 +6,7 @@ import { stateOf } from '../reader/state'
 import { hueOf, Icon } from '../ui'
 import { CardSheet } from '../reader/CardSheet'
 import { pressing, Tick } from '../reader/choosing'
+import { editedSince } from '../reader/Edits'
 import { EntryBar } from '../reader/EntryBar'
 import type { Decide } from '../reader/ItemRow'
 import { narrowThumb, Thumb, wideThumb } from '../reader/Thumb'
@@ -74,6 +75,7 @@ export function LibraryRow({
               : (item.position && !over ? words.minutesLeft : words.minutes)(minutes)}
           </span>
         )}
+        {editedSince(item) && <span className="shrink-0 font-medium text-default">· {words.editedShort}</span>}
         {item.keptIn && <span className="min-w-0 truncate max-lg:hidden">· {item.keptIn.split('/').join(' › ')}</span>}
         {/* The clock that is lit says that it is put off, and a day over the row when it was read. */}
         <span className={`shrink-0 ${state === 'later' || (over && !dated) ? 'sr-only' : ''}`}>

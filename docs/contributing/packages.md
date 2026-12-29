@@ -21,6 +21,7 @@ OpenTodo does (`docs/contributing/packages.md` in its repository).
 | `internal/oidc` | Signing in with the owner's OpenID Connect provider: discovery, the code flow with PKCE, the identity token's checks, with the standard library alone. Ported from OpenTodo's package of the same name; a fix there belongs here too. `oidctest` is a provider for tests. |
 | `internal/themes` | Checks a theme document as OpenTodo does; its code and examples are copied by `scripts/sync-themes.mjs`. |
 | `internal/opml` | OPML in and out. |
+| `internal/diff` | What changed between two versions of a text, by paragraph and by word; a short line in which only a number changes counts as the same. |
 | `internal/words` | Splits text into the words search, rules and vectors share. |
 | `internal/vindex` | Where vectors are searched: the `Index` interface (put, remove, get, compare, search) and `Memory`, which keeps whole texts at 4 bits (HNSW above `GraphFrom` ids, saved in `<data>/index/` by `internal/server/graphs.go`) and every vector as 1 bit, and re-ranks candidates with exact vectors from a `Loader` (the store). Another index implements `Index`. |
 | `internal/sound` | Speech to text and text to speech through the services the person set up: cutting an episode at its pauses and joining its words with their times; saying an article a few paragraphs at a time and joining the MP3. |

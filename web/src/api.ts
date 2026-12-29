@@ -247,6 +247,17 @@ export type PassageAsk = { quote: string; do: 'explain' | 'translate' | 'ask'; q
 /** An article in another language, whole when translated is total; by is the model. */
 export type Translation = { title: string; content: string; translated: number; total: number; by: string }
 
+/** A stretch of a text: in its old version only, in the new one only, or in both. */
+export type ChangedPart = { text: string; change?: 'removed' | 'added' }
+
+/** What an article says now against its old version from: the paragraphs that changed, each after same that did not. */
+export type Changes = {
+  versions: { id: number; since: string; until: string }[]
+  from?: number
+  title?: ChangedPart[]
+  paragraphs: { same?: number; parts: ChangedPart[] }[]
+}
+
 export type Item = {
   id: number
   /** The sound made of an article: who says it, for how long, and at which second (at) each paragraph starts, by its place. */
@@ -285,6 +296,8 @@ export type Item = {
   /** When it was read or skipped, and when the person last did anything with it. */
   readAt?: string
   touched?: string
+  /** When what it says was last found changed, after it came out. */
+  edited?: string
   /** The type of the file it came from, such as application/pdf: the file itself is at …/file. */
   file?: string
   enclosureUrl?: string
@@ -1233,6 +1246,8 @@ export const api = {
   trySearch: (c: SearchInput) => call<Tried>('POST', '/api/v1/search/try', c),
   edition: () => call<Edition>('GET', '/api/v1/edition'),
   finishEdition: (ids: number[]) => call<void>('POST', '/api/v1/edition/done', { ids }),
+  changes: (id: number, from?: number) =>
+    call<Changes>('GET', `/api/v1/items/${id}/changes${from ? `?from=${from}` : ''}`),
   similar: (id: number) => call<{ items: Item[] }>('GET', `/api/v1/items/${id}/similar`),
   deleteAI: () => call<void>('DELETE', '/api/v1/ai'),
   testAI: () => patient<{ answer: string; model: string }>('POST', '/api/v1/ai/test'),

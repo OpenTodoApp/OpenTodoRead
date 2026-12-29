@@ -118,6 +118,7 @@ var ways = map[string]way{
 	"GET /api/v1/items/ids":                    {mcp: "change_articles", cli: "change -preview"},
 	"POST /api/v1/items/bulk":                  {mcp: "change_articles", cli: "change"},
 	"POST /api/v1/items/bulk/undo":             {mcp: "change_articles", cli: "change -undo"},
+	"GET /api/v1/items/{id}/changes":           {mcp: "article_changes", cli: "read -changes"},
 	"GET /api/v1/items/{id}/similar":           {mcp: "similar_articles", gap: "similar articles on the CLI"},
 	"POST /api/v1/items/{id}/summary":          {mcp: "summarize_article", cli: "summary"},
 	"POST /api/v1/items/{id}/translation":      {mcp: "translate_article", cli: "translate"},
