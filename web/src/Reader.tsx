@@ -859,8 +859,10 @@ export function Reader({
   }
 
   /** Says in the list and the page that an article is out of the memory. */
-  function notKept(id: number) {
-    const none = (i: Item) => (i.id === id ? { ...i, kept: undefined, keptIn: undefined } : i)
+  const notKept = (id: number) => patchKept(id, { kept: undefined, keptIn: undefined })
+  /** Says in the list and the page what changed of what is kept. */
+  function patchKept(id: number, to: Partial<Item>) {
+    const none = (i: Item) => (i.id === id ? { ...i, ...to } : i)
     setItems((l) => l.map(none))
     library.setItems((l) => l.map(none))
     setOpen((o) => (o ? none(o) : o))
@@ -1067,6 +1069,13 @@ export function Reader({
     onSkip: skip,
     onRead: finish,
     onKeep: (it) => (it.kept ? goMemory({ category: it.keptIn || '-' }) : void remember(it, '')),
+    memory: {
+      demo,
+      onForgotten: (it) => notKept(it.id),
+      onPlaced: (it, category) => patchKept(it.id, { keptIn: category }),
+      onProblem: setProblem,
+      onOpen: (it) => void show(it),
+    },
     onGrab: grab,
   })
   /** What a card of Explore can decide: gone at once, as it is nowhere else on the page. */

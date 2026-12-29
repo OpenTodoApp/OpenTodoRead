@@ -991,6 +991,19 @@ describe('Reader', () => {
     ).toBeGreaterThan(1)
   })
 
+  it('opens what is kept from its row, without leaving the list', async () => {
+    server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await openLibrary()
+    fireEvent.click(await inBar('Go 2', en.keep))
+    await waitFor(async () => expect((await inBar('Go 2', en.kept)).hasAttribute('data-on')).toBe(true))
+    fireEvent.click(await inBar('Go 2', en.kept))
+    expect(location.pathname).toBe('/library')
+    fireEvent.click(await screen.findByRole('button', { name: en.forget }))
+    fireEvent.click(screen.getByRole('button', { name: en.forgetSure }))
+    await waitFor(async () => expect((await inBar('Go 2', en.keep)).hasAttribute('data-on')).toBe(false))
+  })
+
   it('says where an article is kept without leaving it', async () => {
     const calls = server()
     const sent = (method: string, url: string) => calls.filter((c) => c.method === method && c.url === url)

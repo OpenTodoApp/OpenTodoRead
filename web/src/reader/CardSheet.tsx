@@ -4,7 +4,8 @@ import type { Words } from '../i18n/words'
 import { useQueueActions } from '../player/useQueueActions'
 import { Icon, type IconName } from '../ui'
 import { CollectMenu, LaterMenu } from './DecideMenus'
-import { actsOn } from './EntryBar'
+import { actsOn, keptMenuOf } from './EntryBar'
+import { KeptMenu } from './KeptMenu'
 import { putOff } from './place'
 import { Dialog } from './Dialog'
 import type { Decide } from './ItemRow'
@@ -34,7 +35,7 @@ export function CardSheet({
   start?: 'later'
   onClose: () => void
 }) {
-  const [menu, setMenu] = useState<'later' | 'collect' | null>(start ?? null)
+  const [menu, setMenu] = useState<'later' | 'collect' | 'kept' | null>(start ?? null)
   const after = (run: () => void) => () => {
     onClose()
     run()
@@ -45,7 +46,15 @@ export function CardSheet({
       ? [
           ...actsOn(item, words, decide)
             .filter((a) => !a.off)
-            .map((a) => ({ ...a, run: a.id === 'later' ? () => setMenu('later') : after(a.run) })),
+            .map((a) => ({
+              ...a,
+              run:
+                a.id === 'later'
+                  ? () => setMenu('later')
+                  : a.id === 'keep' && a.on && decide.memory
+                    ? () => setMenu('kept')
+                    : after(a.run),
+            })),
           { icon: 'layers' as const, label: words.toCollection, run: () => setMenu('collect') },
         ]
       : []),
@@ -67,6 +76,8 @@ export function CardSheet({
         ]
       : []),
   ]
+  if (menu === 'kept' && item.kept && decide?.memory)
+    return <KeptMenu {...keptMenuOf(item, decide.memory)} words={words} wide={false} onClose={onClose} />
   return (
     <Dialog title={item.title} words={words} onClose={onClose} sheet>
       {reasons.length > 0 && <ReasonList reasons={reasons} />}
@@ -102,7 +113,7 @@ export function CardSheet({
                     onClick={a.run}
                     className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-control px-2 text-left text-body text-default hover:bg-hover"
                   >
-                    <Icon name={a.icon} size="sm" className={a.on ? 'fill-current text-accent' : 'text-muted'} />
+                    <Icon name={a.icon} size="sm" className={a.on ? `text-accent ${a.icon === 'bookmark' || a.icon.startsWith('thumbs') ? 'fill-current' : ''}` : 'text-muted'} />
                     {a.label}
                   </button>
                 </li>

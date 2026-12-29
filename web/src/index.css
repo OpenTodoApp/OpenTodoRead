@@ -800,6 +800,11 @@
     height: calc(6.5rem + var(--player-room, 0px) + env(safe-area-inset-bottom));
     background: linear-gradient(to top, var(--ui-page, var(--color-surface)) calc(100% - 2.5rem), transparent);
   }
+  /* In the settings the page is the phone's ground, and there is no bar but the player's. */
+  body:has([data-ground]) .bar-fade {
+    --ui-page: var(--color-ground);
+    height: calc(1.5rem + var(--player-room, 0px) + env(safe-area-inset-bottom));
+  }
   body:not(:has([data-played])) [data-reading] {
     --player-room: 0px;
   }

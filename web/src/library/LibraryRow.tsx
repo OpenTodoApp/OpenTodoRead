@@ -110,22 +110,14 @@ export function KeptLine({
   onOpen: (id: number) => void
 }) {
   return (
-    <Row
-      title={k.title}
-      source={k.source}
-      onOpen={() => onOpen(k.id)}
-      end={
-        <span className="flex min-h-8 shrink-0 items-center px-2 text-meta whitespace-nowrap text-muted pointer-coarse:min-h-11">
-          {since(k.keptAt, words, lang, now)}
-        </span>
-      }
-    >
+    <Row title={k.title} source={k.source} onOpen={() => onOpen(k.id)}>
       {k.category && (
         <span className="flex min-w-0 items-center gap-1 text-accent">
           <Icon name="bookmark" size="xs" className="shrink-0 fill-current" />
           <span className="truncate">{k.category.split('/').join(' › ')}</span>
         </span>
       )}
+      <span className="shrink-0">· {since(k.keptAt, words, lang, now)}</span>
     </Row>
   )
 }
@@ -146,7 +138,7 @@ function Row({
   quiet?: boolean
   selected?: boolean
   onOpen: () => void
-  end: ReactNode
+  end?: ReactNode
   children?: ReactNode
 }) {
   return (
@@ -171,7 +163,7 @@ function Row({
             {children}
           </span>
         </button>
-        <div className="shrink-0 max-lg:pb-1">{end}</div>
+        {end && <div className="shrink-0 max-lg:pb-1">{end}</div>}
       </div>
     </li>
   )

@@ -71,6 +71,17 @@ export function StatsView({
   )
   const axis = <Dates from={days[0].date} to={stats.to} long={long} />
 
+  // What has nothing to look after says nothing.
+  const care = (
+    [
+      [w.never, stats.sources.never, 'never'],
+      [w.quiet, stats.sources.quiet, 'quiet'],
+      [w.broken, stats.sources.broken, 'broken'],
+      [w.loud, stats.sources.loud],
+    ] as const
+  )
+    .filter(([, count]) => count > 0)
+    .map(([name, count, goal]): Fact => [name, n(count), goal && { to: 'sources', care: goal }])
   const legend = [
     {
       name: w.arrived,
@@ -232,17 +243,11 @@ export function StatsView({
                   />
                 )}
               </Part>
-              <Part title={w.care}>
-                <Facts
-                  onGo={onGo}
-                  rows={[
-                    [w.never, n(stats.sources.never), { to: 'sources', care: 'never' }],
-                    [w.quiet, n(stats.sources.quiet), { to: 'sources', care: 'quiet' }],
-                    [w.broken, n(stats.sources.broken), { to: 'sources', care: 'broken' }],
-                    [w.loud, n(stats.sources.loud)],
-                  ]}
-                />
-              </Part>
+              {care.length > 0 && (
+                <Part title={w.care}>
+                  <Facts onGo={onGo} rows={care} />
+                </Part>
+              )}
             </Chapter>
           )}
           <Chapter title={w.memory} lead={w.memoryLead}>

@@ -32,6 +32,15 @@ export type Decide = {
   onRead: (item: Item) => void
   /** Keeps it, or goes where it is kept. */
   onKeep: (item: Item) => void
+  /** Of one that is kept, the menu of what is kept opens where it was pressed, instead of leaving the page. */
+  memory?: {
+    demo: boolean
+    onForgotten: (item: Item) => void
+    onPlaced: (item: Item, category: string) => void
+    onProblem: (problem: string) => void
+    /** Opens it, to see a highlight. */
+    onOpen: (item: Item) => void
+  }
   /** A press on the card, which may become a drag. */
   onGrab?: (item: Item, e: PointerEvent<HTMLElement>) => void
 }

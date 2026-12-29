@@ -5,6 +5,7 @@ import { Button, Icon, type IconName } from '../ui'
 import { LaterMenu, Popover } from './DecideMenus'
 import { isEpisode } from './episodes'
 import type { Decide } from './ItemRow'
+import { KeptMenu } from './KeptMenu'
 import { putOff } from './place'
 import { stateOf } from './state'
 
@@ -61,6 +62,16 @@ export function actsOn(item: Item, words: Words, decide: Decide): Act[] {
   ]
 }
 
+/** What the menu of what is kept needs from a list. */
+export const keptMenuOf = (item: Item, memory: NonNullable<Decide['memory']>) => ({
+  keptId: item.kept!,
+  demo: memory.demo,
+  onForgotten: () => memory.onForgotten(item),
+  onPlaced: (category: string) => memory.onPlaced(item, category),
+  onProblem: memory.onProblem,
+  onMark: () => memory.onOpen(item),
+})
+
 /** Those decisions as a line of buttons, always in sight, and the dots for the rest. */
 export function EntryBar({
   item,
@@ -88,6 +99,8 @@ export function EntryBar({
   className?: string
 }) {
   const [later, setLater] = useState(false)
+  const [keptMenu, setKeptMenu] = useState<{ wide: boolean }>()
+  const memory = item.kept && !kept ? decide.memory : undefined
   const size = named ? 'max-lg:size-11 max-lg:p-0' : 'ui-btn--icon pointer-coarse:size-11'
   return (
     <div
@@ -105,9 +118,15 @@ export function EntryBar({
             aria-label={named ? undefined : a.label}
             data-on={a.on || undefined}
             aria-haspopup={a.id === 'later' ? 'menu' : undefined}
-            aria-expanded={a.id === 'later' ? later : a.id === 'keep' && kept ? true : undefined}
+            aria-expanded={
+              a.id === 'later' ? later : a.id === 'keep' && (kept || (memory && keptMenu)) ? true : undefined
+            }
             disabled={a.off}
             onClick={() => {
+              if (a.id === 'keep' && memory)
+                return setKeptMenu(
+                  keptMenu ? undefined : { wide: globalThis.matchMedia?.('(min-width: 1024px)').matches ?? true },
+                )
               if (a.id !== 'later') return a.run()
               if (onMore && globalThis.matchMedia?.('(pointer: coarse)').matches) return onMore('later')
               setLater(!later)
@@ -137,6 +156,15 @@ export function EntryBar({
             </Popover>
           )}
           {a.id === 'keep' && kept}
+          {a.id === 'keep' && memory && keptMenu && (
+            <KeptMenu
+              {...keptMenuOf(item, memory)}
+              words={words}
+              wide={keptMenu.wide}
+              atEnd={atEnd}
+              onClose={() => setKeptMenu(undefined)}
+            />
+          )}
         </span>
       ))}
       {onMore && (

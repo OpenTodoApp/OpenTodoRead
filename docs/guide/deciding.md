@@ -11,7 +11,7 @@ Most articles can be decided from their title, without opening them. Each row in
 - **Keep**: it goes into your [memory](memory.md) for good.
 - **Skip**: it is marked read without being opened.
 
-The buttons are the same, in the same order, wherever an article or an episode is shown, and on its own page: the tick, **Later**, **Keep**, **Skip**, and three dots with the rest by name. The one that is lit says where the article is; press **Read** or **Skip** again to take it back. On a phone you can also swipe the row right for later and left to skip. Each choice can be undone for a few seconds. What you put off comes back at once with **Later › Now**.
+The buttons are the same, in the same order, wherever an article or an episode is shown, and on its own page: the tick, **Later**, **Keep**, **Skip**, and three dots with the rest by name. The one that is lit says where the article is; press **Read** or **Skip** again to take it back, or **Keep** for its category, its note and the way out of your memory. On a phone you can also swipe the row right for later and left to skip. Each choice can be undone for a few seconds. What you put off comes back at once with **Later › Now**.
 
 ## Cards or rows
 

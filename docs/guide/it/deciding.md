@@ -11,7 +11,7 @@ Per quasi tutti gli articoli basta il titolo per decidere, senza aprirli. Ogni r
 - **Conserva**: va nella tua [memoria](memory.md), per sempre.
 - **Salta**: è segnato come letto senza aprirlo.
 
-I pulsanti sono gli stessi, nello stesso ordine, ovunque compaia un articolo o un episodio, e nella sua pagina: la spunta, **Più tardi**, **Conserva**, **Salta**, e tre puntini con il resto, per nome. Quello acceso dice dov’è l’articolo; premi di nuovo **Letto** o **Salta** per tornare indietro. Sul telefono puoi anche far scorrere la riga a destra per più tardi e a sinistra per saltarla. Ogni scelta si può annullare per qualche secondo. Ciò che hai rimandato torna subito con **Più tardi › Adesso**.
+I pulsanti sono gli stessi, nello stesso ordine, ovunque compaia un articolo o un episodio, e nella sua pagina: la spunta, **Più tardi**, **Conserva**, **Salta**, e tre puntini con il resto, per nome. Quello acceso dice dov’è l’articolo; premi di nuovo **Letto** o **Salta** per tornare indietro, o **Conserva** per la categoria, la nota e per toglierlo dalla memoria. Sul telefono puoi anche far scorrere la riga a destra per più tardi e a sinistra per saltarla. Ogni scelta si può annullare per qualche secondo. Ciò che hai rimandato torna subito con **Più tardi › Adesso**.
 
 ## Schede o righe
 
