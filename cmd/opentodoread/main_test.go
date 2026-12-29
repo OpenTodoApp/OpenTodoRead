@@ -3,6 +3,7 @@ package main
 import (
 	"errors"
 	"maps"
+	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -233,5 +234,28 @@ func TestSetupCode(t *testing.T) {
 	}
 	if len(seen) != 31 {
 		t.Fatalf("%d letters used, want 31", len(seen))
+	}
+}
+
+// Shared hosting may have no /proc, which is where Linux says what program is running.
+func TestItselfWithoutProc(t *testing.T) {
+	gone := func() (string, error) { return "", errors.New("readlink /proc/self/exe: no such file or directory") }
+	dir := t.TempDir()
+	program := filepath.Join(dir, "opentodoread")
+	if err := os.WriteFile(program, nil, 0o700); err != nil { // #nosec G306 -- it must be a program
+		t.Fatal(err)
+	}
+	t.Chdir(dir)
+	t.Setenv("PATH", dir)
+	for _, started := range []string{program, "./opentodoread", "opentodoread"} {
+		if got := itself(gone, started); got != program {
+			t.Errorf("started as %q: %q", started, got)
+		}
+	}
+	if got := itself(gone, "elsewhere"); got == "" {
+		t.Error("nothing to start: a PDF would be read inside the server")
+	}
+	if got := itself(func() (string, error) { return "/usr/bin/opentodoread", nil }, "x"); got != "/usr/bin/opentodoread" {
+		t.Error(got)
 	}
 }

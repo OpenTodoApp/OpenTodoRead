@@ -89,6 +89,7 @@ jobs:
             for cmd in opentodoread otr; do GOARCH=$arch go build -o "dist/$cmd-linux-$arch" "./cmd/$cmd"; done
           done
           ./scripts/release/linux-packages.sh 0.0.1 dist
+      - run: ./scripts/check-bare.sh dist/opentodoread-linux-amd64
       - run: ./scripts/check-packages.sh dist/opentodoread_0.0.1_amd64.deb
   android:
     name: Android app (test, lint, build)

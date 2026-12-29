@@ -2,6 +2,7 @@ import { heard } from './offline/reach'
 import type { Hue } from './ui'
 import type { ThemeDocument } from './theme/kit/theme-kit.js'
 import type { Words } from './i18n/words'
+import { translateInto } from './reader/languages'
 
 /** The server's API, as the app uses it. Every call is same-origin; the cookie signs in. */
 
@@ -329,8 +330,6 @@ export type AIConfig = {
   embed: string
 }
 /** The configuration the app sends: a key left out keeps the saved one, an empty key removes it. */
-/** A language a summary can be asked for in by name; original is the article's own. */
-export type SummaryLanguage = 'en' | 'it' | 'uk' | 'original'
 
 /** What the AI is told for a summary: the instructions in use, and Read's own. */
 export type SummaryPrompt = { prompt: string; default: string; custom: boolean }
@@ -1042,15 +1041,20 @@ export const api = {
   testAI: () => patient<{ answer: string; model: string }>('POST', '/api/v1/ai/test'),
   ask: (question: string, lang: string) =>
     patient<{ answer: string; sources: Cited[] }>('POST', '/api/v1/ask', { question, lang }),
-  /** Words of an article or of something kept, explained, translated or asked about by the person's AI. */
+  /** Words of an article or of something kept, explained, translated or asked about by the person's AI, which answers in
+   * lang and translates into the language chosen for that. */
   passage: (of: { item: number } | { kept: number }, ask: PassageAsk, lang: string) =>
-    patient<{ text: string }>('POST', '/api/v1/passage', { ...of, ...ask, lang }),
+    patient<{ text: string }>('POST', '/api/v1/passage', {
+      ...of,
+      ...ask,
+      lang: ask.do === 'translate' ? translateInto(lang) : lang,
+    }),
   /** Goes on translating an article: again until translated is total. */
   translation: (id: number, lang: string) =>
     patient<{ translation: Translation }>('POST', `/api/v1/items/${id}/translation`, { lang }),
   /** In the language of the app, unless the instructions name another; with a language, in that one whatever they say.
    * Refresh makes it again. */
-  summary: (id: number, lang: string, language?: SummaryLanguage, refresh?: boolean) =>
+  summary: (id: number, lang: string, language?: string, refresh?: boolean) =>
     patient<{ summary: string }>('POST', `/api/v1/items/${id}/summary`, {
       lang,
       language,

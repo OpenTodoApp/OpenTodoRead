@@ -1815,8 +1815,15 @@ describe('an article in another language', () => {
     expect(screen.getByRole('heading', { name: 'Vai 2' })).toBeTruthy()
     expect(screen.getByText('Fatto 10')).toBeTruthy()
     expect(calls.filter((c) => c.url === '/api/v1/items/1/translation')).toHaveLength(2)
+    fireEvent.change(screen.getByRole('combobox', { name: en.translateInto }), { target: { value: 'es' } })
+    await waitFor(() => expect(calls.at(-1)).toMatchObject({ body: '{"lang":"es"}' }))
+    expect((await screen.findByText('Fatto 15')).closest('[lang=es]')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.showOriginal }))
-    expect(screen.queryByText('Fatto 10')).toBeNull()
+    expect(screen.queryByText('Fatto 15')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.moreActions }))
+    fireEvent.click(await screen.findByRole('button', { name: en.translate }))
+    await waitFor(() => expect(calls.at(-1)).toMatchObject({ body: '{"lang":"es"}' })) // as chosen last
+    localStorage.clear()
   })
 })
 

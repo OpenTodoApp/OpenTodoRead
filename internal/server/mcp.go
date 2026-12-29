@@ -542,7 +542,7 @@ var mcpTools = []schema{
 		"description": "An article's text translated by the AI the person set up, which may cost them money; made once per language and kept, and shown to them in the app. Up to 60,000 characters. You can also translate what read_article gives yourself: use this when they want the translation in Read. from is where to go on, as next said.",
 		"inputSchema": object([]string{"id"}, schema{
 			"id":   schema{"type": "integer", "description": "An article id."},
-			"lang": schema{"type": "string", "enum": []string{"en", "it"}, "description": "Default en."},
+			"lang": schema{"type": "string", "enum": languageCodes(), "description": "The language to translate into. Default en."},
 			"from": schema{"type": "integer", "minimum": 0},
 		})},
 	{"name": "explain_passage", "title": "Explain a passage", "annotations": readOnly,
@@ -550,14 +550,14 @@ var mcpTools = []schema{
 		"inputSchema": object([]string{"quote"}, schema{
 			"id": schema{"type": "integer"}, "keptId": schema{"type": "integer"},
 			"quote": str("The words, as they are in the text."), "do": schema{"type": "string", "enum": []string{"explain", "translate", "ask"}},
-			"question": str("What to ask, with do ask."), "lang": schema{"type": "string", "enum": []string{"en", "it"}, "description": "Default en."},
+			"question": str("What to ask, with do ask."), "lang": schema{"type": "string", "enum": languageCodes(), "description": "The language to translate into; explain and ask answer in en or it. Default en."},
 		})},
 	{"name": "summarize_article", "title": "Summarise an article", "annotations": readOnly,
 		"description": "A sentence and three to five short points on what an article says, in light Markdown, by the AI the person set up; made once per language and kept until the person's instructions change. When the feed gave little or no text, it is read from the article's page. Needs an AI.",
 		"inputSchema": object([]string{"id"}, schema{
 			"id":       schema{"type": "integer", "description": "An article id."},
 			"lang":     schema{"type": "string", "enum": []string{"en", "it"}, "description": "Default en. The person's instructions may name another."},
-			"language": schema{"type": "string", "enum": []string{"en", "it", "uk", "original"}, "description": "The language to write in whatever the person's instructions say; original is the article's own."},
+			"language": schema{"type": "string", "enum": append(languageCodes(), ofArticle), "description": "The language to write in whatever the person's instructions say; original is the article's own."},
 			"refresh":  schema{"type": "boolean", "description": "Write it again in place of the one kept, which asks the AI again. Only when the person asks you to."},
 		})},
 	{"name": "get_summary_prompt", "title": "How summaries are written", "annotations": readOnly,
