@@ -144,20 +144,25 @@ export function Pages({
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => lay.current())
     }
+    // Who opens a part of the page looks at it: it stays in view, and the words after it are the ones that move.
+    const opened = () => {
+      held.current = null
+      again()
+    }
     const f = flow.current!
     const size = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(again)
     size?.observe(room.current!)
     const change = new MutationObserver(again)
     change.observe(f, { childList: true, subtree: true, characterData: true })
     f.addEventListener('load', again, true)
-    f.addEventListener('toggle', again, true)
+    f.addEventListener('toggle', opened, true)
     document.fonts?.addEventListener('loadingdone', again)
     return () => {
       cancelAnimationFrame(frame)
       size?.disconnect()
       change.disconnect()
       f.removeEventListener('load', again, true)
-      f.removeEventListener('toggle', again, true)
+      f.removeEventListener('toggle', opened, true)
       document.fonts?.removeEventListener('loadingdone', again)
     }
   }, [])

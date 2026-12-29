@@ -43,6 +43,14 @@ You also choose the typeface: the one of your device, **Literata**, made for boo
 
 Leave an article half read and it opens at the same paragraph the next time, on your other devices too. Once you have reached its end it opens from the top.
 
+## What changed in an article
+
+Articles are edited after they come out: a number is put right, a paragraph goes. Read keeps what they said before. Under the title a line says when an article was edited; press it to see only the paragraphs that changed, the old words struck through and the new ones underlined. It starts from the text you had read, or from the article as it came out; when there were more edits you choose which text to compare with.
+
+An article that changed after you were at it says **Edited** in the lists, and does not go back among the unread. When its text comes from its page, Read looks at the page again once, a day after, if you opened, kept or put off the article. Read notices an edit when it next fetches the source, and cannot tell what changed before you followed it.
+
+`otr read ID -changes`, the API and an agent over MCP show the same.
+
 ## Listening to an article
 
 The headphones above an article read it aloud, from the paragraph you are at. It is the player of the [podcasts](listen.md): it goes on while you do something else, pauses, skips and changes speed. The paragraph being said stands out; press another to hear from there. Stop, and the article opens at that point on every device. Heard to its end, it is marked read. Code is left out.

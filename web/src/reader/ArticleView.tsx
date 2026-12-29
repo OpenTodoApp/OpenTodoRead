@@ -17,6 +17,7 @@ import type { Words } from '../i18n/words'
 import { useKeyOf } from '../keys/useKeys'
 import { usePlayer, useShown } from '../player/usePlayer'
 import { Button, Chip, hueOf, Icon, Problem, SegmentedControl, type IconName } from '../ui'
+import { Edits } from './Edits'
 import { Episode } from './Episode'
 import { imagesWait } from '../offline/copy'
 import { holdSound } from '../offline/sounds'
@@ -89,6 +90,7 @@ export function ArticleView({
   otd,
   onOpenTodo,
   known = [],
+  seen,
   onOpenKept,
   columns,
   whole = false,
@@ -151,6 +153,8 @@ export function ArticleView({
   /** What the person already kept close to this article, each with its highlights. */
   known?: Kept[]
   onOpenKept?: (id: number) => void
+  /** When the person was last at the article, before opening it now. */
+  seen?: string
   /** On a computer: whether the article is alone, without the list beside it, and changing it. */
   columns?: { one: boolean; onToggle: () => void }
   /** Nothing is beside the article: the way back shows on a computer too. */
@@ -315,6 +319,7 @@ export function ArticleView({
         </a>
       )}
       <Problem>{failed}</Problem>
+      <Edits key={`edits ${item.id}`} words={words} item={item} lang={lang} seen={seen} />
       {known.length > 0 && <Known words={words} known={known} onOpen={onOpenKept} />}
       {summary !== undefined && (
         <Summary key={item.id} words={words} source={summary} item={item} writing={summaryWriting} />

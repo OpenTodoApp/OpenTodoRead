@@ -684,6 +684,19 @@ var migrations = []string{
 	   refused TEXT NOT NULL DEFAULT '', -- what the service said of it
 	   PRIMARY KEY (service, memory_id)
 	 ) STRICT, WITHOUT ROWID;`,
+	// 64: what an article said before it was edited (OpenSpec change what-changed), and when its page is looked at again.
+	`CREATE TABLE item_edits (
+	   id INTEGER PRIMARY KEY,
+	   item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+	   page INTEGER NOT NULL, -- 1: the text of its page, 0: of its feed
+	   title TEXT NOT NULL,
+	   text TEXT NOT NULL, -- plain, one paragraph a line
+	   since INTEGER NOT NULL,
+	   until INTEGER NOT NULL
+	 ) STRICT;
+	 CREATE INDEX item_edits_item ON item_edits (item_id, page, until);
+	 ALTER TABLE item_pages ADD COLUMN look_at INTEGER NOT NULL DEFAULT 0; -- 0: not again; 1: at the next pass
+	 CREATE INDEX item_pages_look ON item_pages (look_at) WHERE look_at > 0;`,
 }
 
 const databaseFile = "read.db"

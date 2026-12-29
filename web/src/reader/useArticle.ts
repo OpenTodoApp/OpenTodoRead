@@ -28,6 +28,7 @@ export function useArticle(words: Words, lang: string) {
   const [translation, setTranslation] = useState<Of<Translation | null> | null>(null)
   const translating = useRef(0)
   const [into, setInto] = useState(translationLanguage.get)
+  const [seen, setSeen] = useState<Of<string | undefined> | null>(null)
   const [similar, setSimilar] = useState<Of<Item[]> | null>(null)
   /** The language of the summary being made. */
   const [summing, setSumming] = useState<SummaryChoice>()
@@ -61,6 +62,7 @@ export function useArticle(words: Words, lang: string) {
   /** Opens an article at once, as the list knows it, and makes a step in the history. */
   function show(item: Item) {
     setOpen(item)
+    setSeen({ id: item.id, value: item.state === 'new' ? undefined : item.touched })
     articleOpened(item.id)
     api.otdItem(item.id).then(
       (view) => setOtd({ id: item.id, value: view }),
@@ -232,6 +234,7 @@ export function useArticle(words: Words, lang: string) {
     close: () => closeArticle(close),
     otd: at(otd, id),
     known: at(known, id) ?? [],
+    seen: at(seen, id),
     marks: at(marks, id) ?? [],
     summary: shown?.text,
     summaryWriting,

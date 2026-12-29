@@ -76,6 +76,10 @@ text and medium, the person's own things in `text-own`, and `text-quiet` for tho
 headings. Icons have no colours of their own: next to the accent they looked current. In the dark the sheet's canvas is
 half way to the surface (`--ot-sheet`), as two near-blacks look the same. All of it is worked out from the theme's tokens, so it follows any theme.
 
+An article that was edited (`Edits.tsx`, 2026-12-29) says when in one line under its title, which opens the paragraphs that changed on
+`bg-sunken`: what went is `del`, muted, and what came is `ins`, underlined on `accent-soft`, so that neither is told by its colour alone.
+One edited after the person was at it says so in its row or card, in words and without the accent.
+
 The size and the width of an article's text are the device's too (`web/src/reader/textLook.ts`): four sizes, OpenTodo's
 steps, and three widths, in one small menu above the article (`TextLookMenu`). They are `--read-scale` and `--read-width`
 on the root. What is read (the text, its title, the summary, the quotes) multiplies its size by the first; the frame of the

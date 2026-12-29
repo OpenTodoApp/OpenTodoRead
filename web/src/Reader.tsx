@@ -906,6 +906,7 @@ export function Reader({
     selection.end()
     if (!open) cameFrom.current = window.scrollY
     article.show(item)
+    if (item.edited) put(item, { edited: undefined }) // seen: its row does not say it any more
     window.scrollTo({ top: 0 }) // on a phone the article replaces the list
     // Opened is not read: its end is, or the person says so (ArticleView).
     if (!item.read || stateOf(item) === 'skipped') put(item, moved('started'))
@@ -1907,6 +1908,7 @@ export function Reader({
                         onUnmark={(id) => void article.changeMarks(() => api.removeMark(id))}
                         otd={article.otd}
                         known={article.known}
+                        seen={article.seen}
                         onOpenKept={(id) => void goKept(id)}
                         next={nextAfter(open)}
                         onOpenTodo={article.sendToOpenTodo}

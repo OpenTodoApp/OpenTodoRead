@@ -148,6 +148,11 @@ func (s *Server) readPage(ctx context.Context, id int64) (*store.Item, error) {
 	if err := s.Store.SetPage(ctx, id, whole, content.Text(whole, content.MaxText), it.TranscriptURL != "", "", s.Now()); err != nil {
 		return nil, err
 	}
+	if it.TranscriptURL == "" {
+		if err := s.Store.LookLater(ctx, id, s.Now()); err != nil {
+			return nil, err
+		}
+	}
 	s.wakeVectors()
 	return s.Store.Item(ctx, id)
 }
@@ -298,7 +303,10 @@ func (s *Server) pageReader(ctx context.Context) {
 	tick := time.NewTicker(pagesEvery)
 	defer tick.Stop()
 	for {
-		if err := s.Observe.Run(ctx, jobPages, func(ctx context.Context) error { _, err := s.pagesPass(ctx, pagePause); return err }); err != nil && ctx.Err() == nil {
+		if err := s.Observe.Run(ctx, jobPages, func(ctx context.Context) error {
+			_, err := s.pagesPass(ctx, pagePause)
+			return errors.Join(err, s.lookAgain(ctx, pagePause))
+		}); err != nil && ctx.Err() == nil {
 			s.Log.Warn("reading articles from their pages", "error", err)
 		}
 		select {
@@ -354,4 +362,67 @@ func (s *Server) pagesPass(ctx context.Context, pause time.Duration) (int, error
 		s.wakePages() // more are waiting: the next pass starts at once
 	}
 	return done, nil
+}
+
+// lookAgain asks once more for the pages that may have changed since they were read, one at a time, with a pause between
+// two of the same site. One that cannot be read, or gives much less than before (a wall, a cookie notice), changes
+// nothing.
+func (s *Server) lookAgain(ctx context.Context, pause time.Duration) error {
+	ids, err := s.Store.PagesToLookAt(ctx, s.Now(), pagesMost)
+	if err != nil {
+		return err
+	}
+	last := ""
+	for _, id := range ids {
+		it, err := s.Store.Item(ctx, id)
+		if errors.Is(err, store.ErrNotFound) {
+			err = s.Store.Looked(ctx, id)
+			if err != nil {
+				return err
+			}
+			continue
+		} else if err != nil {
+			return err
+		}
+		site := hostOf(it.URL)
+		if site == last {
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
+			case <-time.After(pause):
+			}
+		}
+		last = site
+		if err := s.renewPage(ctx, it); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (s *Server) renewPage(ctx context.Context, it *store.Item) (err error) {
+	was := it.Content
+	if it.Content, err = s.Store.FeedContent(ctx, it.ID); err != nil { // what a page is measured against
+		return err
+	}
+	whole, _, err := s.fetchPage(ctx, it)
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	var f *failure
+	if errors.As(err, &f) {
+		return s.Store.Looked(ctx, it.ID)
+	} else if err != nil {
+		return err
+	}
+	whole = content.WholeAgain(it.Content, whole, was)
+	text := content.Text(whole, content.MaxText)
+	if 3*utf8.RuneCountInString(text) < 2*utf8.RuneCountInString(content.Text(was, content.MaxText)) {
+		return s.Store.Looked(ctx, it.ID)
+	}
+	changed, err := s.Store.RenewPage(ctx, it.ID, whole, text, s.Now())
+	if changed {
+		s.wakeVectors()
+	}
+	return err
 }

@@ -71,6 +71,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
       (also before:2026-12-01, minutes:>20, minutes:5-15, is:read, is:later, is:kept, is:started, is:new, and a dash before any)
   otr read ID              an article as plain text, whole: from its own page when its feed cuts it
       -page reads the page anyway, or an episode's transcript; -feed goes back to the feed's text
+      -changes shows what changed since it came out: [-gone-] and {+new+}
       -continue starts where you stopped, in the app or as -stopped N says, a character of the text (0 starts over)
   otr read ID -o FILE      the original of what came from a file: a book, a PDF
   otr mark ID…  [-unread]  mark read, or unread
@@ -524,6 +525,7 @@ type article struct {
 	Page      string   `json:"page"`
 	Place     int      `json:"place"`
 	Published string   `json:"published"`
+	Edited    string   `json:"edited"`
 	Read      bool     `json:"read"`
 	State     string   `json:"state"`
 	Touched   string   `json:"touched"`
@@ -624,6 +626,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	noLogin := fs.Bool("no-login", false, "")
 	fromPage := fs.Bool("page", false, "")
 	fromFeed := fs.Bool("feed", false, "")
+	edits := fs.Bool("changes", false, "")
 	goOn := fs.Bool("continue", false, "")
 	placeAt := fs.Int("stopped", -1, "")
 	fs.Func("pick", "", func(v string) error { picks = append(picks, v); return nil })
@@ -1071,6 +1074,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 			return nil
 		}
+		if *edits {
+			if *asJSON {
+				return raw("GET", path+"/changes", nil)
+			}
+			return c.changes(ctx, out, path+"/changes")
+		}
 		switch {
 		case *fromPage && *fromFeed:
 			return errors.New("otr read ID -page or -feed, not both")
@@ -1106,6 +1115,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		if *goOn {
 			text = fromPlace(text, a.Place)
+		}
+		if when, err := time.Parse(time.RFC3339, a.Edited); err == nil {
+			meta += " · edited " + when.Local().Format("2 January 2006")
 		}
 		fmt.Fprintf(out, "%s\n%s\n%s\n\n%s\n", a.Title, meta, a.URL, text)
 		return nil

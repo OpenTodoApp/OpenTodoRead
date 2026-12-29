@@ -33,6 +33,10 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"items":[{"id":7,"source":"News","title":"Why SQLite","read":false}]}`)
 		case r.URL.Path == "/api/v1/items/7" && r.Method == "GET":
 			_, _ = io.WriteString(w, `{"item":{"id":7,"source":"News","title":"Why SQLite","url":"https://x/7","published":"2026-12-20T10:00:00Z","place":11,"content":"<p>One file.</p><p>Two.</p>"}}`)
+		case r.URL.Path == "/api/v1/items/7/changes":
+			_, _ = io.WriteString(w, `{"versions":[{"id":1}],"from":1,"paragraphs":[{"same":2,"parts":[{"text":"Ten","change":"removed"},{"text":"Twelve","change":"added"},{"text":" files."}]}]}`)
+		case r.URL.Path == "/api/v1/items/11/changes":
+			_, _ = io.WriteString(w, `{"versions":[],"paragraphs":[]}`)
 		case r.URL.Path == "/api/v1/items/11":
 			_, _ = io.WriteString(w, `{"item":{"id":11,"title":"Cut","page":"wanted","content":"<p>Two lines […]</p>"}}`)
 		case r.URL.Path == "/api/v1/items/11/page" && r.Method == "POST":
@@ -229,6 +233,12 @@ func TestCLI(t *testing.T) {
 	}
 	if out, err := do("read", "7"); err != nil || !strings.Contains(out, "One file.\nTwo.") || !strings.Contains(out, "20 December 2026") {
 		t.Fatalf("read: %q %v", out, err)
+	}
+	if out, err := do("read", "7", "-changes"); err != nil || out != "…\n[-Ten-]{+Twelve+} files.\n" {
+		t.Fatalf("read -changes: %v %q", err, out)
+	}
+	if out, err := do("read", "11", "-changes"); err != nil || !strings.HasPrefix(out, "Nothing changed") {
+		t.Fatalf("read -changes of one never edited: %v %q", err, out)
 	}
 	if out, err := do("read", "7", "-continue"); err != nil || strings.Contains(out, "One file.") || !strings.Contains(out, "\n\nTwo.") {
 		t.Fatalf("read -continue: %q %v", out, err)
