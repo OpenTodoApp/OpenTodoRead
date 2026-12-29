@@ -41,7 +41,7 @@ export function LibraryRow({
       quiet={over}
       selected={selected}
       onOpen={() => onOpen(item)}
-      end={<StateButton item={item} words={words} lang={lang} now={now} dated={dated} {...moves} />}
+      end={<StateButton item={item} words={words} lang={lang} now={now} dated={dated} quiet {...moves} />}
     >
       {isEpisode(item) && <Icon name="headphones" size="xs" label={words.episode} className="shrink-0" />}
       {!!minutes && (
@@ -83,7 +83,7 @@ export function KeptLine({
       onOpen={() => onOpen(k.id)}
       end={
         <span className="flex min-h-8 shrink-0 items-center px-2 text-meta whitespace-nowrap text-muted pointer-coarse:min-h-11">
-          {words.library.kept(since(k.keptAt, words, lang, now))}
+          {since(k.keptAt, words, lang, now)}
         </span>
       }
     >
@@ -127,7 +127,7 @@ function Row({
         className="min-w-0 flex-1 cursor-pointer rounded-control py-2.5 text-start"
       >
         <span
-          className={`line-clamp-2 font-serif text-[1.0625rem] leading-snug group-hover/row:underline ${quiet ? 'text-muted' : 'text-strong'}`}
+          className={`line-clamp-2 font-serif text-[1.0625rem] leading-snug max-lg:text-[1.1875rem] group-hover/row:underline ${quiet ? 'text-muted' : 'text-strong'}`}
         >
           {title}
         </span>

@@ -78,7 +78,7 @@ export function QueuePage({
       </Button>
       <div className="mx-auto max-w-[48rem]">
         <header className="mt-4 flex min-h-11 items-center gap-1">
-          <h1 className="font-serif text-[2rem] leading-[1.12] tracking-[-0.015em] text-strong">{words.upNext}</h1>
+          <h1 className="page-title">{words.upNext}</h1>
           <HelpLink words={words} page="listen" topic={words.upNext} />
           {items.length > 0 && (
             <Button variant="ghost" className="ms-auto -me-3 max-lg:min-h-11" onClick={() => setClearing(true)}>

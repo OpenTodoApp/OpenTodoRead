@@ -6,7 +6,7 @@ export function Sheet({ whole = false, children }: { whole?: boolean; children: 
   return (
     <div
       data-page
-      className={`flex min-w-0 flex-1 lg:my-2 lg:me-2 lg:min-h-0 ${whole ? 'lg:ms-2' : ''} lg:overflow-hidden lg:rounded-surface lg:border lg:border-default lg:bg-canvas lg:[--ot-canvas:var(--ot-sheet)] lg:shadow-2`}
+      className={`flex min-w-0 flex-1 lg:my-2 lg:me-2 lg:min-h-0 ${whole ? 'lg:ms-2' : ''} lg:overflow-hidden lg:rounded-surface lg:border lg:border-default lg:bg-surface lg:[--ot-canvas:var(--ot-sheet)] lg:shadow-2`}
     >
       {children}
     </div>

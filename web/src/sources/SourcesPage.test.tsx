@@ -146,7 +146,7 @@ describe('SourcesPage', () => {
     await waitFor(() => expect(calls).toContain('POST /api/v1/sources/bulk {"ids":["s1"],"every":15}'))
   })
 
-  it('with many sources, shows every group and searches', async () => {
+  it('with many sources, leaves out the empty groups and searches', async () => {
     server(Array.from({ length: 6 }, (_, i) => ({ ...go, id: `s${i}`, name: `Source ${i}` })))
     render(
       <SourcesPage
@@ -158,9 +158,9 @@ describe('SourcesPage', () => {
         onChanged={nothing}
       />,
     )
-    fireEvent.click(await screen.findByRole('button', { name: /Never read/ }))
-    expect(screen.getByText(en.noSourceFound)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /Never read/ }))
+    await screen.findByRole('checkbox', { name: en.selectSource('Source 4') })
+    // A group with no source in it says nothing worth a place on the page.
+    expect(screen.queryByRole('button', { name: /Never read/ })).toBeNull()
     fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Source 4' } })
     expect(screen.getByRole('checkbox', { name: en.selectSource('Source 4') })).toBeTruthy()
     expect(screen.queryByRole('checkbox', { name: en.selectSource('Source 3') })).toBeNull()

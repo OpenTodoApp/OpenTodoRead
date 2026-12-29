@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
 import { Cover } from '../podcasts/Cover'
@@ -10,6 +11,10 @@ import { ahead, back, type Now, type Player } from './player'
 /** The room the bar takes at the foot of the window, for everything that lies there: put it on what holds the app. */
 export const playerRoom =
   '[--player-room:calc(4rem+env(safe-area-inset-bottom))] max-lg:[--player-room:4rem] lg:has-data-episode-here:[--player-room:0px]'
+
+const down = 'group-has-data-away/app:translate-y-17'
+const gone =
+  'group-has-data-away/app:translate-y-40 group-has-data-away/app:opacity-0 group-has-data-away/app:pointer-events-none'
 
 /** The player while there is an episode in it (proposal A, "Sotto la pagina", of Proposals/podcast): on a computer one
  * quiet line under everything, on a phone a pill above the bar at the bottom, which only names it, skips and pauses.
@@ -42,6 +47,11 @@ export function PlayerBar({
     </Key>
   )
   const episode = isEpisode(item)
+  // The last episode, brought back when the app opens, waits outside the articles until it plays.
+  const [played, setPlayed] = useState(false)
+  if (state === 'playing' && !played) setPlayed(true)
+  // While one reads on, the bar of the article leaves: what plays goes down into its room, what is still leaves too.
+  const goes = state === 'playing' || state === 'loading' ? down : gone
   const cover = (look: string) =>
     episode && <Cover eager of={{ name: item.source, picture: item.picture }} className={look} />
   const name = (className: string) => (
@@ -86,11 +96,12 @@ export function PlayerBar({
       </div>
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-bar h-[calc(7rem+env(safe-area-inset-bottom))] bg-linear-to-t from-canvas via-canvas/80 to-transparent group-has-data-phone-bar/app:hidden lg:hidden"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-bar bar-fade group-has-data-phone-bar/app:hidden lg:hidden"
       />
       <div
         data-player-bar
-        className={`${episode ? 'gap-3 ps-1.5' : 'ps-5'} fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-bar mx-auto flex max-w-[28rem] items-center overflow-hidden rounded-full border border-soft bg-pop py-1.5 pe-1.5 shadow-3 group-has-data-episode-here/app:hidden group-has-data-phone-bar/app:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] lg:hidden`}
+        data-played={played || undefined}
+        className={`${episode ? 'gap-3 ps-1.5' : 'ps-5'} fixed inset-x-4 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-bar mx-auto flex max-w-[28rem] items-center overflow-hidden rounded-full border border-soft bg-pop py-1.5 pe-1.5 shadow-3 group-has-data-episode-here/app:hidden group-has-data-phone-bar/app:bottom-[calc(5.25rem+env(safe-area-inset-bottom))] ${played ? goes : 'group-has-data-reading/app:hidden'} transition-[translate,opacity] duration-(--duration-emphasis) ease-calm focus-within:translate-y-0! focus-within:opacity-100! motion-reduce:transition-none lg:hidden`}
       >
         {cover('size-11 rounded-full')}
         {name('flex-1')}

@@ -204,18 +204,19 @@ undo, something just kept to place, or a change not saved yet, and below 1024 px
 
 ### Requirement: The phone's look
 
-Below 1024 px a screen SHALL look like a screen of OpenTodo's phone app: a ground a step darker than the canvas in light
-and in dark, the rows of a list in rounded groups on it with a hairline between rows, a small muted label over a group,
-and at the top a bar with the menu and the help, then the title large with a line under it. Today is a page to read,
-without groups. An article's card SHALL
+Below 1024 px a screen SHALL look like a screen of OpenTodo's phone app: a page as
+light as the paper of an article, its title in the serif of the articles, the rows of a list on the page itself with a
+hairline between them, and the menu at the end of the first line, so that every title starts where the page does. Only the
+settings SHALL be rounded groups on a ground a step darker. What lies at the foot SHALL cover the page under it, with no line
+showing between the bars. An article's card SHALL
 show its source and when on one quiet line, its title, and up to two lines of the article, and SHALL NOT show a "New"
-badge, the source's coloured dot or label pills. No hint about swiping SHALL stay on the screen. Holding a card SHALL open its sheet with the reasons and the actions,
-and a screen reader SHALL still reach that sheet by a button. At 1024 px and wider the list and the cards SHALL keep their look.
+badge, the source's coloured dot or label pills. In the list of one source it SHALL not repeat the source. No hint about swiping SHALL stay on the screen. Holding a card SHALL open its sheet with the reasons and the actions,
+and a screen reader SHALL still reach that sheet by a button. At 1024 px and wider the pages SHALL have the same look, and every page of a kind SHALL start its title at the same place.
 
 #### Scenario: Today on a phone
 
 - **WHEN** a person opens Read on a phone
-- **THEN** they see the day, a greeting and their picture, which opens the sidebar, on the ground of a page to read
+- **THEN** they see the day, a greeting and their picture, which opens the sidebar
 
 #### Scenario: A card on a phone
 
@@ -242,7 +243,7 @@ and a screen reader SHALL still reach that sheet by a button. At 1024 px and wid
 #### Scenario: On a computer
 
 - **WHEN** the window is 1024 px wide or wider
-- **THEN** the list and the cards look as before
+- **THEN** a list, the sources and the statistics are on the same light page as Today, with a title in the same serif and hairlines between rows
 
 #### Scenario: A phone answers the finger
 - **WHEN** a person keeps an article, holds a card, swipes a card past its threshold or changes tab in the phone app

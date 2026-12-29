@@ -1,3 +1,4 @@
+import { MenuButton } from '../reader/MenuButton'
 import { useCallback, useEffect, useState } from 'react'
 import { api, type Care as CareGroup, type CareSummary, type Fetching, type Mail, type Source } from '../api'
 import { HelpLink } from '../help/HelpLink'
@@ -55,34 +56,30 @@ export function SourcesPage({
 
   return (
     <main aria-label={words.sources} className="min-w-0 flex-1 overflow-y-auto lg:min-h-0">
-      <div className="mx-auto flex max-w-[84rem] flex-col gap-5 px-4 pt-4 pb-16 max-lg:px-5 max-lg:pt-[env(safe-area-inset-top)] lg:px-8 lg:pt-6">
-        {/* On a phone: the bar with the menu, the settings and the help, then the title large (phone-look). */}
-        <header className="flex items-center gap-2 max-lg:-mb-2 max-lg:flex-wrap max-lg:gap-x-1 max-lg:gap-y-0">
+      <div className="page flex flex-col gap-5 pb-16">
+        <header className="flex items-center gap-1">
+          <h1 className="page-title">{words.sources}</h1>
+          <HelpLink words={words} page="sources" topic={words.sources} className="me-auto" />
           <Button
             variant="ghost"
-            className="ui-btn--icon -ml-2 size-11 lg:hidden"
-            aria-label={words.menu}
-            onClick={onMenu}
-          >
-            <Icon name="menu" />
-          </Button>
-          <h1 className="text-h1 text-strong max-lg:order-10 max-lg:mt-1 max-lg:basis-full max-lg:text-display">
-            {words.sources}
-          </h1>
-          {care && care.all > 0 && (
-            <span className="mt-1 text-meta text-muted tabular-nums max-lg:hidden">{care.all}</span>
-          )}
-          <HelpLink words={words} page="sources" topic={words.sources} className="max-lg:order-2 max-lg:-me-2" />
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ml-auto max-lg:order-1 max-lg:size-11 max-lg:px-0"
+            className="max-lg:size-11 max-lg:px-0"
             aria-label={words.fetchingAndOpml}
             onClick={onSettings}
           >
-            <Icon name="settings" size="sm" />
-            <span className="hidden sm:inline">{words.fetchingAndOpml}</span>
+            <Icon name="settings" />
+            <span className="max-lg:hidden">{words.fetchingAndOpml}</span>
           </Button>
+          {!!sources?.length && (
+            <Button
+              variant="primary"
+              className="ms-2 max-lg:ms-0 max-lg:size-11 max-lg:bg-transparent max-lg:px-0 max-lg:text-default max-lg:shadow-none"
+              onClick={() => setAdding('site')}
+            >
+              <Icon name="plus" />
+              <span className="max-lg:sr-only">{words.addSource}</span>
+            </Button>
+          )}
+          <MenuButton words={words} onMenu={onMenu} />
         </header>
         <Problem>{problem}</Problem>
         {note && (
@@ -126,7 +123,6 @@ export function SourcesPage({
             }}
             onNote={setNote}
             onFail={fail}
-            onAdd={() => setAdding('site')}
             onChoosePart={(s) => setAdding({ address: s.url })}
             onOpenSource={onOpenSource}
           />

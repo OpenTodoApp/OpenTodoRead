@@ -21,7 +21,9 @@ Le liste partono dal più nuovo. Le due frecce in cima a una lista la girano, pe
 
 ## Il testo di un articolo
 
-Le due lettere sopra un articolo ne ingrandiscono il testo, fino a una volta e mezza, e ne stringono o allargano la colonna. Ogni dispositivo tiene la sua scelta. Sul telefono il testo riempie sempre lo schermo, quindi c’è solo la dimensione.
+Le due lettere sopra un articolo ne ingrandiscono il testo, fino a una volta e mezza, ne avvicinano o allontanano le righe, e ne stringono o allargano la colonna. Sul telefono il testo riempie sempre lo schermo, quindi la larghezza non c’è.
+
+Scegli anche il carattere: quello del dispositivo, **Literata**, fatto per i libri, **Inter**, o **Atkinson**, con lettere facili da distinguere. I titoli lo seguono. Ogni dispositivo tiene le sue scelte, e i caratteri arrivano dal tuo server.
 
 Se lasci un articolo a metà, la volta dopo si apre allo stesso paragrafo, anche sugli altri tuoi dispositivi. Quando sei arrivato in fondo riparte dall’inizio.
 

@@ -1,3 +1,4 @@
+import { MenuButton } from '../reader/MenuButton'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Galaxy, GalaxyStar, GalaxyTheme } from '../api'
 import { HelpLink } from '../help/HelpLink'
@@ -89,13 +90,13 @@ export function GalaxyView({
   const found = lit?.map((id) => byId.get(id)).filter((s): s is GalaxyStar => !!s && isShown(s, shown))
 
   const list = (stars: GalaxyStar[]) => (
-    <ul className="phone-group flex flex-col">
+    <ul className="row-list flex flex-col">
       {stars.slice(0, LISTED).map((s) => (
         <li key={s.id}>
           <button
             type="button"
             onClick={() => goTo(s)}
-            className="flex min-h-11 w-full cursor-pointer items-start gap-2.5 rounded-control px-2 py-2 text-start hover:bg-hover"
+            className="flex min-h-11 w-full cursor-pointer items-start gap-2.5 rounded-control px-2 py-2 text-start max-lg:px-4 hover:bg-hover"
           >
             <Mark star={s} hue={hues.get(s.theme) ?? 'slate'} />
             <span className="min-w-0 flex-1">
@@ -174,13 +175,13 @@ export function GalaxyView({
     const first = [...large].sort((a, b) => b.articles - a.articles)
     panel = (
       <Section title={w.themes}>
-        <ul className="phone-group">
+        <ul className="row-list">
           {first.map((t) => (
             <li key={t.id}>
               <button
                 type="button"
                 onClick={() => chooseTheme(t.id)}
-                className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-control px-2 py-1.5 text-start text-body hover:bg-hover max-lg:min-h-11"
+                className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-control px-2 py-1.5 text-start text-body max-lg:px-4 hover:bg-hover max-lg:min-h-11"
               >
                 <span
                   aria-hidden="true"
@@ -202,6 +203,9 @@ export function GalaxyView({
     )
   }
 
+  // Without a theme there is nothing to list: the map has the whole page.
+  const bare = !star && !found && !theme && !undo && !galaxy.themes.some((t) => t.parent < 0 && t.articles > 0)
+
   return (
     <main
       aria-label={w.title}
@@ -209,27 +213,21 @@ export function GalaxyView({
     >
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-4 pb-3 lg:px-6">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="ui-btn--icon -ml-2 max-lg:min-h-11 max-lg:min-w-11 lg:hidden"
-            aria-label={words.menu}
-            onClick={onMenu}
-          >
-            <Icon name="menu" />
-          </Button>
-          <h1 className="text-h1 text-strong">{w.title}</h1>
+          <h1 className="page-title">{w.title}</h1>
           <HelpLink words={words} page="galaxy" topic={w.title} className="sm:mr-auto" />
-          <input
-            type="search"
-            className="ui-input max-lg:min-h-11 max-sm:w-0 max-sm:flex-1 sm:max-w-60"
-            aria-label={w.search}
-            placeholder={w.searchHere}
-            value={query}
-            maxLength={200}
-            onChange={(e) => onQuery(e.target.value)}
-            onKeyDown={(e) => e.key === 'Escape' && onQuery('')}
-          />
+          <label className="search-box max-sm:w-0 max-sm:flex-1 sm:w-60">
+            <Icon name="search" size="sm" />
+            <input
+              type="search"
+              aria-label={w.search}
+              placeholder={words.search}
+              value={query}
+              maxLength={200}
+              onChange={(e) => onQuery(e.target.value)}
+              onKeyDown={(e) => e.key === 'Escape' && onQuery('')}
+            />
+          </label>
+          <MenuButton words={words} onMenu={onMenu} />
           <SegmentedControl
             label={w.show}
             className="max-sm:w-full max-sm:*:min-h-11"
@@ -259,7 +257,7 @@ export function GalaxyView({
       </div>
       <aside
         aria-label={w.themes}
-        className={`relative flex min-h-0 shrink-0 flex-col border-default bg-surface max-lg:border-t max-lg:bg-ground lg:w-80 lg:border-l ${chosen.theme === null && !star ? 'max-lg:h-[48%]' : 'max-lg:h-[58%]'}`}
+        className={`relative ${bare ? 'hidden!' : ''} flex min-h-0 shrink-0 flex-col border-default bg-surface max-lg:border-t lg:w-80 lg:border-l ${chosen.theme === null && !star ? 'max-lg:h-[48%]' : 'max-lg:h-[58%]'}`}
       >
         <div key={`${star?.id}/${theme?.id}/${!!found}`} className="min-h-0 flex-1 overflow-y-auto max-lg:pb-28">
           {panel}

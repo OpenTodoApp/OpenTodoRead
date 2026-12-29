@@ -5,6 +5,17 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **One look everywhere.** Lists, sources, statistics and the library are now on the same light page as Today and your articles, with the
+  same titles, starting at the same place on every page. Sources no longer begin with boxes at zero, and on a phone the library shows
+  Recent, To read and Kept, with the rest behind the three dots.
+- **Line spacing and typeface.** The two letters above an article also set the space between the lines, and the typeface: your device's,
+  Literata, Inter or Atkinson Hyperlegible, whose letters are easy to tell apart. They come from your server (384 kB in all, SIL Open Font
+  License), and only once you choose one.
+- **Today on quiet days.** When fewer than five articles are worth choosing, Today goes on with what you have under To read. Once you have
+  read everything it says so first. The words of a sponsor no longer stand for an article's first words.
+- **A paused episode no longer covers what you read** on a phone: it steps aside with the other buttons, and comes back when you scroll up.
+- *For scripts and agents:* `GET /api/v1/today`, `otr today` and the tool `get_today` have `waiting`, what is under To read on a day with
+  fewer than five.
 - **Rules in your own words.** With an AI set up, write a rule as you would say it, in *Settings › Rules*: “put long interviews with
   scientists off to the weekend”. Read makes the rule, shows what it would take, and saves it only when you say so. A rule can also say
   what an article is about, such as “celebrity gossip, not cinema”: your AI reads the start of each new article and decides, which costs a

@@ -251,7 +251,7 @@ function Joint({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-9 items-center ps-7">
       <span aria-hidden="true" className="h-full border-s border-strong" />
-      <span className="-ms-3 rounded-full border border-default bg-canvas px-2 py-px text-hint text-muted max-lg:bg-ground">
+      <span className="-ms-3 rounded-full border border-default bg-surface px-2 py-px text-hint text-muted max-lg:bg-ground">
         {children}
       </span>
     </div>

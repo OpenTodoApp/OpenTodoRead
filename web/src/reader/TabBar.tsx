@@ -22,15 +22,12 @@ export const tabBarRoom = 'max-lg:pb-[calc(6.5rem+var(--player-room,0px)+env(saf
 export function TabBar({
   words,
   current,
-  page = false,
   byDate = false,
   onTab,
   onAsk,
 }: {
   words: Words
   current?: Home
-  /** Over a page to read, which is on the surface and not on the ground. */
-  page?: boolean
   /** Whether the first place is every unread article and not the five of today. */
   byDate?: boolean
   onTab: (tab: Home) => void
@@ -38,10 +35,7 @@ export function TabBar({
 }) {
   return (
     <div data-phone-bar className="pointer-events-none fixed inset-x-0 bottom-0 z-bar lg:hidden">
-      <div
-        aria-hidden="true"
-        className={`absolute inset-x-0 bottom-0 h-[calc(7rem+env(safe-area-inset-bottom))] bg-linear-to-t to-transparent ${page ? 'from-surface via-surface/80' : 'from-ground via-ground/80'}`}
-      />
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 bar-fade" />
       <div className="relative mx-auto flex max-w-[30rem] items-center gap-3 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <nav
           aria-label={words.places}

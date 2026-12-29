@@ -165,6 +165,8 @@ export type Today = {
   note?: string
   /** The best few beyond the picks: the first takes the place of one refused. */
   upcoming: Chosen[]
+  /** When there are fewer than five: what the person put off or left before its end. */
+  waiting?: Item[]
   /** Unread articles of the last day, and from how many sources. */
   fresh: { articles: number; sources: number }
 }

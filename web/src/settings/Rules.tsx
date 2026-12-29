@@ -151,10 +151,10 @@ function Head({
 }) {
   return (
     <div
-      className={`flex min-h-10 flex-wrap items-center gap-x-1 gap-y-3 ${back ? 'sticky top-0 z-10 -mx-4 bg-canvas px-4 py-2 max-lg:bg-ground max-lg:pt-[max(0.5rem,env(safe-area-inset-top))]' : ''}`}
+      className={`flex min-h-10 flex-wrap items-center gap-x-1 gap-y-3 ${back ? 'sticky top-0 z-10 -mx-4 bg-surface px-4 py-2 max-lg:bg-ground max-lg:pt-[max(0.5rem,env(safe-area-inset-top))]' : ''}`}
     >
       {back}
-      <h1 className="text-h1 text-strong max-lg:text-display">{title}</h1>
+      <h1 className="page-title">{title}</h1>
       {help}
       <div className="ms-auto flex items-center gap-2">{action}</div>
       {below}

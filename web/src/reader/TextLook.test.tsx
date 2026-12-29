@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { en } from '../i18n/words'
 
@@ -36,11 +36,26 @@ it('changes the size step by step, stops at the ends, and remembers', async () =
 
 it('makes room for a wider text, and gives it back', async () => {
   const onWidth = await start()
-  fireEvent.click(screen.getByRole('radio', { name: en.textWidths.wide }))
+  const width = within(screen.getByRole('radiogroup', { name: en.textWidth }))
+  fireEvent.click(width.getByRole('radio', { name: en.textWidths.wide }))
   expect(root('--read-width')).toBe('54rem')
   expect(onWidth).toHaveBeenCalledOnce()
-  fireEvent.click(screen.getByRole('radio', { name: en.textWidths.default }))
+  fireEvent.click(width.getByRole('radio', { name: en.textWidths.default }))
   expect(root('--read-width') + root('--read-pane')).toBe('')
+})
+
+it('changes the space between the lines and the typeface, and remembers', async () => {
+  await start()
+  fireEvent.click(screen.getByRole('radio', { name: en.textSpacings.airy }))
+  fireEvent.click(screen.getByRole('radio', { name: en.textFaces.literata }))
+  expect(root('--read-leading')).toBe('1.16')
+  expect(root('--read-font')).toContain('OpenTodo Literata')
+  cleanup()
+  vi.resetModules()
+  await start()
+  expect(screen.getByRole<HTMLInputElement>('radio', { name: en.textFaces.literata }).checked).toBe(true)
+  fireEvent.click(screen.getByRole('radio', { name: en.textFaces.default }))
+  expect(root('--read-font')).toBe('')
 })
 
 it('starts as usual when what was kept cannot be read', async () => {

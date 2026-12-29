@@ -39,7 +39,7 @@ export function SearchField({
   /** On a phone, "Cancel" beside the field ends the search. */
   onDone?: () => void
   filtersOpen?: boolean
-  /** On a page to read, where it is the first thing: larger, and sunken also on a phone. */
+  /** On a page to read, where it is the first thing: larger. */
   onSurface?: boolean
   className?: string
 }) {
@@ -58,7 +58,7 @@ export function SearchField({
         }}
       >
         <label
-          className={`flex h-9 min-w-0 flex-1 items-center gap-2 rounded-control bg-sunken px-3 text-faint focus-within:ring-2 focus-within:ring-focus/30 max-lg:h-11 max-lg:rounded-xl ${onSurface ? 'lg:h-11' : 'max-lg:bg-surface'}`}
+          className={`flex h-9 min-w-0 flex-1 items-center gap-2 rounded-control bg-sunken px-3 text-faint focus-within:ring-2 focus-within:ring-focus/30 max-lg:h-11 max-lg:rounded-xl ${onSurface ? 'lg:h-11' : ''}`}
         >
           <Icon name="search" />
           <input
