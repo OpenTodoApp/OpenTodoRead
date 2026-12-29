@@ -991,8 +991,8 @@ export const SidebarWithFolders: StoryObj = {
 }
 
 const explorePage = (explore: ComponentProps<typeof ExplorePage>['explore'], found = notSearched) => (
-  // As the app holds it: on a computer the page scrolls in its own frame, never the window.
-  <div className="flex min-h-dvh bg-surface lg:h-dvh lg:min-h-0">
+  // A search is held as the app holds it: on a computer the page scrolls in its own frame, never the window.
+  <div className={found.about ? 'flex min-h-dvh bg-surface lg:h-dvh lg:min-h-0' : 'min-h-dvh bg-surface'}>
     <ExplorePage
       explore={explore}
       found={found}
