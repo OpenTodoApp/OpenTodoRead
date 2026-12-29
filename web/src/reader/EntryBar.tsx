@@ -101,7 +101,7 @@ export function EntryBar({
           <Button
             variant="ghost"
             size="sm"
-            className={`${size} ${a.on ? 'bg-accent-soft text-on-accent-soft hover:bg-accent-soft hover:text-on-accent-soft' : 'text-default'} ${a.id === 'later' && later ? 'bg-selected' : ''}`}
+            className={`${size} ${a.on ? 'bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent' : 'text-default'} ${a.id === 'later' && later ? 'bg-selected' : ''}`}
             aria-label={named ? undefined : a.label}
             data-on={a.on || undefined}
             aria-haspopup={a.id === 'later' ? 'menu' : undefined}
@@ -114,7 +114,7 @@ export function EntryBar({
             }}
           >
             <Icon name={a.icon} size="sm" className={a.on && a.id === 'keep' ? 'fill-current' : ''} />
-            {named && <span className="max-lg:sr-only">{a.label}</span>}
+            {named && <span className="max-lg:sr-only">{a.on && a.id === 'read' ? (isEpisode(item) ? words.heard : words.isRead) : a.label}</span>}
           </Button>
           {a.id === 'later' && later && (
             <Popover

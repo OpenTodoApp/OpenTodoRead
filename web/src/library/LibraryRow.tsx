@@ -67,10 +67,10 @@ export function LibraryRow({
               : (item.position && !over ? words.minutesLeft : words.minutes)(minutes)}
           </span>
         )}
-        {!!item.kept && (
-          <span className="flex min-w-0 items-center gap-1 text-accent">
+        {item.keptIn && (
+          <span className="flex min-w-0 items-center gap-1 text-accent max-lg:hidden">
             <Icon name="bookmark" size="xs" label={words.kept} className="shrink-0 fill-current" />
-            {item.keptIn && <span className="truncate max-lg:sr-only">{item.keptIn.split('/').join(' › ')}</span>}
+            <span className="truncate">{item.keptIn.split('/').join(' › ')}</span>
           </span>
         )}
         <span className={`flex shrink-0 items-center gap-1 ${over ? '' : 'text-accent'}`}>
