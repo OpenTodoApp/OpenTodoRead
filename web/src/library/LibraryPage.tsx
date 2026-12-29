@@ -1,17 +1,23 @@
+import { MenuButton } from '../reader/MenuButton'
 import { useMemo, useState, type ReactNode, type RefObject } from 'react'
 import type { Item } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
+import { Dialog } from '../reader/Dialog'
 import { AnswerPanel } from '../reader/AnswerPanel'
 import { isEpisode } from '../reader/episodes'
 import { tabs, type Tab } from '../reader/route'
 import { SearchField } from '../reader/SearchField'
 import { useAsk } from '../reader/useAsk'
+import { useWide } from '../settings/route'
 import { Button, Icon, Problem } from '../ui'
 import { KeptLine, LibraryRow } from './LibraryRow'
 import type { Moves } from './StateButton'
 import type { Library } from './useLibrary'
 import { dayName } from './when'
+
+/** The parts always in view. */
+const first: Tab[] = ['recent', 'toread', 'kept']
 
 /** Every article in one place ("Libreria", proposal A, chosen by the maintainer): what the person touched last, what
  * waits to be read, what was read, what is kept and what was never opened, by the day, with one search over all of it.
@@ -61,6 +67,9 @@ export function LibraryPage({
 }) {
   const w = words.library
   const [problem, setProblem] = useState('')
+  // On a phone three parts fit; the others are behind one button.
+  const roomy = useWide()
+  const [others, setOthers] = useState(false)
   const asker = useAsk(words, lang, setProblem)
   const typed = lib.typed.trim()
   const row = (it: Item) => (
@@ -96,29 +105,21 @@ export function LibraryPage({
   )
   return (
     <main aria-label={w.title} className="min-w-0 flex-1 bg-surface lg:min-h-0 lg:overflow-y-auto">
-      <div className="mx-auto w-full max-w-[52rem] px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-16 lg:px-12 lg:pt-14">
+      <div className="page page--list pb-16">
         <header className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            className="ui-btn--icon -ms-3 size-11 lg:hidden"
-            aria-label={words.menu}
-            aria-haspopup="dialog"
-            onClick={onMenu}
-          >
-            <Icon name="menu" />
-          </Button>
-          <h1 className="font-serif text-[2rem] leading-[1.12] tracking-[-0.015em] text-strong">{w.title}</h1>
-          <HelpLink words={words} page="library" topic={w.title} />
+          <h1 className="page-title">{w.title}</h1>
+          <HelpLink words={words} page="library" topic={w.title} className="me-auto" />
           {onAdd && (
             <Button
               variant="ghost"
-              className="ui-btn--icon ms-auto -me-2 max-lg:size-11"
+              className="ui-btn--icon max-lg:size-11 lg:-me-2"
               aria-label={tab === 'kept' ? words.keepPage : words.savePage}
               onClick={onAdd}
             >
               <Icon name="plus" />
             </Button>
           )}
+          <MenuButton words={words} onMenu={onMenu} />
         </header>
         <div className="mt-5 flex flex-col gap-3">
           <SearchField
@@ -143,18 +144,37 @@ export function LibraryPage({
             aria-label={w.which}
             className="-mx-5 mt-4 flex gap-1.5 scroll-px-5 overflow-x-auto px-5 py-0.5 [scrollbar-width:none]"
           >
-            {tabs.map((t) => (
+            {tabs
+              .filter((t) => first.includes(t) || roomy)
+              .map((t) => (
+                <button
+                  key={t}
+                  ref={tab === t ? inView : undefined}
+                  type="button"
+                  aria-pressed={tab === t}
+                  onClick={() => onTab(t)}
+                  className={`flex min-h-9 shrink-0 cursor-pointer items-center rounded-full px-3.5 text-body pointer-coarse:min-h-11 ${tab === t ? 'bg-accent text-on-accent' : 'bg-sunken text-default hover:bg-hover'}`}
+                >
+                  {w.tabs[t]}
+                </button>
+              ))}
+            {!roomy && (
               <button
-                key={t}
-                ref={tab === t ? inView : undefined}
+                ref={first.includes(tab) ? undefined : inView}
                 type="button"
-                aria-pressed={tab === t}
-                onClick={() => onTab(t)}
-                className={`flex min-h-9 shrink-0 cursor-pointer items-center rounded-full border px-3.5 max-lg:px-3 text-body pointer-coarse:min-h-11 ${tab === t ? 'border-transparent bg-accent text-on-accent' : 'border-soft bg-sunken text-default hover:bg-hover'}`}
+                aria-haspopup="dialog"
+                aria-label={first.includes(tab) ? words.more : `${w.tabs[tab]}. ${words.more}`}
+                onClick={() => setOthers(true)}
+                className={`flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-1 rounded-full px-3 text-body ${first.includes(tab) ? 'bg-sunken text-muted' : 'bg-accent text-on-accent'}`}
               >
-                {w.tabs[t]}
+                {!first.includes(tab) && w.tabs[tab]}
+                <Icon
+                  name={first.includes(tab) ? 'ellipsis' : 'chevron-right'}
+                  size="sm"
+                  className={first.includes(tab) ? '' : 'rotate-90'}
+                />
               </button>
-            ))}
+            )}
           </div>
         )}
         <Problem>{problem || lib.problem}</Problem>
@@ -217,6 +237,30 @@ export function LibraryPage({
           </>
         )}
       </div>
+      {others && (
+        <Dialog title={w.which} words={words} onClose={() => setOthers(false)} sheet>
+          <ul className="-mx-2">
+            {tabs
+              .filter((t) => !first.includes(t))
+              .map((t) => (
+                <li key={t}>
+                  <button
+                    type="button"
+                    aria-pressed={tab === t}
+                    onClick={() => {
+                      setOthers(false)
+                      onTab(t)
+                    }}
+                    className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-control px-2.5 text-start text-body text-default hover:bg-hover"
+                  >
+                    <Icon name={t === 'read' ? 'check' : 'circle'} size="sm" className="text-muted" />
+                    {w.tabs[t]}
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </Dialog>
+      )}
     </main>
   )
 }

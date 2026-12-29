@@ -1,3 +1,4 @@
+import { MenuButton } from './MenuButton'
 import type { ReactNode, RefObject } from 'react'
 import { HelpLink } from '../help/HelpLink'
 import type { GuidePage } from '../help/pages'
@@ -98,24 +99,14 @@ export function ListHeader({
       <div
         className={`flex items-center gap-2 max-lg:flex-wrap max-lg:gap-x-1 max-lg:gap-y-0 ${columns ? 'lg:min-h-8' : ''} ${phoneTitle ? '' : 'max-lg:hidden'}`}
       >
-        <Button
-          variant="ghost"
-          className="ui-btn--icon -ms-2 size-11 lg:hidden"
-          aria-label={words.menu}
-          aria-haspopup="dialog"
-          onClick={onMenu}
-        >
-          <Icon name="menu" />
-        </Button>
-        <h1 className="min-w-0 truncate text-h1 text-strong max-lg:order-10 max-lg:mt-1 max-lg:basis-full max-lg:text-display">
-          {title}
-        </h1>
+        <h1 className="min-w-0 truncate page-title max-lg:order-10 max-lg:mt-1 max-lg:basis-full">{title}</h1>
         {count > 0 && (
           <span className="mt-1 shrink-0 text-meta text-muted tabular-nums max-lg:hidden">
             {of !== undefined ? words.fiveOf(of, count) : count}
           </span>
         )}
-        <HelpLink words={words} page={help} topic={title} className="max-lg:order-2 max-lg:-me-2" />
+        <HelpLink words={words} page={help} topic={title} className="max-lg:order-2" />
+        <MenuButton words={words} onMenu={onMenu} className="order-3" />
         <span className="ml-auto flex shrink-0 items-center gap-1 max-lg:order-1">
           {onKeep && (
             <Button variant="ghost" size="sm" className="shrink-0" data-tip={words.temporaryLabel} onClick={onKeep}>

@@ -77,7 +77,7 @@ The sound comes through your server, so the podcast's host does not learn who li
 - **Never read**: you have followed it for a week or more, it writes, and you never open it.
 - **Loved**: you open much of what it writes.
 
-Select many at once to move them to a folder, change how often they are fetched, give them more or less room in [your five](five.md), or unfollow them.
+Choose **Select**, then as many as you want, to move them to a folder, change how often they are fetched, give them more or less room in [your five](five.md), or unfollow them.
 
 ## Through a proxy
 

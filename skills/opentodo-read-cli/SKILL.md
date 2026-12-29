@@ -135,6 +135,8 @@ otr rules -field title -action read -preview sponsored -json   # what it would h
 otr rules -field title -action read sponsored -json            # add it; -change ID changes one, -rm ID removes
 otr rules -field any -action keep apple -not recipe -not '"Apple Store"' -json   # but none of these; quotes: only as written
 otr rules -if title=sqlite,database -if kind=article -if not-source=ID -if longer=10 -do label=Databases -do later=weekend -json   # every -if must be met; every -do is done
+otr rules -if about='celebrity gossip, not cinema' -if folder=News -do read -json   # the server's AI judges every article: only where words are not enough; -preview has it read the newest 20
+otr rules -say 'put long interviews off to the weekend' -json   # a draft by the server's AI, not saved; you can write -if and -do yourself
 otr rules -pause ID                # stop a rule without removing it; -resume ID
 otr rules -suggestions -json       # suggested from what is skipped; -dismiss KEY
 otr mute -json                     # muted subjects, until when, how many articles each hides

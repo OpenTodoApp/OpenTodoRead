@@ -27,18 +27,28 @@ export function Builder({
   draft,
   sources,
   labels,
+  ai,
+  written = false,
   onChange,
 }: {
   words: Words
   draft: Draft
   sources: Source[]
   labels: string[]
+  /** There is an AI to judge what an article is about. */
+  ai: boolean
+  /** The AI wrote the draft from a sentence: what it does comes first among what can be done, and adding a condition waits
+   * behind its plus, so that the whole rule is in sight. */
+  written?: boolean
   onChange: (d: Draft) => void
 }) {
   // The block just added takes the keyboard; the first one does when the builder opens empty.
   const [added, setAdded] = useState(draft.when[0]?.key)
   const set = (key: number, c: RuleCondition) =>
     onChange({ ...draft, when: draft.when.map((x) => (x.key === key ? { ...c, key } : x)) })
+
+  const [adding, setAdding] = useState(!written)
+  const [first] = useState<Do[]>(() => (written ? draft.then.map((a) => a.do) : []))
 
   const firstWords = draft.when.find((c) => isWords(blockOf(c)))
 
@@ -130,6 +140,20 @@ export function Builder({
                   />
                   {words.ruleMinutes}
                 </span>
+              ) : c.field === 'about' ? (
+                <textarea
+                  rows={1}
+                  aria-label={name}
+                  className="ui-input block field-sizing-content max-h-40 min-h-10 resize-none py-2 max-md:min-h-11 max-md:py-2.5"
+                  autoFocus={added === c.key && !c.values.length}
+                  maxLength={200}
+                  placeholder={words.ruleAboutPlaceholder}
+                  value={c.values[0] ?? ''}
+                  onChange={(e) => {
+                    const about = e.target.value.replace(/\n/g, ' ')
+                    set(c.key, { ...c, values: about.trim() ? [about] : [] })
+                  }}
+                />
               ) : c.field === 'kind' ? (
                 <span className="flex flex-wrap gap-2">
                   {KINDS.map((k) => {
@@ -176,7 +200,18 @@ export function Builder({
           </div>
         )
       })}
-      {draft.when.length < 12 && (
+      {draft.when.length < 12 && !adding && (
+        <Joint>
+          <button
+            type="button"
+            className="relative inline-flex cursor-pointer items-center gap-1 hover:text-strong max-md:after:absolute max-md:after:-inset-x-3 max-md:after:-inset-y-3"
+            onClick={() => setAdding(true)}
+          >
+            <Icon name="plus" size="xs" /> {words.ruleAddCondition}
+          </button>
+        </Joint>
+      )}
+      {draft.when.length < 12 && adding && (
         <>
           <Joint>
             <Icon name="plus" size="xs" />
@@ -186,7 +221,7 @@ export function Builder({
             aria-label={words.ruleAddCondition}
             className="flex flex-wrap gap-1 rounded-card border border-dashed border-default p-2 max-lg:rounded-phone-card"
           >
-            {BLOCKS.map((id) => (
+            {BLOCKS.filter((id) => ai || id !== 'about').map((id) => (
               <button
                 key={id}
                 type="button"
@@ -200,7 +235,13 @@ export function Builder({
         </>
       )}
       <Joint>{words.ruleJoin.then}</Joint>
-      <Actions words={words} then={draft.then} labels={labels} onChange={(then) => onChange({ ...draft, then })} />
+      <Actions
+        words={words}
+        first={first}
+        then={draft.then}
+        labels={labels}
+        onChange={(then) => onChange({ ...draft, then })}
+      />
     </div>
   )
 }
@@ -210,7 +251,7 @@ function Joint({ children }: { children: ReactNode }) {
   return (
     <div className="flex h-9 items-center ps-7">
       <span aria-hidden="true" className="h-full border-s border-strong" />
-      <span className="-ms-3 rounded-full border border-default bg-canvas px-2 py-px text-hint text-muted max-lg:bg-ground">
+      <span className="-ms-3 rounded-full border border-default bg-surface px-2 py-px text-hint text-muted max-lg:bg-ground">
         {children}
       </span>
     </div>
@@ -331,11 +372,14 @@ function Chosen({
 /** What happens to the article: any of four things, those with a choice opening it in place. */
 function Actions({
   words,
+  first,
   then,
   labels,
   onChange,
 }: {
   words: Words
+  /** Those to list before the others. */
+  first: Do[]
   then: RuleAction[]
   labels: string[]
   onChange: (then: RuleAction[]) => void
@@ -351,7 +395,7 @@ function Actions({
   }
   return (
     <div className={`${card} divide-y divide-soft overflow-hidden`}>
-      {ACTIONS.map((d) => {
+      {[...new Set([...first, ...ACTIONS])].map((d) => {
         const on = has(d)
         return (
           <div key={d}>

@@ -2,9 +2,21 @@ import { useState } from 'react'
 import type { Words } from '../i18n/words'
 import { Button, Icon, SegmentedControl } from '../ui'
 import { Popover } from './DecideMenus'
-import { setTextLook, TEXT_SIZES, TEXT_WIDTHS, textScale, useTextLook, type TextLook, type TextWidth } from './textLook'
+import {
+  faces,
+  setTextLook,
+  TEXT_FACES,
+  TEXT_SIZES,
+  TEXT_SPACINGS,
+  TEXT_WIDTHS,
+  textScale,
+  useTextLook,
+  type TextLook,
+  type TextSpacing,
+  type TextWidth,
+} from './textLook'
 
-/** The button above an article for its text's size and width. The menu hangs from the bar the button is in, so that it
+/** The button above an article for its text's size, spacing, width and type. The menu hangs from the bar the button is in, so that it
  * stays on a phone's screen. */
 export function TextLookMenu({ words, onWidth }: { words: Words; onWidth?: () => void }) {
   const look = useTextLook()
@@ -24,7 +36,7 @@ export function TextLookMenu({ words, onWidth }: { words: Words; onWidth?: () =>
         <Icon name="a-large-small" />
       </Button>
       {open && (
-        <Popover className="me-3 w-64" onClose={() => setOpen(false)}>
+        <Popover className="me-3 w-72" onClose={() => setOpen(false)}>
           <TextLookPanel
             words={words}
             look={look}
@@ -38,6 +50,13 @@ export function TextLookMenu({ words, onWidth }: { words: Words; onWidth?: () =>
     </div>
   )
 }
+
+/** The word over a row of choices; the row has it as its own name already. */
+const Part = ({ className = '', children }: { className?: string; children: string }) => (
+  <span aria-hidden="true" className={`-mb-1 px-1 pt-1 text-meta text-muted ${className}`}>
+    {children}
+  </span>
+)
 
 export function TextLookPanel({
   words,
@@ -71,7 +90,16 @@ export function TextLookPanel({
         </span>
         {step(1, words.textLarger, 'text-h2')}
       </div>
+      <Part>{words.textSpacing}</Part>
+      <SegmentedControl<TextSpacing>
+        label={words.textSpacing}
+        options={TEXT_SPACINGS.map((id) => ({ id, label: words.textSpacings[id] }))}
+        value={look.spacing}
+        onChange={(spacing) => onChange({ spacing })}
+        className="w-full max-lg:*:min-h-11"
+      />
       {/* On a phone the text is as wide as the screen whatever is chosen. */}
+      <Part className="max-sm:hidden">{words.textWidth}</Part>
       <SegmentedControl<TextWidth>
         label={words.textWidth}
         options={TEXT_WIDTHS.map((id) => ({ id, label: words.textWidths[id] }))}
@@ -79,6 +107,26 @@ export function TextLookPanel({
         onChange={(width) => onChange({ width })}
         className="w-full max-sm:hidden"
       />
+      {/* Each name is in its own type: the list is the sample. */}
+      <div role="radiogroup" aria-label={words.textFace} className="mt-1 border-t border-soft pt-2">
+        {TEXT_FACES.map((id) => (
+          <label
+            key={id}
+            className="flex min-h-9 cursor-pointer items-center gap-3 rounded-control px-2 text-title font-normal text-default hover:bg-hover has-focus-visible:outline-2 has-focus-visible:outline-focus has-checked:text-strong pointer-coarse:min-h-11"
+            style={{ fontFamily: faces[id] || 'var(--read-usual)' }}
+          >
+            <input
+              type="radio"
+              name="text-face"
+              className="sr-only"
+              checked={look.face === id}
+              onChange={() => onChange({ face: id })}
+            />
+            <span className="flex-1">{words.textFaces[id]}</span>
+            {look.face === id && <Icon name="check" size="sm" className="text-accent" />}
+          </label>
+        ))}
+      </div>
     </div>
   )
 }

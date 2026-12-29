@@ -77,7 +77,7 @@ L’audio passa dal tuo server, così chi ospita il podcast non sa chi ascolta. 
 - **Non le leggi mai**: le segui da una settimana o più, scrivono, e non le apri mai.
 - **Le ami**: apri molto di quello che scrivono.
 
-Selezionane molte insieme per spostarle in una cartella, cambiare ogni quanto vengono scaricate, dare più o meno spazio nei [tuoi 5](five.md), o smettere di seguirle.
+Scegli **Seleziona**, poi tutte quelle che vuoi, per spostarle in una cartella, cambiare ogni quanto vengono scaricate, dare più o meno spazio nei [tuoi 5](five.md), o smettere di seguirle.
 
 ## Attraverso un proxy
 

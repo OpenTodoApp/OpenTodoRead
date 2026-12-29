@@ -1,12 +1,25 @@
 import { useSyncExternalStore } from 'react'
 
-/** How large and how wide articles are on this device (it is about its screen and who holds it, so it is not on the
- * server). The styles read it from the root: --read-scale, --read-width and --read-pane (index.css, Reader). */
+/** How large, how wide, how far apart and in which type articles are on this device (it is about its screen and who holds it, so it is not on the
+ * server). The styles read it from the root: --read-scale, --read-width, --read-pane, --read-leading and --read-font (index.css, Reader). */
 export const TEXT_SIZES = ['default', 'large', 'larger', 'largest'] as const
 export type TextSize = (typeof TEXT_SIZES)[number]
 export const TEXT_WIDTHS = ['narrow', 'default', 'wide'] as const
 export type TextWidth = (typeof TEXT_WIDTHS)[number]
-export type TextLook = { size: TextSize; width: TextWidth }
+export const TEXT_SPACINGS = ['tight', 'default', 'airy'] as const
+export type TextSpacing = (typeof TEXT_SPACINGS)[number]
+/** The typefaces to read in: the device's serif, or one that comes with Read, loaded once it is chosen (index.css). */
+export const TEXT_FACES = ['default', 'literata', 'inter', 'atkinson'] as const
+export type TextFace = (typeof TEXT_FACES)[number]
+export type TextLook = { size: TextSize; width: TextWidth; spacing: TextSpacing; face: TextFace }
+
+const leading: Record<TextSpacing, string> = { tight: '0.88', default: '', airy: '1.16' }
+export const faces: Record<TextFace, string> = {
+  default: '',
+  literata: "'OpenTodo Literata', ui-serif, Georgia, serif",
+  inter: 'var(--font-sans)',
+  atkinson: "'OpenTodo Atkinson', var(--font-sans)",
+}
 
 /** OpenTodo's steps (its src/lib/textSize.ts). */
 export const textScale: Record<TextSize, number> = { default: 1, large: 1.125, larger: 1.25, largest: 1.5 }
@@ -18,7 +31,7 @@ const room: Record<TextWidth, { text: string; pane: string } | null> = {
 }
 
 const key = 'otr.text'
-const usual: TextLook = { size: 'default', width: 'default' }
+const usual: TextLook = { size: 'default', width: 'default', spacing: 'default', face: 'default' }
 
 function read(): TextLook {
   try {
@@ -26,6 +39,8 @@ function read(): TextLook {
     return {
       size: TEXT_SIZES.find((s) => s === c?.size) ?? 'default',
       width: TEXT_WIDTHS.find((w) => w === c?.width) ?? 'default',
+      spacing: TEXT_SPACINGS.find((s) => s === c?.spacing) ?? 'default',
+      face: TEXT_FACES.find((f) => f === c?.face) ?? 'default',
     }
   } catch {
     return usual
@@ -37,6 +52,8 @@ function apply(look: TextLook) {
     '--read-scale': look.size === 'default' ? '' : String(textScale[look.size]),
     '--read-width': room[look.width]?.text ?? '',
     '--read-pane': room[look.width]?.pane ?? '',
+    '--read-leading': leading[look.spacing],
+    '--read-font': faces[look.face],
   }
   for (const [name, value] of Object.entries(props)) document.documentElement.style.setProperty(name, value)
 }

@@ -302,8 +302,8 @@ export function Memory({
       type="button"
       aria-current={category === key ? 'page' : undefined}
       onClick={() => choose(key)}
-      className={`shrink-0 cursor-pointer rounded-full px-3 py-1 text-meta ${
-        category === key ? 'bg-accent text-on-accent' : 'bg-surface text-default hover:bg-hover'
+      className={`min-h-11 shrink-0 cursor-pointer rounded-full px-3.5 text-body ${
+        category === key ? 'bg-accent text-on-accent' : 'bg-sunken text-default hover:bg-hover'
       }`}
     >
       {label}
@@ -402,7 +402,7 @@ export function Memory({
                 >
                   <Icon name="arrow-left" />
                 </Button>
-                <h1 className="text-h1 text-strong max-lg:order-10 max-lg:mt-1 max-lg:basis-full max-lg:text-display">
+                <h1 className="page-title max-lg:order-10 max-lg:mt-1 max-lg:basis-full">
                   {category === '-' ? words.unplaced : category.split('/').at(-1) || words.memoryAll}
                 </h1>
                 {shown !== undefined && shown > 0 && (
@@ -455,16 +455,15 @@ export function Memory({
                   {words.textsWaiting(waiting)}
                 </p>
               )}
-              <label className="flex items-center gap-2 rounded-control bg-sunken px-3 py-2 text-body max-lg:min-h-11 max-lg:rounded-xl max-lg:bg-surface">
-                <Icon name="search" size="sm" className="text-muted" />
+              <label className="search-box">
+                <Icon name="search" size="sm" />
                 <input
                   type="search"
                   value={typed}
                   onChange={(e) => setTyped(e.target.value)}
                   aria-label={words.searchMemory}
-                  placeholder={words.searchMemory}
+                  placeholder={words.search}
                   maxLength={200}
-                  className="min-w-0 flex-1 bg-transparent text-body text-default outline-none placeholder:text-faint"
                 />
               </label>
               {typed.trim() && (
@@ -486,7 +485,7 @@ export function Memory({
               )}
             </header>
             <Problem>{problem}</Problem>
-            <ul className="phone-group flex flex-col max-lg:mb-10 lg:gap-1 lg:px-4 lg:pb-10">{rows}</ul>
+            <ul className="row-list flex flex-col px-1 pb-10 lg:px-2">{rows}</ul>
             {next && (
               <div className="px-6 pb-10">
                 <Button onClick={() => void load(next)}>{words.more}</Button>
