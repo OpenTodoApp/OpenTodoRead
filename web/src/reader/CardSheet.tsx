@@ -62,6 +62,9 @@ export function CardSheet({
                     : after(a.run),
             })),
           { icon: 'layers' as const, label: words.toCollection, run: () => setMenu('collect') },
+          ...(decide.onSelect
+            ? [{ icon: 'square-check' as const, label: words.many.select, run: after(() => decide.onSelect!(item)) }]
+            : []),
         ]
       : []),
     ...lining.map((a) => ({ ...a, run: after(a.run) })),

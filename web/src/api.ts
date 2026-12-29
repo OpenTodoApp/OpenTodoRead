@@ -902,6 +902,32 @@ export type GalaxyStar = {
   near: number[]
 }
 
+/** What names a list of articles. */
+type Listed = {
+  show: Show
+  source?: string
+  folder?: string
+  label?: string
+  entity?: Entity
+  watcher?: Watcher
+  q?: string
+  order?: Order
+}
+
+function listed(p: Listed): URLSearchParams {
+  const q = new URLSearchParams({ show: p.show })
+  if (p.source) q.set('source', p.source)
+  if (p.folder) q.set('folder', p.folder)
+  if (p.label) q.set('label', p.label)
+  if (p.entity) q.set('entity', String(p.entity.id))
+  if (p.watcher) q.set('watcher', p.watcher.id)
+  if (p.q) q.set('q', p.q)
+  // Without an order, the one remembered for the source or the folder.
+  const order = p.order ?? (p.source || p.folder ? 'chosen' : undefined)
+  if (order) q.set('order', order)
+  return q
+}
+
 export const api = {
   status: () => call<Status>('GET', '/api/v1/status'),
   setup: (code: string, name: string, email: string, password: string) =>
@@ -979,30 +1005,21 @@ export const api = {
   refreshAll: () => call<{ due: number }>('POST', '/api/v1/sources/refresh'),
   refreshSource: (id: string) =>
     call<{ sources: Source[] }>('POST', `/api/v1/sources/${encodeURIComponent(id)}/refresh`),
-  items: (p: {
-    show: Show
-    source?: string
-    folder?: string
-    label?: string
-    entity?: Entity
-    watcher?: Watcher
-    q?: string
-    order?: Order
-    before?: string
-  }) => {
-    const q = new URLSearchParams({ show: p.show })
-    if (p.source) q.set('source', p.source)
-    if (p.folder) q.set('folder', p.folder)
-    if (p.label) q.set('label', p.label)
-    if (p.entity) q.set('entity', String(p.entity.id))
-    if (p.watcher) q.set('watcher', p.watcher.id)
-    if (p.q) q.set('q', p.q)
-    // Without an order, the one remembered for the source or the folder.
-    const order = p.order ?? (p.source || p.folder ? 'chosen' : undefined)
-    if (order) q.set('order', order)
+  items: (p: Listed & { before?: string }) => {
+    const q = listed(p)
     if (p.before) q.set('before', p.before)
     return call<{ items: Item[]; next?: string; order: Order; upTo: number }>('GET', `/api/v1/items?${q}`)
   },
+  /** The ids of all there is in a list, also what is not on the screen: 5000 at most. */
+  itemIds: (p: Listed) => call<{ ids: number[] }>('GET', `/api/v1/items/ids?${listed(p)}`),
+  /** One change to many articles; undo takes it back. Without until, what is put off waits for the person's time. */
+  bulk: (p: {
+    ids: number[]
+    do: 'read' | 'new' | 'later' | 'skip' | 'keep' | 'label' | 'unlabel'
+    until?: string
+    label?: string
+  }) => call<{ changed: number; kept?: Record<number, number>; undo?: string }>('POST', '/api/v1/items/bulk', p),
+  undoBulk: (undo: string) => call<void>('POST', '/api/v1/items/bulk/undo', { undo }),
   /** Remembers the order of the list of a source or a folder. */
   setListOrder: (p: { source?: string; folder?: string; order?: Order; show?: ListShow }) =>
     call<void>('PUT', '/api/v1/items/order', p),

@@ -75,6 +75,11 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr read ID -o FILE      the original of what came from a file: a book, a PDF
   otr mark ID…  [-unread]  mark read, or unread
       -state new|started|read|skipped   where it is: as if never opened, to finish, read, or set aside without reading
+  otr change DO ID…        one change to many articles: read, new (as if never opened), later [-until WHEN], skip,
+                           keep [-category PATH], label NAME, unlabel NAME
+  otr change DO -source ID | -folder NAME | -label NAME | -show LIST [-not ID]…   the same for everything in a list, unread
+                           unless -show says otherwise; -preview only says how many
+  otr change undo CODE     takes the last one back, with the code it printed
   otr later                what you put off, with when it comes back
   otr later ID… [-until tonight|tomorrow|weekend|someday|TIME]   put off for later (someday by default);
                            -until "" takes them back
@@ -1124,6 +1129,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(out, "%d done.\n", len(list))
 		}
 		return nil
+	case "change":
+		return changeMany(ctx, c, words, manyFlags{source: *source, folder: folder, label: *label, show: *show, category: *category, until: until, except: except, preview: *preview}, *asJSON, out)
 	case "later":
 		if len(words) == 0 {
 			path := "/api/v1/items?show=later"

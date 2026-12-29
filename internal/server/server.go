@@ -81,6 +81,8 @@ type Server struct {
 	vecs    vectors
 	// soundSizes are the sizes of the episodes whose hosts do not say them, by address (audio_part.go).
 	soundSizes sync.Map
+	// lastBulk is the last change of many articles, until it is taken back (bulk.go).
+	lastBulk lastBulk
 	// images are the images the image route fetched, kept on disk.
 	images *imageCache
 	// documents is held while a file is read.

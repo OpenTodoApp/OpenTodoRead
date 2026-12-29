@@ -958,15 +958,20 @@ func (s *Store) SetLabel(ctx context.Context, itemID int64, label string, on boo
 			}
 			return refuseEmptied(ctx, tx, now)
 		}
-		// In a collection with an order of its own, a new one comes last.
-		if _, err := tx.ExecContext(ctx, `INSERT INTO item_labels (item_id, label, added_at, place)
-			SELECT ?1, ?2, ?3, coalesce((SELECT max(place) + 1 FROM item_labels WHERE label = ?2 AND place > 0), 0) WHERE true
-			ON CONFLICT DO UPDATE SET by_ai = 0`, itemID, label, now.Unix()); err != nil {
-			return err
-		}
-		if err := touched(ctx, tx, itemID, now); err != nil {
-			return err
-		}
-		return ownLabel(ctx, tx, label, now)
+		return putLabel(ctx, tx, itemID, label, now)
 	})
+}
+
+// putLabel puts an item in a collection for the person.
+func putLabel(ctx context.Context, tx *sql.Tx, itemID int64, label string, now time.Time) error {
+	// In a collection with an order of its own, a new one comes last.
+	if _, err := tx.ExecContext(ctx, `INSERT INTO item_labels (item_id, label, added_at, place)
+		SELECT ?1, ?2, ?3, coalesce((SELECT max(place) + 1 FROM item_labels WHERE label = ?2 AND place > 0), 0) WHERE true
+		ON CONFLICT DO UPDATE SET by_ai = 0`, itemID, label, now.Unix()); err != nil {
+		return err
+	}
+	if err := touched(ctx, tx, itemID, now); err != nil {
+		return err
+	}
+	return ownLabel(ctx, tx, label, now)
 }

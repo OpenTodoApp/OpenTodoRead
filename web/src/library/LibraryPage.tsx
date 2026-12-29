@@ -7,6 +7,7 @@ import { Dialog } from '../reader/Dialog'
 import { AnswerPanel } from '../reader/AnswerPanel'
 import { isEpisode } from '../reader/episodes'
 import { tabs, type Tab } from '../reader/route'
+import { SelectButton } from '../reader/ListHeader'
 import { SearchField } from '../reader/SearchField'
 import { useAsk } from '../reader/useAsk'
 import { useWide } from '../settings/route'
@@ -40,6 +41,8 @@ export function LibraryPage({
   onWatch,
   onMute,
   onMenu,
+  onSelect,
+  choosing,
   decide,
 }: {
   words: Words
@@ -66,6 +69,10 @@ export function LibraryPage({
   onMute: (words: string) => void
   /** Opens the sidebar on a phone. */
   onMenu: () => void
+  /** Choosing many articles; absent where none are shown. */
+  onSelect?: { on: boolean; run: () => void }
+  /** What is under the list meanwhile. */
+  choosing?: ReactNode
 }) {
   const w = words.library
   const [problem, setProblem] = useState('')
@@ -111,6 +118,7 @@ export function LibraryPage({
         <header className="flex items-center gap-1">
           <h1 className="page-title">{w.title}</h1>
           <HelpLink words={words} page="library" topic={w.title} className="me-auto" />
+          {onSelect && <SelectButton words={words} {...onSelect} className="max-lg:size-11" />}
           {onAdd && (
             <Button
               variant="ghost"
@@ -246,6 +254,7 @@ export function LibraryPage({
           </>
         )}
       </div>
+      {choosing}
       {others && (
         <Dialog title={w.which} words={words} onClose={() => setOthers(false)} sheet>
           <ul className="-mx-2">

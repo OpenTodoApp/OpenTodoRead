@@ -53,6 +53,9 @@ otr sound 42 -json                 # has the article a sound, how long it would 
 otr sound 42 -make -json           # have the voice they set up say it: may cost money, only when they ask; -remove stops or removes it
 otr transcript 42 -json            # is what is said in an episode written, how long it is, where its sound would go
 otr transcript 42 -write -json     # have their speech-to-text model write it: may cost money, only when they ask; -stop
+otr change skip 42 43 -json        # one thing to many: read, new, later, skip, keep, label NAME, unlabel NAME
+otr change read -source ID -preview # how many articles it is about; without -preview it does it. Also -folder, -label, -show, -not ID
+otr change undo CODE               # takes the last change back, with the code it answered
 otr label Lavoro 42 43 -json       # a label (a collection); -undo takes it off
 otr labels -json                   # their labels; "temporary" ones the AI made. -keep NAME makes one theirs
 otr collect 42 43 -json            # the AI puts articles in the labels they belong in; -undo takes off all it put

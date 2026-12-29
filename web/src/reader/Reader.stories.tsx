@@ -34,6 +34,7 @@ import { Pills } from './Pills'
 import { Sidebar as AppSidebar, SidebarEdge } from './Sidebar'
 import { AskPassage } from '../memory/AskPassage'
 import { SavePage } from './SavePage'
+import { SelectionBar } from './SelectionBar'
 import { ShareSheet } from './ShareSheet'
 import { TabBar } from './TabBar'
 import { TodayPage } from './TodayPage'
@@ -1247,6 +1248,47 @@ function deciding(selected: boolean): Decide {
     onRead: nothing,
     onKeep: nothing,
   }
+}
+
+/** The person is choosing: the first and the third are ticked. */
+const choosing = (i: number): Decide => ({ ...deciding(i === 1), picked: i % 2 === 0, onPick: nothing })
+const selection = (
+  <SelectionBar
+    words={words}
+    lang="it"
+    ids={new Set(items.filter((_, i) => i % 2 === 0).map((i) => i.id))}
+    items={items}
+    collections={labels.map((l) => l.label)}
+    sources={items.slice(0, 1).map((i) => ({ id: i.sourceId, name: i.source }))}
+    onAll={nothing}
+    onDo={async () => true}
+    onDone={nothing}
+  />
+)
+
+// Deciding on many at once: the rows, then the cards.
+export const Choosing: StoryObj = {
+  render: () => (
+    <section className="max-w-[46rem] max-lg:pb-40">
+      <ul className="row-list px-2">
+        {items.slice(0, 4).map((it, i) => (
+          <ItemRow key={it.id} item={it} words={words} lang="it" now={NOW} onOpen={nothing} decide={choosing(i)} />
+        ))}
+      </ul>
+      <ul className={cardsGrid}>
+        {items.slice(0, 2).map((it, i) => (
+          <Piece key={it.id} inList item={it} words={words} lang="it" onOpen={nothing} decide={choosing(i)} />
+        ))}
+      </ul>
+      {selection}
+    </section>
+  ),
+}
+export const ChoosingAll: StoryObj = {
+  render: () => <section className="grid min-h-dvh max-w-[46rem] content-end">{selection}</section>,
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(canvas.getByRole('button', { name: words.many.all }))
+  },
 }
 
 const marks: Mark[] = [

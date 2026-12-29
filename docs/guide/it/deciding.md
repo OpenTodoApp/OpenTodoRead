@@ -13,6 +13,12 @@ Per quasi tutti gli articoli basta il titolo per decidere, senza aprirli. Ogni r
 
 I pulsanti sono gli stessi, nello stesso ordine, ovunque compaia un articolo o un episodio, e nella sua pagina: la spunta, **Più tardi**, **Conserva**, **Salta**, e tre puntini con il resto, per nome. Quello acceso dice dov’è l’articolo; premi di nuovo **Letto** o **Salta** per tornare indietro, o **Conserva** per la categoria, la nota e per toglierlo dalla memoria. Sul telefono puoi anche far scorrere la riga a destra per più tardi e a sinistra per saltarla. Ogni scelta si può annullare per qualche secondo. Ciò che hai rimandato torna subito con **Più tardi › Adesso**.
 
+## Molti in una volta
+
+Il quadrato con la spunta in cima a una lista, o alla [libreria](library.md), ti fa scegliere molti articoli e decidere per tutti insieme. Premi le righe che vuoi; con `Maiusc` prendi tutte quelle tra due. **Seleziona tutti** prende l’intera lista, anche ciò che non è ancora sullo schermo, oppure tutto quello che contiene della fonte di un articolo che hai scelto. Poi, dalla barra in basso, segnali letti, li rimandi, li conservi, li salti o li metti in una raccolta.
+
+Puoi anche partire da un articolo: **Seleziona**, dietro i suoi tre puntini o, sul computer, un clic con `Ctrl` (`⌘` su un Mac). **Annulla** riporta indietro tutto il cambiamento, e resta un po’ più a lungo che per un articolo solo. Se ne cambiano fino a 5000 alla volta, e se ne conservano fino a 500. **Salta** segna come letto solo ciò che non lo era, e non lo mette tra i **Recenti**.
+
 ## La stessa notizia da più fonti
 
 Quando più fonti che segui danno la stessa notizia, una lista la mostra una volta sola. **+2 fonti**, accanto alla sua fonte, apre le altre lì sotto: premine una per leggerla da lì. Quando ne leggi, rimandi o salti una, le altre non sono più tra i non letti; quelle con cui avevi già fatto qualcosa restano sulla loro riga. Read lo capisce dai titoli e dai testi, sul tuo server e senza AI, quindi ogni tanto unisce due articoli diversi o non ne riconosce due uguali.
@@ -91,7 +97,7 @@ Un libro o un articolo di almeno dieci minuti, con tre capitoli o titoli o più,
 
 ## Con la tastiera
 
-In un elenco `j` e `k`, o le frecce, si spostano; `Invio` o `→` apre, `d` rimanda, `x` salta, `m` segna letto o da leggere. `Ctrl+↓` segna letto un articolo e va al successivo, `Maiusc+↓` lo lascia da leggere e va al successivo.
+In un elenco `j` e `k`, o le frecce, si spostano; `Invio` o `→` apre, `d` rimanda, `x` salta, `m` segna letto o da leggere. `Ctrl+↓` segna letto un articolo e va al successivo, `Maiusc+↓` lo lascia da leggere e va al successivo. `v` comincia a sceglierne molti: poi `v` o `Invio` mette la spunta alla riga in cui sei, `d`, `x` e `m` decidono per tutti quelli scelti, ed `Esc` finisce.
 
 In un articolo `j` e `k` vanno al successivo e al precedente, e le frecce scorrono il testo. `n` lo segna letto e va al successivo, `u` lo lascia da leggere e va al successivo, `m` lo segna letto o da leggere. `f` legge il testo intero dalla sua pagina, o torna a quello del feed. `s` lo conserva, `v` apre l’originale ed `Esc` torna indietro.
 
@@ -103,4 +109,4 @@ Ogni tasto si può cambiare in **Impostazioni › Tastiera**. Premi **+** accant
 
 ## Da altre parti
 
-`otr list` (con `-order oldest`), `otr later` e `otr keep`, l’API e un agente via MCP fanno lo stesso.
+`otr list` (con `-order oldest`), `otr later`, `otr keep` e, per molti in una volta, `otr change`, l’API e un agente via MCP fanno lo stesso.

@@ -25,6 +25,7 @@ export function ListHeader({
   onAdd,
   onQueue,
   onMarkAll,
+  onSelect,
   onWatch,
   onMute,
   onEdit,
@@ -59,6 +60,8 @@ export function ListHeader({
   onQueue?: () => void
   /** Absent when there is nothing to mark read here. */
   onMarkAll?: () => void
+  /** Choosing many articles, to decide on them at once; absent when there are none. */
+  onSelect?: { on: boolean; run: () => void }
   /** Keeps the words searched as a watcher; absent when there is nothing to keep. */
   onWatch?: () => void
   /** Mutes the words searched for a while; absent when there is nothing to mute. */
@@ -183,6 +186,7 @@ export function ListHeader({
               <Icon name="list-checks" />
             </Button>
           )}
+          {onSelect && <SelectButton words={words} {...onSelect} />}
           {cards && (
             <Button
               variant="ghost"
@@ -226,5 +230,33 @@ export function ListHeader({
       {/* The pills are for phones only: the sidebar holds the same places on a computer. */}
       {phonePills && children}
     </header>
+  )
+}
+
+/** Begins choosing many articles, or ends it. */
+export function SelectButton({
+  words,
+  on,
+  run,
+  className = '',
+}: {
+  words: Words
+  on: boolean
+  run: () => void
+  className?: string
+}) {
+  const key = useKeyOf('select')
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className={`ui-btn--icon ${on ? 'text-accent' : ''} ${className}`}
+      aria-label={words.many.select}
+      aria-keyshortcuts={key}
+      aria-pressed={on}
+      onClick={run}
+    >
+      <Icon name="square-check" />
+    </Button>
   )
 }
