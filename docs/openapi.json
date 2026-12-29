@@ -2573,7 +2573,7 @@
             "description": "Unprocessable Entity: `document_broken`"
           }
         },
-        "summary": "Puts a file (the body, as it is, up to 50 MB; its name in ?name=) in Later as an article: EPUB, PDF, Markdown, text or HTML. The original stays beside it. The same file again is the same article. document_locked says that it has a password or the lock of its shop.",
+        "summary": "Puts a file (the body, as it is, up to 50 MB; its name in ?name=) in Later as an article: EPUB, PDF, Word (.docx), pictures, Markdown, text or HTML. The original stays beside it. The same file again is the same article. document_locked says that it has a password or the lock of its shop.",
         "tags": [
           "Articles"
         ]
@@ -4498,7 +4498,7 @@
         "responses": {
           "200": {
             "content": {
-              "application/epub+zip": {
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {
                 "schema": {
                   "format": "binary",
                   "type": "string"

@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Word documents, pictures and pasted text.** Bring a `.docx` or a picture as you would a book. Drop files anywhere on Read, or paste a
+  text or a picture: it goes among those to read, and into a collection if you say which. A Word document keeps its headings, lists,
+  tables, notes and pictures.
 - **Bluesky and Mastodon as they are meant to be read.** A thread is one article, a quoted post is shown inside with who wrote it, and
   pictures keep their descriptions. A post with a content warning shows the warning, and opens when you ask. You can also follow a feed
   that somebody made on Bluesky, by the address of its page. A short post no longer has its first words twice, as title and as text.

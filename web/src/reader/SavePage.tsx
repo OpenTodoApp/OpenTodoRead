@@ -1,56 +1,118 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type ClipboardEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { api, type Item } from '../api'
 import type { Words } from '../i18n/words'
 import { FileRow } from '../memory/FileRow'
 import { useWebPage } from '../memory/useWebPage'
 import { Button, Field, Problem } from '../ui'
 import { Dialog } from './Dialog'
+import { asFile, FILES, isAddress, named } from './pasted'
 
-/** Any web page by its address, or a book or a document, put in Later: to read when there is time, apart from the memory. */
+/** What was brought to Read from outside: files dropped on it or pasted, or a text. */
+export type Brought = { files?: File[]; text?: string }
+
+/** Any web page by its address, a text, a picture, a book or a document, put in Later: to read when there is time, apart
+ * from the memory. */
 export function SavePage({
   words,
+  brought,
+  collections = [],
+  collection: into = '',
   onSaved,
   onClose,
 }: {
   words: Words
+  brought?: Brought
+  collections?: string[]
+  /** The collection one is in: what is saved from there goes there. */
+  collection?: string
   onSaved: (it: Item) => void
   onClose: () => void
 }) {
-  const [url, setUrl] = useState('')
+  const [text, setText] = useState(brought?.text ?? '')
+  const [collection, setCollection] = useState(into)
   const [file, setFile] = useState(false)
   const { take, busy, problem } = useWebPage(words)
-  function submit(e: FormEvent) {
-    e.preventDefault()
+  const address = isAddress(text)
+
+  /** Saves one after the other, each in the collection: a problem stops there. */
+  async function save(asks: (() => Promise<{ item: Item }>)[]) {
+    let last: Item | undefined
+    for (const ask of asks) {
+      const { item } = await ask()
+      if (collection.trim()) await api.label(item.id, collection.trim(), true)
+      last = item
+    }
+    return last
+  }
+  function take1(asks: (() => Promise<{ item: Item }>)[]) {
+    void take(
+      () => save(asks),
+      (it) => it && onSaved(it),
+    )
+  }
+  function submit(e?: FormEvent) {
+    e?.preventDefault()
+    if (busy || !text.trim()) return
     setFile(false)
-    void take(
-      () => api.saveForLater(url),
-      (r) => onSaved(r.item),
-    )
+    take1([() => (address ? api.saveForLater(text.trim()) : api.saveFile(asFile(text)))])
   }
-  function bring(f: File) {
+  function bring(files: File[]) {
     setFile(true)
-    void take(
-      () => api.saveFile(f),
-      (r) => onSaved(r.item),
-    )
+    take1(files.map((f) => () => api.saveFile(named(f, words.pictureOf(new Date())))))
   }
+  function paste(e: ClipboardEvent) {
+    const files = [...e.clipboardData.files]
+    // A text copied from a document may come with a picture of itself: the text is what one wants.
+    if (files.length === 0 || e.clipboardData.getData('text/plain')) return
+    e.preventDefault()
+    bring(files)
+  }
+  function key(e: KeyboardEvent) {
+    if (e.key === 'Enter' && (address || e.ctrlKey || e.metaKey) && !e.shiftKey) {
+      e.preventDefault()
+      submit()
+    }
+  }
+  useEffect(() => {
+    // Files dropped on the page are taken as the dialog opens: the external system is the server.
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (brought?.files?.length) bring(brought.files)
+    // Once, for what it opened with.
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   return (
     <Dialog title={words.savePage} words={words} onClose={onClose}>
-      <form className="flex flex-col gap-5" onSubmit={submit}>
+      <form className="flex flex-col gap-5" onSubmit={submit} onPaste={paste}>
+        <label className="flex flex-col gap-1.5">
+          <span className="text-meta font-medium text-default">{words.addressOrText}</span>
+          <textarea
+            className="ui-input [field-sizing:content] max-h-72 min-h-10 resize-none"
+            rows={text.includes('\n') ? 6 : 1}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={key}
+            placeholder="https://go.dev/blog/go1.22"
+            autoFocus
+            data-focus
+            required
+          />
+        </label>
         <Field
-          label={words.address}
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          placeholder="https://go.dev/blog/go1.22"
-          inputMode="url"
-          autoFocus
-          data-focus
-          required
+          label={words.saveIn}
+          value={collection}
+          onChange={(e) => setCollection(e.target.value)}
+          list="save-collections"
         />
+        <datalist id="save-collections">
+          {collections.map((c) => (
+            <option key={c} value={c} />
+          ))}
+        </datalist>
         <Problem>{problem}</Problem>
         <div className="flex justify-end gap-2">
           <Button onClick={onClose}>{words.cancel}</Button>
-          <Button variant="primary" type="submit" disabled={busy || !url.trim()}>
+          <Button variant="primary" type="submit" disabled={busy || !text.trim()}>
             {busy && !file ? words.keeping : words.save}
           </Button>
         </div>
@@ -58,9 +120,10 @@ export function SavePage({
       <FileRow
         label={words.saveFile}
         choose={busy && file ? words.importReading : words.importChoose}
-        accept=".epub,.pdf,.md,.markdown,.txt,.html,.htm,application/epub+zip,application/pdf,text/markdown,text/plain,text/html"
+        accept={FILES}
         disabled={busy}
-        onFiles={([f]) => bring(f)}
+        multiple
+        onFiles={bring}
       />
     </Dialog>
   )

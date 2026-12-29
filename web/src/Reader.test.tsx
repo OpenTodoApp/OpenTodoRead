@@ -1023,10 +1023,26 @@ describe('Reader', () => {
     fireEvent.click(await screen.findByRole('button', { name: new RegExp(en.shareLater) }))
     fireEvent.click(await screen.findByRole('button', { name: en.savePage }))
     expect(saved()).toEqual(['{"url":"https://example.org/post","title":"A post"}'])
-    fireEvent.change(screen.getByLabelText(en.address), { target: { value: 'example.org/other' } })
+    fireEvent.change(screen.getByLabelText(en.addressOrText), { target: { value: 'example.org/other' } })
     fireEvent.click(screen.getByRole('button', { name: en.save }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(saved()[1]).toBe('{"url":"example.org/other","title":""}')
+  })
+
+  it('saves what is pasted outside a field, in the collection written', async () => {
+    const calls = server()
+    history.replaceState(null, '', '/library')
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await screen.findByRole('button', { name: en.savePage })
+    const paste = new Event('paste', { bubbles: true }) as ClipboardEvent & { clipboardData: unknown }
+    Object.assign(paste, { clipboardData: { getData: () => 'Tides\nHigh at six.', files: [] } })
+    fireEvent(document.body, paste)
+    expect(((await screen.findByLabelText(en.addressOrText)) as HTMLTextAreaElement).value).toContain('High at six.')
+    fireEvent.change(screen.getByLabelText(en.saveIn), { target: { value: 'Sea' } })
+    fireEvent.click(screen.getByRole('button', { name: en.save }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(calls.some((c) => c.url === '/api/v1/files?name=Tides.txt')).toBe(true)
+    expect(calls.some((c) => c.method === 'PUT' && /^\/api\/v1\/items\/\d+\/labels\/Sea$/.test(c.url))).toBe(true)
   })
 
   it('brings a book to read later', async () => {
