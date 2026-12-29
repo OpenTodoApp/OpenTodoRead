@@ -1298,6 +1298,8 @@ export const Choosing: StoryObj = {
 export const ChoosingAll: StoryObj = {
   render: () => <section className="grid min-h-dvh max-w-[46rem] content-end">{selection}</section>,
   play: async ({ canvas, userEvent }) => {
+    // The menu opens beside its button, which moves when the bar's own typeface arrives.
+    await document.fonts.ready
     await userEvent.click(canvas.getByRole('button', { name: words.many.all }))
   },
 }

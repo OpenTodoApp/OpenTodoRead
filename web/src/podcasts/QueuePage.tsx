@@ -76,7 +76,7 @@ export function QueuePage({
       <Button variant="ghost" className="-ms-3 max-lg:min-h-11" onClick={onBack}>
         <Icon name="arrow-left" /> {words.podcasts}
       </Button>
-      <div className="mx-auto max-w-[48rem]">
+      <div>
         <header className="mt-4 flex min-h-11 items-center gap-1">
           <h1 className="page-title">{words.upNext}</h1>
           <HelpLink words={words} page="listen" topic={words.upNext} />

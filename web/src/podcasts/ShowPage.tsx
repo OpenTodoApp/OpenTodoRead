@@ -104,7 +104,7 @@ export function ShowPage({
         </div>
       </section>
       <Problem>{podcasts.problem || (source.error && `${words.sourceError}: ${source.error}`)}</Problem>
-      <ul className="mt-12 flex max-w-[48rem] flex-col gap-7 lg:mt-14">
+      <ul className="mt-12 flex flex-col gap-7 lg:mt-14">
         {items.map((it) => (
           <EpisodeRow key={it.id} item={it} words={words} lang={lang} day={day(it.published)} hears={hears} {...acts} />
         ))}

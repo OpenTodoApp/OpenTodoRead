@@ -83,94 +83,92 @@ export function DossierView({
   )
 
   return (
-    <div className="min-w-0 flex-1 overflow-y-auto bg-surface lg:min-h-0">
-      <div className="mx-auto flex max-w-[64rem] flex-col gap-8 px-4 pt-4 pb-16 lg:px-8 lg:pt-10">
-        <p className="flex items-center gap-1 text-meta text-muted">
-          <Button variant="ghost" size="sm" className="-ml-2" onClick={onBack}>
-            <Icon name="arrow-left" size="sm" />
-            {words.library.tabs.kept}
-          </Button>
-          <MenuButton words={words} onMenu={onMenu} className="ms-auto" />
-        </p>
-        <form onSubmit={submit} role="search">
-          <label className="flex items-center gap-3 rounded-card bg-sunken px-4 py-4 focus-within:ring-2 focus-within:ring-focus/30">
-            <Icon name="library" className="shrink-0 text-accent" />
-            <input
-              type="search"
-              enterKeyHint="search"
-              value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              aria-label={words.askMemory}
-              placeholder={words.askMemoryHint}
-              maxLength={200}
-              className="min-w-0 flex-1 bg-transparent font-serif text-[1.5rem] text-strong outline-none placeholder:text-faint"
-            />
-          </label>
-        </form>
-        <Problem>{problem}</Problem>
-        {d && empty && <p className="text-body text-default">{words.dossierNothing(d.subject)}</p>}
-        {d && !empty && (
-          <div className="flex flex-col gap-4">
-            {d.answer ? (
-              <Answer text={d.answer} cited={d.cited ?? []} onOpenKept={onOpenKept} />
-            ) : (
-              <p className="text-body text-default">
-                {words.dossierCount(d.subject, d.counts.kept, d.counts.quotes, d.counts.notes)}
-                {d.first && d.last && words.dossierSpan(month(d.first), month(d.last))}
-                {mostly && (
-                  <>
-                    {' '}
-                    {words.dossierMostly}{' '}
-                    <button
-                      type="button"
-                      onClick={() => onCategory(mostly)}
-                      className="cursor-pointer text-accent hover:underline"
-                    >
-                      {mostly.replaceAll('/', ' › ')}
-                    </button>
-                    .
-                  </>
-                )}
-              </p>
-            )}
-            {!d.answer && d.ai && (
-              <div>
-                <Button disabled={answering} onClick={onAnswer}>
-                  <Icon name="sparkles" size="sm" />
-                  {answering ? words.dossierAnswering : words.dossierAnswer}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-        {d && (
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
-            <div className="flex min-w-0 flex-col gap-8">
-              {quotes ? (
-                <Section title={words.dossierYourWords} count={d.quotes.length}>
-                  <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 sm:grid-cols-2">
-                    {d.quotes.map((q) => (
-                      <QuoteCard
-                        key={q.id}
-                        quote={q}
-                        source={source(q.keptId)}
-                        lang={lang}
-                        onOpen={() => onOpenKept(q.keptId)}
-                      />
-                    ))}
-                  </div>
-                </Section>
-              ) : (
-                keptList || freshList
+    <div className="flex min-w-0 flex-col gap-8 bg-surface pb-16 max-lg:flex-1 max-lg:px-5 max-lg:pt-4">
+      <p className="flex items-center gap-1 text-meta text-muted">
+        <Button variant="ghost" size="sm" className="-ml-2" onClick={onBack}>
+          <Icon name="arrow-left" size="sm" />
+          {words.library.tabs.kept}
+        </Button>
+        <MenuButton words={words} onMenu={onMenu} className="ms-auto" />
+      </p>
+      <form onSubmit={submit} role="search">
+        <label className="flex items-center gap-3 rounded-card bg-sunken px-4 py-4 focus-within:ring-2 focus-within:ring-focus/30">
+          <Icon name="library" className="shrink-0 text-accent" />
+          <input
+            type="search"
+            enterKeyHint="search"
+            value={typed}
+            onChange={(e) => setTyped(e.target.value)}
+            aria-label={words.askMemory}
+            placeholder={words.askMemoryHint}
+            maxLength={200}
+            className="min-w-0 flex-1 bg-transparent font-serif text-[1.5rem] text-strong outline-none placeholder:text-faint"
+          />
+        </label>
+      </form>
+      <Problem>{problem}</Problem>
+      {d && empty && <p className="text-body text-default">{words.dossierNothing(d.subject)}</p>}
+      {d && !empty && (
+        <div className="flex flex-col gap-4">
+          {d.answer ? (
+            <Answer text={d.answer} cited={d.cited ?? []} onOpenKept={onOpenKept} />
+          ) : (
+            <p className="text-body text-default">
+              {words.dossierCount(d.subject, d.counts.kept, d.counts.quotes, d.counts.notes)}
+              {d.first && d.last && words.dossierSpan(month(d.first), month(d.last))}
+              {mostly && (
+                <>
+                  {' '}
+                  {words.dossierMostly}{' '}
+                  <button
+                    type="button"
+                    onClick={() => onCategory(mostly)}
+                    className="cursor-pointer text-accent hover:underline"
+                  >
+                    {mostly.replaceAll('/', ' › ')}
+                  </button>
+                  .
+                </>
               )}
+            </p>
+          )}
+          {!d.answer && d.ai && (
+            <div>
+              <Button disabled={answering} onClick={onAnswer}>
+                <Icon name="sparkles" size="sm" />
+                {answering ? words.dossierAnswering : words.dossierAnswer}
+              </Button>
             </div>
-            <div className="flex min-w-0 flex-col gap-8">
-              {quotes && keptList}
-              {(quotes || keptList) && freshList}
-            </div>
+          )}
+        </div>
+      )}
+      {d && (
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1fr)_18rem]">
+          <div className="flex min-w-0 flex-col gap-8">
+            {quotes ? (
+              <Section title={words.dossierYourWords} count={d.quotes.length}>
+                <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 sm:max-lg:grid-cols-2">
+                  {d.quotes.map((q) => (
+                    <QuoteCard
+                      key={q.id}
+                      quote={q}
+                      source={source(q.keptId)}
+                      lang={lang}
+                      onOpen={() => onOpenKept(q.keptId)}
+                    />
+                  ))}
+                </div>
+              </Section>
+            ) : (
+              keptList || freshList
+            )}
           </div>
-        )}
-      </div>
+          <div className="flex min-w-0 flex-col gap-8">
+            {quotes && keptList}
+            {(quotes || keptList) && freshList}
+          </div>
+        </div>
+      )}
     </div>
   )
 }

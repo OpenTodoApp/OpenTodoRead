@@ -1,5 +1,5 @@
 import { MenuButton } from '../reader/MenuButton'
-import { useState, type ReactNode, type RefObject } from 'react'
+import { useRef, useState, type ReactNode, type RefObject } from 'react'
 import type { Item, Source } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
@@ -21,12 +21,27 @@ const heading = `${serif} text-[1.375rem] leading-tight`
 const row = 6
 
 /** The room of the podcasts' pages, with the colours of a cover at the top. */
-export const Page = ({ label, glow, children }: { label: string; glow?: ReactNode; children: ReactNode }) => (
-  <main aria-label={label} className="relative min-w-0 flex-1 bg-surface lg:min-h-0 lg:overflow-y-auto">
-    {glow}
-    <div className="page relative pb-16">{children}</div>
-  </main>
-)
+export function Page({ label, glow, children }: { label: string; glow?: ReactNode; children: ReactNode }) {
+  // The colours lie behind the scrollbar too, and go up with the page.
+  const behind = useRef<HTMLDivElement>(null)
+  return (
+    <div className="relative flex min-w-0 flex-1 overflow-hidden bg-surface lg:min-h-0">
+      <div ref={behind} aria-hidden="true" className="pointer-events-none absolute inset-0">
+        {glow}
+      </div>
+      <main
+        aria-label={label}
+        className="relative min-w-0 flex-1 lg:overflow-y-auto"
+        onScroll={(e) => {
+          if (behind.current && e.target === e.currentTarget)
+            behind.current.style.translate = `0 ${-e.currentTarget.scrollTop}px`
+        }}
+      >
+        <div className="page relative pb-16">{children}</div>
+      </main>
+    </div>
+  )
+}
 
 /** The podcasts in a place of their own ("In copertina", proposal A of Proposals/podcasts, chosen by the maintainer): the
  * episode to go on with, on the colours of its cover, then the podcasts followed, and what is new by the day. Nothing is
@@ -99,10 +114,8 @@ export function PodcastsPage({
       label={words.podcasts}
       glow={front && <Glow key={front.id} of={{ name: front.source, picture: front.picture }} />}
     >
-      <header className="flex min-h-11 items-center gap-1">
-        <h1 className={`${serif} text-[2rem] leading-[1.12] tracking-[-0.015em] ${searching ? 'max-lg:sr-only' : ''}`}>
-          {words.podcasts}
-        </h1>
+      <header className="flex min-h-11 items-center gap-1 lg:-my-1">
+        <h1 className={`page-title ${searching ? 'max-lg:sr-only' : ''}`}>{words.podcasts}</h1>
         {searching ? (
           <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full bg-sunken ps-4 text-muted focus-within:ring-2 focus-within:ring-focus/30 lg:ms-6">
             <Icon name="search" />
