@@ -187,7 +187,7 @@ export function EpisodeRow({
                 lang={lang}
                 decide={choice}
                 onMore={(menu) => setSheet(menu ?? true)}
-                className="-ms-2 mt-1"
+                className="flush mt-1"
               />
             </div>
             <span data-act className="relative z-raised flex shrink-0 items-center">

@@ -4,6 +4,7 @@ import type { Item, Source } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { dayName } from '../library/when'
+import { usePlayer, useShown } from '../player/usePlayer'
 import { useQueue } from '../player/useQueue'
 import { useQueueAll } from '../player/useQueueActions'
 import { Episode } from '../reader/Episode'
@@ -63,7 +64,13 @@ export function PodcastsPage({
   const { openQueue } = useQueue()
   const lineUp = useQueueAll(found?.items ?? [])
   const searching = typed !== undefined
-  const at = area && shownOf(area)
+  const player = usePlayer()
+  // As it was on arriving: the page does not turn around while something else is put on.
+  const { now: loaded } = useShown(player)
+  const [mine, setMine] = useState(loaded?.item.id)
+  // The one of last time comes to the player a moment after the page.
+  if (!mine && loaded?.state === 'paused') setMine(loaded.item.id)
+  const at = area && shownOf(area, mine)
   const front = searching ? undefined : at?.front
   // Nobody is followed and nothing is left: the page says how to begin.
   const empty = !searching && at && !front && shows.length === 0 && at.later.length === 0
@@ -286,7 +293,7 @@ function Front({
           decide={decide(item)}
           onMore={(menu) => setSheet(menu ?? true)}
           named
-          className="-ms-2.5 mt-5"
+          className="flush mt-5"
         />
       </div>
       {sheet && (

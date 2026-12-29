@@ -876,12 +876,11 @@ describe('Reader', () => {
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     expect(await screen.findByText('Article 9')).toBeTruthy()
     expect(screen.queryByText('Article 2')).toBeNull()
-    // Behind its dots: every signal in a sentence, and what a thumb would change.
+    // Behind its dots: every signal in a sentence.
     fireEvent.click(screen.getByRole('button', { name: en.whyAndActions('Article 9') }))
     const sheet = within(screen.getByRole('dialog', { name: 'Article 9' }))
     expect(sheet.getByText('Your rule: Go')).toBeTruthy()
     expect(sheet.getByText('Out 4 hours ago')).toBeTruthy()
-    expect(sheet.getByText(new RegExp(en.thumbLess('Go').slice(0, 30)))).toBeTruthy()
     fireEvent(screen.getByRole('dialog', { name: 'Article 9' }), new Event('close'))
     expect(screen.queryByRole('dialog', { name: 'Article 9' })).toBeNull()
     // Why these: each with its reason, and from how many; what waits beyond them is not there.
@@ -1580,7 +1579,11 @@ describe('Reader', () => {
     history.back()
     // The list is called Tech too: the address says which of the two it is.
     await waitFor(() => expect(location.pathname + location.search).toBe('/memory'))
-    expect(await screen.findByRole('button', { name: en.library.tabs.kept })).toBeTruthy()
+    expect(
+      await within(await screen.findByRole('group', { name: en.library.which })).findByRole('button', {
+        name: en.library.tabs.kept,
+      }),
+    ).toBeTruthy()
 
     // What was found on the first page is still found after one of it was opened.
     fireEvent.change(screen.getByRole('searchbox', { name: en.library.find }), { target: { value: 'fast' } })

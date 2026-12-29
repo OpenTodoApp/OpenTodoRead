@@ -225,7 +225,7 @@ function Row({
           lang={lang}
           decide={decide(item)}
           onMore={(menu) => setSheet(menu ?? true)}
-          className="-ms-2 mt-0.5"
+          className="flush mt-0.5"
         />
       </div>
       <span className="relative z-raised flex shrink-0 items-center">

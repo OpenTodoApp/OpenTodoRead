@@ -318,7 +318,9 @@ export function Memory({
       lang={lang}
       active={at.kept === k.id}
       placed={at.category !== k.category}
+      demo={demo}
       onOpen={() => void show(k.id, !!at.kept)}
+      onChanged={() => void Promise.all([load(), loadCategories()]).catch(failed)}
       onGrab={(e) => startDrag(e, k.title, { onDrop: (c) => c !== k.category && void move(k, c) })}
     />
   ))
@@ -392,7 +394,7 @@ export function Memory({
             aria-label={words.memory}
             className={`w-full flex-col lg:flex lg:min-h-0 lg:overflow-y-auto ${at.kept ? 'hidden lg:w-[24rem] lg:flex-none lg:border-r lg:border-default' : 'flex lg:*:w-full lg:*:max-w-[56rem]'}`}
           >
-            <header className="flex flex-col gap-3 px-4 pt-4 pb-3 max-lg:px-5 max-lg:pt-[env(safe-area-inset-top)] lg:px-6 lg:pt-6">
+            <header className="flex flex-col gap-3 px-4 pt-4 pb-3 max-lg:px-5 max-lg:pt-[env(safe-area-inset-top)] lg:px-6 lg:pt-14">
               {/* On a phone: the bar with the menu, the actions and the help, then the title large (phone-look). */}
               <div className="flex items-center gap-2 max-lg:flex-wrap max-lg:gap-x-1 max-lg:gap-y-0">
                 <Button
@@ -486,7 +488,7 @@ export function Memory({
               )}
             </header>
             <Problem>{problem}</Problem>
-            <ul className="row-list flex flex-col px-1 pb-10 lg:px-2">{rows}</ul>
+            <ul className="row-list flex flex-col px-2 pb-10 lg:px-3">{rows}</ul>
             {next && (
               <div className="px-6 pb-10">
                 <Button onClick={() => void load(next)}>{words.more}</Button>

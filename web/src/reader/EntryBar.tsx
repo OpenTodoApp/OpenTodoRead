@@ -101,21 +101,21 @@ export function EntryBar({
   const [later, setLater] = useState(false)
   const [keptMenu, setKeptMenu] = useState<{ wide: boolean }>()
   const memory = item.kept && !kept ? decide.memory : undefined
-  const size = named ? 'max-lg:size-11 max-lg:p-0' : 'ui-btn--icon pointer-coarse:size-11'
+  const size = named ? 'entry-key--named' : 'entry-key'
   return (
     <div
       role="toolbar"
       data-act
       aria-label={words.decisions(item.title)}
-      className={`relative z-raised flex shrink-0 items-center gap-0.5 has-aria-expanded:z-overlay ${className}`}
+      className={`entry-bar relative z-raised flex shrink-0 items-center gap-0.5 has-aria-expanded:z-overlay ${className}`}
     >
       {actsOn(item, words, decide).map((a) => (
         <span key={a.id} className={a.id === 'later' || a.id === 'keep' ? 'relative' : 'contents'}>
           <Button
             variant="ghost"
             size="sm"
-            className={`${size} ${a.on ? 'bg-accent-soft text-accent hover:bg-accent-soft hover:text-accent' : 'text-default'} ${a.id === 'later' && later ? 'bg-selected' : ''}`}
-            aria-label={named ? undefined : a.label}
+            className={`${size} ${a.on ? 'text-accent' : 'text-default'} ${a.id === 'later' && later ? 'bg-selected' : ''}`}
+            aria-label={a.label}
             data-on={a.on || undefined}
             aria-haspopup={a.id === 'later' ? 'menu' : undefined}
             aria-expanded={
@@ -135,7 +135,7 @@ export function EntryBar({
             <Icon name={a.icon} size="sm" className={a.on && a.id === 'keep' ? 'fill-current' : ''} />
             {named && (
               <span className="max-lg:sr-only">
-                {a.on && a.id === 'read' ? (isEpisode(item) ? words.heard : words.isRead) : a.label}
+                {a.id === 'read' ? (isEpisode(item) ? words.heard : words.isRead) : a.label}
               </span>
             )}
           </Button>
@@ -171,7 +171,7 @@ export function EntryBar({
         <Button
           variant="ghost"
           size="sm"
-          className="ui-btn--icon text-default pointer-coarse:size-11"
+          className="entry-key text-default"
           aria-label={words.whyAndActions(item.title)}
           aria-haspopup="dialog"
           onClick={() => onMore()}

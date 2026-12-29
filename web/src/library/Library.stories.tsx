@@ -153,6 +153,7 @@ const front = (all: boolean) => (
     onCollection={nothing}
     onGoBackOver={nothing}
     onGalaxy={nothing}
+    onChanged={nothing}
   />
 )
 

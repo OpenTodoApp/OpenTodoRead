@@ -7,6 +7,7 @@ import { hueOf, Icon } from '../ui'
 import { CardSheet } from '../reader/CardSheet'
 import { EntryBar } from '../reader/EntryBar'
 import type { Decide } from '../reader/ItemRow'
+import { KeptAct } from '../memory/KeptAct'
 import { since, whereIs } from './when'
 
 /** An article in the library: its title in the type it is read in, where it is from, how long there is to its end, where
@@ -54,7 +55,7 @@ export function LibraryRow({
             decide={decide}
             onMore={(menu) => setSheet(menu ?? true)}
             atEnd
-            className="-ms-2 @2xl:ms-0"
+            className="flush @2xl:ms-0"
           />
         }
       >
@@ -67,17 +68,10 @@ export function LibraryRow({
               : (item.position && !over ? words.minutesLeft : words.minutes)(minutes)}
           </span>
         )}
-        {item.keptIn && (
-          <span className="flex min-w-0 items-center gap-1 text-accent max-lg:hidden">
-            <Icon name="bookmark" size="xs" label={words.kept} className="shrink-0 fill-current" />
-            <span className="truncate">{item.keptIn.split('/').join(' › ')}</span>
-          </span>
-        )}
-        <span className={`flex shrink-0 items-center gap-1 ${over ? '' : 'text-accent'}`}>
-          <span aria-hidden="true" className="text-muted">
-            ·
-          </span>
-          {whereIs(item, words, lang, now, dated)}
+        {item.keptIn && <span className="min-w-0 truncate max-lg:hidden">· {item.keptIn.split('/').join(' › ')}</span>}
+        {/* The clock that is lit says that it is put off, and a day over the row when it was read. */}
+        <span className={`shrink-0 ${state === 'later' || (over && !dated) ? 'sr-only' : ''}`}>
+          · {whereIs(item, words, lang, now, dated)}
         </span>
       </Row>
       {sheet && (
@@ -101,22 +95,28 @@ export function KeptLine({
   words,
   lang,
   now,
+  demo,
   onOpen,
+  onChanged,
 }: {
   kept: Kept
   words: Words
   lang: string
   now?: number
+  demo?: boolean
   onOpen: (id: number) => void
+  /** Its category changed, or it was taken out. */
+  onChanged: () => void
 }) {
   return (
-    <Row title={k.title} source={k.source} onOpen={() => onOpen(k.id)}>
-      {k.category && (
-        <span className="flex min-w-0 items-center gap-1 text-accent">
-          <Icon name="bookmark" size="xs" className="shrink-0 fill-current" />
-          <span className="truncate">{k.category.split('/').join(' › ')}</span>
-        </span>
-      )}
+    <Row
+      title={k.title}
+      source={k.source}
+      onOpen={() => onOpen(k.id)}
+      beside
+      end={<KeptAct kept={k} words={words} demo={demo} onOpen={() => onOpen(k.id)} onChanged={onChanged} />}
+    >
+      {k.category && <span className="min-w-0 truncate">· {k.category.split('/').join(' › ')}</span>}
       <span className="shrink-0">· {since(k.keptAt, words, lang, now)}</span>
     </Row>
   )
@@ -130,6 +130,7 @@ function Row({
   selected = false,
   onOpen,
   end,
+  beside = false,
   children,
 }: {
   id?: number
@@ -139,6 +140,8 @@ function Row({
   selected?: boolean
   onOpen: () => void
   end?: ReactNode
+  /** The end is one button: beside the text on a phone too. */
+  beside?: boolean
   children?: ReactNode
 }) {
   return (
@@ -146,7 +149,7 @@ function Row({
       data-id={id}
       className={`group/row @container relative min-w-0 border-b has-aria-expanded:z-overlay border-soft py-1 last:border-b-0 ${selected ? 'rounded-card bg-selected-row' : ''}`}
     >
-      <div className="flex flex-col @2xl:flex-row @2xl:items-center @2xl:gap-6">
+      <div className={beside ? 'flex items-center gap-3' : 'flex flex-col @2xl:flex-row @2xl:items-center @2xl:gap-6'}>
         <button
           type="button"
           onClick={onOpen}

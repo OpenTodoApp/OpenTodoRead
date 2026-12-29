@@ -150,7 +150,7 @@ export function Piece({
                       <Icon name="headphones" /> {words.listen}
                     </Button>
                   )}
-                  {bar(item.read && !onListen ? '-ms-2' : '')}
+                  {bar(item.read && !onListen ? 'flush' : '')}
                 </div>
               </div>
             </article>
@@ -177,7 +177,7 @@ export function Piece({
                 >
                   {title}
                 </h3>
-                {bar('mt-1 -ms-2')}
+                {bar('mt-1 flush')}
               </div>
               {image}
               {action && (

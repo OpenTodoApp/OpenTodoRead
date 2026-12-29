@@ -1303,6 +1303,7 @@ export function Reader({
                     lang={lang}
                     labels={labels}
                     away={!!open}
+                    demo={demo}
                     onOut={failed}
                     onOpenKept={(id) => void goKept(id)}
                     onShelf={(category) => goMemory({ category })}

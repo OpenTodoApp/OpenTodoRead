@@ -959,8 +959,6 @@ export const uk: Words = {
     chosen: 'Обрано для вас',
     someday: 'Коли буде час',
   },
-  thumbLess: (source: string) => `Менше такого: вагу «${source}» трохи знижено, статтю замінила наступна.`,
-  thumbMore: (source: string) => `Більше такого: більше місця для «${source}» і схожих статей.`,
   moreLikeThis: 'Більше такого',
   lessLikeThis: 'Менше такого',
   replaced: 'Менше такого: статтю замінено.',

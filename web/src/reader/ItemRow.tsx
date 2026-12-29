@@ -222,7 +222,7 @@ export function ItemRow({
                   decide={decide}
                   onMore={(menu) => setSheet(menu ?? true)}
                   atEnd
-                  className="-ms-2 mt-0.5 @2xl:ms-0 @2xl:mt-0"
+                  className="flush mt-0.5 @2xl:ms-0 @2xl:mt-0"
                 />
               )}
             </div>

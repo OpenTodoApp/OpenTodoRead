@@ -838,10 +838,10 @@ closed, and Escape SHALL close it. What the public demo refuses to do SHALL not 
 ### Requirement: Where an article is
 
 Every article SHALL be in one state: new (never opened), later (put off), started (opened, and neither at its end nor
-said to be read), read, or skipped (marked read and never opened). An article SHALL say its state in words in the library, and once read
-at the top of its own page, with the day it was read or skipped. The decisions beside it SHALL move it: to read, read, never
+said to be read), read, or skipped (marked read and never opened). In the library an article SHALL say its state in words where no lit
+button nor the day over it says it already, and to a screen reader always; once read, at the top of its own page, with the day it was read or skipped. The decisions beside it SHALL move it: to read, read, never
 opened, skipped, and kept or not. Moving it SHALL be undoable for a few seconds. In the library a moved article SHALL stay in its
-row with its new words until the person goes elsewhere. The API, MCP and `otr` SHALL say the state and change it.
+row with its new state until the person goes elsewhere. The API, MCP and `otr` SHALL say the state and change it.
 
 #### Scenario: Opened and left
 

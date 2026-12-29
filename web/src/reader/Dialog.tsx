@@ -74,7 +74,7 @@ export function Dialog({
           <Button
             variant="ghost"
             size="sm"
-            className={`ui-btn--icon -mr-2 max-lg:size-11 ${sheet ? '-mt-1' : ''}`}
+            className={`ui-btn--icon -mr-2 max-lg:size-11 ${sheet ? '-mt-1 max-lg:-mt-2.5' : ''}`}
             aria-label={words.close}
             onClick={onClose}
           >

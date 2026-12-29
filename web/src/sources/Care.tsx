@@ -296,7 +296,7 @@ function Pill({ on, n, onClick, children }: { on: boolean; n: number; onClick: (
       type="button"
       aria-pressed={on}
       onClick={onClick}
-      className={`flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-1.5 text-body pointer-coarse:min-h-11 ${on ? 'bg-accent text-on-accent' : 'bg-sunken text-default hover:bg-hover'}`}
+      className={`flex shrink-0 cursor-pointer min-h-9 items-center gap-1.5 rounded-full px-3.5 text-body pointer-coarse:min-h-11 ${on ? 'bg-accent text-on-accent' : 'bg-sunken text-default hover:bg-hover'}`}
     >
       {children}
       <span className={`tabular-nums ${on ? '' : 'text-muted'}`}>{n}</span>

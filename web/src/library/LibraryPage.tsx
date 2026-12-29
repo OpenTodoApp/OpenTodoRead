@@ -129,7 +129,6 @@ export function LibraryPage({
             name={w.find}
             hint={w.find}
             fieldRef={fieldRef}
-            onSurface
             typed={lib.typed}
             canAsk={canAsk}
             asking={asker.asking}
@@ -215,7 +214,15 @@ export function LibraryPage({
                     <h2 className="text-meta font-semibold text-muted">{w.alsoKept}</h2>
                     <ul className="mt-1">
                       {lib.kept.map((k) => (
-                        <KeptLine key={k.id} kept={k} words={words} lang={lang} now={now} onOpen={onOpenKept} />
+                        <KeptLine
+                          key={k.id}
+                          kept={k}
+                          words={words}
+                          lang={lang}
+                          now={now}
+                          onOpen={onOpenKept}
+                          onChanged={() => void lib.reload()}
+                        />
                       ))}
                     </ul>
                   </section>

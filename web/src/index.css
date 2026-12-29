@@ -160,7 +160,7 @@
   --color-hover: var(--ot-hover);
   --color-selected: var(--ot-selected);
   --color-selected-row: var(--ot-selected-row);
-  --color-sunken: var(--ot-sunken);
+  --color-sunken: var(--ot-well, var(--ot-sunken));
   --color-accent: var(--ot-accent);
   --color-accent-hover: var(--ot-accent-hover);
   --color-accent-soft: var(--ot-accent-soft);
@@ -410,6 +410,8 @@
     --ot-ground: color-mix(in oklab, var(--ot-canvas) 72%, oklch(0 0 0));
     --ot-mix-frame: 100%;
     --ot-sheet: color-mix(in oklab, var(--ot-surface) 60%, var(--ot-canvas));
+    /* A well on it: darker would be lost in it, so it is a little lighter, in any theme. */
+    --ot-well: color-mix(in oklab, var(--ot-text) 7%, var(--ot-sheet));
     --ot-surface: oklch(0.1959 0.036 269.55);
     --ot-raised: oklch(0.2184 0.038 269.55);
     --ot-sunken: oklch(0.1824 0.035 269.55);
@@ -509,6 +511,7 @@
   --ot-ground: color-mix(in oklab, var(--ot-canvas) 72%, oklch(0 0 0));
   --ot-mix-frame: 100%;
   --ot-sheet: color-mix(in oklab, var(--ot-surface) 60%, var(--ot-canvas));
+  --ot-well: color-mix(in oklab, var(--ot-text) 7%, var(--ot-sheet));
   --ot-surface: oklch(0.1959 0.036 269.55);
   --ot-raised: oklch(0.2184 0.038 269.55);
   --ot-sunken: oklch(0.1824 0.035 269.55);
@@ -795,6 +798,33 @@
   .part-title {
     @apply font-serif text-[1.375rem] leading-tight font-normal text-strong;
   }
+  /* A decision about an entry: the target is large under a finger, and what is lit in it is the same size as elsewhere. */
+  .ui-btn.entry-key,
+  .ui-btn.entry-key--named {
+    @apply h-8 min-w-8 p-0;
+  }
+  .ui-btn.entry-key--named {
+    @apply lg:px-2.5;
+  }
+  .ui-btn.entry-key[data-on],
+  .ui-btn.entry-key--named[data-on] {
+    @apply bg-accent-soft hover:bg-accent-soft;
+  }
+  @media (pointer: coarse) {
+    .ui-btn.entry-key,
+    .ui-btn.entry-key--named {
+      @apply size-11 min-w-11 rounded-[0.875rem] bg-clip-content p-1.5;
+    }
+  }
+  /* The first of the line under a text: its icon, and not the room around it, stands where the text begins. */
+  .entry-bar.flush {
+    margin-inline-start: -0.5rem;
+  }
+  @media (pointer: coarse) {
+    .entry-bar.flush {
+      margin-inline-start: -0.875rem;
+    }
+  }
   /* What the page fades into under a phone's bars, the player's too, so that no line shows between them. */
   .bar-fade {
     height: calc(6.5rem + var(--player-room, 0px) + env(safe-area-inset-bottom));
@@ -810,7 +840,7 @@
   }
   /* A plain search in a page: a quiet field with its icon (SearchField has the one with filters). */
   .search-box {
-    @apply flex items-center gap-2 rounded-control bg-sunken px-3 py-2 text-body text-muted has-focus-visible:outline-2 has-focus-visible:outline-focus max-lg:min-h-11 max-lg:rounded-xl;
+    @apply flex min-h-10 items-center gap-2 rounded-control bg-sunken px-3 py-2 text-body text-muted has-focus-visible:outline-2 has-focus-visible:outline-focus max-lg:min-h-11 max-lg:rounded-xl;
   }
   .search-box > input {
     @apply min-w-0 flex-1 bg-transparent text-body text-default outline-none placeholder:text-faint;

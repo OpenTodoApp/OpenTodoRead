@@ -2,6 +2,7 @@ import type { PointerEvent } from 'react'
 import type { Category, Kept } from '../api'
 import type { Words } from '../i18n/words'
 import { hueOf, Icon } from '../ui'
+import { KeptAct } from './KeptAct'
 import { since } from '../library/when'
 
 /** The categories of the memory as a tree (design A, "Biblioteca", chosen by the maintainer): everything, each path
@@ -64,7 +65,9 @@ export function KeptRow({
   now,
   active,
   placed = true,
+  demo,
   onOpen,
+  onChanged,
   onGrab,
 }: {
   words: Words
@@ -74,18 +77,24 @@ export function KeptRow({
   active: boolean
   /** Whether it says its category: not in the list of that one. */
   placed?: boolean
+  demo?: boolean
   onOpen: () => void
+  /** Its category changed, or it was taken out. */
+  onChanged?: () => void
   /** A press on it, which may become a drag to a category. */
   onGrab?: (e: PointerEvent<HTMLElement>) => void
 }) {
   const first = k.marks[0]
   return (
-    <li onPointerDown={onGrab} className="data-dragging:opacity-50">
+    <li
+      onPointerDown={onGrab}
+      className={`relative flex items-start gap-1 rounded-card pe-2 has-aria-expanded:z-overlay data-dragging:opacity-50 ${active ? 'bg-selected' : 'hover:bg-hover'}`}
+    >
       <button
         type="button"
         onClick={onOpen}
         aria-current={active ? 'true' : undefined}
-        className={`flex w-full cursor-pointer flex-col gap-2 rounded-card px-4 py-3 text-left max-lg:rounded-none ${active ? 'bg-selected' : 'hover:bg-hover'}`}
+        className="flex min-w-0 flex-1 cursor-pointer flex-col gap-2 rounded-card px-3 py-3 text-left"
       >
         <span className="flex min-w-0 flex-col gap-1">
           <span className="line-clamp-2 font-serif text-[1.0625rem] leading-snug text-strong max-lg:text-[1.1875rem]">
@@ -94,12 +103,7 @@ export function KeptRow({
           <span className="flex min-w-0 items-center gap-1.5 text-meta text-muted">
             <span aria-hidden="true" data-hue={hueOf(k.source)} className="size-2 shrink-0 rounded-full bg-hue-solid" />
             <span className="truncate">{k.source}</span>
-            {k.category && placed && (
-              <span className="flex min-w-0 items-center gap-1 text-accent">
-                <Icon name="bookmark" size="xs" className="shrink-0 fill-current" />
-                <span className="truncate">{k.category.split('/').join(' › ')}</span>
-              </span>
-            )}
+            {k.category && placed && <span className="min-w-0 truncate">· {k.category.split('/').join(' › ')}</span>}
             {!k.category && <span className="shrink-0">· {words.unplaced}</span>}
             {k.placedBy === 'ai' && (
               <span data-tip={words.placedByAi} aria-label={words.placedByAi} className="shrink-0">
@@ -137,6 +141,11 @@ export function KeptRow({
           </span>
         )}
       </button>
+      {onChanged && (
+        <span className="py-3">
+          <KeptAct kept={k} words={words} demo={demo} onOpen={onOpen} onChanged={onChanged} />
+        </span>
+      )}
     </li>
   )
 }
