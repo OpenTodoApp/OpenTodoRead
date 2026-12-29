@@ -30,6 +30,7 @@ const (
 	suggestionsSetting    = "suggestions"     // on
 	readAtEndSetting      = "read_at_end"     // on
 	fiveFirstSetting      = "five_first"      // on
+	newsOnceSetting       = "news_once"       // on
 )
 
 // shows reads one of those switches.
@@ -39,6 +40,31 @@ func (s *Server) shows(ctx context.Context, setting string, first bool) (bool, e
 		return first, nil
 	}
 	return string(v) == "true", err
+}
+
+// newsOnce says whether the lists show each piece of news once.
+func (s *Server) newsOnce(ctx context.Context) (bool, error) {
+	return s.shows(ctx, newsOnceSetting, true)
+}
+
+// listOnce lists what q asks for, each piece of news once unless the person wants every article.
+func (s *Server) listOnce(ctx context.Context, q store.Query) (list []store.Item, err error) {
+	if q.Once, err = s.newsOnce(ctx); err != nil {
+		return nil, err
+	}
+	return s.Store.Items(ctx, q)
+}
+
+// followed is what the person follows, with how many unread articles the lists show of each.
+func (s *Server) followed(ctx context.Context) ([]store.Subscription, error) {
+	once, err := s.newsOnce(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if once {
+		return s.Store.SubscriptionsOnce(ctx, s.Now())
+	}
+	return s.Store.Subscriptions(ctx, s.Now())
 }
 
 type themeView struct {
@@ -66,6 +92,8 @@ type appearanceView struct {
 	ReadAtEnd bool `json:"readAtEnd"`
 	// FiveFirst is whether the app opens on Today, with its five; else on every unread article, by date.
 	FiveFirst bool `json:"fiveFirst"`
+	// NewsOnce is whether a list has one row for each piece of news, with what other sources say of it as its versions.
+	NewsOnce bool `json:"newsOnce"`
 	// Keys are the keyboard shortcuts the person changed, by what they do, each with the keys that do it: none turns it
 	// off. The app has the others.
 	Keys   ownKeys     `json:"keys"`
@@ -91,6 +119,9 @@ func (s *Server) appearanceOf(ctx context.Context) (appearanceView, error) {
 		return appearanceView{}, err
 	}
 	if out.FiveFirst, err = s.shows(ctx, fiveFirstSetting, true); err != nil {
+		return appearanceView{}, err
+	}
+	if out.NewsOnce, err = s.newsOnce(ctx); err != nil {
 		return appearanceView{}, err
 	}
 	if out.Keys, err = s.ownKeys(ctx); err != nil {
@@ -132,6 +163,7 @@ type look struct {
 	Suggestions    *bool `json:"suggestions"`
 	ReadAtEnd      *bool `json:"readAtEnd"`
 	FiveFirst      *bool `json:"fiveFirst"`
+	NewsOnce       *bool `json:"newsOnce"`
 	// Keys replaces the shortcuts the person changed; empty goes back to the app's own.
 	Keys *ownKeys `json:"keys"`
 }
@@ -156,7 +188,7 @@ func (s *Server) change(ctx context.Context, in look) (appearanceView, error) {
 	} else if err != nil {
 		return appearanceView{}, err
 	}
-	for setting, on := range map[string]*bool{sidebarFoldersSetting: in.SidebarFolders, fiveAtATimeSetting: in.FiveAtATime, suggestionsSetting: in.Suggestions, readAtEndSetting: in.ReadAtEnd, fiveFirstSetting: in.FiveFirst} {
+	for setting, on := range map[string]*bool{sidebarFoldersSetting: in.SidebarFolders, fiveAtATimeSetting: in.FiveAtATime, suggestionsSetting: in.Suggestions, readAtEndSetting: in.ReadAtEnd, fiveFirstSetting: in.FiveFirst, newsOnceSetting: in.NewsOnce} {
 		if on == nil {
 			continue
 		}

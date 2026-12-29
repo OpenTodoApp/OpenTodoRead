@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"net/http"
 	"slices"
@@ -134,9 +135,11 @@ func (s *Server) fillPicks(ctx context.Context, next []store.Pick, l string, at 
 	if err != nil {
 		return nil, err
 	}
-	all = slices.DeleteFunc(all, func(c candidate) bool {
-		return slices.ContainsFunc(next, func(p store.Pick) bool { return p.ItemID == c.item.ID })
-	})
+	taken := map[int64]bool{}
+	for _, p := range next {
+		taken[p.ItemID] = true
+	}
+	all = slices.DeleteFunc(all, func(c candidate) bool { return onNewsOf(&c.item, taken) })
 	for _, p := range byRules(all) {
 		if len(next) < pickCount {
 			next = append(next, p)
@@ -249,6 +252,10 @@ func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, 
 	if out.Fresh.Articles, out.Fresh.Sources, err = s.Store.Arrived(ctx, s.Now().Add(-24*time.Hour)); err != nil {
 		return out, err
 	}
+	once, err := s.newsOnce(ctx)
+	if err != nil {
+		return out, err
+	}
 	taken := map[int64]bool{}
 	for _, p := range picks {
 		taken[p.ItemID] = true
@@ -258,7 +265,13 @@ func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, 
 		} else if err != nil {
 			return out, err
 		}
-		view := itemOf(it)
+		one := []store.Item{*it}
+		if once {
+			if err := s.Store.WithVersions(ctx, one); err != nil {
+				return out, err
+			}
+		}
+		view := itemOf(&one[0])
 		view.Content = ""
 		pv := pickView{itemView: view, Why: p.Why, Reason: p.Reason, Signals: byID[p.ItemID].parts, Skipped: it.Read && !it.Opened}
 		if p.Signals != "" {
@@ -276,7 +289,7 @@ func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, 
 		if len(out.Upcoming) == upcomingCount {
 			break
 		}
-		if taken[c.item.ID] {
+		if onNewsOf(&c.item, taken) {
 			continue
 		}
 		view := itemOf(&c.item)
@@ -294,24 +307,34 @@ func (s *Server) viewToday(ctx context.Context, v *visitor, picks []store.Pick, 
 	return out, err
 }
 
-// waiting are at most n articles the person has under To read, besides these.
+// waitingToRead is how many articles under To read are looked at, to find some on other news.
+const waitingToRead = 4 * pickCount
+
+// waiting are at most n articles the person has under To read, none on the news of these or of each other.
 func (s *Server) waiting(ctx context.Context, n int, besides map[int64]bool) ([]itemView, error) {
 	if n <= 0 {
 		return nil, nil
 	}
-	list, err := s.Store.Items(ctx, store.Query{Shelf: store.ShelfToRead, Now: s.Now(), Limit: n + len(besides)})
+	list, err := s.listOnce(ctx, store.Query{Shelf: store.ShelfToRead, Now: s.Now(), Limit: waitingToRead})
 	if err != nil {
 		return nil, err
 	}
 	var out []itemView
+	taken := maps.Clone(besides)
 	for i := range list {
-		if it := &list[i]; !besides[it.ID] && len(out) < n {
+		if it := &list[i]; !onNewsOf(it, taken) && len(out) < n {
+			taken[it.ID] = true
 			view := itemOf(it)
 			view.Content = ""
 			out = append(out, view)
 		}
 	}
 	return out, nil
+}
+
+// onNewsOf says whether the article is one of taken, or on the same news as one of them.
+func onNewsOf(it *store.Item, taken map[int64]bool) bool {
+	return taken[it.ID] || slices.ContainsFunc(it.Versions, func(v store.Version) bool { return taken[v.ID] })
 }
 
 // candidate is an unread article with how well the reader's signals rate it, what each signal said, and the
@@ -369,7 +392,7 @@ var pickWords = map[string]pickWording{
 // it, how new it is; each signal weighed as the person set it (Settings › Your five), and their corrections on top.
 func (s *Server) candidates(ctx context.Context, l string) ([]candidate, error) {
 	now := s.Now()
-	list, err := s.Store.Items(ctx, store.Query{Unread: true, Unopened: true, Now: now, Limit: 200})
+	list, err := s.listOnce(ctx, store.Query{Unread: true, Unopened: true, Now: now, Limit: 200})
 	if err != nil {
 		return nil, err
 	}
@@ -403,7 +426,7 @@ func (s *Server) candidates(ctx context.Context, l string) ([]candidate, error) 
 	w := pickWords[l]
 	var all []candidate
 	for _, it := range list {
-		if refused[it.ID] {
+		if onNewsOf(&it, refused) {
 			continue
 		}
 		age := now.Sub(it.Published)

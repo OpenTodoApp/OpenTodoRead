@@ -54,15 +54,15 @@ func TestStoriesAndEdition(t *testing.T) {
 		t.Fatalf("story %v", got)
 	}
 	b.must(404, "GET", "/api/v1/stories/999999", nil)
-	// In the list, each copy says that one other source writes about it.
+	// In the list one has the row, and says that one other source writes about it.
 	covered := 0
 	for _, it := range b.must(200, "GET", "/api/v1/items", nil)["items"].([]any) {
 		if it.(map[string]any)["covered"] == float64(1) {
 			covered++
 		}
 	}
-	if covered != 2 {
-		t.Fatalf("two copies covered by one other source: %d", covered)
+	if covered != 1 {
+		t.Fatalf("one row covered by one other source: %d", covered)
 	}
 
 	// Agents read the same edition.

@@ -91,6 +91,7 @@ import { readOffline, sendReads, tellPlace } from './offline/reads'
 import { refreshCopy } from './offline/copy'
 import { FirstSource } from './reader/FirstSource'
 import { TodayPage } from './reader/TodayPage'
+import { rowOf, withVersionRead } from './reader/versions'
 import { useHalfway } from './reader/useHalfway'
 import { GalaxyPage } from './galaxy/GalaxyPage'
 import { AddSource } from './sources/AddSource'
@@ -590,7 +591,10 @@ export function Reader({
 
   /** Changes an article everywhere it is shown; not in the list when it is told apart (list.decided). */
   function put(item: Item, change: Partial<Item>, inList = true) {
-    const set = (i: Item) => (i.id === item.id ? { ...i, ...change } : i)
+    const set = (i: Item) => {
+      if (i.id === item.id) return { ...i, ...change }
+      return change.read === undefined ? i : withVersionRead(i, item.id, change.read)
+    }
     const all = (list: Item[]) => list.map(set)
     if (inList) setItems(all)
     list.changeWaiting(all)
@@ -948,7 +952,7 @@ export function Reader({
   const inLibrary = under === '/library' && (!!open || !library.typed.trim() || library.loaded)
   const scope = memory || (page && page !== '/library') || settings ? 'everywhere' : open ? 'article' : 'list'
   const around = inLibrary ? library.items : laid ? [] : shown
-  const at = around.findIndex((i) => i.id === (open?.id ?? peek))
+  const at = rowOf(around, open?.id ?? peek)
   const peeked = open ? undefined : around[at]
   /** Marks the article a person is on, read or not, and goes on to the next: open when it was, else its row. */
   function mark(item: Item, read: boolean) {
@@ -1047,7 +1051,7 @@ export function Reader({
     }
     const left = (i: Item) => i.id !== it.id && waits(i)
     if (under === '/explore') return explore?.shelves.flatMap((s) => s.items).find(left)
-    const at = shown.findIndex((i) => i.id === it.id)
+    const at = rowOf(shown, it.id)
     return shown.slice(at + 1).find(left) ?? shown.find(left) ?? items.find(left)
   }
   // Today's own page, unless a search is being written or there is nothing at all to show.
@@ -1548,6 +1552,7 @@ export function Reader({
                         more={rest > 0}
                         decide={deciding}
                         onOpen={(it) => void show(it)}
+                        onVersion={(id) => void openById(id)}
                         onListen={listenTo}
                         onCorrect={(it, more) => void list.correct(it, more)}
                         onResume={resume}
@@ -1578,6 +1583,7 @@ export function Reader({
                           number: list.order === 'own' ? i + 1 : undefined,
                           active: open?.id === item.id,
                           onOpen: (it: Item) => void show(it),
+                          onVersion: (id: number) => void openById(id),
                           onCorrect: (it: Item, more: boolean) => void list.correct(it, more),
                           decide: deciding(item),
                         }

@@ -13,6 +13,7 @@ import { reasonsOf } from './reasons'
 import { stateOf } from './state'
 import { Swipe } from './Swipe'
 import { useHold } from './useHold'
+import { MoreSources, VersionList } from './Versions'
 
 /** What a card can decide without opening the article (the triage the maintainer chose: A, in the list). */
 export type Decide = {
@@ -50,6 +51,7 @@ export function ItemRow({
   active = false,
   now,
   onOpen,
+  onVersion,
   decide,
   onCorrect,
 }: {
@@ -65,12 +67,16 @@ export function ItemRow({
   active?: boolean
   now?: number
   onOpen: (item: Item) => void
+  /** Opens another article on the same news; without it the row does not tell them. */
+  onVersion?: (id: number) => void
   decide?: Decide
   /** The person's thumb on it: more or less like this. */
   onCorrect?: (item: Item, more: boolean) => void
 }) {
   const [menu, setMenu] = useState<'later' | 'collect' | null>(null)
   const [sheet, setSheet] = useState(false)
+  const [spread, setSpread] = useState(false)
+  const versions = useId()
   const minutes = minutesOf(item)
   const started = stateOf(item) === 'started'
   const reasons = reasonsOf(item, words, lang)
@@ -99,7 +105,7 @@ export function ItemRow({
   const grab =
     onGrab &&
     ((e: PointerEvent<HTMLElement>) => {
-      if (!(e.target as Element).closest('[role=toolbar], dialog')) onGrab(item, e)
+      if (!(e.target as Element).closest('[role=toolbar], [data-act], dialog')) onGrab(item, e)
     })
   const atRest = open
     ? 'pointer-fine:hidden'
@@ -176,6 +182,15 @@ export function ItemRow({
                     </span>
                   </>
                 ) : null}
+                {item.versions && onVersion && (
+                  <MoreSources
+                    item={item}
+                    words={words}
+                    id={versions}
+                    open={spread}
+                    onToggle={() => setSpread(!spread)}
+                  />
+                )}
                 {!!item.kept && (
                   <Icon name="bookmark" size="xs" label={words.kept} className="shrink-0 fill-current text-accent" />
                 )}
@@ -236,6 +251,9 @@ export function ItemRow({
                 )}
                 {!item.read && !started && <span className="sr-only">{whereIs(item, words, lang)}</span>}
               </button>
+              {spread && item.versions && onVersion && (
+                <VersionList item={item} words={words} lang={lang} id={versions} now={now} onOpen={onVersion} />
+              )}
               {acts && (
                 <div
                   role="toolbar"
@@ -325,6 +343,7 @@ export function ItemRow({
           reasons={reasons}
           decide={decide}
           onCorrect={onCorrect}
+          onVersion={onVersion}
           onClose={() => setSheet(false)}
         />
       )}

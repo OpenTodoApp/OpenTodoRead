@@ -129,6 +129,46 @@ export const Cards: StoryObj = {
   ),
 }
 
+// News that several sources carry has one row: the others open under it. The same as cards.
+const carried = items.slice(0, 3).map((it, i) => ({
+  ...it,
+  read: false,
+  covered: [2, 0, 1][i] || undefined,
+  versions: i === 1 ? undefined : items.slice(4, i === 0 ? 6 : 5).map((v, j) => ({ ...v, read: j === 1 })),
+}))
+const opened: StoryObj['play'] = async ({ canvas, userEvent }) => {
+  await userEvent.click(canvas.getByRole('button', { name: words.moreSources(2) }))
+}
+export const NewsOnce: StoryObj = {
+  render: () => (
+    <ul className="w-full max-w-[400px] px-2 py-4 max-lg:bg-surface">
+      {carried.map((it) => (
+        <ItemRow
+          key={it.id}
+          item={it}
+          words={words}
+          lang="it"
+          now={NOW}
+          onOpen={nothing}
+          onVersion={nothing}
+          onCorrect={nothing}
+        />
+      ))}
+    </ul>
+  ),
+  play: opened,
+}
+export const NewsOnceCards: StoryObj = {
+  render: () => (
+    <ul className={`${cardsGrid} max-w-[56rem] py-4`}>
+      {carried.map((it) => (
+        <Piece key={it.id} inList item={it} words={words} lang="it" onOpen={nothing} onVersion={nothing} />
+      ))}
+    </ul>
+  ),
+  play: opened,
+}
+
 // The filters of a search: pressing one writes it in the field. A search of filters alone is a view to keep.
 export const Filters: StoryObj = {
   render: function Filters() {

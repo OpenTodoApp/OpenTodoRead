@@ -124,7 +124,8 @@ original follows. The line is as high in every state, so nothing moves when the 
 
 An article has one card in every list (`ItemRow`, chosen on 2026-12-22 with `Proposals/five-page`): one line with the source,
 the minutes and the reason as a badge of a word or two, then the title on at most two lines. It never shows the article's text and
-never grows. The actions take the end of the line under the pointer, on focus and on the card the keys are on, where the time was;
+never grows, but for news that several sources carry: **+2 sources** beside its source opens the others under the title
+(`Versions.tsx`, 2026-12-29), indented on a hairline, the source quiet and the title in the text's colour. The actions take the end of the line under the pointer, on focus and on the card the keys are on, where the time was;
 nothing lies over the text. The whole reason is a tooltip on the badge. Without a pointer the dots open `CardSheet`, a
 `Dialog` with `sheet`, which comes from the bottom. A new list of articles uses this card; a kept thing has its own, because it shows
 its highlight.
