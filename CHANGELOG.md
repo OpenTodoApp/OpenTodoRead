@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Read starts again on shared web hosting.** Since 0.8.0 the program stopped at once where the system has no `/proc`, as on some
+  Plesk hosting. It starts, and PDFs are still read in a process apart.
+
 ## 0.11.0 - 2026-12-28
 
 - **Updating needs no step.** The data does not change shape, and 0.10.0 still opens what 0.11.0 has opened, so you can go back. If

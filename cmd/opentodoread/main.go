@@ -11,7 +11,9 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
+	"path/filepath"
 	"sync"
 	"syscall"
 	"time"
@@ -100,15 +102,11 @@ func serve(ctx context.Context, getenv func(string) string) error {
 	if !set.demo && set.backups > 0 {
 		backups = &backup.Backups{Store: st, DataDir: set.dataDir, Keep: set.backups, Version: version}
 	}
-	program, err := os.Executable()
-	if err != nil {
-		return err
-	}
 	var sso *oidc.Provider
 	if set.sso != nil {
 		sso = oidc.New(*set.sso, outbound.ForSignIn("OpenTodoRead/"+version), time.Now)
 	}
-	app := server.New(server.Config{Program: program, PublicURL: set.publicURL, Demo: set.demo, Backups: backups, Version: version, SetupCode: code, Store: st,
+	app := server.New(server.Config{Program: itself(os.Executable, os.Args[0]), PublicURL: set.publicURL, Demo: set.demo, Backups: backups, Version: version, SetupCode: code, Store: st,
 		Fetcher: fetcher, Client: client, ModelHTTP: outbound.ForModel("OpenTodoRead/" + version), SoundHTTP: outbound.ForSound("OpenTodoRead/" + version), Signer: signer, App: web.App(),
 		Log: log, Observe: watch, MetricsToken: set.metricsToken, SSO: sso, Now: time.Now})
 	fetcher.Added = app.Added
@@ -251,6 +249,22 @@ func resetPassword(ctx context.Context, getenv func(string) string, out io.Write
 	// Whoever changed the address may have forgotten it too, or have written it wrong.
 	_, err = io.WriteString(out, "Email address: "+owner.Email+"\n"+said)
 	return err
+}
+
+// itself is the server's own program, which it starts again to read a PDF apart. Linux says where it is in /proc, which some
+// shared hosting does not have: there it is the name it was started by, looked for as a shell does. When that is not it
+// either, everything works but reading PDFs.
+func itself(executable func() (string, error), started string) string {
+	if program, err := executable(); err == nil {
+		return program
+	}
+	if found, err := exec.LookPath(started); err == nil {
+		started = found
+	}
+	if whole, err := filepath.Abs(started); err == nil {
+		return whole
+	}
+	return started
 }
 
 // setupCode is what makes the owner's account on a new server.

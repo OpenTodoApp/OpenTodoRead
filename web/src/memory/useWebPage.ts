@@ -18,6 +18,7 @@ export function useWebPage(words: Words) {
         document_kind: words.fileKind,
         document_locked: words.fileLocked,
         document_broken: words.fileBroken,
+        document_apart: words.fileApart,
         too_large: words.fileLarge,
       }
       setProblem(why[code] ?? ((e instanceof Refusal && e.message) || words.offline))

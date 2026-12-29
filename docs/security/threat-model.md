@@ -252,7 +252,8 @@ A feed, a site, or whoever controls its DNS.
   the page, so it cannot take the name of something in the app, and the app looks for the place only inside that text. The contents of
   a long text (`web/src/reader/contents.ts`) take only the words of its headings, shown as text: at most 120 characters each, 300 of
   them, three levels; each leads to its own heading and never to an address (`web/src/reader/Contents.test.tsx`). A PDF is read by the server's own program started again (`opentodoread read-pdf`), without the server's
-  settings, for at most two minutes and 1 GB, because its reader is a library and a file can be made to keep it busy. The original is
+  settings, for at most two minutes and 1 GB, because its reader is a library and a file can be made to keep it busy; where the program
+  cannot be started again, PDFs are refused and never read inside the server. The original is
   given back only to who is signed in, sandboxed and as a download, except a PDF, which the browser's own viewer opens. The pages of a
   PDF are also drawn in the app (`web/src/reader/pdf.ts`) by PDF.js, served by Read, in a worker and under the app's own content
   security policy, which it did not loosen: no `eval`, no WebAssembly, nothing asked of another server. Only pictures of the pages are

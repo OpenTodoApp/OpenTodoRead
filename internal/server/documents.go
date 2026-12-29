@@ -26,6 +26,7 @@ const (
 var (
 	errDocumentKind   = &failure{http.StatusBadRequest, "document_kind", "Read reads EPUB, PDF, Markdown, text and HTML files."}
 	errDocumentLocked = &failure{http.StatusUnprocessableEntity, "document_locked", "This file is locked, with a password or by the shop it comes from, so it cannot be read here."}
+	errDocumentApart  = &failure{http.StatusServiceUnavailable, "document_apart", "This server cannot read PDFs: its system does not let it start its own program again. Other files work."}
 	errDocumentBroken = &failure{http.StatusUnprocessableEntity, "document_broken", "This file cannot be read: it may be damaged."}
 )
 
@@ -96,6 +97,9 @@ func (s *Server) fileText(ctx context.Context, name, kind, hash string, file []b
 		return nil, ctx.Err()
 	case errors.Is(err, document.ErrLocked):
 		return nil, errDocumentLocked
+	case errors.Is(err, document.ErrNoReader):
+		s.Log.Error("cannot read PDFs", "err", err)
+		return nil, errDocumentApart
 	case err != nil:
 		s.Log.Info("document", "type", kind, "err", err)
 		return nil, errDocumentBroken
