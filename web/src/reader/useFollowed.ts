@@ -35,7 +35,7 @@ export function useFollowed(onOut: () => void) {
   const reload = useCallback(async () => {
     // Each part is shown when it comes: one that fails does not leave the others as they were.
     const part = <T>(answer: Promise<T>, show: (r: T) => void) =>
-      answer.then(show, (e) => void (e instanceof Refusal && e.status === 401 && onOut()))
+      answer.then(show).catch((e) => void (e instanceof Refusal && e.status === 401 && onOut()))
     asked.current = Date.now()
     await Promise.all([
       part(api.sources(), (r) => {
