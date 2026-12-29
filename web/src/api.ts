@@ -214,11 +214,20 @@ export type Mail = {
   login?: string
   folder?: string
   mode?: 'senders' | 'folder'
+  /** The address made for newsletters: who writes to it is followed by itself. */
+  letters?: string
   checkedAt?: string
   problem?: string
   senders: MailSender[]
 }
-export type MailInput = { address: string; host?: string; login?: string; password?: string; folder?: string }
+export type MailInput = {
+  address: string
+  host?: string
+  login?: string
+  password?: string
+  folder?: string
+  mode?: Mail['mode']
+}
 /** What is asked of the AI about words selected in a text. */
 export type PassageAsk = { quote: string; do: 'explain' | 'translate' | 'ask'; question?: string }
 
@@ -823,10 +832,11 @@ export const api = {
   otdItem: (id: number) => call<OTDItem>('GET', `/api/v1/items/${id}/opentodo`),
   otdSend: (id: number) => call<OTDItem>('POST', `/api/v1/items/${id}/opentodo`),
   mail: () => call<Mail>('GET', '/api/v1/mail'),
-  connectMail: (m: MailInput) => call<Mail>('PUT', '/api/v1/mail', { ...m, mode: 'senders' }),
+  connectMail: (m: MailInput) => call<Mail>('PUT', '/api/v1/mail', m),
   disconnectMail: () => call<Mail>('DELETE', '/api/v1/mail'),
   mailServer: (address: string) =>
     call<{ host: string }>('GET', `/api/v1/mail/server?address=${encodeURIComponent(address)}`),
+  mailAddress: (on: boolean) => call<Mail>(on ? 'POST' : 'DELETE', '/api/v1/mail/address'),
   mailSenders: (follow: string[], dismiss: string[], folder: string) =>
     call<Mail>('POST', '/api/v1/mail/senders', { follow, dismiss, folder }),
   previewSource: (url: string, login?: Login) =>

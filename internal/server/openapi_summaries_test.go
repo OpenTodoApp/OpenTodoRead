@@ -232,5 +232,7 @@ var apiDocs = map[string]apiDoc{
 	"GET /api/v1/mail/server":          {"Mail", "The IMAP server of an address, guessed."},
 	"GET /api/v1/mail/folders":         {"Mail", "The folders of the connected mailbox."},
 	"POST /api/v1/mail/senders":        {"Mail", "Follows senders (their last 30 days are read at once) and refuses others."},
+	"POST /api/v1/mail/address":        {"Mail", "Makes an address of the mailbox for newsletters (name+read-secret@domain), in place of the one of before: who writes to it is followed by itself."},
+	"DELETE /api/v1/mail/address":      {"Mail", "Ends the address made for newsletters; the sources it brought stay."},
 	"POST /api/v1/mail/check":          {"Mail", "Reads the mailbox now."},
 }

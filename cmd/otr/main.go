@@ -182,6 +182,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            change what happens (linking is done in the app, in Settings › OpenTodo)
   otr mail                 newsletters in your mailbox: who sends them, how often, which you follow
   otr mail -follow ADDR,… [-folder NAME] [-dismiss ADDR,…]   follow senders (their last 30 days come at once), or refuse them
+  otr mail -address new|off   an address to subscribe with, whose senders are followed by themselves; new ends the one of before
   otr mail -check          read the mailbox now (connecting it is done in the app, on the Sources page)
   otr search [-use builtin|words]   what makes the vectors that search by meaning, and how many are made;
                            -use chooses (an external model, such as Ollama, is chosen in the app)
@@ -636,6 +637,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	markdown := fs.Bool("markdown", false, "")
 	outFile := fs.String("o", "", "")
 	into := fs.String("into", "", "")
+	mailAddress := fs.String("address", "", "")
 	check := fs.Bool("check", false, "")
 	themeFile := fs.String("file", "", "")
 	folders := fs.String("folders", "", "")
@@ -2874,6 +2876,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		switch {
 		case *check:
 			path, method = "/api/v1/mail/check", "POST"
+		case *mailAddress == "new":
+			path, method = "/api/v1/mail/address", "POST"
+		case *mailAddress == "off":
+			path, method = "/api/v1/mail/address", "DELETE"
+		case *mailAddress != "":
+			return errors.New(`-address is "new" or "off"`)
 		case *follow != "" || *dismiss != "":
 			in := map[string]any{"follow": splitList(*follow), "dismiss": splitList(*dismiss)}
 			if folder != nil {
@@ -2887,6 +2895,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		var v struct {
 			Connected                      bool
 			Address, Folder, Mode, Problem string
+			Letters                        string
 			CheckedAt                      *time.Time
 			Senders                        []struct {
 				Address, Name, LastSubject string
@@ -2906,6 +2915,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(out, ", read %s", v.CheckedAt.Local().Format("2 Jan 15:04"))
 		}
 		fmt.Fprintln(out)
+		if v.Letters != "" {
+			fmt.Fprintf(out, "Subscribe with %s: who writes there is followed.\n", v.Letters)
+		}
 		if v.Problem != "" {
 			fmt.Fprintln(out, v.Problem)
 		}

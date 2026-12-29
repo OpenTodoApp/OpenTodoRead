@@ -6423,11 +6423,71 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "address": {
+                      "type": "string"
+                    },
+                    "checkedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "connected": {
                       "type": "boolean"
                     },
+                    "folder": {
+                      "type": "string"
+                    },
+                    "host": {
+                      "type": "string"
+                    },
+                    "letters": {
+                      "type": "string"
+                    },
+                    "login": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
                     "senders": {
-                      "items": {},
+                      "items": {
+                        "properties": {
+                          "address": {
+                            "type": "string"
+                          },
+                          "dismissed": {
+                            "type": "boolean"
+                          },
+                          "following": {
+                            "type": "boolean"
+                          },
+                          "lastAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "lastSubject": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "perWeek": {
+                            "type": "number"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "address",
+                          "dismissed",
+                          "following",
+                          "lastAt",
+                          "lastSubject",
+                          "name",
+                          "perWeek"
+                        ],
+                        "type": "object"
+                      },
                       "type": "array"
                     }
                   },
@@ -6616,6 +6676,216 @@
         ]
       }
     },
+    "/api/v1/mail/address": {
+      "delete": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "deleteMailAddress",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "address": {
+                      "type": "string"
+                    },
+                    "checkedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "connected": {
+                      "type": "boolean"
+                    },
+                    "folder": {
+                      "type": "string"
+                    },
+                    "host": {
+                      "type": "string"
+                    },
+                    "login": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "senders": {
+                      "items": {
+                        "properties": {
+                          "address": {
+                            "type": "string"
+                          },
+                          "dismissed": {
+                            "type": "boolean"
+                          },
+                          "following": {
+                            "type": "boolean"
+                          },
+                          "lastAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "lastSubject": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "perWeek": {
+                            "type": "number"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "address",
+                          "dismissed",
+                          "following",
+                          "lastAt",
+                          "lastSubject",
+                          "name",
+                          "perWeek"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "address",
+                    "checkedAt",
+                    "connected",
+                    "folder",
+                    "host",
+                    "login",
+                    "mode",
+                    "senders"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          }
+        },
+        "summary": "Ends the address made for newsletters; the sources it brought stay.",
+        "tags": [
+          "Mail"
+        ]
+      },
+      "post": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "postMailAddress",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "address": {
+                      "type": "string"
+                    },
+                    "checkedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "connected": {
+                      "type": "boolean"
+                    },
+                    "folder": {
+                      "type": "string"
+                    },
+                    "host": {
+                      "type": "string"
+                    },
+                    "letters": {
+                      "type": "string"
+                    },
+                    "login": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "senders": {
+                      "items": {},
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "address",
+                    "checkedAt",
+                    "connected",
+                    "folder",
+                    "host",
+                    "letters",
+                    "login",
+                    "mode",
+                    "senders"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `mail_none`"
+          }
+        },
+        "summary": "Makes an address of the mailbox for newsletters (name+read-secret@domain), in place of the one of before: who writes to it is followed by itself.",
+        "tags": [
+          "Mail"
+        ]
+      }
+    },
     "/api/v1/mail/check": {
       "post": {
         "description": "Signed in, with a session or a token. Closed on the public demo.",
@@ -6640,6 +6910,9 @@
                       "type": "string"
                     },
                     "host": {
+                      "type": "string"
+                    },
+                    "letters": {
                       "type": "string"
                     },
                     "login": {

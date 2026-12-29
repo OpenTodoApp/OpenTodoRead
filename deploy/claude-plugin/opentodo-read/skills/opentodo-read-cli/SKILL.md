@@ -155,6 +155,7 @@ A search in `otr list`, `otr memory`, `otr watch` and `otr mute` asks for every 
 otr mail -json                     # who sends newsletters, and which are followed
 otr mail -follow news@example.com -json   # -folder NAME, -dismiss ADDR to refuse
 otr mail -check -json
+otr mail -address new -json        # an address to subscribe with, whose senders are followed; ends the one of before
 otr opentodo -json                 # the link to OpenTodo and what happened lately
 otr opentodo 42 -json              # send articles to OpenTodo now
 otr opentodo -sync -json

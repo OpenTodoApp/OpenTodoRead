@@ -2,6 +2,7 @@ package server
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -143,10 +144,78 @@ func TestMailboxOfAWholeFolder(t *testing.T) {
 	}
 }
 
+func TestAnAddressForNewsletters(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	m := mailtest.New(t)
+	s.MailTLS = m.Client
+	now := time.Now()
+	b := &browser{t: t, s: s}
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "A", "password": "a long password"})
+	b.must(404, "POST", "/api/v1/mail/address", nil)
+	b.must(200, "PUT", "/api/v1/mail", map[string]any{"address": m.User, "host": m.Addr(), "password": m.Password})
+	first := b.must(200, "POST", "/api/v1/mail/address", nil)["letters"].(string)
+	if !regexp.MustCompile(`^me\+read-[a-z2-7]{12}@example\.com$`).MatchString(first) {
+		t.Fatalf("the address: %q", first)
+	}
+	letter := func(uid uint32, from, to, subject string) {
+		m.Add("INBOX", uid, "To: "+to+"\r\n"+mailtest.Letter(from, subject, now.Add(-time.Duration(100-uid)*time.Minute), "<p>"+subject+".</p>"))
+	}
+	unread := func() int {
+		t.Helper()
+		b.must(200, "POST", "/api/v1/mail/check", nil)
+		return len(b.must(200, "GET", "/api/v1/items?show=unread", nil)["items"].([]any))
+	}
+	// Who writes to the address is followed by itself, a letter without a list too, such as the one that asks to confirm;
+	// who writes to the person is only listed, or not even that.
+	letter(1, "Uno <uno@news.example>", strings.ToUpper(first), "Uno")
+	m.Add("INBOX", 2, "Delivered-To: "+first+"\r\nFrom: Due <due@news.example>\r\nSubject: Confirm\r\nDate: "+
+		now.Add(-time.Hour).Format(time.RFC1123Z)+"\r\n\r\nConfirm.\r\n")
+	letter(3, "Tre <tre@news.example>", m.User, "Tre")
+	m.Add("INBOX", 4, "From: Anna <anna@example.com>\r\nTo: "+m.User+"\r\nSubject: Cena\r\nDate: "+now.Add(-time.Hour).Format(time.RFC1123Z)+"\r\n\r\nCena?\r\n")
+	if n := unread(); n != 2 {
+		t.Fatalf("letters to the address: %d", n)
+	}
+	if got := b.must(200, "GET", "/api/v1/mail", nil); len(got["senders"].([]any)) != 3 || strings.Contains(fmt.Sprint(got), "anna") {
+		t.Fatalf("senders: %v", got)
+	}
+
+	// A sender the person stops following does not come back by itself.
+	for _, x := range b.must(200, "GET", "/api/v1/sources", nil)["sources"].([]any) {
+		if x := x.(map[string]any); x["title"] == "Uno" {
+			b.must(204, "DELETE", fmt.Sprintf("/api/v1/sources/%v", x["id"]), nil)
+		}
+	}
+	letter(5, "Uno <uno@news.example>", first, "Ancora uno")
+	if n := unread(); n != 1 {
+		t.Fatalf("after leaving one: %d", n)
+	}
+
+	// A new address ends the one of before, for an agent too; without one, nobody is followed by itself.
+	agent := &browser{t: t, s: s, token: b.must(201, "POST", "/api/v1/tokens", map[string]string{"name": "agent"})["secret"].(string)}
+	got, failed := tool(t, agent, "newsletter_address", nil)
+	second, _ := got["letters"].(string)
+	if failed || second == "" || second == first {
+		t.Fatalf("newsletter_address: %v", got)
+	}
+	letter(6, "Quattro <quattro@news.example>", first, "Quattro")
+	letter(7, "Cinque <cinque@news.example>", second, "Cinque")
+	if n := unread(); n != 2 {
+		t.Fatalf("only to the new address: %d", n)
+	}
+	if got := b.must(200, "DELETE", "/api/v1/mail/address", nil); got["letters"] != nil {
+		t.Fatalf("ended: %v", got)
+	}
+	letter(8, "Sei <sei@news.example>", second, "Sei")
+	if n := unread(); n != 2 {
+		t.Fatalf("after ending it: %d", n)
+	}
+}
+
 func TestMailClosedToTokensAndTheDemo(t *testing.T) {
 	s := newServer(t, "http://localhost:8080", true)
 	b := &browser{t: t, s: s}
 	b.must(200, "POST", "/api/v1/demo", nil)
 	b.must(403, "PUT", "/api/v1/mail", map[string]any{"address": "me@example.com", "password": "x"})
 	b.must(403, "POST", "/api/v1/mail/check", nil)
+	b.must(403, "POST", "/api/v1/mail/address", nil)
 }

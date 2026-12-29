@@ -14,7 +14,9 @@ import (
 type Mailbox struct {
 	Address, Host, Login, Password, Folder string
 	// Mode is MailSenders (only the senders the person follows) or MailFolder (every message of the folder).
-	Mode      string
+	Mode string
+	// Letters is the address made for newsletters, whose every sender is followed; empty: none.
+	Letters   string
 	Validity  uint32
 	LastUID   uint32
 	CreatedAt time.Time
@@ -42,9 +44,9 @@ func MailSourceURL(sender string) string { return MailSourcePrefix + sender }
 func (s *Store) Mailbox(ctx context.Context) (*Mailbox, error) {
 	var m Mailbox
 	var created, checked int64
-	err := s.rd.QueryRowContext(ctx, `SELECT address, host, login, folder, mode, validity, last_uid, created_at, checked_at, problem
+	err := s.rd.QueryRowContext(ctx, `SELECT address, host, login, folder, mode, validity, last_uid, created_at, checked_at, problem, letters
 		FROM mailbox`).Scan(&m.Address, &m.Host, &m.Login, &m.Folder, &m.Mode, &m.Validity, &m.LastUID,
-		&created, &checked, &m.Problem)
+		&created, &checked, &m.Problem, &m.Letters)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	} else if err != nil {
@@ -71,9 +73,16 @@ func (s *Store) SetMailbox(ctx context.Context, m Mailbox, now time.Time) error 
 		  mode = excluded.mode, folder = excluded.folder, problem = '',
 		  validity = CASE WHEN mailbox.host = excluded.host AND mailbox.login = excluded.login AND mailbox.folder = excluded.folder
 		    THEN mailbox.validity ELSE 0 END,
+		  letters = CASE WHEN mailbox.address = excluded.address THEN mailbox.letters ELSE '' END,
 		  last_uid = CASE WHEN mailbox.host = excluded.host AND mailbox.login = excluded.login AND mailbox.folder = excluded.folder
 		    THEN mailbox.last_uid ELSE 0 END`,
 		m.Address, m.Host, m.Login, m.Folder, m.Mode, now.Unix())
+	return err
+}
+
+// SetLettersAddress keeps the address made for newsletters in place of the one of before; empty: none.
+func (s *Store) SetLettersAddress(ctx context.Context, address string) error {
+	_, err := s.db.ExecContext(ctx, "UPDATE mailbox SET letters = ?", address)
 	return err
 }
 
