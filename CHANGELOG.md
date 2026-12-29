@@ -5,6 +5,33 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no
+  going back without one.** 0.11.0 does not open data that this version has opened. The backup is in `/data/backups` (without
+  Docker, `opentodoread backup`). To return, [restore it](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md#restoring-and-a-drill)
+  with 0.11.0. Backups made after the update do not open in 0.11.0.
+- **Your books and PDFs no longer make every backup bigger.** Their originals are now files in the data folder, `originals/`, and
+  not in the database. The backups share one copy of each, in `backups/originals/`. What you brought in before moves there by itself
+  after the update, while Read works; nothing to do, and nothing is lost if it is stopped halfway. *If you copy your backups
+  elsewhere, copy the whole folder, `originals/` too:* an archive alone no longer has the books' and PDFs' originals.
+  [How it works, and how to get the room back](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md). Thanks to
+  giba0 (@giba0).
+- **A lost original can be put back.** If the file of a book or PDF is missing, Read says so; bring the same file in again and it
+  goes back to the article it had, with its highlights.
+- **A large library comes in behind a proxy too.** What is in front of a server often takes only small files at once, 100 MB for
+  Cloudflare, so a Readwise Reader library never arrived and Read said that the server could not be reached. The app now sends the file in
+  parts and shows how much has gone, with nothing to set, and sends it once rather than twice. When a proxy does refuse something, Read says
+  so. *For scripts and agents:* `otr import` does the same, and there is `POST /api/v1/memory/import/parts`. Thanks to giba0 (@giba0).
+- **The videos of a Readwise Reader library play in Read.** A YouTube video you kept has its player above its text, as an
+  article does, and what is said keeps its times: press a paragraph to watch from there, and the text follows. If you brought your
+  library in already, choose the same two files again: the videos get their times, and your highlights and notes stay. Thanks to
+  giba0 (@giba0).
+- **On a phone, the tools of something you kept stay at the top as you read it.** They went away with the text. Thanks to giba0
+  (@giba0).
+- **A book shows its own list of chapters.** The contents of an EPUB are the ones the book comes with, also when its text marks no
+  headings; without them they are the headings, as before. It is for the books you add from now on. Thanks to giba0 (@giba0).
+- *For scripts and agents:* `chapters` on a book read on its own (`GET /api/v1/items/{id}`): the name, the depth, and the id in
+  `content` where each starts.
+
 ## 0.11.0 - 2026-12-28
 
 - **Updating needs no step.** The data does not change shape, and 0.10.0 still opens what 0.11.0 has opened, so you can go back. If
