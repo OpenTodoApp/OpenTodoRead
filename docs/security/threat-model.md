@@ -30,8 +30,9 @@ for people who run Read and the disclosure policy.
 | The owner's OpenTodo token | `<data>/secrets/opentodo.json` (0600); the address in `otd_link` | Reads and writes that person's tasks in their OpenTodo |
 | The image key, the hook key and the push key | `<data>/secrets/server.json` (0600) | Without the first the image route is an open proxy; with the second anyone can pass for Read to a watcher's address; the third signs notifications |
 | Images of articles opened | `<data>/cache/images` (0700, at most 256 MB, least recently used out first; not in backups) | Shows what was read, as the database does |
-| Backups | `<data>/backups/read-*.tar.gz` (0600, folder 0700): the database and every secrets file | Everything above at once |
+| Backups | `<data>/backups/read-*.tar.gz` (0600, folder 0700): the database and every secrets file; the originals they need are beside them | Everything above at once |
 | A server that several people shared before it became one person's: the copy made at the update | `<data>/read-before-single-user.db` (0600), only when there were others; the operator deletes it | Everyone's reading and password hashes as they were; no keys |
+| The originals of books and documents a person brought in | `<data>/originals/` and `<data>/backups/originals/` (0600 files in 0700 folders, named by their SHA-256) | What a person reads, and their own documents |
 | The server's network position | The machine Read runs on | A reader fetches addresses people type: the classic SSRF target |
 | Availability | One process, one SQLite file | The owner's reading; on the demo, every visitor's |
 
@@ -149,12 +150,15 @@ for people who run Read and the disclosure policy.
 - **Mechanism:** `/api/v1/backups` routes are signed in and `demoDenied()`, the download also `humansOnly()`; the download
   serves only names that match `read-YYYYMMDD-HHMMSS.tar.gz` in the backups folder (`backup.Path`); restore accepts
   only the database and `secrets/<name>.json` that the manifest names, checks each size and SHA-256, refuses a newer
-  database and a database in use, and keeps what it replaces.
+  database and a database in use, and keeps what it replaces. The originals beside the archives are found only by a hash of 64
+  hexadecimal digits (`store.OriginalPath`), so no archive names a path, and one is brought back only if it matches that hash.
 - **Verified by:** `TestBackups`, `TestNoBackupsOnTheDemo` (`internal/server/backups_test.go`),
-  `TestMakeListPruneAndRestore`, `TestADamagedOrForeignArchiveIsRefused` (`internal/backup/backup_test.go`).
+  `TestMakeListPruneAndRestore`, `TestADamagedOrForeignArchiveIsRefused` (`internal/backup/backup_test.go`),
+  `TestBackupOriginals`, `TestPruneOriginals`, `TestRestoreOriginals` (`internal/backup/originals_test.go`).
 - **Not defended:** backups are not encrypted: whoever can read the data folder or a copy of it reads every secret, as
   with `secrets/` itself. The manifest's checksums catch damage, not an attacker who rewrites both archive and
-  manifest. Copies elsewhere are the owner's job.
+  manifest. Copies elsewhere are the owner's job. An original beside the backups is a link to the one in use where the disk makes
+  links: it survives a deletion, not a program with the server's rights that writes into the file, nor a broken disk.
 
 ### Token holder (script, CLI, agent over MCP)
 
@@ -248,7 +252,8 @@ A feed, a site, or whoever controls its DNS.
   A file a person brings (`internal/document`, `internal/server/documents.go`) is anyone's too: at most 50 MB, one at a time; of a
   book at most 16 MB of text once unpacked and 10 MB a picture, read by name inside the archive and never written to the disk under
   it. What is in it goes through `content.CleanFile`, with the rules of any page; its pictures come through the signed image route,
-  from the stored file. A link to a place in the same file stays, as `#` and a name Read makes; the names in the file never reach
+  from the stored file. The original is a file of the data folder named by its SHA-256 and never by the name it came with
+  (`internal/store/files.go`; `TestOriginals`), which is only a label in the database. A link to a place in the same file stays, as `#` and a name Read makes; the names in the file never reach
   the page, so it cannot take the name of something in the app, and the app looks for the place only inside that text. The contents of
   a long text (`web/src/reader/contents.ts`) take only the words of its headings, shown as text: at most 120 characters each, 300 of
   them, three levels; each leads to its own heading and never to an address (`web/src/reader/Contents.test.tsx`). The list of

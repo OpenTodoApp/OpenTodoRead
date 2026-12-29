@@ -300,7 +300,7 @@ func (s *Server) Run(ctx context.Context) {
 	defer workers.Wait()
 	s.observeSelf()
 	defer s.closeSandboxes()
-	for _, work := range []func(context.Context){s.tagger, s.vectorizer, s.mapper, s.notifier, s.linker, s.mailReader, s.pageReader, s.waitingReader, s.transcriber, s.speaker, s.backupper} {
+	for _, work := range []func(context.Context){s.tagger, s.vectorizer, s.mapper, s.notifier, s.linker, s.mailReader, s.pageReader, s.waitingReader, s.transcriber, s.speaker, s.backupper, s.originalsMover} {
 		workers.Go(func() { work(ctx) })
 	}
 	tick := time.NewTicker(sweepEvery)
@@ -308,7 +308,7 @@ func (s *Server) Run(ctx context.Context) {
 	for {
 		s.uploads.sweep(s.Now())
 		if err := s.Observe.Run(ctx, jobSweep, func(ctx context.Context) error {
-			return errors.Join(s.Store.RemoveExpired(ctx, s.Now()), s.Store.NoteSize(ctx, s.Now()))
+			return errors.Join(s.Store.RemoveExpired(ctx, s.Now()), s.Store.NoteSize(ctx, s.Now()), s.Store.SweepOriginals(ctx, s.Now()))
 		}); err != nil && ctx.Err() == nil {
 			s.Log.Error("removing what expired", "error", err)
 		}

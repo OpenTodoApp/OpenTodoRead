@@ -212,7 +212,7 @@ func TestScale(t *testing.T) {
 	rep.add("Backup archive", mb(info.Size), "<=", 2000, "MB", "")
 	path, _ := bk.Path(info.Name)
 	began = time.Now()
-	if _, err := backup.Restore(path, t.TempDir(), scale.End); err != nil {
+	if _, _, err := backup.Restore(ctx, path, t.TempDir(), scale.End); err != nil {
 		t.Fatal(err)
 	}
 	rep.add("Restore (check, unpack)", ms(time.Since(began)), "<=", 120000, "ms", "")

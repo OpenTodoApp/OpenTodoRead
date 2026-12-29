@@ -175,7 +175,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr mail -check          read the mailbox now (connecting it is done in the app, on the Sources page)
   otr search [-use builtin|words]   what makes the vectors that search by meaning, and how many are made;
                            -use chooses (an external model, such as Ollama, is chosen in the app)
-  otr backups              the backups of the server, newest first (downloaded in the app)
+  otr backups              the backups of the server, newest first (downloaded in the app,
+                           without the originals of books and documents, which are beside them on the server)
   otr backup               make a backup of the server now
   otr health               how the server is: speed, sizes, failing sources, background jobs
   otr galaxy [THEME]       the themes your articles make by meaning, with how many are unread and kept; with its number,

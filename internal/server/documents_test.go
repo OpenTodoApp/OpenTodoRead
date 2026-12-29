@@ -6,10 +6,50 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
+
+// The same file again puts back an original that went missing, in the article it had.
+func TestOriginalMissing(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	b := &browser{t: t, s: s}
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "Ada", "password": "a long password"})
+	const page = "# Tides\n\nHigh at six.\n"
+	bring := func() any {
+		t.Helper()
+		res, out := b.call("POST", "/api/v1/files?name=tides.md", page)
+		if res.Code != 200 {
+			t.Fatalf("%d %v", res.Code, out)
+		}
+		return out["item"].(map[string]any)["id"]
+	}
+	id := bring()
+	at := fmt.Sprintf("/api/v1/items/%v/file", id)
+	folder := filepath.Join(s.Store.Dir(), store.OriginalsFolder)
+	in, err := os.ReadDir(folder)
+	if err != nil || len(in) != 1 {
+		t.Fatalf("in the folder: %v %v", in, err)
+	}
+	if err := os.Remove(filepath.Join(folder, in[0].Name())); err != nil {
+		t.Fatal(err)
+	}
+	if out := b.must(404, "GET", at, nil); !strings.Contains(fmt.Sprint(out), "original_missing") {
+		t.Errorf("missing: %v", out)
+	}
+	b.must(200, "GET", fmt.Sprintf("/api/v1/items/%v", id), nil)
+	if again := bring(); again != id {
+		t.Errorf("article %v, was %v", again, id)
+	}
+	if res, _ := b.call("GET", at, nil); res.Code != 200 || res.Body.String() != page {
+		t.Errorf("brought in again: %d %q", res.Code, res.Body)
+	}
+}
 
 // A book is an article under Later, with its pictures and its original.
 func TestDocuments(t *testing.T) {
