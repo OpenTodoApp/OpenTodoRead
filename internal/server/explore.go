@@ -91,13 +91,17 @@ func (s *Server) exploreOf(ctx context.Context) (exploreView, error) {
 		if folder == "" {
 			q.Limit = 200
 		}
-		list, err := s.Store.Items(ctx, q)
+		list, err := s.listOnce(ctx, q)
 		if err != nil {
 			return out, err
 		}
-		list = slices.DeleteFunc(list, func(it store.Item) bool { return shown[it.ID] || folder == "" && !loose[it.SourceID] })
+		list = slices.DeleteFunc(list, func(it store.Item) bool { return onNewsOf(&it, shown) || folder == "" && !loose[it.SourceID] })
 		if len(list) > 0 {
-			out.Shelves = append(out.Shelves, shelf{Folder: folder, Items: fromDifferent(list, shelfItems)})
+			items := fromDifferent(list, shelfItems)
+			for _, it := range items { // news on one shelf is on no other
+				shown[it.ID] = true
+			}
+			out.Shelves = append(out.Shelves, shelf{Folder: folder, Items: items})
 		}
 	}
 	return out, nil
@@ -137,12 +141,12 @@ func (s *Server) unusual(ctx context.Context, subs []store.Subscription, shown m
 	draw := drawOf(now)
 	slices.SortFunc(seldom, func(a, b store.Subscription) int { return cmp.Compare(draw(a.ID), draw(b.ID)) })
 	for _, sub := range seldom {
-		list, err := s.Store.Items(ctx, store.Query{SourceID: sub.ID, Unread: true, Unopened: true, Now: now, Limit: 5})
+		list, err := s.listOnce(ctx, store.Query{SourceID: sub.ID, Unread: true, Unopened: true, Now: now, Limit: 5})
 		if err != nil {
 			return nil, err
 		}
 		for i := range list {
-			if it := &list[i]; !shown[it.ID] && !it.HasAudio() && now.Sub(it.Published) < unusualDays*24*time.Hour {
+			if it := &list[i]; !onNewsOf(it, shown) && !it.HasAudio() && now.Sub(it.Published) < unusualDays*24*time.Hour {
 				return it, nil
 			}
 		}

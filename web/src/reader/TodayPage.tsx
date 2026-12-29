@@ -23,6 +23,7 @@ export function TodayPage({
   more,
   decide,
   onOpen,
+  onVersion,
   onListen,
   onCorrect,
   onResume,
@@ -47,6 +48,8 @@ export function TodayPage({
   /** Whether there are others to read after these. */
   more: boolean
   decide: (item: Item) => Decide
+  /** Opens another article on the news of one of them. */
+  onVersion?: (id: number) => void
   onOpen: (item: Item) => void
   /** Hears an article at once; gives nothing for one that cannot be heard. */
   onListen: (item: Item) => (() => void) | undefined
@@ -79,6 +82,7 @@ export function TodayPage({
       lang={lang}
       decide={decide(it)}
       onOpen={onOpen}
+      onVersion={onVersion}
       onListen={onListen(it)}
       onCorrect={onCorrect}
     />

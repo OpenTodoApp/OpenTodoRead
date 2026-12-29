@@ -46,7 +46,8 @@ export function reasonsOf(item: Item, words: Words, lang: string): Reason[] {
       text: back ? words.backAt(back) : words.whenTime,
     })
   }
-  if (item.covered)
+  // With its versions, its row says how many sources and opens them.
+  if (item.covered && !item.versions)
     all.push({
       icon: signalIcon.covered,
       short: shortOf('covered', item, words),

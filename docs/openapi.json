@@ -660,6 +660,9 @@
                     "mode": {
                       "type": "string"
                     },
+                    "newsOnce": {
+                      "type": "boolean"
+                    },
                     "readAtEnd": {
                       "type": "boolean"
                     },
@@ -704,6 +707,7 @@
                     "keys",
                     "light",
                     "mode",
+                    "newsOnce",
                     "readAtEnd",
                     "sidebarFolders",
                     "suggestions",
@@ -726,7 +730,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "The mode, the theme used for light and the one for dark, the person's own accent (`#rrggbb`, empty for the theme's), whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), whether the lists to read stop every five articles (`fiveAtATime`) and the app proposes rules (`suggestions`), whether an article is read when its end is reached (`readAtEnd`), whether the app opens on the five of today or on every unread article by date (`fiveFirst`), the keyboard shortcuts the person changed (`keys`), and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document).",
+        "summary": "The mode, the theme used for light and the one for dark, the person's own accent (`#rrggbb`, empty for the theme's), whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), whether the lists to read stop every five articles (`fiveAtATime`) and the app proposes rules (`suggestions`), whether an article is read when its end is reached (`readAtEnd`), whether the app opens on the five of today or on every unread article by date (`fiveFirst`), whether a list shows news that several sources carry once (`newsOnce`), the keyboard shortcuts the person changed (`keys`), and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document).",
         "tags": [
           "Appearance"
         ]
@@ -765,6 +769,9 @@
                   },
                   "mode": {
                     "type": "string"
+                  },
+                  "newsOnce": {
+                    "type": "boolean"
                   },
                   "readAtEnd": {
                     "type": "boolean"
@@ -821,6 +828,9 @@
                     "mode": {
                       "type": "string"
                     },
+                    "newsOnce": {
+                      "type": "boolean"
+                    },
                     "readAtEnd": {
                       "type": "boolean"
                     },
@@ -865,6 +875,7 @@
                     "keys",
                     "light",
                     "mode",
+                    "newsOnce",
                     "readAtEnd",
                     "sidebarFolders",
                     "suggestions",
@@ -897,7 +908,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "Changes the mode (system, light, dark) the theme of a side or the accent (`#rrggbb`, or empty for the theme's own), or whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), the lists to read stop every five articles (`fiveAtATime`) or the app proposes rules (`suggestions`); what is left out stays.",
+        "summary": "Changes the mode (system, light, dark) the theme of a side or the accent (`#rrggbb`, or empty for the theme's own), or whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), the lists to read stop every five articles (`fiveAtATime`) the app proposes rules (`suggestions`), or a list shows news that several sources carry once (`newsOnce`); what is left out stays.",
         "tags": [
           "Appearance"
         ]
@@ -993,6 +1004,9 @@
                     },
                     "mode": {
                       "type": "string"
+                    },
+                    "newsOnce": {
+                      "type": "boolean"
                     },
                     "readAtEnd": {
                       "type": "boolean"
@@ -1094,6 +1108,7 @@
                     "keys",
                     "light",
                     "mode",
+                    "newsOnce",
                     "readAtEnd",
                     "sidebarFolders",
                     "suggestions",
@@ -1183,6 +1198,9 @@
                     },
                     "mode": {
                       "type": "string"
+                    },
+                    "newsOnce": {
+                      "type": "boolean"
                     },
                     "readAtEnd": {
                       "type": "boolean"
@@ -1283,6 +1301,7 @@
                     "keys",
                     "light",
                     "mode",
+                    "newsOnce",
                     "readAtEnd",
                     "sidebarFolders",
                     "suggestions",
@@ -3683,6 +3702,41 @@
                           },
                           "url": {
                             "type": "string"
+                          },
+                          "versions": {
+                            "items": {
+                              "properties": {
+                                "id": {
+                                  "type": "integer"
+                                },
+                                "published": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "read": {
+                                  "type": "boolean"
+                                },
+                                "source": {
+                                  "type": "string"
+                                },
+                                "sourceId": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "published",
+                                "read",
+                                "source",
+                                "sourceId",
+                                "title"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
                           },
                           "video": {
                             "type": "string"
@@ -18918,6 +18972,9 @@
                           "author": {
                             "type": "string"
                           },
+                          "covered": {
+                            "type": "integer"
+                          },
                           "echo": {
                             "properties": {
                               "id": {
@@ -19021,6 +19078,41 @@
                           },
                           "url": {
                             "type": "string"
+                          },
+                          "versions": {
+                            "items": {
+                              "properties": {
+                                "id": {
+                                  "type": "integer"
+                                },
+                                "published": {
+                                  "format": "date-time",
+                                  "type": "string"
+                                },
+                                "read": {
+                                  "type": "boolean"
+                                },
+                                "source": {
+                                  "type": "string"
+                                },
+                                "sourceId": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "published",
+                                "read",
+                                "source",
+                                "sourceId",
+                                "title"
+                              ],
+                              "type": "object"
+                            },
+                            "type": "array"
                           },
                           "why": {
                             "type": "string"

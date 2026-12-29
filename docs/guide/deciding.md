@@ -13,6 +13,12 @@ Most articles can be decided from their title, without opening them. Each row in
 
 The buttons are the same, in the same order, wherever an article or an episode is shown, and on its own page: the tick, **Later**, **Keep**, **Skip**, and three dots with the rest by name. The one that is lit says where the article is; press **Read** or **Skip** again to take it back, or **Keep** for its category, its note and the way out of your memory. On a phone you can also swipe the row right for later and left to skip. Each choice can be undone for a few seconds. What you put off comes back at once with **Later › Now**.
 
+## The same news from several sources
+
+When several of your sources carry the same news, a list shows it once. **+2 sources**, beside its source, opens the others under it: press one to read it there instead. Once you read, put off or skip one of them, the others are no longer among the unread; what you already did something with keeps its own row. Read tells it from the titles and the texts, on your server and without AI, so now and then it takes two articles for one or misses a pair.
+
+If you want every article on a row of its own, turn off **Show each piece of news once** in **Settings › Appearance** (`otr theme -news-once off`).
+
 ## Cards or rows
 
 Every list starts as rows. The grid button at the top of a list turns it into picture cards, as in Today and Explore, and back to rows. The choice is kept on this device and works on a phone too. The cards take one column where the list is narrow: on a phone, or beside an open article. A card does what a row does: press it to open the article, the buttons under its title decide, its three dots (or a held finger) show the reasons too, and a finger swipes it right for later and left to skip.

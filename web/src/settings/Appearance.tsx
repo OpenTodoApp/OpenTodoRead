@@ -124,6 +124,18 @@ export function Appearance({ words, onNote, onFail }: PageProps) {
           inline
         />
         <SettingRow
+          label={words.newsOnce}
+          control={
+            <Switch
+              checked={looks.newsOnce !== false}
+              onChange={(newsOnce) => change({ newsOnce })}
+              label={words.newsOnce}
+              hideLabel
+            />
+          }
+          inline
+        />
+        <SettingRow
           label={words.suggestions}
           control={
             <Switch

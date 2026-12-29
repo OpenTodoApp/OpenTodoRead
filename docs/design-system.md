@@ -124,7 +124,8 @@ original follows. The line is as high in every state, so nothing moves when the 
 
 An article has one card in every list (`ItemRow`, chosen on 2026-12-22 with `Proposals/five-page`): one line with the source,
 the minutes and the reason as a badge of a word or two, then the title on at most two lines. It never shows the article's text and
-never grows. The whole reason is a tooltip on the badge.
+never grows, but for news that several sources carry: **+2 sources** beside its source opens the others under the title
+(`Versions.tsx`, 2026-12-29), indented on a hairline, the source quiet and the title in the text's colour. The whole reason is a tooltip on the badge.
 
 What a person decides about an entry is `EntryBar` (pixari, 2026-12-29: "more visible and consistent for every entry"; before, they showed
 under the pointer and differed from place to place): read, later, keep, skip, then the dots, always in sight and always in that order. It is at the

@@ -19,6 +19,7 @@ type look struct {
 	SidebarFolders            bool
 	FiveAtATime, Suggestions  bool
 	ReadAtEnd, FiveFirst      bool
+	NewsOnce                  bool
 	Keys                      map[string][]string
 	Themes                    []struct{ ID, Name, Author, Kind string }
 }
@@ -47,7 +48,7 @@ func theme(ctx context.Context, c *client, words []string, file, rm string, swit
 		case "on", "off":
 			change[name] = v == "on"
 		default:
-			return errors.New("otr theme: -folders, -five, -suggest, -read-at-end and -five-first are on or off")
+			return errors.New("otr theme: -folders, -five, -suggest, -read-at-end, -five-first and -news-once are on or off")
 		}
 	}
 	switch {
@@ -120,8 +121,8 @@ func theme(ctx context.Context, c *client, words []string, file, rm string, swit
 		return err
 	}
 	onOff := map[bool]string{true: "on", false: "off"}
-	fmt.Fprintf(out, "Mode: %s\nAccent: %s\nFolders in the sidebar: %s\nFive at a time: %s\nSuggestions: %s\nRead at the end: %s\nOpens on the five of today: %s\n", l.Mode, cmp.Or(l.Accent, "the theme's"),
-		onOff[l.SidebarFolders], onOff[l.FiveAtATime], onOff[l.Suggestions], onOff[l.ReadAtEnd], onOff[l.FiveFirst])
+	fmt.Fprintf(out, "Mode: %s\nAccent: %s\nFolders in the sidebar: %s\nFive at a time: %s\nSuggestions: %s\nRead at the end: %s\nOpens on the five of today: %s\nEach news once: %s\n", l.Mode, cmp.Or(l.Accent, "the theme's"),
+		onOff[l.SidebarFolders], onOff[l.FiveAtATime], onOff[l.Suggestions], onOff[l.ReadAtEnd], onOff[l.FiveFirst], onOff[l.NewsOnce])
 	for _, action := range slices.Sorted(maps.Keys(l.Keys)) {
 		fmt.Fprintf(out, "Key %s: %s\n", action, cmp.Or(strings.Join(l.Keys[action], ", "), "none"))
 	}

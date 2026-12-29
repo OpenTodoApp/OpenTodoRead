@@ -436,6 +436,28 @@ describe('Reader', () => {
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items/1')).toBe(true))
   })
 
+  it('has one row for the same news, which opens the other sources that wrote it', async () => {
+    const calls = server(12)
+    const plain = fetch
+    const version = { sourceId: 's9', title: 'Go 2 released', published: '2026-12-20T09:00:00Z', read: false }
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      const r = await plain(url, init)
+      if (!url.startsWith('/api/v1/items?')) return r
+      const list = await r.json()
+      const it = { ...list.items[0], versions: [{ ...version, id: 1, source: 'The Register' }] }
+      return new Response(JSON.stringify({ ...list, items: [it, ...list.items.slice(1)] }))
+    })
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await inList()
+    const more = await screen.findByRole('button', { name: en.moreSources(1) })
+    expect(screen.queryByText('The Register')).toBeNull()
+    fireEvent.click(more)
+    expect(more.getAttribute('aria-expanded')).toBe('true')
+    expect(calls.some((c) => c.url === '/api/v1/items/1')).toBe(false)
+    fireEvent.click(screen.getByRole('button', { name: /The Register/ }))
+    await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/items/1')).toBe(true))
+  })
+
   it('lists what is talked about, and finds the articles about it', async () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)

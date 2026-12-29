@@ -17,6 +17,13 @@ until 1.0, a new 0.x may need a step, and it is written here.
   to it. Now **Mark heard** sends it away at once, from the page, the player and Up next, with an Undo. It is on the podcasts' page, on
   the episode's own page, always with the same name. The first episode of the page has the whole player, too.
 - *For scripts and agents:* the episodes half heard (`show=listening`, `otr listen`) no longer include those you marked read.
+- **Each piece of news once.** When several of your sources carry the same news, a list shows it on one row. Beside its source, **+2
+  sources** opens the others under it, each with its title. Read one, put it off or skip it, and the others are no longer unread. Read
+  also recognises the same news much better than before, by its title and its text, on your server and without AI. If you want every
+  article on a row of its own, turn off **Show each piece of news once** in Settings › Appearance.
+- *For scripts and agents:* `versions` on the articles of a list, and `newsOnce` in the appearance (on by default); `otr theme -news-once`
+  and `(+2)` after a title in `otr list`. With it on, a list, its counts and `POST /api/v1/items/read` with `ids` take the articles on one
+  piece of news together.
 - **One look everywhere.** Lists, sources, statistics and the library are now on the same light page as Today and your articles, with the
   same titles, starting at the same place on every page. Sources no longer begin with boxes at zero, and on a phone the library shows
   Recent, To read and Kept, with the rest behind the three dots.
