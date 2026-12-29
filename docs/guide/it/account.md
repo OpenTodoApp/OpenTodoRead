@@ -6,6 +6,10 @@ Read appartiene a una persona sola: te. In **Impostazioni › Account** cambi il
 
 Premi **Cambia** accanto alla tua immagine. **Iniziali e disegni** ha le tue iniziali e cinque disegni, nel colore che scegli. **Una foto** prende un’immagine dal tuo dispositivo: trascinala sotto la finestra rotonda, e ingrandiscila con **Zoom**. Parte solo il quadrato che vedi, senza il luogo o la data che il file può contenere. Resta sul tuo server.
 
+## La lingua
+
+Read parla inglese, italiano e ucraino: usa la prima che il tuo dispositivo chiede. **Lingua dell’interfaccia** ne sceglie un’altra, solo per questo dispositivo; **Lingua del dispositivo** torna indietro. Questa guida è in inglese e in italiano.
+
 ## Il tuo indirizzo email
 
 È quello con cui entri, quindi per cambiarlo serve la password. Read non manda messaggi per controllare il nuovo indirizzo: rileggilo prima di salvare.

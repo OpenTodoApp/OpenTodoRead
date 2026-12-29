@@ -554,6 +554,13 @@ An operator, a backup, a stolen disk.
   provenance for the image and each binary (`.github/workflows/release.yml`). The image is not signed with cosign yet.
 - CodeQL, gosec and govulncheck on every pull request, on main and weekly (`.github/workflows/security.yml`).
 
+### The language asked of the AI
+
+- **Defended:** an interface language value cannot inject instructions into AI prompts.
+- **Mechanism:** `lang` looks up the language in a fixed server-side allowlist; what reaches the prompt is a fixed name, never the value sent.
+- **Test:** `TestEveryLanguageHasItsWords`.
+- **Not defended:** a model may fail to answer in its requested language.
+
 ## Accepted risks and what is planned
 
 | Risk | Why accepted now | Plan |

@@ -34,6 +34,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **Lists as cards.** The grid button at the top of a list shows its articles as cards with their pictures, as Today and Explore do,
   and back to rows. The choice is kept on the device, and lists stay rows until you press it. A card decides as a row does. Thanks to
   winslowb (@winslowb).
+- **Українська.** Read speaks Ukrainian, whole: the app, the reasons of your five and the digests in OpenTodo. It follows the language
+  of your device, and *Settings › Account › Interface language* chooses another one, for each device. Thanks to Oleksandr (@kryvets).
 
 ## 0.11.0 - 2026-12-28
 

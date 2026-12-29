@@ -567,6 +567,9 @@ export const en = {
   groupReading: 'Reading',
   groupAI: 'AI and agents',
   account: 'Account',
+  interfaceLanguage: 'Interface language',
+  deviceLanguage: 'Device language',
+  languageNotKept: 'This browser does not let Read remember the language.',
   accountLine: 'Picture, name, email, password, and signing out.',
   appearance: 'Appearance',
   appearanceLine: 'Light or dark, and the theme of each.',
@@ -2178,6 +2181,9 @@ export const it: Words = {
   groupReading: 'Lettura',
   groupAI: 'AI e agenti',
   account: 'Account',
+  interfaceLanguage: 'Lingua dell’interfaccia',
+  deviceLanguage: 'Lingua del dispositivo',
+  languageNotKept: 'Questo browser non permette a Read di ricordare la lingua.',
   accountLine: 'Immagine, nome, email, password, e uscire.',
   appearance: 'Aspetto',
   appearanceLine: 'Chiaro o scuro, e il tema di ciascuno.',
@@ -3234,12 +3240,13 @@ export const it: Words = {
   },
 }
 
+export type Language = 'en' | 'it' | 'uk'
+
 /** The language of the device, when the app speaks it; else English. */
-export function wordsFor(languages: readonly string[]): Words {
+export function languageFor(languages: readonly string[]): Language {
   for (const l of languages) {
     const base = l.toLowerCase().split('-')[0]
-    if (base === 'it') return it
-    if (base === 'en') return en
+    if (base === 'it' || base === 'en' || base === 'uk') return base
   }
-  return en
+  return 'en'
 }
