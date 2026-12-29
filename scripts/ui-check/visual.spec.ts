@@ -19,6 +19,13 @@ for (const story of stories(root).filter(visual))
         );
         await page.locator("#storybook-root > *").first().waitFor();
         await page.evaluate(() => document.fonts.ready);
+        // A story that plays, such as one that opens a menu, is looked at once it has: a slow machine would spend the
+        // time of the comparison on what comes before.
+        await page.waitForFunction(() =>
+          ["completed", "afterEach", "finished", "errored"].includes(
+            (window as any).__STORYBOOK_PREVIEW__?.currentRender?.phase,
+          ),
+        );
         // What is drawn after it opens, as the pages of a PDF, says so until it is there.
         await expect(
           page.locator('#storybook-root [aria-busy="true"]'),
