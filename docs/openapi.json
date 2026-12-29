@@ -8679,16 +8679,6 @@
             }
           }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "integer"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "content": {
