@@ -71,18 +71,23 @@ export function textMap(root: Node): { text: string; points: Point[] } {
   return { text, points }
 }
 
-/** Where quote starts in text, nearest to at; -1 when it is not there. */
-export function nearest(text: string, quote: string, at: number): number {
-  let best = -1
-  for (let i = text.indexOf(quote); i >= 0; i = text.indexOf(quote, i + 1)) {
-    if (best < 0 || Math.abs(i - at) < Math.abs(best - at)) best = i
+/** Where quote is in text, nearest to at, from its first character to after its last; null when it is not there. Spaces do
+ * not count: between two blocks the server's text, an older quote or another app may have one or none. */
+export function nearest(text: string, quote: string, at: number): { from: number; to: number } | null {
+  const places: number[] = []
+  let words = ''
+  for (let i = 0; i < text.length; i++) {
+    if (/\s/.test(text[i])) continue
+    words += text[i]
+    places.push(i)
   }
-  return best
-}
-
-/** Normalises what a person selected as the server keeps it. */
-export function clean(s: string): string {
-  return s.split(/\s+/).filter(Boolean).join(' ')
+  const wanted = quote.replace(/\s+/g, '')
+  if (!wanted) return null
+  let best = -1
+  for (let i = words.indexOf(wanted); i >= 0; i = words.indexOf(wanted, i + 1)) {
+    if (best < 0 || Math.abs(places[i] - at) < Math.abs(places[best] - at)) best = i
+  }
+  return best < 0 ? null : { from: places[best], to: places[best + wanted.length - 1] + 1 }
 }
 
 /** Wraps each highlight's words in a <mark data-mark="id">, nearest to where it was made. Returns the ids not found. */
@@ -90,14 +95,14 @@ export function paint(root: HTMLElement, marks: { id: number; quote: string; at:
   const missing: number[] = []
   for (const m of marks) {
     const { text, points } = textMap(root)
-    const start = nearest(text, m.quote, m.at)
-    if (start < 0) {
+    const found = nearest(text, m.quote, m.at)
+    if (!found) {
       missing.push(m.id)
       continue
     }
     // The characters by text node, then each run wrapped on its own.
     const runs = new Map<Text, { from: number; to: number }>()
-    for (let i = start; i < start + m.quote.length; i++) {
+    for (let i = found.from; i < found.to; i++) {
       const p = points[i]
       if (!p || text[i] === ' ') continue
       const r = runs.get(p.node)
@@ -165,23 +170,25 @@ export function unpaint(root: HTMLElement) {
   root.normalize()
 }
 
-/** What is selected inside root, as a quote and where it starts in the plain text; null when nothing is. */
+/** What is selected inside root, as a quote and where it starts in the plain text; null when nothing is. A selection that
+ * goes on after the text, as three clicks on its last paragraph do, counts as far as the text goes. */
 export function selected(root: HTMLElement): { quote: string; at: number } | null {
   const sel = window.getSelection()
   if (!sel || sel.isCollapsed || sel.rangeCount === 0) return null
   const range = sel.getRangeAt(0)
-  if (!root.contains(range.commonAncestorContainer)) return null
-  const quote = clean(range.toString())
-  if (!quote) return null
+  if (!root.contains(range.startContainer)) return null
   const { text, points } = textMap(root)
-  let at = 0
+  // The words are read as the server reads them, and not from the range, which joins the end of a paragraph to the next.
+  const inside = ({ node, offset }: Point) =>
+    range.intersectsNode(node) &&
+    (node !== range.startContainer || offset >= range.startOffset) &&
+    (node !== range.endContainer || offset < range.endOffset)
+  let from = -1
+  let to = -1
   for (let i = 0; i < points.length; i++) {
-    const p = points[i]
-    if (p && text[i] !== ' ' && p.node === range.startContainer && p.offset >= range.startOffset) {
-      at = i
-      break
-    }
+    if (text[i] === ' ' || !inside(points[i])) continue
+    if (from < 0) from = i
+    to = i
   }
-  const found = nearest(text, quote, at)
-  return { quote, at: found < 0 ? at : found }
+  return from < 0 ? null : { quote: text.slice(from, to + 1), at: from }
 }

@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Highlight as much as you like.** A selection over more than one paragraph, a line break, a list or a table is highlighted, where it
+  was refused. The bar stays in view when a selection is longer than the screen.
+
 ## 0.11.0 - 2026-12-28
 
 - **Updating needs no step.** The data does not change shape, and 0.10.0 still opens what 0.11.0 has opened, so you can go back. If

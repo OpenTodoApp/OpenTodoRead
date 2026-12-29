@@ -9,6 +9,9 @@ import { layBeside, paint, selected, unpaint, writeBeside } from './marks'
 
 type Bar = { quote: string; at: number; x: number; y: number; mode?: 'note' | 'ask' }
 
+/** The highest a bar may start in the window: under the tools of the article, with its own height. */
+const BAR = 112
+
 /** The text of an article, sanitised by the server, with the person's highlights painted in it. Selecting words shows
  * a small bar: highlight, highlight with a note, copy as a quote, ask the AI. A highlight, clicked, shows its note to change or the
  * way to take it away. Without onMark the text is only shown. */
@@ -76,7 +79,8 @@ export function Prose({
       }
       const r = window.getSelection()!.getRangeAt(0).getBoundingClientRect()
       const o = box.current.getBoundingClientRect()
-      setBar({ ...at, x: r.left - o.left + r.width / 2, y: r.top - o.top })
+      // Of a long selection the first line may be out of view: the bar stays in it, under the tools of the article.
+      setBar({ ...at, x: r.left - o.left + r.width / 2, y: Math.max(r.top, BAR) - o.top })
       setNote('')
       setCopied(false)
     }
