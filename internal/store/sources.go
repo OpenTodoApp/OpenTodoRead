@@ -43,6 +43,8 @@ type Subscription struct {
 	Pages string
 	// Login says that a name and a password are kept for it.
 	Login bool
+	// Shows is what the person chose for its list: unread, all or read; empty when they did not.
+	Shows string
 }
 
 // DefaultEvery is how often a source is fetched when the person did not choose otherwise.
@@ -208,6 +210,10 @@ func (s *Store) Unsubscribe(ctx context.Context, sourceID string) error {
 	if n, _ := res.RowsAffected(); n == 0 {
 		return ErrNotFound
 	}
+	// A sender of newsletters is refused, or its next letter would bring it back where all are followed.
+	if _, err := s.db.ExecContext(ctx, "UPDATE mail_senders SET dismissed_at = max(last_at, 1) WHERE source_id = ?", sourceID); err != nil {
+		return err
+	}
 	return s.sourceLogins.Delete(sourceID)
 }
 
@@ -306,9 +312,9 @@ func (s *Store) Subscriptions(ctx context.Context, now time.Time) ([]Subscriptio
 		(SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id
 		 WHERE i.source_id = s.id AND `+isAudio+` AND `+listedNow+`),
 		coalesce((SELECT avg(audio) >= 0.5 FROM (SELECT `+isAudio+` AS audio FROM items i
-		 WHERE i.source_id = s.id ORDER BY i.published DESC LIMIT 10)), 0), s.picture, s.about
-		FROM subscriptions sub JOIN sources s ON s.id = sub.source_id
-		ORDER BY sub.folder COLLATE NOCASE, coalesce(nullif(sub.title, ''), s.title) COLLATE NOCASE`, now.Unix(), now.Unix())
+		 WHERE i.source_id = s.id ORDER BY i.published DESC LIMIT 10)), 0), s.picture, s.about, sub.shows
+		FROM subscriptions sub JOIN sources s ON s.id = sub.source_id LEFT JOIN folder_ways w ON w.folder = sub.folder
+		ORDER BY `+arranged, now.Unix(), now.Unix())
 	if err != nil {
 		return nil, err
 	}
@@ -316,7 +322,7 @@ func (s *Store) Subscriptions(ctx context.Context, now time.Time) ([]Subscriptio
 	var all []Subscription
 	for rows.Next() {
 		var sub Subscription
-		src, err := scanSource(rows, &sub.Name, &sub.Folder, &chosen, &sub.Pages, &since, &sub.Unread, &sub.Episodes, &sub.Podcast, &sub.Picture, &sub.About)
+		src, err := scanSource(rows, &sub.Name, &sub.Folder, &chosen, &sub.Pages, &since, &sub.Unread, &sub.Episodes, &sub.Podcast, &sub.Picture, &sub.About, &sub.Shows)
 		if err != nil {
 			return nil, err
 		}

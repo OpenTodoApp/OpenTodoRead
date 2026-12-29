@@ -80,7 +80,7 @@ condition looks for words in the title, the text, the author or any of them; or 
 podcast, newsletter); one of its values is enough, and it MAY be turned around, so that none may be there. A condition MAY
 also ask that the article take more or fewer minutes than a number, to read or to listen to; an article whose length is not
 known SHALL NOT meet it. At least one condition SHALL say what to take. The actions are to mark read, to keep in the memory, to
-put in a collection and to put off until tomorrow, the weekend or some day; a rule SHALL NOT both mark read and put off. An
+put in a collection and to put off until tomorrow, the weekend or some day, and to put in the queue; a rule SHALL NOT both mark read and put off. An
 article that is already put off SHALL keep its time.
 
 A word to leave out SHALL be looked for in the whole text. A word SHALL be found inside longer words too, and a word in

@@ -9,6 +9,7 @@ import {
   type Person,
   type State,
   type Source,
+  type Arranged,
   type Suggestion,
   type Watcher,
 } from './api'
@@ -32,12 +33,15 @@ import { EmptyList, placeTitle, ProposalNote, SourceErrorNote, SuggestionNote } 
 import { MarkAllDialog } from './reader/MarkAllDialog'
 import { Pause, useEnough } from './reader/pace'
 import { Pills } from './reader/Pills'
+import { inOrder } from './reader/arrange'
+import { pageTurn } from './reader/original'
 import { isToday, plain, putOff, type Place } from './reader/place'
 import {
   placeAt,
   stepBack,
   takeItem,
   takeWatcher,
+  queueAt,
   usePage,
   usePlaceKept,
   type MemoryAt,
@@ -49,13 +53,17 @@ import { LibraryPage } from './library/LibraryPage'
 import { KeptPane } from './library/KeptPane'
 import { useLibrary } from './library/useLibrary'
 import type { Got } from './player/player'
+import { useQueue } from './player/useQueue'
+import { useQueueAll } from './player/useQueueActions'
 import { usePlayer, useShown } from './player/usePlayer'
 import { Sidebar, type Home, SidebarEdge } from './reader/Sidebar'
 import { originalOf } from './reader/original'
-import { SavePage } from './reader/SavePage'
+import { SavePage, type Brought } from './reader/SavePage'
+import { useBrought } from './reader/useBrought'
 import { ShareSheet, sharedFrom, type Shared } from './reader/ShareSheet'
 import { TabBar, tabBarRoom } from './reader/TabBar'
 import { PodcastsPage } from './podcasts/PodcastsPage'
+import { QueuePage } from './podcasts/QueuePage'
 import { ShowPage } from './podcasts/ShowPage'
 import { usePodcasts } from './podcasts/usePodcasts'
 import { ExplorePage, inExplore, useExplore } from './reader/ExplorePage'
@@ -116,8 +124,8 @@ export function Reader({
   demo: boolean
   /** The settings, or one of their sections, in place of what is beside the sidebar. */
   settings?: { section?: string }
-  /** An article to open, asked for from outside the reader: the episode in the player. */
-  wanted?: number
+  /** What to open, asked for from outside the reader: the episode in the player, or what is lined up. */
+  wanted?: number | 'queue'
   /** It is being opened. */
   onWanted?: () => void
   /** The person changed their name, address or picture in the settings. */
@@ -149,6 +157,8 @@ export function Reader({
   // With the folders in the sidebar, those that stand in for the pins would be there twice.
   const looks = useAppearance()
   const folderTree = !!looks?.sidebarFolders
+  // The person's choice: Read opens on every unread article, by date, and nothing is chosen for them.
+  const byDate = looks?.fiveFirst === false
   const pins = folderTree && !chosen ? followed.pins.filter((p) => p.kind !== 'folder') : followed.pins
   const [place, setPlaceOnly] = useState<Place>(placeAt)
   const watcherSeen = useCallback(
@@ -163,6 +173,7 @@ export function Reader({
   const list = useList({
     place,
     five: looks?.fiveAtATime !== false,
+    chosen: !byDate,
     words,
     onOut,
     onWatcherSeen: watcherSeen,
@@ -207,7 +218,7 @@ export function Reader({
   const laidPage = laid && !!page
   // Read again once an article put off or skipped there cannot be had back, for the one that takes its place.
   const [explore, setExplore] = useExplore(under === '/explore' && !list.undo)
-  const podcasts = usePodcasts(under === '/podcasts' ? (podcastAt ?? '') : undefined, words)
+  const podcasts = usePodcasts(under === '/podcasts' && podcastAt !== queueAt ? (podcastAt ?? '') : undefined, words)
   const podcastsRef = useRef<HTMLInputElement>(null)
   // Those that gave most of their last items as episodes: each has its page there, and is no list of articles.
   const shows = useMemo(
@@ -225,7 +236,7 @@ export function Reader({
   // Why these are the ones of today, once asked.
   const [asksWhy, setAsksWhy] = useState(false)
   // Adding a source: a site, the newsletters of the mailbox, or an address to look at at once (a shared page).
-  const [saving, setSaving] = useState(false)
+  const [saving, setSaving] = useState<Brought | null>(null)
   const [adding, setAdding] = useState<false | 'site' | 'mail' | { address: string }>(false)
   // The subject to mute, from a search, while its dialog is open.
   const [muting, setMuting] = useState<string>()
@@ -417,6 +428,36 @@ export function Reader({
     if (!p.q) setTyped('')
   }
 
+  /** Goes to a place named somewhere: a source or a folder shows what the person chose for it. */
+  function visit(p: Place) {
+    const show =
+      (p.source && sources.find((s) => s.id === p.source)?.show) || (p.folder && followed.shows[p.folder]) || p.show
+    setPlace({ ...p, show })
+  }
+
+  /** Changes what the list shows; a source and a folder remember it. */
+  function showIn(p: Place) {
+    const { source, folder, show } = p
+    if (source || folder) {
+      if (source) setSources((list) => list.map((s) => (s.id === source ? { ...s, show } : s)))
+      else followed.setShows((all) => ({ ...all, [folder!]: show }))
+      api.setListOrder({ source, folder, show }).catch(() => setProblem(words.offline))
+    }
+    setPlace(p)
+  }
+
+  /** Puts the folders and the sources in the person's order: at once here, then on the server. */
+  function arrange(to: Arranged[]) {
+    if (to.length) setSources((list) => inOrder(list, to))
+    api.arrange(to.filter((f) => f.folder || f.sources.length)).then(
+      (r) => setSources(r.sources),
+      () => {
+        setProblem(words.offline)
+        void followed.reload()
+      },
+    )
+  }
+
   // Searching looks in every article, read or not, a moment after the typing stops.
   useEffect(() => {
     const q = typed.trim()
@@ -601,6 +642,12 @@ export function Reader({
     if (at.finished) patch(id, { read: true })
   }
 
+  const { failed: unqueued } = useQueue()
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (unqueued) setProblem(words.offline)
+  }, [unqueued, words.offline, setProblem])
+
   const hearing = useRef(heard)
   useEffect(() => {
     hearing.current = heard
@@ -611,6 +658,8 @@ export function Reader({
   useEffect(() => {
     if (!wanted) return
     onWanted?.()
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (wanted === 'queue') return openPodcast(queueAt)
     // oxlint-disable-next-line react/set-state-in-effect
     goArticle(wanted)
     void openById(wanted)
@@ -626,9 +675,11 @@ export function Reader({
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [reached])
 
+  const dropping = useBrought(demo, setSaving)
+
   /** A page just saved is the first of those to read: there it is seen. */
   function savedPage() {
-    setSaving(false)
+    setSaving(null)
     setShared(null)
     setOpen(null)
     openLibrary('toread')
@@ -792,6 +843,12 @@ export function Reader({
     setOpen((o) => (o ? none(o) : o))
   }
 
+  /** The ways to an article's whole text and back; the demo does not read pages. */
+  const pageWays = (id: number) => ({
+    onPage: demo ? undefined : () => void article.takePage(id),
+    onFeed: () => void article.leavePage(id),
+  })
+
   /** Keeps the open article. */
   function keepOpen(item: Item) {
     void keep(item).then(
@@ -873,6 +930,14 @@ export function Reader({
   const around = inLibrary ? library.items : laid ? [] : shown
   const at = around.findIndex((i) => i.id === (open?.id ?? peek))
   const peeked = open ? undefined : around[at]
+  /** Marks the article a person is on, read or not, and goes on to the next: open when it was, else its row. */
+  function mark(item: Item, read: boolean) {
+    if (item.read !== read) patch(item.id, { read })
+    const after = around[at + 1]
+    if (at < 0 || !after) return
+    if (open) void show(after)
+    else setPeek(after.id)
+  }
   useKeys(scope, {
     commands: () => setCommanding(true),
     search,
@@ -893,9 +958,18 @@ export function Reader({
     later: () => (peeked ? (inLibrary ? move(peeked, 'later') : later(peeked, 'someday')) : false),
     skip: () => (peeked ? (inLibrary ? move(peeked, 'skipped') : skip(peeked)) : false),
     leave: () => (peeked ? setPeek(null) : false),
+    readNext: () => (peeked ? mark(peeked, true) : false),
+    unreadNext: () => (peeked ? mark(peeked, false) : false),
+    readRow: () => (peeked ? patch(peeked.id, { read: !peeked.read }) : false),
     nextArticle: () => (at >= 0 && at < around.length - 1 ? void show(around[at + 1]) : false),
     previousArticle: () => (at > 0 ? void show(around[at - 1]) : false),
     markRead: () => (open ? patch(open.id, { read: !open.read }) : false),
+    readOn: () => (open ? mark(open, true) : false),
+    unreadOn: () => (open ? mark(open, false) : false),
+    whole: () => {
+      const turn = open && pageTurn(open, article.page, pageWays(open.id))
+      return turn ? turn() : false
+    },
     keep: () => (open && !open.kept ? keepOpen(open) : false),
     original: () => {
       const url = open && originalOf(open)
@@ -911,7 +985,7 @@ export function Reader({
   }, [open, peek])
 
   const currentSource = place.source ? sources.find((s) => s.id === place.source) : undefined
-  const title = placeTitle(words, place, currentSource)
+  const title = placeTitle(words, place, currentSource, byDate)
   const count = currentSource
     ? currentSource.unread
     : place.folder
@@ -925,7 +999,7 @@ export function Reader({
   // "Done, or keep going?" comes once the five are gone through: each opened, put off or skipped.
   const through = shown.every((i) => !waits(i))
   // Today is a page of its own, which ends by itself; the other lists to read stop when the person says so.
-  const onToday = isToday(place)
+  const onToday = isToday(place) && !byDate
   const resting = paced && enough && items.length > 0 && !onToday
   // The five of today, while the five in view are today's: shown as their own small edition.
   const fiveView = onToday && !!today && today.picks.length > 0 && batch.join() === today.picks.map((x) => x.id).join()
@@ -1045,6 +1119,7 @@ export function Reader({
     window.scrollTo({ top: 0 })
   }
   // What is shown, as it would be pinned.
+  const lineUp = useQueueAll(items)
   const here: Place = podcastShown ? { show: 'all', source: podcastShown.id } : place
   const pinHere = here.q ? undefined : pinOf(here)
   function pin(name: string) {
@@ -1121,7 +1196,9 @@ export function Reader({
       watchers={watchers}
       folders={folderTree}
       settings={over}
-      onPlace={setPlace}
+      byDate={byDate}
+      onPlace={visit}
+      onArrange={arrange}
       onHome={goHome}
       onSearch={search}
       onSettings={(section) => {
@@ -1206,7 +1283,7 @@ export function Reader({
                 onOpen={(it) => void ('labels' in it ? show(it) : openById(it.id))}
                 onOpenKept={(id) => void goKept(id)}
                 onAskMemory={(about) => goMemory({ about })}
-                onAdd={demo ? undefined : () => (tab === 'kept' ? setKeeping(true) : setSaving(true))}
+                onAdd={demo ? undefined : () => (tab === 'kept' ? setKeeping(true) : setSaving({}))}
                 onWatch={(q) => void watch(q)}
                 onMute={setMuting}
                 onMenu={() => setMenu(true)}
@@ -1216,7 +1293,14 @@ export function Reader({
           )}
           {under === '/podcasts' && !over && (
             <div className={open ? 'hidden' : 'contents'}>
-              {podcastAt ? (
+              {podcastAt === queueAt ? (
+                <QueuePage
+                  words={words}
+                  lang={lang}
+                  onBack={() => stepBack(() => openPodcast('', true), '/podcasts')}
+                  {...episodes}
+                />
+              ) : podcastAt ? (
                 podcastShown && (
                   <ShowPage
                     key={podcastAt}
@@ -1259,7 +1343,7 @@ export function Reader({
                 decide={exploring}
                 onOpen={(it) => void show(it)}
                 onListen={listenTo}
-                onPlace={setPlace}
+                onPlace={visit}
                 onSources={() => openPage('/sources')}
                 onStats={() => openPage('/statistics')}
                 onNewWatcher={() => setEditing({})}
@@ -1303,7 +1387,7 @@ export function Reader({
               words={words}
               demo={demo}
               onMenu={() => setMenu(true)}
-              onOpenSource={(id) => setPlace({ show: 'all', source: id })}
+              onOpenSource={(id) => visit({ show: 'all', source: id })}
               onSettings={() => go({ view: 'settings', section: 'sources' })}
               onChanged={() => {
                 refreshCopy()
@@ -1356,10 +1440,11 @@ export function Reader({
                       columns={onToday ? undefined : { ...room, away: !!open }}
                       cards={{ on: cards, run: () => setCards(!cards) }}
                       order={
-                        items.length > 0 && !isToday(place)
+                        items.length > 0 && !onToday && place.show !== 'read'
                           ? { oldest: list.order === 'oldest', onTurn: () => void turn() }
                           : undefined
                       }
+                      onQueue={place.label || place.q ? lineUp : undefined}
                       onMarkAll={canMarkAll && !onToday ? () => setMarking(true) : undefined}
                       onWatch={place.watcher ? undefined : () => void watch(typed)}
                       onMute={place.watcher ? undefined : () => setMuting(typed.trim())}
@@ -1396,7 +1481,7 @@ export function Reader({
                       phone={{ search: !!typed, pills: !onToday }}
                       onDone={typed ? () => setTyped('') : undefined}
                     >
-                      <Pills place={place} talked={talked} words={words} onPlace={setPlace} />
+                      <Pills place={place} talked={talked} words={words} byDate={byDate} onPlace={showIn} />
                     </ListHeader>
                   )}
                   {(asker.asking || asker.answer) && (
@@ -1500,7 +1585,7 @@ export function Reader({
                       onImport={() => go({ view: 'settings', section: 'sources' })}
                       onAll={
                         (place.source || place.folder) && place.show === 'unread' && !place.q
-                          ? () => setPlace({ ...place, show: 'all' })
+                          ? () => setPlace({ ...place, show: 'read' })
                           : undefined
                       }
                     />
@@ -1543,8 +1628,8 @@ export function Reader({
                         summaryWriting={demo ? undefined : article.summaryWriting}
                         failed={article.problem}
                         page={article.page}
-                        onPage={demo ? undefined : () => void article.takePage(open.id)}
-                        onFeed={() => void article.leavePage(open.id)}
+                        {...pageWays(open.id)}
+                        readAtEnd={looks?.readAtEnd !== false}
                         onWritten={demo ? undefined : () => void article.fill(open.id).catch(() => {})}
                         similar={article.similar}
                         onSummarise={article.summarise}
@@ -1595,6 +1680,7 @@ export function Reader({
         <TabBar
           words={words}
           current={home}
+          byDate={byDate}
           page={laidPage || (home === 'today' && todayPage)}
           onTab={goHome}
           onAsk={find}
@@ -1652,7 +1738,24 @@ export function Reader({
           {sidebar(() => setMenu(false))}
         </Drawer>
       )}
-      {saving && <SavePage words={words} onSaved={savedPage} onClose={() => setSaving(false)} />}
+      {saving && (
+        <SavePage
+          words={words}
+          brought={saving}
+          collections={labels.map((l) => l.label)}
+          collection={place.label}
+          onSaved={savedPage}
+          onClose={() => setSaving(null)}
+        />
+      )}
+      {dropping && (
+        <p
+          role="status"
+          className="pointer-events-none fixed inset-3 z-50 grid place-items-center rounded-surface border-2 border-dashed border-accent bg-surface/90 text-h3 font-semibold text-strong"
+        >
+          {words.dropToSave}
+        </p>
+      )}
       {keeping && (
         <KeepPage
           words={words}
@@ -1719,17 +1822,28 @@ export function Reader({
             onHome: goHome,
             onTab: openLibrary,
             onPage: openPage,
-            onPlace: setPlace,
+            byDate,
+            onPlace: visit,
             onSettings: (section) => go({ view: 'settings', section }),
             onAdd: setAdding,
-            onSave: () => setSaving(true),
+            onSave: () => setSaving({}),
             onNewWatcher: () => setEditing({}),
             onKeys: () => setKeysShown(true),
           })}
           onClose={() => setCommanding(false)}
         />
       )}
-      {keysShown && <KeySheet words={words} here={scope} onClose={() => setKeysShown(false)} />}
+      {keysShown && (
+        <KeySheet
+          words={words}
+          here={scope}
+          onChange={() => {
+            setKeysShown(false)
+            go({ view: 'settings', section: 'keyboard' })
+          }}
+          onClose={() => setKeysShown(false)}
+        />
+      )}
       {sharing && (
         <ShareFeed
           words={words}
@@ -1793,6 +1907,10 @@ export function Reader({
             setPlace({ show: 'all', source: s.id })
           }}
           onMailFollowed={() => {
+            setAdding(false)
+            void Promise.all([list.reload(), followed.reload()])
+          }}
+          onManyFollowed={() => {
             setAdding(false)
             void Promise.all([list.reload(), followed.reload()])
           }}

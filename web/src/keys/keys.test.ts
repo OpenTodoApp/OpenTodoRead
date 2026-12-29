@@ -1,11 +1,27 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { keyPresses, type Handlers } from './press'
-import { scopeOf, sectionsFrom, shortcuts, type Scope } from './shortcuts'
+import {
+  ARROWS,
+  give,
+  holder,
+  scopeOf,
+  sectionsFrom,
+  shortcuts,
+  shortcutsWith,
+  type OwnKeys,
+  type Scope,
+} from './shortcuts'
 
 afterEach(() => document.body.replaceChildren())
 
 /** Presses keys one after the other, `apart` milliseconds from each other, and says what ran. */
-function press(keys: (string | KeyboardEventInit)[], here: Scope = 'list', on: Element = document.body, apart = 100) {
+function press(
+  keys: (string | KeyboardEventInit)[],
+  here: Scope = 'list',
+  on: Element = document.body,
+  apart = 100,
+  own?: OwnKeys,
+) {
   const ran: string[] = []
   const handlers: Handlers = Object.fromEntries(shortcuts.map((s) => [s.id, () => void ran.push(s.id)]))
   const listen = keyPresses()
@@ -16,7 +32,7 @@ function press(keys: (string | KeyboardEventInit)[], here: Scope = 'list', on: E
       ...(typeof k === 'string' ? { key: k } : k),
     })
     Object.defineProperty(e, 'timeStamp', { value: 1000 + i * apart })
-    const on1 = (x: Event) => listen(x as KeyboardEvent, here, handlers)
+    const on1 = (x: Event) => listen(x as KeyboardEvent, here, handlers, shortcutsWith(own))
     addEventListener('keydown', on1)
     on.dispatchEvent(e)
     removeEventListener('keydown', on1)
@@ -36,12 +52,15 @@ describe('the table of keys', () => {
       ['everywhere', 'list'],
       ['everywhere', 'article'],
     ]
-    for (const place of places) {
-      const keys = shortcuts.filter((s) => place.includes(scopeOf(s))).flatMap((s) => [...s.keys] as string[])
-      expect(keys.filter((k, i) => keys.indexOf(k) !== i)).toEqual([])
-      // g waits for a letter: alone it can do nothing.
-      expect(keys).not.toContain('g')
-    }
+    for (const place of places)
+      for (const own of [{}, ARROWS]) {
+        const keys = shortcutsWith(own)
+          .filter((s) => place.includes(scopeOf(s)))
+          .flatMap((s) => [...s.keys] as string[])
+        expect(keys.filter((k, i) => keys.indexOf(k) !== i)).toEqual([])
+        // g waits for a letter: alone it can do nothing.
+        expect(keys).not.toContain('g')
+      }
     expect(new Set(shortcuts.map((s) => s.id)).size).toBe(shortcuts.length)
   })
 
@@ -84,8 +103,8 @@ describe('a key', () => {
     expect(
       press([
         ...held,
-        { key: 'ArrowDown', shiftKey: true },
         { key: 'ArrowDown', altKey: true },
+        { key: 'ArrowDown', metaKey: true },
         { key: '[', metaKey: true },
       ]).ran,
     ).toEqual([])
@@ -127,5 +146,38 @@ describe('a key', () => {
     const own = add('<div></div>')
     own.addEventListener('keydown', used)
     expect(press(['Escape'], 'article', own).ran).toEqual([])
+  })
+})
+
+describe("the person's own keys", () => {
+  const down = (held: KeyboardEventInit): KeyboardEventInit => ({ key: 'ArrowDown', ...held })
+
+  it('take the place of the first ones, and an empty list turns one off', () => {
+    const own = { next: ['n', 'Shift+j'], skip: [] }
+    expect(press(['j', 'n', { key: 'J', shiftKey: true }, 'x'], 'list', undefined, 100, own).ran).toEqual([
+      'next',
+      'next',
+    ])
+    // Those of the command bar are always there.
+    expect(press([{ key: 'k', ctrlKey: true }], 'list', undefined, 100, { commands: ['c'] }).ran).toEqual(['commands'])
+  })
+
+  it('are the arrows for everything, for who wants them', () => {
+    const list = ['ArrowRight', down({ shiftKey: true }), down({ ctrlKey: true })]
+    expect(press(list, 'list').ran).toEqual(['open', 'unreadNext', 'readNext'])
+    const article = ['ArrowDown', 'ArrowUp', down({ ctrlKey: true }), down({ shiftKey: true }), 'ArrowLeft', 'j']
+    expect(press(article, 'article').ran).toEqual(['nextArticle'])
+    expect(press(article, 'article', undefined, 100, ARROWS).ran).toEqual([
+      ...['nextArticle', 'previousArticle', 'readOn', 'unreadOn', 'close', 'nextArticle'],
+    ])
+  })
+
+  it('mean one thing each where they work', () => {
+    expect(holder({}, 'keep', 'm')?.id).toBe('markRead')
+    expect(holder({}, 'keep', 'd')).toBeUndefined() // it puts off in a list, and an article is not one
+    expect(give({}, 'keep', ['s', 'm'])).toEqual({ keep: ['s', 'm'], markRead: [] })
+    expect(give({}, 'search', ['/', 'x'])).toEqual({ search: ['/', 'x'], skip: [] })
+    // Back to the first keys, nothing is kept.
+    expect(give({ keep: ['a'] }, 'keep', ['s'])).toEqual({})
   })
 })

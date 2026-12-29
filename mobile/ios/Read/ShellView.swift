@@ -203,9 +203,12 @@ struct WebShell: UIViewRepresentable {
                 guard let today = Today.parse(message.body) else { return }
                 Today.save(today)
                 WidgetCenter.shared.reloadAllTimelines()
+                wantWidgetKey()
                 keep(atMostEvery: 60)
             case "signed-out":
                 Today.save(nil)
+                WidgetServer.forget()
+                askedKey = false
                 Snapshot.clear()
                 WidgetCenter.shared.reloadAllTimelines()
             case "bars":
@@ -214,6 +217,21 @@ struct WebShell: UIViewRepresentable {
                 if let feel = Haptics.parse(message.body) { Haptics.play(feel) }
             default:
                 break
+            }
+        }
+
+        /// The key was asked for since the app opened, so that the demo and older servers, which give none, are asked once.
+        private var askedKey = false
+
+        /// Has the page, which is signed in, get the widget its key. The app's own world runs it, which the page's scripts
+        /// cannot see. A server that asks for a certificate cannot be asked by the widget, which has none.
+        private func wantWidgetKey() {
+            guard let web, !askedKey, !showingCopy, WidgetServer.load()?.origin != origin, !ClientIdentity.has(for: origin) else { return }
+            askedKey = true
+            web.callAsyncJavaScript(WidgetServer.make, arguments: [:], in: nil, in: .defaultClient) { [origin] result in
+                guard case .success(let value) = result, let key = value as? String, key.hasPrefix(WidgetServer.prefix) else { return }
+                WidgetServer.save(WidgetServer.Key(origin: origin, key: key))
+                WidgetCenter.shared.reloadAllTimelines()
             }
         }
 

@@ -28,6 +28,8 @@ const (
 	sidebarFoldersSetting = "sidebar_folders" // off
 	fiveAtATimeSetting    = "five_at_a_time"  // on
 	suggestionsSetting    = "suggestions"     // on
+	readAtEndSetting      = "read_at_end"     // on
+	fiveFirstSetting      = "five_first"      // on
 )
 
 // shows reads one of those switches.
@@ -59,8 +61,15 @@ type appearanceView struct {
 	// FiveAtATime is whether the lists to read stop every five articles.
 	FiveAtATime bool `json:"fiveAtATime"`
 	// Suggestions is whether the app proposes rules, and more or fewer of a source, above a list.
-	Suggestions bool        `json:"suggestions"`
-	Themes      []themeView `json:"themes"`
+	Suggestions bool `json:"suggestions"`
+	// ReadAtEnd is whether an article is marked read when its end is reached; else only the person says so.
+	ReadAtEnd bool `json:"readAtEnd"`
+	// FiveFirst is whether the app opens on Today, with its five; else on every unread article, by date.
+	FiveFirst bool `json:"fiveFirst"`
+	// Keys are the keyboard shortcuts the person changed, by what they do, each with the keys that do it: none turns it
+	// off. The app has the others.
+	Keys   ownKeys     `json:"keys"`
+	Themes []themeView `json:"themes"`
 }
 
 func (s *Server) appearanceOf(ctx context.Context) (appearanceView, error) {
@@ -76,6 +85,15 @@ func (s *Server) appearanceOf(ctx context.Context) (appearanceView, error) {
 		return appearanceView{}, err
 	}
 	if out.Suggestions, err = s.shows(ctx, suggestionsSetting, true); err != nil {
+		return appearanceView{}, err
+	}
+	if out.ReadAtEnd, err = s.shows(ctx, readAtEndSetting, true); err != nil {
+		return appearanceView{}, err
+	}
+	if out.FiveFirst, err = s.shows(ctx, fiveFirstSetting, true); err != nil {
+		return appearanceView{}, err
+	}
+	if out.Keys, err = s.ownKeys(ctx); err != nil {
 		return appearanceView{}, err
 	}
 	for _, t := range themes.Builtin {
@@ -112,12 +130,19 @@ type look struct {
 	SidebarFolders *bool `json:"sidebarFolders"`
 	FiveAtATime    *bool `json:"fiveAtATime"`
 	Suggestions    *bool `json:"suggestions"`
+	ReadAtEnd      *bool `json:"readAtEnd"`
+	FiveFirst      *bool `json:"fiveFirst"`
+	// Keys replaces the shortcuts the person changed; empty goes back to the app's own.
+	Keys *ownKeys `json:"keys"`
 }
 
 func (s *Server) change(ctx context.Context, in look) (appearanceView, error) {
 	a, _, err := s.Store.Appearance(ctx)
 	if err != nil {
 		return appearanceView{}, err
+	}
+	if in.Keys != nil && !in.Keys.valid() {
+		return appearanceView{}, errKeys
 	}
 	for to, v := range map[*string]*string{&a.Mode: in.Mode, &a.Light: in.Light, &a.Dark: in.Dark, &a.Accent: in.Accent} {
 		if v != nil {
@@ -131,11 +156,20 @@ func (s *Server) change(ctx context.Context, in look) (appearanceView, error) {
 	} else if err != nil {
 		return appearanceView{}, err
 	}
-	for setting, on := range map[string]*bool{sidebarFoldersSetting: in.SidebarFolders, fiveAtATimeSetting: in.FiveAtATime, suggestionsSetting: in.Suggestions} {
+	for setting, on := range map[string]*bool{sidebarFoldersSetting: in.SidebarFolders, fiveAtATimeSetting: in.FiveAtATime, suggestionsSetting: in.Suggestions, readAtEndSetting: in.ReadAtEnd, fiveFirstSetting: in.FiveFirst} {
 		if on == nil {
 			continue
 		}
 		if err := s.Store.SetSetting(ctx, setting, strconv.AppendBool(nil, *on)); err != nil {
+			return appearanceView{}, err
+		}
+	}
+	if in.Keys != nil {
+		raw, err := json.Marshal(*in.Keys)
+		if err != nil {
+			return appearanceView{}, err
+		}
+		if err := s.Store.SetSetting(ctx, keysSetting, raw); err != nil {
 			return appearanceView{}, err
 		}
 	}

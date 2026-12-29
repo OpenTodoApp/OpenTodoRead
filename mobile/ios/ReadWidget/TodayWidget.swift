@@ -1,9 +1,9 @@
 import SwiftUI
 import WidgetKit
 
-/// "Your five" on the home screen, as the Android widget: today's five as the page last told the app, the ones read in
-/// a quieter colour, each opening its article in the app. The widget fetches nothing: it has no session, so it shows
-/// what the app saw, and says to open Read when it has seen nothing.
+/// "Your five" on the home screen, as the Android widget: today's five, the ones read in a quieter colour, each
+/// opening its article in the app. About every hour the widget asks the server (WidgetServer); without an answer it
+/// keeps what it has, with its day once that is not today, and says to open Read when it has seen nothing.
 struct TodayEntry: TimelineEntry {
     let date: Date
     let today: Today?
@@ -16,9 +16,17 @@ struct TodayProvider: TimelineProvider {
         completion(TodayEntry(date: .now, today: context.isPreview ? (Today.load() ?? .sample) : Today.load()))
     }
 
-    /// The app asks for a new timeline whenever the page tells it the five; nothing changes on its own.
+    /// The app asks for a new timeline whenever the page tells it the five, and the widget when it is time to ask. At
+    /// midnight they become another day's.
     func getTimeline(in context: Context, completion: @escaping (Timeline<TodayEntry>) -> Void) {
-        completion(Timeline(entries: [TodayEntry(date: .now, today: Today.load())], policy: .never))
+        WidgetServer.refresh { next in
+            let now = Date(), today = Today.load()
+            var entries = [TodayEntry(date: now, today: today)]
+            if let midnight = Calendar.current.nextDate(after: now, matching: DateComponents(hour: 0), matchingPolicy: .nextTime) {
+                entries.append(TodayEntry(date: midnight, today: today))
+            }
+            completion(Timeline(entries: entries, policy: next.map { .after($0) } ?? .never))
+        }
     }
 }
 
@@ -48,7 +56,8 @@ struct TodayWidgetView: View {
                 Text(word("widget.title")).font(.system(.headline, design: .serif))
                 Spacer(minLength: 4)
                 if let today = entry.today {
-                    Text(today.left == 0 ? word("widget.done") : String(format: word("widget.left"), today.left))
+                    Text(today.oldDay(at: entry.date).map { $0.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)) }
+                        ?? (today.left == 0 ? word("widget.done") : String(format: word("widget.left"), today.left)))
                         .font(.caption).foregroundStyle(Color.accentColor)
                 }
             }

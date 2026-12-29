@@ -303,6 +303,20 @@ func TestDigestTitleUkrainian(t *testing.T) {
 	}
 }
 
+func TestDigestTitleRussian(t *testing.T) {
+	now := time.Date(2026, time.December, 21, 0, 0, 0, 0, time.UTC)
+	ch := otdChoices{Lang: "ru"}
+	if got := digestTitle(ch, "2026-12-21", now); got != "Прочитать · 21 декабря" {
+		t.Errorf("day: %q", got)
+	}
+	for n, word := range map[int]string{0: "статей", 1: "статья", 3: "статьи", 5: "статей", 11: "статей", 21: "статья", 112: "статей"} {
+		want := fmt.Sprintf("Прочитать · неделя 2 · %d %s", n, word)
+		if got := digestTitle(ch, "2026-W02", now, n); got != want {
+			t.Errorf("digestTitle(ru, %d) = %q, want %q", n, got, want)
+		}
+	}
+}
+
 func TestDigestTitleOtherLanguages(t *testing.T) {
 	now := time.Date(2026, time.December, 21, 0, 0, 0, 0, time.UTC)
 	for _, tc := range []struct {

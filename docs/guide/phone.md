@@ -24,7 +24,9 @@ Some people put a proxy in front of their server that lets in only the devices w
 
 ## The widget
 
-- Add **Your five** from the phone's widgets. It shows [your five](five.md) as the app last saw them, the ones read in a quieter colour, and how many are left. Made taller, it also has where each one is from.
+- Add **Your five** from the phone's widgets. It shows [your five](five.md), the ones read in a quieter colour, and how many are left. Made taller, it also has where each one is from.
+- It asks your server about every hour from 5 in the morning, so the five of the day are there before you open Read. The phone has the last word on when. If your server does not answer, it keeps the five it has, with their day.
+- On an iPhone, if your server asks for a certificate, the widget changes only when you open Read.
 - A title opens its article in the app. Signing out empties the widget.
 
 ## Notifications
@@ -38,4 +40,4 @@ Some people put a proxy in front of their server that lets in only the devices w
 
 ## What the app keeps
 
-Only the server's address, the widget's five and the certificate you chose, on the phone. Nothing goes to anyone but your server.
+Only the server's address, the widget's five, the certificate you chose, and a key with which the widget asks for the five: it opens nothing else, and stops working when you sign out. It is all on the phone. Nothing goes to anyone but your server.

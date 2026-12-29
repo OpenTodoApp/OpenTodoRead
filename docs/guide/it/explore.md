@@ -19,4 +19,6 @@ Se segui molte fonti, può servirti vedere dove c’è qualcosa di nuovo. Accend
 
 ## Da altrove
 
+Restano nel tuo ordine. Al computer trascina una fonte o una cartella dove la vuoi: su una cartella per metterla dentro, in fondo per toglierla. Con la tastiera, `Alt` e una freccia spostano quella su cui sei. Anche sul telefono, le due frecce accanto a **Fonti** mostrano i pulsanti che spostano ciascuna in su o in giù, attraverso le cartelle. **Per nome**, lì accanto, rimette tutto in ordine di nome. L’ordine è lo stesso su ogni dispositivo e in **Impostazioni › Fonti**.
+
 `otr explore` mostra le stesse cose, `otr pins` elenca quello che hai a portata di mano e lo cambia, e `otr theme -folders on` mette le cartelle nella barra laterale; lo stesso fanno l’API e un agente via MCP.

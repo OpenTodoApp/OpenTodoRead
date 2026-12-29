@@ -53,6 +53,7 @@ for people who run Read and the disclosure policy.
 | Fetched text → AI | Questions, summaries, passages, translations, tags, collections, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
 | Host → data | `/data` volume | The operator, a backup, a stolen disk |
 | Page → phone app | The bridge (`web/src/appShell.ts`): today's five, sign-out | The saved server's own page only: Android's web message listener and iOS's message handler accept the saved origin's main frame; an article's embedded page of another origin is not heard |
+| Phone widget → server | `/api/v1/widget/today`, with the widget's own key (`internal/server/widget.go`) | Whoever holds the key reads the titles, sources and reading state of today's five, and nothing else |
 | Phone app → a server that asks for a certificate | `ClientIdentity.swift`, `ClientCert.kt`: the certificate the person chose, offered to the host and port it was chosen for and to no other (`ClientIdentityTests.testOnlyForItsServerAndForgotten`) | The person's own server or its proxy |
 
 ## Attacker profiles
@@ -259,14 +260,14 @@ A feed, a site, or whoever controls its DNS.
   them, three levels; each leads to its own heading and never to an address (`web/src/reader/Contents.test.tsx`). The list of
   chapters a book gives of itself (`internal/document/chapters.go`) is held to the same, on the server and again in the app: names
   as text, the same limits, and only entries that lead to a place in that text, by an id Read makes; one that leads to a site, a
-  script or a page the book does not have is left out (`TestCleanFileChapters`, `TestEPUBChapters`). A PDF is read by the server's own program started again (`opentodoread read-pdf`), without the server's
+  script or a page the book does not have is left out (`TestCleanFileChapters`, `TestEPUBChapters`). A PDF or a Word document (`internal/document/docx.go`) is read by the server's own program started again (`opentodoread read-pdf`), without the server's
   settings, for at most two minutes and 1 GB, because its reader is a library and a file can be made to keep it busy; where the program
-  cannot be started again, PDFs are refused and never read inside the server. The original is
+  cannot be started again, both are refused and never read inside the server. The original is
   given back only to who is signed in, sandboxed and as a download, except a PDF, which the browser's own viewer opens. The pages of a
   PDF are also drawn in the app (`web/src/reader/pdf.ts`) by PDF.js, served by Read, in a worker and under the app's own content
   security policy, which it did not loosen: no `eval`, no WebAssembly, nothing asked of another server. Only pictures of the pages are
   made: the scripts, forms and links of a PDF are not run or shown. Closed on the demo. Verified by `TestDocuments` (`internal/server/documents_test.go`),
-  `TestCleanFile` (`internal/content/file_test.go`), `TestEPUBTooLong`, `TestApart` and `FuzzPDF`
+  `TestCleanFile` (`internal/content/file_test.go`), `TestEPUBTooLong`, `TestDOCX`, `TestWordAndPictures`, `TestApart` and `FuzzPDF`
   (`internal/document/document_test.go`). Not defended: a flaw in the library that runs code would have the rights of the server's
   user; a flaw in the browser's PDF viewer; a flaw in PDF.js that runs code would act as the app, within its
   content security policy.
@@ -291,6 +292,11 @@ A feed, a site, or whoever controls its DNS.
   says; at most 24 in 20 seconds, three at a time, 16 MB each, none after a 429. Only a person who is signed in starts it.
   For a podcast on Apple Podcasts, Apple is asked for its feed; for `@name@server`, that server is asked where the account's page is, and only an https
   address is believed. Verified by `TestAccountPage` and `TestFindIsPolite` (`internal/fetch/find_test.go`).
+  For an account of Bluesky or Mastodon (`internal/social`, `internal/fetch/social.go`) the posts, and whom it follows, are asked of the
+  network without any account or key: of `public.api.bsky.app`, only when a source is on Bluesky, and of the account's own server, which
+  a next part of a list cannot leave. The answer becomes HTML that is sanitised like any article; each list of accounts is at most
+  thirteen questions, started by the person, closed on the demo, and each address in it is checked as an import's. Verified by
+  `TestBlueskyThreads`, `TestMastodon` (`internal/social`) and `TestFollows` (`internal/server/follows_test.go`).
   An episode's sound is passed on by `GET /api/v1/items/{id}/audio` (`internal/server/audio.go`), so that its host and the
   counters in front of it see the server and never the listener. The route takes an article's id, not an address; the
   same client checks the address and every redirect; only what says it is sound comes back, with `nosniff` and a policy of
@@ -475,10 +481,14 @@ A feed, a site, or whoever controls its DNS.
   `demoDenied()` (`internal/server/mail.go`); in "senders" mode only letters with `List-Id` or `List-Unsubscribe` from
   senders the person chose are fetched; a letter's HTML goes through `content.Clean` like any article, and its images
   through the image proxy; mail sources (`mail:<address>`) are never fetched as feeds.
+  A letter to the address made for newsletters makes a source of its sender: the address has 60 random bits, and making
+  another ends it.
 - **Verified by:** `TestReadsWithoutChanging`, `TestWrongPassword` (`internal/mail/mail_test.go`),
-  `TestNewslettersFromTheMailbox`, `TestMailboxOfAWholeFolder`, `TestMailClosedToTokensAndTheDemo`
+  `TestNewslettersFromTheMailbox`, `TestMailboxOfAWholeFolder`, `TestAnAddressForNewsletters`,
+  `TestMailClosedToTokensAndTheDemo`
   (`internal/server/mail_test.go`), `TestMailboxPasswordIsASecret` (`internal/store/store_test.go`).
-- **Not defended:** whoever can read `/data/secrets` can read the whole mailbox with the password (the file is not
+- **Not defended:** whoever learns the address for newsletters, such as a newsletter that sells it, can add sources
+  until the person changes it. Whoever can read `/data/secrets` can read the whole mailbox with the password (the file is not
   encrypted): a person should give Read an app password, never their main one. Read sees the senders and subjects of
   the last 30 days of the folder it reads, to find newsletters. A newsletter's text is shown and may reach the AI like
   any article (as data, never as an instruction).
@@ -572,5 +582,6 @@ An operator, a backup, a stolen disk.
 | Rate limit per address only, untested | One account, argon2id | Per-account lockout and a test |
 | A copy of the reading data stays on the device for offline, with the articles kept, put off or of sources read whole, and their images (`web/public/sw.js`, `web/src/offline/copy.ts`) | Reading without a network is the point; it is the person's own device | Deleted on signing out, on any 401 and with the switch in the settings; a shared computer should sign out |
 | The iPhone app keeps a copy of the last page it showed, to open without a network (`mobile/ios/Read/Snapshot.swift`) | The iPhone app has no service worker (no app-bound domain), and reading on a train is the point | In the app's own caches with complete file protection; shown with its scripts off; removed on signing out and on changing server, also when it was still being made (`ReadTests.testWhatTheAppLastShowedIsKeptAndForgotten`, `testAnArchiveThatEndsAfterSigningOutIsNotKept`) |
+| The phone apps keep a key for the widget (`WidgetServer.swift`, `WidgetServer.kt`) | A widget has no session, and a token opens nearly everything | It opens today's five and nothing else, as no other key opens its routes (`TestTheWidgetAsksForTheFiveWithItsOwnKey`); 256 random bits, kept on the server as a hash, tied to the phone's sign-in and gone with it. On the iPhone in the keychain that the app and its extensions share, on Android in the app's private storage, out of backups on both; sent only to the saved server, and no redirect is followed. Asking can make the server choose the five of the day, which with a request of the person's own uses their AI at most once a day |
 | The iPhone app keeps the key of the certificate a server asks for (`mobile/ios/Read/ClientIdentity.swift`) | iOS lets no app use the certificates installed in Settings | In the app's keychain, on that device only and out of backups, readable once the phone was unlocked after starting; the `.p12` and its password are not kept; removed on changing server. On Android the key stays in Android's store and the app keeps its name. A stolen, unlocked phone can use it: revoke that certificate at the proxy |
 | `X-Forwarded-For` believed from any private address | Coolify and Docker proxies are on a private network | A trusted-proxy list, as `OPENTODO_TRUSTED_PROXIES` |

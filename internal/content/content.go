@@ -249,19 +249,27 @@ func Text(safe string, max int) string {
 const smallest = 120
 
 // Picture is the address of the first picture in HTML that Clean made safe which can stand for the whole; empty when
-// there is none. A picture that does not say its size counts.
+// there is none. A picture that does not say its size counts; one behind a warning (<details>) does not.
 func Picture(safe string) string {
 	if !strings.Contains(safe, "<img") {
 		return ""
 	}
 	z := html.NewTokenizer(strings.NewReader(safe))
+	behind := 0
 	for {
 		switch z.Next() {
 		case html.ErrorToken:
 			return ""
+		case html.EndTagToken:
+			if t := z.Token(); t.Data == "details" {
+				behind--
+			}
 		case html.StartTagToken, html.SelfClosingTagToken:
 			t := z.Token()
-			if t.Data != "img" {
+			if t.Data == "details" {
+				behind++
+			}
+			if t.Data != "img" || behind > 0 {
 				continue
 			}
 			src, small := "", false

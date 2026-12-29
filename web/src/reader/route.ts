@@ -26,6 +26,9 @@ function podcastAt(): string | undefined {
   return top === 'podcasts' ? decodeURIComponent(id) : undefined
 }
 
+/** What is lined up to hear, in the place of a podcast's id. */
+export const queueAt = 'next'
+
 export const podcastAddress = (id: string) => (id ? `/podcasts/${encodeURIComponent(id)}` : '/podcasts')
 
 /** The part of the library shown: one of its lists, or what is kept. */

@@ -117,7 +117,7 @@ export function Sources({ words, demo, onNote, onFail }: PageProps) {
                 {words.importFile}
                 <input
                   type="file"
-                  accept=".opml,.xml,text/xml,text/x-opml"
+                  accept=".opml,.xml,.csv,text/xml,text/x-opml,text/csv"
                   className="sr-only"
                   onChange={(e) => e.target.files?.[0] && void importFile(e.target.files[0])}
                 />

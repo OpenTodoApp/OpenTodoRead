@@ -115,7 +115,9 @@ export function EmptyList({
         : [words.viewNothing, words.viewNothingBody]
       : place.q
         ? [words.noResults, place.show === 'all' ? words.noResultsBody : words.noResultsElsewhere]
-        : [words.nothingUnread, words.nothingUnreadBody]
+        : place.show === 'unread'
+          ? [words.nothingUnread, words.nothingUnreadBody]
+          : [words.viewNothing, words.viewNothingBody]
   const icon = noSources ? 'rss' : place.watcher ? 'eye' : place.q ? 'search' : 'check'
   // On a phone the empty list is centred under an icon in a circle, as OpenTodo's empty views (phone-look).
   return (
@@ -146,13 +148,13 @@ export function EmptyList({
 }
 
 /** The list's title: the source, folder, collection, subject or watcher it shows, else the view. */
-export function placeTitle(words: Words, place: Place, source?: Source): string {
+export function placeTitle(words: Words, place: Place, source?: Source, byDate = false): string {
   return (
     source?.name ??
     place.folder ??
     place.label ??
     place.entity?.name ??
     place.watcher?.name ??
-    (place.show === 'all' ? words.everything : words.tabToday)
+    (place.show === 'all' ? words.everything : byDate ? words.unread : words.tabToday)
   )
 }

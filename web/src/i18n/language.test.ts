@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { languagePreference, loadWords, preferredLanguages, saveLanguagePreference } from './language'
+import { ru } from './ru'
 import { uk } from './uk'
 import { en, it as italian } from './words'
 
@@ -21,5 +22,6 @@ describe('interface language', () => {
     expect(await loadWords('en')).toBe(en)
     expect(await loadWords('it')).toBe(italian)
     expect(await loadWords('uk')).toBe(uk)
+    expect(await loadWords('ru')).toBe(ru)
   })
 })

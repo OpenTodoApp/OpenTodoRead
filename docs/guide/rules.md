@@ -7,7 +7,7 @@ A rule does the boring part for you: when an article like this arrives, do that.
 Choose **New rule** in **Settings › Rules**, or one of the four to start from. A rule reads from top to bottom:
 
 1. **When an article arrives with…** Each block is a condition, and all of them must be met. Inside a block one is enough: one of the words, one of the sources.
-2. **Then** choose what to do, one thing or more: put it in a [collection](collections.md), keep it in your [memory](memory.md), put it off until later, or mark it as read. What is marked read cannot also be put off.
+2. **Then** choose what to do, one thing or more: put it in a [collection](collections.md), keep it in your [memory](memory.md), put it off until later, add it to the end of [Up next](listen.md), or mark it as read. What is marked read cannot also be put off.
 
 - **Title, Text, Author, Anywhere**: words. Anywhere is the three together.
 - **Source, Folder**: where it comes from.

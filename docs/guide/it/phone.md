@@ -24,7 +24,9 @@ C'è chi mette davanti al server un proxy che lascia entrare solo i dispositivi 
 
 ## Il widget
 
-- Aggiungi **I tuoi 5** dai widget del telefono. Mostra [i tuoi cinque](five.md) come l'app li ha visti l'ultima volta, quelli letti in un colore più tenue, e quanti ne restano. Se lo allunghi, dice anche da dove viene ciascuno.
+- Aggiungi **I tuoi 5** dai widget del telefono. Mostra [i tuoi cinque](five.md), quelli letti in un colore più tenue, e quanti ne restano. Se lo allunghi, dice anche da dove viene ciascuno.
+- Chiede al tuo server circa ogni ora, dalle 5 del mattino, così i cinque del giorno ci sono prima che tu apra Read. Sul quando decide il telefono. Se il server non risponde, tiene i cinque che ha, con il loro giorno.
+- Su iPhone, se il tuo server chiede un certificato, il widget cambia solo quando apri Read.
 - Un titolo apre il suo articolo nell'app. Uscire dall'account svuota il widget.
 
 ## Notifiche
@@ -38,4 +40,4 @@ C'è chi mette davanti al server un proxy che lascia entrare solo i dispositivi 
 
 ## Cosa tiene l'app
 
-Solo l'indirizzo del server, i cinque del widget e il certificato che hai scelto, sul telefono. Niente va a nessuno se non al tuo server.
+Solo l'indirizzo del server, i cinque del widget, il certificato che hai scelto, e una chiave con cui il widget chiede i cinque: non apre altro, e smette di funzionare quando esci dall'account. Sta tutto sul telefono. Niente va a nessuno se non al tuo server.

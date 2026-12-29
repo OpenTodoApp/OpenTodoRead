@@ -9,6 +9,7 @@ const tabs: { id: Home; icon: IconName; label: (w: Words) => string }[] = [
   { id: 'library', icon: 'library', label: (w) => w.library.title },
   { id: 'explore', icon: 'compass', label: (w) => w.explore },
 ]
+const everyUnread: (typeof tabs)[number] = { id: 'today', icon: 'inbox', label: (w) => w.unread }
 
 /** The room the bar keeps under the content on a phone: its height, the gap under it and the safe area. */
 export const tabBarRoom = 'max-lg:pb-[calc(6.5rem+var(--player-room,0px)+env(safe-area-inset-bottom))]'
@@ -22,6 +23,7 @@ export function TabBar({
   words,
   current,
   page = false,
+  byDate = false,
   onTab,
   onAsk,
 }: {
@@ -29,6 +31,8 @@ export function TabBar({
   current?: Home
   /** Over a page to read, which is on the surface and not on the ground. */
   page?: boolean
+  /** Whether the first place is every unread article and not the five of today. */
+  byDate?: boolean
   onTab: (tab: Home) => void
   onAsk: () => void
 }) {
@@ -43,7 +47,7 @@ export function TabBar({
           aria-label={words.places}
           className="pointer-events-auto flex flex-1 items-center rounded-full border border-soft bg-pop p-1 shadow-3"
         >
-          {tabs.map((t) => {
+          {(byDate ? [everyUnread, ...tabs.slice(1)] : tabs).map((t) => {
             const on = current === t.id
             return (
               <button

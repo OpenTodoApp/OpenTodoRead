@@ -46,10 +46,14 @@ const usage = `otr reads OpenTodo Read from a terminal.
       -every 15, 30, 60, 180, 360, 720, 1440 or 0 (your default); -weight -2..2 (room in your five);
       -pages opened (default), always or never: when articles are read whole from their own pages;
       -proxy on reads them through the server's proxy (OTR_PROXY), off directly
+  otr sources -arrange [FOLDER[:ID,ID…]]…   your own order: these folders first, and in each these sources first (a source
+                           goes into the folder it is named in; :ID,ID are those in none); alone, all by name again
   otr sources ID -login NAME | -no-login   the name and password its site asks for, or forget them; the password is
                            asked for, or read from standard input, never an argument
   otr preview URL          what a site or feed would bring, without following it; of a page without a feed, the
                            parts that may be its articles, each with the path that follows it (-list PATH looks at one)
+  otr follows ACCOUNT [-only NAME,… | -all] [-folder NAME]   whom an account of Bluesky (@name.bsky.social) or
+      Mastodon (@name@server) follows; -only follows these, -all every one
   otr add URL [-folder NAME] [-list PATH]   follow a site or a feed; -list follows a page without a feed by that part
       -login NAME, here and in preview, when the site asks for a name and a password
   otr list [flags] [words] articles, newest first: unread by default, or those with the words
@@ -57,7 +61,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
       -show recent|toread|read|new   the lists of your library: what you touched, the last first; what you put off or left
             before its end; what you read; what you never opened. Each says where the article is
       -order oldest from the first one, to read a blog or a series as it was written; chosen as the app lists it
-      -order oldest|newest -remember with -source or -folder: the app lists it so from now on
+      -order oldest|newest and -show unread|all|read, with -remember and -source or -folder: the app lists it so from now on
       a search, here and in otr watch and otr memory, goes in single quotes when it says more than words:
       otr list 'apple -recipe "vision pro" title:review author:gruber source:verge'
       ("exact words", -word to leave out, title: author: source: to look only there)
@@ -74,7 +78,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            -until "" takes them back
   otr later ADDRESS…       put any web page in what you read later (-file PAGE.html: as you have it, without asking its site;
                            -transcript FILE: what is said in its video, as WebVTT, SubRip or text)
-  otr later FILE…          a book or a document to read later: EPUB, PDF, Markdown, text or HTML, up to 50 MB
+  otr later FILE…          a book or a document to read later: EPUB, PDF, Word (.docx),
+                           Markdown, text, HTML or a picture, up to 50 MB
   otr halfway              what you started and left before its end, to hear or to read
   otr explore              something beyond your five: one article from a source you seldom open, and two a folder
   otr pins                 the places at hand in the app's sidebar, in their order
@@ -84,6 +89,10 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr transcript ID -write | -stop  has your speech-to-text model write it (the sound goes there), or stops
   otr sound ID             whether an article has a sound made by the voice you set up, or what it would take
   otr sound ID -make | -remove  has that voice say it (the text goes there), or stops it and removes it
+  otr queue                what is lined up to hear, episodes and articles, the next one first
+  otr queue ID… [-next | -remove]   line these up at the end, or at the start; -remove takes them out, which does not mark
+                           them heard
+  otr queue -fill MINUTES  line up episodes that fit in that time, those half heard first; -clear empties the queue
   otr listen ID -at 31:20 | -done   where to go on from in an episode (0 starts over), or heard to the end
   otr label NAME ID… [-undo]   put a label (a collection) on articles, or take it off
   otr labels [-keep NAME]  your labels, with how many unread; a temporary one was made by the AI, -keep makes it yours
@@ -173,6 +182,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            change what happens (linking is done in the app, in Settings › OpenTodo)
   otr mail                 newsletters in your mailbox: who sends them, how often, which you follow
   otr mail -follow ADDR,… [-folder NAME] [-dismiss ADDR,…]   follow senders (their last 30 days come at once), or refuse them
+  otr mail -address new|off   an address to subscribe with, whose senders are followed by themselves; new ends the one of before
   otr mail -check          read the mailbox now (connecting it is done in the app, on the Sources page)
   otr search [-use builtin|words]   what makes the vectors that search by meaning, and how many are made;
                            -use chooses (an external model, such as Ollama, is chosen in the app)
@@ -191,6 +201,10 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr theme -folders on|off   the folders and sources in the app's sidebar, with how many articles are unread
   otr theme -five on|off      lists to read that stop every five articles; off, they go on
   otr theme -suggest on|off   the rules the app proposes above a list
+  otr theme -read-at-end on|off   an article is marked read when its end is reached; off, only you mark it
+  otr theme -five-first on|off   the app opens on the five of today; off, on every unread article by date
+  otr theme -key NAME=KEY,KEY   a keyboard shortcut of the app, such as next=j,↓ or markRead=m,Shift+m; NAME= turns it off,
+                           and -key reset goes back to the app's own
   otr mcp                  the settings for an MCP client, such as Claude
   otr skill [-mcp]         the guide for an AI agent that uses otr (or, with -mcp, the MCP server); no sign-in needed
   otr version              this otr's version
@@ -529,6 +543,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	fs.SetOutput(io.Discard)
 	asJSON := fs.Bool("json", false, "")
 	all := fs.Bool("all", false, "")
+	only := fs.String("only", "", "")
 	source := fs.String("source", "", "")
 	label := fs.String("label", "", "")
 	order := fs.String("order", "", "")
@@ -622,11 +637,17 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	markdown := fs.Bool("markdown", false, "")
 	outFile := fs.String("o", "", "")
 	into := fs.String("into", "", "")
+	mailAddress := fs.String("address", "", "")
 	check := fs.Bool("check", false, "")
 	themeFile := fs.String("file", "", "")
 	folders := fs.String("folders", "", "")
 	five := fs.String("five", "", "")
 	suggest := fs.String("suggest", "", "")
+	fiveFirst := fs.String("five-first", "", "")
+	readAtEnd := fs.String("read-at-end", "", "")
+	var keys []string
+	fs.Func("key", "", func(v string) error { keys = append(keys, v); return nil })
+	arrange := fs.Bool("arrange", false, "")
 	saidFile := fs.String("transcript", "", "")
 	mcp := fs.Bool("mcp", false, "")
 	period := fs.String("period", "30", "")
@@ -638,6 +659,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	write := fs.Bool("write", false, "")
 	makeIt := fs.Bool("make", false, "")
 	remove := fs.Bool("remove", false, "")
+	first := fs.Bool("next", false, "")
+	fill := fs.Int("fill", 0, "")
+	clearAll := fs.Bool("clear", false, "")
 	translate := fs.Bool("translate", false, "")
 	question := fs.String("question", "", "")
 	soonID := fs.String("soon", "", "")
@@ -776,9 +800,15 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		fmt.Fprintf(out, "%s <%s>, on %s\n", st.Me.Name, st.Me.Email, c.URL)
 		return nil
 	case "theme":
-		return theme(ctx, c, words, *themeFile, *rm, map[string]string{"sidebarFolders": *folders, "fiveAtATime": *five, "suggestions": *suggest}, *asJSON, out)
+		return theme(ctx, c, words, *themeFile, *rm, map[string]string{"sidebarFolders": *folders, "fiveAtATime": *five, "suggestions": *suggest, "readAtEnd": *readAtEnd, "fiveFirst": *fiveFirst}, keys, *asJSON, out)
 	case "sources":
 		path, body := "/api/v1/sources", any(nil)
+		if *arrange {
+			if err := c.call(ctx, "PUT", path+"/order", map[string]any{"folders": arrangement(words)}, nil); err != nil {
+				return err
+			}
+			words = nil
+		}
 		if folder != nil || every != nil || weight != nil || pages != nil || proxy != nil || *unfollow {
 			if len(words) == 0 {
 				return errors.New("otr sources ID… -folder NAME | -every MIN | -weight N | -pages opened|always|never | -proxy on|off | -unfollow")
@@ -945,10 +975,10 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			q.Set("order", *order)
 		}
 		if *remember {
-			if *order == "" || (*source == "") == (folder == nil) {
-				return errors.New("otr list -source ID | -folder NAME -order oldest|newest -remember")
+			if *order == "" && *show == "" || (*source == "") == (folder == nil) {
+				return errors.New("otr list -source ID | -folder NAME [-order oldest|newest] [-show unread|all|read] -remember")
 			}
-			in := map[string]string{"source": *source, "folder": q.Get("folder"), "order": *order}
+			in := map[string]string{"source": *source, "folder": q.Get("folder"), "order": *order, "show": *show}
 			if err := c.call(ctx, "PUT", "/api/v1/items/order", in, nil); err != nil {
 				return err
 			}
@@ -1232,6 +1262,69 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 				how = "heard to " + clock(a.Position)
 			}
 			fmt.Fprintf(t, "%d\t%s\t%s\t%s\n", a.ID, how, a.Source, a.Title)
+		}
+		return t.Flush()
+	case "queue":
+		type step struct {
+			method, path string
+			body         any
+		}
+		steps := []step{{"GET", "/api/v1/queue", nil}}
+		switch {
+		case *clearAll && len(words) == 0:
+			steps[0] = step{"PUT", "/api/v1/queue", map[string]any{"ids": []int64{}}}
+		case *fill > 0 && len(words) == 0:
+			steps[0] = step{"POST", "/api/v1/queue/fill", map[string]int{"minutes": *fill}}
+		case len(words) > 0:
+			list, err := ids()
+			if err != nil {
+				return err
+			}
+			if *remove {
+				steps = nil
+				for _, id := range list {
+					steps = append(steps, step{"DELETE", fmt.Sprintf("/api/v1/queue/%d", id), nil})
+				}
+				break
+			}
+			body := map[string]any{"ids": list}
+			if *first {
+				body["after"] = 0
+			}
+			steps[0] = step{"POST", "/api/v1/queue", body}
+		case *remove || *first || *clearAll:
+			return errors.New("otr queue ID… [-next | -remove], or otr queue -fill MINUTES, -clear")
+		}
+		var answer json.RawMessage
+		for _, s := range steps {
+			if err := c.call(ctx, s.method, s.path, s.body, &answer); err != nil {
+				return err
+			}
+		}
+		if *asJSON {
+			fmt.Fprintln(out, string(answer))
+			return nil
+		}
+		var r struct {
+			Items []struct {
+				article
+				Position, Duration int
+			}
+		}
+		if err := json.Unmarshal(answer, &r); err != nil {
+			return err
+		}
+		if len(r.Items) == 0 {
+			fmt.Fprintln(out, "Nothing is lined up.")
+			return nil
+		}
+		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		for _, a := range r.Items {
+			long := ""
+			if a.Duration > 0 {
+				long = clock(a.Duration - a.Position)
+			}
+			fmt.Fprintf(t, "%d\t%s\t%s\t%s\n", a.ID, long, a.Source, a.Title)
 		}
 		return t.Flush()
 	case "explore":
@@ -1817,6 +1910,58 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintln(t, show(x))
 		}
 		return t.Flush()
+	case "follows":
+		if len(words) != 1 {
+			return errors.New("otr follows ACCOUNT [-only NAME,… | -all] [-folder NAME]")
+		}
+		if *all || *only != "" {
+			body := map[string]any{"account": words[0], "all": *all, "only": splitList(*only)}
+			if folder != nil {
+				body["folder"] = *folder
+			}
+			if *asJSON {
+				return raw("POST", "/api/v1/sources/follows", body)
+			}
+			var r struct{ Message string }
+			if err := c.call(ctx, "POST", "/api/v1/sources/follows", body, &r); err != nil {
+				return err
+			}
+			fmt.Fprintln(out, r.Message+".")
+			return nil
+		}
+		path := "/api/v1/sources/follows?" + url.Values{"account": {words[0]}}.Encode()
+		if *asJSON {
+			return raw("GET", path, nil)
+		}
+		var r struct {
+			People []struct {
+				Name, Handle string
+				Following    bool
+			}
+			Left int
+			More bool
+		}
+		if err := c.call(ctx, "GET", path, nil, &r); err != nil {
+			return err
+		}
+		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		for _, p := range r.People {
+			mark := ""
+			if p.Following {
+				mark = "followed"
+			}
+			fmt.Fprintf(t, "%s\t%s\t%s\n", p.Handle, p.Name, mark)
+		}
+		if err := t.Flush(); err != nil {
+			return err
+		}
+		if r.More {
+			fmt.Fprintln(out, "There are more: these are the first.")
+		}
+		if r.Left > 0 {
+			fmt.Fprintf(out, "Left out, on networks without a feed: %d.\n", r.Left)
+		}
+		return nil
 	case "add":
 		if len(words) != 1 {
 			return errors.New("otr add URL [-folder NAME] [-list PATH] [-login NAME]")
@@ -2731,6 +2876,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		switch {
 		case *check:
 			path, method = "/api/v1/mail/check", "POST"
+		case *mailAddress == "new":
+			path, method = "/api/v1/mail/address", "POST"
+		case *mailAddress == "off":
+			path, method = "/api/v1/mail/address", "DELETE"
+		case *mailAddress != "":
+			return errors.New(`-address is "new" or "off"`)
 		case *follow != "" || *dismiss != "":
 			in := map[string]any{"follow": splitList(*follow), "dismiss": splitList(*dismiss)}
 			if folder != nil {
@@ -2744,6 +2895,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		var v struct {
 			Connected                      bool
 			Address, Folder, Mode, Problem string
+			Letters                        string
 			CheckedAt                      *time.Time
 			Senders                        []struct {
 				Address, Name, LastSubject string
@@ -2763,6 +2915,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(out, ", read %s", v.CheckedAt.Local().Format("2 Jan 15:04"))
 		}
 		fmt.Fprintln(out)
+		if v.Letters != "" {
+			fmt.Fprintf(out, "Subscribe with %s: who writes there is followed.\n", v.Letters)
+		}
 		if v.Problem != "" {
 			fmt.Fprintln(out, v.Problem)
 		}
@@ -3090,4 +3245,23 @@ func sayActions(then []ruleActionOut) string {
 		all = append(all, strings.TrimSpace(a.Do+" "+a.Label+a.Until))
 	}
 	return strings.Join(all, ", ")
+}
+
+// folderOrder is one folder of an arrangement, with the ids of its first sources.
+type folderOrder struct {
+	Folder  string   `json:"folder"`
+	Sources []string `json:"sources"`
+}
+
+// arrangement reads FOLDER or FOLDER:ID,ID words. A folder may have a colon in its name: the ids are after the last.
+func arrangement(words []string) []folderOrder {
+	all := []folderOrder{}
+	for _, w := range words {
+		f := folderOrder{Folder: w, Sources: []string{}}
+		if i := strings.LastIndex(w, ":"); i >= 0 && !strings.Contains(w[i:], " ") {
+			f.Folder, f.Sources = w[:i], strings.Split(w[i+1:], ",")
+		}
+		all = append(all, f)
+	}
+	return all
 }

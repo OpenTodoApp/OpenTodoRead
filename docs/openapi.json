@@ -38,6 +38,11 @@
         "description": "An API token, `otr_…`, made in Settings › Connected apps or with `otr login`.",
         "scheme": "bearer",
         "type": "http"
+      },
+      "widget": {
+        "description": "The key of a phone's widget, `otw_…`, which opens its own routes only.",
+        "scheme": "bearer",
+        "type": "http"
       }
     }
   },
@@ -642,11 +647,21 @@
                     "fiveAtATime": {
                       "type": "boolean"
                     },
+                    "fiveFirst": {
+                      "type": "boolean"
+                    },
+                    "keys": {
+                      "properties": {},
+                      "type": "object"
+                    },
                     "light": {
                       "type": "string"
                     },
                     "mode": {
                       "type": "string"
+                    },
+                    "readAtEnd": {
+                      "type": "boolean"
                     },
                     "sidebarFolders": {
                       "type": "boolean"
@@ -685,8 +700,11 @@
                     "accent",
                     "dark",
                     "fiveAtATime",
+                    "fiveFirst",
+                    "keys",
                     "light",
                     "mode",
+                    "readAtEnd",
                     "sidebarFolders",
                     "suggestions",
                     "themes"
@@ -708,7 +726,7 @@
             "description": "Unauthorized: `signed_out`"
           }
         },
-        "summary": "The mode, the theme used for light and the one for dark, the person's own accent (`#rrggbb`, empty for the theme's), whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), whether the lists to read stop every five articles (`fiveAtATime`) and the app proposes rules (`suggestions`), and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document).",
+        "summary": "The mode, the theme used for light and the one for dark, the person's own accent (`#rrggbb`, empty for the theme's), whether the sidebar lists the folders and sources with their unread counts (`sidebarFolders`), whether the lists to read stop every five articles (`fiveAtATime`) and the app proposes rules (`suggestions`), whether an article is read when its end is reached (`readAtEnd`), whether the app opens on the five of today or on every unread article by date (`fiveFirst`), the keyboard shortcuts the person changed (`keys`), and every theme: those that come with OpenTodo (`builtin:…`) and the person's own (`user:…`, with their document).",
         "tags": [
           "Appearance"
         ]
@@ -730,8 +748,26 @@
                   "fiveAtATime": {
                     "type": "boolean"
                   },
+                  "keys": {
+                    "properties": {
+                      "next": {
+                        "items": {
+                          "type": "string"
+                        },
+                        "type": "array"
+                      },
+                      "skip": {
+                        "items": {},
+                        "type": "array"
+                      }
+                    },
+                    "type": "object"
+                  },
                   "mode": {
                     "type": "string"
+                  },
+                  "readAtEnd": {
+                    "type": "boolean"
                   },
                   "sidebarFolders": {
                     "type": "boolean"
@@ -761,11 +797,32 @@
                     "fiveAtATime": {
                       "type": "boolean"
                     },
+                    "fiveFirst": {
+                      "type": "boolean"
+                    },
+                    "keys": {
+                      "properties": {
+                        "next": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        },
+                        "skip": {
+                          "items": {},
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    },
                     "light": {
                       "type": "string"
                     },
                     "mode": {
                       "type": "string"
+                    },
+                    "readAtEnd": {
+                      "type": "boolean"
                     },
                     "sidebarFolders": {
                       "type": "boolean"
@@ -804,8 +861,11 @@
                     "accent",
                     "dark",
                     "fiveAtATime",
+                    "fiveFirst",
+                    "keys",
                     "light",
                     "mode",
+                    "readAtEnd",
                     "sidebarFolders",
                     "suggestions",
                     "themes"
@@ -824,7 +884,7 @@
                 }
               }
             },
-            "description": "Bad Request: `accent`, `theme`, `unclear`"
+            "description": "Bad Request: `accent`, `keys`, `theme`, `unclear`"
           },
           "401": {
             "content": {
@@ -918,14 +978,24 @@
                     "fiveAtATime": {
                       "type": "boolean"
                     },
+                    "fiveFirst": {
+                      "type": "boolean"
+                    },
                     "id": {
                       "type": "string"
+                    },
+                    "keys": {
+                      "properties": {},
+                      "type": "object"
                     },
                     "light": {
                       "type": "string"
                     },
                     "mode": {
                       "type": "string"
+                    },
+                    "readAtEnd": {
+                      "type": "boolean"
                     },
                     "sidebarFolders": {
                       "type": "boolean"
@@ -1019,9 +1089,12 @@
                     "accent",
                     "dark",
                     "fiveAtATime",
+                    "fiveFirst",
                     "id",
+                    "keys",
                     "light",
                     "mode",
+                    "readAtEnd",
                     "sidebarFolders",
                     "suggestions",
                     "themes"
@@ -1098,11 +1171,21 @@
                     "fiveAtATime": {
                       "type": "boolean"
                     },
+                    "fiveFirst": {
+                      "type": "boolean"
+                    },
+                    "keys": {
+                      "properties": {},
+                      "type": "object"
+                    },
                     "light": {
                       "type": "string"
                     },
                     "mode": {
                       "type": "string"
+                    },
+                    "readAtEnd": {
+                      "type": "boolean"
                     },
                     "sidebarFolders": {
                       "type": "boolean"
@@ -1196,8 +1279,11 @@
                     "accent",
                     "dark",
                     "fiveAtATime",
+                    "fiveFirst",
+                    "keys",
                     "light",
                     "mode",
+                    "readAtEnd",
                     "sidebarFolders",
                     "suggestions",
                     "themes"
@@ -2492,7 +2578,7 @@
             "description": "Unprocessable Entity: `document_broken`"
           }
         },
-        "summary": "Puts a file (the body, as it is, up to 50 MB; its name in ?name=) in Later as an article: EPUB, PDF, Markdown, text or HTML. The original stays beside it. The same file again is the same article. document_locked says that it has a password or the lock of its shop.",
+        "summary": "Puts a file (the body, as it is, up to 50 MB; its name in ?name=) in Later as an article: EPUB, PDF, Word (.docx), pictures, Markdown, text or HTML. The original stays beside it. The same file again is the same article. document_locked says that it has a password or the lock of its shop.",
         "tags": [
           "Articles"
         ]
@@ -3350,6 +3436,12 @@
         "responses": {
           "200": {
             "content": {
+              "image/jpeg": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
               "image/png": {
                 "schema": {
                   "format": "binary",
@@ -3678,12 +3770,14 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": false,
                 "properties": {
                   "folder": {
                     "type": "string"
                   },
                   "order": {
+                    "type": "string"
+                  },
+                  "show": {
                     "type": "string"
                   },
                   "source": {
@@ -3708,7 +3802,7 @@
                 }
               }
             },
-            "description": "Bad Request: `order`, `unclear`"
+            "description": "Bad Request: `order`, `show`, `unclear`"
           },
           "401": {
             "content": {
@@ -3731,7 +3825,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Remembers the order, newest or oldest first, of the list of a source or of a folder; the app lists it so on every device.",
+        "summary": "Remembers the order of the list of a source or of a folder, newest or oldest first, and what it shows: unread, all or read; the app lists it so on every device.",
         "tags": [
           "Articles"
         ]
@@ -3884,6 +3978,9 @@
                         },
                         "content": {
                           "type": "string"
+                        },
+                        "duration": {
+                          "type": "integer"
                         },
                         "echo": {
                           "properties": {
@@ -4088,7 +4185,7 @@
                 }
               }
             },
-            "description": "Unauthorized: `signed_out`"
+            "description": "Unauthorized: `signed_out`, `token`"
           }
         },
         "summary": "One article with its safe content, its state, its story and what it echoes.",
@@ -4413,6 +4510,24 @@
           "200": {
             "content": {
               "application/epub+zip": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "application/vnd.openxmlformats-officedocument.wordprocessingml.document": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "image/png": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
+              },
+              "text/markdown": {
                 "schema": {
                   "format": "binary",
                   "type": "string"
@@ -6337,11 +6452,71 @@
               "application/json": {
                 "schema": {
                   "properties": {
+                    "address": {
+                      "type": "string"
+                    },
+                    "checkedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
                     "connected": {
                       "type": "boolean"
                     },
+                    "folder": {
+                      "type": "string"
+                    },
+                    "host": {
+                      "type": "string"
+                    },
+                    "letters": {
+                      "type": "string"
+                    },
+                    "login": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
                     "senders": {
-                      "items": {},
+                      "items": {
+                        "properties": {
+                          "address": {
+                            "type": "string"
+                          },
+                          "dismissed": {
+                            "type": "boolean"
+                          },
+                          "following": {
+                            "type": "boolean"
+                          },
+                          "lastAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "lastSubject": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "perWeek": {
+                            "type": "number"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "address",
+                          "dismissed",
+                          "following",
+                          "lastAt",
+                          "lastSubject",
+                          "name",
+                          "perWeek"
+                        ],
+                        "type": "object"
+                      },
                       "type": "array"
                     }
                   },
@@ -6363,7 +6538,7 @@
                 }
               }
             },
-            "description": "Unauthorized: `signed_out`"
+            "description": "Unauthorized: `signed_out`, `token`"
           }
         },
         "summary": "The person's mailbox, how it is read, and who sends newsletters there.",
@@ -6530,6 +6705,216 @@
         ]
       }
     },
+    "/api/v1/mail/address": {
+      "delete": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "deleteMailAddress",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "address": {
+                      "type": "string"
+                    },
+                    "checkedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "connected": {
+                      "type": "boolean"
+                    },
+                    "folder": {
+                      "type": "string"
+                    },
+                    "host": {
+                      "type": "string"
+                    },
+                    "login": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "senders": {
+                      "items": {
+                        "properties": {
+                          "address": {
+                            "type": "string"
+                          },
+                          "dismissed": {
+                            "type": "boolean"
+                          },
+                          "following": {
+                            "type": "boolean"
+                          },
+                          "lastAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "lastSubject": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "perWeek": {
+                            "type": "number"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "address",
+                          "dismissed",
+                          "following",
+                          "lastAt",
+                          "lastSubject",
+                          "name",
+                          "perWeek"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "address",
+                    "checkedAt",
+                    "connected",
+                    "folder",
+                    "host",
+                    "login",
+                    "mode",
+                    "senders"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          }
+        },
+        "summary": "Ends the address made for newsletters; the sources it brought stay.",
+        "tags": [
+          "Mail"
+        ]
+      },
+      "post": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "postMailAddress",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "address": {
+                      "type": "string"
+                    },
+                    "checkedAt": {
+                      "format": "date-time",
+                      "type": "string"
+                    },
+                    "connected": {
+                      "type": "boolean"
+                    },
+                    "folder": {
+                      "type": "string"
+                    },
+                    "host": {
+                      "type": "string"
+                    },
+                    "letters": {
+                      "type": "string"
+                    },
+                    "login": {
+                      "type": "string"
+                    },
+                    "mode": {
+                      "type": "string"
+                    },
+                    "senders": {
+                      "items": {},
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "address",
+                    "checkedAt",
+                    "connected",
+                    "folder",
+                    "host",
+                    "letters",
+                    "login",
+                    "mode",
+                    "senders"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `mail_none`"
+          }
+        },
+        "summary": "Makes an address of the mailbox for newsletters (name+read-secret@domain), in place of the one of before: who writes to it is followed by itself.",
+        "tags": [
+          "Mail"
+        ]
+      }
+    },
     "/api/v1/mail/check": {
       "post": {
         "description": "Signed in, with a session or a token. Closed on the public demo.",
@@ -6554,6 +6939,9 @@
                       "type": "string"
                     },
                     "host": {
+                      "type": "string"
+                    },
+                    "letters": {
                       "type": "string"
                     },
                     "login": {
@@ -11487,7 +11875,7 @@
             "description": "Forbidden: `demo`"
           }
         },
-        "summary": "Imports sources from OPML (up to 2 MB), with their folders.",
+        "summary": "Imports sources from OPML (up to 2 MB), with their folders, or from the file of the accounts you follow that Mastodon and YouTube give.",
         "tags": [
           "Sources"
         ]
@@ -12125,6 +12513,568 @@
         ]
       }
     },
+    "/api/v1/queue": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getQueue",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "duration": {
+                            "type": "integer"
+                          },
+                          "enclosureType": {
+                            "type": "string"
+                          },
+                          "enclosureUrl": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "labels": {
+                            "items": {},
+                            "type": "array"
+                          },
+                          "listenedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "minutes": {
+                            "type": "integer"
+                          },
+                          "position": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "read": {
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "touched": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "labels",
+                          "minutes",
+                          "published",
+                          "read",
+                          "source",
+                          "sourceId",
+                          "state",
+                          "summary",
+                          "title",
+                          "url"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "What is lined up to hear, the next one first: episodes and articles.",
+        "tags": [
+          "Listening"
+        ]
+      },
+      "post": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "postQueue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "after": {
+                    "type": "integer"
+                  },
+                  "ids": {
+                    "items": {
+                      "type": "integer"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "duration": {
+                            "type": "integer"
+                          },
+                          "enclosureType": {
+                            "type": "string"
+                          },
+                          "enclosureUrl": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "labels": {
+                            "items": {},
+                            "type": "array"
+                          },
+                          "minutes": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "read": {
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "labels",
+                          "minutes",
+                          "published",
+                          "read",
+                          "source",
+                          "sourceId",
+                          "state",
+                          "summary",
+                          "title",
+                          "url"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `queue`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `queue_item`"
+          }
+        },
+        "summary": "Lines up articles or episodes in the order given: at the end, or after the one whose id is `after`, 0 for the start. Those there already move. Up to 500.",
+        "tags": [
+          "Listening"
+        ]
+      },
+      "put": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "putQueue",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "ids": {
+                    "items": {},
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "items": {
+                      "items": {},
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `queue`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "Replaces the whole queue; no ids empty it.",
+        "tags": [
+          "Listening"
+        ]
+      }
+    },
+    "/api/v1/queue/fill": {
+      "post": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "postQueueFill",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "minutes": {
+                    "type": "integer"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "duration": {
+                            "type": "integer"
+                          },
+                          "enclosureType": {
+                            "type": "string"
+                          },
+                          "enclosureUrl": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "integer"
+                          },
+                          "labels": {
+                            "items": {},
+                            "type": "array"
+                          },
+                          "listenedAt": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "minutes": {
+                            "type": "integer"
+                          },
+                          "position": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "read": {
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "touched": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "labels",
+                          "minutes",
+                          "published",
+                          "read",
+                          "source",
+                          "sourceId",
+                          "state",
+                          "summary",
+                          "title",
+                          "url"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `queue`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "Lines up episodes that fit in some minutes: those half heard first, then the newest nobody started.",
+        "tags": [
+          "Listening"
+        ]
+      }
+    },
+    "/api/v1/queue/{id}": {
+      "delete": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "deleteQueueId",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "items": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "labels": {
+                            "items": {},
+                            "type": "array"
+                          },
+                          "minutes": {
+                            "type": "integer"
+                          },
+                          "published": {
+                            "format": "date-time",
+                            "type": "string"
+                          },
+                          "read": {
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "sourceId": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "labels",
+                          "minutes",
+                          "published",
+                          "read",
+                          "source",
+                          "sourceId",
+                          "state",
+                          "summary",
+                          "title",
+                          "url"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "Takes one out of the queue, without marking it heard.",
+        "tags": [
+          "Listening"
+        ]
+      }
+    },
     "/api/v1/rules": {
       "get": {
         "description": "Signed in, with a session or a token.",
@@ -12275,6 +13225,34 @@
                   },
                   "sourceId": {
                     "type": "string"
+                  },
+                  "then": {
+                    "items": {
+                      "properties": {
+                        "do": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  },
+                  "when": {
+                    "items": {
+                      "properties": {
+                        "field": {
+                          "type": "string"
+                        },
+                        "values": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
                   },
                   "words": {
                     "items": {
@@ -14111,6 +15089,14 @@
                     "later": {
                       "type": "integer"
                     },
+                    "shows": {
+                      "properties": {
+                        "Air": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
                     "sources": {
                       "items": {
                         "properties": {
@@ -14180,6 +15166,9 @@
                           "proxy": {
                             "type": "boolean"
                           },
+                          "show": {
+                            "type": "string"
+                          },
                           "siteUrl": {
                             "type": "string"
                           },
@@ -14227,6 +15216,7 @@
                   "required": [
                     "care",
                     "later",
+                    "shows",
                     "sources"
                   ],
                   "type": "object"
@@ -14557,6 +15547,10 @@
                     "later": {
                       "type": "integer"
                     },
+                    "shows": {
+                      "properties": {},
+                      "type": "object"
+                    },
                     "sources": {
                       "items": {
                         "properties": {
@@ -14661,6 +15655,7 @@
                   "required": [
                     "care",
                     "later",
+                    "shows",
                     "sources"
                   ],
                   "type": "object"
@@ -14711,6 +15706,454 @@
           }
         },
         "summary": "One change to up to 500 sources at once: folder, interval, weight in the five, when their articles are read whole, or unfollow.",
+        "tags": [
+          "Sources"
+        ]
+      }
+    },
+    "/api/v1/sources/follows": {
+      "get": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "getSourcesFollows",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "account",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "left": {
+                      "type": "integer"
+                    },
+                    "more": {
+                      "type": "boolean"
+                    },
+                    "network": {
+                      "type": "string"
+                    },
+                    "people": {
+                      "items": {
+                        "properties": {
+                          "following": {
+                            "type": "boolean"
+                          },
+                          "handle": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "siteUrl": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "following",
+                          "handle",
+                          "name",
+                          "siteUrl",
+                          "url"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "left",
+                    "more",
+                    "network",
+                    "people"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `not_account`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `follows_hidden`"
+          }
+        },
+        "summary": "The accounts that a public Bluesky or Mastodon account follows, each with its feed, and whether Read follows it already.",
+        "tags": [
+          "Sources"
+        ]
+      },
+      "post": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "postSourcesFollows",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "account": {
+                    "type": "string"
+                  },
+                  "folder": {
+                    "type": "string"
+                  },
+                  "only": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "added": {
+                      "type": "integer"
+                    },
+                    "full": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "skipped": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "added",
+                    "full",
+                    "message",
+                    "skipped"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `which_accounts`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          }
+        },
+        "summary": "Follows as sources the accounts that a Bluesky or Mastodon account follows: those named, or all.",
+        "tags": [
+          "Sources"
+        ]
+      }
+    },
+    "/api/v1/sources/order": {
+      "put": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "putSourcesOrder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "additionalProperties": false,
+                "properties": {
+                  "folders": {
+                    "items": {
+                      "properties": {
+                        "folder": {
+                          "type": "string"
+                        },
+                        "sources": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "care": {
+                      "properties": {
+                        "all": {
+                          "type": "integer"
+                        },
+                        "folders": {
+                          "type": "integer"
+                        },
+                        "groups": {
+                          "properties": {
+                            "broken": {
+                              "type": "integer"
+                            },
+                            "loved": {
+                              "type": "integer"
+                            },
+                            "never": {
+                              "type": "integer"
+                            },
+                            "quiet": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "broken",
+                            "loved",
+                            "never",
+                            "quiet"
+                          ],
+                          "type": "object"
+                        },
+                        "week": {
+                          "properties": {
+                            "articles": {
+                              "type": "integer"
+                            },
+                            "few": {
+                              "type": "integer"
+                            },
+                            "opened": {
+                              "type": "integer"
+                            }
+                          },
+                          "required": [
+                            "articles",
+                            "few",
+                            "opened"
+                          ],
+                          "type": "object"
+                        }
+                      },
+                      "required": [
+                        "all",
+                        "folders",
+                        "groups",
+                        "week"
+                      ],
+                      "type": "object"
+                    },
+                    "later": {
+                      "type": "integer"
+                    },
+                    "shows": {
+                      "properties": {},
+                      "type": "object"
+                    },
+                    "sources": {
+                      "items": {
+                        "properties": {
+                          "articles30": {
+                            "type": "integer"
+                          },
+                          "care": {
+                            "type": "string"
+                          },
+                          "every": {
+                            "type": "integer"
+                          },
+                          "folder": {
+                            "type": "string"
+                          },
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "opened30": {
+                            "type": "integer"
+                          },
+                          "openedWeeks": {
+                            "items": {
+                              "type": "integer"
+                            },
+                            "type": "array"
+                          },
+                          "pages": {
+                            "type": "string"
+                          },
+                          "proxy": {
+                            "type": "boolean"
+                          },
+                          "siteUrl": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "unread": {
+                            "type": "integer"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "weeks": {
+                            "items": {
+                              "type": "integer"
+                            },
+                            "type": "array"
+                          },
+                          "weight": {
+                            "type": "integer"
+                          }
+                        },
+                        "required": [
+                          "articles30",
+                          "care",
+                          "every",
+                          "folder",
+                          "id",
+                          "name",
+                          "opened30",
+                          "openedWeeks",
+                          "pages",
+                          "proxy",
+                          "siteUrl",
+                          "title",
+                          "unread",
+                          "url",
+                          "weeks",
+                          "weight"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "care",
+                    "later",
+                    "shows",
+                    "sources"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `arrange`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Not Found: `not_found`"
+          }
+        },
+        "summary": "The person's own order of the folders and of the sources in each; a source goes into the folder it is named in, what is not named follows, and with no folders all go by name.",
         "tags": [
           "Sources"
         ]
@@ -14867,6 +16310,9 @@
                         },
                         "minutes": {
                           "type": "integer"
+                        },
+                        "network": {
+                          "type": "string"
                         },
                         "perDay": {
                           "type": "number"
@@ -15176,6 +16622,10 @@
                     "later": {
                       "type": "integer"
                     },
+                    "shows": {
+                      "properties": {},
+                      "type": "object"
+                    },
                     "sources": {
                       "items": {
                         "properties": {
@@ -15277,6 +16727,7 @@
                   "required": [
                     "care",
                     "later",
+                    "shows",
                     "sources"
                   ],
                   "type": "object"
@@ -15414,6 +16865,10 @@
                     "later": {
                       "type": "integer"
                     },
+                    "shows": {
+                      "properties": {},
+                      "type": "object"
+                    },
                     "sources": {
                       "items": {
                         "properties": {
@@ -15517,6 +16972,7 @@
                   "required": [
                     "care",
                     "later",
+                    "shows",
                     "sources"
                   ],
                   "type": "object"
@@ -15660,6 +17116,10 @@
                     "later": {
                       "type": "integer"
                     },
+                    "shows": {
+                      "properties": {},
+                      "type": "object"
+                    },
                     "sources": {
                       "items": {
                         "properties": {
@@ -15767,6 +17227,7 @@
                   "required": [
                     "care",
                     "later",
+                    "shows",
                     "sources"
                   ],
                   "type": "object"
@@ -15904,6 +17365,10 @@
                     "later": {
                       "type": "integer"
                     },
+                    "shows": {
+                      "properties": {},
+                      "type": "object"
+                    },
                     "sources": {
                       "items": {
                         "properties": {
@@ -16017,6 +17482,7 @@
                   "required": [
                     "care",
                     "later",
+                    "shows",
                     "sources"
                   ],
                   "type": "object"
@@ -17592,7 +19058,7 @@
                 }
               }
             },
-            "description": "Unauthorized: `signed_out`"
+            "description": "Unauthorized: `signed_out`, `token`"
           }
         },
         "summary": "The person's five of today, each with why it was chosen and its signals, and the next best beyond them; chosen at the first call of the day.",
@@ -19509,7 +20975,7 @@
                 }
               }
             },
-            "description": "Unauthorized: `signed_out`"
+            "description": "Unauthorized: `signed_out`, `token`"
           },
           "403": {
             "content": {
@@ -20124,6 +21590,151 @@
         "summary": "Marks what a watcher found as seen.",
         "tags": [
           "Watchers"
+        ]
+      }
+    },
+    "/api/v1/widget/key": {
+      "delete": {
+        "description": "With the key of a phone's widget, `otw_…`, as the bearer, and nothing else.",
+        "operationId": "deleteWidgetKey",
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        },
+        "security": [
+          {
+            "widget": []
+          }
+        ],
+        "summary": "Ends the widget's key it is called with.",
+        "tags": [
+          "Your five"
+        ]
+      },
+      "post": {
+        "description": "Signed in, with a session or a token. A person in the app, not a token. Closed on the public demo.",
+        "operationId": "postWidgetKey",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "key": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "key"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`, `token`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`, `humans_only`"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "summary": "Makes the key of the widget on the phone signed in, in place of the one it had: it opens the five for the widget and nothing else, and ends with the phone's sign-in. In the app: a token cannot.",
+        "tags": [
+          "Your five"
+        ]
+      }
+    },
+    "/api/v1/widget/today": {
+      "get": {
+        "description": "With the key of a phone's widget, `otw_…`, as the bearer, and nothing else.",
+        "operationId": "getWidgetToday",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "picks": {
+                      "items": {
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "minutes": {
+                            "type": "integer"
+                          },
+                          "read": {
+                            "type": "boolean"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "minutes",
+                          "read",
+                          "source",
+                          "title"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "picks"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `widget_key`"
+          }
+        },
+        "security": [
+          {
+            "widget": []
+          }
+        ],
+        "summary": "The five of today as a phone's widget shows them, with the widget's own key as the bearer; chosen at the first call of the day.",
+        "tags": [
+          "Your five"
         ]
       }
     }

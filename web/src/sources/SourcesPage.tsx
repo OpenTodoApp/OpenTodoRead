@@ -147,6 +147,12 @@ export function SourcesPage({
             load()
             onChanged()
           }}
+          onManyFollowed={(n) => {
+            setAdding(false)
+            setNote(words.imported(n))
+            load()
+            onChanged()
+          }}
           onMailFollowed={(n) => {
             setAdding(false)
             if (n > 0) setNote(words.mailFollowed(n))

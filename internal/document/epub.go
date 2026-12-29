@@ -172,8 +172,11 @@ func bodyOf(page string) string {
 	return page
 }
 
-// Image reads a picture from inside a book.
-func Image(f io.ReaderAt, size int64, name string) ([]byte, error) {
+// Image reads a picture from inside a file of this type, or the picture that it is.
+func Image(kind string, f io.ReaderAt, size int64, name string) ([]byte, error) {
+	if IsPicture(kind) {
+		return io.ReadAll(io.NewSectionReader(f, 0, min(size, mostImage)))
+	}
 	z, err := zip.NewReader(f, size)
 	if err != nil {
 		return nil, ErrBroken

@@ -18,6 +18,7 @@ export function isPaced(p: Place): boolean {
 export function useList({
   place,
   five,
+  chosen: byChoice,
   words,
   onOut,
   onWatcherSeen,
@@ -27,6 +28,8 @@ export function useList({
   place: Place
   /** Whether the lists to read stop every five articles; Today always does. */
   five: boolean
+  /** Whether the plain list to read is Today, with its five chosen; else it is every unread article, by date. */
+  chosen: boolean
   words: Words
   onOut: () => void
   onWatcherSeen: (w: Watcher) => void
@@ -52,13 +55,13 @@ export function useList({
   const [loaded, setLoaded] = useState(false)
   // Whether the list came from the copy on the device: the server may have a newer one.
   const [copied, setCopied] = useState(false)
-  const paced = isPaced(place) && (five || isToday(place))
+  const paced = isPaced(place) && (five || (byChoice && isToday(place)))
   const shown = paced ? items.filter((i) => batch.includes(i.id)) : items
 
   const load = useCallback(
     async (p: Place) => {
       try {
-        const chosen = isToday(p)
+        const chosen = byChoice && isToday(p)
         const [r, t] = await Promise.all([
           api.items(chosen ? { ...p, order: undefined } : p),
           chosen ? api.today().catch(() => null) : null,
@@ -94,7 +97,7 @@ export function useList({
         setCopied(reach() !== 'server')
       }
     },
-    [onOut, words, onWatcherSeen],
+    [onOut, words, onWatcherSeen, byChoice],
   )
 
   useEffect(() => {

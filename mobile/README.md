@@ -33,7 +33,8 @@ libraries. minSdk 26, targetSdk 36. Application id `app.opentodo.read` (debug bu
   demo" (demo-read.open-todo.app, which is also how store reviewers get in without an account).
 - Then the server's web app in a WebView. Only that origin opens inside; other links go to the browser.
 - Share a link or text to Read: the web app's `/share` sheet (follow the site, what do I know, search).
-- The widget "Your five": today's five as the page last told them, how many are left, each row opens its article.
+- The widget "Your five": today's five, how many are left, each row opens its article. About every hour it asks the server
+  itself, with a key that opens only them (`WidgetServer.kt`).
 - Back closes an open article, then leaves the app.
 - Server down: a native page with "Try again" and "Change server" (also a launcher shortcut).
 - A server that asks for a certificate (mutual TLS): Android's picker of the ones installed on the phone; the app
@@ -53,7 +54,8 @@ committed: `brew install xcodegen`, then `make ios` (or `cd mobile/ios && xcodeg
 - A server that asks for a certificate: the person's `.p12`, its key kept in the app's keychain (`ClientIdentity.swift`).
   The tests talk to a server on the simulator that wants one; the certificates in `ReadTests/Certificates` are theirs.
 - The share extension leaves the shared page in the App Group and opens the app on `/share` (`opentodoread://share`).
-- The widget "Your five" (small, medium, large) reads what the bridge left in the App Group; a row opens
+- The widget "Your five" (small, medium, large) reads what the bridge left in the App Group and asks the
+  server with a key that opens only the five, in the keychain the App Group shares (`WidgetServer.swift`); a row opens
   `opentodoread://item/ID`, which the app turns into `/?item=ID`.
 - The swipe from the left edge goes back in the web history, which closes an article.
 - No offline copy in the app: iOS gives a web view a service worker only for "app-bound domains", which would tie

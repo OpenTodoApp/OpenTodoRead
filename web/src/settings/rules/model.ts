@@ -16,10 +16,24 @@ export const blockIcon: Record<BlockId, IconName> = {
 }
 
 export type Do = RuleAction['do']
-export const ACTIONS: Do[] = ['label', 'keep', 'later', 'read']
-export const actionIcon: Record<Do, IconName> = { label: 'tag', keep: 'bookmark', later: 'clock', read: 'check' }
+export const ACTIONS: Do[] = ['label', 'keep', 'later', 'queue', 'read']
+export const actionIcon: Record<Do, IconName> = {
+  label: 'tag',
+  keep: 'bookmark',
+  later: 'clock',
+  queue: 'list-end',
+  read: 'check',
+}
 export function actionHue(a: RuleAction): Hue {
-  return a.do === 'label' ? hueOf(a.label) : a.do === 'keep' ? 'orange' : a.do === 'later' ? 'violet' : 'slate'
+  return a.do === 'label'
+    ? hueOf(a.label)
+    : a.do === 'keep'
+      ? 'orange'
+      : a.do === 'later'
+        ? 'violet'
+        : a.do === 'queue'
+          ? 'blue'
+          : 'slate'
 }
 
 export const isLength = (c: RuleCondition): c is Extract<RuleCondition, { minutes: number }> =>

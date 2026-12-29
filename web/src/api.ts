@@ -28,7 +28,10 @@ export type Side = 'light' | 'dark'
 export type Theme = { id: string; name: string; author: string; kind: Side; theme?: ThemeDocument }
 /** What can be changed of the appearance; what is left out stays. */
 export type AppearanceChange = Partial<
-  Pick<Appearance, 'mode' | 'accent' | 'sidebarFolders' | 'fiveAtATime' | 'suggestions' | Side>
+  Pick<
+    Appearance,
+    'mode' | 'accent' | 'sidebarFolders' | 'fiveAtATime' | 'suggestions' | 'readAtEnd' | 'fiveFirst' | 'keys' | Side
+  >
 >
 export type Appearance = {
   mode: Mode
@@ -39,6 +42,12 @@ export type Appearance = {
   /** On until the person says otherwise; one kept on the device before they existed has neither. */
   fiveAtATime?: boolean
   suggestions?: boolean
+  /** An article is read once its end is reached. */
+  readAtEnd?: boolean
+  /** The app opens on the five of today; else on every unread article, by date. */
+  fiveFirst?: boolean
+  /** The keyboard shortcuts the person changed (keys/shortcuts.ts). */
+  keys?: Record<string, string[]>
   themes: Theme[]
 }
 export type Source = {
@@ -78,7 +87,13 @@ export type Source = {
   /** Its room in the five, from -2 to 2. */
   weight?: number
   care?: Care
+  /** What the person chose for its list. */
+  show?: ListShow
 }
+/** What the list of a source or a folder shows. */
+export type ListShow = 'unread' | 'all' | 'read'
+/** A folder with the ids of its sources, in order; without a name, those in none. */
+export type Arranged = { folder: string; sources: string[] }
 /** The name and password of a source's site. They only go to the server, which never gives them back. */
 export type Login = { name: string; password: string }
 /** When a source's articles are read whole from their pages, if its feed cuts them. */
@@ -111,6 +126,15 @@ export type Preview = {
   /** The part followed already; it may not be on the page any more. */
   followed?: string
   lists?: PageList[]
+  /** Bluesky or Mastodon, when it is an account there: it may follow others. */
+  network?: string
+}
+/** The accounts that one of Bluesky or Mastodon follows; `left` are those of networks without a feed. */
+export type Follows = {
+  network: string
+  people: { name: string; handle: string; url: string; siteUrl: string; following: boolean }[]
+  left: number
+  more: boolean
 }
 export type PageList = {
   list: string
@@ -190,11 +214,20 @@ export type Mail = {
   login?: string
   folder?: string
   mode?: 'senders' | 'folder'
+  /** The address made for newsletters: who writes to it is followed by itself. */
+  letters?: string
   checkedAt?: string
   problem?: string
   senders: MailSender[]
 }
-export type MailInput = { address: string; host?: string; login?: string; password?: string; folder?: string }
+export type MailInput = {
+  address: string
+  host?: string
+  login?: string
+  password?: string
+  folder?: string
+  mode?: Mail['mode']
+}
 /** What is asked of the AI about words selected in a text. */
 export type PassageAsk = { quote: string; do: 'explain' | 'translate' | 'ask'; question?: string }
 
@@ -295,7 +328,7 @@ export type RuleCondition =
   | { field: 'longer' | 'shorter'; minutes: number }
 export type RuleUntil = 'tomorrow' | 'weekend' | 'someday'
 export type RuleAction =
-  { do: 'read' } | { do: 'keep' } | { do: 'label'; label: string } | { do: 'later'; until: RuleUntil }
+  { do: 'read' } | { do: 'keep' } | { do: 'queue' } | { do: 'label'; label: string } | { do: 'later'; until: RuleUntil }
 /** What a rule says: an article that meets every condition of when gets every action of then. */
 export type RuleBody = { when: RuleCondition[]; then: RuleAction[] }
 export type Rule = RuleBody & { id: string; paused: boolean; hits: number }
@@ -778,7 +811,13 @@ export const api = {
     call<Appearance & { id: string }>('POST', '/api/v1/appearance/themes', { theme, use }),
   removeTheme: (id: string) =>
     call<Appearance>('DELETE', `/api/v1/appearance/themes/${encodeURIComponent(id.replace(/^user:/, ''))}`),
-  sources: () => call<{ sources: Source[]; care?: CareSummary; later?: number }>('GET', '/api/v1/sources'),
+  sources: () =>
+    call<{ sources: Source[]; care?: CareSummary; later?: number; shows?: Record<string, ListShow> }>(
+      'GET',
+      '/api/v1/sources',
+    ),
+  /** The person's own order of the folders and of the sources in each; none is by name again. */
+  arrange: (folders: Arranged[]) => call<{ sources: Source[] }>('PUT', '/api/v1/sources/order', { folders }),
   changeSources: (ids: string[], change: SourcesChange) =>
     call<{ sources: Source[]; care: CareSummary }>('POST', '/api/v1/sources/bulk', { ids, ...change }),
   otd: () => call<OTDView>('GET', '/api/v1/opentodo'),
@@ -793,14 +832,18 @@ export const api = {
   otdItem: (id: number) => call<OTDItem>('GET', `/api/v1/items/${id}/opentodo`),
   otdSend: (id: number) => call<OTDItem>('POST', `/api/v1/items/${id}/opentodo`),
   mail: () => call<Mail>('GET', '/api/v1/mail'),
-  connectMail: (m: MailInput) => call<Mail>('PUT', '/api/v1/mail', { ...m, mode: 'senders' }),
+  connectMail: (m: MailInput) => call<Mail>('PUT', '/api/v1/mail', m),
   disconnectMail: () => call<Mail>('DELETE', '/api/v1/mail'),
   mailServer: (address: string) =>
     call<{ host: string }>('GET', `/api/v1/mail/server?address=${encodeURIComponent(address)}`),
+  mailAddress: (on: boolean) => call<Mail>(on ? 'POST' : 'DELETE', '/api/v1/mail/address'),
   mailSenders: (follow: string[], dismiss: string[], folder: string) =>
     call<Mail>('POST', '/api/v1/mail/senders', { follow, dismiss, folder }),
   previewSource: (url: string, login?: Login) =>
     call<{ preview: Preview }>('POST', '/api/v1/sources/preview', { url, login }),
+  follows: (account: string) => call<Follows>('GET', `/api/v1/sources/follows?account=${encodeURIComponent(account)}`),
+  followFollows: (account: string, only: string[], folder: string) =>
+    call<{ added: number }>('POST', '/api/v1/sources/follows', { account, only, folder }),
   addSource: (url: string, folder: string, list?: string, login?: Login) =>
     call<{ source: Source }>('POST', '/api/v1/sources', { url, folder, list, login }),
   setLogin: (id: string, login: Login) =>
@@ -842,7 +885,8 @@ export const api = {
     return call<{ items: Item[]; next?: string; order: Order; upTo: number }>('GET', `/api/v1/items?${q}`)
   },
   /** Remembers the order of the list of a source or a folder. */
-  setListOrder: (p: { source?: string; folder?: string; order: Order }) => call<void>('PUT', '/api/v1/items/order', p),
+  setListOrder: (p: { source?: string; folder?: string; order?: Order; show?: ListShow }) =>
+    call<void>('PUT', '/api/v1/items/order', p),
   /** What this device keeps to read without a network, most wanted first. */
   offline: () => call<{ articles: Copy[]; kept: Copy[]; sources: string[] }>('GET', '/api/v1/offline'),
   item: (id: number) => call<{ item: Item }>('GET', `/api/v1/items/${id}`),
@@ -979,6 +1023,13 @@ export const api = {
     call<{ pins: Pin[]; chosen: boolean }>('PUT', '/api/v1/pins', {
       pins: pins.map(({ kind, ref }) => ({ kind, ref })),
     }),
+  /** What is lined up to hear, the next one first. Each change answers with the whole of it. */
+  queue: () => call<{ items: Item[] }>('GET', '/api/v1/queue'),
+  /** At the end, or after another one; 0 is the start. Those there already move. */
+  lineUp: (ids: number[], after?: number) => call<{ items: Item[] }>('POST', '/api/v1/queue', { ids, after }),
+  leaveQueue: (id: number) => call<{ items: Item[] }>('DELETE', `/api/v1/queue/${id}`),
+  fillQueue: (minutes: number) => call<{ items: Item[] }>('POST', '/api/v1/queue/fill', { minutes }),
+  clearQueue: () => call<{ items: Item[] }>('PUT', '/api/v1/queue', { ids: [] }),
   halfway: () => call<{ items: Item[] }>('GET', '/api/v1/halfway'),
   /** A few highlights to go back to, others every day. */
   givenBack: (limit: number, category = '') =>

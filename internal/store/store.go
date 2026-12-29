@@ -628,6 +628,28 @@ var migrations = []string{
 	 DELETE FROM picks WHERE item_id IN (SELECT id FROM items WHERE enclosure_url != '' AND lower(enclosure_type) LIKE 'audio/%');`,
 	// 56: the contents a book gives of itself.
 	`ALTER TABLE item_files ADD COLUMN chapters TEXT NOT NULL DEFAULT ''; -- JSON: content.Chapter; empty: it gives none`,
+	// 57: what is lined up to hear.
+	`CREATE TABLE queue (
+	   item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+	   place INTEGER NOT NULL, -- the next one first
+	   added_at INTEGER NOT NULL
+	 ) STRICT;`,
+	// 58: the person's own order of what they follow, and what each list shows.
+	`ALTER TABLE subscriptions ADD COLUMN place INTEGER; -- in its folder; NULL: after those with one, by name
+	 ALTER TABLE subscriptions ADD COLUMN shows TEXT NOT NULL DEFAULT ''; -- unread, all or read; empty: not chosen
+	 CREATE TABLE folder_ways (
+	   folder TEXT PRIMARY KEY,
+	   place INTEGER, -- among the folders; NULL: after those with one, by name
+	   shows TEXT NOT NULL DEFAULT ''
+	 ) STRICT;`,
+	// 59: an address made for newsletters, in the mailbox.
+	`ALTER TABLE mailbox ADD COLUMN letters TEXT NOT NULL DEFAULT '';`,
+	// 60: the keys of the phones' widgets, which open today's five only.
+	`CREATE TABLE widget_keys (
+	   session BLOB PRIMARY KEY REFERENCES sessions(hash) ON DELETE CASCADE, -- the sign-in of the phone, which ends it
+	   hash BLOB NOT NULL UNIQUE,
+	   made_at INTEGER NOT NULL
+	 ) STRICT;`,
 }
 
 const databaseFile = "read.db"

@@ -1,5 +1,5 @@
 import { tellApp } from './appShell'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api, type Item, type Person, type Status } from './api'
 import { Gate } from './Gate'
 import type { Words } from './i18n/words'
@@ -10,6 +10,8 @@ import { tellPlace } from './offline/reads'
 import { createPlayer, type Player } from './player/player'
 import { PlayerBar, playerRoom } from './player/PlayerBar'
 import { createSpeech } from './player/speech'
+import { createQueue } from './player/queue'
+import { QueueContext } from './player/useQueue'
 import { PlayerContext, useShown } from './player/usePlayer'
 import { Reader } from './Reader'
 import { useRoute } from './settings/route'
@@ -20,8 +22,9 @@ export function App({ words, load = api.status }: { words: Words; load?: () => P
   const [status, setStatus] = useState<Status | null>(null)
   const [failed, setFailed] = useState(false)
   const route = useRoute()
-  // The episode the player asks the reader to open.
-  const [wanted, setWanted] = useState<number>()
+  // The episode the player asks the reader to open, or what is lined up.
+  const [wanted, setWanted] = useState<number | 'queue'>()
+  const toQueue = useCallback(() => setWanted('queue'), [])
 
   const refresh = useCallback(() => {
     load().then(
@@ -75,7 +78,7 @@ export function App({ words, load = api.status }: { words: Words; load?: () => P
   if (!status) return null
   if (!status.me) return <Gate words={words} status={status} onIn={signedIn} />
   return (
-    <Playing words={words} silent={status.demo} onOpen={(item) => setWanted(item.id)}>
+    <Playing words={words} silent={status.demo} onOpen={(item) => setWanted(item.id)} onQueue={toQueue}>
       <Reader
         words={words}
         me={status.me}
@@ -96,12 +99,14 @@ function Playing({
   words,
   silent,
   onOpen,
+  onQueue,
   children,
 }: {
   words: Words
   /** The demo plays no episode: it asks nothing of anyone. The device's voice says its articles. */
   silent: boolean
   onOpen: (item: Item) => void
+  onQueue: () => void
   children: ReactNode
 }) {
   // There from the first paint: what opens an episode at once needs to know that it can play.
@@ -120,10 +125,15 @@ function Playing({
       'speechSynthesis' in window ? createSpeech() : null,
     ),
   )
+  const [queue] = useState(() => createQueue(player, api))
+  const lined = useMemo(() => ({ queue, open: onQueue }), [queue, onQueue])
   useEffect(() => {
     const seen = () => {
       if (document.visibilityState === 'hidden') player.tell()
-      else if (navigator.onLine) player.resume()
+      else if (navigator.onLine) {
+        player.resume()
+        void queue.load()
+      }
     }
     seen()
     document.addEventListener('visibilitychange', seen)
@@ -135,15 +145,17 @@ function Playing({
       removeEventListener('pagehide', player.tell)
       player.end()
     }
-  }, [player])
+  }, [player, queue])
   const { now, speed } = useShown(player)
   return (
     <PlayerContext value={player}>
-      <div className={`group/app ${now ? playerRoom : ''}`}>
-        <UpdateNotice words={words} />
-        {children}
-        {now && <PlayerBar words={words} player={player} now={now} speed={speed} onOpen={onOpen} />}
-      </div>
+      <QueueContext value={lined}>
+        <div className={`group/app ${now ? playerRoom : ''}`}>
+          <UpdateNotice words={words} />
+          {children}
+          {now && <PlayerBar words={words} player={player} now={now} speed={speed} onOpen={onOpen} />}
+        </div>
+      </QueueContext>
     </PlayerContext>
   )
 }

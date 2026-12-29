@@ -1,13 +1,16 @@
 package app.opentodo.read
 
 import android.content.Context
+import java.time.Instant
 
 /** What the app keeps: the server's origin, the last five the page told it for the widget, its canvas's colour,
- * and the name of the certificate chosen for the server. */
+ * the key its widget asks the server with, and the name of the certificate chosen for the server. */
 object Prefs {
     private const val FILE = "read"
     private const val ORIGIN = "origin"
     private const val TODAY = "today"
+    private const val SEEN = "seen"
+    private const val WIDGET_KEY = "widgetKey"
     private const val BARS = "bars"
     private const val CERTIFICATE = "certificate"
     private const val CERTIFICATE_FOR = "certificateFor"
@@ -20,14 +23,25 @@ object Prefs {
         prefs(c).edit().apply {
             if (origin == null) remove(ORIGIN) else putString(ORIGIN, origin)
             // Another server's five are not this one's.
-            remove(TODAY)
+            remove(TODAY).remove(SEEN).remove(WIDGET_KEY)
         }.apply()
     }
 
     fun today(c: Context): Today? = prefs(c).getString(TODAY, null)?.let { Today.parse(it) }
 
     fun setToday(c: Context, message: String?) {
-        prefs(c).edit().apply { if (message == null) remove(TODAY) else putString(TODAY, message) }.apply()
+        prefs(c).edit().apply {
+            if (message == null) remove(TODAY).remove(SEEN) else putString(TODAY, message).putLong(SEEN, System.currentTimeMillis())
+        }.apply()
+    }
+
+    /** When the five came, from the page or from the server. */
+    fun seen(c: Context): Instant? = prefs(c).takeIf { it.contains(SEEN) }?.let { Instant.ofEpochMilli(it.getLong(SEEN, 0)) }
+
+    fun widgetKey(c: Context): String? = prefs(c).getString(WIDGET_KEY, null)
+
+    fun setWidgetKey(c: Context, key: String?) {
+        prefs(c).edit().apply { if (key == null) remove(WIDGET_KEY) else putString(WIDGET_KEY, key) }.apply()
     }
 
     /** Android's name for the certificate chosen for this server ("host:port"), and for no other. */

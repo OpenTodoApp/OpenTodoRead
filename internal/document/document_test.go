@@ -63,11 +63,11 @@ func TestEPUB(t *testing.T) {
 		d.Parts[1].HTML != `<a id="p1"></a><h1>First</h1><p>Before<br/>dawn.</p><script src="x.js"></script><p>After.</p>` || d.Parts[2].HTML != "<p>Last.</p>" {
 		t.Errorf("parts %+v", d.Parts)
 	}
-	if img, err := Image(bytes.NewReader(file), int64(len(file)), "OEBPS/cover.png"); err != nil || string(img) != "\x89PNG picture" {
+	if img, err := Image(EPUB, bytes.NewReader(file), int64(len(file)), "OEBPS/cover.png"); err != nil || string(img) != "\x89PNG picture" {
 		t.Errorf("image %q %v", img, err)
 	}
 	for _, name := range []string{"../secret", "OEBPS/none.png", ""} {
-		if img, err := Image(bytes.NewReader(file), int64(len(file)), name); err == nil {
+		if img, err := Image(EPUB, bytes.NewReader(file), int64(len(file)), name); err == nil {
 			t.Errorf("%q gave %q", name, img)
 		}
 	}

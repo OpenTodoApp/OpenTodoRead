@@ -151,3 +151,47 @@ func TestDocuments(t *testing.T) {
 		t.Errorf("none: %d", res.Code)
 	}
 }
+
+// A Word document and a picture are articles too, with their pictures and their originals.
+func TestWordAndPictures(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	b := &browser{t: t, s: s}
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "Ada", "password": "a long password"})
+	const png = "\x89PNG\r\n\x1a\nharbour"
+	var file bytes.Buffer
+	z := zip.NewWriter(&file)
+	for name, in := range map[string]string{
+		"word/document.xml":            `<w:document xmlns:w="w" xmlns:r="r"><w:body><w:p><w:hyperlink r:id="r1"><w:r><w:t>Tides &lt;b&gt;</w:t></w:r></w:hyperlink></w:p><w:p><w:r><w:drawing><blip r:embed="r2"/></w:drawing></w:r></w:p></w:body></w:document>`,
+		"word/_rels/document.xml.rels": `<Relationships><Relationship Id="r1" Target="javascript:alert(1)" TargetMode="External"/><Relationship Id="r2" Target="media/a.png"/></Relationships>`,
+		"word/media/a.png":             png,
+	} {
+		f, err := z.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, _ = f.Write([]byte(in))
+	}
+	_ = z.Close()
+	src := regexp.MustCompile(`src="([^"]+)"`)
+	for name, body := range map[string]string{"The_tides.docx": file.String(), "The tides.png": png} {
+		res, out := b.call("POST", "/api/v1/files?name="+strings.ReplaceAll(name, " ", "%20"), body)
+		if res.Code != 200 {
+			t.Fatalf("%s: %d %v", name, res.Code, out)
+		}
+		it := out["item"].(map[string]any)
+		html := it["content"].(string)
+		if it["title"] != "The tides" || strings.Contains(html, "javascript") || strings.HasSuffix(name, "docx") && !strings.Contains(html, "Tides &lt;b&gt;") {
+			t.Errorf("%s: %v %s", name, it["title"], html)
+		}
+		m := src.FindStringSubmatch(html)
+		if m == nil {
+			t.Fatalf("%s has no picture: %s", name, html)
+		}
+		if res, _ := b.call("GET", strings.ReplaceAll(m[1], "&amp;", "&"), nil); res.Code != 200 || res.Body.String() != png {
+			t.Errorf("%s: its picture is %d", name, res.Code)
+		}
+		if res, _ := b.call("GET", fmt.Sprintf("/api/v1/items/%v/file", it["id"]), nil); res.Body.String() != body || !strings.HasPrefix(res.Header().Get("Content-Disposition"), "attachment") {
+			t.Errorf("%s: its original, %v", name, res.Header())
+		}
+	}
+}

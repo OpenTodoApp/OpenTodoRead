@@ -1,6 +1,7 @@
 import type { Source } from '../api'
 import type { Words } from '../i18n/words'
 import { daysAgo, dayName } from '../library/when'
+import { useQueueAll } from '../player/useQueueActions'
 import { isEpisode } from '../reader/episodes'
 import { putOff, shortDay } from '../reader/place'
 import { Button, Icon, Problem } from '../ui'
@@ -40,6 +41,7 @@ export function ShowPage({
   const { show } = podcasts
   const items = show?.items ?? []
   // The one left halfway, or the first to hear in the order of the list.
+  const lineUp = useQueueAll(items)
   const next = items.find((i) => i.position && !i.read) ?? items.find((i) => isEpisode(i) && !i.read && !putOff(i))
   const play = next && hears(next)
   const oldest = show?.order === 'oldest'
@@ -59,6 +61,11 @@ export function ShowPage({
         >
           <Icon name="arrow-up-down" />
         </Button>
+        {lineUp && (
+          <Button variant="ghost" className="ui-btn--icon size-11" aria-label={words.allToQueue} onClick={lineUp}>
+            <Icon name="list-end" />
+          </Button>
+        )}
         {onMarkAll && (
           <Button
             variant="ghost"

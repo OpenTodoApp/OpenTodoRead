@@ -14,6 +14,7 @@ export function barCommands({
   folders,
   labels,
   watchers,
+  byDate = false,
   onHome,
   onTab,
   onPage,
@@ -30,6 +31,8 @@ export function barCommands({
   folders: string[]
   labels: Pick<LabelCount, 'label'>[]
   watchers: Watcher[]
+  /** Whether the first place is every unread article and not the five of today. */
+  byDate?: boolean
   onHome: (to: Home) => void
   /** Opens a part of the library. */
   onTab: (tab: Tab) => void
@@ -47,7 +50,14 @@ export function barCommands({
   const act = { group: 'do' } as const
   const follow = { group: 'follow', typed: true } as const
   return [
-    { ...go, id: 'today', label: words.tabToday, icon: 'sparkles', shortcut: 'goToday', run: () => onHome('today') },
+    {
+      ...go,
+      id: 'today',
+      label: byDate ? words.unread : words.tabToday,
+      icon: byDate ? 'inbox' : 'sparkles',
+      shortcut: 'goToday',
+      run: () => onHome('today'),
+    },
     {
       ...go,
       id: 'podcasts',

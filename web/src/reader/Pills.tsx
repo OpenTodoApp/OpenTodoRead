@@ -7,11 +7,14 @@ export function Pills({
   place,
   talked,
   words,
+  byDate = false,
   onPlace,
 }: {
   place: Place
   talked: EntityCount[]
   words: Words
+  /** Whether the plain list to read is every unread article and not the five of today. */
+  byDate?: boolean
   onPlace: (p: Place) => void
 }) {
   // Unread and all keep the source or folder chosen in the menu; what is talked about is across everything.
@@ -35,11 +38,17 @@ export function Pills({
       aria-label={words.show}
       className={`-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 ${place.source || place.folder ? '' : 'lg:hidden'}`}
     >
-      {pill('unread', plain(place) ? words.tabToday : words.unread, !place.entity && place.show === 'unread', {
-        ...keep,
-        show: 'unread',
-      })}
+      {pill(
+        'unread',
+        plain(place) && !byDate ? words.tabToday : words.unread,
+        !place.entity && place.show === 'unread',
+        {
+          ...keep,
+          show: 'unread',
+        },
+      )}
       {pill('all', words.all, !place.entity && place.show === 'all', { ...keep, show: 'all' })}
+      {(place.source || place.folder) && pill('read', words.readOnes, place.show === 'read', { ...keep, show: 'read' })}
       {(plain(place) || place.entity) &&
         talked.map((e) =>
           pill(`e${e.id}`, e.kind === 'topic' ? `#${e.name}` : e.name, place.entity?.id === e.id, {

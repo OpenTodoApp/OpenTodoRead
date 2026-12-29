@@ -8,6 +8,14 @@ The first time, Read asks for one site you like. After that, choose **Add a sour
 
 Coming from another reader? Import its OPML file from **Fetching and OPML**.
 
+## Bluesky, Mastodon and YouTube
+
+On Bluesky and Mastodon a thread is one article, and a quoted post is shown inside it. A post with a content warning shows the warning; press it to read. What an account reposts, and what it answers to others, stays out. A feed that somebody made on Bluesky is a source too: write the address of its page.
+
+To bring over the people you follow, write your own account in **Add a source**, look at it, and choose **Whom they follow**. Pick the ones worth reading here: each becomes a source, in the folder you choose. Read asks for the first thousand.
+
+If your Mastodon account hides whom it follows, download the list there, from **Preferences › Import and export**, and import that file in **Fetching and OPML**. The `subscriptions.csv` that Google Takeout gives for YouTube works the same way.
+
 ## A site without a feed
 
 Some sites have no feed, or refuse to give it to a server like yours. When there is none, Read follows the page itself, and new links on it become articles. Give it the page that lists the news, such as `/news` or `/blog`, not the home page.

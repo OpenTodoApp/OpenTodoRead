@@ -127,5 +127,10 @@ func (s *Store) ForgetBare(ctx context.Context, ids []int64) (int64, error) {
 // RenameFolder moves every source of a folder to another, or out of any when to is empty. ErrNotFound when no source is
 // in it.
 func (s *Store) RenameFolder(ctx context.Context, from, to string) error {
-	return affected(s.db.ExecContext(ctx, "UPDATE subscriptions SET folder = ? WHERE folder = ? AND folder != ''", to, from))
+	if err := affected(s.db.ExecContext(ctx, "UPDATE subscriptions SET folder = ? WHERE folder = ? AND folder != ''", to, from)); err != nil {
+		return err
+	}
+	// Its place and what it shows go with it, unless it joins one that has its own.
+	_, err := s.db.ExecContext(ctx, "UPDATE OR IGNORE folder_ways SET folder = ? WHERE folder = ? AND ? != ''", to, from, to)
+	return err
 }

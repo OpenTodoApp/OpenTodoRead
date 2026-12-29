@@ -209,6 +209,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun changeServer() {
+        WidgetServer.end(applicationContext)
         Bridge.forget(applicationContext)
         ClientCert.forget(applicationContext)
         startActivity(Intent(this, SetupActivity::class.java))

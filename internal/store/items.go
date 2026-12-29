@@ -211,6 +211,7 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 		// #nosec G202 -- chosen is fixed SQL with a fixed column name; the values are parameters
 		_, err := tx.ExecContext(ctx, `DELETE FROM items WHERE source_id = ? AND source_id NOT IN (SELECT id FROM sources WHERE url = '`+SavedSourceURL+`') AND id NOT IN (
 			SELECT id FROM items WHERE source_id = ? ORDER BY published DESC, id DESC LIMIT ?)
+			AND id NOT IN (SELECT item_id FROM queue)
 			AND NOT `+chosen("items.id"), sourceID, sourceID, KeepItems)
 		return err
 	})
@@ -688,6 +689,9 @@ func (s *Store) SetHeard(ctx context.Context, id int64, at, seconds int, finishe
 		_, err := tx.ExecContext(ctx, `INSERT INTO item_states (item_id, read_at, heard, heard_at, touched_at) VALUES (?1, ?2, ?3, ?4, ?4)
 			ON CONFLICT DO UPDATE SET heard = excluded.heard, heard_at = excluded.heard_at, touched_at = excluded.touched_at,
 			read_at = iif(read_at > 0, read_at, excluded.read_at)`, id, readAt, at, now.Unix())
+		if err == nil && finished {
+			_, err = tx.ExecContext(ctx, "DELETE FROM queue WHERE item_id = ?", id)
+		}
 		return err
 	})
 }

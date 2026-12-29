@@ -2,6 +2,7 @@ import type { ReactNode, RefObject } from 'react'
 import { HelpLink } from '../help/HelpLink'
 import type { GuidePage } from '../help/pages'
 import type { Words } from '../i18n/words'
+import { useKeyOf } from '../keys/useKeys'
 import { Button, Icon } from '../ui'
 import { SearchField } from './SearchField'
 
@@ -21,6 +22,7 @@ export function ListHeader({
   onMenu,
   order,
   onAdd,
+  onQueue,
   onMarkAll,
   onWatch,
   onMute,
@@ -52,6 +54,8 @@ export function ListHeader({
   order?: { oldest: boolean; onTurn: () => void }
   /** Adds a page to what is shown; absent where nothing is added by hand. */
   onAdd?: { label: string; run: () => void }
+  /** Lines up what is shown to be heard; absent where nothing can be, or it is not a list somebody made. */
+  onQueue?: () => void
   /** Absent when there is nothing to mark read here. */
   onMarkAll?: () => void
   /** Keeps the words searched as a watcher; absent when there is nothing to keep. */
@@ -83,6 +87,7 @@ export function ListHeader({
   children: ReactNode
 }) {
   const { title: phoneTitle = true, search: phoneSearch = true, pills: phonePills = true } = phone
+  const columnsKey = useKeyOf('columns')
   const none = !phoneTitle && !phoneSearch && !phonePills
   return (
     <header
@@ -170,6 +175,11 @@ export function ListHeader({
               <Icon name="arrow-up-down" />
             </Button>
           )}
+          {onQueue && (
+            <Button variant="ghost" size="sm" className="ui-btn--icon" aria-label={words.allToQueue} onClick={onQueue}>
+              <Icon name="list-end" />
+            </Button>
+          )}
           {onMarkAll && (
             <Button
               variant="ghost"
@@ -200,7 +210,7 @@ export function ListHeader({
               size="sm"
               className="ui-btn--icon max-lg:hidden"
               aria-label={columns.one ? words.showArticleColumn : words.hideArticleColumn}
-              aria-keyshortcuts="]"
+              aria-keyshortcuts={columnsKey}
               onClick={columns.onToggle}
             >
               <Icon name={columns.one ? 'panel-right-open' : 'panel-right-close'} />

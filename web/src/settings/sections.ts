@@ -5,6 +5,7 @@ import type { IconName } from '../ui'
 export type SectionId =
   | 'account'
   | 'appearance'
+  | 'keyboard'
   | 'sources'
   | 'rules'
   | 'today'
@@ -31,6 +32,7 @@ export function groups(words: Words, demo: boolean): Group[] {
       sections: [
         { id: 'account', icon: 'user-round', label: words.account, line: words.accountLine, help: 'account' },
         { id: 'appearance', icon: 'palette', label: words.appearance, line: words.appearanceLine, help: 'themes' },
+        { id: 'keyboard', icon: 'keyboard', label: words.keyboard, line: words.keyboardLine, help: 'deciding' },
       ],
     },
     {

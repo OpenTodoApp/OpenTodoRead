@@ -1,5 +1,6 @@
-import type { FamilyApp, Person, Pin, Source, Watcher } from '../api'
+import type { Arranged, FamilyApp, Person, Pin, Source, Watcher } from '../api'
 import type { Words } from '../i18n/words'
+import { useKeyOf } from '../keys/useKeys'
 import { Button, Face, Icon, Logo, SidebarGroup, SidebarItem, type IconName } from '../ui'
 import { pinOf, samePin } from './pins'
 import { plain, type Place } from './place'
@@ -25,7 +26,9 @@ export function Sidebar({
   watchers,
   folders = false,
   settings = false,
+  byDate = false,
   onPlace,
+  onArrange,
   onHome,
   onSearch,
   onSettings,
@@ -47,7 +50,11 @@ export function Sidebar({
   folders?: boolean
   /** Whether the settings are what is shown. */
   settings?: boolean
+  /** Whether the first place is every unread article and not the five of today: the person's choice. */
+  byDate?: boolean
   onPlace: (p: Place) => void
+  /** Puts the folders and the sources in an order; none is by name again. */
+  onArrange: (to: Arranged[]) => void
   onHome: (to: Home) => void
   onSearch: () => void
   /** Opens a section of the settings, or their list. */
@@ -61,7 +68,7 @@ export function Sidebar({
   const pinned = pins.some((p) => samePin(p, at))
   const inFolders = folders && (at?.kind === 'folder' || at?.kind === 'source')
   const homes: { id: Home; icon: IconName; label: string }[] = [
-    { id: 'today', icon: 'sparkles', label: words.tabToday },
+    { id: 'today', icon: byDate ? 'inbox' : 'sparkles', label: byDate ? words.unread : words.tabToday },
     { id: 'podcasts', icon: 'headphones', label: words.podcasts },
     { id: 'library', icon: 'library', label: words.library.title },
     { id: 'explore', icon: 'compass', label: words.explore },
@@ -161,7 +168,13 @@ export function Sidebar({
         {destinations}
         {pins.length > 0 && <SidebarGroup title={words.pinned}>{pins.map(pin)}</SidebarGroup>}
         {folders && sources.length > 0 && (
-          <SidebarFolders words={words} sources={sources} at={pinned ? undefined : at} onPlace={onPlace} />
+          <SidebarFolders
+            words={words}
+            sources={sources}
+            at={pinned ? undefined : at}
+            onPlace={onPlace}
+            onArrange={onArrange}
+          />
         )}
       </div>
       <div className="shrink-0 px-3 pt-2 pb-3">
@@ -197,12 +210,13 @@ const pinIcon: Record<Pin['kind'], IconName> = { watcher: 'eye', folder: 'folder
  * a mouse it shows while the pointer is over the sidebar (`group/sidebar`), and always beside the strip or on touch. */
 export function SidebarEdge({ words, strip, onToggle }: { words: Words; strip: boolean; onToggle: () => void }) {
   const label = strip ? words.showSidebar : words.hideSidebar
+  const shortcut = useKeyOf('sidebar')
   return (
     <button
       type="button"
       aria-label={label}
       aria-expanded={!strip}
-      aria-keyshortcuts="["
+      aria-keyshortcuts={shortcut}
       onClick={onToggle}
       className={`absolute top-6 -right-3 z-sticky flex size-6 cursor-pointer items-center justify-center rounded-full border border-default bg-surface text-muted outline-none before:absolute before:-inset-y-2.5 before:-inset-x-1 hover:text-strong focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-focus ${strip ? '' : 'group-hover/sidebar:opacity-100 pointer-fine:opacity-0'}`}
     >
