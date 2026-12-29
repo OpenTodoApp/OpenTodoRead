@@ -4,6 +4,7 @@ import type { Words } from '../i18n/words'
 import { Chip, hueOf, Icon } from '../ui'
 import { CardSheet } from './CardSheet'
 import { pressing, Tick } from './choosing'
+import { editedSince } from './Edits'
 import { EntryBar } from './EntryBar'
 import { isEpisode, minutesOf } from './episodes'
 import { when } from './place'
@@ -193,6 +194,12 @@ export function ItemRow({
                       </span>
                     </>
                   ) : null}
+                  {editedSince(item) && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="shrink-0 text-accent">{words.editedShort}</span>
+                    </>
+                  )}
                   {item.versions && onVersion && (
                     <MoreSources
                       item={item}
