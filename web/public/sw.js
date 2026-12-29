@@ -94,6 +94,7 @@ async function tried() {
     en: 'Notifications arrive on this device.',
     it: 'Le notifiche arrivano su questo dispositivo.',
     uk: 'Сповіщення надходять на цей пристрій.',
+    ru: 'Уведомления приходят на это устройство.',
   }
   const spoken = (navigator.languages ?? [navigator.language]).map((l) => l.slice(0, 2)).find((l) => l in says)
   await self.registration.showNotification('OpenTodo Read', {

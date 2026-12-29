@@ -8,7 +8,7 @@ Press **Change** beside your picture. **Initials and drawings** has your initial
 
 ## The language
 
-Read speaks English, Italian and Ukrainian, in the first of them your device asks for. **Interface language** chooses another one, for this device only; **Device language** goes back. This guide is in English and Italian.
+Read speaks English, Italian, Ukrainian and Russian, in the first of them your device asks for. **Interface language** chooses another one, for this device only; **Device language** goes back. This guide is in English and Italian.
 
 ## Your email address
 

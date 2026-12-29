@@ -153,8 +153,8 @@ the project's contact page.
 
 ### Requirement: Interface language
 
-The app SHALL speak English, Italian and Ukrainian. By default it SHALL use the first supported language of the
-device, falling back to English. The person SHALL be able to override that choice in Settings › Account, or return
+The app SHALL speak English, Italian, Ukrainian and Russian. By default it SHALL use the first supported language of
+the device, falling back to English. The person SHALL be able to override that choice in Settings › Account, or return
 to the device language. The preference SHALL be stored on that device only. The document language and date/number
 formatting SHALL follow the chosen language.
 
@@ -162,6 +162,12 @@ formatting SHALL follow the chosen language.
 
 - **WHEN** a person opens Read on a device whose first supported language is Ukrainian
 - **THEN** labels, controls and messages are in Ukrainian and the document language is `uk`
+
+#### Scenario: Russian device
+
+- **WHEN** a person opens Read on a device whose first supported language is Russian
+- **THEN** labels, controls and messages are in Russian, the reasons of the five and the AI's answers too, and the
+  document language is `ru`
 
 #### Scenario: Override
 

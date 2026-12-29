@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Русский.** Read speaks Russian, whole: the app, the reasons of your five, the answers of your AI and the digests in OpenTodo. It
+  follows the language of your device, and *Settings › Account › Interface language* chooses another one, for each device. It was
+  written without a native speaker: tell us what sounds wrong.
 - **The widget has the five of the day before you open Read.** It asks your server about every hour, from 5 in the morning, and shows as
   read what you read elsewhere. If the server does not answer, the five it has show their day. This needs the next version of the phone
   apps. On an iPhone, a server that asks for a certificate leaves the widget as it was.

@@ -3414,13 +3414,15 @@ export const it: Words = {
   },
 }
 
-export type Language = 'en' | 'it' | 'uk'
+export const languages = ['en', 'it', 'uk', 'ru'] as const
+export type Language = (typeof languages)[number]
 
 /** The language of the device, when the app speaks it; else English. */
-export function languageFor(languages: readonly string[]): Language {
-  for (const l of languages) {
+export function languageFor(asked: readonly string[]): Language {
+  for (const l of asked) {
     const base = l.toLowerCase().split('-')[0]
-    if (base === 'it' || base === 'en' || base === 'uk') return base
+    const spoken = languages.find((s) => s === base)
+    if (spoken) return spoken
   }
   return 'en'
 }
