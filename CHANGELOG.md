@@ -31,6 +31,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
   headings; without them they are the headings, as before. It is for the books you add from now on. Thanks to giba0 (@giba0).
 - *For scripts and agents:* `chapters` on a book read on its own (`GET /api/v1/items/{id}`): the name, the depth, and the id in
   `content` where each starts.
+- **Lists as cards.** The grid button at the top of a list shows its articles as cards with their pictures, as Today and Explore do,
+  and back to rows. The choice is kept on the device, and lists stay rows until you press it. A card decides as a row does. Thanks to
+  winslowb (@winslowb).
 
 ## 0.11.0 - 2026-12-28
 

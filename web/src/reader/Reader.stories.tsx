@@ -22,6 +22,7 @@ import { EditionView } from './EditionView'
 import { ExplorePage } from './ExplorePage'
 import { FirstSource } from './FirstSource'
 import { ItemRow, type Decide } from './ItemRow'
+import { Piece } from './Piece'
 import { Keys } from './Keys'
 import { ListHeader } from './ListHeader'
 import { EmptyList } from './ListNotes'
@@ -35,6 +36,7 @@ import { SavePage } from './SavePage'
 import { ShareSheet } from './ShareSheet'
 import { TabBar } from './TabBar'
 import { TodayPage } from './TodayPage'
+import { cardsGrid } from './useCards'
 import { WhyThese } from './WhyThese'
 import { api, type Item, type LabelFeed, type Mark, type Pin, type SoundWork, type Translation } from '../api'
 import { still } from '../player/still'
@@ -80,6 +82,44 @@ export const List: StoryObj = {
             lang="it"
             active={i === 1}
             now={NOW}
+            onOpen={nothing}
+            onCorrect={nothing}
+          />
+        ))}
+      </ul>
+    </section>
+  ),
+}
+
+// A list as cards, with the toggle at the top of the list ; the second is open beside it.
+export const Cards: StoryObj = {
+  render: () => (
+    <section className="w-full max-w-[56rem]">
+      <ListHeader
+        help="deciding"
+        words={words}
+        title={words.tabToday}
+        count={30}
+        typed=""
+        canAsk
+        asking={false}
+        onTyped={nothing}
+        onAsk={nothing}
+        onMenu={nothing}
+        onMarkAll={nothing}
+        cards={{ on: true, run: nothing }}
+      >
+        <Pills place={{ show: 'unread' }} talked={talked} words={words} onPlace={nothing} />
+      </ListHeader>
+      <ul className={cardsGrid}>
+        {items.map((it, i) => (
+          <Piece
+            key={it.id}
+            inList
+            item={it}
+            words={words}
+            lang="it"
+            active={i === 1}
             onOpen={nothing}
             onCorrect={nothing}
           />
