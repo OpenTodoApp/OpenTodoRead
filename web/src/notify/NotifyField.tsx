@@ -1,7 +1,8 @@
 import { useId, useState } from 'react'
 import type { Words } from '../i18n/words'
 import { Problem } from '../ui'
-import { Blocked, useDevices } from './device'
+import { asksFrom } from './app'
+import { useDevices, whyNot } from './device'
 
 /** Whether a watcher notifies, in its dialog. Ticking it allows this device too, when it can be and is not yet: the
  * browser asks only on a click. */
@@ -21,8 +22,7 @@ export function NotifyField({
   function tick(on: boolean) {
     onChange(on)
     setProblem('')
-    if (on && !here && !hurdle)
-      allow().catch((e) => setProblem(e instanceof Blocked ? words.notifyBlocked : words.notifyFailed))
+    if (on && !here && !hurdle) allow().catch((e) => setProblem(whyNot(e, words)))
   }
 
   return (
@@ -38,7 +38,7 @@ export function NotifyField({
         {words.watcherNotify}
       </label>
       <p id={id} className="text-meta text-muted">
-        {checked && hurdle ? words.notifyHurdle(hurdle) : words.notifyCarried}
+        {checked && hurdle ? words.notifyHurdle(hurdle) : words.notifyWay(asksFrom())}
       </p>
       <Problem>{problem}</Problem>
     </div>

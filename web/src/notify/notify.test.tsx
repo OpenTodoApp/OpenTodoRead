@@ -1,15 +1,17 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { Device, Watcher } from '../api'
+import type { Device, Source, Watcher } from '../api'
 import { emptyReader } from '../reader/emptyReader'
 import { App } from '../App'
 import { en } from '../i18n/words'
 import { WatcherDialog } from '../reader/WatcherDialog'
 import { hurdle } from './device'
+import { takeSource } from '../reader/route'
 
 const KEY = 'BAEC' // any bytes: the browser of the test does not look
 let devices: Device[]
 let watchers: Watcher[]
+let sources: Source[]
 /** What the browser does when the server sends a test, and what its service answers. */
 let delivered: () => void
 let refused: number
@@ -29,6 +31,7 @@ function server() {
       return json({ device })
     }
     if (url === '/api/v1/watchers' && method === 'GET') return json({ watchers })
+    if (url === '/api/v1/sources' && method === 'GET') return json({ sources, categories: [] })
     if (url === '/api/v1/push/test') {
       if (refused-- > 0) return new Response('{"error":{"code":"not_sent","message":"no"}}', { status: 502 })
       delivered()
@@ -79,6 +82,17 @@ function browser(answer: NotificationPermission) {
 beforeEach(() => {
   devices = [{ id: 'd2', name: 'iPhone', allowedAt: '2026-12-20T09:00:00Z', problem: '429' }]
   watchers = [{ id: 'w1', name: 'SQLite', words: 'sqlite', notify: false, new: 0 }]
+  sources = [
+    {
+      id: 's1',
+      name: 'Weekly',
+      url: 'https://weekly.test/feed',
+      kind: 'feed',
+      unread: 0,
+      health: 'ok',
+      notify: false,
+    },
+  ] as unknown as Source[]
   calls.length = 0
   refused = 0
   server()
@@ -122,7 +136,7 @@ describe('the settings', () => {
     const here = await screen.findByRole('switch', { name: new RegExp(en.notifyHere) })
     await waitFor(() => expect(here).toHaveProperty('disabled', false))
     expect(here.getAttribute('aria-checked')).toBe('false')
-    expect(screen.getByText(en.notifyCarried)).toBeTruthy()
+    expect(screen.getByText(en.notifyWay())).toBeTruthy()
 
     fireEvent.click(here)
     await waitFor(() => expect(here.getAttribute('aria-checked')).toBe('true'))
@@ -217,6 +231,21 @@ describe('the settings', () => {
     expect(calls.map((c) => c.url).sort()).toEqual(['/api/v1/push/device', '/api/v1/watchers/w1'])
   })
 
+  it('has a source notify, and stops it', async () => {
+    browser('granted')
+    settings()
+    const add = await screen.findByRole('combobox', { name: en.notifyAddSource })
+    fireEvent.change(add, { target: { value: 's1' } })
+    const change = (notify: boolean) => ({
+      method: 'POST',
+      url: '/api/v1/sources/bulk',
+      body: { ids: ['s1'], notify },
+    })
+    expect(calls).toEqual([change(true)])
+    fireEvent.click(await screen.findByRole('switch', { name: /Weekly/ }))
+    expect(calls.at(-1)).toEqual(change(false))
+  })
+
   it('says why a browser cannot', async () => {
     settings()
     const here = await screen.findByRole('switch', { name: new RegExp(en.notifyHere) })
@@ -243,4 +272,78 @@ describe('the dialog', () => {
     await waitFor(() => expect(calls.at(-1)).toMatchObject({ method: 'PATCH', body: { notify: false } }))
     expect(ask).not.toHaveBeenCalled()
   })
+})
+
+describe('in the phone app', () => {
+  const agent = navigator.userAgent
+  const as = (userAgent: string) =>
+    Object.defineProperty(navigator, 'userAgent', { configurable: true, value: userAgent })
+  afterEach(() => {
+    as(agent)
+    Reflect.deleteProperty(window, 'ReadApp')
+  })
+
+  /** An app that answers what the test says to each want, one it does not name with nothing. */
+  function phone(answers: Record<string, string>, mark = 'OpenTodoRead/1.0 (Android) Notify/1') {
+    as(`Mozilla/5.0 ${mark}`)
+    const wants: string[] = []
+    Object.assign(window, {
+      ReadApp: {
+        postMessage: (text: string) => {
+          const m = JSON.parse(text) as { kind: string; want?: string }
+          if (m.kind !== 'notify') return
+          wants.push(m.want!)
+          const detail = answers[m.want!]
+          if (detail) queueMicrotask(() => dispatchEvent(new CustomEvent('read-notify', { detail })))
+        },
+      },
+    })
+    return wants
+  }
+  const turnOn = async () => {
+    settings()
+    const here = await screen.findByRole('switch', { name: new RegExp(en.notifyHere) })
+    await waitFor(() => expect(here).toHaveProperty('disabled', false))
+    fireEvent.click(here)
+    return here
+  }
+
+  it('has the app ask the server, tries it and ends it', async () => {
+    const wants = phone({ state: 'off', ask: 'granted', on: 'on', test: 'shown' })
+    const here = await turnOn()
+    await waitFor(() => expect(here.getAttribute('aria-checked')).toBe('true'))
+    expect(calls).toEqual([{ method: 'PUT', url: '/api/v1/push/device', body: { app: true } }])
+    expect(screen.getByText(en.notifyWay('android'))).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: en.notifySend }))
+    expect(await screen.findByText(en.notifyTriedApp.arrived)).toBeTruthy()
+    fireEvent.click(here)
+    await waitFor(() => expect(here.getAttribute('aria-checked')).toBe('false'))
+    expect(wants).toEqual(['state', 'ask', 'on', 'test', 'off'])
+  })
+
+  it('says it when the phone says no, and tells the server nothing', async () => {
+    phone({ state: 'off', ask: 'denied' })
+    await turnOn()
+    expect((await screen.findByRole('alert')).textContent).toBe(en.notifyBlockedApp)
+    expect(calls).toEqual([])
+  })
+
+  it('keeps no device when the app cannot ask the server', async () => {
+    phone({ state: 'off', ask: 'granted', on: 'failed' })
+    await turnOn()
+    expect((await screen.findByRole('alert')).textContent).toBe(en.notifyFailedApp)
+    expect(calls.at(-1)).toEqual({ method: 'DELETE', url: '/api/v1/push/devices/d1' })
+  })
+
+  it('asks for an update of an app that does not know how', async () => {
+    phone({}, 'OpenTodoRead/0.9 (Android)')
+    settings()
+    expect(await screen.findByText(en.notifyHurdle('app'))).toBeTruthy()
+  })
+})
+
+it('takes the source of a notification from the address, once', () => {
+  history.replaceState(null, '', '/?source=s1')
+  expect(takeSource()).toBe('s1')
+  expect(location.search).toBe('')
 })

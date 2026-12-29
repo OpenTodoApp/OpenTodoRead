@@ -7,9 +7,11 @@ import {
   type Pages,
   type Source,
   type SourcesChange,
+  Refusal,
 } from '../api'
 import type { Words } from '../i18n/words'
-import { Button, Icon, Notice, Select, type IconName } from '../ui'
+import { allowToo } from '../notify/device'
+import { Button, Icon, Notice, Select, Switch, type IconName } from '../ui'
 import { LoginForm } from './Login'
 import { Meter, SourceAvatar, siteOf, Spark, WeeksChart } from './parts'
 
@@ -88,10 +90,14 @@ export function Care({
 
   async function change(ids: string[], what: SourcesChange, note: string) {
     setBusy(true)
+    // At once: a browser asks only on a click.
+    const asked = 'notify' in what && what.notify ? allowToo(words) : undefined
     try {
       const r = await api.changeSources(ids, what)
       onChanged(r)
       onNote(note)
+      const not = await asked
+      if (not) onFail(new Refusal(0, 'push', not))
       if ('unfollow' in what) {
         setSelected(new Set())
         if (open && ids.includes(open)) setOpen(null)
@@ -594,6 +600,21 @@ function Card({
           </Select>
           <span className="text-hint text-muted">{words.roomHint}</span>
         </label>
+        {!demo && s.url !== 'saved:' && (
+          <div className="flex items-center justify-between gap-3 px-3 py-3">
+            <label htmlFor="card-notify" className={`${label} flex-1 cursor-pointer`}>
+              {s.podcast ? words.notifyEpisodes : words.notifyArticles}
+            </label>
+            <Switch
+              id="card-notify"
+              checked={!!s.notify}
+              disabled={busy}
+              onChange={(on) => onChange({ notify: on }, on ? words.notifyNow(s.name) : words.notifyNoMore(s.name))}
+              label={s.podcast ? words.notifyEpisodes : words.notifyArticles}
+              hideLabel
+            />
+          </div>
+        )}
         {!demo && s.url.startsWith('http') && (
           <label className={row}>
             <span className={label}>{words.wholeText}</span>

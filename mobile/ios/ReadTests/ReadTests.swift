@@ -53,6 +53,34 @@ final class ReadTests: XCTestCase {
         XCTAssertEqual(WidgetServer.read(status: 502, body: nil), .nothing)
     }
 
+    func testWhatTheServerSaysToNotify() {
+        let body = Data(#"{"on":true,"upTo":9,"news":[{"watcher":"w1","title":"SQLite","body":"Why (+2)","tag":"w1"},{"item":7,"title":"Il Post","body":"One","tag":"item-7"},{"source":"s1","title":"Il Post","body":"One (+4)","tag":"s1"}]}"#.utf8)
+        XCTAssertEqual(News.read(status: 200, body: body), News.Said(on: true, upTo: 9, news: [
+            News.Notice(title: "SQLite", body: "Why (+2)", tag: "w1", open: "/?watcher=w1"),
+            News.Notice(title: "Il Post", body: "One", tag: "item-7", open: "/?item=7"),
+            News.Notice(title: "Il Post", body: "One (+4)", tag: "s1", open: "/?source=s1"),
+        ]))
+        XCTAssertEqual(News.read(status: 200, body: Data(#"{"on":false,"upTo":0,"news":[]}"#.utf8))?.on, false)
+        XCTAssertEqual(News.read(status: 401, body: nil)?.on, false)
+        XCTAssertNil(News.read(status: 404, body: nil))
+        XCTAssertNil(News.read(status: 200, body: Data("<html>".utf8)))
+        XCTAssertNil(News.read(status: 200, body: Data(#"{"on":true,"upTo":1,"news":[{"title":"about nothing"}]}"#.utf8)))
+    }
+
+    func testAfterDaysAwayOnlyTheLastAreNotified() {
+        let news = (1...50).map { #"{"item":\#($0),"title":"S","body":"T\#($0)","tag":"item-\#($0)"}"# }.joined(separator: ",")
+        let said = News.read(status: 200, body: Data(#"{"on":true,"upTo":50,"news":[\#(news)]}"#.utf8))
+        XCTAssertEqual(said?.news.count, News.most)
+        XCTAssertEqual(said?.news.last?.body, "T50")
+    }
+
+    func testWhatThePageAsksOfNotifications() {
+        XCTAssertEqual(News.parse(["v": 1, "kind": "notify", "want": "on"]), News.Want(want: "on", tag: ""))
+        XCTAssertEqual(News.parse(["v": 1, "kind": "notify", "want": "seen", "tag": "item-7"]), News.Want(want: "seen", tag: "item-7"))
+        XCTAssertNil(News.parse(["v": 2, "kind": "notify", "want": "on"]))
+        XCTAssertNil(News.parse(["v": 1, "kind": "today", "picks": []]))
+    }
+
     func testLinksOpenArticlesOnTheServer() {
         XCTAssertEqual(AppLink.path(AppLink.item(42)), "/?item=42")
         XCTAssertNil(AppLink.path(URL(string: "opentodoread://item/zero")!))

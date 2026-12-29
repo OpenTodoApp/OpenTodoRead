@@ -12,16 +12,16 @@ Una ricerca di soli [filtri](search.md), come i podcast sotto i 15 minuti, è un
 
 ## Notifiche
 
-Spunta **Avvisa i miei dispositivi** su un osservatore e, quando trova qualcosa, il telefono o il computer te lo dice, anche con Read chiuso. È spento finché non lo accendi, e nient’altro in Read ti avvisa.
+Spunta **Avvisa i miei dispositivi** su un osservatore e, quando trova qualcosa, il telefono o il computer te lo dice, anche con Read chiuso. Anche una [fonte](sources.md) può avvisarti di ogni nuovo articolo. È tutto spento finché non lo accendi.
 
-- Ogni dispositivo si autorizza per conto suo: spuntare la casella lo chiede al browser che stai usando. In **Impostazioni › Notifiche** ci sono tutti, con un interruttore per ogni osservatore e una prova.
+- Ogni dispositivo si autorizza per conto suo: spuntare la casella lo chiede al browser o all’app che stai usando. In **Impostazioni › Notifiche** ci sono tutti, con un interruttore per ogni osservatore e per le fonti che avvisano, e una prova.
 - Più articoli trovati vicini fanno una notifica sola, al massimo ogni 5 minuti, e una nuova prende il posto dell’ultima. Toccarla apre quello che l’osservatore ha trovato.
 - Se la prova non arriva, la pagina dice dove si è fermata. Se è arrivata e non hai visto niente, la nasconde il computer o il telefono: su un Mac guarda in **Impostazioni di Sistema › Notifiche** il tuo browser, e controlla che non ci sia una Full immersion attiva.
-- Su iPhone o iPad aggiungi prima Read alla schermata Home (**Condividi**, poi **Aggiungi alla schermata Home**) e aprilo da lì. Read deve essere a un indirizzo https.
-- Le app degli store non possono ricevere notifiche: servirebbe un nostro server nel mezzo, e non c’è. Consentile invece nel browser del telefono.
+- Nel browser di un iPhone o iPad aggiungi prima Read alla schermata Home (**Condividi**, poi **Aggiungi alla schermata Home**) e aprilo da lì. Read deve essere a un indirizzo https.
+- Nelle [app per il telefono](phone.md) le notifiche arrivano più tardi che in un browser: non c’è un nostro server nel mezzo, quindi è l’app a chiedere al tuo di tanto in tanto.
 - Uscire su un dispositivo, o cambiare la password da un altro, ferma le sue notifiche. Lo stesso se lì non apri Read per 90 giorni.
 
-Una notifica va dal tuo server al dispositivo passando per il servizio di chi fa il browser: Google per Chrome, Apple per Safari, Mozilla per Firefox. È cifrata per il tuo browser. Quel servizio sa quale dispositivo ne riceve una, quando, da quale server e quanto è lunga, mai che cosa dice.
+In un browser, una notifica va dal tuo server al dispositivo passando per il servizio di chi fa il browser: Google per Chrome, Apple per Safari, Mozilla per Firefox. È cifrata per il tuo browser. Quel servizio sa quale dispositivo ne riceve una, quando, da quale server e quanto è lunga, mai che cosa dice. Le app per il telefono chiedono direttamente al tuo server, e nessun altro lo sa.
 
 ## Farti avvisare altrove
 

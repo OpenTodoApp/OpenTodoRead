@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **A notification for each new article of a source.** Turn on **Notify new articles** behind the three dots of a source, or **Notify new episodes** on a podcast’s page, or choose the
+  sources in Settings › Notifications. Touching one opens its article; when more than three come together they are one notification. It is
+  off until you turn it on.
+- **Notifications in the phone apps,** for watchers and for sources, with no server of ours in between: the app asks yours. On Android that
+  is about every 15 minutes; on an iPhone iOS decides when, and it can be hours. It needs the next version of the apps.
+- *For scripts and agents:* `notify` in `POST /api/v1/sources/bulk`; `otr sources ID -notify on`; `notify` in the tool `change_sources`.
 - **Lists you can look through at a glance.** The rows of a list and of the library show the picture of the article, and a list is divided by
   day, then by month. **Cards view** has large pictures, and a card without one shows the first words of the article.
 - **Today, once you have read it all, says so and what comes next.** One title, **Five more** right under it, and below what you read today.

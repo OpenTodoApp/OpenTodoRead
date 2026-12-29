@@ -31,7 +31,10 @@ C'è chi mette davanti al server un proxy che lascia entrare solo i dispositivi 
 
 ## Notifiche
 
-- L'app non riceve notifiche. Per sapere quando un [osservatore](watchers.md) trova qualcosa, apri Read nel browser del telefono e permettile lì.
+- Accendi **Permetti le notifiche** in **Impostazioni › Notifiche**, o su un [osservatore](watchers.md) o una [fonte](sources.md). Il telefono te lo chiede una volta.
+- È l'app a chiedere al tuo server, senza nessuno nel mezzo, quindi una notifica può tardare. **Su Android** chiede ogni 15 minuti circa, e meno spesso mentre il telefono è a riposo. **Su iPhone** decide iOS, da quanto spesso apri Read: possono passare ore. Aprire Read chiede subito.
+- Per saperlo in pochi minuti, consenti le notifiche nel browser del telefono: le porta chi fa il browser, cifrate.
+- Se su Android non arriva niente, alcuni telefoni fermano le app che non apri da un po': nelle impostazioni del telefono lascia che Read lavori in background.
 
 ## Zoom
 
@@ -40,4 +43,4 @@ C'è chi mette davanti al server un proxy che lascia entrare solo i dispositivi 
 
 ## Cosa tiene l'app
 
-Solo l'indirizzo del server, i cinque del widget, il certificato che hai scelto, e una chiave con cui il widget chiede i cinque: non apre altro, e smette di funzionare quando esci dall'account. Sta tutto sul telefono. Niente va a nessuno se non al tuo server.
+Solo l'indirizzo del server, i cinque del widget, il certificato che hai scelto, e una chiave con cui l'app chiede i cinque e che cosa notificare: non apre altro, e smette di funzionare quando esci dall'account. Sta tutto sul telefono. Niente va a nessuno se non al tuo server.

@@ -194,13 +194,21 @@ type toldArticle struct {
 	Source string `json:"source"`
 }
 
-// tellPass tells each watcher's hook, and the person's devices when it notifies, of its matches fetched since it last
+// tellPass tells what watchers and sources have to tell.
+func (s *Server) tellPass(ctx context.Context) error {
+	if s.Demo {
+		return nil
+	}
+	return errors.Join(s.tellWatchers(ctx), s.tellSources(ctx))
+}
+
+// tellWatchers tells each watcher's hook, and the person's devices when it notifies, of its matches fetched since it last
 // told, at most every tellEvery. One that fails is not retried for what it missed: the next message names what is new
 // then.
-func (s *Server) tellPass(ctx context.Context) error {
+func (s *Server) tellWatchers(ctx context.Context) error {
 	now := s.Now()
 	list, err := s.Store.WatchersToTell(ctx, now.Add(-tellEvery))
-	if err != nil || s.Demo {
+	if err != nil {
 		return err
 	}
 	for i := range list {

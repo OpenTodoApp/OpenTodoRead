@@ -100,6 +100,8 @@ export type Source = {
   care?: Care
   /** What the person chose for its list. */
   show?: ListShow
+  /** Each new article is told to the devices the person allowed. */
+  notify?: boolean
 }
 /** What the list of a source or a folder shows. */
 export type ListShow = 'unread' | 'all' | 'read'
@@ -161,6 +163,7 @@ export type SourcesChange =
   | { weight: number }
   | { pages: Pages }
   | { proxy: boolean }
+  | { notify: boolean }
   | { unfollow: true }
 /** proxy says that the server has one, which each source may use. */
 export type Fetching = { every: number; choices: number[]; proxy?: boolean }
@@ -1087,7 +1090,7 @@ export const api = {
   hookKey: () => call<{ key: string }>('GET', '/api/v1/watchers/key'),
   renewHookKey: () => call<{ key: string }>('POST', '/api/v1/watchers/key'),
   push: () => call<{ key: string; devices: Device[] }>('GET', '/api/v1/push'),
-  allowDevice: (d: { endpoint: string; p256dh: string; auth: string }) =>
+  allowDevice: (d: { endpoint: string; p256dh: string; auth: string } | { app: true }) =>
     call<{ device: Device }>('PUT', '/api/v1/push/device', d),
   removeDevice: (id: string) => call<void>('DELETE', `/api/v1/push/devices/${encodeURIComponent(id)}`),
   testDevice: () => call<void>('POST', '/api/v1/push/test'),

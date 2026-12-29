@@ -1,5 +1,6 @@
 package app.opentodo.read
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -67,7 +68,7 @@ class MainActivity : ComponentActivity() {
             // Two fingers zoom only if the page lets them (its viewport, web/src/theme/zoom.ts); no +/- buttons.
             settings.builtInZoomControls = true
             settings.displayZoomControls = false
-            settings.userAgentString = settings.userAgentString + " OpenTodoRead-Android/" + appVersion() + SystemSignIn.MARK
+            settings.userAgentString = settings.userAgentString + " OpenTodoRead-Android/" + appVersion() + SystemSignIn.MARK + News.MARK
             webViewClient = Client()
             webChromeClient = Chrome()
             // A file the server sends (OPML, the memory's export, a backup) goes to the save dialog; nothing from
@@ -89,9 +90,11 @@ class MainActivity : ComponentActivity() {
                     ?: Bars.parse(data)?.let { color ->
                         Prefs.setBars(this, color)
                         Bars.apply(window, root, color)
-                    } ?: Bridge.receive(applicationContext, data)
+                    } ?: News.parse(data)?.let { notify(it) }
+                    ?: Bridge.receive(applicationContext, data)
             }
         }
+        News.resume(applicationContext)
         failed = unreachable()
         root = FrameLayout(this).apply {
             addView(web)
@@ -145,11 +148,38 @@ class MainActivity : ComponentActivity() {
     }
 
     /** The address an intent opens: a page shared from another app (the web app's share address), or an article of
-     * this server from the widget. */
+     * this server from the widget or a notification. */
     private fun opened(i: Intent?): String? = when (i?.action) {
         Intent.ACTION_SEND -> ShareLink.of(origin, i.getStringExtra(Intent.EXTRA_SUBJECT), i.getStringExtra(Intent.EXTRA_TEXT))
         Intent.ACTION_VIEW -> i.data?.takeIf { sameOrigin(it) }?.toString()
         else -> null
+    }
+
+    /** What the page asks of the notifications, answered on the page (web/src/notify/app.ts). */
+    private fun notify(ask: News.Want) {
+        when (ask.want) {
+            "state" -> notified(if (Prefs.news(this) == null) "off" else if (News.allowed(this)) "on" else "denied")
+            "ask" -> when {
+                News.allowed(this) -> notified("granted")
+                Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED ->
+                    requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), ASK)
+                else -> notified("denied") // only Android's settings can undo it
+            }
+            "on" -> thread { News.on(applicationContext).let { runOnUiThread { notified(if (it) "on" else "failed") } } }
+            "test" -> if (!News.allowed(this)) notified("denied")
+                else thread { News.test(applicationContext).let { runOnUiThread { notified(if (it) "shown" else "failed") } } }
+            "off" -> News.off(applicationContext)
+            "seen" -> News.seen(applicationContext, ask.tag)
+        }
+    }
+
+    private fun notified(said: String) {
+        if (!isDestroyed) web.evaluateJavascript("dispatchEvent(new CustomEvent('read-notify', { detail: '$said' }))", null)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == ASK) notified(if (News.allowed(this)) "granted" else "denied")
     }
 
     private fun answers(i: Intent?) = i?.action == Intent.ACTION_VIEW && i?.data?.scheme.equals(SystemSignIn.SCHEME, true)
@@ -358,5 +388,6 @@ class MainActivity : ComponentActivity() {
         private const val SIGN_IN = "signIn"
         private const val PICK = 1
         private const val SAVE = 2
+        private const val ASK = 3
     }
 }

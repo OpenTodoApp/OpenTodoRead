@@ -20,6 +20,7 @@ export function ShowPage({
   pin,
   onBack,
   onTurn,
+  onNotify,
   onMarkAll,
   onListen,
   ...acts
@@ -34,6 +35,8 @@ export function ShowPage({
   onBack: () => void
   /** Turns the list from its other end. */
   onTurn: () => void
+  /** Turns the notification of every new episode on or off; absent on the demo. */
+  onNotify?: () => void
   /** Absent when everything was heard. */
   onMarkAll?: () => void
 }) {
@@ -100,6 +103,11 @@ export function ShowPage({
               <Icon name="pin" className={pin.on ? 'fill-current text-accent' : ''} />{' '}
               {pin.on ? words.podcastPinned : words.pinPodcast}
             </Button>
+            {onNotify && (
+              <Button variant="ghost" className="max-lg:min-h-11" aria-pressed={!!source.notify} onClick={onNotify}>
+                <Icon name="bell" className={source.notify ? 'fill-current text-accent' : ''} /> {words.notifyEpisodes}
+              </Button>
+            )}
           </div>
         </div>
       </section>

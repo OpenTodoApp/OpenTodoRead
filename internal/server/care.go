@@ -115,12 +115,13 @@ func (s *Server) sourceList(ctx context.Context) ([]sourceView, careSummary, err
 }
 
 var (
-	errBulk       = &failure{http.StatusBadRequest, "bulk", "Name from 1 to 500 sources, and one change: a folder, how often, a weight from -2 to 2, when its articles are read whole, through the proxy or not, or unfollow."}
+	errBulk       = &failure{http.StatusBadRequest, "bulk", "Name from 1 to 500 sources, and one change: a folder, how often, a weight from -2 to 2, when its articles are read whole, through the proxy or not, whether it notifies, or unfollow."}
+	errDemoNotify = &failure{http.StatusForbidden, "demo", "The public demo notifies no device."}
 	errDemoChange = &failure{http.StatusForbidden, "demo", "The public demo does not change how sources are fetched."}
 )
 
 // bulkSources makes one change to many sources: their folder, how often they are fetched, their weight in the five,
-// when their articles are read whole, whether they are read through the proxy, or unfollows them. It answers with the list, as GET /api/v1/sources does.
+// when their articles are read whole, whether they are read through the proxy, whether they notify, or unfollows them. It answers with the list, as GET /api/v1/sources does.
 func (s *Server) bulkSources(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	var in bulkChange
 	if err := read(r, &in); err != nil {
@@ -140,12 +141,13 @@ type bulkChange struct {
 	Weight   *int     `json:"weight"`
 	Pages    *string  `json:"pages"`
 	Proxy    *bool    `json:"proxy"`
+	Notify   *bool    `json:"notify"`
 	Unfollow bool     `json:"unfollow"`
 }
 
 func (s *Server) changeSources(ctx context.Context, in bulkChange) error {
 	changes := 0
-	for _, set := range []bool{in.Folder != nil, in.Every != nil, in.Weight != nil, in.Pages != nil, in.Proxy != nil, in.Unfollow} {
+	for _, set := range []bool{in.Folder != nil, in.Every != nil, in.Weight != nil, in.Pages != nil, in.Proxy != nil, in.Notify != nil, in.Unfollow} {
 		if set {
 			changes++
 		}
@@ -182,6 +184,9 @@ func (s *Server) changeSources(ctx context.Context, in bulkChange) error {
 			return errNoProxy
 		}
 	}
+	if in.Notify != nil && s.Demo {
+		return errDemoNotify
+	}
 	for _, id := range in.IDs {
 		if ok, err := s.Store.Follows(ctx, id); err != nil {
 			return err
@@ -202,6 +207,8 @@ func (s *Server) changeSources(ctx context.Context, in bulkChange) error {
 			err = s.Store.ChoosePages(ctx, id, pages)
 		case in.Proxy != nil:
 			err = s.Store.ChooseProxy(ctx, id, *in.Proxy, s.Now())
+		case in.Notify != nil:
+			err = s.Store.NotifySource(ctx, id, *in.Notify)
 		default:
 			err = s.Store.Unsubscribe(ctx, id)
 		}

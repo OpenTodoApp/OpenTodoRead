@@ -70,6 +70,15 @@ When a podcast publishes no transcript, a speech-to-text model of yours can writ
 
 The sound comes through your server, so the podcast's host does not learn who listens. The demo plays none.
 
+## Being notified
+
+Choose **Notify new articles** behind the three dots of a source's list, or in its card in **Sources**, and each new article of it is a notification on [the devices you allowed](watchers.md). For example, a blog that writes twice a month and that you never want to miss.
+
+- It begins from now. Touching a notification opens its article.
+- When more than three come together, there is one notification for all, with the title of the newest and how many more.
+- An article that a [rule](rules.md) marks read, or on a subject you muted, does not notify you.
+- **Settings › Notifications** lists the sources that notify, and adds one.
+
 ## Which ones need care
 
 - **Not working**: the last fetch failed. The source says why. When it is `403` and the site opens in your browser, the site may refuse your server's address: a proxy can help (see below).

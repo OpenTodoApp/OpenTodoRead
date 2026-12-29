@@ -73,10 +73,12 @@ type sourceView struct {
 	Care   string `json:"care,omitempty"`
 	// Show is what the person chose for its list: unread, all or read; left out when they did not.
 	Show string `json:"show,omitempty"`
+	// Notify says that each new article is told to the devices the person allowed.
+	Notify bool `json:"notify,omitempty"`
 }
 
 func viewOf(sub store.Subscription) sourceView {
-	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread, Episodes: sub.Episodes, Podcast: sub.Podcast, Picture: sub.Picture, About: sub.About, Pages: pagesName(sub.Pages), Proxy: sub.Proxy, List: sub.List, Login: loginState(sub), Show: sub.Shows}
+	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread, Episodes: sub.Episodes, Podcast: sub.Podcast, Picture: sub.Picture, About: sub.About, Pages: pagesName(sub.Pages), Proxy: sub.Proxy, List: sub.List, Login: loginState(sub), Show: sub.Shows, Notify: sub.Notify}
 	if !sub.LastFetch.IsZero() {
 		v.LastFetch = sub.LastFetch.UTC().Format("2006-01-02T15:04:05Z")
 		v.NextFetch = sub.NextFetch.UTC().Format("2006-01-02T15:04:05Z")

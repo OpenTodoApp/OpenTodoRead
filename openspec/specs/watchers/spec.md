@@ -109,8 +109,8 @@ watcher's notifications on or off, since they reach only the devices the person 
 
 ### Requirement: Notifications on the person's devices
 
-A watcher SHALL be able to notify the devices the person allowed, through their browsers. This SHALL be off until turned
-on for that watcher. Nothing but a watcher SHALL notify, but for a test the person asks for. New matches of a watcher
+A watcher SHALL be able to notify the devices the person allowed. This SHALL be off until turned
+on for that watcher. Nothing but a watcher or a source SHALL notify, but for a test the person asks for. New matches of a watcher
 SHALL make one notification, at most once every 5 minutes, with the watcher's name, the newest article's title and how
 many more are new; it SHALL take the place of that watcher's previous one, quietly within an hour of it and as a new one
 after that, where the browser can. Articles the person has already looked at
@@ -184,10 +184,50 @@ and what it sends SHALL be encrypted for that browser alone.
 
 ### Requirement: Opening what was found
 
-Touching a watcher's notification SHALL open Read on what that watcher found, in the window already open if there is one.
+Touching a watcher's notification SHALL open Read on what that watcher found, and touching a source's on its article, or on
+the source when it stands for several, in the window already open if there is one.
 Looking at a watcher SHALL take away its notification on that device.
 
 #### Scenario: Read is closed
 
 - **WHEN** a person touches the notification of the watcher "SQLite" with Read closed
 - **THEN** Read opens on what "SQLite" found
+
+#### Scenario: An article of a source
+
+- **WHEN** a person touches the notification of an article
+- **THEN** Read opens that article
+
+### Requirement: Sources that notify
+
+A person SHALL be able to have a source notify every new article to the devices they allowed. This SHALL be off until turned
+on for that source, and SHALL tell only what arrives from then on. Each article SHALL make one notification, with the
+source's name and the article's title; more than 3 that arrive together SHALL make one, with the newest title and how many
+more. An article that is not among the unread, because a rule marked it read, a mute hides it or the person read it, SHALL
+NOT be notified. An agent MAY turn a source's notifications on or off, as a watcher's. On the public demo a source SHALL
+NOT notify.
+
+#### Scenario: A new article
+
+- **WHEN** a source that notifies brings 2 articles
+- **THEN** each allowed device gets 2 notifications, one for each
+
+#### Scenario: Many at once
+
+- **WHEN** a source that notifies brings 12 articles in one fetch
+- **THEN** each allowed device gets one, with the newest title and "+11"
+
+#### Scenario: Turned on
+
+- **WHEN** a person turns notifications on for a source with 40 articles, or for one just followed and not fetched yet
+- **THEN** none of those already in its feed is notified
+
+#### Scenario: A muted subject
+
+- **WHEN** a source that notifies brings an article on a subject the person muted
+- **THEN** no device is notified
+
+#### Scenario: Signed out
+
+- **WHEN** someone who is not signed in changes whether a source notifies
+- **THEN** the server answers 401 and changes nothing

@@ -45,6 +45,8 @@ type Subscription struct {
 	Login bool
 	// Shows is what the person chose for its list: unread, all or read; empty when they did not.
 	Shows string
+	// Notify says that each new article is told to the devices the person allowed.
+	Notify bool
 }
 
 // DefaultEvery is how often a source is fetched when the person did not choose otherwise.
@@ -322,7 +324,7 @@ func (s *Store) subscriptions(ctx context.Context, now time.Time, listed string)
 		(SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id
 		 WHERE i.source_id = s.id AND `+isAudio+` AND `+listed+`),
 		coalesce((SELECT avg(audio) >= 0.5 FROM (SELECT `+isAudio+` AS audio FROM items i
-		 WHERE i.source_id = s.id ORDER BY i.published DESC LIMIT 10)), 0), s.picture, s.about, sub.shows
+		 WHERE i.source_id = s.id ORDER BY i.published DESC LIMIT 10)), 0), s.picture, s.about, sub.shows, sub.notify
 		FROM subscriptions sub JOIN sources s ON s.id = sub.source_id LEFT JOIN folder_ways w ON w.folder = sub.folder
 		ORDER BY `+arranged, now.Unix(), now.Unix())
 	if err != nil {
@@ -332,7 +334,7 @@ func (s *Store) subscriptions(ctx context.Context, now time.Time, listed string)
 	var all []Subscription
 	for rows.Next() {
 		var sub Subscription
-		src, err := scanSource(rows, &sub.Name, &sub.Folder, &chosen, &sub.Pages, &since, &sub.Unread, &sub.Episodes, &sub.Podcast, &sub.Picture, &sub.About, &sub.Shows)
+		src, err := scanSource(rows, &sub.Name, &sub.Folder, &chosen, &sub.Pages, &since, &sub.Unread, &sub.Episodes, &sub.Podcast, &sub.Picture, &sub.About, &sub.Shows, &sub.Notify)
 		if err != nil {
 			return nil, err
 		}

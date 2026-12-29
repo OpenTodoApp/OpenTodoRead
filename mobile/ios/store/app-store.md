@@ -17,7 +17,8 @@ widget), never drawn.
 
 **Data Not Collected.** The app talks only to the Read server the person enters, which they run. No analytics, no
 crash reporting, no advertising, no third-party code. On the phone: the server's address, the web view's storage
-and the widget's last five (titles and sources).
+and the widget's last five (titles and sources). Notifications are made on the phone from what the person's own
+server answers: no push service is used.
 
 ## Export compliance
 

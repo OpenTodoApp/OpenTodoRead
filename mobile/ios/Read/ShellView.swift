@@ -92,7 +92,7 @@ struct WebShell: UIViewRepresentable {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
         config.allowsInlineMediaPlayback = true
-        config.applicationNameForUserAgent = "OpenTodoRead-iOS/" + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev") + SystemSignIn.mark
+        config.applicationNameForUserAgent = "OpenTodoRead-iOS/" + (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "dev") + SystemSignIn.mark + News.mark
         // The bridge; the coordinator is held weakly so the web view does not keep it alive.
         config.userContentController.add(WeakHandler(context.coordinator), name: Coordinator.bridge)
         let web = WKWebView(frame: .zero, configuration: config)
@@ -208,6 +208,7 @@ struct WebShell: UIViewRepresentable {
             case "signed-out":
                 Today.save(nil)
                 WidgetServer.forget()
+                News.shared.off()
                 askedKey = false
                 Snapshot.clear()
                 WidgetCenter.shared.reloadAllTimelines()
@@ -215,8 +216,19 @@ struct WebShell: UIViewRepresentable {
                 Bars.shared.show(message.body)
             case "haptic":
                 if let feel = Haptics.parse(message.body) { Haptics.play(feel) }
+            case "notify":
+                if let ask = News.parse(message.body) { notify(ask) }
             default:
                 break
+            }
+        }
+
+        /// What the page asks of the notifications, answered on the page (web/src/notify/app.ts).
+        private func notify(_ ask: News.Want) {
+            Task { [weak self] in
+                guard let origin = self?.origin,
+                      let said = await News.shared.answer(ask, origin: origin, makeKey: { await self?.makeKey() }) else { return }
+                _ = try? await self?.web?.evaluateJavaScript("dispatchEvent(new CustomEvent('read-notify', { detail: '\(said)' })); true")
             }
         }
 
@@ -226,13 +238,22 @@ struct WebShell: UIViewRepresentable {
         /// Has the page, which is signed in, get the widget its key. The app's own world runs it, which the page's scripts
         /// cannot see. A server that asks for a certificate cannot be asked by the widget, which has none.
         private func wantWidgetKey() {
-            guard let web, !askedKey, !showingCopy, WidgetServer.load()?.origin != origin, !ClientIdentity.has(for: origin) else { return }
+            guard !askedKey, !showingCopy, WidgetServer.load()?.origin != origin, !ClientIdentity.has(for: origin) else { return }
             askedKey = true
-            web.callAsyncJavaScript(WidgetServer.make, arguments: [:], in: nil, in: .defaultClient) { [origin] result in
-                guard case .success(let value) = result, let key = value as? String, key.hasPrefix(WidgetServer.prefix) else { return }
-                WidgetServer.save(WidgetServer.Key(origin: origin, key: key))
-                WidgetCenter.shared.reloadAllTimelines()
+            Task { [weak self] in await self?.makeKey() }
+        }
+
+        private func makeKey() async {
+            guard let web, !showingCopy else { return }
+            let key: String? = await withCheckedContinuation { done in
+                web.callAsyncJavaScript(WidgetServer.make, arguments: [:], in: nil, in: .defaultClient) { result in
+                    done.resume(returning: (try? result.get()) as? String)
+                }
             }
+            guard let key, key.hasPrefix(WidgetServer.prefix) else { return }
+            // The widget has no certificate to offer: with one, the key is only for the app's notifications.
+            WidgetServer.save(WidgetServer.Key(origin: origin, key: key, appOnly: ClientIdentity.has(for: origin) ? true : nil))
+            WidgetCenter.shared.reloadAllTimelines()
         }
 
         // MARK: The certificate a server asks of the phone (ClientIdentity)

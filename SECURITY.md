@@ -138,7 +138,8 @@ connection reaches only the pages you share with it; a personal one reaches ever
 
 No telemetry and no third-party requests. The server contacts only the sources people follow (and their images), the
 addresses a watcher is told to call, the push service of a browser you allowed to be notified (Google's, Apple's,
-Mozilla's: the messages are encrypted for that browser), the OpenTodo and the other services you connected, and the AI provider the owner
+Mozilla's: the messages are encrypted for that browser; the phone apps ask your
+server themselves), the OpenTodo and the other services you connected, and the AI provider the owner
 configured.
 
 ## Checks

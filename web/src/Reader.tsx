@@ -51,6 +51,7 @@ import {
   placeAt,
   stepBack,
   takeItem,
+  takeSource,
   takeWatcher,
   queueAt,
   usePage,
@@ -90,7 +91,7 @@ import { useFollowed } from './reader/useFollowed'
 import { periodName } from './library/when'
 import { useList } from './reader/useList'
 import { ShareFeed } from './reader/ShareFeed'
-import { clearShown } from './notify/device'
+import { allowToo, articleTag, clearShown } from './notify/device'
 import { MuteDialog } from './reader/MuteDialog'
 import { WatcherDialog } from './reader/WatcherDialog'
 import { KeepPage } from './memory/KeepPage'
@@ -273,16 +274,33 @@ export function Reader({
   const searchRef = useRef<HTMLInputElement>(null)
   const pageRef = useRef<HTMLDivElement>(null)
 
-  // An article to open from the address, once, when the reader opens.
+  // An article to open from the address: when the reader opens, or when a notification is touched while it is open. The
+  // source of an address is the place it opens on (placeAt), and one to go to later.
   useEffect(() => {
-    const id = takeItem()
-    if (!id) return
-    api.item(id).then(
-      (r) => void show(r.item),
-      () => setProblem(words.offline),
-    )
+    const look = () => {
+      const id = takeItem()
+      if (!id) return
+      api.item(id).then(
+        (r) => void show(r.item),
+        () => setProblem(words.offline),
+      )
+    }
+    const later = () => {
+      look()
+      const source = takeSource()
+      if (source) setPlace({ show: 'all', source })
+    }
+    look()
+    addEventListener('popstate', later)
+    return () => removeEventListener('popstate', later)
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // The notification of an article goes once it is open.
+  const openId = open?.id
+  useEffect(() => {
+    if (openId) clearShown(articleTag(openId)).catch(() => {}) // it stays until touched
+  }, [openId])
 
   // A watcher to show from the address: when the reader opens, or when a notification is touched while it is open.
   useEffect(() => {
@@ -492,6 +510,31 @@ export function Reader({
       setPlace({ show: 'all', watcher })
     } catch (err) {
       setProblem(err instanceof Refusal && err.message ? err.message : words.offline)
+    }
+  }
+
+  /** Has a source tell every new article to the person's devices, or no more. */
+  async function notifySource(s: Source, on: boolean) {
+    const asked = on ? allowToo(words) : undefined // at once: a browser asks only on a click
+    const said = (text: string, stay?: number) =>
+      list.setUndo({
+        text,
+        stay,
+        run: () => {
+          list.setUndo(null)
+          void notifySource(s, !on)
+        },
+      })
+    try {
+      setSources((await api.changeSources([s.id], { notify: on })).sources)
+      said(on ? words.notifyNow(s.name) : words.notifyNoMore(s.name))
+      const not = await asked
+      if (not) said(not, 15_000)
+    } catch (err) {
+      list.setUndo({
+        text: err instanceof Refusal && err.message ? err.message : words.offline,
+        run: () => list.setUndo(null),
+      })
     }
   }
 
@@ -1542,6 +1585,7 @@ export function Reader({
                     pin={{ on: pins.some((p) => samePin(p, pinHere)), run: () => pin(podcastShown.name) }}
                     onBack={() => stepBack(() => openPodcast('', true), '/podcasts')}
                     onTurn={() => void turnPodcast(podcastShown.id)}
+                    onNotify={demo ? undefined : () => void notifySource(podcastShown, !podcastShown.notify)}
                     onMarkAll={podcastShown.unread > 0 ? () => setMarking(true) : undefined}
                     {...episodes}
                   />
@@ -1676,6 +1720,14 @@ export function Reader({
                       order={
                         items.length > 0 && !onToday && place.show !== 'read'
                           ? { oldest: list.order === 'oldest', onTurn: () => void turn() }
+                          : undefined
+                      }
+                      onNotify={
+                        currentSource && !demo && currentSource.url !== 'saved:'
+                          ? {
+                              on: !!currentSource.notify,
+                              run: () => void notifySource(currentSource, !currentSource.notify),
+                            }
                           : undefined
                       }
                       onQueue={place.label || place.q ? lineUp : undefined}
