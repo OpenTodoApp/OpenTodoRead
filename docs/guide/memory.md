@@ -16,6 +16,8 @@ For a page from anywhere else, choose **Keep a web page** and paste its address,
 
 Both have closed. If you have the file they gave you, choose **Keep a web page** and pick it under **From Pocket, Omnivore, Readwise or a Kindle**: the `.zip` as it was, up to 500 MB, or a `.csv` from Pocket’s. Read first says how many links it holds and how many are new.
 
+A large file is sent in parts, and a bar shows how much has gone: keep the page open until it is done. It works behind a proxy or Cloudflare with nothing to set.
+
 - Titles and the day you saved each link stay. Links go in a category called Pocket or Omnivore, and below it by their first tag; when there are more, all the tags are in the note.
 - Omnivore’s file has the articles in it, so they are back even if their site is gone. Pocket’s has only links: Read opens their pages a few at a time, which can take hours for thousands. The memory says how many are left.
 - Highlights are put back in the text. One that is no longer there goes in the note.
@@ -45,6 +47,7 @@ Then, in **Keep a web page**, under **From Pocket, Omnivore, Readwise or a Kindl
 
 - What was still to read there goes in the [library](library.md) under **To read**, with its tags as [collections](collections.md). What you had archived goes in the memory, in a category named after its first tag.
 - PDFs, EPUBs and newsletters come from the `.zip`, and so do the texts of web pages, also of those that are gone.
+- A YouTube video has [its player](deciding.md), and what is said in it keeps its times. If you brought it in before Read kept them, the same files again add them; your highlights and notes stay.
 - What only passed through your feeds is left out, and Read says how many there were. To follow the same feeds, choose **Export Feeds as OPML** in Reader and import that file from [Sources](sources.md).
 - Something that is here already, by its address or as the same file, is not there twice. The same files again bring in only what is new: what you read here, or took out of To read, stays so.
 - How far you had read is not kept. A PDF that is locked or damaged is left out, or stays as a link when it has an address.

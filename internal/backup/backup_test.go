@@ -78,13 +78,13 @@ func TestMakeListPruneAndRestore(t *testing.T) {
 		t.Fatal(err)
 	}
 	archive, _ := b.Path(list[0].Name)
-	if _, err := Restore(archive, data, now.Add(48*time.Hour)); !errors.Is(err, ErrRunning) {
+	if _, _, err := Restore(t.Context(), archive, data, now.Add(48*time.Hour)); !errors.Is(err, ErrRunning) {
 		t.Fatalf("restore under a running server: %v", err)
 	}
 	if err := st.Close(); err != nil {
 		t.Fatal(err)
 	}
-	m, err := Restore(archive, data, now.Add(48*time.Hour))
+	m, _, err := Restore(ctx, archive, data, now.Add(48*time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,17 +129,17 @@ func TestADamagedOrForeignArchiveIsRefused(t *testing.T) {
 		}
 		return body
 	})
-	if _, err := Restore(damaged, data, time.Now()); err == nil || !strings.Contains(err.Error(), "checksum") {
+	if _, _, err := Restore(t.Context(), damaged, data, time.Now()); err == nil || !strings.Contains(err.Error(), "checksum") {
 		t.Fatalf("damaged: %v", err)
 	}
 	// A file the manifest does not name, such as a path out of the folder.
 	foreign := filepath.Join(t.TempDir(), "x.tar.gz")
 	writeTar(t, foreign, map[string]string{"manifest.json": `{"format":"opentodoread-backup","schemaVersion":1,"files":[{"name":"../evil","size":1}]}`, "../evil": "x"})
-	if _, err := Restore(foreign, data, time.Now()); err == nil {
+	if _, _, err := Restore(t.Context(), foreign, data, time.Now()); err == nil {
 		t.Fatal("a manifest naming ../evil was accepted")
 	}
 	writeTar(t, foreign, map[string]string{"manifest.json": `{"format":"something else"}`})
-	if _, err := Restore(foreign, data, time.Now()); err == nil {
+	if _, _, err := Restore(t.Context(), foreign, data, time.Now()); err == nil {
 		t.Fatal("a foreign archive was accepted")
 	}
 	if _, err := os.Stat(filepath.Join(data, store.File)); err != nil {

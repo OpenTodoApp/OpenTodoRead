@@ -30,8 +30,9 @@ for people who run Read and the disclosure policy.
 | The owner's OpenTodo token | `<data>/secrets/opentodo.json` (0600); the address in `otd_link` | Reads and writes that person's tasks in their OpenTodo |
 | The image key, the hook key and the push key | `<data>/secrets/server.json` (0600) | Without the first the image route is an open proxy; with the second anyone can pass for Read to a watcher's address; the third signs notifications |
 | Images of articles opened | `<data>/cache/images` (0700, at most 256 MB, least recently used out first; not in backups) | Shows what was read, as the database does |
-| Backups | `<data>/backups/read-*.tar.gz` (0600, folder 0700): the database and every secrets file | Everything above at once |
+| Backups | `<data>/backups/read-*.tar.gz` (0600, folder 0700): the database and every secrets file; the originals they need are beside them | Everything above at once |
 | A server that several people shared before it became one person's: the copy made at the update | `<data>/read-before-single-user.db` (0600), only when there were others; the operator deletes it | Everyone's reading and password hashes as they were; no keys |
+| The originals of books and documents a person brought in | `<data>/originals/` and `<data>/backups/originals/` (0600 files in 0700 folders, named by their SHA-256) | What a person reads, and their own documents |
 | The server's network position | The machine Read runs on | A reader fetches addresses people type: the classic SSRF target |
 | Availability | One process, one SQLite file | The owner's reading; on the demo, every visitor's |
 
@@ -149,12 +150,15 @@ for people who run Read and the disclosure policy.
 - **Mechanism:** `/api/v1/backups` routes are signed in and `demoDenied()`, the download also `humansOnly()`; the download
   serves only names that match `read-YYYYMMDD-HHMMSS.tar.gz` in the backups folder (`backup.Path`); restore accepts
   only the database and `secrets/<name>.json` that the manifest names, checks each size and SHA-256, refuses a newer
-  database and a database in use, and keeps what it replaces.
+  database and a database in use, and keeps what it replaces. The originals beside the archives are found only by a hash of 64
+  hexadecimal digits (`store.OriginalPath`), so no archive names a path, and one is brought back only if it matches that hash.
 - **Verified by:** `TestBackups`, `TestNoBackupsOnTheDemo` (`internal/server/backups_test.go`),
-  `TestMakeListPruneAndRestore`, `TestADamagedOrForeignArchiveIsRefused` (`internal/backup/backup_test.go`).
+  `TestMakeListPruneAndRestore`, `TestADamagedOrForeignArchiveIsRefused` (`internal/backup/backup_test.go`),
+  `TestBackupOriginals`, `TestPruneOriginals`, `TestRestoreOriginals` (`internal/backup/originals_test.go`).
 - **Not defended:** backups are not encrypted: whoever can read the data folder or a copy of it reads every secret, as
   with `secrets/` itself. The manifest's checksums catch damage, not an attacker who rewrites both archive and
-  manifest. Copies elsewhere are the owner's job.
+  manifest. Copies elsewhere are the owner's job. An original beside the backups is a link to the one in use where the disk makes
+  links: it survives a deletion, not a program with the server's rights that writes into the file, nor a broken disk.
 
 ### Token holder (script, CLI, agent over MCP)
 
@@ -186,14 +190,14 @@ for people who run Read and the disclosure policy.
 - **Defended:** YouTube learning what a person reads; the player, or a text that poses as one, reading or changing the app; a transcript
   carrying a script.
 - **Mechanism:** the still picture comes through the image proxy, and the frame is made only by a press (`web/src/reader/Video.tsx`), at an
-  address the server builds from an identifier of eleven letters (`content.VideoID`). It is another site's frame, the only one the
+  address the server builds from an identifier of eleven letters (`content.VideoID`), for an article and for something kept. It is another site's frame, the only one the
   policy allows (`frame-src https://www.youtube-nocookie.com`, `internal/server/server.go`); no script of YouTube's runs in the app, and
   an article cannot bring a frame of its own (`content.Clean`). A transcript is read into plain paragraphs and escaped
-  (`internal/transcript`). A video added by its address asks YouTube for its title alone, from the server. To follow the video, the app
+  (`internal/transcript`), that of a Reader library too. A video added by its address asks YouTube for its title alone, from the server. To follow the video, the app
   hears the messages of that frame alone, from YouTube's address alone, and takes from them a number of seconds and whether it plays; it
   sends the frame one fixed message, that it listens.
-- **Verified by:** `TestSaveAVideo` (`internal/server/save_test.go`), `TestVideoID` (`internal/content/video_test.go`),
-  `web/src/reader/Video.test.tsx`.
+- **Verified by:** `TestSaveAVideo` (`internal/server/save_test.go`), `TestImportLibraryVideos` (`internal/server/library_test.go`),
+  `TestVideoID` (`internal/content/video_test.go`), `web/src/reader/Video.test.tsx`, `web/src/memory/KeptView.test.tsx`.
 - **Not defended:** once pressed, YouTube sees the person's address, their browser, the video, and the address of this server, without
   which it does not play. It may keep something in the browser from then on.
 
@@ -248,10 +252,14 @@ A feed, a site, or whoever controls its DNS.
   A file a person brings (`internal/document`, `internal/server/documents.go`) is anyone's too: at most 50 MB, one at a time; of a
   book at most 16 MB of text once unpacked and 10 MB a picture, read by name inside the archive and never written to the disk under
   it. What is in it goes through `content.CleanFile`, with the rules of any page; its pictures come through the signed image route,
-  from the stored file. A link to a place in the same file stays, as `#` and a name Read makes; the names in the file never reach
+  from the stored file. The original is a file of the data folder named by its SHA-256 and never by the name it came with
+  (`internal/store/files.go`; `TestOriginals`), which is only a label in the database. A link to a place in the same file stays, as `#` and a name Read makes; the names in the file never reach
   the page, so it cannot take the name of something in the app, and the app looks for the place only inside that text. The contents of
   a long text (`web/src/reader/contents.ts`) take only the words of its headings, shown as text: at most 120 characters each, 300 of
-  them, three levels; each leads to its own heading and never to an address (`web/src/reader/Contents.test.tsx`). A PDF is read by the server's own program started again (`opentodoread read-pdf`), without the server's
+  them, three levels; each leads to its own heading and never to an address (`web/src/reader/Contents.test.tsx`). The list of
+  chapters a book gives of itself (`internal/document/chapters.go`) is held to the same, on the server and again in the app: names
+  as text, the same limits, and only entries that lead to a place in that text, by an id Read makes; one that leads to a site, a
+  script or a page the book does not have is left out (`TestCleanFileChapters`, `TestEPUBChapters`). A PDF is read by the server's own program started again (`opentodoread read-pdf`), without the server's
   settings, for at most two minutes and 1 GB, because its reader is a library and a file can be made to keep it busy; where the program
   cannot be started again, PDFs are refused and never read inside the server. The original is
   given back only to who is signed in, sandboxed and as a download, except a PDF, which the browser's own viewer opens. The pages of a
@@ -273,6 +281,9 @@ A feed, a site, or whoever controls its DNS.
   limits. The names in its zip only say which row of the list a file is for; its PDFs and EPUBs, 50 MB at most, are read as
   those a person sends are, one at a time, and one that is locked or damaged is passed over. Verified by `TestImportLibrary`
   (`internal/server/library_test.go`) and `TestReaderLibrary` (`internal/readlater/highlights_test.go`).
+  A large file may come in parts (`internal/server/uploads.go`), 16 MB at most each and 500 MB together: signed in only, closed on the
+  demo, under a random name the server gives. Three are on the disk at most, without a name, for an hour after their last use; a restart
+  leaves none. Verified by `TestImportParts` (`internal/server/uploads_test.go`).
   Highlights from a Kindle or Readwise (`internal/readlater/highlights.go`) come the same way, 100,000 at most, 64 MB of
   text; they are words, escaped, never HTML. Verified by `TestImportHighlights` (`internal/server/highlights_import_test.go`).
   Finding a feed asks a site for more than the address typed (`internal/fetch/find.go`): what its page names or links, the

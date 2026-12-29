@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { Category, Dossier, Kept, Mark } from '../api'
-import { it as words } from '../i18n/words'
+import { en, it as words } from '../i18n/words'
 import { items, NOW } from '../proposals/api-fixtures'
 import { KeptPanel } from '../reader/KeptMenu'
 import { DossierView } from './Dossier'
@@ -192,6 +192,40 @@ export const Picture: StoryObj = {
   ),
 }
 
+/** The page of a video, as a Reader library brings it: its player above what is said, whose times play it. */
+export const KeptVideo: StoryObj = {
+  render: () => (
+    <article className="min-h-dvh bg-surface">
+      <KeptView
+        words={en}
+        kept={{
+          ...kept[0],
+          title: 'How tides work',
+          source: 'youtube.com',
+          url: 'https://www.youtube.com/watch?v=abcdefghijk',
+          author: 'Coast Channel',
+          category: 'Readwise/sea',
+          published: undefined,
+          marks: [],
+          video: 'https://www.youtube-nocookie.com/embed/abcdefghijk',
+          picture: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 360"><rect width="480" height="360" fill="steelblue"/><circle cx="340" cy="110" r="46" fill="white" opacity=".6"/><path d="M0 250q120-50 240 0t240 0v110H0z" fill="darkslategray"/></svg>')}`,
+          content:
+            '<p data-at="0" data-clock="0:00">Stand on a beach for a day and you will see the water come in, and go out, twice. Nobody pushes it. The moon is far away, and still it moves every sea there is.</p><p data-at="42" data-clock="0:42">The sea on the side of the moon is pulled a little more than the ground under it. On the other side the ground is pulled more than the sea. So there are two swells, and we turn under both.</p><p data-at="96" data-clock="1:36">When the sun is in line with the moon the two pull together, and the tide is higher.</p>',
+        }}
+        lang="en"
+        categories={categories}
+        onBack={nothing}
+        onPlace={nothing}
+        onNote={nothing}
+        onForget={nothing}
+        onMark={nothing}
+        onMarkNote={nothing}
+        onUnmark={nothing}
+      />
+    </article>
+  ),
+}
+
 /** A web page whose text could not be read: its title and link, and a way to try again. */
 export const LinkOnly: StoryObj = {
   render: () => (
@@ -329,8 +363,47 @@ export const ImportNoList: StoryObj = {
   beforeEach: () => {
     const real = window.fetch
     window.fetch = (input, init) =>
-      String(input).endsWith('/memory/import/preview')
+      String(input).includes('/memory/import/preview')
         ? Promise.resolve(Response.json({ error: { code: 'reader_list', message: '' } }, { status: 400 }))
+        : String(input).includes('/memory/import/parts')
+          ? Promise.resolve(Response.json({ upload: 'zip', size: 0 }))
+          : real(input, init)
+    return () => {
+      window.fetch = real
+    }
+  },
+  render: () => (
+    <ImportSaved words={words} files={[new File([], 'library.zip')]} onImported={nothing} onClose={nothing} />
+  ),
+}
+
+const large = [new File([new Uint8Array(20 * 1024 * 1024)], 'library.zip')]
+
+/** A large library on its way to the server, in parts. */
+export const ImportSending: StoryObj = {
+  beforeEach: () => {
+    const real = window.fetch
+    const part = 8 * 1024 * 1024
+    window.fetch = (input, init) => {
+      if (!String(input).includes('/memory/import/parts')) return real(input, init)
+      return String(input).includes('upload=')
+        ? new Promise(() => {})
+        : Promise.resolve(Response.json({ upload: 'zip', size: part }))
+    }
+    return () => {
+      window.fetch = real
+    }
+  },
+  render: () => <ImportSaved words={words} files={large} onImported={nothing} onClose={nothing} />,
+}
+
+/** What is in front of the server refuses even a small part of the file. */
+export const ImportRefused: StoryObj = {
+  beforeEach: () => {
+    const real = window.fetch
+    window.fetch = (input, init) =>
+      String(input).includes('/memory/import/parts')
+        ? Promise.resolve(new Response('<h1>413</h1>', { status: 413 }))
         : real(input, init)
     return () => {
       window.fetch = real

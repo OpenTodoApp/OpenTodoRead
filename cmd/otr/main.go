@@ -176,7 +176,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr mail -check          read the mailbox now (connecting it is done in the app, on the Sources page)
   otr search [-use builtin|words]   what makes the vectors that search by meaning, and how many are made;
                            -use chooses (an external model, such as Ollama, is chosen in the app)
-  otr backups              the backups of the server, newest first (downloaded in the app)
+  otr backups              the backups of the server, newest first (downloaded in the app,
+                           without the originals of books and documents, which are beside them on the server)
   otr backup               make a backup of the server now
   otr health               how the server is: speed, sizes, failing sources, background jobs
   otr galaxy [THEME]       the themes your articles make by meaning, with how many are unread and kept; with its number,
@@ -335,6 +336,112 @@ func (c *client) upload(ctx context.Context, path string, files []string, out an
 	return slow.send(ctx, http.MethodPost, path, kind, body, out)
 }
 
+// What is in front of a server may refuse a large file: Cloudflare takes 100 MB at once, an Nginx nobody set up 1 MB.
+const (
+	wholeMost    = 16 << 20 // files up to this are sent as they are
+	largestPart  = 8 << 20
+	smallestPart = 512 << 10
+	partTries    = 6
+)
+
+// partPause is how long to wait before a part that was lost is sent again; longer each time.
+var partPause = 500 * time.Millisecond
+
+// bring sends files to bring in, large ones in parts first.
+func (c *client) bring(ctx context.Context, path string, files []string, out any) error {
+	uploads, err := c.sendParts(ctx, files)
+	if err != nil {
+		return err
+	}
+	if uploads == nil {
+		return c.upload(ctx, path, files, out)
+	}
+	return c.call(ctx, http.MethodPost, path+"?uploads="+strings.Join(uploads, ","), nil, out)
+}
+
+// sendParts sends large files in parts, smaller where one is refused, and returns the names the server gave them. There are
+// none when the files are small, or the server is of before it took parts.
+func (c *client) sendParts(ctx context.Context, files []string) ([]string, error) {
+	const path = "/api/v1/memory/import/parts"
+	var all int64
+	sizes := make([]int64, len(files))
+	for i, name := range files {
+		info, err := os.Stat(name) // #nosec G703 -- the person names the file on their own command line
+		if err != nil {
+			return nil, err
+		}
+		sizes[i] = info.Size()
+		all += sizes[i]
+	}
+	if all <= wholeMost {
+		return nil, nil
+	}
+	var names []string
+	most := int64(largestPart)
+	for i, file := range files {
+		f, err := os.Open(file) // #nosec G304 G703 -- the person names the file on their own command line
+		if err != nil {
+			return nil, err
+		}
+		defer func() { _ = f.Close() }()
+		var there struct {
+			Upload string
+			Size   int64
+		}
+		for failed := 0; there.Upload == "" || there.Size < sizes[i]; {
+			to := path
+			if there.Upload != "" {
+				to = fmt.Sprintf("%s?upload=%s&at=%d", path, url.QueryEscape(there.Upload), there.Size)
+			}
+			// Held whole, so that the request says how large it is.
+			part := make([]byte, min(most, sizes[i]-there.Size))
+			if n, err := f.ReadAt(part, there.Size); n < len(part) {
+				return nil, err
+			}
+			err := c.send(ctx, http.MethodPost, to, "application/octet-stream", bytes.NewReader(part), &there)
+			if err == nil && there.Upload == "" {
+				return nil, errors.New("something else answered in place of the server")
+			}
+			if err == nil {
+				failed = 0
+				continue
+			}
+			var no *refusal
+			answered := errors.As(err, &no)
+			if answered && len(names) == 0 && there.Upload == "" && (no.status == http.StatusNotFound || no.status == http.StatusMethodNotAllowed) {
+				return nil, nil
+			}
+			large := answered && no.message == "" && no.status == http.StatusRequestEntityTooLarge
+			failed++
+			if ctx.Err() != nil || answered && !large && no.status < 500 || large && most == smallestPart || failed == partTries {
+				return nil, err
+			}
+			most = max(smallestPart, most/2)
+			if !large {
+				time.Sleep(partPause << (failed - 1))
+			}
+		}
+		names = append(names, there.Upload)
+	}
+	return names, nil
+}
+
+// refusal is an answer that is not what was asked for. It has no message when something in front of the server gave it.
+type refusal struct {
+	status        int
+	line, message string
+}
+
+func (r *refusal) Error() string {
+	if r.message != "" {
+		return r.message
+	}
+	if r.status == http.StatusRequestEntityTooLarge {
+		return "something in front of the server, such as a proxy, refused this for its size (" + r.line + ")"
+	}
+	return "the server answered " + r.line
+}
+
 func (c *client) send(ctx context.Context, method, path, kind string, body io.Reader, out any) error {
 	req, err := http.NewRequestWithContext(ctx, method, strings.TrimRight(c.URL, "/")+path, body)
 	if err != nil {
@@ -362,10 +469,8 @@ func (c *client) send(ctx context.Context, method, path, kind string, body io.Re
 		var e struct {
 			Error struct{ Message string } `json:"error"`
 		}
-		if json.Unmarshal(raw, &e) == nil && e.Error.Message != "" {
-			return errors.New(e.Error.Message)
-		}
-		return fmt.Errorf("the server answered %s", resp.Status)
+		_ = json.Unmarshal(raw, &e) // a proxy's page is not JSON
+		return &refusal{status: resp.StatusCode, line: resp.Status, message: e.Error.Message}
 	}
 	if resp.StatusCode == http.StatusAccepted && resp.Header.Get("Preference-Applied") != "" {
 		return errWaiting
@@ -2243,7 +2348,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			path += "/preview"
 		}
 		var answer json.RawMessage
-		if err := c.upload(ctx, path, words, &answer); err != nil {
+		if err := c.bring(ctx, path, words, &answer); err != nil {
 			return err
 		}
 		if *asJSON {

@@ -47,7 +47,7 @@ The browser extension saves the page as you see it, also behind a sign-in, and t
 
 ## Videos
 
-The page of a YouTube video, from a channel you follow or saved in the library, is an article with its player. YouTube is told nothing until you press it. Save the video with the browser extension and its transcript comes too: read it, highlight it, find its words later. Press a paragraph to watch from there; while the video plays, the text follows. YouTube shows a transcript only to who is on the page, so a video added by its address has none, and some videos have none at all. The words are often written by a machine, and can be wrong.
+The page of a YouTube video, from a channel you follow or saved in the library, is an article with its player. YouTube is told nothing until you press it. Save the video with the browser extension and its transcript comes too: read it, highlight it, find its words later. Press a paragraph to watch from there; while the video plays, the text follows. It is the same for a video in your [memory](memory.md), and for one from a [Readwise Reader library](memory.md). YouTube shows a transcript only to who is on the page, so a video added by its address has none, and some videos have none at all. The words are often written by a machine, and can be wrong.
 
 ## Books and documents
 
@@ -65,7 +65,7 @@ A list to read shows five articles at a time, then asks whether to go on. To scr
 
 ## The contents of a long text
 
-A book, or an article of ten minutes or more with at least three headings, has a list button above it: **Contents**. It shows the chapters, the minutes each takes and the one you are in; press one to go there. **Listen** is then behind the three dots. The names are the headings of the text, so a book that does not mark its chapters as headings has no contents here.
+A book, or an article, of ten minutes or more with at least three chapters or headings has a list button above it: **Contents**. It shows the chapters, the minutes each takes and the one you are in; press one to go there. **Listen** is then behind the three dots. An EPUB shows its own list of chapters when it has one. Everything else, and a book you added before Read could do this, shows the headings of its text.
 
 ## With the keyboard
 

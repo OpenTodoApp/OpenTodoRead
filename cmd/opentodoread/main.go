@@ -60,7 +60,7 @@ func run(ctx context.Context, args []string, getenv func(string) string) error {
 	case len(args) == 1 && args[0] == document.Command: // the server runs itself like this (internal/document/apart.go)
 		return document.ServeApart(os.Stdin, os.Stdout)
 	case len(args) == 2 && args[0] == "restore":
-		return restore(args[1], getenv)
+		return restore(ctx, args[1], getenv)
 	default:
 		return errors.New("usage: opentodoread [healthcheck | version | backup | restore ARCHIVE | reset-password]")
 	}
@@ -184,21 +184,31 @@ func makeBackup(ctx context.Context, getenv func(string) string) error {
 		return err
 	}
 	fmt.Printf("%s/%s/%s (%d bytes)\n", set.dataDir, backup.Folder, made.Name, made.Size)
+	for _, title := range made.Missing {
+		fmt.Printf("Without the original of %q, which is missing or damaged.\n", title)
+	}
 	return nil
 }
 
 // restore replaces the data folder's database and secrets with those of an archive; the server must be stopped.
-func restore(archive string, getenv func(string) string) error {
+func restore(ctx context.Context, archive string, getenv func(string) string) error {
 	set, err := readSettings(getenv)
 	if err != nil {
 		return err
 	}
-	m, err := backup.Restore(archive, set.dataDir, time.Now())
+	m, missing, err := backup.Restore(ctx, archive, set.dataDir, time.Now())
 	if err != nil {
 		return err
 	}
 	fmt.Printf("Restored the backup of %s (app %s). What it replaced is beside it, named *.before-restore-*. Start the server.\n",
 		m.CreatedAt, m.AppVersion)
+	if len(missing) > 0 {
+		fmt.Printf("Originals of books and documents not found, or damaged: %d. Their text and highlights are there. To put one back, copy the file of that name into %s, or bring the same file in again in the app.\n",
+			len(missing), filepath.Join(set.dataDir, store.OriginalsFolder))
+		for _, o := range missing {
+			fmt.Printf("  %s  %q\n", o.Hash, o.Title)
+		}
+	}
 	return nil
 }
 

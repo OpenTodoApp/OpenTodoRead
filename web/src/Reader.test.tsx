@@ -43,6 +43,7 @@ it('says when the server is away, and reads the list again once it is back', asy
 /** A server that answers the reader's calls and remembers the ones it was sent. */
 function server(many = 1, picked = false, picks = 1, skipped = false, byAI = false, later?: string) {
   let translated = 0
+  let parts = 0
   const calls: { method: string; url: string; body?: string }[] = []
   let pinned: { kind: string; ref: string; name?: string }[] = [
     { kind: 'source', ref: 's1', name: 'Go' },
@@ -133,7 +134,8 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
           },
         ],
       })
-    if (url === '/api/v1/memory/import/preview')
+    if (url.startsWith('/api/v1/memory/import/parts')) return json({ upload: `part${++parts}`, size: 9 })
+    if (url.startsWith('/api/v1/memory/import/preview'))
       return json({
         from: 'Pocket',
         found: 3,
@@ -145,7 +147,7 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
         waiting: 0,
         books: 0,
       })
-    if (url === '/api/v1/memory/import' && init.method === 'POST')
+    if (url.startsWith('/api/v1/memory/import?') && init.method === 'POST')
       return json({
         from: 'Pocket',
         found: 3,
@@ -158,7 +160,9 @@ function server(many = 1, picked = false, picks = 1, skipped = false, byAI = fal
         books: 0,
       })
     if (url === '/api/v1/memory/import')
-      return json({ waiting: calls.some((c) => c.url === '/api/v1/memory/import' && c.method === 'POST') ? 2 : 0 })
+      return json({
+        waiting: calls.some((c) => c.url.startsWith('/api/v1/memory/import?') && c.method === 'POST') ? 2 : 0,
+      })
     if (url === '/api/v1/memory/order') return json({ placed: 2, categories: [], unplaced: 0 })
     if (url === '/api/v1/memory/8') return json({ kept: { ...kept, id: 8, title: 'Kept Rust', marks: [] } })
     if (url === '/api/v1/memory/9') return json({ kept: { ...kept, content: '<p>Go is small and fast.</p>' } })
@@ -1059,7 +1063,7 @@ describe('Reader', () => {
     expect(await screen.findByText('Pocket: 3 links')).toBeTruthy()
     expect(screen.getByText(en.importFeed(40))).toBeTruthy()
     expect(screen.getByText('2 new, 1 here already.')).toBeTruthy()
-    const brought = () => calls.some((c) => c.method === 'POST' && c.url === '/api/v1/memory/import')
+    const brought = () => calls.some((c) => c.method === 'POST' && c.url === '/api/v1/memory/import?uploads=part1')
     expect(brought()).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: en.importDo }))
     expect(await screen.findByText(en.textsWaiting(2))).toBeTruthy()
@@ -1076,11 +1080,7 @@ describe('Reader', () => {
       target: { files: [new File(['URL'], 'library.csv'), new File(['PK'], 'library.zip')] },
     })
     expect(await screen.findByText(en.importLater(1))).toBeTruthy()
-    const sent = calls.find((c) => c.url === '/api/v1/memory/import/preview')?.body as unknown
-    expect(sent instanceof FormData && sent.getAll('file').map((f) => (f as File).name)).toEqual([
-      'library.csv',
-      'library.zip',
-    ])
+    expect(calls.some((c) => c.url === '/api/v1/memory/import/preview?uploads=part1,part2')).toBe(true)
   })
 
   it('has one way to put an article aside for good: s keeps it, and there is no star', async () => {

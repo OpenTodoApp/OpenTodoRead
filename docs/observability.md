@@ -73,7 +73,8 @@ Beside it, [`alerts.yml`](../deploy/observability/alerts.yml) has the alerts wor
 | `process_resident_memory_bytes`, `process_start_time_seconds`, `go_goroutines`, `go_memstats_heap_alloc_bytes` | The process |
 
 The jobs are `fetch` (sources), `vectors` and `memory` (search by meaning, ordering what is kept), `tag` (who and what
-articles are about), `watchers`, `opentodo`, `mail`, `backup` (looks every hour, makes one a day) and `sweep` (removes
+articles are about), `watchers`, `opentodo`, `mail`, `backup` (looks every hour, makes one a day), `originals`
+(moves the files an older version kept in the database to their folder; fails when the disk has no room) and `sweep` (removes
 what expired). Durations are histograms: `histogram_quantile(0.95, sum by (le) (rate(…_bucket[5m])))`.
 
 ## Traces
