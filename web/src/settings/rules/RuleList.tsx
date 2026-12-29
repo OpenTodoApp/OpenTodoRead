@@ -2,7 +2,7 @@ import { Fragment, type ReactNode } from 'react'
 import type { Rule, RuleAction, RuleCondition, RuleKind, Source, Suggestion } from '../../api'
 import type { Words } from '../../i18n/words'
 import { Button, Chip, hueOf, Icon, Switch } from '../../ui'
-import { actionHue, actionIcon, isLength, starterHue, starters, type StarterId } from './model'
+import { actionHue, actionIcon, asks, isLength, starterHue, starters, type StarterId } from './model'
 
 const card = 'rounded-card border border-soft bg-surface max-lg:rounded-phone-card max-lg:border-0'
 
@@ -19,12 +19,14 @@ export function RuleList({
   words,
   rules,
   sources,
+  ai,
   onOpen,
   onPause,
 }: {
   words: Words
   rules: Rule[]
   sources: Source[]
+  ai: boolean
   onOpen: (r: Rule) => void
   onPause: (r: Rule, paused: boolean) => void
 }) {
@@ -64,6 +66,12 @@ export function RuleList({
                   </Fragment>
                 ))}
               </span>
+              {!r.paused && asks(r.when) && (!ai || !!r.waiting) && (
+                <span role="status" className="mt-1 flex items-center gap-1.5 text-meta text-muted">
+                  <Icon name={ai ? 'sparkles' : 'clock'} size="xs" className={ai ? 'text-accent' : ''} />
+                  {ai ? words.ruleWaiting(r.waiting ?? 0) : words.ruleNoAI}
+                </span>
+              )}
             </span>
             <span className="shrink-0 text-meta text-muted tabular-nums max-sm:hidden">{words.hits(r.hits)}</span>
           </button>

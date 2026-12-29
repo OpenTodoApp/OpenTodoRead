@@ -29,6 +29,8 @@ type Rule struct {
 	Then   []Action    `json:"then"`
 	Paused bool        `json:"paused"`
 	Hits   int         `json:"hits"`
+	// Waiting is how many articles the AI has still to read for it.
+	Waiting int `json:"waiting,omitempty"`
 
 	SourceID string   `json:"sourceId"`
 	Field    string   `json:"field"`
@@ -41,7 +43,8 @@ type Rule struct {
 // Condition is met by an item that has one of Values in Field, or, with Not, none of them. In title, text, author and
 // any they are words: a word is found inside longer ones too; in quotes, only as it is written. In source they are ids,
 // in folder names, and in kind article, podcast or newsletter. The fields longer and shorter compare Minutes with how
-// long the item takes to read or to listen to; one whose length is not known meets neither.
+// long the item takes to read or to listen to; one whose length is not known meets neither. In about, the one value is what
+// the item is about in the person's own words, and the AI says whether it is (OpenSpec change rules-in-your-words).
 type Condition struct {
 	Field   string   `json:"field"`
 	Not     bool     `json:"not,omitempty"`
@@ -69,7 +72,13 @@ const (
 	maxConditions = 12
 	maxActions    = 8
 	maxValues     = 20
+	maxAbout      = 200 // characters of what an article is about
 )
+
+// Asks says whether the rule needs the AI: it has a condition on what an article is about.
+func (r *Rule) Asks() bool {
+	return slices.ContainsFunc(r.When, func(c Condition) bool { return c.Field == "about" })
+}
 
 // short says whether the rule is written in the short form.
 func (r *Rule) short() bool { return len(r.When) == 0 && len(r.Then) == 0 }
@@ -126,6 +135,12 @@ func (c *Condition) check() error {
 		if c.Field == "kind" && slices.ContainsFunc(values, func(v string) bool { return v != "article" && v != "podcast" && v != "newsletter" }) {
 			return ErrRule
 		}
+	case "about":
+		about := strings.Join(strings.Fields(strings.Join(c.Values, " ")), " ")
+		if len(c.Values) != 1 || about == "" || utf8.RuneCountInString(about) > maxAbout {
+			return ErrRule
+		}
+		c.Values = []string{about}
 	case "longer", "shorter":
 		if c.Not || c.Minutes < 1 || c.Minutes > 24*60 {
 			return ErrRule
@@ -257,7 +272,8 @@ type Arrival struct {
 	Minutes             int    // to read or to listen to; 0 is not known
 }
 
-// Matches says whether the rule applies to an item.
+// Matches says whether the rule applies to an item, as far as can be said without the AI: a rule that Asks applies only
+// to those of them that the AI takes too.
 func (r *Rule) Matches(it *Arrival) bool {
 	return !slices.ContainsFunc(r.When, func(c Condition) bool { return !c.met(it) })
 }
@@ -265,6 +281,8 @@ func (r *Rule) Matches(it *Arrival) bool {
 func (c *Condition) met(it *Arrival) bool {
 	one := func(v string) bool { return slices.Contains(c.Values, v) }
 	switch c.Field {
+	case "about":
+		return true
 	case "source":
 		return one(it.SourceID) != c.Not
 	case "folder":
@@ -344,12 +362,12 @@ func scanArrival(rows *sql.Rows, more ...any) (it Item, sub Arrival, err error) 
 }
 
 // ruleColumns are what scanRule reads.
-const ruleColumns = "id, conditions, actions, paused, hits"
+const ruleColumns = "id, conditions, actions, paused, hits, (SELECT count(*) FROM rule_waiting w WHERE w.rule_id = rules.id)"
 
 func scanRule(row interface{ Scan(...any) error }) (*Rule, error) {
 	var r Rule
 	var when, then string
-	if err := row.Scan(&r.ID, &when, &then, &r.Paused, &r.Hits); err != nil {
+	if err := row.Scan(&r.ID, &when, &then, &r.Paused, &r.Hits, &r.Waiting); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
 		}
@@ -422,8 +440,14 @@ func (s *Store) ChangeRule(ctx context.Context, r *Rule, paused *bool, now time.
 		if paused != nil && r.Field == "" && len(r.Words) == 0 && r.Action == "" {
 			old.Paused = r.Paused
 			*r = *old
-			_, err := s.db.ExecContext(ctx, "UPDATE rules SET paused = ? WHERE id = ?", r.Paused, r.ID)
-			return 0, err
+			return 0, s.inTx(ctx, func(tx *sql.Tx) error {
+				if _, err := tx.ExecContext(ctx, "UPDATE rules SET paused = ? WHERE id = ?", r.Paused, r.ID); err != nil || !r.Paused {
+					return err
+				}
+				r.Waiting = 0
+				_, err := tx.ExecContext(ctx, "DELETE FROM rule_waiting WHERE rule_id = ?", r.ID)
+				return err
+			})
 		}
 		if len(old.Words) == 0 {
 			return 0, ErrShortRule
@@ -473,7 +497,7 @@ func (s *Store) checkRule(ctx context.Context, r *Rule) error {
 }
 
 // settleRule makes the collections of a rule just kept the person's own and, unless it is paused, applies it to what
-// is unread.
+// is unread. For a rule that Asks, what is unread and could match waits for the AI instead.
 func settleRule(ctx context.Context, tx *sql.Tx, r *Rule, now time.Time) (int, error) {
 	for _, a := range r.Then {
 		if a.Do == "label" {
@@ -482,8 +506,9 @@ func settleRule(ctx context.Context, tx *sql.Tx, r *Rule, now time.Time) (int, e
 			}
 		}
 	}
-	if r.Paused {
-		return 0, nil
+	r.Waiting = 0
+	if _, err := tx.ExecContext(ctx, "DELETE FROM rule_waiting WHERE rule_id = ?", r.ID); err != nil || r.Paused {
+		return 0, err
 	}
 	return applyToUnread(ctx, tx, r, now)
 }
@@ -513,6 +538,10 @@ func applyToUnread(ctx context.Context, tx *sql.Tx, r *Rule, now time.Time) (int
 		return 0, err
 	}
 	if hits, err = r.spare(ctx, tx, hits); err != nil {
+		return 0, err
+	}
+	if r.Asks() {
+		r.Waiting, err = askLater(ctx, tx, r.ID, hits, now)
 		return 0, err
 	}
 	for _, id := range hits {
@@ -704,15 +733,23 @@ func applyRules(ctx context.Context, tx *sql.Tx, sourceID string, items []stored
 	}
 	for i := range rules {
 		r, hits := &rules[i], 0
+		var ask []int64
 		for _, it := range items {
 			audio := (&Item{EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType}).HasAudio()
 			if r.Matches(&Arrival{SourceID: sourceID, Folder: folder, Title: it.Title, Text: it.Text, Author: it.Author,
 				Kind: kindOf(address, audio), Minutes: lengthOf(audio, it.Seconds, utf8.RuneCountInString(it.Content))}) {
+				if r.Asks() {
+					ask = append(ask, it.id)
+					continue
+				}
 				if err := applyRule(ctx, tx, r, it.id, now); err != nil {
 					return err
 				}
 				hits++
 			}
+		}
+		if _, err := askLater(ctx, tx, r.ID, ask, now); err != nil {
+			return err
 		}
 		if hits > 0 {
 			if _, err := tx.ExecContext(ctx, "UPDATE rules SET hits = hits + ? WHERE id = ?", hits, r.ID); err != nil {

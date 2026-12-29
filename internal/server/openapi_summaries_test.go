@@ -120,7 +120,7 @@ var apiDocs = map[string]apiDoc{
 	"GET /api/v1/rules":                {"Rules", "The person's rules."},
 	"POST /api/v1/rules":               {"Rules", "Adds a rule: a word, where to look for it, and what to do (label, keep, hide)."},
 	"PATCH /api/v1/rules/{id}":         {"Rules", "Changes a rule."},
-	"POST /api/v1/rules/preview":       {"Rules", "What a rule would have caught in the last 30 days, without saving it."},
+	"POST /api/v1/rules/preview":       {"Rules", "What a rule would have caught in the last 30 days, without saving it; with ask, the AI reads the newest 20 for a rule on what articles are about."},
 	"DELETE /api/v1/rules/{id}":        {"Rules", "Removes a rule."},
 	"GET /api/v1/mutes":                {"Rules", "The subjects muted, until when, and how many articles each hides."},
 	"POST /api/v1/mutes":               {"Rules", "Mutes a subject for a day, a week, a month or always: its unread articles leave the lists and today's five."},
@@ -213,7 +213,7 @@ var apiDocs = map[string]apiDoc{
 	"GET /api/v1/ai/wait":             {"AI", "How many minutes Read waits for an answer of the AI, and the choices."},
 	"PUT /api/v1/ai/wait":             {"AI", "Changes how long Read waits for the AI, for everything it asks it: longer for a slow model at home."},
 	"PUT /api/v1/summary/prompt":      {"AI", "Changes the instructions for summaries; empty goes back to Read's own."},
-	"POST /api/v1/rules/draft":        {"AI", "A rule drafted from a sentence, not saved."},
+	"POST /api/v1/rules/draft":        {"AI", "A rule drafted from a sentence, not saved; left is what of the sentence it does not do."},
 
 	"GET /api/v1/edition":       {"Edition", "Today's edition: the news most sources cover first."},
 	"POST /api/v1/edition/done": {"Edition", "Marks the edition's articles read."},

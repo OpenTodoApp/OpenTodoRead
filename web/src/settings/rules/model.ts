@@ -2,9 +2,10 @@ import type { RuleAction, RuleBody, RuleCondition, RuleWordsField } from '../../
 import { hueOf, type Hue, type IconName } from '../../ui'
 
 /** The kinds of block a condition is built with; longer and shorter share one. */
-export type BlockId = RuleWordsField | 'source' | 'folder' | 'kind' | 'length'
-export const BLOCKS: BlockId[] = ['title', 'text', 'author', 'any', 'source', 'folder', 'kind', 'length']
+export type BlockId = RuleWordsField | 'about' | 'source' | 'folder' | 'kind' | 'length'
+export const BLOCKS: BlockId[] = ['about', 'title', 'text', 'author', 'any', 'source', 'folder', 'kind', 'length']
 export const blockIcon: Record<BlockId, IconName> = {
+  about: 'sparkles',
   title: 'a-large-small',
   text: 'text-quote',
   author: 'user-round',
@@ -72,6 +73,9 @@ export const starters: Record<StarterId, RuleBody> = {
   },
 }
 export const starterHue: Record<StarterId, Hue> = { ads: 'slate', subject: 'blue', author: 'orange', long: 'violet' }
+
+/** Whether the rule needs the AI to say what an article is about. */
+export const asks = (when: RuleCondition[]) => when.some((c) => c.field === 'about')
 
 /** The words a rule looks for in a field, to show where they are. */
 export const wordsIn = (when: RuleCondition[], ...fields: RuleWordsField[]) =>

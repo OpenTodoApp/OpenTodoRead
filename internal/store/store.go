@@ -650,6 +650,13 @@ var migrations = []string{
 	   hash BLOB NOT NULL UNIQUE,
 	   made_at INTEGER NOT NULL
 	 ) STRICT;`,
+	// 61: the articles the AI has still to read for a rule on what they are about (asking.go).
+	`CREATE TABLE rule_waiting (
+	   rule_id TEXT NOT NULL REFERENCES rules(id) ON DELETE CASCADE,
+	   item_id INTEGER NOT NULL REFERENCES items(id) ON DELETE CASCADE,
+	   PRIMARY KEY (rule_id, item_id)
+	 ) STRICT, WITHOUT ROWID;
+	 CREATE INDEX rule_waiting_item ON rule_waiting (item_id);`,
 }
 
 const databaseFile = "read.db"

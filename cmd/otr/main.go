@@ -137,6 +137,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            met, -do for more actions. FIELD is title, text, author, any, source, folder, kind (article,
                            podcast, newsletter), longer or shorter (minutes); not-FIELD is none of these. ACTION is read,
                            keep, label=NAME or later[=tomorrow|weekend|someday]. With -preview and -change ID too
+                           about="WHAT IT IS ABOUT", in your words, has your AI read every article to judge it
+  otr rules -say SENTENCE  a rule written by your AI from your own words: shown, not saved, with the command that adds it
   otr rules -pause ID      stop a rule without removing it; -resume ID starts it again, on what arrives from then on
   otr rules -rm ID         remove a rule
   otr rules -suggestions   rules suggested by what you skip; -dismiss KEY to say no to one
@@ -620,6 +622,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	var except []string // nil: as they are
 	fs.Func("not", "", func(v string) error { except = append(except, v); return nil })
 	preview := fs.Bool("preview", false, "")
+	say := fs.String("say", "", "")
 	change := fs.String("change", "", "")
 	var when, then []map[string]any
 	fs.Func("if", "", func(v string) error { c, err := ruleCondition(v); when = append(when, c); return err })
@@ -1778,11 +1781,15 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			When     []ruleCond      `json:"when,omitempty"`
 			Then     []ruleActionOut `json:"then,omitempty"`
 			Paused   bool            `json:"paused,omitempty"`
+			Waiting  int             `json:"waiting,omitempty"`
 		}
 		show := func(r rule) string {
 			hits := fmt.Sprintf("%d caught", r.Hits)
 			if r.Paused {
 				hits += ", paused"
+			}
+			if r.Waiting > 0 {
+				hits += fmt.Sprintf(", %d for the AI to read", r.Waiting)
 			}
 			if len(r.Words) == 0 && len(r.When) > 0 {
 				return fmt.Sprintf("%s\t%s\t→ %s\t%s", r.ID, sayConditions(r.When), sayActions(r.Then), hits)
@@ -1846,6 +1853,24 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 			fmt.Fprintln(out, said)
 			return nil
+		case *say != "":
+			body := map[string]string{"text": *say}
+			if *asJSON {
+				return raw("POST", "/api/v1/rules/draft", body)
+			}
+			var d struct {
+				Rule rule
+				Left string
+			}
+			if err := c.call(ctx, "POST", "/api/v1/rules/draft", body, &d); err != nil {
+				return err
+			}
+			fmt.Fprintf(out, "%s → %s\n", sayConditions(d.Rule.When), sayActions(d.Rule.Then))
+			if d.Left != "" {
+				fmt.Fprintf(out, "Not in the rule: %s\n", d.Left)
+			}
+			fmt.Fprintf(out, "Nothing is saved yet. To add it (or first see what it takes, with -preview):\n  otr rules%s\n", ruleArgs(d.Rule.When, d.Rule.Then))
+			return nil
 		case len(words) > 0 || len(when) > 0 || len(then) > 0:
 			var body any = rule{SourceID: *source, Field: *field, Words: words, Except: except, Action: *action, Label: *label}
 			switch {
@@ -1855,10 +1880,17 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 				}
 			case len(words) > 0 || len(except) > 0 || *action != "" || *source != "" || *label != "":
 				return errors.New("write a rule with -if and -do, or with words, -field and -action, not both")
-			case len(when) == 0 || len(then) == 0:
+			case len(when) == 0 || len(then) == 0 && !*preview:
 				return errors.New("a rule needs an -if, such as -if title=crypto, and a -do, such as -do read")
 			default:
-				body = map[string]any{"when": when, "then": then}
+				if len(then) == 0 {
+					then = []map[string]any{{"do": "read"}} // a preview is only of what it takes
+				}
+				said := map[string]any{"when": when, "then": then}
+				if *preview && slices.ContainsFunc(when, func(c map[string]any) bool { return c["field"] == "about" }) {
+					said["ask"] = true
+				}
+				body = said
 			}
 			method, path := "POST", "/api/v1/rules"
 			switch {
@@ -1872,13 +1904,17 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 			if *preview {
 				var r struct {
-					Matches, Total, Unread, Days int
-					Items                        []article
+					Matches, Total, Unread, Days, Asked int
+					Items                               []article
 				}
 				if err := c.call(ctx, method, path, body, &r); err != nil {
 					return err
 				}
-				fmt.Fprintf(out, "In the last %d days it would have caught %d articles of %d, %d of them unread:\n", r.Days, r.Matches, r.Total, r.Unread)
+				if r.Asked > 0 {
+					fmt.Fprintf(out, "Of the newest %d that meet the rest, the AI takes %d:\n", r.Asked, r.Matches)
+				} else {
+					fmt.Fprintf(out, "In the last %d days it would have caught %d articles of %d, %d of them unread:\n", r.Days, r.Matches, r.Total, r.Unread)
+				}
 				for _, a := range r.Items {
 					fmt.Fprintf(out, "  %d  %s · %s\n", a.ID, a.Title, a.Source)
 				}
@@ -1890,6 +1926,10 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 			if err := c.call(ctx, method, path, body, &r); err != nil {
 				return err
+			}
+			if r.Rule.Waiting > 0 {
+				fmt.Fprintf(out, "%s\nThe AI is reading %d unread articles for it.\n", strings.ReplaceAll(show(r.Rule), "\t", "  "), r.Rule.Waiting)
+				return nil
 			}
 			fmt.Fprintf(out, "%s\nIt acted on %d unread articles now.\n", strings.ReplaceAll(show(r.Rule), "\t", "  "), r.Applied)
 			return nil
@@ -3209,6 +3249,13 @@ func ruleCondition(v string) (map[string]any, error) {
 		}
 		return map[string]any{"field": field, "minutes": n}, nil
 	}
+	if name := strings.TrimPrefix(field, "not-"); name == "about" { // a description, commas and all
+		c := map[string]any{"field": name, "values": []string{value}}
+		if name != field {
+			c["not"] = true
+		}
+		return c, nil
+	}
 	quoted := false
 	values := strings.FieldsFunc(value, func(r rune) bool {
 		if r == '"' {
@@ -3251,6 +3298,33 @@ func sayConditions(when []ruleCond) string {
 		}
 	}
 	return strings.Join(all, " and ")
+}
+
+// ruleArgs is a rule as -if and -do, to paste in a shell.
+func ruleArgs(when []ruleCond, then []ruleActionOut) string {
+	var b strings.Builder
+	arg := func(flag, v string) {
+		b.WriteString(" " + flag + " '" + strings.ReplaceAll(v, "'", `'\''`) + "'")
+	}
+	for _, c := range when {
+		name := c.Field
+		if c.Not {
+			name = "not-" + name
+		}
+		if c.Minutes > 0 {
+			arg("-if", name+"="+strconv.Itoa(c.Minutes))
+		} else {
+			arg("-if", name+"="+strings.Join(c.Values, ","))
+		}
+	}
+	for _, a := range then {
+		if v := a.Label + a.Until; v != "" {
+			arg("-do", a.Do+"="+v)
+		} else {
+			arg("-do", a.Do)
+		}
+	}
+	return b.String()
 }
 
 func sayActions(then []ruleActionOut) string {

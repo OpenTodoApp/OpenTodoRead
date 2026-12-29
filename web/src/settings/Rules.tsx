@@ -5,7 +5,8 @@ import { Button, Icon, Notice } from '../ui'
 import { Muted } from './Muted'
 import type { PageProps } from './page'
 import { Builder } from './rules/Builder'
-import { bodyOf, draftOf, starters, type Draft } from './rules/model'
+import { asks, bodyOf, draftOf, starters, type Draft } from './rules/model'
+import { Say } from './rules/Say'
 import { Proposed, RuleList, Starters } from './rules/RuleList'
 import { Trial } from './rules/Trial'
 import { usePreview } from './rules/usePreview'
@@ -13,17 +14,19 @@ import { usePreview } from './rules/usePreview'
 const blank: RuleBody = { when: [{ field: 'title', values: [] }], then: [] }
 
 /** The rules: a page that lists them, and the builder in its place while one is made or changed. The builder has an
- * address of its own (`#new`, `#<id>`), so that Back returns to the list. No AI here. */
+ * address of its own (`#new`, `#<id>`), so that Back returns to the list. With an AI set up a rule can also be written as a
+ * sentence, which fills the builder; without one the page has no trace of it, and every other block is there. */
 export function Rules({ words, onNote, onFail }: PageProps) {
   const [rules, setRules] = useState<Rule[]>()
   const [sources, setSources] = useState<Source[]>([])
   const [labels, setLabels] = useState<string[]>([])
   const [suggestions, setSuggestions] = useState<Suggestion[]>([])
-  const [start, setStart] = useState<RuleBody>(blank)
+  const [ai, setAI] = useState(false)
+  const [start, setStart] = useState<Start>({ rule: blank })
   const [at, setAt] = useHash()
 
   useEffect(() => {
-    api.rules().then((r) => setRules(r.rules), onFail)
+    api.rules().then(take, onFail)
     api.sources().then((r) => setSources(r.sources), onFail)
     api.labels().then((r) => setLabels(r.labels.map((l) => l.label)), onFail)
     api.suggestions().then((r) => setSuggestions(r.suggestions), onFail)
@@ -31,10 +34,23 @@ export function Rules({ words, onNote, onFail }: PageProps) {
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  function take(r: { rules: Rule[]; ai?: boolean }) {
+    setRules(r.rules)
+    setAI(!!r.ai)
+  }
+
+  // While the AI reads for a rule, how many are left goes down on the page.
+  const reading = ai && !at && !!rules?.some((r) => r.waiting && !r.paused)
+  useEffect(() => {
+    if (!reading) return
+    const t = setInterval(() => void api.rules().then(take, () => {}), 5000)
+    return () => clearInterval(t)
+  }, [reading])
+
   const editing = rules?.find((r) => r.id === at)
 
-  function build(from: RuleBody) {
-    setStart(from)
+  function build(rule: RuleBody, said?: string, left?: string) {
+    setStart({ rule, said, left })
     setAt('new')
   }
 
@@ -44,13 +60,14 @@ export function Rules({ words, onNote, onFail }: PageProps) {
         key={at}
         words={words}
         rule={editing}
-        start={editing ?? start}
+        start={editing ? { rule: editing } : start}
+        ai={ai}
         sources={sources}
         labels={labels}
         onBack={() => setAt('')}
         onKept={(rule, applied) => {
           setRules((all) => (editing ? all?.map((x) => (x.id === rule.id ? rule : x)) : [...(all ?? []), rule]))
-          onNote(words.ruleKept(applied))
+          onNote(rule.waiting ? `${words.ruleKept(0)} ${words.ruleWaiting(rule.waiting)}.` : words.ruleKept(applied))
           setAt('')
         }}
         onRemoved={() => {
@@ -67,11 +84,12 @@ export function Rules({ words, onNote, onFail }: PageProps) {
         title={words.rules}
         help={<HelpLink words={words} page="rules" topic={words.rules} />}
         action={
-          <Button variant="primary" onClick={() => build(blank)}>
+          <Button variant={ai ? 'secondary' : 'primary'} onClick={() => build(blank)}>
             <Icon name="plus" /> {words.newRule}
           </Button>
         }
       />
+      {ai && <Say words={words} onDraft={(d, said) => build(d.rule, said, d.left)} />}
       {rules && (
         <div className="space-y-2">
           {rules.length ? (
@@ -79,6 +97,7 @@ export function Rules({ words, onNote, onFail }: PageProps) {
               words={words}
               rules={rules}
               sources={sources}
+              ai={ai}
               onOpen={(r) => setAt(r.id)}
               onPause={(r, paused) =>
                 void api.changeRule(r.id, { paused }).then(({ rule }) => {
@@ -114,6 +133,9 @@ export function Rules({ words, onNote, onFail }: PageProps) {
   )
 }
 
+/** What the builder opens with: a rule, and the sentence the AI made it from, with what of it the rule leaves out. */
+type Start = { rule: RuleBody; said?: string; left?: string }
+
 function Head({
   title,
   help,
@@ -147,6 +169,7 @@ function Making({
   start,
   sources,
   labels,
+  ai,
   onBack,
   onKept,
   onRemoved,
@@ -154,20 +177,24 @@ function Making({
 }: {
   words: PageProps['words']
   rule?: Rule
-  start: RuleBody
+  start: Start
   sources: Source[]
   labels: string[]
+  ai: boolean
   onBack: () => void
   onKept: (rule: Rule, applied: number) => void
   onRemoved: () => void
   onFail: (e: unknown) => void
 }) {
-  const [draft, setDraft] = useState<Draft>(() => draftOf(start))
+  const [draft, setDraft] = useState<Draft>(() => draftOf(start.rule))
+  const [from, setFrom] = useState(start)
   const [busy, setBusy] = useState(false)
   const [sure, setSure] = useState(false)
   const [problem, setProblem] = useState('')
   const body = bodyOf(draft)
-  const seen = usePreview(body)
+  // What the AI has just written is tried at once.
+  const preview = usePreview(body, from.said ? JSON.stringify(from.rule.when) : undefined)
+  const { seen } = preview
   const ready = body && draft.then.length > 0 && draft.then.every((a) => a.do !== 'label' || a.label)
 
   async function keep() {
@@ -220,20 +247,44 @@ function Making({
           seen && (
             <button
               type="button"
-              className="flex min-h-8 basis-full cursor-pointer items-center gap-1.5 text-meta font-medium text-accent @2xl:hidden"
+              className="flex min-h-8 basis-full max-md:min-h-11 cursor-pointer items-center gap-1.5 text-meta font-medium text-accent @2xl:hidden"
               onClick={() => document.getElementById('rule-trial')?.scrollIntoView({ behavior: 'smooth' })}
             >
-              {words.ruleSeen(seen.matches, seen.total)}
+              {seen.asked
+                ? `${seen.matches} ${words.ruleAsked(seen.asked)}`
+                : asks(body?.when ?? [])
+                  ? words.ruleTrial
+                  : words.ruleSeen(seen.matches, seen.total)}
               <Icon name="chevron-right" size="xs" className="rotate-90" />
             </button>
           )
         }
       />
       {problem && <Notice tone="danger">{problem}</Notice>}
+      {ai && !rule && (
+        <Say
+          words={words}
+          said={from.said}
+          onDraft={(d, said) => {
+            setFrom({ rule: d.rule, said, left: d.left })
+            setDraft(draftOf(d.rule))
+          }}
+        />
+      )}
+      {from.left && <Notice>{words.ruleLeft(from.left)}</Notice>}
       <div className="grid gap-6 @2xl:grid-cols-[minmax(0,1fr)_17rem] @4xl:grid-cols-[minmax(0,1fr)_24rem]">
-        <Builder words={words} draft={draft} sources={sources} labels={labels} onChange={setDraft} />
+        <Builder
+          key={from.said}
+          written={!!from.said}
+          words={words}
+          draft={draft}
+          sources={sources}
+          labels={labels}
+          ai={ai}
+          onChange={setDraft}
+        />
         <div>
-          <Trial words={words} body={body} seen={seen} />
+          <Trial words={words} body={body} preview={preview} />
         </div>
       </div>
     </div>
