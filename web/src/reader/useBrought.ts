@@ -29,7 +29,8 @@ export function useBrought(off: boolean, onBrought: (b: Brought) => void): boole
       if (all.length > 0 && !document.querySelector('dialog[open]')) bring({ files: all })
     }
     const paste = (e: ClipboardEvent) => {
-      if (writing(e.target) || document.querySelector('dialog[open]') || !e.clipboardData) return
+      // A page may take what is its own first, as Appearance does with a theme.
+      if (e.defaultPrevented || writing(e.target) || document.querySelector('dialog[open]') || !e.clipboardData) return
       const text = e.clipboardData.getData('text/plain')
       const all = [...e.clipboardData.files]
       if (text.trim()) bring({ text })
