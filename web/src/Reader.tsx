@@ -57,7 +57,8 @@ import { useQueueAll } from './player/useQueueActions'
 import { usePlayer, useShown } from './player/usePlayer'
 import { Sidebar, type Home, SidebarEdge } from './reader/Sidebar'
 import { originalOf } from './reader/original'
-import { SavePage } from './reader/SavePage'
+import { SavePage, type Brought } from './reader/SavePage'
+import { useBrought } from './reader/useBrought'
 import { ShareSheet, sharedFrom, type Shared } from './reader/ShareSheet'
 import { TabBar, tabBarRoom } from './reader/TabBar'
 import { PodcastsPage } from './podcasts/PodcastsPage'
@@ -232,7 +233,7 @@ export function Reader({
   // Why these are the ones of today, once asked.
   const [asksWhy, setAsksWhy] = useState(false)
   // Adding a source: a site, the newsletters of the mailbox, or an address to look at at once (a shared page).
-  const [saving, setSaving] = useState(false)
+  const [saving, setSaving] = useState<Brought | null>(null)
   const [adding, setAdding] = useState<false | 'site' | 'mail' | { address: string }>(false)
   // The subject to mute, from a search, while its dialog is open.
   const [muting, setMuting] = useState<string>()
@@ -671,9 +672,11 @@ export function Reader({
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [reached])
 
+  const dropping = useBrought(demo, setSaving)
+
   /** A page just saved is the first of those to read: there it is seen. */
   function savedPage() {
-    setSaving(false)
+    setSaving(null)
     setShared(null)
     setOpen(null)
     openLibrary('toread')
@@ -1277,7 +1280,7 @@ export function Reader({
                 onOpen={(it) => void ('labels' in it ? show(it) : openById(it.id))}
                 onOpenKept={(id) => void goKept(id)}
                 onAskMemory={(about) => goMemory({ about })}
-                onAdd={demo ? undefined : () => (tab === 'kept' ? setKeeping(true) : setSaving(true))}
+                onAdd={demo ? undefined : () => (tab === 'kept' ? setKeeping(true) : setSaving({}))}
                 onWatch={(q) => void watch(q)}
                 onMute={setMuting}
                 onMenu={() => setMenu(true)}
@@ -1724,7 +1727,24 @@ export function Reader({
           {sidebar(() => setMenu(false))}
         </Drawer>
       )}
-      {saving && <SavePage words={words} onSaved={savedPage} onClose={() => setSaving(false)} />}
+      {saving && (
+        <SavePage
+          words={words}
+          brought={saving}
+          collections={labels.map((l) => l.label)}
+          collection={place.label}
+          onSaved={savedPage}
+          onClose={() => setSaving(null)}
+        />
+      )}
+      {dropping && (
+        <p
+          role="status"
+          className="pointer-events-none fixed inset-3 z-50 grid place-items-center rounded-surface border-2 border-dashed border-accent bg-surface/90 text-h3 font-semibold text-strong"
+        >
+          {words.dropToSave}
+        </p>
+      )}
       {keeping && (
         <KeepPage
           words={words}
@@ -1795,7 +1815,7 @@ export function Reader({
             onPlace: visit,
             onSettings: (section) => go({ view: 'settings', section }),
             onAdd: setAdding,
-            onSave: () => setSaving(true),
+            onSave: () => setSaving({}),
             onNewWatcher: () => setEditing({}),
             onKeys: () => setKeysShown(true),
           })}

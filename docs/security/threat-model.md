@@ -259,14 +259,14 @@ A feed, a site, or whoever controls its DNS.
   them, three levels; each leads to its own heading and never to an address (`web/src/reader/Contents.test.tsx`). The list of
   chapters a book gives of itself (`internal/document/chapters.go`) is held to the same, on the server and again in the app: names
   as text, the same limits, and only entries that lead to a place in that text, by an id Read makes; one that leads to a site, a
-  script or a page the book does not have is left out (`TestCleanFileChapters`, `TestEPUBChapters`). A PDF is read by the server's own program started again (`opentodoread read-pdf`), without the server's
+  script or a page the book does not have is left out (`TestCleanFileChapters`, `TestEPUBChapters`). A PDF or a Word document (`internal/document/docx.go`) is read by the server's own program started again (`opentodoread read-pdf`), without the server's
   settings, for at most two minutes and 1 GB, because its reader is a library and a file can be made to keep it busy; where the program
-  cannot be started again, PDFs are refused and never read inside the server. The original is
+  cannot be started again, both are refused and never read inside the server. The original is
   given back only to who is signed in, sandboxed and as a download, except a PDF, which the browser's own viewer opens. The pages of a
   PDF are also drawn in the app (`web/src/reader/pdf.ts`) by PDF.js, served by Read, in a worker and under the app's own content
   security policy, which it did not loosen: no `eval`, no WebAssembly, nothing asked of another server. Only pictures of the pages are
   made: the scripts, forms and links of a PDF are not run or shown. Closed on the demo. Verified by `TestDocuments` (`internal/server/documents_test.go`),
-  `TestCleanFile` (`internal/content/file_test.go`), `TestEPUBTooLong`, `TestApart` and `FuzzPDF`
+  `TestCleanFile` (`internal/content/file_test.go`), `TestEPUBTooLong`, `TestDOCX`, `TestWordAndPictures`, `TestApart` and `FuzzPDF`
   (`internal/document/document_test.go`). Not defended: a flaw in the library that runs code would have the rights of the server's
   user; a flaw in the browser's PDF viewer; a flaw in PDF.js that runs code would act as the app, within its
   content security policy.

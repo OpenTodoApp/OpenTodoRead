@@ -24,9 +24,9 @@ const (
 )
 
 var (
-	errDocumentKind   = &failure{http.StatusBadRequest, "document_kind", "Read reads EPUB, PDF, Markdown, text and HTML files."}
+	errDocumentKind   = &failure{http.StatusBadRequest, "document_kind", "Read reads EPUB, PDF, Word (.docx), Markdown, text and HTML files, and pictures."}
 	errDocumentLocked = &failure{http.StatusUnprocessableEntity, "document_locked", "This file is locked, with a password or by the shop it comes from, so it cannot be read here."}
-	errDocumentApart  = &failure{http.StatusServiceUnavailable, "document_apart", "This server cannot read PDFs: its system does not let it start its own program again. Other files work."}
+	errDocumentApart  = &failure{http.StatusServiceUnavailable, "document_apart", "This server cannot read PDF and Word files: its system does not let it start its own program again. Other files work."}
 	errOriginalGone   = &failure{http.StatusNotFound, "original_missing", "The original of this is not on the server any more. Bring in the same file again to put it back."}
 	errDocumentBroken = &failure{http.StatusUnprocessableEntity, "document_broken", "This file cannot be read: it may be damaged."}
 )
@@ -102,7 +102,7 @@ func (s *Server) fileText(ctx context.Context, name, kind, hash string, file []b
 	case errors.Is(err, document.ErrLocked):
 		return nil, errDocumentLocked
 	case errors.Is(err, document.ErrNoReader):
-		s.Log.Error("cannot read PDFs", "err", err)
+		s.Log.Error("cannot read PDF and Word files", "err", err)
 		return nil, errDocumentApart
 	case err != nil:
 		s.Log.Info("document", "type", kind, "err", err)
@@ -127,7 +127,7 @@ func (s *Server) fileText(ctx context.Context, name, kind, hash string, file []b
 	for i, c := range d.Chapters {
 		chapters[i] = content.Chapter(c)
 	}
-	safe, text, chapters := content.CleanFile(pieces, chapters, hash, kind == document.EPUB, s.Signer)
+	safe, text, chapters := content.CleanFile(pieces, chapters, hash, document.Pictures(kind), s.Signer)
 	in := store.NewItem{GUID: "file:" + hash, Title: content.Line(d.Title, 300), Author: content.Line(d.Author, 200), Published: s.Now(),
 		Content: safe, Text: text, EnclosureType: kind, Chapters: chapters}
 	if in.Title == "" {
@@ -202,7 +202,7 @@ func (s *Server) fileImage(ctx context.Context, address string) ([]byte, error) 
 		return nil, errNotFound
 	}
 	f, err := s.Store.FileOf(ctx, strings.TrimSuffix(u.Hostname(), ".file.invalid"))
-	if errors.Is(err, store.ErrNotFound) || err == nil && f.Type != document.EPUB {
+	if errors.Is(err, store.ErrNotFound) || err == nil && !document.Pictures(f.Type) {
 		return nil, errNotFound
 	} else if err != nil {
 		return nil, err
@@ -214,7 +214,7 @@ func (s *Server) fileImage(ctx context.Context, address string) ([]byte, error) 
 		return nil, err
 	}
 	defer func() { _ = original.Close() }()
-	body, err := document.Image(original, f.Size, strings.TrimPrefix(u.Path, "/"))
+	body, err := document.Image(f.Type, original, f.Size, strings.TrimPrefix(u.Path, "/"))
 	if err != nil {
 		return nil, errImage
 	}

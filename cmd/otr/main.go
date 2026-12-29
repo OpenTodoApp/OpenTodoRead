@@ -78,7 +78,8 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            -until "" takes them back
   otr later ADDRESS…       put any web page in what you read later (-file PAGE.html: as you have it, without asking its site;
                            -transcript FILE: what is said in its video, as WebVTT, SubRip or text)
-  otr later FILE…          a book or a document to read later: EPUB, PDF, Markdown, text or HTML, up to 50 MB
+  otr later FILE…          a book or a document to read later: EPUB, PDF, Word (.docx),
+                           Markdown, text, HTML or a picture, up to 50 MB
   otr halfway              what you started and left before its end, to hear or to read
   otr explore              something beyond your five: one article from a source you seldom open, and two a folder
   otr pins                 the places at hand in the app's sidebar, in their order

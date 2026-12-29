@@ -1,0 +1,3 @@
+- [x] 1. Read Word documents and pictures, with tests
+- [x] 2. Paste, drop and collection in the app
+- [x] 3. Guide, threat model, skills, changelog
