@@ -184,6 +184,10 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr opentodo -sync       bring both sides together now: done there is read here, and back
   otr opentodo -moments later,five,kept -shape each|day|week -link read|original -project ID -back=BOOL -forth=BOOL
                            change what happens (linking is done in the app, in Settings › OpenTodo)
+  otr services             the other services what you keep goes to by itself (Notion, a folder, an address of yours):
+                           what goes, how much went and waits, what went wrong (connecting is done in the app)
+  otr services NAME [-what all|marked] [-text=BOOL] [-sync]   for notion, folder or hook: what goes, all you keep or only
+                           what has a highlight or a note, and whether with its text; -sync sends what waits now
   otr mail                 newsletters in your mailbox: who sends them, how often, which you follow
   otr mail -follow ADDR,… [-folder NAME] [-dismiss ADDR,…]   follow senders (their last 30 days come at once), or refuse them
   otr mail -address new|off   an address to subscribe with, whose senders are followed by themselves; new ends the one of before
@@ -695,6 +699,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	for _, name := range []string{"back", "forth"} {
 		fs.Func(name, "", func(v string) error { b, err := strconv.ParseBool(v); otd[name] = b; return err })
 	}
+	service := map[string]any{}
+	fs.Func("what", "", func(v string) error { service["what"] = v; return nil })
+	fs.BoolFunc("text", "", func(v string) error { b, err := strconv.ParseBool(v); service["text"] = b; return err })
 	// Flags may come after the words, as people type them.
 	var words []string
 	for {
@@ -3027,6 +3034,63 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			fmt.Fprintf(out, "%s%s <%s>  %.1f a week  «%s»\n", mark, x.Name, x.Address, x.PerWeek, x.LastSubject)
 		}
 		return nil
+	case "services":
+		if len(words) > 1 {
+			return errors.New("name one service: notion, folder or hook")
+		}
+		if len(words) == 0 && (len(service) > 0 || *sync) {
+			return errors.New("name the service: notion, folder or hook")
+		}
+		var list []serviceState
+		if len(words) == 0 {
+			if *asJSON {
+				return raw("GET", "/api/v1/services", nil)
+			}
+			var v struct{ Services []serviceState }
+			if err := c.call(ctx, "GET", "/api/v1/services", nil, &v); err != nil {
+				return err
+			}
+			list = v.Services
+		} else {
+			at := "/api/v1/services/" + url.PathEscape(words[0])
+			var v serviceState
+			if len(service) > 0 {
+				if *asJSON && !*sync {
+					return raw("PUT", at+"/choices", service)
+				}
+				if err := c.call(ctx, "PUT", at+"/choices", service, &v); err != nil {
+					return err
+				}
+			}
+			if *sync || len(service) == 0 {
+				if !*sync {
+					var all struct{ Services []serviceState }
+					if err := c.call(ctx, "GET", "/api/v1/services", nil, &all); err != nil {
+						return err
+					}
+					for _, s := range all.Services {
+						if s.Name == words[0] {
+							v = s
+						}
+					}
+					if v.Name == "" {
+						return errors.New("the services are notion, folder and hook")
+					}
+					if *asJSON {
+						return json.NewEncoder(out).Encode(v)
+					}
+				} else if *asJSON {
+					return raw("POST", at+"/send", nil)
+				} else if err := c.call(ctx, "POST", at+"/send", nil, &v); err != nil {
+					return err
+				}
+			}
+			list = append(list, v)
+		}
+		for _, s := range list {
+			s.print(out)
+		}
+		return nil
 	case "opentodo":
 		switch {
 		case *sync:
@@ -3388,6 +3452,50 @@ func sayActions(then []ruleActionOut) string {
 		all = append(all, strings.TrimSpace(a.Do+" "+a.Label+a.Until))
 	}
 	return strings.Join(all, ", ")
+}
+
+// serviceState is one of the other services, as the server tells it.
+type serviceState struct {
+	Name      string   `json:"name"`
+	Connected bool     `json:"connected"`
+	Account   string   `json:"account,omitempty"`
+	Address   string   `json:"address,omitempty"`
+	Sent      int      `json:"sent"`
+	Waiting   int      `json:"waiting"`
+	Problem   string   `json:"problem,omitempty"`
+	Choices   *choices `json:"choices,omitempty"`
+	Refused   []struct {
+		ID    int64  `json:"id"`
+		Title string `json:"title"`
+		Why   string `json:"why"`
+	} `json:"refused"`
+}
+
+type choices struct {
+	What string `json:"what"`
+	Text bool   `json:"text"`
+}
+
+func (s serviceState) print(out io.Writer) {
+	if !s.Connected || s.Choices == nil {
+		fmt.Fprintf(out, "%-8s not connected (in the app: Settings › Other services)\n", s.Name)
+		return
+	}
+	what, with := "all you keep", "with its text"
+	if s.Choices.What == "marked" {
+		what = "what has a highlight or a note"
+	}
+	if !s.Choices.Text {
+		with = "without its text"
+	}
+	fmt.Fprintf(out, "%-8s %s  %s\n", s.Name, s.Account, s.Address)
+	fmt.Fprintf(out, "         %s, %s: %d there, %d to go\n", what, with, s.Sent, s.Waiting)
+	if s.Problem != "" {
+		fmt.Fprintf(out, "         %s\n", s.Problem)
+	}
+	for _, r := range s.Refused {
+		fmt.Fprintf(out, "         not taken: %d  %s (%s)\n", r.ID, r.Title, r.Why)
+	}
 }
 
 // folderOrder is one folder of an arrangement, with the ids of its first sources.

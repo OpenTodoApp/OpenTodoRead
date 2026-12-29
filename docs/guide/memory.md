@@ -77,6 +77,7 @@ A category says where something goes. To put side by side a few articles from di
 - **One thing.** Open it and choose **Share**. **Copy highlights as Markdown** is for a notes app. **Share a page of it** gives you an address for a friend: whoever has it reads the title, your highlights and your notes, also those you add later, and never the text. **New address** ends the old one, and turning it off ends the page. For it to reach people outside your home, the server must be reachable from there.
 - **A highlight.** Press it, then the picture: it becomes an image with where it is from, to save or send. It is made on your device.
 - **Everything.** **Settings › Sources** exports the whole memory, as Markdown files or as one JSON file.
+- **By itself, to Notion or another service.** [Connect it](services.md) once, and what you keep goes there within a few minutes.
 - **A folder that stays up to date**, such as one of Obsidian: `otr export -into FOLDER`. Run it again and it writes only what changed. A file you changed there is left as it is.
 
 ## From elsewhere

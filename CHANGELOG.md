@@ -11,9 +11,17 @@ until 1.0, a new 0.x may need a step, and it is written here.
   Exa work too, and so does your own SearXNG. The key stays on your server. On the first screen and in **Add a source** you can write
   a subject as well.
 - *For scripts and agents:* `POST /api/v1/discover` and `/discover/refused`; `otr find`; the tools `find_sources` and `refuse_site`.
+- **The same buttons on every entry, always in sight.** Read, Later, Keep and Skip are now on every row, card and episode, in the same
+  order, and on the article's own page, with a pointer or a finger. The one that is lit says where the article is; press it again to take
+  it back. Collections and the thumbs are behind the three dots beside them.
+- **What you kept, without leaving the page.** The lit bookmark on a row opens its category, its note and the way out of your memory, there.
+- **On a computer the three dots open a menu beside them**, not a window in the middle of the page.
+- **What you kept looks the same everywhere.** A category of your memory lists it as the library does: title, source, place and day, with the bookmark that opens its menu.
+- **Easier to see in the dark.** Searches and filters stand out from the page, in every theme.
+- **Podcasts open on the episode you are hearing**, never on another one beside it.
 - **Podcasts you are done with go away.** An episode marked heard could stay at the top of Podcasts for good, and *Let it go* did nothing
   to it. Now **Mark heard** sends it away at once, from the page, the player and Up next, with an Undo. It is on the podcasts' page, on
-  the episode's own page and behind the dots, always with the same name. The first episode of the page has the whole player, too.
+  the episode's own page, always with the same name. The first episode of the page has the whole player, too.
 - *For scripts and agents:* the episodes half heard (`show=listening`, `otr listen`) no longer include those you marked read.
 - **Each piece of news once.** When several of your sources carry the same news, a list shows it on one row. Beside its source, **+2
   sources** opens the others under it, each with its title. Read one, put it off or skip it, and the others are no longer unread. Read
@@ -79,6 +87,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
   going back without one.** 0.11.0 does not open data that this version has opened. The backup is in `/data/backups` (without
   Docker, `opentodoread backup`). To return, [restore it](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md#restoring-and-a-drill)
   with 0.11.0. Backups made after the update do not open in 0.11.0.
+- **What you keep goes to Notion by itself.** Connect Notion, a folder of files (Nextcloud, ownCloud, a NAS; Obsidian opens it as
+  notes) or an address of yours (n8n, Zapier, Make, a script) in Settings › Other services, with your own token or password. From
+  then on the articles you keep, with your highlights and notes, arrive there within a few minutes, and again when they change. You choose
+  whether everything goes or only what you highlighted, and with its text or not. What you change over there is never written over, and
+  nothing is deleted there. Nothing is sent until you connect one. *For scripts and agents:* `otr services`, `GET /api/v1/services`
+  and the MCP tools `list_services`, `set_service_choices` and `send_to_service`.
 - **Your books and PDFs no longer make every backup bigger.** Their originals are now files in the data folder, `originals/`, and
   not in the database. The backups share one copy of each, in `backups/originals/`. What you brought in before moves there by itself
   after the update, while Read works; nothing to do, and nothing is lost if it is stopped halfway. *If you copy your backups

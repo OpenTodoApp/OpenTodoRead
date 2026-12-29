@@ -106,7 +106,6 @@ export function PlayerBar({
         {cover('size-11 rounded-full')}
         {name('flex-1')}
         {state !== 'playing' && state !== 'loading' && close}
-        {on}
         <PlayKey {...play} />
         {length > 0 && (
           <span aria-hidden="true" className="absolute inset-x-5 bottom-1 h-0.5 rounded-full bg-sunken">

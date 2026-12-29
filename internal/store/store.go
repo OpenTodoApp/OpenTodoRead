@@ -29,8 +29,8 @@ type Store struct {
 	// file is the database's address for the driver, up to its options; dir is the data folder.
 	file, dir string
 	// Keys and tokens live outside the database (package secrets): the AI's keys, the OpenTodo token, the
-	// mailbox's password, the names and passwords of sources and the server's own keys.
-	aiKeys, webKeys, otdTokens, serverKeys, mailPasswords, sourceLogins *secrets.File
+	// mailbox's password, the names and passwords of sources, the tokens of other services and the server's own keys.
+	aiKeys, webKeys, otdTokens, serverKeys, mailPasswords, sourceLogins, serviceTokens *secrets.File
 	// files is over the folder of originals and what the database says is in it; alone is since when a file there has no article.
 	files sync.Mutex
 	alone map[string]time.Time
@@ -660,6 +660,30 @@ var migrations = []string{
 	// 62: the lists show each piece of news once (OpenSpec change news-once), so a story must hold one alone. Those made
 	// before were found by the vectors only; the articles of the last days find theirs again at the next pass.
 	`DELETE FROM stories;`,
+	// 63: the other services what is kept goes to (OpenSpec change other-services). Their tokens are in secrets/services.json.
+	`CREATE TABLE services (
+	   name TEXT PRIMARY KEY,
+	   address TEXT NOT NULL, -- empty for Notion
+	   account TEXT NOT NULL, -- the workspace, or the name to sign in with
+	   place TEXT NOT NULL, -- JSON: services.Database, for Notion
+	   choices TEXT NOT NULL, -- JSON, read by the server
+	   start INTEGER NOT NULL, -- memory_clock when it was connected, or 0 when what was kept before goes too
+	   cursor INTEGER NOT NULL, -- memory_clock of the last change looked at
+	   checked_at INTEGER NOT NULL DEFAULT 0,
+	   problem TEXT NOT NULL DEFAULT '' -- why the last pass stopped, as a word the app knows
+	 ) STRICT;
+	 CREATE TABLE service_things (
+	   service TEXT NOT NULL REFERENCES services(name) ON DELETE CASCADE,
+	   memory_id INTEGER NOT NULL,
+	   ref TEXT NOT NULL DEFAULT '', -- where it is there; empty: its sending began, and no answer came
+	   stamp TEXT NOT NULL DEFAULT '',
+	   marks TEXT NOT NULL DEFAULT '[]',
+	   sum TEXT NOT NULL DEFAULT '', -- of what was sent
+	   sent_at INTEGER NOT NULL DEFAULT 0,
+	   removed INTEGER NOT NULL DEFAULT 0, -- the person deleted it there
+	   refused TEXT NOT NULL DEFAULT '', -- what the service said of it
+	   PRIMARY KEY (service, memory_id)
+	 ) STRICT, WITHOUT ROWID;`,
 }
 
 const databaseFile = "read.db"
@@ -684,7 +708,7 @@ func Open(ctx context.Context, dir string) (*Store, error) {
 	}
 	db.SetMaxOpenConns(1)
 	s := &Store{db: db, file: file, dir: dir, aiKeys: secrets.Open(dir, "ai"), webKeys: secrets.Open(dir, "web"), otdTokens: secrets.Open(dir, "opentodo"), serverKeys: secrets.Open(dir, "server"), mailPasswords: secrets.Open(dir, "mail"),
-		sourceLogins: secrets.Open(dir, "sources")}
+		sourceLogins: secrets.Open(dir, "sources"), serviceTokens: secrets.Open(dir, "services")}
 	if err := s.prepare(ctx); err != nil {
 		return nil, errors.Join(err, db.Close())
 	}

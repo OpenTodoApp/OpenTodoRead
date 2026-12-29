@@ -5,22 +5,13 @@ import { ahead, back } from '../player/player'
 import { useInView } from '../player/useInView'
 import { useQueue } from '../player/useQueue'
 import { usePlayer, useShown } from '../player/usePlayer'
-import { Button, Icon, Problem } from '../ui'
+import { Icon, Problem } from '../ui'
 import { clock, isEpisode, silent } from './episodes'
 
 /** The whole player, on an episode's own page and on the first one of the podcasts: it moves the one of the app when this episode is in it, and puts it there
  * from the first press, from where the person stopped. An article has it while it is being said, with the choice of the
  * voice. No episode plays on the demo. */
-export function Episode({
-  words,
-  item,
-  onHeard,
-}: {
-  words: Words
-  item: Item
-  /** Says that the episode was heard, or, of one that was, that it was not. */
-  onHeard?: () => void
-}) {
+export function Episode({ words, item }: { words: Words; item: Item }) {
   const player = usePlayer()
   const [box, here] = useInView()
   const { now, speed, plays } = useShown(player)
@@ -68,11 +59,6 @@ export function Episode({
           <Speed words={words} speed={speed} onSpeed={(s) => player.setSpeed(s)} />
         </span>
       </div>
-      {onHeard && (
-        <Button variant="ghost" className="self-center max-lg:min-h-11" onClick={onHeard}>
-          <Icon name={item.read ? 'circle' : 'check'} /> {item.read ? words.markUnheard : words.markHeard}
-        </Button>
-      )}
       <Problem>{state === 'failed' && silent(words, item)}</Problem>
     </section>
   )

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Words } from '../i18n/words'
 import { Button, Icon, SegmentedControl } from '../ui'
+import { Dialog } from './Dialog'
 import { Popover } from './DecideMenus'
 import {
   faces,
@@ -21,6 +22,17 @@ import {
 export function TextLookMenu({ words, onWidth }: { words: Words; onWidth?: () => void }) {
   const look = useTextLook()
   const [open, setOpen] = useState(false)
+  const wide = globalThis.matchMedia?.('(min-width: 1024px)').matches ?? true
+  const panel = (
+    <TextLookPanel
+      words={words}
+      look={look}
+      onChange={(change) => {
+        setTextLook(change)
+        if (change.width) onWidth?.()
+      }}
+    />
+  )
   return (
     // Away from the button beside it, which leaves the app.
     <div className="pointer-coarse:ms-2">
@@ -35,17 +47,15 @@ export function TextLookMenu({ words, onWidth }: { words: Words; onWidth?: () =>
       >
         <Icon name="a-large-small" />
       </Button>
-      {open && (
+      {open && wide && (
         <Popover className="me-3 w-72" onClose={() => setOpen(false)}>
-          <TextLookPanel
-            words={words}
-            look={look}
-            onChange={(change) => {
-              setTextLook(change)
-              if (change.width) onWidth?.()
-            }}
-          />
+          {panel}
         </Popover>
+      )}
+      {open && !wide && (
+        <Dialog title={words.textLook} words={words} onClose={() => setOpen(false)} sheet>
+          <div className="-mx-2 -mt-2">{panel}</div>
+        </Dialog>
       )}
     </div>
   )

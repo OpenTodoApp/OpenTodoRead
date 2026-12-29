@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { Words } from '../i18n/words'
 import { Button, hueOf, Icon } from '../ui'
 import { sameName } from './collections'
@@ -16,6 +16,18 @@ export function Popover({
   className?: string
 }) {
   const ref = useRef<HTMLDivElement>(null)
+  // Near the foot of what it is in, it opens upward, so that all of it is in sight.
+  const [up, setUp] = useState(false)
+  useLayoutEffect(() => {
+    const menu = ref.current!
+    let pane = menu.parentElement
+    while (pane && !/auto|scroll/.test(getComputedStyle(pane).overflowY)) pane = pane.parentElement
+    const foot = Math.min(innerHeight, pane?.getBoundingClientRect().bottom ?? innerHeight)
+    const { bottom, height } = menu.getBoundingClientRect()
+    const above = menu.parentElement!.getBoundingClientRect().top - (pane?.getBoundingClientRect().top ?? 0)
+    // oxlint-disable-next-line react/set-state-in-effect
+    setUp(bottom > foot && above > height)
+  }, [])
   useEffect(() => {
     function away(e: MouseEvent) {
       if (!ref.current?.parentElement?.contains(e.target as Node)) onClose()
@@ -36,7 +48,7 @@ export function Popover({
   return (
     <div
       ref={ref}
-      className={`absolute end-0 top-full z-overlay mt-1 rounded-card border border-default bg-pop p-1 shadow-2 ${className}`}
+      className={`absolute end-0 z-overlay ${up ? 'bottom-full mb-1' : 'top-full mt-1'} rounded-card border border-default bg-pop p-1 shadow-2 ${className}`}
     >
       {children}
     </div>

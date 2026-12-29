@@ -29,7 +29,8 @@ for people who run Read and the disclosure policy.
 | The key of the search engine for new sites | `<data>/secrets/web.json` (0600); the engine and the address in the `web_search` setting | Spending the owner's searches there |
 | Names and passwords of sources that ask for them | `<data>/secrets/sources.json` (0600), by the source's id, each with the one site it is for | Reads what the person pays for or what their company keeps to itself |
 | The owner's OpenTodo token | `<data>/secrets/opentodo.json` (0600); the address in `otd_link` | Reads and writes that person's tasks in their OpenTodo |
-| The image key, the hook key and the push key | `<data>/secrets/server.json` (0600) | Without the first the image route is an open proxy; with the second anyone can pass for Read to a watcher's address; the third signs notifications |
+| The token of the owner's Notion, the password of their folder and the address of their own | `<data>/secrets/services.json` (0600); the addresses in `services` | Acts as that person in their Notion, as far as the token goes; reads and writes their files on that server; sends to their flow |
+| The image key, the hook key and the push key | `<data>/secrets/server.json` (0600) | Without the first the image route is an open proxy; with the second anyone can pass for Read to a watcher's address, or to the address what is kept goes to; the third signs notifications |
 | Images of articles opened | `<data>/cache/images` (0700, at most 256 MB, least recently used out first; not in backups) | Shows what was read, as the database does |
 | Backups | `<data>/backups/read-*.tar.gz` (0600, folder 0700): the database and every secrets file; the originals they need are beside them | Everything above at once |
 | A server that several people shared before it became one person's: the copy made at the update | `<data>/read-before-single-user.db` (0600), only when there were others; the operator deletes it | Everyone's reading and password hashes as they were; no keys |
@@ -44,6 +45,7 @@ for people who run Read and the disclosure policy.
 | Internet → server | The app's files, `/api/v1/*`, `/mcp`, `/accounts/ClientLogin` and `/reader/api/0/*` (also under `/api/greader.php`), `/healthz`, `/readyz`, `/metrics` | Anyone; the owner signed in; tokens of scripts, the CLI and agents; other RSS apps with their own password |
 | Server → the internet | `internal/outbound`: feeds, sites, images, watcher hooks, push services, previews, article pages | Any server a source or a person names, and whoever controls its DNS |
 | Server → a person's OpenTodo | `internal/opentodo` through `outbound` | The OpenTodo the person linked, with their token |
+| Server → the other services a person connects | `internal/services` through `outbound` | `api.notion.com` with their token, the WebDAV server and the address they wrote |
 | Server → a person's mailbox | `internal/mail` through `outbound.Dial`, TLS only, read-only | The IMAP server the person named, with their app password |
 | Server → the owner's OpenID Connect provider | `internal/oidc` through `outbound.ForSignIn` | The provider in `OTR_OIDC_ISSUER`, only when someone signs in with it or connects it |
 | Browser → the owner's OpenID Connect provider and back | `/api/v1/oidc/start`, `/api/v1/oidc/callback` | Anyone with an account there |
@@ -330,7 +332,7 @@ A feed, a site, or whoever controls its DNS.
 - **With a proxy** (`OTR_PROXY`, off unless the owner sets it): the dialer sees only the proxy, so `internal/outbound/proxy.go`
   resolves the name of every request and redirect first, and refuses it when any address is private, or when it has none.
   Only the sources the owner chose, a new one or a page being kept that does not answer directly, and images that do not load directly go
-  through it; the AI's key, the mailbox, the OpenTodo token and hooks never do. The
+  through it; the AI's key, the mailbox, the OpenTodo token, the other services and hooks never do. The
   proxy's password is in no log and no error. Verified by `TestSourcesGoThroughTheProxy`,
   `TestTheProxyIsNeverAskedForAPrivateAddress`, `TestTheOwnersNetworkAndConnectionsDoNotUseTheProxy`,
   `TestAProxyThatDoesNotWorkIsNamed`, `TestParseProxyKeepsThePasswordToItself` (`internal/outbound/proxy_test.go`),
@@ -473,6 +475,30 @@ A feed, a site, or whoever controls its DNS.
   OpenTodo, never an `admin` one. A compromised OpenTodo can answer with titles and states that Read shows as text, and
   with the address of another site for one of the person's apps.
 
+### The other services a person connects
+
+Notion, a folder on a WebDAV server and an address of their own, which what the person keeps goes to by itself.
+
+- **Defended:** a token, or an agent misled by an article, sending what is kept to an address of its choosing; a token or
+  password being shown again, or going to another site; reaching the local network (unless `OTR_ALLOW_PRIVATE`); the demo
+  sending anything; text of a source becoming markup in the person's notes; what the person wrote over there being lost.
+- **Mechanism:** trying, connecting and disconnecting are `humansOnly()`, and every route but the list is `demoDenied()`
+  (`internal/server/services.go`): a token chooses only how much goes to the place the person chose. The answers carry no token or
+  password, and of an address of one's own only its site, for the rest is often its only secret. A saved password is used
+  again only for the same address (`sameFolder`). Every request goes through `outbound.Send`: the address rules, and
+  redirects only on the same site. The text sent is Read's sanitised HTML written as Markdown (`internal/content/markdown.go`),
+  in which what would be markup is escaped and links are http or https. What a service answers is shown as text, and Notion's own
+  address becomes a link only when it is https. A page or file that is not as Read left it is never written over, and
+  nothing is deleted there. Messages to one's own address are signed as watcher hooks are.
+- **Verified by:** `TestServicesConnectToNotion`, `TestServicesSendWhatIsKept`, `TestServicesWhenNotionFails`,
+  `TestServicesGoOnAfterARefusal`, `TestServicesOnlyWhatIsMarked`, `TestServicesOnTheDemo` (`internal/server/services_test.go`),
+  `TestNotion`, `TestFolder`, `TestHook` (`internal/services/services_test.go`), `TestMarkdown`
+  (`internal/content/markdown_test.go`), `TestAKeyNeverFollowsARedirectElsewhere` (`internal/outbound/onsite_test.go`).
+- **Not defended:** whoever can read `/data/secrets` can act there as the person: a Notion token of their own reaches all they
+  reach, so an internal connection, which sees only the pages shared with it, is narrower. What went there is in that service's
+  hands, and stays when it is forgotten in Read. A token can ask for everything kept to go, with its text, to the place the
+  person chose. An address of one's own over http is readable on the way.
+
 ### The mailbox a person connects
 
 - **Defended:** Read changing or deleting mail; the password being shown again, or read or changed by a token; a
@@ -557,7 +583,7 @@ The search engine, the pages it names, and an agent with a token.
 An operator, a backup, a stolen disk.
 
 - **Defended:** a copy of the database alone (`read.db`, a dump, a table sent along with a bug report) holds no key:
-  the AI's keys, OpenTodo tokens, the names and passwords of sources and the image key are in `<data>/secrets/` (0600 files in a 0700 folder), and
+  the AI's keys, OpenTodo tokens, those of the other services, the names and passwords of sources and the image key are in `<data>/secrets/` (0600 files in a 0700 folder), and
   sessions and tokens are stored only as hashes, so they cannot be replayed from a copy.
 - **Mechanism:** `internal/secrets`, used by `internal/store`; at start the store moves what 0.1.0 kept in the
   database into the files, and removes the keys of people who no longer have an account.

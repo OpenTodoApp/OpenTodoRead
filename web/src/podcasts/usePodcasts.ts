@@ -14,11 +14,13 @@ const none: Part = { items: [] }
 
 /** What the first page of the podcasts shows of its lists. An episode put off or brought back while the page is
  * open changes place at once, and one that was heard or skipped leaves; one just started stays where it is. */
-export function shownOf({ half, fresh, later }: Area) {
+export function shownOf({ half, fresh, later }: Area, playing?: number) {
   const all = [...half, ...fresh.items, ...later]
   const here = (i: Item) => !putOff(i) && !i.read
   const begun = (i: Item) => !!i.position
-  const [front, ...started] = half.filter((i) => here(i) && begun(i))
+  const on = half.filter((i) => here(i) && begun(i))
+  // The one in the player is the one to go on with: never two episodes ready to play on one page.
+  const [front, ...started] = [...on.filter((i) => i.id === playing), ...on.filter((i) => i.id !== playing)]
   const isNew = [...half.filter((i) => !begun(i)), ...fresh.items, ...later].filter(here).sort(byDate)
   return {
     /** The one to go on with, or the newest. */

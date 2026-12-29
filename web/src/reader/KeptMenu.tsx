@@ -14,7 +14,10 @@ export function KeptMenu({
   keptId,
   wide,
   demo = false,
+  atEnd = false,
   onForgotten,
+  onPlaced,
+  onMark,
   onProblem,
   onClose,
 }: {
@@ -23,8 +26,13 @@ export function KeptMenu({
   /** Room for a menu under the bar; else a sheet. */
   wide: boolean
   demo?: boolean
+  /** At the end of a line, once it is wide: the menu hangs from there. */
+  atEnd?: boolean
   /** It was taken out of the memory. */
   onForgotten: () => void
+  onPlaced?: (category: string) => void
+  /** Goes to a highlight, where its text is not on the page. */
+  onMark?: () => void
   /** What was changed was not saved, and the menu is gone: the page says it. */
   onProblem: (problem: string) => void
   onClose: () => void
@@ -71,6 +79,7 @@ export function KeptMenu({
     await work(async () => {
       await api.changeKept(keptId, c)
       setKept((await api.kept(keptId)).kept)
+      if (c.category !== undefined) onPlaced?.(c.category)
     })
   }
 
@@ -102,6 +111,7 @@ export function KeptMenu({
           onMark={(id) => {
             // Nothing behind an open sheet can be scrolled to.
             flushSync(onClose)
+            if (onMark) return onMark()
             document.querySelector(`mark[data-mark="${id}"]`)?.scrollIntoView({ block: 'center' })
           }}
           onShare={() => setSharing(true)}
@@ -112,7 +122,10 @@ export function KeptMenu({
     </>
   )
   return wide ? (
-    <Popover className="me-3 w-80" onClose={onClose}>
+    <Popover
+      className={`w-80 ${atEnd ? 'start-0 end-auto @2xl:start-auto @2xl:end-0' : 'start-0 end-auto!'}`}
+      onClose={onClose}
+    >
       {panel}
     </Popover>
   ) : (

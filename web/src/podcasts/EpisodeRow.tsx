@@ -6,7 +6,7 @@ import { usePlayer, useShown } from '../player/usePlayer'
 import { CardSheet } from '../reader/CardSheet'
 import { isEpisode, minutesOf } from '../reader/episodes'
 import type { Decide } from '../reader/ItemRow'
-import { Dots } from '../reader/Piece'
+import { EntryBar } from '../reader/EntryBar'
 import { stateOf } from '../reader/state'
 import { Swipe } from '../reader/Swipe'
 import { useHold } from '../reader/useHold'
@@ -83,13 +83,31 @@ export function EpisodeSheet({
   words,
   lang,
   decide,
+  start,
   onClose,
-}: Pick<Acts, 'decide'> & { item: Item; words: Words; lang: string; onClose: () => void }) {
-  return <CardSheet item={item} words={words} lang={lang} reasons={[]} decide={decide(item)} onClose={onClose} />
+}: Pick<Acts, 'decide'> & {
+  item: Item
+  words: Words
+  lang: string
+  /** Where it opens: at the times to put it off to, or at everything. */
+  start: 'later' | true
+  onClose: () => void
+}) {
+  return (
+    <CardSheet
+      item={item}
+      words={words}
+      lang={lang}
+      reasons={[]}
+      decide={decide(item)}
+      start={start === 'later' ? start : undefined}
+      onClose={onClose}
+    />
+  )
 }
 
 /** An episode in a list: its cover, its title in the type of what is read, and the button that plays it. Its sheet, behind
- * the dots or a held finger, has what can be decided; a finger swipes it, as every other row. */
+ * the dots or a held finger, has by name what can be decided; a finger swipes it, as every other row. */
 export function EpisodeRow({
   item,
   words,
@@ -106,7 +124,7 @@ export function EpisodeRow({
   day?: string
   hears: ReturnType<typeof useHears>
 }) {
-  const [sheet, setSheet] = useState(false)
+  const [sheet, setSheet] = useState<'later' | true | false>(false)
   const hold = useHold(() => setSheet(true))
   const { on, done, press } = hears(item)
   const choice = decide(item)
@@ -124,7 +142,7 @@ export function EpisodeRow({
   }
   return (
     <li data-id={item.id} onPointerDown={grab} className="min-w-0">
-      <div {...hold} className="group/piece relative">
+      <div {...hold} className="relative has-aria-expanded:z-overlay">
         <Swipe
           words={words}
           className="rounded-card"
@@ -163,15 +181,31 @@ export function EpisodeRow({
                 </button>
               </h3>
               {done > 0 && !over && <Track done={done} className="mt-2 max-w-48" />}
+              <EntryBar
+                item={item}
+                words={words}
+                lang={lang}
+                decide={choice}
+                onMore={(menu) => setSheet(menu ?? true)}
+                className="flush mt-1"
+              />
             </div>
             <span data-act className="relative z-raised flex shrink-0 items-center">
-              <Dots shown words={words} item={item} onClick={() => setSheet(true)} />
               {day === undefined && play}
             </span>
           </article>
         </Swipe>
       </div>
-      {sheet && <EpisodeSheet item={item} words={words} lang={lang} decide={decide} onClose={() => setSheet(false)} />}
+      {sheet && (
+        <EpisodeSheet
+          item={item}
+          words={words}
+          lang={lang}
+          decide={decide}
+          start={sheet}
+          onClose={() => setSheet(false)}
+        />
+      )}
     </li>
   )
 }

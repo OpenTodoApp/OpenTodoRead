@@ -4,10 +4,11 @@ import type { Item, Source } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { dayName } from '../library/when'
+import { usePlayer, useShown } from '../player/usePlayer'
 import { useQueue } from '../player/useQueue'
 import { useQueueAll } from '../player/useQueueActions'
 import { Episode } from '../reader/Episode'
-import { Dots } from '../reader/Piece'
+import { EntryBar } from '../reader/EntryBar'
 import { Button, Icon, Problem } from '../ui'
 import { Cover, Glow } from './Cover'
 import { EpisodeRow, EpisodeSheet, lengthOf, useHears, type Acts } from './EpisodeRow'
@@ -63,7 +64,13 @@ export function PodcastsPage({
   const { openQueue } = useQueue()
   const lineUp = useQueueAll(found?.items ?? [])
   const searching = typed !== undefined
-  const at = area && shownOf(area)
+  const player = usePlayer()
+  // As it was on arriving: the page does not turn around while something else is put on.
+  const { now: loaded } = useShown(player)
+  const [mine, setMine] = useState(loaded?.item.id)
+  // The one of last time comes to the player a moment after the page.
+  if (!mine && loaded?.state === 'paused') setMine(loaded.item.id)
+  const at = area && shownOf(area, mine)
   const front = searching ? undefined : at?.front
   // Nobody is followed and nothing is left: the page says how to begin.
   const empty = !searching && at && !front && shows.length === 0 && at.later.length === 0
@@ -241,13 +248,12 @@ function Front({
   lang: string
   onSource?: () => void
 }) {
-  const [sheet, setSheet] = useState(false)
-  const heard = decide(item).onHeard
+  const [sheet, setSheet] = useState<'later' | true | false>(false)
   return (
     <section
       aria-label={item.position ? words.pickUp : words.newEpisode}
       data-id={item.id}
-      className="group/piece mt-6 grid items-center gap-7 lg:mt-10 lg:grid-cols-[18rem_1fr] lg:gap-12"
+      className="mt-6 grid items-center gap-7 lg:mt-10 lg:grid-cols-[18rem_1fr] lg:gap-12"
     >
       <button
         type="button"
@@ -267,7 +273,6 @@ function Front({
           ) : (
             <span className="truncate">{item.source}</span>
           )}
-          <Dots shown words={words} item={item} onClick={() => setSheet(true)} />
         </div>
         <h2 className={`${serif} mt-2 text-[1.875rem] leading-[1.12] tracking-[-0.015em] lg:text-[2.75rem]`}>
           <button type="button" onClick={() => onOpen(item)} className="cursor-pointer text-left">
@@ -276,13 +281,31 @@ function Front({
         </h2>
         {onListen(item) ? (
           <div className="max-w-[30rem]">
-            <Episode words={words} item={item} onHeard={heard && (() => heard(item))} />
+            <Episode words={words} item={item} />
           </div>
         ) : (
           <p className="mt-7 text-meta text-default">{lengthOf(item, words)}</p>
         )}
+        <EntryBar
+          item={item}
+          words={words}
+          lang={lang}
+          decide={decide(item)}
+          onMore={(menu) => setSheet(menu ?? true)}
+          named
+          className="flush mt-5"
+        />
       </div>
-      {sheet && <EpisodeSheet item={item} words={words} lang={lang} decide={decide} onClose={() => setSheet(false)} />}
+      {sheet && (
+        <EpisodeSheet
+          item={item}
+          words={words}
+          lang={lang}
+          decide={decide}
+          start={sheet}
+          onClose={() => setSheet(false)}
+        />
+      )}
     </section>
   )
 }

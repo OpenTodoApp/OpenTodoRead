@@ -4,7 +4,8 @@ import type { Words } from '../i18n/words'
 import { useQueueActions } from '../player/useQueueActions'
 import { Icon, type IconName } from '../ui'
 import { CollectMenu, LaterMenu } from './DecideMenus'
-import { isEpisode } from './episodes'
+import { actsOn, keptMenuOf } from './EntryBar'
+import { KeptMenu } from './KeptMenu'
 import { putOff } from './place'
 import { Dialog } from './Dialog'
 import type { Decide } from './ItemRow'
@@ -22,6 +23,7 @@ export function CardSheet({
   reasons,
   decide,
   onCorrect,
+  start,
   onVersion,
   onClose,
 }: {
@@ -31,34 +33,35 @@ export function CardSheet({
   reasons: Reason[]
   decide?: Decide
   onCorrect?: (item: Item, more: boolean) => void
+  /** It opens at the times to put it off to. */
+  start?: 'later'
   /** Opens another article on the same news. */
   onVersion?: (id: number) => void
   onClose: () => void
 }) {
-  const [menu, setMenu] = useState<'later' | 'collect' | null>(null)
+  const [menu, setMenu] = useState<'later' | 'collect' | 'kept' | null>(start ?? null)
   const after = (run: () => void) => () => {
     onClose()
     run()
   }
+  // With a pointer the bar is right beside the menu, and each of its buttons says its name.
+  const [barBeside] = useState(() => !!globalThis.matchMedia?.('(min-width: 1024px) and (pointer: fine)').matches)
   const lining = useQueueActions(words, item)
   const actions: { icon: IconName; label: string; run: () => void; on?: boolean }[] = [
     ...(decide
       ? [
-          { icon: 'clock' as const, label: words.readLater, run: () => setMenu('later') },
+          ...actsOn(item, words, decide)
+            .filter((a) => !a.off && !barBeside)
+            .map((a) => ({
+              ...a,
+              run:
+                a.id === 'later'
+                  ? () => setMenu('later')
+                  : a.id === 'keep' && a.on && decide.memory
+                    ? () => setMenu('kept')
+                    : after(a.run),
+            })),
           { icon: 'layers' as const, label: words.toCollection, run: () => setMenu('collect') },
-        ]
-      : []),
-    // An episode begun is heard, or goes on: only what was not touched is skipped.
-    ...(decide && !item.read && !item.position
-      ? [{ icon: 'x' as const, label: words.skip, run: after(() => decide.onSkip(item)) }]
-      : []),
-    ...(decide?.onHeard && isEpisode(item)
-      ? [
-          {
-            icon: item.read ? ('circle' as const) : ('check' as const),
-            label: item.read ? words.markUnheard : words.markHeard,
-            run: after(() => decide.onHeard?.(item)),
-          },
         ]
       : []),
     ...lining.map((a) => ({ ...a, run: after(a.run) })),
@@ -79,19 +82,16 @@ export function CardSheet({
         ]
       : []),
   ]
+  if (menu === 'kept' && item.kept && decide?.memory)
+    return <KeptMenu {...keptMenuOf(item, decide.memory)} words={words} wide={false} onClose={onClose} />
   return (
-    <Dialog title={item.title} words={words} onClose={onClose} sheet>
-      {reasons.length > 0 && <ReasonList reasons={reasons} />}
-      {item.versions && onVersion && (
+    <Dialog title={item.title} words={words} onClose={onClose} menu>
+      {!menu && reasons.length > 0 && <ReasonList reasons={reasons} />}
+      {!menu && item.versions && onVersion && (
         <VersionList item={item} words={words} lang={lang} onOpen={(id) => after(() => onVersion(id))()} />
       )}
-      {item.why && onCorrect && (
-        <p className="text-meta text-muted">
-          {words.thumbLess(item.source)} {words.thumbMore(item.source)}
-        </p>
-      )}
       {actions.length > 0 && (
-        <div className="-mx-2 border-t border-soft pt-2">
+        <div className={`-mx-2 ${!menu && reasons.length > 0 ? 'border-t border-soft pt-2' : ''}`}>
           {decide && menu === 'later' ? (
             <LaterMenu
               words={words}
@@ -115,9 +115,17 @@ export function CardSheet({
                     type="button"
                     aria-pressed={a.on}
                     onClick={a.run}
-                    className="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-control px-2 text-left text-body text-default hover:bg-hover"
+                    className="flex min-h-9 w-full cursor-pointer items-center gap-3 rounded-control px-2 text-left max-lg:min-h-11 pointer-coarse:min-h-11 text-body text-default hover:bg-hover"
                   >
-                    <Icon name={a.icon} size="sm" className={a.on ? 'fill-current text-accent' : 'text-muted'} />
+                    <Icon
+                      name={a.icon}
+                      size="sm"
+                      className={
+                        a.on
+                          ? `text-accent ${a.icon === 'bookmark' || a.icon.startsWith('thumbs') ? 'fill-current' : ''}`
+                          : 'text-muted'
+                      }
+                    />
                     {a.label}
                   </button>
                 </li>

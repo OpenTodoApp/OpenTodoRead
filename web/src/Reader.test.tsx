@@ -338,8 +338,15 @@ const openLibrary = async (tab: keyof typeof en.library.tabs = 'recent') => {
   fireEvent.click(await sidebar().findByRole('button', { name: en.library.title }))
   fireEvent.click(await screen.findByRole('button', { name: en.library.tabs[tab] }))
 }
-/** What can be done with an article of Today, behind its dots. */
+/** One of the decisions always in sight on the row or card of an article. */
+const inBar = async (title: string, name: string) =>
+  within(await screen.findByRole('toolbar', { name: en.decisions(title) })).getByRole('button', { name })
+/** What can be done with an article of Today, on its card or behind its dots. */
 const act = (title: string, name: string) => {
+  const inSight = within(screen.getAllByRole('toolbar', { name: en.decisions(title) })[0]).queryByRole('button', {
+    name,
+  })
+  if (inSight) return void fireEvent.click(inSight)
   fireEvent.click(screen.getByRole('button', { name: en.whyAndActions(title) }))
   fireEvent.click(within(screen.getByRole('dialog', { name: title })).getByRole('button', { name }))
 }
@@ -558,7 +565,7 @@ describe('Reader', () => {
     fireEvent.scroll(document)
     await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ state: 'read' }))).toBe(true))
     fireEvent.click(screen.getByRole('button', { name: en.back }))
-    expect(await screen.findByRole('button', { name: en.library.move('Read', 'Go 2') })).toBeTruthy()
+    expect((await inBar('Go 2', en.markUnread)).hasAttribute('data-on')).toBe(true)
   })
 
   it('marks read from the bar and goes back; on what is read it takes that back, and stays', async () => {
@@ -578,17 +585,20 @@ describe('Reader', () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     await openLibrary()
-    const { move, moved, read } = en.library
-    fireEvent.click(await screen.findByRole('button', { name: move(en.library.new, 'Go 2') }))
-    const menu = within(screen.getByRole('menu', { name: en.library.where }))
-    expect(menu.getByRole('menuitemradio', { name: en.library.new }).getAttribute('aria-checked')).toBe('true')
-    fireEvent.click(menu.getByRole('menuitemradio', { name: read('') }))
+    expect((await screen.findAllByText(en.library.new)).length).toBeGreaterThan(0)
+    fireEvent.click(await inBar('Go 2', en.markRead))
     await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ state: 'read' }))).toBe(true))
-    expect(screen.getByRole('button', { name: move('Read', 'Go 2') })).toBeTruthy()
-    expect(screen.getByText(moved.read)).toBeTruthy()
+    // Its row stays, and says so.
+    expect((await inBar('Go 2', en.markUnread)).hasAttribute('data-on')).toBe(true)
+    expect(screen.getByText(en.library.moved.read)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.undo }))
     await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ state: 'new', later: '' }))).toBe(true))
-    expect(screen.getByRole('button', { name: move(en.library.new, 'Go 2') })).toBeTruthy()
+    expect((await inBar('Go 2', en.markRead)).hasAttribute('data-on')).toBe(false)
+    // One skipped comes back by the same button.
+    fireEvent.click(await inBar('Go 2', en.skip))
+    fireEvent.click(await inBar('Go 2', en.skipped))
+    await waitFor(() => expect(calls.some((c) => c.body === JSON.stringify({ state: 'new' }))).toBe(true))
+    expect((await inBar('Go 2', en.skip)).hasAttribute('data-on')).toBe(false)
   })
 
   it('goes from a row of the library to the next with the keys', async () => {
@@ -604,7 +614,7 @@ describe('Reader', () => {
         true,
       ),
     )
-    expect(screen.getByRole('button', { name: en.library.move(en.library.later, 'Article 2') })).toBeTruthy()
+    expect((await inBar('Article 2', en.readLater)).hasAttribute('data-on')).toBe(true)
   })
 
   it('lists a watcher’s finds, and they are no longer new', async () => {
@@ -912,12 +922,11 @@ describe('Reader', () => {
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     expect(await screen.findByText('Article 9')).toBeTruthy()
     expect(screen.queryByText('Article 2')).toBeNull()
-    // Behind its dots: every signal in a sentence, and what a thumb would change.
+    // Behind its dots: every signal in a sentence.
     fireEvent.click(screen.getByRole('button', { name: en.whyAndActions('Article 9') }))
     const sheet = within(screen.getByRole('dialog', { name: 'Article 9' }))
     expect(sheet.getByText('Your rule: Go')).toBeTruthy()
     expect(sheet.getByText('Out 4 hours ago')).toBeTruthy()
-    expect(sheet.getByText(new RegExp(en.thumbLess('Go').slice(0, 30)))).toBeTruthy()
     fireEvent(screen.getByRole('dialog', { name: 'Article 9' }), new Event('close'))
     expect(screen.queryByRole('dialog', { name: 'Article 9' })).toBeNull()
     // Why these: each with its reason, and from how many; what waits beyond them is not there.
@@ -977,14 +986,12 @@ describe('Reader', () => {
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     await inList()
     await screen.findByRole('toolbar', { name: en.decisions('Go 2') })
-    const row = () => within(screen.getByRole('toolbar', { name: en.decisions('Go 2') }))
-    const less = () => row().getByRole('button', { name: en.lessLikeThis })
-    fireEvent.click(less())
-    // It is a thumb, not a skip: the article stays.
-    await waitFor(() => expect(less().getAttribute('aria-pressed')).toBe('true'))
+    act('Go 2', en.lessLikeThis)
+    // It is a thumb, not a skip: the article stays, and shows it.
+    expect(await screen.findByRole('img', { name: en.lessLikeThis })).toBeTruthy()
     expect(sent('POST', '{"more":false}')).toBe(1)
-    fireEvent.click(less())
-    await waitFor(() => expect(less().getAttribute('aria-pressed')).toBe('false'))
+    act('Go 2', en.lessLikeThis)
+    await waitFor(() => expect(screen.queryByRole('img', { name: en.lessLikeThis })).toBeNull())
     expect(sent('DELETE')).toBe(1)
     // In the article: the list shows it too.
     fireEvent.click(screen.getByText('Go 2'))
@@ -994,7 +1001,7 @@ describe('Reader', () => {
     await waitFor(() => expect(sent('POST', '{"more":true}')).toBe(1))
     fireEvent.click(page.getByRole('button', { name: en.back }))
     await waitFor(() => expect(screen.queryByRole('article', { name: 'Go 2' })).toBeNull())
-    expect(row().getByRole('button', { name: en.moreLikeThis }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('img', { name: en.moreLikeThis })).toBeTruthy()
   })
 
   it('corrects a choice: less like this gives its place to another, and the corrections propose a rule', async () => {
@@ -1027,7 +1034,23 @@ describe('Reader', () => {
         calls.some((c) => c.method === 'POST' && c.url === '/api/v1/memory' && c.body === '{"itemId":1,"category":""}'),
       ).toBe(true),
     )
-    expect((await screen.findAllByRole('button', { name: en.kept })).length).toBe(2)
+    expect(await within(bar).findByRole('button', { name: en.kept })).toBeTruthy()
+    expect(
+      screen.getAllByRole('button', { name: en.kept }).filter((b) => b.hasAttribute('data-on')).length,
+    ).toBeGreaterThan(1)
+  })
+
+  it('opens what is kept from its row, without leaving the list', async () => {
+    server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await openLibrary()
+    fireEvent.click(await inBar('Go 2', en.keep))
+    await waitFor(async () => expect((await inBar('Go 2', en.kept)).hasAttribute('data-on')).toBe(true))
+    fireEvent.click(await inBar('Go 2', en.kept))
+    expect(location.pathname).toBe('/library')
+    fireEvent.click(await screen.findByRole('button', { name: en.forget }))
+    fireEvent.click(screen.getByRole('button', { name: en.forgetSure }))
+    await waitFor(async () => expect((await inBar('Go 2', en.keep)).hasAttribute('data-on')).toBe(false))
   })
 
   it('says where an article is kept without leaving it', async () => {
@@ -1463,11 +1486,13 @@ describe('Reader', () => {
     )
     fireEvent.click(screen.getByRole('button', { name: en.undo }))
     expect(goOn().getByText('The lighthouse')).toBeTruthy()
-    // The same from the dots, where one begun is not skipped.
-    fireEvent.click(goOn().getByRole('button', { name: en.whyAndActions('The lighthouse') }))
-    const sheet = within(screen.getByRole('dialog'))
-    expect(sheet.queryByRole('button', { name: en.skip })).toBeNull()
-    fireEvent.click(sheet.getByRole('button', { name: en.markHeard }))
+    // One begun is not skipped, and with a pointer the dots do not say again what is beside them.
+    const bar = within(goOn().getByRole('toolbar', { name: en.decisions('The lighthouse') }))
+    expect((bar.getByRole('button', { name: en.skip }) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(bar.getByRole('button', { name: en.whyAndActions('The lighthouse') }))
+    expect(within(screen.getByRole('dialog')).queryByRole('button', { name: en.markHeard })).toBeNull()
+    fireEvent(screen.getByRole('dialog'), new Event('close'))
+    fireEvent.click(bar.getByRole('button', { name: en.markHeard }))
     expect(goOn().getByText('The harbour')).toBeTruthy()
     // And from its own page, which goes back to where the person was.
     fireEvent.click(goOn().getByRole('button', { name: 'The harbour' }))
@@ -1547,7 +1572,7 @@ describe('Reader', () => {
     fireEvent.click((await screen.findAllByText('Go 2'))[0])
     const bar = await screen.findByRole('toolbar', { name: en.articleActions })
     expect(screen.queryByRole('navigation', { name: en.places })).toBeNull()
-    expect(within(bar).getAllByRole('button')).toHaveLength(4)
+    expect(within(bar).getAllByRole('button')).toHaveLength(5)
   })
 
   it('opens the memory: the categories, what is kept with its highlight, and a kept page', async () => {
@@ -1600,7 +1625,11 @@ describe('Reader', () => {
     history.back()
     // The list is called Tech too: the address says which of the two it is.
     await waitFor(() => expect(location.pathname + location.search).toBe('/memory'))
-    expect(await screen.findByRole('button', { name: en.library.tabs.kept })).toBeTruthy()
+    expect(
+      await within(await screen.findByRole('group', { name: en.library.which })).findByRole('button', {
+        name: en.library.tabs.kept,
+      }),
+    ).toBeTruthy()
 
     // What was found on the first page is still found after one of it was opened.
     fireEvent.change(screen.getByRole('searchbox', { name: en.library.find }), { target: { value: 'fast' } })
@@ -2086,8 +2115,7 @@ describe('the cards view', () => {
     expect(row().querySelector('article time')).toBeTruthy()
     expect(localStorage.getItem('otr.cards')).toBe('true')
     // The dots of a card open its reasons and actions; skip marks it read without opening it.
-    fireEvent.click(screen.getByRole('button', { name: en.whyAndActions('Go 2') }))
-    fireEvent.click(within(screen.getByRole('dialog', { name: 'Go 2' })).getByRole('button', { name: en.skip }))
+    act('Go 2', en.skip)
     await waitFor(() =>
       expect(calls.some((c) => c.method === 'PATCH' && c.body === JSON.stringify({ read: true }))).toBe(true),
     )

@@ -57,6 +57,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | What they muted for a while, and how much it hides | `list_muted` |
 | How their five are chosen | `how_five_are_chosen`, `get_pick_prompt`, `list_corrections`, `pick_proposals` |
 | Their link to OpenTodo, their newsletters | `opentodo_link`, `mail_newsletters` |
+| Where what they keep goes by itself (Notion, a folder, an address) | `list_services` |
 | What makes search understand meaning, and whether its vectors are ready | `search_model`; `set_search_model` (built in or words) only when they ask |
 
 `list_articles` returns 20 by default and 50 at most (`limit`); news that several sources carry is one article, with the others in its `versions`; narrow it with `show` (`unread`, `all`, `later`, `listening`, `episodes`, `recent`, `toread`, `read`, `new`), `source`, `folder`, `label`, `about` or `query` rather than paging. `query`, `search_memory`, `watch` and `mute_subject` are written the same way: every word must be there, `"exact words"` in quotes, `-word` to leave out what has it, and `title:`, `author:` or `source:` before a word or a quote to look only there (`apple -recipe source:verge`). Filters go with words or alone: `kind:article|podcast|newsletter|book|pdf|video`, `is:unread|read|later|kept|started|new`, `collection:shortlist` or `collection:"to cite"` (its whole name), `site:arxiv.org`, `minutes:<10`, `minutes:>20`, `minutes:5-15`, `before:2026-12-01`, `after:7d` (the last 7 days); a dash before one turns it around, and commas ask for any of a few: `kind:book,pdf`. `watch` of filters alone keeps a view: a list to come back to, where nothing is ever new. `search_memory` takes `site:`, `minutes:`, `before:` and `after:`, the days from when it was kept; `mute_subject` needs a word. `search_memory` returns 50 at most; pass the last id as `before` for the next ones.
@@ -113,3 +114,5 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 ## OpenTodo
 
 `send_to_opentodo` sends articles to their OpenTodo now, as a task each or into the digest; tell them what you sent. `sync_opentodo` brings both sides together now. `set_opentodo_choices` replaces every choice at once: read `opentodo_link` first and change only what they asked. Linking is done in the app.
+
+`set_service_choices` changes what goes to Notion, a folder or an address of theirs: everything kept or only what has a highlight or a note, with or without the text. `send_to_service` sends now what waits. Connecting a service is done in the app.

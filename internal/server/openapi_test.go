@@ -90,7 +90,8 @@ func record(s *Server, r *http.Request, body []byte, w *httptest.ResponseRecorde
 			c.query[name].add(scalar(v))
 		}
 	}
-	if b := bytes.TrimSpace(body); len(b) > 0 && string(b) != "{}" {
+	// The bytes of a file are not JSON, also when they begin with a digit.
+	if b := bytes.TrimSpace(body); len(b) > 0 && string(b) != "{}" && r.Header.Get("Content-Type") != "application/octet-stream" {
 		if v, ok := decodeJSON(b); ok {
 			if c.body == nil {
 				c.body = &shape{}
