@@ -1,24 +1,26 @@
-import type { RuleBody, RulePreview } from '../../api'
+import type { RuleBody } from '../../api'
 import type { Words } from '../../i18n/words'
 import { shortDay } from '../../reader/place'
-import { Chip, hueOf } from '../../ui'
-import { around, parts, wordsIn } from './model'
+import { Button, Chip, hueOf, Icon, Notice } from '../../ui'
+import { around, asks, parts, wordsIn } from './model'
+import type { Preview } from './usePreview'
 
 /** What the rule would have taken in the last days, while it is made: how many, on which days, and the newest few with
- * the words that chose them. */
+ * the words that chose them. What an article is about only the AI can say, so there it is tried on the newest few. */
 export function Trial({
   words,
   body,
-  seen,
+  preview: { seen, ask, asking, problem },
 }: {
   words: Words
   body: RuleBody | undefined
-  seen: RulePreview | undefined
+  preview: Preview
 }) {
   const lang = document.documentElement.lang || 'en'
   const title = body ? wordsIn(body.when, 'title', 'any') : []
   const text = body ? wordsIn(body.when, 'text', 'any') : []
   const author = body ? wordsIn(body.when, 'author', 'any') : []
+  const about = !!body && asks(body.when)
   const top = Math.max(1, ...(seen?.perDay ?? []))
   return (
     <section
@@ -28,13 +30,29 @@ export function Trial({
     >
       {!body || !seen ? (
         <p className="text-body text-muted">{body ? '…' : words.ruleTrialEmpty}</p>
+      ) : about && !seen.asked ? (
+        <div className="space-y-3">
+          <p className="flex flex-wrap items-baseline gap-x-2">
+            <span className="text-display text-strong tabular-nums">{seen.matches}</span>
+            <span className="text-meta text-muted">{words.ruleAsks(seen.matches, seen.days)}</span>
+          </p>
+          {seen.matches > 0 && (
+            <Button className="max-lg:min-h-11" disabled={asking} onClick={ask}>
+              <Icon name="sparkles" className="text-accent" />
+              {asking ? words.ruleAsking : words.ruleAsk(Math.min(seen.matches, 20))}
+            </Button>
+          )}
+          {problem !== undefined && <Notice tone="danger">{problem || words.offline}</Notice>}
+        </div>
       ) : (
         <>
           <p role="status" className="flex flex-wrap items-baseline gap-x-2">
             <span className="text-display text-strong tabular-nums">{seen.matches}</span>
-            <span className="text-meta text-muted">{words.ruleOf(seen.total, seen.days)}</span>
+            <span className="text-meta text-muted">
+              {seen.asked ? words.ruleAsked(seen.asked) : words.ruleOf(seen.total, seen.days)}
+            </span>
           </p>
-          {seen.perDay.filter((n) => n > 0).length > 1 && (
+          {!seen.asked && seen.perDay.filter((n) => n > 0).length > 1 && (
             <div aria-hidden="true" className="mt-3 flex h-10 items-end gap-[3px]">
               {seen.perDay.map((n, i) => (
                 <span
@@ -45,7 +63,11 @@ export function Trial({
               ))}
             </div>
           )}
-          {seen.unread > 0 && <p className="mt-3 text-meta text-default">{words.ruleNow(seen.unread)}</p>}
+          {seen.unread > 0 && (
+            <p className="mt-3 text-meta text-default">
+              {about ? words.ruleAskNow(seen.unread) : words.ruleNow(seen.unread)}
+            </p>
+          )}
           {seen.items.length > 0 && (
             <ul className="mt-3 divide-y divide-soft border-t border-soft">
               {seen.items.map((it) => {

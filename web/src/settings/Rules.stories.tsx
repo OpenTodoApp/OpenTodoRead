@@ -41,10 +41,10 @@ const rules: Rule[] = [
 const perDay = [0, 1, 0, 0, 2, 0, 1, 0, 0, 0, 1, 0, 3, 0, 0, 1, 0, 0, 0, 2, 0, 0, 1, 0, 0, 1, 0, 0, 1, 2]
 
 /** The server's answers, for as long as a story is shown, and the address it opens at. */
-function answers(list: Rule[], at = '') {
+function answers(list: Rule[], at = '', ai = false) {
   return () => {
     const was = { ...api }
-    api.rules = () => Promise.resolve({ rules: list })
+    api.rules = () => Promise.resolve({ rules: list, ai })
     api.sources = () => Promise.resolve({ sources })
     api.labels = () => Promise.resolve({ labels })
     api.mutes = () => Promise.resolve({ mutes: [] })
@@ -52,8 +52,32 @@ function answers(list: Rule[], at = '') {
       Promise.resolve({
         suggestions: list.length ? [{ key: 'k', sourceId: 's1', source: 'Il Post', word: 'oroscopo', skipped: 9 }] : [],
       })
-    api.previewRule = () =>
-      Promise.resolve({ matches: 16, total: 640, unread: 3, perDay, days: 30, items: items.slice(1, 2) })
+    api.previewRule = (r) => {
+      const about = r.when.some((c) => c.field === 'about')
+      const seen = { total: 640, unread: 3, perDay, days: 30 }
+      return Promise.resolve(
+        about ? { ...seen, matches: 48, items: [], asks: true } : { ...seen, matches: 16, items: items.slice(1, 2) },
+      )
+    }
+    api.askRule = () =>
+      Promise.resolve({
+        ...{ matches: 2, total: 640, unread: 3, perDay, days: 30, asks: true, asked: 20 },
+        items: [
+          { ...items[1], title: 'Una mattina con la fisica che ascolta i ghiacciai', summary: '' },
+          { ...items[2], title: '«Ho passato dieci anni a contare corvi»: parla l’etologa', summary: '' },
+        ],
+      })
+    api.draftRule = () =>
+      Promise.resolve({
+        rule: {
+          when: [
+            { field: 'about', values: ['interviste a scienziati'] },
+            { field: 'longer', minutes: 15 },
+          ],
+          then: [{ do: 'later', until: 'weekend' }],
+        },
+        left: 'avvisami con un suono',
+      })
     history.replaceState(null, '', location.pathname + location.search + (at && `#${at}`))
     return () => {
       Object.assign(api, was)
@@ -80,3 +104,29 @@ export const List: StoryObj = { beforeEach: answers(rules) }
 export const None: StoryObj = { beforeEach: answers([]) }
 export const New: StoryObj = { beforeEach: answers(rules, 'new') }
 export const Change: StoryObj = { beforeEach: answers(rules, 'r1') }
+
+// With an AI: a sentence, and rules on what articles are about.
+const about: Rule = {
+  id: 'r4',
+  when: [
+    { field: 'about', values: ['gossip sulle celebrità, non il cinema'] },
+    { field: 'folder', values: ['Notizie'] },
+  ],
+  then: [{ do: 'read' }],
+  paused: false,
+  hits: 31,
+  waiting: 12,
+}
+export const ListWithAI: StoryObj = { beforeEach: answers([about, ...rules], '', true) }
+export const NoneWithAI: StoryObj = { beforeEach: answers([], '', true) }
+export const ChangeAbout: StoryObj = { beforeEach: answers([about], 'r4', true) }
+export const FromASentence: StoryObj = {
+  beforeEach: answers(rules, '', true),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.type(
+      await canvas.findByLabelText(words.ruleSayLabel),
+      'Rimanda al weekend le interviste lunghe a scienziati e avvisami con un suono{Enter}',
+    )
+    await canvas.findByText(words.ruleAsked(20))
+  },
+}

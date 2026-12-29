@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"html"
 	"net/http"
 	"regexp"
 	"slices"
@@ -41,7 +40,8 @@ var (
 	errDeclined  = &failure{http.StatusUnprocessableEntity, "ai_declined", "The AI declined to answer this."}
 	errAILimit   = &failure{http.StatusTooManyRequests, "ai_limit", "That is a lot of questions in a minute. Wait a moment."}
 	errNoMatter  = &failure{http.StatusUnprocessableEntity, "nothing_found", "Nothing you follow speaks of that. Try other words."}
-	errNoRule    = &failure{http.StatusUnprocessableEntity, "no_rule", "That does not read as a rule. Try “mark read what mentions …”."}
+	errNoRule    = &failure{http.StatusUnprocessableEntity, "no_rule", "That does not read as a rule. Say which articles, and what to do with them: “mark read what mentions …”."}
+	errSentence  = &failure{http.StatusBadRequest, "sentence", "Write the rule in a sentence of up to 500 characters."}
 	errQuestion  = &failure{http.StatusBadRequest, "question", "Write a question of up to 500 characters."}
 	languageName = map[string]string{"it": "Italian", "en": "English", "uk": "Ukrainian", "ru": "Russian"}
 )
@@ -543,65 +543,4 @@ func (s *Server) summaryOf(ctx context.Context, v *visitor, id int64, in summary
 		return "", err
 	}
 	return out, nil
-}
-
-func (s *Server) draftRule(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	var in struct {
-		Text string `json:"text"`
-	}
-	if err := read(r, &in); err != nil {
-		return err
-	}
-	in.Text = strings.TrimSpace(in.Text)
-	if in.Text == "" || len([]rune(in.Text)) > 500 {
-		return errQuestion
-	}
-	subs, err := s.Store.Subscriptions(r.Context(), s.Now())
-	if err != nil {
-		return err
-	}
-	names := make([]string, len(subs))
-	for i, sub := range subs {
-		names[i] = sub.Name
-	}
-	m, _, err := s.model(r.Context(), v)
-	if err != nil {
-		return err
-	}
-	out, err := s.complete(r.Context(), m, ai.Prompt{
-		System: `You turn a person's sentence into one rule of their feed reader. Answer with a JSON object only, no other text:
-{"words": [...], "field": "title" | "text" | "author" | "any", "source": "" or one name from the list, "action": "read" | "keep" | "label", "label": ""}
-"words" are the words or short phrases that make an article match (any of them); add the obvious forms and translations a person would mean.
-"read" marks matching articles read, "keep" keeps them in the memory for good, "label" gives them the label in "label".
-If the sentence is not a rule, answer {"words": []}.`,
-		Data:  "Sources: " + html.EscapeString(strings.Join(names, "; ")),
-		Ask:   "Sentence: " + in.Text,
-		Quick: true,
-		Task:  ai.TaskRule,
-	})
-	if err != nil {
-		return err
-	}
-	var draft struct {
-		Words  []string `json:"words"`
-		Field  string   `json:"field"`
-		Source string   `json:"source"`
-		Action string   `json:"action"`
-		Label  string   `json:"label"`
-	}
-	start, end := strings.Index(out, "{"), strings.LastIndex(out, "}")
-	if start < 0 || end < start || json.Unmarshal([]byte(out[start:end+1]), &draft) != nil {
-		return errNoRule
-	}
-	rule := store.Rule{Field: draft.Field, Words: draft.Words, Action: draft.Action, Label: draft.Label}
-	for _, sub := range subs {
-		if draft.Source != "" && strings.EqualFold(sub.Name, draft.Source) {
-			rule.SourceID = sub.ID
-		}
-	}
-	if err := rule.Check(); err != nil {
-		return errNoRule
-	}
-	s.answer(w, http.StatusOK, map[string]any{"rule": rule})
-	return nil
 }
