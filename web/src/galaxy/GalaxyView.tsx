@@ -209,34 +209,34 @@ export function GalaxyView({
   return (
     <main
       aria-label={w.title}
-      className="flex min-w-0 flex-1 flex-col bg-surface max-lg:mb-[calc(-6.5rem-env(safe-area-inset-bottom))] max-lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0 lg:flex-row"
+      className="flex min-w-0 flex-1 flex-col bg-surface max-lg:mb-[calc(-6.5rem-env(safe-area-inset-bottom))] max-lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0"
     >
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-        <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-4 pb-3 lg:px-6">
-          <h1 className="page-title">{w.title}</h1>
-          <HelpLink words={words} page="galaxy" topic={w.title} className="sm:mr-auto" />
-          <label className="search-box max-sm:w-0 max-sm:flex-1 sm:w-60">
-            <Icon name="search" size="sm" />
-            <input
-              type="search"
-              aria-label={w.search}
-              placeholder={words.search}
-              value={query}
-              maxLength={200}
-              onChange={(e) => onQuery(e.target.value)}
-              onKeyDown={(e) => e.key === 'Escape' && onQuery('')}
-            />
-          </label>
-          <MenuButton words={words} onMenu={onMenu} />
-          <SegmentedControl
-            label={w.show}
-            className="max-sm:w-full max-sm:*:min-h-11"
-            value={shown}
-            onChange={setShown}
-            options={(['all', 'unread', 'kept'] as const).map((id) => ({ id, label: w.shown[id] }))}
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-4 pb-3 lg:px-(--page-side) lg:pt-14 lg:pb-5">
+        <h1 className="page-title">{w.title}</h1>
+        <HelpLink words={words} page="galaxy" topic={w.title} className="sm:mr-auto" />
+        <label className="search-box max-sm:w-0 max-sm:flex-1 sm:w-60">
+          <Icon name="search" size="sm" />
+          <input
+            type="search"
+            aria-label={w.search}
+            placeholder={words.search}
+            value={query}
+            maxLength={200}
+            onChange={(e) => onQuery(e.target.value)}
+            onKeyDown={(e) => e.key === 'Escape' && onQuery('')}
           />
-        </header>
-        <div className="relative min-h-0 flex-1 border-t border-soft">
+        </label>
+        <MenuButton words={words} onMenu={onMenu} />
+        <SegmentedControl
+          label={w.show}
+          className="max-sm:w-full max-sm:*:min-h-11"
+          value={shown}
+          onChange={setShown}
+          options={(['all', 'unread', 'kept'] as const).map((id) => ({ id, label: w.shown[id] }))}
+        />
+      </header>
+      <div className="flex min-h-0 flex-1 border-soft max-lg:contents lg:border-t">
+        <div className="relative min-h-0 min-w-0 flex-1 border-soft max-lg:border-t">
           <SkyCanvas
             ref={sky}
             galaxy={galaxy}
@@ -254,29 +254,29 @@ export function GalaxyView({
             <Tool name="maximize" label={w.whole} onClick={() => sky.current?.whole()} />
           </div>
         </div>
-      </div>
-      <aside
-        aria-label={w.themes}
-        className={`relative ${bare ? 'hidden!' : ''} flex min-h-0 shrink-0 flex-col border-default bg-surface max-lg:border-t lg:w-80 lg:border-l ${chosen.theme === null && !star ? 'max-lg:h-[48%]' : 'max-lg:h-[58%]'}`}
-      >
-        <div key={`${star?.id}/${theme?.id}/${!!found}`} className="min-h-0 flex-1 overflow-y-auto max-lg:pb-28">
-          {panel}
-        </div>
-        {undo && (
-          <div className="border-t border-default p-2 max-lg:fixed max-lg:inset-x-3 max-lg:bottom-[calc(6rem+env(safe-area-inset-bottom))] max-lg:z-bar max-lg:border-0 max-lg:p-0">
-            <Notice
-              tone="success"
-              action={
-                <Button variant="link" size="sm" onClick={undo.back}>
-                  {words.undo}
-                </Button>
-              }
-            >
-              {w.marked(undo.count)}
-            </Notice>
+        <aside
+          aria-label={w.themes}
+          className={`relative ${bare ? 'hidden!' : ''} flex min-h-0 shrink-0 flex-col border-default bg-surface max-lg:border-t lg:w-80 lg:border-l ${chosen.theme === null && !star ? 'max-lg:h-[48%]' : 'max-lg:h-[58%]'}`}
+        >
+          <div key={`${star?.id}/${theme?.id}/${!!found}`} className="min-h-0 flex-1 overflow-y-auto max-lg:pb-28">
+            {panel}
           </div>
-        )}
-      </aside>
+          {undo && (
+            <div className="border-t border-default p-2 max-lg:fixed max-lg:inset-x-3 max-lg:bottom-[calc(6rem+env(safe-area-inset-bottom))] max-lg:z-bar max-lg:border-0 max-lg:p-0">
+              <Notice
+                tone="success"
+                action={
+                  <Button variant="link" size="sm" onClick={undo.back}>
+                    {words.undo}
+                  </Button>
+                }
+              >
+                {w.marked(undo.count)}
+              </Notice>
+            </div>
+          )}
+        </aside>
+      </div>
     </main>
   )
 }

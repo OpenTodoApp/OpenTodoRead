@@ -173,7 +173,7 @@ export const Where: StoryObj = {
   name: 'Dov’è',
   render: () => (
     <main className="min-h-dvh bg-surface">
-      <ul className="page page--list">
+      <ul className="page">
         {(['new', 'later', 'started', 'read', 'skipped'] as const).map((s, i) => (
           <LibraryRow
             key={s}

@@ -107,7 +107,7 @@ export function LibraryPage({
   )
   return (
     <main aria-label={w.title} className="min-w-0 flex-1 bg-surface lg:min-h-0 lg:overflow-y-auto">
-      <div className="page page--list pb-16">
+      <div className="page pb-16">
         <header className="flex items-center gap-1">
           <h1 className="page-title">{w.title}</h1>
           <HelpLink words={words} page="library" topic={w.title} className="me-auto" />

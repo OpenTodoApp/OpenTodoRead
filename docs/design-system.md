@@ -50,8 +50,9 @@ phone the menu button at the top of a screen opens it as a drawer.
 
 Every page has one look (change `one-look`, 2026-12-29, after pixari asked for an app "veramente perfetta"): the surface, light as
 the paper of an article, a `.page-title` in the serif, `.part-title` over a part, and a `.row-list` on the page itself, with
-hairlines as wide as the text and no card around. `.page` is its room, 62rem, so that every title starts at the same place;
-`.page--list` is 52rem, for one column of articles. A plain search is a `.search-box`, a filter a flat pill on `bg-sunken`. On a phone the title comes
+hairlines as wide as the text and no card around. `.page` is its room, one column of 56rem in the middle of the sheet for every page
+(change `one-width`), so that no title and no edge moves sideways from one page to the next: never give a page a width of its own. A part as wide as
+the sheet (the rows of a list, the title line of the Galaxy) keeps `--page-side` on each side. A plain search is a `.search-box`, a filter a flat pill on `bg-sunken`. On a phone the title comes
 first and the menu (`MenuButton`) last. What lies at the foot has `.bar-fade` behind it, so that no line shows between two bars. A count of zero, an
 empty chart or an empty column is left out.
 
@@ -65,8 +66,7 @@ do what a drag does. The style of each column holds its width between limits, so
 than 22rem and a chosen width comes back when the window has room. The round button on the sidebar's edge (`SidebarEdge`,
 key `[`) folds it to a 3.5rem strip of icons. One column at a time is the
 start: the list, and an open article in its place with the whole window. Key `]`, or the button at the top of the list and
-of the article, puts them side by side. The list's rows take at most 56rem from the
-left, however wide its column.
+of the article, puts them side by side. Alone, the list has the column of every page.
 
 The sidebar is a step behind the content (proposal B of `Proposals/sidebar-depth`, 2026-12-24, after pixari found it flat
 and all of one colour; picked by Claude, who was asked to build and merge): `bg-sidebar` is the canvas on its way to the

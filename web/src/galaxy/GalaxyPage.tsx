@@ -142,7 +142,10 @@ export function GalaxyPage({
 
   if (!galaxy || galaxy.state !== 'ready')
     return (
-      <main aria-label={words.galaxy.title} className="flex min-h-[70dvh] min-w-0 flex-1 flex-col px-4 pt-4 lg:px-6">
+      <main
+        aria-label={words.galaxy.title}
+        className="flex min-h-[70dvh] min-w-0 flex-1 flex-col px-4 pt-4 lg:px-(--page-side) lg:pt-14"
+      >
         <header className="flex items-center gap-3">
           <h1 className="page-title">{words.galaxy.title}</h1>
           <HelpLink words={words} page="galaxy" topic={words.galaxy.title} className="mr-auto" />
