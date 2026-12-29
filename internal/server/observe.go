@@ -32,6 +32,7 @@ const (
 	jobGalaxy    = "galaxy"
 	jobWatchers  = "watchers"
 	jobOpenTodo  = "opentodo"
+	jobServices  = "services"
 	jobMail      = "mail"
 	jobPages     = "pages"
 	jobImported  = "imported"
@@ -57,7 +58,7 @@ func (s *Server) observeRoutes() {
 func (s *Server) observeSelf() {
 	s.Observe.Gauges(s.gauges)
 	for name, every := range map[string]time.Duration{jobTag: tagEvery, jobCollect: tagEvery, jobVectors: vecEvery, jobMemory: vecEvery,
-		jobWatchers: tellPass, jobOpenTodo: otdEvery, jobMail: mailEvery, jobSweep: sweepEvery} {
+		jobWatchers: tellPass, jobOpenTodo: otdEvery, jobServices: servicesEvery, jobMail: mailEvery, jobSweep: sweepEvery} {
 		s.Observe.Expect(name, every)
 	}
 	if !s.Demo {

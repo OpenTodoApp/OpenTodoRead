@@ -98,7 +98,11 @@ type Server struct {
 	// otdWake starts a pass of the OpenTodo linker now; otdMu keeps two passes from sending the same article.
 	otdWake chan struct{}
 	otdMu   sync.Mutex
-	appsMu  sync.Mutex // one at a time says where Read is to OpenTodo, or leaves its list
+	// servicesWake sends what waits to the other services now; servicesMu lets one pass, or one change of them, at a time.
+	servicesWake chan struct{}
+	servicesMu   sync.Mutex
+	notionAPI    string     // where a test's Notion answers; empty for Notion's own
+	appsMu       sync.Mutex // one at a time says where Read is to OpenTodo, or leaves its list
 	// mailMu keeps two passes from reading the same mailbox at once.
 	mailMu sync.Mutex
 	// backupMu keeps the daily backup and one asked for from running together.
@@ -183,7 +187,7 @@ func New(c Config) *Server {
 	}
 	s := &Server{Config: c, mux: http.NewServeMux(), answersIn: answersIn, minute: time.Minute, limit: limiter{every: time.Minute, most: 10},
 		aiLimit: limiter{every: time.Minute, most: 20}, feedLimit: limiter{every: time.Minute, most: 60}, tagWake: make(chan struct{}, 1),
-		vecWake: make(chan struct{}, 1), skyWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1),
+		vecWake: make(chan struct{}, 1), skyWake: make(chan struct{}, 1), otdWake: make(chan struct{}, 1), servicesWake: make(chan struct{}, 1),
 		pageWake: make(chan struct{}, 1), waitingWake: make(chan struct{}, 1), pageBusy: map[int64]chan struct{}{}, writing: newSoundWork[writtenSoFar](), speaking: newSoundWork[saidSoFar]()}
 	if c.Store != nil {
 		s.images = newImageCache(c.Store.Dir(), imageCacheMax)
@@ -227,6 +231,7 @@ func New(c Config) *Server {
 	s.howRoutes()
 	s.appearanceRoutes()
 	s.opentodoRoutes()
+	s.serviceRoutes()
 	s.mailRoutes()
 	s.careRoutes()
 	s.backupRoutes()

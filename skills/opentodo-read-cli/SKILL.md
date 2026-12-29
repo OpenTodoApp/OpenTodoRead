@@ -154,6 +154,8 @@ otr mail -check -json
 otr opentodo -json                 # the link to OpenTodo and what happened lately
 otr opentodo 42 -json              # send articles to OpenTodo now
 otr opentodo -sync -json
+otr services -json                 # Notion, a folder, an address: what goes there by itself, what waits, what went wrong
+otr services notion -what marked -text=false -json   # what goes; -sync sends what waits now
 ```
 
 ## Statistics
@@ -197,7 +199,7 @@ otr backup -json                   # make one now, only when the user asks (befo
 
 A backup holds the server's secrets, so it is downloaded only in the app, never with a token.
 
-Connecting a mailbox and linking OpenTodo are done by the user in the app. `otr opentodo -moments … -shape … -link … -project … -back=… -forth=…` replaces every choice at once: read `otr opentodo -json` first and change only what they asked.
+Connecting a mailbox or another service and linking OpenTodo are done by the user in the app. `otr opentodo -moments … -shape … -link … -project … -back=… -forth=…` replaces every choice at once: read `otr opentodo -json` first and change only what they asked.
 
 ## For an MCP client
 

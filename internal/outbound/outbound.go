@@ -214,7 +214,7 @@ func (c *Client) Send(ctx context.Context, method, address string, header http.H
 	if limit <= 0 {
 		limit = 8 << 20
 	}
-	a := &Answer{Status: resp.StatusCode, URL: resp.Request.URL, ContentType: resp.Header.Get("Content-Type")}
+	a := &Answer{Status: resp.StatusCode, URL: resp.Request.URL, ContentType: resp.Header.Get("Content-Type"), ETag: resp.Header.Get("ETag")}
 	a.Body, err = io.ReadAll(io.LimitReader(resp.Body, limit+1))
 	if err != nil {
 		return nil, err

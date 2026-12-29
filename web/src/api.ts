@@ -717,6 +717,40 @@ export type OTDItem = {
 export type FamilyApp = { app: string; url: string }
 export type OTDDone = { sent: number; doneHere: number; doneThere: number; problem?: string }
 
+/** Another service what is kept goes to by itself: Notion, a folder of files, or an address of one's own. */
+export type ServiceName = 'notion' | 'folder' | 'hook'
+export type ServiceChoices = { what: 'all' | 'marked'; text: boolean; lang?: string }
+export type ServiceWhy = 'token' | 'rights' | 'address' | 'private' | 'place' | 'busy' | 'unreachable'
+export type ServiceView = {
+  name: ServiceName
+  connected: boolean
+  account?: string
+  address?: string
+  choices?: ServiceChoices
+  sent: number
+  waiting: number
+  refused: { id: number; title: string; why: string }[]
+  checkedAt?: string
+  why?: ServiceWhy
+  problem?: string
+}
+export type ServiceInput = {
+  address?: string
+  user?: string
+  secret?: string
+  /** Of Notion: the page the database goes in, or "workspace". */
+  page?: string
+  before?: boolean
+  choices?: ServiceChoices
+}
+export type ServiceTried = {
+  ok: boolean
+  account?: string
+  pages?: { id: string; title: string }[]
+  why?: ServiceWhy
+  problem?: string
+}
+
 const feedPath = (label: string) => `/api/v1/labels/${encodeURIComponent(label)}/feed`
 
 /** The map of the articles: each near those that say much the same, and the themes they make. */
@@ -789,6 +823,13 @@ export const api = {
   otdProjects: () => call<OTDTried>('GET', '/api/v1/opentodo/projects'),
   otdChoose: (choices: OTDChoices) => call<OTDChoices>('PUT', '/api/v1/opentodo/choices', choices),
   otdSync: () => call<OTDDone>('POST', '/api/v1/opentodo/sync'),
+  services: () => call<{ services: ServiceView[] }>('GET', '/api/v1/services'),
+  tryService: (name: ServiceName, s: ServiceInput) => call<ServiceTried>('POST', `/api/v1/services/${name}/try`, s),
+  connectService: (name: ServiceName, s: ServiceInput) => call<ServiceView>('PUT', `/api/v1/services/${name}`, s),
+  disconnectService: (name: ServiceName) => call<void>('DELETE', `/api/v1/services/${name}`),
+  chooseService: (name: ServiceName, c: Partial<ServiceChoices>) =>
+    call<ServiceView>('PUT', `/api/v1/services/${name}/choices`, c),
+  sendToService: (name: ServiceName) => call<ServiceView>('POST', `/api/v1/services/${name}/send`),
   yourApps: () => call<{ apps: FamilyApp[] }>('GET', '/api/v1/opentodo/apps'),
   otdItem: (id: number) => call<OTDItem>('GET', `/api/v1/items/${id}/opentodo`),
   otdSend: (id: number) => call<OTDItem>('POST', `/api/v1/items/${id}/opentodo`),

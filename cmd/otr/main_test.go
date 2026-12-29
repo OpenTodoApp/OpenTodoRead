@@ -168,6 +168,12 @@ func TestCLI(t *testing.T) {
 			_, _ = io.WriteString(w, `{"use":"builtin","name":"builtin:multilingual-256","days":365,"articles":{"done":90,"all":120},"kept":{"done":4,"all":4}}`)
 		case r.URL.Path == "/api/v1/memory/categories":
 			_, _ = io.WriteString(w, `{"categories":[{"path":"Tech","n":1}],"unplaced":2}`)
+		case r.URL.Path == "/api/v1/services":
+			_, _ = io.WriteString(w, `{"services":[{"name":"notion","connected":true,"account":"Ada's notes","sent":3,"waiting":1,"choices":{"what":"marked","text":false},"refused":[{"id":9,"title":"Odd","why":"too odd"}]},{"name":"folder","connected":false}]}`)
+		case strings.HasPrefix(r.URL.Path, "/api/v1/services/notion/"):
+			body, _ := io.ReadAll(r.Body)
+			patched = append(patched, r.Method+" "+r.URL.Path+" "+string(body))
+			_, _ = io.WriteString(w, `{"name":"notion","connected":true,"account":"Ada's notes","sent":4,"waiting":0,"choices":{"what":"all","text":true}}`)
 		case r.URL.Path == "/api/v1/opentodo" && r.Method == "GET":
 			_, _ = io.WriteString(w, `{"linked":true,"url":"https://todo.test","account":"Ada","sent":3,"open":1,"choices":{"moments":["later"],"shape":"each","link":"read","projectName":"Da leggere","back":true,"forth":true,"labels":[]},"passages":[{"item":7,"title":"Why SQLite","kind":"opentodo","at":"2026-12-21T10:00:00Z"}]}`)
 		case r.URL.Path == "/api/v1/opentodo/choices":
@@ -408,6 +414,17 @@ func TestCLI(t *testing.T) {
 	if _, err := do("opentodo", "-shape", "day", "-moments", "later,five", "-forth=false"); err != nil || len(patched) != 1 ||
 		!strings.Contains(patched[0], `"shape":"day"`) || !strings.Contains(patched[0], `"moments":["later","five"]`) || !strings.Contains(patched[0], `"forth":false`) || !strings.Contains(patched[0], `"back":true`) {
 		t.Fatalf("opentodo choices: %v %v", err, patched)
+	}
+	if out, err := do("services"); err != nil || !strings.Contains(out, "what has a highlight or a note, without its text: 3 there, 1 to go") || !strings.Contains(out, "9  Odd (too odd)") || !strings.Contains(out, "folder   not connected") {
+		t.Fatalf("services: %q %v", out, err)
+	}
+	patched = nil
+	if out, err := do("services", "notion", "-what", "all", "-text", "-sync"); err != nil || !strings.Contains(out, "all you keep, with its text: 4 there, 0 to go") || len(patched) != 2 ||
+		patched[0] != `PUT /api/v1/services/notion/choices {"text":true,"what":"all"}` || !strings.HasPrefix(patched[1], "POST /api/v1/services/notion/send") {
+		t.Fatalf("services notion: %q %v %q", out, err, patched)
+	}
+	if _, err := do("services", "-sync"); err == nil {
+		t.Fatal("services -sync without a name")
 	}
 	if _, err := do("today", "-weigh", "covered"); err == nil {
 		t.Fatal("a weight without a value")
