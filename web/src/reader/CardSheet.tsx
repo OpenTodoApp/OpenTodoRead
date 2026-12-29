@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
+import { useQueueActions } from '../player/useQueueActions'
 import { Icon, type IconName } from '../ui'
 import { CollectMenu, LaterMenu } from './DecideMenus'
 import { putOff } from './place'
@@ -37,6 +38,7 @@ export function CardSheet({
     onClose()
     run()
   }
+  const lining = useQueueActions(words, item)
   const actions: { icon: IconName; label: string; run: () => void; on?: boolean }[] = [
     ...(decide
       ? [
@@ -45,6 +47,7 @@ export function CardSheet({
           { icon: 'x' as const, label: words.skip, run: after(() => decide.onSkip(item)) },
         ]
       : []),
+    ...lining.map((a) => ({ ...a, run: after(a.run) })),
     ...(onLetGo ? [{ icon: 'rotate-ccw' as const, label: words.letGo, run: after(onLetGo) }] : []),
     ...(onCorrect
       ? [
@@ -91,7 +94,7 @@ export function CardSheet({
           ) : (
             <ul>
               {actions.map((a) => (
-                <li key={a.icon}>
+                <li key={a.label}>
                   <button
                     type="button"
                     aria-pressed={a.on}

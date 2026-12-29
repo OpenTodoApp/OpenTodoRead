@@ -37,6 +37,7 @@ import {
   stepBack,
   takeItem,
   takeWatcher,
+  queueAt,
   usePage,
   usePlaceKept,
   type MemoryAt,
@@ -48,6 +49,8 @@ import { LibraryPage } from './library/LibraryPage'
 import { KeptPane } from './library/KeptPane'
 import { useLibrary } from './library/useLibrary'
 import type { Got } from './player/player'
+import { useQueue } from './player/useQueue'
+import { useQueueAll } from './player/useQueueActions'
 import { usePlayer, useShown } from './player/usePlayer'
 import { Sidebar, type Home, SidebarEdge } from './reader/Sidebar'
 import { originalOf } from './reader/original'
@@ -55,6 +58,7 @@ import { SavePage } from './reader/SavePage'
 import { ShareSheet, sharedFrom, type Shared } from './reader/ShareSheet'
 import { TabBar, tabBarRoom } from './reader/TabBar'
 import { PodcastsPage } from './podcasts/PodcastsPage'
+import { QueuePage } from './podcasts/QueuePage'
 import { ShowPage } from './podcasts/ShowPage'
 import { usePodcasts } from './podcasts/usePodcasts'
 import { ExplorePage, inExplore, useExplore } from './reader/ExplorePage'
@@ -114,8 +118,8 @@ export function Reader({
   demo: boolean
   /** The settings, or one of their sections, in place of what is beside the sidebar. */
   settings?: { section?: string }
-  /** An article to open, asked for from outside the reader: the episode in the player. */
-  wanted?: number
+  /** What to open, asked for from outside the reader: the episode in the player, or what is lined up. */
+  wanted?: number | 'queue'
   /** It is being opened. */
   onWanted?: () => void
   /** The person changed their name, address or picture in the settings. */
@@ -204,7 +208,7 @@ export function Reader({
   const laidPage = laid && !!page
   // Read again once an article put off or skipped there cannot be had back, for the one that takes its place.
   const [explore, setExplore] = useExplore(under === '/explore' && !list.undo)
-  const podcasts = usePodcasts(under === '/podcasts' ? (podcastAt ?? '') : undefined, words)
+  const podcasts = usePodcasts(under === '/podcasts' && podcastAt !== queueAt ? (podcastAt ?? '') : undefined, words)
   const podcastsRef = useRef<HTMLInputElement>(null)
   // Those that gave most of their last items as episodes: each has its page there, and is no list of articles.
   const shows = useMemo(
@@ -598,6 +602,12 @@ export function Reader({
     if (at.finished) patch(id, { read: true })
   }
 
+  const { failed: unqueued } = useQueue()
+  useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (unqueued) setProblem(words.offline)
+  }, [unqueued, words.offline, setProblem])
+
   const hearing = useRef(heard)
   useEffect(() => {
     hearing.current = heard
@@ -608,6 +618,8 @@ export function Reader({
   useEffect(() => {
     if (!wanted) return
     onWanted?.()
+    // oxlint-disable-next-line react/set-state-in-effect
+    if (wanted === 'queue') return openPodcast(queueAt)
     // oxlint-disable-next-line react/set-state-in-effect
     goArticle(wanted)
     void openById(wanted)
@@ -1042,6 +1054,7 @@ export function Reader({
     window.scrollTo({ top: 0 })
   }
   // What is shown, as it would be pinned.
+  const lineUp = useQueueAll(items)
   const here: Place = podcastShown ? { show: 'all', source: podcastShown.id } : place
   const pinHere = here.q ? undefined : pinOf(here)
   function pin(name: string) {
@@ -1213,7 +1226,14 @@ export function Reader({
           )}
           {under === '/podcasts' && !over && (
             <div className={open ? 'hidden' : 'contents'}>
-              {podcastAt ? (
+              {podcastAt === queueAt ? (
+                <QueuePage
+                  words={words}
+                  lang={lang}
+                  onBack={() => stepBack(() => openPodcast('', true), '/podcasts')}
+                  {...episodes}
+                />
+              ) : podcastAt ? (
                 podcastShown && (
                   <ShowPage
                     key={podcastAt}
@@ -1356,6 +1376,7 @@ export function Reader({
                           ? { oldest: list.order === 'oldest', onTurn: () => void turn() }
                           : undefined
                       }
+                      onQueue={place.label || place.q ? lineUp : undefined}
                       onMarkAll={canMarkAll && !onToday ? () => setMarking(true) : undefined}
                       onWatch={place.watcher ? undefined : () => void watch(typed)}
                       onMute={place.watcher ? undefined : () => setMuting(typed.trim())}

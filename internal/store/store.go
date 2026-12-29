@@ -628,6 +628,12 @@ var migrations = []string{
 	 DELETE FROM picks WHERE item_id IN (SELECT id FROM items WHERE enclosure_url != '' AND lower(enclosure_type) LIKE 'audio/%');`,
 	// 56: the contents a book gives of itself.
 	`ALTER TABLE item_files ADD COLUMN chapters TEXT NOT NULL DEFAULT ''; -- JSON: content.Chapter; empty: it gives none`,
+	// 57: what is lined up to hear.
+	`CREATE TABLE queue (
+	   item_id INTEGER PRIMARY KEY REFERENCES items(id) ON DELETE CASCADE,
+	   place INTEGER NOT NULL, -- the next one first
+	   added_at INTEGER NOT NULL
+	 ) STRICT;`,
 }
 
 const databaseFile = "read.db"

@@ -1,6 +1,7 @@
 import { useMemo, useState, type PointerEvent, type ReactNode } from 'react'
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
+import { useQueue } from '../player/useQueue'
 import { Button, Icon } from '../ui'
 import { CardSheet } from './CardSheet'
 import { isEpisode, minutesOf } from './episodes'
@@ -190,6 +191,7 @@ export function Dots({ words, item, onClick }: { words: Words; item: Item; onCli
 /** Where it is from and how long it takes: all a piece says besides its title. */
 export function From({ item, words, children }: { item: Item; words: Words; children?: ReactNode }) {
   const minutes = minutesOf(item)
+  const queued = useQueue().items.some((i) => i.id === item.id)
   return (
     <p className="flex min-w-0 items-center gap-2 text-meta text-muted">
       {item.read && <Icon name="check" size="xs" label={words.alreadyRead} className="shrink-0 text-accent" />}
@@ -197,6 +199,7 @@ export function From({ item, words, children }: { item: Item; words: Words; chil
         <Icon name="book-open" size="xs" label={words.library.started} className="shrink-0 text-accent" />
       )}
       {isEpisode(item) && <Icon name="headphones" size="xs" label={words.episode} className="shrink-0" />}
+      {queued && <Icon name="list-music" size="xs" label={words.inQueue} className="shrink-0 text-accent" />}
       <span className="truncate">{item.source}</span>
       {minutes ? (
         <>

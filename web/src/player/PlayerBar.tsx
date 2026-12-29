@@ -4,6 +4,7 @@ import { Cover } from '../podcasts/Cover'
 import { clock, isEpisode, silent } from '../reader/episodes'
 import { Icon } from '../ui'
 import { Key, left, Line, PlayKey, Speed } from './Controls'
+import { useQueue } from './useQueue'
 import { ahead, back, type Now, type Player } from './player'
 
 /** The room the bar takes at the foot of the window, for everything that lies there: put it on what holds the app. */
@@ -27,6 +28,7 @@ export function PlayerBar({
   onOpen: (item: Item) => void
 }) {
   const { item, state, at, length } = now
+  const { openQueue } = useQueue()
   const play = { words, state, onPlay: () => player.play(item), onPause: () => player.pause() }
   const by = (label: string, text: string, seconds: number) => (
     <Key label={label} onClick={() => player.seek(at + seconds)}>
@@ -72,6 +74,11 @@ export function PlayerBar({
           <Line words={words} at={at} length={length} className="flex-1" onSeek={(to) => player.seek(to)} />
           <span className="text-meta text-muted tabular-nums">{left(at, length)}</span>
           <div className="flex items-center gap-1">
+            {openQueue && (
+              <Key label={words.upNext} onClick={openQueue}>
+                <Icon name="list-music" />
+              </Key>
+            )}
             <Speed words={words} speed={speed} onSpeed={(s) => player.setSpeed(s)} />
             {close}
           </div>

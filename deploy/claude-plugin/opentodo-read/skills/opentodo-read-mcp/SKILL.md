@@ -37,6 +37,7 @@ The connection is `https://<their server>/mcp` over Streamable HTTP with `Author
 | Words to highlight in something kept, or how a highlight comes back | `highlight`; `change_highlight` (its note, a question to be asked, words to hide, `again`: soon, later or never), only when they ask |
 | An article they saw the other day, or what they did lately | `list_articles` with `show: "recent"` (what they touched, the last first; `state` says where each is), `toread`, `read` or `new` |
 | What they left halfway | `halfway` |
+| What is lined up to hear, and changing it | `list_queue`, `change_queue` |
 | Something else to read, to look around | `explore` |
 | The places they keep at hand in the app | `list_pins`, `set_pins` (only when they ask) |
 | What moved on subjects they kept | `memory_echoes` |

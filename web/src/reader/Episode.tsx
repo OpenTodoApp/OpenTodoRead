@@ -3,8 +3,9 @@ import type { Words } from '../i18n/words'
 import { Key, left, Line, PlayKey, Speed, Voices } from '../player/Controls'
 import { ahead, back } from '../player/player'
 import { useInView } from '../player/useInView'
+import { useQueue } from '../player/useQueue'
 import { usePlayer, useShown } from '../player/usePlayer'
-import { Problem } from '../ui'
+import { Icon, Problem } from '../ui'
 import { clock, isEpisode, silent } from './episodes'
 
 /** The whole player on an episode's own page: it moves the one of the app when this episode is in it, and puts it there
@@ -14,6 +15,7 @@ export function Episode({ words, item }: { words: Words; item: Item }) {
   const player = usePlayer()
   const [box, here] = useInView()
   const { now, speed, plays } = useShown(player)
+  const { openQueue } = useQueue()
   const mine = now?.item.id === item.id ? now : undefined
   const episode = isEpisode(item)
   if (!player || (episode ? !plays.episodes : !mine)) return null
@@ -39,6 +41,11 @@ export function Episode({ words, item }: { words: Words; item: Item }) {
       </div>
       <div className="grid grid-cols-[1fr_auto_1fr] items-center">
         {mine?.voice && <Voices words={words} voice={mine.voice} onVoice={player.setVoice} />}
+        {!mine?.voice && openQueue && (
+          <Key label={words.upNext} className="-ms-2 justify-self-start" onClick={openQueue}>
+            <Icon name="list-music" />
+          </Key>
+        )}
         <div className="col-start-2 flex items-center gap-3">
           <Key label={words.skipBack(back)} onClick={() => to(at - back)}>
             −{back}

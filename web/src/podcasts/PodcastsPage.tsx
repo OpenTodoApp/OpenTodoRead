@@ -3,6 +3,8 @@ import type { Item, Source } from '../api'
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { dayName } from '../library/when'
+import { useQueue } from '../player/useQueue'
+import { useQueueAll } from '../player/useQueueActions'
 import { useInView } from '../player/useInView'
 import { Dots } from '../reader/Piece'
 import { Button, Icon, Problem } from '../ui'
@@ -59,6 +61,8 @@ export function PodcastsPage({
   const { typed, setTyped, area, found } = podcasts
   const [all, setAll] = useState(false)
   const hears = useHears(onListen)
+  const { openQueue } = useQueue()
+  const lineUp = useQueueAll(found?.items ?? [])
   const searching = typed !== undefined
   const at = area && shownOf(area)
   const front = searching ? undefined : at?.front
@@ -129,6 +133,11 @@ export function PodcastsPage({
           <>
             <HelpLink words={words} page="listen" topic={words.podcasts} />
             <span className="flex-1" />
+            {openQueue && !empty && (
+              <Button variant="ghost" className="ui-btn--icon size-11" aria-label={words.upNext} onClick={openQueue}>
+                <Icon name="list-music" />
+              </Button>
+            )}
             {shows.length > 0 && (
               <Button
                 variant="ghost"
@@ -157,6 +166,11 @@ export function PodcastsPage({
         found && (
           <section aria-label={words.findEpisode} className="mt-6">
             {found.items.length > 0 ? list(found.items) : <p className={heading}>{words.noEpisodeFound}</p>}
+            {lineUp && (
+              <Button variant="ghost" className="-ms-3 mt-6 me-3 max-lg:min-h-11" onClick={lineUp}>
+                <Icon name="list-end" /> {words.allToQueue}
+              </Button>
+            )}
             {more(podcasts.moreFound)}
           </section>
         )

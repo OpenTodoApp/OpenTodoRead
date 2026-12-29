@@ -105,6 +105,7 @@ otr highlights -n 3 -json          # a few of their highlights to go back to, ot
                                    # -category PATH for one subject; when they answer or ask: -soon ID, -later ID or
                                    # -never ID for when it comes back, -ask ID QUESTION, -rm ID
 otr highlight 7 "exact words" -json # highlight words of something kept, when they ask
+otr queue 42 57                    # line up episodes or articles to hear (-next at the start, -remove, -fill 30 for what fits in 30 minutes)
 otr halfway -json                  # what they started and left before its end
 otr explore -json                  # beyond the five: one from a source they seldom open, two a folder
 otr pins -json                     # the places they keep at hand; -pin folder:Home or -rm watcher:ID when they ask

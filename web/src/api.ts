@@ -295,7 +295,7 @@ export type RuleCondition =
   | { field: 'longer' | 'shorter'; minutes: number }
 export type RuleUntil = 'tomorrow' | 'weekend' | 'someday'
 export type RuleAction =
-  { do: 'read' } | { do: 'keep' } | { do: 'label'; label: string } | { do: 'later'; until: RuleUntil }
+  { do: 'read' } | { do: 'keep' } | { do: 'queue' } | { do: 'label'; label: string } | { do: 'later'; until: RuleUntil }
 /** What a rule says: an article that meets every condition of when gets every action of then. */
 export type RuleBody = { when: RuleCondition[]; then: RuleAction[] }
 export type Rule = RuleBody & { id: string; paused: boolean; hits: number }
@@ -979,6 +979,13 @@ export const api = {
     call<{ pins: Pin[]; chosen: boolean }>('PUT', '/api/v1/pins', {
       pins: pins.map(({ kind, ref }) => ({ kind, ref })),
     }),
+  /** What is lined up to hear, the next one first. Each change answers with the whole of it. */
+  queue: () => call<{ items: Item[] }>('GET', '/api/v1/queue'),
+  /** At the end, or after another one; 0 is the start. Those there already move. */
+  lineUp: (ids: number[], after?: number) => call<{ items: Item[] }>('POST', '/api/v1/queue', { ids, after }),
+  leaveQueue: (id: number) => call<{ items: Item[] }>('DELETE', `/api/v1/queue/${id}`),
+  fillQueue: (minutes: number) => call<{ items: Item[] }>('POST', '/api/v1/queue/fill', { minutes }),
+  clearQueue: () => call<{ items: Item[] }>('PUT', '/api/v1/queue', { ids: [] }),
   halfway: () => call<{ items: Item[] }>('GET', '/api/v1/halfway'),
   /** A few highlights to go back to, others every day. */
   givenBack: (limit: number, category = '') =>

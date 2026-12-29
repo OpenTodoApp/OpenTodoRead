@@ -16,6 +16,14 @@ Il pulsante di ognuno lo fa partire, e il titolo lo apre. I puntini accanto, o u
 
 Ha quello che il podcast dice di sé e tutti i suoi episodi. **Ascolta** fa partire il primo che non hai ascoltato. Per una storia raccontata in ordine, le frecce in alto partono dal più vecchio. **Fissa** lo mette nella barra laterale.
 
+## In coda
+
+Per il tragitto, una passeggiata o l’allenamento, prepara prima che cosa ascoltare. **Ascolta dopo questo** e **Aggiungi alla coda** sono tra le azioni di ogni episodio e articolo: i puntini, o il dito tenuto sopra. La freccia in alto in un podcast, una raccolta o una ricerca mette in coda tutto quello che lì non hai ascoltato.
+
+La pagina si apre dal player e dalla cima dei podcast. Trascina una riga dalla maniglia per spostarla, o usa le frecce della tastiera. **Episodi che stanno in** aggiunge quello che riempie 15, 30 o 60 minuti alla tua velocità, prima quelli lasciati a metà. Quando uno finisce comincia il prossimo; **Fermati dopo questo** lo rende l’ultimo. Quello che ascolti fino in fondo esce dalla coda, quello che togli resta da ascoltare. Gli articoli li dice la voce del dispositivo, o [quella migliore](deciding.md) che hai preparato.
+
+La coda è la stessa su tutti i tuoi dispositivi. Una [regola](rules.md) può aggiungere in fondo i nuovi episodi di un podcast.
+
 ## Separati dagli articoli
 
 Gli episodi non sono tra i [tuoi cinque](five.md), né negli elenchi degli articoli e di ciò che è da leggere. Li trovi sempre cercando nella [libreria](library.md), nelle tue [raccolte](collections.md) e nei tuoi [osservatori](watchers.md), e nelle [altre app RSS](apps.md).
@@ -26,4 +34,4 @@ Il più in alto ne segue uno, con il suo indirizzo o il suo feed, come ogni altr
 
 ## Da altrove
 
-`otr listen` elenca gli episodi lasciati a metà, e `otr listen -unread` quelli nuovi; l’API e un agente via MCP hanno entrambi.
+`otr listen` elenca gli episodi lasciati a metà, e `otr listen -unread` quelli nuovi; `otr queue` mostra la coda e la cambia; l’API e un agente via MCP hanno entrambi.

@@ -7,7 +7,7 @@ Una regola fa per te la parte noiosa: quando arriva un articolo così, fai quest
 Scegli **Nuova regola** in **Impostazioni › Regole**, o una delle quattro da cui partire. Una regola si legge dall’alto in basso:
 
 1. **Quando arriva un articolo con…** Ogni blocco è una condizione, e devono valere tutte. Dentro un blocco ne basta una: una delle parole, una delle fonti.
-2. **Allora** scegli che cosa fare, una cosa o più: metterlo in una [raccolta](collections.md), conservarlo nella [memoria](memory.md), rimandarlo a più tardi o segnarlo come letto. Quello che segni letto non si può anche rimandare.
+2. **Allora** scegli che cosa fare, una cosa o più: metterlo in una [raccolta](collections.md), conservarlo nella [memoria](memory.md), rimandarlo a più tardi, aggiungerlo in fondo alla [coda](listen.md) o segnarlo come letto. Quello che segni letto non si può anche rimandare.
 
 - **Titolo, Testo, Autore, Ovunque**: le parole. Ovunque è i tre insieme.
 - **Fonte, Cartella**: da dove arriva.

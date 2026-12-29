@@ -21,6 +21,7 @@ export function ListHeader({
   onMenu,
   order,
   onAdd,
+  onQueue,
   onMarkAll,
   onWatch,
   onMute,
@@ -51,6 +52,8 @@ export function ListHeader({
   order?: { oldest: boolean; onTurn: () => void }
   /** Adds a page to what is shown; absent where nothing is added by hand. */
   onAdd?: { label: string; run: () => void }
+  /** Lines up what is shown to be heard; absent where nothing can be, or it is not a list somebody made. */
+  onQueue?: () => void
   /** Absent when there is nothing to mark read here. */
   onMarkAll?: () => void
   /** Keeps the words searched as a watcher; absent when there is nothing to keep. */
@@ -165,6 +168,11 @@ export function ListHeader({
               onClick={order.onTurn}
             >
               <Icon name="arrow-up-down" />
+            </Button>
+          )}
+          {onQueue && (
+            <Button variant="ghost" size="sm" className="ui-btn--icon" aria-label={words.allToQueue} onClick={onQueue}>
+              <Icon name="list-end" />
             </Button>
           )}
           {onMarkAll && (

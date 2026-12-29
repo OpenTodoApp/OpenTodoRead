@@ -314,6 +314,16 @@ var mcpTools = []schema{
 	{"name": "memory_echoes", "title": "News about what was kept", "annotations": readOnly,
 		"description": "New articles of the last days that follow up something the person kept, newest first, each with the kept thing it echoes. Good for telling the person what moved on a subject they cared about.",
 		"inputSchema": object(nil, schema{})},
+	{"name": "list_queue", "title": "What is lined up to hear", "annotations": readOnly,
+		"description": "What the person lined up to hear, the next one first: podcast episodes, with duration and position in seconds, and articles their device says aloud.",
+		"inputSchema": object(nil, schema{})},
+	{"name": "change_queue", "title": "Change what is lined up to hear", "annotations": changes,
+		"description": "Changes the queue, one thing at a time, and gives it back: add lines up articles or episodes in the order given, at the end, or after another one (after: its id, 0 for the start; those there already move); fill adds episodes that fit in so many minutes, those half heard first; remove takes some out, which does not mark them heard; set replaces the whole queue, only when the person asks for that. What is heard to the end leaves it by itself.",
+		"inputSchema": object(nil, schema{
+			"add": schema{"type": "array", "items": schema{"type": "integer"}, "maxItems": store.QueueMost, "description": "Ids to line up."}, "after": schema{"type": "integer", "minimum": 0, "description": "With add."},
+			"fill": schema{"type": "integer", "minimum": 5, "maximum": 600, "description": "Minutes."}, "remove": schema{"type": "array", "items": schema{"type": "integer"}, "maxItems": store.QueueMost, "description": "Ids to take out."},
+			"set": schema{"type": "array", "items": schema{"type": "integer"}, "maxItems": store.QueueMost, "description": "The whole queue; empty clears it."},
+		})},
 	{"name": "halfway", "title": "What was left halfway", "annotations": readOnly,
 		"description": "What the person started in the last two weeks and left before its end, the last one first (at most 10): podcast episodes half heard, with position and duration in seconds, and articles half read. What they put off until later is not here. Good for asking whether they want to go on.",
 		"inputSchema": object(nil, schema{})},
@@ -1191,6 +1201,26 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			return nil, err
 		}
 		return map[string]any{"known": known}, nil
+	case "list_queue":
+		list, err := s.Store.Queue(ctx)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"queue": articles(list)}, nil
+	case "change_queue":
+		var in struct {
+			Add, Remove, Set []int64
+			After            *int64
+			Fill             int
+		}
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		list, err := s.queueForMCP(ctx, in)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"queue": articles(list)}, nil
 	case "halfway":
 		list, err := s.halfwayItems(ctx)
 		if err != nil {
@@ -2076,7 +2106,7 @@ func ruleSchema(more schema) schema {
 			})},
 		"then": schema{"type": "array", "minItems": 1, "maxItems": 8, "description": "Actions, all done. read and later do not go together.",
 			"items": object([]string{"do"}, schema{
-				"do":    schema{"type": "string", "enum": []string{"read", "keep", "label", "later"}},
+				"do":    schema{"type": "string", "enum": []string{"read", "keep", "label", "later", "queue"}, "description": "queue puts it at the end of what is lined up to hear."},
 				"label": str("The collection, when do is label."),
 				"until": schema{"type": "string", "enum": []string{"tomorrow", "weekend", "someday"}, "description": "When do is later: when it comes back; someday by default."},
 			})},

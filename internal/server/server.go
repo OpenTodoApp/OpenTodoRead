@@ -224,6 +224,7 @@ func New(c Config) *Server {
 	s.orderRoutes()
 	s.backRoutes()
 	s.exploreRoutes()
+	s.queueRoutes()
 	s.howRoutes()
 	s.appearanceRoutes()
 	s.opentodoRoutes()

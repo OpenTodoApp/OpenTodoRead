@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Up next: line up what you will hear.** Episodes and articles together, one after the other. Add them from their actions, or a whole
+  podcast, collection or search at once; move them by dragging; or ask for episodes that fit in 15, 30 or 60 minutes. The next begins
+  when one ends, unless you say to stop. It is the same on all your devices. A rule can add the new episodes of a podcast to the end.
+- *For scripts and agents:* `GET`, `POST` and `PUT /api/v1/queue`, `DELETE /api/v1/queue/{id}` and `POST /api/v1/queue/fill`; `otr queue`;
+  the tools `list_queue` and `change_queue`; the action `queue` in rules.
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no
   going back without one.** 0.11.0 does not open data that this version has opened. The backup is in `/data/backups` (without
   Docker, `opentodoread backup`). To return, [restore it](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md#restoring-and-a-drill)

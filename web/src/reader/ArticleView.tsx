@@ -10,6 +10,7 @@ import {
 } from 'react'
 import { LanguageSelect } from './LanguageSelect'
 import { rightToLeft, translationChoices, type TranslationChoice } from './languages'
+import { useQueueActions } from '../player/useQueueActions'
 import type { Entity, Item, Kept, Mark, OTDItem, Translation } from '../api'
 import type { Words } from '../i18n/words'
 import { usePlayer, useShown } from '../player/usePlayer'
@@ -897,6 +898,7 @@ function MoreSheet({
     onClose()
     run()
   }
+  const lining = useQueueActions(words, item)
   const acts: { icon: IconName; label: string; run: () => void; on?: boolean; off?: boolean }[] = [
     ...(listen ? [{ ...listen, icon: 'headphones' as const, run: after(onListen) }] : []),
     ...(ai
@@ -919,6 +921,7 @@ function MoreSheet({
           },
         ]
       : []),
+    ...lining.map((a) => ({ ...a, run: after(a.run) })),
     ...(onLater ? [{ icon: 'clock' as const, label: words.readLater, run: after(onLater) }] : []),
     {
       icon: item.read ? 'circle' : 'check',

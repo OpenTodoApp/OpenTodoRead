@@ -84,6 +84,10 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr transcript ID -write | -stop  has your speech-to-text model write it (the sound goes there), or stops
   otr sound ID             whether an article has a sound made by the voice you set up, or what it would take
   otr sound ID -make | -remove  has that voice say it (the text goes there), or stops it and removes it
+  otr queue                what is lined up to hear, episodes and articles, the next one first
+  otr queue ID… [-next | -remove]   line these up at the end, or at the start; -remove takes them out, which does not mark
+                           them heard
+  otr queue -fill MINUTES  line up episodes that fit in that time, those half heard first; -clear empties the queue
   otr listen ID -at 31:20 | -done   where to go on from in an episode (0 starts over), or heard to the end
   otr label NAME ID… [-undo]   put a label (a collection) on articles, or take it off
   otr labels [-keep NAME]  your labels, with how many unread; a temporary one was made by the AI, -keep makes it yours
@@ -638,6 +642,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	write := fs.Bool("write", false, "")
 	makeIt := fs.Bool("make", false, "")
 	remove := fs.Bool("remove", false, "")
+	first := fs.Bool("next", false, "")
+	fill := fs.Int("fill", 0, "")
+	clearAll := fs.Bool("clear", false, "")
 	translate := fs.Bool("translate", false, "")
 	question := fs.String("question", "", "")
 	soonID := fs.String("soon", "", "")
@@ -1232,6 +1239,69 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 				how = "heard to " + clock(a.Position)
 			}
 			fmt.Fprintf(t, "%d\t%s\t%s\t%s\n", a.ID, how, a.Source, a.Title)
+		}
+		return t.Flush()
+	case "queue":
+		type step struct {
+			method, path string
+			body         any
+		}
+		steps := []step{{"GET", "/api/v1/queue", nil}}
+		switch {
+		case *clearAll && len(words) == 0:
+			steps[0] = step{"PUT", "/api/v1/queue", map[string]any{"ids": []int64{}}}
+		case *fill > 0 && len(words) == 0:
+			steps[0] = step{"POST", "/api/v1/queue/fill", map[string]int{"minutes": *fill}}
+		case len(words) > 0:
+			list, err := ids()
+			if err != nil {
+				return err
+			}
+			if *remove {
+				steps = nil
+				for _, id := range list {
+					steps = append(steps, step{"DELETE", fmt.Sprintf("/api/v1/queue/%d", id), nil})
+				}
+				break
+			}
+			body := map[string]any{"ids": list}
+			if *first {
+				body["after"] = 0
+			}
+			steps[0] = step{"POST", "/api/v1/queue", body}
+		case *remove || *first || *clearAll:
+			return errors.New("otr queue ID… [-next | -remove], or otr queue -fill MINUTES, -clear")
+		}
+		var answer json.RawMessage
+		for _, s := range steps {
+			if err := c.call(ctx, s.method, s.path, s.body, &answer); err != nil {
+				return err
+			}
+		}
+		if *asJSON {
+			fmt.Fprintln(out, string(answer))
+			return nil
+		}
+		var r struct {
+			Items []struct {
+				article
+				Position, Duration int
+			}
+		}
+		if err := json.Unmarshal(answer, &r); err != nil {
+			return err
+		}
+		if len(r.Items) == 0 {
+			fmt.Fprintln(out, "Nothing is lined up.")
+			return nil
+		}
+		t := tabwriter.NewWriter(out, 0, 4, 2, ' ', 0)
+		for _, a := range r.Items {
+			long := ""
+			if a.Duration > 0 {
+				long = clock(a.Duration - a.Position)
+			}
+			fmt.Fprintf(t, "%d\t%s\t%s\t%s\n", a.ID, long, a.Source, a.Title)
 		}
 		return t.Flush()
 	case "explore":
