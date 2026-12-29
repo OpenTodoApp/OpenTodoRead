@@ -843,7 +843,7 @@ function Translated({
         <LanguageSelect
           words={words}
           choices={translationChoices}
-          className="ui-input--quiet min-w-0 max-lg:min-h-11"
+          className="ui-input--quiet -ml-2.5 min-w-0 max-lg:min-h-11"
           aria-label={words.translateInto}
           value={into}
           onChoose={onInto}
