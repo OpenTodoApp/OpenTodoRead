@@ -11573,7 +11573,7 @@
             "description": "Forbidden: `demo`"
           }
         },
-        "summary": "Imports sources from OPML (up to 2 MB), with their folders.",
+        "summary": "Imports sources from OPML (up to 2 MB), with their folders, or from the file of the accounts you follow that Mastodon and YouTube give.",
         "tags": [
           "Sources"
         ]
@@ -15409,6 +15409,218 @@
         ]
       }
     },
+    "/api/v1/sources/follows": {
+      "get": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "getSourcesFollows",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "account",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "left": {
+                      "type": "integer"
+                    },
+                    "more": {
+                      "type": "boolean"
+                    },
+                    "network": {
+                      "type": "string"
+                    },
+                    "people": {
+                      "items": {
+                        "properties": {
+                          "following": {
+                            "type": "boolean"
+                          },
+                          "handle": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "siteUrl": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "following",
+                          "handle",
+                          "name",
+                          "siteUrl",
+                          "url"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "left",
+                    "more",
+                    "network",
+                    "people"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `not_account`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Conflict: `follows_hidden`"
+          }
+        },
+        "summary": "The accounts that a public Bluesky or Mastodon account follows, each with its feed, and whether Read follows it already.",
+        "tags": [
+          "Sources"
+        ]
+      },
+      "post": {
+        "description": "Signed in, with a session or a token. Closed on the public demo.",
+        "operationId": "postSourcesFollows",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "account": {
+                    "type": "string"
+                  },
+                  "folder": {
+                    "type": "string"
+                  },
+                  "only": {
+                    "items": {
+                      "type": "string"
+                    },
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "added": {
+                      "type": "integer"
+                    },
+                    "full": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "skipped": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "added",
+                    "full",
+                    "message",
+                    "skipped"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `which_accounts`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          }
+        },
+        "summary": "Follows as sources the accounts that a Bluesky or Mastodon account follows: those named, or all.",
+        "tags": [
+          "Sources"
+        ]
+      }
+    },
     "/api/v1/sources/order": {
       "put": {
         "description": "Signed in, with a session or a token.",
@@ -15796,6 +16008,9 @@
                         },
                         "minutes": {
                           "type": "integer"
+                        },
+                        "network": {
+                          "type": "string"
                         },
                         "perDay": {
                           "type": "number"

@@ -3,6 +3,7 @@
 package fetch
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -320,6 +321,14 @@ func (f *Fetcher) fetch(ctx context.Context, src *store.Source) (wait time.Durat
 	if err != nil {
 		return 0, false, err
 	}
+	if chosen, err := f.chosen(ctx, src.URL, src.Proxy); chosen != nil || err != nil {
+		if err != nil {
+			return 0, false, err
+		}
+		src.Title = cmp.Or(chosen.Title, src.Title)
+		_, err = f.Keep(ctx, src.ID, chosen, nil)
+		return 0, false, err
+	}
 	a, err := f.Client.Get(ctx, outbound.Request{URL: src.URL, ETag: src.ETag, LastModified: src.LastModified, Accept: accept, Proxy: src.Proxy, Login: login, Limit: feedLimit})
 	if err != nil {
 		return 0, false, err
@@ -343,7 +352,9 @@ func (f *Fetcher) fetch(ctx context.Context, src *store.Source) (wait time.Durat
 	}
 	var parsed *feed.Feed
 	if src.List == "" {
-		parsed, err = feed.Parse(a.Body, a.URL)
+		if parsed, err = feed.Parse(a.Body, a.URL); err == nil && login == nil {
+			f.posts(ctx, a.URL, parsed, src.Proxy)
+		}
 	} else {
 		parsed, err = f.readList(ctx, src, a)
 	}

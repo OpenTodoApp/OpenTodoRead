@@ -6,6 +6,7 @@ import { Dialog } from '../reader/Dialog'
 import { shortDay } from '../reader/place'
 import { Button, Field, Icon, Problem, SegmentedControl, Select } from '../ui'
 import { LoginFields, loginLine } from './Login'
+import { Follows } from './Follows'
 import { MailSource } from './Mail'
 import { SourceAvatar, siteOf } from './parts'
 
@@ -17,6 +18,7 @@ export function AddSource({
   onClose,
   onAdded,
   onMailFollowed,
+  onManyFollowed,
   address = '',
   demo = false,
   tab: firstTab = 'site',
@@ -40,6 +42,8 @@ export function AddSource({
   tab?: 'site' | 'mail'
   /** Newsletters from the mailbox were followed: how many. */
   onMailFollowed?: (n: number) => void
+  /** Accounts that another one follows were followed: how many. */
+  onManyFollowed?: (n: number) => void
   /** An address to look at at once: a page shared to Read from the phone. */
   address?: string
   onClose: () => void
@@ -53,6 +57,7 @@ export function AddSource({
   const [picking, setPicking] = useState(false)
   // Set once the site asks for a name and a password, and kept for as long as the address stays the same.
   const [login, setLogin] = useState<Login | undefined>(asks ? { name: '', password: '' } : undefined)
+  const [others, setOthers] = useState(false)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const lang = document.documentElement.lang || 'en'
@@ -119,7 +124,7 @@ export function AddSource({
         )
       }
     >
-      {!address && (
+      {!address && !others && (
         <SegmentedControl
           className="mb-1 w-full"
           label={words.addSource}
@@ -139,6 +144,16 @@ export function AddSource({
           mail={mail}
           onClose={onClose}
           onFollowed={(n) => onMailFollowed?.(n)}
+        />
+      ) : others && p?.network ? (
+        <Follows
+          words={words}
+          account={p.url}
+          network={p.network}
+          name={name}
+          folders={folders}
+          onBack={() => setOthers(false)}
+          onFollowed={(n) => onManyFollowed?.(n)}
         />
       ) : (
         <form className="flex flex-col gap-5" onSubmit={submit}>
@@ -276,6 +291,12 @@ export function AddSource({
                     ))}
                   </datalist>
                 </>
+              )}
+              {p.network && !demo && !again && (
+                <Button variant="ghost" size="sm" className="self-start" onClick={() => setOthers(true)}>
+                  <Icon name="users" size="sm" />
+                  {words.whomTheyFollow}
+                </Button>
               )}
               {p.cites.length > 0 && (
                 <div className="flex flex-col gap-2">

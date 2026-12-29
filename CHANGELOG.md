@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Bluesky and Mastodon as they are meant to be read.** A thread is one article, a quoted post is shown inside with who wrote it, and
+  pictures keep their descriptions. A post with a content warning shows the warning, and opens when you ask. You can also follow a feed
+  that somebody made on Bluesky, by the address of its page. A short post no longer has its first words twice, as title and as text.
+- **Follow the people you follow.** Look at your own Bluesky or Mastodon account in **Add a source**, choose **Whom they follow**, and
+  pick those to read here. If your account hides them, or for YouTube, import the file that Mastodon or YouTube lets you download.
+- *For scripts and agents:* `GET` and `POST /api/v1/sources/follows`; `otr follows`; the tools `list_follows` and `follow_follows`.
 - **Your folders and sources in your own order.** With the folders in the sidebar, drag a source or a folder where you want it, into a
   folder or out of it. `Alt` with an arrow does the same, and on a phone the two arrows beside **Sources**. It is the same on
   all your devices.

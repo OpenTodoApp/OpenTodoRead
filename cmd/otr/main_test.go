@@ -138,7 +138,7 @@ func TestCLI(t *testing.T) {
 				patched = append(patched, r.URL.Path+" "+string(raw))
 			}
 			_, _ = io.WriteString(w, `{"signals":[{"kind":"covered","weight":1.5},{"kind":"recent","weight":0}],"learned":[{"source":"News","weight":1,"more":2,"less":0}],"prompt":"","ai":false}`)
-		case r.URL.Path == "/api/v1/sources" || r.URL.Path == "/api/v1/sources/bulk":
+		case r.URL.Path == "/api/v1/sources" || r.URL.Path == "/api/v1/sources/bulk" || r.URL.Path == "/api/v1/sources/follows":
 			if r.Method == "POST" {
 				raw, _ := io.ReadAll(r.Body)
 				patched = append(patched, r.URL.Path+" "+string(raw))
@@ -441,6 +441,10 @@ func TestCLI(t *testing.T) {
 	patched = nil
 	if _, err := do("add", "page.test", "-list", "main h2 > a", "-folder", "Sea", "-json"); err != nil || len(patched) != 1 || !strings.Contains(patched[0], `"folder":"Sea","list":"main h2 \u003e a"`) {
 		t.Fatalf("add a page: %v %v", err, patched)
+	}
+	patched = nil
+	if _, err := do("follows", "@a@b.example", "-only", "@c@d.example", "-folder", "Sea", "-json"); err != nil || len(patched) != 1 || !strings.Contains(patched[0], `"account":"@a@b.example","all":false,"folder":"Sea","only":["@c@d.example"]`) {
+		t.Fatalf("follows: %v %v", err, patched)
 	}
 	// A password comes from standard input, never from the arguments.
 	stdin = strings.NewReader("low tide\n")

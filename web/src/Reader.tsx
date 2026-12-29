@@ -1879,6 +1879,10 @@ export function Reader({
             setAdding(false)
             void Promise.all([list.reload(), followed.reload()])
           }}
+          onManyFollowed={() => {
+            setAdding(false)
+            void Promise.all([list.reload(), followed.reload()])
+          }}
         />
       )}
     </div>

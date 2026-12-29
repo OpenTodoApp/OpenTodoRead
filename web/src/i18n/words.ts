@@ -128,6 +128,9 @@ export const en = {
     no_list: 'That part of the page has no articles any more. Look at the page again.',
     unreachable: 'That address could not be reached.',
     login_refused: 'The site does not accept this user name and password.',
+    not_account: 'Read can ask whom they follow only to accounts of Bluesky and Mastodon.',
+    follows_hidden:
+      'This account does not show whom it follows. On Mastodon, download the list from Preferences, Import and export, and import that file in Settings, Sources.',
     login: 'The name cannot hold a colon, and neither can be longer than 500 characters.',
   } as Record<string, string>,
   address: 'Address',
@@ -795,6 +798,16 @@ export const en = {
   citesOften: 'Sites it cites often',
   followName: (name: string) => `Follow ${name}`,
   followingAlready: 'You follow it already.',
+  whomTheyFollow: 'Whom they follow',
+  followsOf: (name: string, n: number, more: boolean) =>
+    more
+      ? `The first ${n} accounts that ${name} follows.`
+      : `${name} follows ${n} ${n === 1 ? 'account' : 'accounts'}.`,
+  followsLeft: (n: number) =>
+    n === 1 ? '1 more is on a network without a feed.' : `${n} more are on networks without a feed.`,
+  followN: (n: number) => (n === 0 ? 'Follow' : `Follow ${n}`),
+  pickAll: 'Pick all',
+  pickNone: 'Pick none',
   nowFollowing: (name: string) => `You follow ${name}.`,
   anotherAddress: 'Another address',
   pickPrompt: 'What do you want to read?',
@@ -1079,7 +1092,8 @@ export const en = {
   photoUnread: 'This file could not be read as an image. Try a JPEG or a PNG.',
   remove: 'Remove',
   importExport: 'Import and export',
-  importBody: 'An OPML file from another reader. Its feeds are fetched in the background.',
+  importBody:
+    'An OPML file from another reader, or the list of whom you follow that Mastodon and YouTube let you download (.csv). They are fetched in the background.',
   importFile: 'Import OPML',
   exportFile: 'Export OPML',
   imported: (n: number) => `${n} ${n === 1 ? 'source' : 'sources'} added.`,
@@ -1800,6 +1814,9 @@ export const it: Words = {
     no_list: 'Quella parte della pagina non ha più articoli. Guarda di nuovo la pagina.',
     unreachable: 'Non riesco a raggiungere questo indirizzo.',
     login_refused: 'Il sito non accetta questo nome utente e questa password.',
+    not_account: 'Read può chiedere chi seguono solo agli account di Bluesky e Mastodon.',
+    follows_hidden:
+      'Questo account non mostra chi segue. Su Mastodon scarica l’elenco da Preferenze, Importa ed esporta, e importa quel file in Impostazioni, Fonti.',
     login: 'Il nome non può contenere due punti, e nessuno dei due può superare i 500 caratteri.',
   },
   address: 'Indirizzo',
@@ -2460,6 +2477,13 @@ export const it: Words = {
   citesOften: 'Siti che cita spesso',
   followName: (name: string) => `Segui ${name}`,
   followingAlready: 'La segui già.',
+  whomTheyFollow: 'Chi segue',
+  followsOf: (name: string, n: number, more: boolean) =>
+    more ? `I primi ${n} account che ${name} segue.` : `${name} segue ${n} account.`,
+  followsLeft: (n: number) => (n === 1 ? 'Un altro è su una rete senza feed.' : `Altri ${n} sono su reti senza feed.`),
+  followN: (n: number) => (n === 0 ? 'Segui' : `Segui ${n}`),
+  pickAll: 'Scegli tutti',
+  pickNone: 'Nessuno',
   nowFollowing: (name: string) => `Ora segui ${name}.`,
   anotherAddress: 'Un altro indirizzo',
   pickPrompt: 'Cosa vuoi leggere?',
@@ -2742,7 +2766,8 @@ export const it: Words = {
   photoUnread: 'Questo file non si legge come immagine. Prova un JPEG o un PNG.',
   remove: 'Rimuovi',
   importExport: 'Importa ed esporta',
-  importBody: 'Un file OPML da un altro lettore. I suoi feed vengono scaricati in background.',
+  importBody:
+    'Un file OPML da un altro lettore, o l’elenco di chi segui che Mastodon e YouTube fanno scaricare (.csv). Vengono scaricati in background.',
   importFile: 'Importa OPML',
   exportFile: 'Esporta OPML',
   imported: (n: number) => `${n} ${n === 1 ? 'fonte aggiunta' : 'fonti aggiunte'}.`,

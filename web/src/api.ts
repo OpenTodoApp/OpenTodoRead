@@ -126,6 +126,15 @@ export type Preview = {
   /** The part followed already; it may not be on the page any more. */
   followed?: string
   lists?: PageList[]
+  /** Bluesky or Mastodon, when it is an account there: it may follow others. */
+  network?: string
+}
+/** The accounts that one of Bluesky or Mastodon follows; `left` are those of networks without a feed. */
+export type Follows = {
+  network: string
+  people: { name: string; handle: string; url: string; siteUrl: string; following: boolean }[]
+  left: number
+  more: boolean
 }
 export type PageList = {
   list: string
@@ -822,6 +831,9 @@ export const api = {
     call<Mail>('POST', '/api/v1/mail/senders', { follow, dismiss, folder }),
   previewSource: (url: string, login?: Login) =>
     call<{ preview: Preview }>('POST', '/api/v1/sources/preview', { url, login }),
+  follows: (account: string) => call<Follows>('GET', `/api/v1/sources/follows?account=${encodeURIComponent(account)}`),
+  followFollows: (account: string, only: string[], folder: string) =>
+    call<{ added: number }>('POST', '/api/v1/sources/follows', { account, only, folder }),
   addSource: (url: string, folder: string, list?: string, login?: Login) =>
     call<{ source: Source }>('POST', '/api/v1/sources', { url, folder, list, login }),
   setLogin: (id: string, login: Login) =>
