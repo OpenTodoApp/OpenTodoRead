@@ -96,7 +96,7 @@ export function GalaxyView({
           <button
             type="button"
             onClick={() => goTo(s)}
-            className="flex min-h-11 w-full cursor-pointer items-start gap-2.5 rounded-control px-2 py-2 text-start hover:bg-hover"
+            className="flex min-h-11 w-full cursor-pointer items-start gap-2.5 rounded-control px-2 py-2 text-start max-lg:px-4 hover:bg-hover"
           >
             <Mark star={s} hue={hues.get(s.theme) ?? 'slate'} />
             <span className="min-w-0 flex-1">
@@ -181,7 +181,7 @@ export function GalaxyView({
               <button
                 type="button"
                 onClick={() => chooseTheme(t.id)}
-                className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-control px-2 py-1.5 text-start text-body hover:bg-hover max-lg:min-h-11"
+                className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-control px-2 py-1.5 text-start text-body max-lg:px-4 hover:bg-hover max-lg:min-h-11"
               >
                 <span
                   aria-hidden="true"
