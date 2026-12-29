@@ -1,4 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent,
+} from 'react'
 import { flushSync } from 'react-dom'
 import {
   api,
@@ -78,6 +87,7 @@ import { cardsGrid, useCards } from './reader/useCards'
 import { useColumns, width } from './reader/useColumns'
 import { useAsk } from './reader/useAsk'
 import { useFollowed } from './reader/useFollowed'
+import { periodName } from './library/when'
 import { useList } from './reader/useList'
 import { ShareFeed } from './reader/ShareFeed'
 import { clearShown } from './notify/device'
@@ -975,6 +985,8 @@ export function Reader({
   // Today is a page of its own, which ends by itself; the other lists to read stop when the person says so.
   const onToday = isToday(place) && !byDate
   const resting = paced && enough && items.length > 0 && !onToday
+  // A list by date says which day, or month, its rows are of; a search and a collection in its own order are not by date.
+  const byDay = !place.q && list.order !== 'own' && !onToday
 
   // The list whose articles can be chosen, to decide on many at once: that of a place, or a part of the library.
   const inLists = !memory && !page && !over && !laid && !(onToday && !typed)
@@ -1766,11 +1778,11 @@ export function Reader({
                       ref={listRef}
                       className={
                         cards
-                          ? `${cardsGrid} flex-1 overflow-y-auto ${empty ? 'hidden' : ''}`
+                          ? `${cardsGrid} flex-1 overflow-y-auto ${whole ? 'lg:gap-x-12 lg:*:-mx-3' : ''} ${empty ? 'hidden' : ''}`
                           : `row-list flex-1 overflow-y-auto pb-4 lg:px-1 ${whole ? 'lg:*:-mx-3' : ''} max-lg:flex-none max-lg:px-2 ${empty ? 'hidden' : ''}`
                       }
                     >
-                      {(resting || (onToday && !typed) ? [] : shown).map((item, i) => {
+                      {(resting || (onToday && !typed) ? [] : shown).map((item, i, all) => {
                         const row = {
                           item,
                           words,
@@ -1782,10 +1794,20 @@ export function Reader({
                           onCorrect: (it: Item, more: boolean) => void list.correct(it, more),
                           decide: choosing(item),
                         }
-                        return cards ? (
-                          <Piece key={item.id} inList {...row} />
-                        ) : (
-                          <ItemRow key={item.id} within={place.label} sourced={!place.source} {...row} />
+                        const over = byDay ? periodName(item.published, lang) : ''
+                        return (
+                          <Fragment key={item.id}>
+                            {over && (i === 0 || over !== periodName(all[i - 1].published, lang)) && (
+                              <li className="list-day col-span-full">
+                                <h2>{over}</h2>
+                              </li>
+                            )}
+                            {cards ? (
+                              <Piece inList {...row} />
+                            ) : (
+                              <ItemRow within={place.label} sourced={!place.source} {...row} />
+                            )}
+                          </Fragment>
                         )
                       })}
                       {list.loaded && paced && !resting && through && (rest > 0 || items.length > 0) && (

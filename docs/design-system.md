@@ -123,7 +123,10 @@ being read, or why not, with the one other choice beside it. Where the text may 
 original follows. The line is as high in every state, so nothing moves when the page arrives.
 
 An article has one card in every list (`ItemRow`, chosen on 2026-12-22 with `Proposals/five-page`): one line with the source,
-the minutes and the reason as a badge of a word or two, then the title on at most two lines. It never shows the article's text and
+the minutes and the reason as a badge of a word or two, then the title on at most two lines, and the article's picture (`Thumb`, change
+`comfort`): `narrowThumb` beside the title, `wideThumb` before the `EntryBar`, so that the bars stay in one column; without a picture no room is kept.
+A list by date has a heading over each day, then over each month (`periodName`, `li.list-day`). What the whole list can do is in `ListMenu`,
+one button with named rows: a new act of a list goes there, never as another icon beside the title. The row never shows the article's text and
 never grows, but for news that several sources carry: **+2 sources** beside its source opens the others under the title
 (`Versions.tsx`, 2026-12-29), indented on a hairline, the source quiet and the title in the text's colour. The whole reason is a tooltip on the badge.
 
@@ -212,7 +215,8 @@ That the server has a newer version is said by one notice at the foot of the win
 What must not be covered, or would be lost by a reload, carries `data-holds-notice`, and the notice waits; on a phone it waits for the open article too. It is neutral, not a warning.
 
 An episode's player lives outside the pages (`web/src/player/`), as proposal A of `Proposals/podcast` ("Sotto la pagina"):
-on a computer one 4rem line under everything, on a phone a pill above the bar at the foot. On a phone what is paused leaves with an article's bar while one reads on, and what plays goes down into its room (`data-away`). It sets `--player-room`; what
+on a computer one 4rem line under everything, on a phone a pill above the bar at the foot. Until it has played since the app opened,
+a phone shows nothing: Podcasts opens on that episode. On a phone what is paused leaves with an article's bar while one reads on, and what plays goes down into its room (`data-away`). It sets `--player-room`; what
 is fixed at the foot of the window adds it. It names an episode by its cover, and steps aside while that episode is large in
 view (`data-episode-here`). The episode's page has the whole player under its title, which stays beside the text on a wide screen; a list says what is left. Both use the pieces of `Controls.tsx`. An article said by the device's voice is in the same player:
 headphones among its actions start it, the whole player is under its title while it is there, with the choice of the

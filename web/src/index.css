@@ -249,6 +249,7 @@
   --radius-surface: var(--ot-radius-surface, 10px);
   --radius-popover: var(--ot-radius-popover, 12px);
   /* A group of rows on a phone: rounder than a desktop card, as OpenTodo's phone cards. */
+  --radius-picture: 12px;
   --radius-phone-card: var(--ot-radius-phone-card, 16px);
   --shadow-1: 0 0 #0000;
   --shadow-2: 0 1px 2px var(--ot-shadow-near), 0 4px 12px -2px var(--ot-shadow-far);
@@ -842,9 +843,6 @@
     --ui-page: var(--color-ground);
     height: calc(1.5rem + var(--player-room, 0px) + env(safe-area-inset-bottom));
   }
-  body:not(:has([data-played])) [data-reading] {
-    --player-room: 0px;
-  }
   /* A plain search in a page: a quiet field with its icon (SearchField has the one with filters). */
   .search-box {
     @apply flex min-h-10 items-center gap-2 rounded-control bg-sunken px-3 py-2 text-body text-muted has-focus-visible:outline-2 has-focus-visible:outline-focus max-lg:min-h-11 max-lg:rounded-xl;
@@ -857,6 +855,21 @@
     padding-top: 1px;
     background: linear-gradient(var(--border-color-soft), var(--border-color-soft)) center top / calc(100% - 1.5rem) 1px
       no-repeat;
+  }
+  /* The day over the rows of a list: no hairline touches it. */
+  .row-list > li.list-day,
+  .row-list > li.list-day + li {
+    padding-top: 0;
+    background: none;
+  }
+  li.list-day {
+    @apply px-3 pb-1 text-meta font-semibold text-muted;
+  }
+  li.list-day:not(:first-child) > h2 {
+    @apply pt-7;
+  }
+  li.list-day:first-child > h2 {
+    @apply pt-2;
   }
   /* The room of a page beside the sidebar: one column, 56rem and its margins, for every page, so that going from one to
      the next the title and both edges stay where they are (one-width). */

@@ -351,6 +351,12 @@ const act = (title: string, name: string) => {
   fireEvent.click(within(screen.getByRole('dialog', { name: title })).getByRole('button', { name }))
 }
 
+/** One of the options of the list, in the menu at its top. */
+async function option(name: string) {
+  if (!screen.queryByRole('dialog')) fireEvent.click(await screen.findByRole('button', { name: en.listOptions }))
+  return within(screen.getByRole('dialog')).findByRole('button', { name })
+}
+
 describe('Reader', () => {
   it('asks who follows nothing for one site, and shows it before following', async () => {
     const calls = server(0)
@@ -702,7 +708,7 @@ describe('Reader', () => {
     await waitFor(() => expect(calls.some((c) => c.url === '/api/v1/watchers/w1/seen')).toBe(true))
     expect(calls.some((c) => c.url === '/api/v1/items?show=all&watcher=w1')).toBe(true)
     expect(screen.getByRole('heading', { name: 'SQLite' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: en.editWatcher }))
+    fireEvent.click(await option(en.editWatcher))
     expect(await screen.findByRole('dialog', { name: en.editWatcher })).toBeTruthy()
   })
 
@@ -911,13 +917,13 @@ describe('Reader', () => {
     fireEvent.click(await sidebar().findByRole('button', { name: en.explore }))
     fireEvent.click(await screen.findByRole('button', { name: en.everything }))
     await screen.findByText('Article 5')
-    fireEvent.click(await screen.findByRole('button', { name: en.markAllRead }))
+    fireEvent.click(await option(en.markAllRead))
     const ask = await screen.findByRole('dialog', { name: en.markAllAsk(12) })
     expect(within(ask).getByText(en.markAllBody(en.everything))).toBeTruthy()
     fireEvent.click(within(ask).getByRole('button', { name: en.cancel }))
     expect(screen.queryByRole('dialog', { name: en.markAllAsk(12) })).toBeNull()
     expect(marked()).toEqual([])
-    fireEvent.click(screen.getByRole('button', { name: en.markAllRead }))
+    fireEvent.click(await option(en.markAllRead))
     fireEvent.click(await screen.findByRole('button', { name: en.markAllSure(12) }))
     await waitFor(() => expect(marked().map((c) => c.body)).toEqual(['{"upTo":99}']))
     expect(screen.queryByRole('button', { name: en.markAllSure(12) })).toBeNull()
@@ -934,7 +940,7 @@ describe('Reader', () => {
     // The page keeps its title and the way to the sidebar, and with few sources offers another.
     expect(screen.getByRole('heading', { level: 1 })).toBeTruthy()
     expect(screen.queryByRole('button', { name: en.nextFive })).toBeNull()
-    fireEvent.click(within(screen.getByRole('contentinfo')).getByRole('button', { name: en.addSource }))
+    fireEvent.click(screen.getAllByRole('button', { name: en.addSource }).at(-1)!)
     expect(screen.getByRole('dialog', { name: en.addSource })).toBeTruthy()
   })
 
@@ -1317,9 +1323,9 @@ describe('Reader', () => {
     ])
     // A source is unpinned from its list, and pinned again.
     await inList()
-    fireEvent.click(await screen.findByRole('button', { name: en.unpinIt }))
+    fireEvent.click(await option(en.unpinIt))
     await waitFor(() => expect(sidebar().queryByRole('button', { name: /^Go/ })).toBeNull())
-    fireEvent.click(screen.getByRole('button', { name: en.pinIt }))
+    fireEvent.click(await option(en.pinIt))
     expect((await sidebar().findByRole('button', { name: /^Go/ })).getAttribute('aria-current')).toBe('page')
     expect(
       JSON.parse(calls.findLast((c) => c.method === 'PUT' && c.url === '/api/v1/pins')!.body!).pins.at(-1),
@@ -2017,7 +2023,7 @@ describe('the columns', () => {
 })
 
 describe('the order of a list', () => {
-  const turned = () => screen.getByRole('button', { name: en.oldestFirst }).getAttribute('aria-pressed')
+  const turned = async () => (await option(en.oldestFirst)).getAttribute('aria-pressed')
   const lists = (calls: { url: string }[]) => calls.filter((c) => c.url.startsWith('/api/v1/items?'))
 
   it('turns a list around, and Today keeps its own order', async () => {
@@ -2027,8 +2033,8 @@ describe('the order of a list', () => {
     expect(screen.queryByRole('button', { name: en.oldestFirst })).toBeNull()
     fireEvent.click(sidebar().getByRole('button', { name: en.explore }))
     fireEvent.click(await screen.findByRole('button', { name: en.everything }))
-    fireEvent.click(await screen.findByRole('button', { name: en.oldestFirst }))
-    await waitFor(() => expect(turned()).toBe('true'))
+    fireEvent.click(await option(en.oldestFirst))
+    await waitFor(async () => expect(await turned()).toBe('true'))
     expect(lists(calls).at(-1)!.url).toBe('/api/v1/items?show=all&order=oldest')
     expect(calls.some((c) => c.method === 'PUT')).toBe(false)
     fireEvent.click(sidebar().getByRole('button', { name: new RegExp(en.tabToday) }))
@@ -2039,15 +2045,15 @@ describe('the order of a list', () => {
     history.replaceState(null, '', '/?source=s1')
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
-    fireEvent.click(await screen.findByRole('button', { name: en.oldestFirst }))
-    await waitFor(() => expect(turned()).toBe('true'))
+    fireEvent.click(await option(en.oldestFirst))
+    await waitFor(async () => expect(await turned()).toBe('true'))
     expect(calls.find((c) => c.method === 'PUT')).toMatchObject({
       url: '/api/v1/items/order',
       body: '{"source":"s1","order":"oldest"}',
     })
     expect(lists(calls).at(-1)!.url).toBe('/api/v1/items?show=all&source=s1&order=chosen')
-    fireEvent.click(screen.getByRole('button', { name: en.oldestFirst }))
-    await waitFor(() => expect(turned()).toBe('false'))
+    fireEvent.click(await option(en.oldestFirst))
+    await waitFor(async () => expect(await turned()).toBe('false'))
   })
 })
 
@@ -2185,10 +2191,10 @@ describe('the cards view', () => {
     await inList()
     await screen.findAllByText('Go 2')
     expect(row().querySelector('article')).toBeNull()
-    const toggle = () => screen.getByRole('button', { name: en.cardsView })
-    expect(toggle().getAttribute('aria-pressed')).toBe('false')
-    fireEvent.click(toggle())
-    expect(toggle().getAttribute('aria-pressed')).toBe('true')
+    const toggle = () => option(en.cardsView)
+    expect((await toggle()).getAttribute('aria-pressed')).toBe('false')
+    fireEvent.click(await toggle())
+    expect((await toggle()).getAttribute('aria-pressed')).toBe('true')
     expect(row().querySelector('article time')).toBeTruthy()
     expect(localStorage.getItem('otr.cards')).toBe('true')
     // The dots of a card open its reasons and actions; skip marks it read without opening it.
@@ -2201,9 +2207,9 @@ describe('the cards view', () => {
     reader()
     await inList()
     await screen.findAllByText('Article 2')
-    expect(toggle().getAttribute('aria-pressed')).toBe('true')
+    expect((await toggle()).getAttribute('aria-pressed')).toBe('true')
     expect(row().querySelector('article')).toBeTruthy()
-    fireEvent.click(toggle())
+    fireEvent.click(await toggle())
     expect(row().querySelector('article')).toBeNull()
     expect(localStorage.getItem('otr.cards')).toBe('false')
   })

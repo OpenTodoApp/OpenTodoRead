@@ -6,7 +6,7 @@ const key = 'otr.cards'
 
 /** The cards of a list: as many columns as its own width holds (not the window's: an article may be open beside it). */
 export const cardsGrid =
-  'grid content-start gap-3 px-3 pb-6 pt-2 grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))] lg:gap-x-6 lg:gap-y-2 lg:px-1'
+  'grid content-start gap-y-3 px-2 pb-6 grid-cols-[repeat(auto-fill,minmax(min(100%,21rem),1fr))] lg:gap-y-4 lg:px-1'
 
 function read(): boolean {
   try {

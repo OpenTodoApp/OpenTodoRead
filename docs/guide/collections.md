@@ -16,7 +16,7 @@ If the AI got an article wrong, **Remove the AI’s** takes it out of every coll
 
 ## Sharing one as a feed
 
-Open a collection and choose **Share as a feed**, the button beside its name, then turn on **Share this collection**. You get an address for another feed reader, a website, a home automation or a friend. Nothing is shared until you do this, and only that collection is.
+Open a collection and choose **Share as a feed** behind the three dots at its top, then turn on **Share this collection**. You get an address for another feed reader, a website, a home automation or a friend. Nothing is shared until you do this, and only that collection is.
 
 - Whoever has the address reads the feed without signing in. It cannot be guessed, but it can be passed on: give it to whom you trust.
 - It has the last 50 articles put in the collection, by you, a rule or the AI, the last one first.

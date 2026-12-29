@@ -85,8 +85,10 @@ export function Piece({
       onError={() => setMissing(picture)}
       className={`bg-sunken object-cover ${
         large
-          ? 'aspect-16/9 w-full rounded-surface lg:aspect-4/3'
-          : `size-20 shrink-0 rounded-card lg:size-24 ${item.read ? 'opacity-60' : ''}`
+          ? 'aspect-16/9 w-full rounded-phone-card lg:aspect-4/3'
+          : inList
+            ? `aspect-16/9 w-full rounded-phone-card ${item.read ? 'opacity-60' : ''}`
+            : `size-20 shrink-0 rounded-picture lg:size-24 ${item.read ? 'opacity-60' : ''}`
       }`}
     />
   )
@@ -159,7 +161,11 @@ export function Piece({
                   className="relative z-raised mt-5 flex flex-wrap items-center gap-x-2 gap-y-3 has-aria-expanded:z-overlay"
                 >
                   {!item.read && (
-                    <Button variant="primary" className="max-lg:min-h-11" onClick={() => onOpen(item)}>
+                    <Button
+                      variant="primary"
+                      className="me-1 rounded-full px-5 max-lg:min-h-11"
+                      onClick={() => onOpen(item)}
+                    >
                       {words.readThis}
                     </Button>
                   )}
@@ -174,14 +180,15 @@ export function Piece({
             </article>
           ) : (
             <article
-              className={`relative flex items-start gap-4 rounded-card ${
+              className={`relative flex rounded-card ${
                 inList
-                  ? `h-full p-3 max-lg:p-4 ${picking ? 'select-none ps-11 max-lg:ps-12' : ''} ${decide?.picked ? 'bg-accent-soft' : active ? 'bg-selected' : decide?.selected ? 'bg-selected-row' : 'hover:bg-selected-row'}`
-                  : ring(decide)
+                  ? `h-full flex-col gap-3 p-3 ${picking ? 'select-none ps-11' : ''} ${decide?.picked ? 'bg-accent-soft' : active ? 'bg-selected' : decide?.selected ? 'bg-selected-row' : 'hover:bg-selected-row'}`
+                  : `items-start gap-4 ${ring(decide)}`
               }`}
             >
-              {picking && <Tick on={decide.picked} className="start-3 top-3 max-lg:start-4 max-lg:top-4" />}
-              <div className="min-w-0 flex-1">
+              {inList && image}
+              {picking && <Tick on={decide.picked} className="start-3 top-3" />}
+              <div className={`min-w-0 ${inList ? '' : 'flex-1'}`}>
                 <div className="flex h-5 items-center">
                   {number && <span className="me-2 shrink-0 text-meta text-muted tabular-nums">{number}</span>}
                   {from}
@@ -201,9 +208,12 @@ export function Piece({
                     <VersionList item={item} words={words} lang={lang} id={versions} onOpen={told} />
                   </div>
                 )}
+                {inList && !picture && lead && lead !== item.title && (
+                  <p className="mt-2 line-clamp-6 font-serif text-body leading-relaxed text-muted">{lead}</p>
+                )}
                 {bar('mt-1 flush')}
               </div>
-              {image}
+              {!inList && image}
               {action && (
                 <span data-act className="relative z-raised self-center">
                   {action}

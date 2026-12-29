@@ -207,7 +207,7 @@ undo, something just kept to place, or a change not saved yet, and below 1024 px
 Below 1024 px a screen SHALL look like a screen of OpenTodo's phone app: a page as
 light as the paper of an article, its title in the serif of the articles, the rows of a list on the page itself with a
 hairline between them, and the menu at the end of the first line, so that every title starts where the page does. Only the
-settings SHALL be rounded groups on a ground a step darker. What lies at the foot SHALL cover the page under it, with no line
+settings SHALL be rounded groups on a ground a step darker, and their list SHALL have the names of the sections alone. What lies at the foot SHALL cover the page under it, with no line
 showing between the bars. An article's card SHALL
 show its source and when on one quiet line, its title, and up to two lines of the article, and SHALL NOT show a "New"
 badge, the source's coloured dot or label pills. In the list of one source it SHALL not repeat the source. No hint about swiping SHALL stay on the screen. Holding a card SHALL open its sheet with the reasons and the actions,
@@ -467,3 +467,29 @@ keeps the width the person chose for its text, and a list beside an open article
 - **WHEN** a person goes from Today to a folder, the library, a category of what they kept, Podcasts, Explore and the Galaxy, in a window
   1440 px wide
 - **THEN** every title starts at the same distance from the sidebar, and the content is as wide on each page
+
+### Requirement: Rows that can be told apart
+
+A row of a list and of the library SHALL show the picture of its article when it has one: beside the title in a narrow row, before the
+decisions in a wide one. A row without a picture, or whose picture does not come, SHALL keep no empty room for it. A list by date SHALL
+have a heading over each day of the last week and over each month before it; the results of a search and a collection in its own order SHALL not.
+
+#### Scenario: Yesterday in a folder
+
+- **WHEN** a person opens a folder with articles of today, of yesterday and of two months ago
+- **THEN** the rows stand under "Today", "Yesterday" and the name of that month
+
+#### Scenario: No picture
+
+- **WHEN** an article has no picture, or it cannot be loaded
+- **THEN** its title takes the whole width of the row
+
+### Requirement: What to do with a list
+
+What can be done with a whole list SHALL be in one menu at its top, each by its name and, when it is on, with a tick: beside the button on
+a computer, a sheet from the bottom on a phone. Choosing many articles SHALL have a button of its own beside it.
+
+#### Scenario: Oldest first on a phone
+
+- **WHEN** a person opens the menu at the top of a list and chooses "Oldest first"
+- **THEN** the menu closes, the list starts from its oldest article, and the menu shows a tick there

@@ -16,7 +16,7 @@ Se la AI ha sbagliato con un articolo, **Togli quelle dell’AI** lo toglie da t
 
 ## Condividerne una come feed
 
-Apri una raccolta e scegli **Condividi come feed**, il pulsante accanto al nome, poi accendi **Condividi questa raccolta**. Ottieni un indirizzo per un altro lettore di feed, un sito, la domotica di casa o un amico. Finché non lo fai non è condiviso niente, e poi lo è solo quella raccolta.
+Apri una raccolta e scegli **Condividi come feed** dietro i tre puntini in cima, poi accendi **Condividi questa raccolta**. Ottieni un indirizzo per un altro lettore di feed, un sito, la domotica di casa o un amico. Finché non lo fai non è condiviso niente, e poi lo è solo quella raccolta.
 
 - Chi ha l’indirizzo legge il feed senza accedere. Non si può indovinare, ma si può passare ad altri: dallo a chi ti fidi.
 - Ci sono gli ultimi 50 articoli messi nella raccolta, da te, da una regola o dalla AI, il più recente per primo.

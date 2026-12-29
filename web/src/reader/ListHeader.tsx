@@ -1,3 +1,4 @@
+import { ListMenu, type ListAct } from './ListMenu'
 import { MenuButton } from './MenuButton'
 import type { ReactNode, RefObject } from 'react'
 import { HelpLink } from '../help/HelpLink'
@@ -93,50 +94,57 @@ export function ListHeader({
   const { title: phoneTitle = true, search: phoneSearch = true, pills: phonePills = true } = phone
   const columnsKey = useKeyOf('columns')
   const none = !phoneTitle && !phoneSearch && !phonePills
+  const acts: ListAct[] = [
+    ...(onEdit ? [{ icon: 'settings' as const, label: onEdit.label, run: onEdit.run }] : []),
+    ...(pin ? [{ icon: 'pin' as const, label: pin.on ? words.unpinIt : words.pinIt, run: pin.run }] : []),
+    ...(onShare
+      ? [
+          {
+            icon: 'share-2' as const,
+            label: onShare.on ? words.sharedFeed : words.shareFeed,
+            on: onShare.on || undefined,
+            run: onShare.run,
+          },
+        ]
+      : []),
+    ...(onMarkAll ? [{ icon: 'list-checks' as const, label: words.markAllRead, run: onMarkAll }] : []),
+    ...(onQueue ? [{ icon: 'list-end' as const, label: words.allToQueue, run: onQueue }] : []),
+    ...(order
+      ? [{ icon: 'arrow-up-down' as const, label: words.oldestFirst, on: order.oldest, run: order.onTurn }]
+      : []),
+    ...(cards ? [{ icon: 'layout-grid' as const, label: words.cardsView, on: cards.on, run: cards.run }] : []),
+    ...(columns && !columns.away
+      ? [
+          {
+            icon: columns.one ? ('panel-right-open' as const) : ('panel-right-close' as const),
+            label: columns.one ? words.showArticleColumn : words.hideArticleColumn,
+            wide: true,
+            keys: columnsKey,
+            run: columns.onToggle,
+          },
+        ]
+      : []),
+  ]
   return (
     <header
       className={`flex flex-col gap-3 px-4 pt-4 pb-3 max-lg:px-5 max-lg:pt-[env(safe-area-inset-top)] ${none ? 'max-lg:hidden' : ''}`}
     >
-      {/* On a phone, as in OpenTodo's phone app: a bar with the menu, the actions and the help, then the title large
-          (phone-look); a bare count says nothing there. On a computer one line, and the sidebar is always there. */}
+      {/* One line, as at the top of every page: the title, its help, what can be done with the list, and on a phone the
+          menu. A bare count says nothing on a phone. */}
       <div
-        className={`flex items-center gap-2 max-lg:flex-wrap max-lg:gap-x-1 max-lg:gap-y-0 ${columns ? 'lg:min-h-8' : ''} ${phoneTitle ? '' : 'max-lg:hidden'}`}
+        className={`flex items-center gap-2 max-lg:items-start max-lg:gap-1 max-lg:pt-7 lg:min-h-8 ${phoneTitle ? '' : 'max-lg:hidden'}`}
       >
-        <h1 className="min-w-0 truncate page-title max-lg:order-10 max-lg:mt-1 max-lg:basis-full">{title}</h1>
+        <h1 className="min-w-0 page-title max-lg:line-clamp-2 max-lg:break-words lg:truncate">{title}</h1>
         {count > 0 && (
           <span className="mt-1 shrink-0 text-meta text-muted tabular-nums max-lg:hidden">
             {of !== undefined ? words.fiveOf(of, count) : count}
           </span>
         )}
-        <HelpLink words={words} page={help} topic={title} className="max-lg:order-2" />
-        <MenuButton words={words} onMenu={onMenu} className="order-3" />
-        <span className="ml-auto flex shrink-0 items-center gap-1 max-lg:order-1">
+        <HelpLink words={words} page={help} topic={title} className="max-lg:-mt-1" />
+        <span className="ml-auto flex shrink-0 items-center gap-1 max-lg:-mt-1 max-lg:gap-0">
           {onKeep && (
             <Button variant="ghost" size="sm" className="shrink-0" data-tip={words.temporaryLabel} onClick={onKeep}>
               {words.keepLabel}
-            </Button>
-          )}
-          {onShare && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className={`ui-btn--icon ${onShare.on ? 'text-accent' : ''}`}
-              aria-label={onShare.on ? words.sharedFeed : words.shareFeed}
-
-              onClick={onShare.run}
-            >
-              <Icon name="share-2" />
-            </Button>
-          )}
-          {pin && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className={`ui-btn--icon ${pin.on ? 'text-accent' : ''}`}
-              aria-label={pin.on ? words.unpinIt : words.pinIt}
-              onClick={pin.run}
-            >
-              <Icon name="pin" className={pin.on ? 'fill-current' : ''} />
             </Button>
           )}
           {onAdd && (
@@ -144,73 +152,9 @@ export function ListHeader({
               <Icon name="plus" />
             </Button>
           )}
-          {onEdit && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="ui-btn--icon"
-              aria-label={onEdit.label}
-
-              onClick={onEdit.run}
-            >
-              <Icon name="settings" />
-            </Button>
-          )}
-          {order && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className={`ui-btn--icon ${order.oldest ? 'text-accent' : ''}`}
-              aria-label={words.oldestFirst}
-              aria-pressed={order.oldest}
-
-              onClick={order.onTurn}
-            >
-              <Icon name="arrow-up-down" />
-            </Button>
-          )}
-          {onQueue && (
-            <Button variant="ghost" size="sm" className="ui-btn--icon" aria-label={words.allToQueue} onClick={onQueue}>
-              <Icon name="list-end" />
-            </Button>
-          )}
-          {onMarkAll && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="ui-btn--icon"
-              aria-label={words.markAllRead}
-
-              onClick={onMarkAll}
-            >
-              <Icon name="list-checks" />
-            </Button>
-          )}
-          {onSelect && <SelectButton words={words} {...onSelect} />}
-          {cards && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className={`ui-btn--icon ${cards.on ? 'text-accent' : ''}`}
-              aria-label={words.cardsView}
-              aria-pressed={cards.on}
-              onClick={cards.run}
-            >
-              <Icon name={cards.on ? 'list' : 'layout-grid'} />
-            </Button>
-          )}
-          {columns && !columns.away && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="ui-btn--icon max-lg:hidden"
-              aria-label={columns.one ? words.showArticleColumn : words.hideArticleColumn}
-              aria-keyshortcuts={columnsKey}
-              onClick={columns.onToggle}
-            >
-              <Icon name={columns.one ? 'panel-right-open' : 'panel-right-close'} />
-            </Button>
-          )}
+          {onSelect && <SelectButton words={words} {...onSelect} className="max-lg:size-11" />}
+          <ListMenu words={words} title={title} acts={acts} />
+          <MenuButton words={words} onMenu={onMenu} />
         </span>
       </div>
       <SearchField

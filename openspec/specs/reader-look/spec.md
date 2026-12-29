@@ -49,8 +49,8 @@ Each piece of the reader SHALL have a story, checked for accessibility and again
 
 ### Requirement: Arranging the columns
 
-On a wide screen the list and an open article SHALL have the window one at a time, until the person asks for both with a
-button at the top of the list or of the article, or `]`. Side by side, they SHALL be able to change how the list and the article share the room by dragging the edge
+On a wide screen the list and an open article SHALL have the window one at a time, until the person asks for both in
+the menu at the top of the list, with a button of the article, or with `]`. Side by side, they SHALL be able to change how the list and the article share the room by dragging the edge
 between them, with the keyboard or with a click. Neither SHALL get narrower than 22 rem, and in a narrower window the
 columns SHALL fit without forgetting the width chosen. The
 choice SHALL be kept on the device, and SHALL not change the reader on a narrow screen.
@@ -72,12 +72,12 @@ choice SHALL be kept on the device, and SHALL not change the reader on a narrow 
 
 ### Requirement: A list as cards
 
-Any list SHALL be able to show its articles as cards — the picture cards of Today and Explore, each with its date, in as many columns as the list's own width holds and one on a phone — and back as rows, with a toggle at the top of the list that says whether cards are on. Lists SHALL start as rows, and the choice SHALL be kept on the device. A card SHALL do what a row does: open the article, be marked while it is open, decide (Later, a collection, skip, a thumb) from its sheet or its swipe, fold away, and be moved by the keyboard. More, the pause of the five and an empty list SHALL stay as they are. Today and Explore SHALL not change.
+Any list SHALL be able to show its articles as cards — each with a large picture, or the first words of an article without one, and its date, in as many columns as the list's own width holds and one on a phone — and back as rows, with a choice in the menu at the top of the list that says whether cards are on. Lists SHALL start as rows, and the choice SHALL be kept on the device. A card SHALL do what a row does: open the article, be marked while it is open, decide (Later, a collection, skip, a thumb) from its sheet or its swipe, fold away, and be moved by the keyboard. More, the pause of the five and an empty list SHALL stay as they are. Today and Explore SHALL not change.
 
 #### Scenario: A folder as cards
 
-- **WHEN** a person presses the cards toggle at the top of a source's list
-- **THEN** its articles are cards in a grid, the toggle says cards are on, and pressing it again gives the rows
+- **WHEN** a person chooses the cards in the menu at the top of a source's list
+- **THEN** its articles are cards in a grid, the menu says cards are on, and choosing it again gives the rows
 
 #### Scenario: An article open beside the cards
 

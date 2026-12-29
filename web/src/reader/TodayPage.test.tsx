@@ -20,10 +20,10 @@ describe('Today', () => {
     expect(before(waits, screen.getByRole('heading', { name: words.thatsAll }))).toBe(true)
   })
 
-  it('begins with its end once everything is read', () => {
+  it('has its end as its title once everything is read, and what was read under it', () => {
     show(TodayOver)
-    const end = screen.getByRole('heading', { name: words.thatsAll })
-    expect(before(end, screen.getByRole('list', { name: words.othersOfToday }))).toBe(true)
+    const end = screen.getByRole('heading', { level: 1, name: words.thatsAll })
+    expect(before(end, screen.getByRole('list', { name: words.readToday }))).toBe(true)
     expect(screen.queryByRole('heading', { name: words.library.tabs.toread })).toBeNull()
   })
 })
