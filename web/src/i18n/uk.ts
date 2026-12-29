@@ -877,7 +877,7 @@ export const uk: Words = {
   greeting: (hour, name) =>
     `${hour < 5 || hour >= 18 ? 'Доброго вечора' : hour < 12 ? 'Доброго ранку' : 'Доброго дня'}${name && `, ${name}`}`,
   pickUp: 'Продовжити',
-  letGo: 'Відпустити',
+  letGo: 'Прибрати звідси',
   readThis: 'Читати',
   othersOfToday: 'Інші на сьогодні',
   fromYourMemory: 'З вашої пам’яті',
@@ -925,6 +925,8 @@ export const uk: Words = {
   noEpisodeFound: 'Немає випусків із цими словами.',
   pinPodcast: 'Закріпити',
   podcastPinned: 'Закріплено',
+  markHeard: 'Позначити прослуханим',
+  markUnheard: 'Позначити непрослуханим',
   markAllHeard: 'Позначити все прослуханим',
   markAllHeardAsk: (n) =>
     `Позначити ${n} ${p(n, 'випуск прослуханим', 'випуски прослуханими', 'випусків прослуханими')}?`,

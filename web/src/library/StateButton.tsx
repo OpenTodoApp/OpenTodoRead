@@ -3,6 +3,7 @@ import type { Item, State } from '../api'
 import type { Words } from '../i18n/words'
 import { Popover } from '../reader/DecideMenus'
 import { Dialog } from '../reader/Dialog'
+import { isEpisode } from '../reader/episodes'
 import { stateOf, type Move } from '../reader/state'
 import { Icon, type IconName } from '../ui'
 import { whereIs } from './when'
@@ -55,6 +56,7 @@ export function StateButton({
   const state = stateOf(item)
   const label = whereIs(item, words, lang, now, dated)
   const w = words.library
+  const episode = isEpisode(item)
   useEffect(() => {
     if (open) menu.current?.querySelector<HTMLElement>('[role^=menuitem]')?.focus({ preventScroll: true })
   }, [open])
@@ -89,8 +91,8 @@ export function StateButton({
   )
   const choices = () => (
     <div ref={menu} role="menu" aria-label={w.where} onKeyDown={arrows}>
-      {choice('clock', w.later, state === 'later', () => onMove(item, 'later'))}
-      {choice('check', w.read(''), state === 'read', () => onMove(item, 'read'))}
+      {choice('clock', episode ? words.putOffEpisodes : w.later, state === 'later', () => onMove(item, 'later'))}
+      {choice('check', episode ? words.heard : w.read(''), state === 'read', () => onMove(item, 'read'))}
       {choice('circle', w.new, state === 'new', () => onMove(item, 'new'))}
       <div role="separator" className="mx-2 my-1 border-t border-soft" />
       {choice('bookmark', item.kept ? kept : words.keep, !!item.kept, () => onKeep(item), 'menuitem')}

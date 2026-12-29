@@ -1364,7 +1364,7 @@ describe('Reader', () => {
       duration: 3600,
       position,
     })
-    const podcast = { id: 'p1', url: '', name: 'Low Tide', title: '', siteUrl: '', folder: '', unread: 2, episodes: 2 }
+    const podcast = { id: 'p1', url: '', name: 'Low Tide', title: '', siteUrl: '', folder: '', unread: 4, episodes: 4 }
     vi.stubGlobal('fetch', (url: string, init?: RequestInit) => {
       const json = (body: unknown) => Promise.resolve(new Response(JSON.stringify(body)))
       const items: Record<string, unknown[]> = {
@@ -1376,6 +1376,8 @@ describe('Reader', () => {
       }
       const of = Object.keys(items).find((k) => url.startsWith(k))
       if (of) return json({ items: items[of], order: 'newest', upTo: 75 })
+      if (url === '/api/v1/items/72' && !init?.method?.match(/PATCH/))
+        return json({ item: episode(72, 'The harbour', 60) })
       if (url === '/api/v1/sources')
         return json({ sources: [{ ...podcast, podcast: true, about: 'Voices of the coast.' }] })
       return answer(url, init)
@@ -1391,7 +1393,7 @@ describe('Reader', () => {
     expect(location.pathname).toBe('/podcasts')
     // The one heard last opens the page.
     const on = within(await page.findByRole('region', { name: en.pickUp }))
-    fireEvent.click(on.getByRole('button', { name: `${en.listen}: The lighthouse` }))
+    fireEvent.click(on.getByRole('button', { name: en.listen }))
     expect(play.mock.lastCall![0].id).toBe(71)
     fireEvent.click(page.getByRole('button', { name: `${en.listen}: The storm` }))
     expect(play.mock.lastCall![0].id).toBe(73)
@@ -1402,11 +1404,31 @@ describe('Reader', () => {
       expect.stringContaining('20'),
       en.putOffEpisodes,
     ])
-    // Let go, it starts over the next time, and the next one takes its place.
-    fireEvent.click(on.getByRole('button', { name: en.whyAndActions('The lighthouse') }))
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: en.letGo }))
-    expect(within(page.getByRole('region', { name: en.pickUp })).getByText('The harbour')).toBeTruthy()
-    await waitFor(() => expect(calls.some((c) => c.method === 'PATCH' && c.body === '{"position":0}')).toBe(true))
+    // The whole player is there, and not only play.
+    expect(on.getByRole('slider', { name: en.placeInEpisode })).toBeTruthy()
+    expect(on.getByRole('button', { name: en.skipAhead(30) })).toBeTruthy()
+    // Said to be heard, it leaves at once and the next one takes its place; it can come back.
+    const goOn = () => within(page.getByRole('region', { name: en.pickUp }))
+    fireEvent.click(on.getByRole('button', { name: en.markHeard }))
+    expect(goOn().getByText('The harbour')).toBeTruthy()
+    expect(page.queryByText('The lighthouse')).toBeNull()
+    await waitFor(() =>
+      expect(calls.some((c) => c.method === 'PATCH' && c.body === '{"state":"read","position":0}')).toBe(true),
+    )
+    fireEvent.click(screen.getByRole('button', { name: en.undo }))
+    expect(goOn().getByText('The lighthouse')).toBeTruthy()
+    // The same from the dots, where one begun is not skipped.
+    fireEvent.click(goOn().getByRole('button', { name: en.whyAndActions('The lighthouse') }))
+    const sheet = within(screen.getByRole('dialog'))
+    expect(sheet.queryByRole('button', { name: en.skip })).toBeNull()
+    fireEvent.click(sheet.getByRole('button', { name: en.markHeard }))
+    expect(goOn().getByText('The harbour')).toBeTruthy()
+    // And from its own page, which goes back to where the person was.
+    fireEvent.click(goOn().getByRole('button', { name: 'The harbour' }))
+    fireEvent.click(
+      within(await screen.findByRole('article', { name: 'The harbour' })).getByRole('button', { name: en.markHeard }),
+    )
+    await waitFor(() => expect(page.queryByText('The harbour')).toBeNull())
 
     // Its own page has every episode, and marks them all heard.
     fireEvent.click(page.getAllByRole('button', { name: 'Low Tide' }).at(-1)!)

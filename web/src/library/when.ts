@@ -1,5 +1,6 @@
 import type { Item } from '../api'
 import type { Words } from '../i18n/words'
+import { isEpisode } from '../reader/episodes'
 import { stateOf } from '../reader/state'
 
 /** How many days ago a moment was, by the person's calendar. */
@@ -45,6 +46,8 @@ export function since(iso: string, words: Words, lang: string, now = Date.now())
 export function whereIs(item: Item, words: Words, lang: string, now?: number, dated = true): string {
   const w = words.library
   const state = stateOf(item)
+  if (isEpisode(item) && state === 'read') return words.heard
+  if (isEpisode(item) && state === 'later') return words.putOffEpisodes
   if (state !== 'read' && state !== 'skipped') return w[state]
   return w[state](dated && item.readAt ? since(item.readAt, words, lang, now) : '')
 }
