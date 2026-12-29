@@ -4,6 +4,7 @@ import type { Words } from '../i18n/words'
 import { useQueue } from '../player/useQueue'
 import { Button, Icon } from '../ui'
 import { CardSheet } from './CardSheet'
+import { pressing, Tick } from './choosing'
 import { EntryBar } from './EntryBar'
 import { isEpisode, minutesOf } from './episodes'
 import type { Decide } from './ItemRow'
@@ -63,9 +64,12 @@ export function Piece({
   const [missing, setMissing] = useState('')
   const picture = item.picture && item.picture !== missing ? item.picture : undefined
   const lead = useMemo(() => firstWords(item.summary), [item.summary])
-  const hold = useHold(decide || onCorrect ? () => setSheet(true) : undefined)
+  const picking = !!decide?.onPick
+  const swipes = picking ? undefined : decide
+  const hold = useHold(!picking && (decide || onCorrect) ? () => setSheet(true) : undefined)
   const leaving = decide?.leaving
   const grab =
+    !picking &&
     decide?.onGrab &&
     ((e: PointerEvent<HTMLElement>) => {
       if (!(e.target as Element).closest('[data-act], dialog')) decide.onGrab!(item, e)
@@ -90,7 +94,7 @@ export function Piece({
   const title = (
     <button
       type="button"
-      onClick={() => onOpen(item)}
+      {...pressing(item, decide, onOpen)}
       aria-current={active}
       className={`cursor-pointer text-left outline-none after:absolute ${inList ? 'after:inset-0' : 'after:-inset-3'} after:rounded-card focus-visible:after:outline-2 focus-visible:after:outline-focus`}
     >
@@ -106,7 +110,8 @@ export function Piece({
     </From>
   )
   const bar = (at: string) =>
-    decide && (
+    decide &&
+    !picking && (
       <EntryBar
         item={item}
         words={words}
@@ -120,7 +125,7 @@ export function Piece({
   return (
     <li
       data-id={item.id}
-      onPointerDown={grab}
+      onPointerDown={grab || undefined}
       className={`grid transition-[grid-template-rows,opacity,translate] duration-(--duration-emphasis) ease-calm data-dragging:opacity-50 motion-reduce:transition-none ${
         leaving
           ? `grid-rows-[0fr] opacity-0 ${leaving === 'left' ? '-translate-x-8' : 'translate-x-8'}`
@@ -131,8 +136,8 @@ export function Piece({
         <Swipe
           words={words}
           className={inList ? 'h-full rounded-card bg-surface' : decide ? 'rounded-card bg-surface' : ''}
-          onLater={decide && (() => decide.onLater(item, 'someday'))}
-          onSkip={decide && (() => decide.onSkip(item))}
+          onLater={swipes && (() => swipes.onLater(item, 'someday'))}
+          onSkip={swipes && (() => swipes.onSkip(item))}
         >
           {large ? (
             <article
@@ -171,10 +176,11 @@ export function Piece({
             <article
               className={`relative flex items-start gap-4 rounded-card ${
                 inList
-                  ? `h-full p-3 max-lg:p-4 ${active ? 'bg-selected' : decide?.selected ? 'bg-selected-row' : 'hover:bg-selected-row'}`
+                  ? `h-full p-3 max-lg:p-4 ${picking ? 'select-none ps-11 max-lg:ps-12' : ''} ${decide?.picked ? 'bg-accent-soft' : active ? 'bg-selected' : decide?.selected ? 'bg-selected-row' : 'hover:bg-selected-row'}`
                   : ring(decide)
               }`}
             >
+              {picking && <Tick on={decide.picked} className="start-3 top-3 max-lg:start-4 max-lg:top-4" />}
               <div className="min-w-0 flex-1">
                 <div className="flex h-5 items-center">
                   {number && <span className="me-2 shrink-0 text-meta text-muted tabular-nums">{number}</span>}

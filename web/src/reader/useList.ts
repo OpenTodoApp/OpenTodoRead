@@ -51,7 +51,7 @@ export function useList({
   const [proposals, setProposals] = useState<PickProposal[]>([])
   const [peek, setPeek] = useState<number | null>(null)
   const [leaving, setLeaving] = useState<Record<number, 'left' | 'right'>>({})
-  const [undo, setUndo] = useState<{ text: string; run: () => void; go?: () => void } | null>(null)
+  const [undo, setUndo] = useState<{ text: string; run: () => void; go?: () => void; stay?: number } | null>(null)
   const [problem, setProblem] = useState('')
   const [loaded, setLoaded] = useState(false)
   // Whether the list came from the copy on the device: the server may have a newer one.
@@ -108,7 +108,7 @@ export function useList({
 
   useEffect(() => {
     if (!undo) return
-    const t = setTimeout(() => setUndo(null), 6000)
+    const t = setTimeout(() => setUndo(null), undo.stay ?? 6000)
     return () => clearTimeout(t)
   }, [undo])
 

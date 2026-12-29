@@ -37,6 +37,7 @@ export const shortcuts = [
   { id: 'readRow', keys: ['m'], section: 'list' },
   { id: 'later', keys: ['d'], section: 'list' },
   { id: 'skip', keys: ['x'], section: 'list' },
+  { id: 'select', keys: ['v'], section: 'list' },
   { id: 'leave', keys: ['Esc'], section: 'list' },
 
   // The arrows scroll the text.

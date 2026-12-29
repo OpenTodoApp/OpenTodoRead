@@ -3,6 +3,7 @@ import type { Item } from '../api'
 import type { Words } from '../i18n/words'
 import { Chip, hueOf, Icon } from '../ui'
 import { CardSheet } from './CardSheet'
+import { pressing, Tick } from './choosing'
 import { EntryBar } from './EntryBar'
 import { isEpisode, minutesOf } from './episodes'
 import { when } from './place'
@@ -44,6 +45,13 @@ export type Decide = {
   }
   /** A press on the card, which may become a drag. */
   onGrab?: (item: Item, e: PointerEvent<HTMLElement>) => void
+  /** Begins choosing many, with this one; absent where many cannot be decided on at once. */
+  onSelect?: (item: Item) => void
+  /** While the person chooses, a press on the card is this and nothing else is on it: it ticks it, or lets it go; with
+   * range, all those between it and the last. */
+  onPick?: (item: Item, range: boolean) => void
+  /** It is among those chosen. */
+  picked?: boolean
 }
 
 /** The one card of an article, in the five, every list and the similar ones ("La scheda", chosen by the maintainer): its
@@ -99,10 +107,12 @@ export function ItemRow({
   // "New" says nothing on a phone, where an unread title is already bold.
   const fresh = why && reasons[0].icon === 'clock' && !item.later
   const leaving = decide?.leaving
-  const acts = !!decide || !!onCorrect
+  const picking = !!decide?.onPick
+  const acts = !picking && (!!decide || !!onCorrect)
+  const swipes = picking ? undefined : decide
   const hold = useHold(acts ? () => setSheet(true) : undefined)
   // What is pressed inside the actions is not the card.
-  const onGrab = decide?.onGrab
+  const onGrab = picking ? undefined : decide?.onGrab
   const grab =
     onGrab &&
     ((e: PointerEvent<HTMLElement>) => {
@@ -127,14 +137,23 @@ export function ItemRow({
           <Swipe
             words={words}
             className={`rounded-card max-lg:rounded-none ${decide ? 'bg-surface' : ''}`}
-            onLater={decide && (() => decide.onLater(item, 'someday'))}
-            onSkip={decide && (() => decide.onSkip(item))}
+            onLater={swipes && (() => swipes.onLater(item, 'someday'))}
+            onSkip={swipes && (() => swipes.onSkip(item))}
           >
             <div
               className={`relative flex flex-col rounded-card px-3 pt-3 pb-1.5 @2xl:flex-row @2xl:items-center @2xl:gap-6 @2xl:pb-3 max-lg:rounded-none ${
-                active ? 'bg-selected' : decide?.selected ? 'bg-selected-row' : 'hover:bg-selected-row'
+                picking ? 'select-none ps-11' : ''
+              } ${
+                decide?.picked
+                  ? 'bg-accent-soft'
+                  : active
+                    ? 'bg-selected'
+                    : decide?.selected
+                      ? 'bg-selected-row'
+                      : 'hover:bg-selected-row'
               }`}
             >
+              {picking && <Tick on={decide.picked} className="start-3 top-3" />}
               <div className="flex min-w-0 flex-1 flex-col gap-1">
                 <div className="flex h-5 min-w-0 items-center gap-2 text-meta text-muted">
                   {number && <span className="min-w-4 shrink-0 tabular-nums">{number}</span>}
@@ -212,7 +231,7 @@ export function ItemRow({
                 {/* The button covers the whole card; what else can be pressed lies over it (z-raised, or later here). */}
                 <button
                   type="button"
-                  onClick={() => onOpen(item)}
+                  {...pressing(item, decide, onOpen)}
                   aria-current={active}
                   className="cursor-pointer text-left outline-none after:absolute after:inset-0 after:rounded-card focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-focus"
                 >
@@ -232,7 +251,7 @@ export function ItemRow({
                   <VersionList item={item} words={words} lang={lang} id={versions} now={now} onOpen={onVersion} />
                 )}
               </div>
-              {decide && (
+              {decide && !picking && (
                 <EntryBar
                   item={item}
                   words={words}
