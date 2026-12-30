@@ -47,4 +47,6 @@ improve the experience of the people who use it (UX), of those who build it (DX)
 - A feature a person uses has its page in `docs/guide/` (English, and Italian in `it/`), which the question mark beside
   its title opens (`HelpLink`); a change to what it does or to a word on it changes the page too.
 - Changelog: a line under "Unreleased" in `CHANGELOG.md`, written for the people who use or run it.
+- Merge `main` into a branch only to resolve a conflict: each push runs every check again, on runners all the
+  repositories share. A branch that is only behind merges as it is.
 - Pull request titles follow Conventional Commits (`feat(sources): import OPML`).
