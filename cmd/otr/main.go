@@ -42,11 +42,12 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr whoami               who the token signs in as
   otr sources [-care GROUP]   the sources you follow: articles last week, opened in 30 days, care group
       GROUP: broken (fetch fails), quiet (nothing in 30 days), never (never opened), loved
-  otr sources ID… -folder NAME | -every MIN | -weight N | -pages WHEN | -proxy on|off | -notify on|off | -unfollow   one change to many sources
+  otr sources ID… -folder NAME | -every MIN | -weight N | -pages WHEN | -proxy on|off | -notify on|off | -archive on|off | -unfollow   one change to many sources
       -every 15, 30, 60, 180, 360, 720, 1440 or 0 (your default); -weight -2..2 (room in your five);
       -pages opened (default), always or never: when articles are read whole from their own pages;
       -proxy on reads them through the server's proxy (OTR_PROXY), off directly;
-      -notify on tells every new article to the devices you allowed in the app, Settings › Notifications
+      -notify on tells every new article to the devices you allowed in the app, Settings › Notifications;
+      -archive on brings in all the older articles the site still gives and keeps them, off keeps the newest 500
   otr sources -arrange [FOLDER[:ID,ID…]]…   your own order: these folders first, and in each these sources first (a source
                            goes into the folder it is named in; :ID,ID are those in none); alone, all by name again
   otr sources ID -login NAME | -no-login   the name and password its site asks for, or forget them; the password is
@@ -129,7 +130,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
   otr watch                your watchers, with how many articles are new
   otr watch WORDS          watch for articles with these words from now on
   otr watch -news ID       what a watcher found since you last looked, then marks it seen
-  otr watch ID -notify on|off   whether a watcher notifies the devices you allowed in the app, Settings › Notifications
+  otr watch ID -notify on|off   whether a watcher notifies the devices you allowed in the app, Settings › Notifications;
   otr watch -web on WORDS  the same on the whole web too: three searches a day, with the engine you set up in the app
   otr watch ID -web on|off whether a watcher looks there
   otr watch -devices       those devices
@@ -622,6 +623,15 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		notify = &on
 		return nil
 	})
+	var archive *bool
+	fs.Func("archive", "", func(v string) error {
+		if v != "on" && v != "off" {
+			return errors.New("on or off")
+		}
+		on := v == "on"
+		archive = &on
+		return nil
+	})
 	var web *bool
 	fs.Func("web", "", func(v string) error {
 		if v != "on" && v != "off" {
@@ -846,9 +856,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 			words = nil
 		}
-		if folder != nil || every != nil || weight != nil || pages != nil || proxy != nil || notify != nil || *unfollow {
+		if folder != nil || every != nil || weight != nil || pages != nil || proxy != nil || notify != nil || archive != nil || *unfollow {
 			if len(words) == 0 {
-				return errors.New("otr sources ID… -folder NAME | -every MIN | -weight N | -pages opened|always|never | -proxy on|off | -notify on|off | -unfollow")
+				return errors.New("otr sources ID… -folder NAME | -every MIN | -weight N | -pages opened|always|never | -proxy on|off | -notify on|off | -archive on|off | -unfollow")
 			}
 			change := map[string]any{"ids": words, "folder": folder, "every": every, "weight": weight, "unfollow": *unfollow}
 			if pages != nil {
@@ -859,6 +869,9 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 			}
 			if notify != nil {
 				change["notify"] = notify
+			}
+			if archive != nil {
+				change["archive"] = archive
 			}
 			path, body = "/api/v1/sources/bulk", change
 		}

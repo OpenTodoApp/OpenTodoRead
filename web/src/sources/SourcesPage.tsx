@@ -53,6 +53,13 @@ export function SourcesPage({
   const fresh = mail?.connected ? mail.senders.filter((s) => !s.following && !s.dismissed).length : 0
   // oxlint-disable-next-line react/set-state-in-effect
   useEffect(load, [load])
+  // An archive being read grows by itself: the page follows it.
+  const reading = !!sources?.some((s) => s.archive?.state === 'reading')
+  useEffect(() => {
+    if (!reading) return
+    const timer = setInterval(() => document.hidden || void api.sources().then(changed, () => {}), 10_000)
+    return () => clearInterval(timer)
+  }, [reading, changed])
 
   return (
     <main aria-label={words.sources} className="min-w-0 flex-1 overflow-y-auto lg:min-h-0">

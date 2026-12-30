@@ -51,7 +51,7 @@ func (s *Store) Picks(ctx context.Context) ([]Pick, error) {
 func (s *Store) FirstArticlesSince(ctx context.Context, t time.Time) (bool, error) {
 	var yes bool
 	err := s.rd.QueryRowContext(ctx, `SELECT EXISTS (SELECT 1 FROM subscriptions sub WHERE sub.created_at > ?
-		AND (SELECT min(fetched_at) FROM items WHERE source_id = sub.source_id) > ?)`,
+		AND (SELECT min(fetched_at) FROM items WHERE source_id = sub.source_id AND archive = 0) > ?)`,
 		t.Add(-24*time.Hour).Unix(), t.Unix()).Scan(&yes)
 	return yes, err
 }

@@ -152,13 +152,7 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 			err := tx.QueryRowContext(ctx, "SELECT id FROM items WHERE source_id = ? AND guid = ?", sourceID, it.GUID).Scan(&id)
 			switch {
 			case errors.Is(err, sql.ErrNoRows):
-				var res sql.Result
-				res, err = tx.ExecContext(ctx, `INSERT INTO items (source_id, guid, url, title, author, content, summary, published, fetched_at, enclosure_url, enclosure_type, enclosure_seconds, transcript_url, picture)
-					VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-					sourceID, it.GUID, it.URL, it.Title, it.Author, it.Content, it.Summary, published.Unix(), now.Unix(), it.EnclosureURL, it.EnclosureType, it.Seconds, it.TranscriptURL, it.Picture)
-				if err == nil {
-					id, _ = res.LastInsertId()
-					_, err = tx.ExecContext(ctx, "INSERT INTO items_fts (rowid, title, body) VALUES (?, ?, ?)", id, it.Title, it.Author+" "+it.Text)
+				if id, err = insertItem(ctx, tx, sourceID, it, published, now); err == nil {
 					fresh = append(fresh, storedItem{id: id, NewItem: it})
 				}
 				added++
@@ -217,12 +211,14 @@ func (s *Store) AddItems(ctx context.Context, sourceID string, items []NewItem, 
 				return err
 			}
 		}
-		// The oldest go, except what the person chose to keep. Saved pages were chosen one by one.
+		// The oldest go, except what the person chose to keep. Saved pages were chosen one by one. Until the first page of
+		// an archive was read, what the feed still has beyond KeepItems goes as before: it would come back as new.
 		// #nosec G202 -- chosen is fixed SQL with a fixed column name; the values are parameters
-		_, err := tx.ExecContext(ctx, `DELETE FROM items WHERE source_id = ? AND source_id NOT IN (SELECT id FROM sources WHERE url = '`+SavedSourceURL+`') AND id NOT IN (
-			SELECT id FROM items WHERE source_id = ? ORDER BY published DESC, id DESC LIMIT ?)
+		_, err := tx.ExecContext(ctx, `DELETE FROM items WHERE source_id = ?1 AND source_id NOT IN (SELECT id FROM sources WHERE url = '`+SavedSourceURL+`') AND id NOT IN (
+			SELECT id FROM items WHERE source_id = ?1 ORDER BY published DESC, id DESC
+			LIMIT iif(EXISTS (SELECT 1 FROM archives a WHERE a.source_id = ?1 AND a.pages > 0), ?3, ?2))
 			AND id NOT IN (SELECT item_id FROM queue)
-			AND NOT `+chosen("items.id"), sourceID, sourceID, KeepItems)
+			AND NOT `+chosen("items.id"), sourceID, KeepItems, ArchiveItems)
 		return err
 	})
 	return added, err
@@ -520,11 +516,11 @@ func (q Query) where() (string, []any) {
 	found, foundArgs := itemSearch.where(asked, q.Now)
 	where, args = append(where, found...), append(args, foundArgs...)
 	if !q.Fetched.IsZero() {
-		where = append(where, "i.fetched_at >= ?")
+		where = append(where, "i.fetched_at >= ? AND i.archive = 0")
 		args = append(args, q.Fetched.Unix())
 	}
 	if q.After != 0 {
-		where = append(where, "i.id > ?")
+		where = append(where, "i.id > ? AND i.archive = 0")
 		args = append(args, q.After)
 	}
 	if q.Before != nil {

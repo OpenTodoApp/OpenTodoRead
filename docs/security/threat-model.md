@@ -564,6 +564,25 @@ The search engine, the pages it names, and an agent with a token.
   steered by an article, and has a token, can put words of the owner's into a search; the engine reads them, as an AI provider
   would. What an engine proposes is as good as the web is: pages written to recommend a site are believed.
 
+### The whole archive of a source
+
+The site of a source, and whoever writes its feed, its `robots.txt` or its map, when the person asks for its older articles.
+
+- **Defended:** a feed or a map that makes the server reach the local network; one whose pages never end, or that fills memory or the disk; a site
+  weighed on; a source's name and password sent elsewhere; script in an old article; a flood of old articles taken for news.
+- **Mechanism:** only for a source the person asked it for, off at first and on the demo. Every page goes through `internal/outbound`, as any
+  source. One page at a time for the whole server, 5 seconds apart or the `Crawl-delay` of the site up to 5 minutes, `Retry-After` honoured, and
+  seven failures in a row stop it (`internal/fetch/archive.go`). At most 3,000 pages of a feed, 60 maps of 16 MB, also once unpacked, with 50,000
+  addresses each, 20,000 articles, 4 MB a page, three tries each; it stops with less than 512 MB free on the disk. A map is only a list to
+  choose from: an address is asked for when it is on the host most of the source's articles are on, has the shape of theirs, and `robots.txt`
+  allows it (`internal/sitemap`). The name and password go to their own site only, as when it is fetched. An article is read as one saved by its
+  address, through `internal/content`; it comes in as read and marked, and watchers, notices and the five leave it out.
+- **Tested by:** `TestTheWholeArchive`, `TestAnArchiveIsPolite`, `TestAnArchiveByTheMapOfTheSite`, `TestAnArchiveStaysOffThePrivateNetwork`
+  (`internal/fetch/archive_test.go`), `TestRead`, `TestRobots`, `TestLike` (`internal/sitemap/sitemap_test.go`), `TestWholeArchive`
+  (`internal/server/archive_test.go`), `TestTheDemoNotifiesNoOne`.
+- **Not defended:** a feed whose articles are all on somebody else's site has that site read, at the same slow pace. An agent with a token can
+  ask for the archive of every source, which fills the disk up to the limits above. Old articles reach the owner's AI as any article does.
+
 ### A watcher that looks on the web
 
 The search engine, the pages it names, written by anybody, and an agent with a token.

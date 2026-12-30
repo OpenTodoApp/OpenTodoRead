@@ -1317,6 +1317,19 @@ export const en = {
       : asks === 'iphone'
         ? 'The app asks your server in the background, with nobody in between. iOS decides when: it can be hours.'
         : 'Sent encrypted through your browser’s maker (Google, Apple, Mozilla…), which sees the device and the time, never the text.',
+  wholeArchive: 'Whole archive',
+  archiveOff: 'Read keeps the newest 500 articles.',
+  archiveHas: (n: number, since: string) =>
+    `${n.toLocaleString('en')} ${n === 1 ? 'article' : 'articles'}${since && `, since ${since}`}.`,
+  archiveReading: (left: number) =>
+    left ? `${left.toLocaleString('en')} older ones to look at.` : 'Looking for older ones…',
+  archiveEnd: { done: 'There is nothing older to find.', full: 'Read goes no further back than this.' },
+  archiveStopped: (why: string) => `The search for older ones stopped: ${why}.`,
+  archiveAgain: 'Go on',
+  archiveSure: 'Only the newest 500 will stay, with those you opened or kept.',
+  archiveLess: 'Keep only 500',
+  archiveNow: (name: string) => `Read is looking for the older articles of ${name}`,
+  archiveNoMore: (name: string) => `Read keeps the newest 500 articles of ${name}`,
   notifyArticles: 'Notify new articles',
   notifyEpisodes: 'Notify new episodes',
   notifyNow: (name: string) => `${name} will notify you`,
@@ -3195,6 +3208,21 @@ export const it: Words = {
       : asks === 'iphone'
         ? 'L’app chiede al tuo server in background, senza nessuno nel mezzo. Decide iOS quando: possono passare ore.'
         : 'Passano cifrate da chi fa il browser (Google, Apple, Mozilla…), che vede il dispositivo e l’ora, mai il testo.',
+  wholeArchive: 'Archivio completo',
+  archiveOff: 'Read tiene i 500 articoli più recenti.',
+  archiveHas: (n: number, since: string) =>
+    `${n.toLocaleString('it', { useGrouping: 'always' })} ${n === 1 ? 'articolo' : 'articoli'}${since && `, da ${since}`}.`,
+  archiveReading: (left: number) =>
+    left
+      ? `Più vecchi ancora da guardare: ${left.toLocaleString('it', { useGrouping: 'always' })}.`
+      : 'Cerco i più vecchi…',
+  archiveEnd: { done: 'Di più vecchi non ce ne sono.', full: 'Read non va più indietro di così.' },
+  archiveStopped: (why: string) => `La ricerca dei più vecchi si è fermata: ${why}.`,
+  archiveAgain: 'Riprendi',
+  archiveSure: 'Resteranno solo i 500 più recenti, con quelli che hai aperto o conservato.',
+  archiveLess: 'Tieni solo 500',
+  archiveNow: (name: string) => `Read cerca gli articoli più vecchi di ${name}`,
+  archiveNoMore: (name: string) => `Read tiene i 500 articoli più recenti di ${name}`,
   notifyArticles: 'Avvisami dei nuovi articoli',
   notifyEpisodes: 'Avvisami dei nuovi episodi',
   notifyNow: (name: string) => `${name} ti avviserà`,

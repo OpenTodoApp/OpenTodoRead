@@ -44,6 +44,11 @@ type Fetcher struct {
 	// busy holds the sources being fetched now: the background round and a person's "Refresh" never fetch one twice.
 	mu   sync.Mutex
 	busy map[string]bool
+	// Room says whether the disk has room for more of an archive; nil: it has.
+	Room func() bool
+	// ArchivePause is the time between two pages of a source's archive; 0 is archivePause.
+	ArchivePause time.Duration
+	archiveWake  chan struct{}
 }
 
 // RandomSpread is up to a tenth of every, at random.
@@ -116,6 +121,16 @@ func (f *Fetcher) Keep(ctx context.Context, sourceID string, parsed *feed.Feed, 
 	if err := f.Store.SetFace(ctx, sourceID, face, content.Shorten(content.Text(parsed.Description, aboutLimit), 600)); err != nil {
 		return 0, err
 	}
+	added, err := f.Store.AddItems(ctx, sourceID, newItems(parsed, base, signer), f.Now())
+	f.Observe.Added(added)
+	if added > 0 && err == nil && f.Added != nil {
+		f.Added()
+	}
+	return added, err
+}
+
+// newItems are the items of a feed as they are stored: their markup cleaned, addresses read against base.
+func newItems(parsed *feed.Feed, base *url.URL, signer content.Signer) []store.NewItem {
 	items := make([]store.NewItem, 0, len(parsed.Items))
 	for _, it := range parsed.Items {
 		u, _ := url.Parse(firstNonEmpty(it.Base, it.URL))
@@ -131,12 +146,7 @@ func (f *Fetcher) Keep(ctx context.Context, sourceID string, parsed *feed.Feed, 
 			Summary: content.Shorten(text, 280), Text: text, Published: it.Published, EnclosureURL: it.EnclosureURL, EnclosureType: it.EnclosureType, Seconds: it.Seconds,
 			TranscriptURL: it.TranscriptURL, Picture: picture})
 	}
-	added, err := f.Store.AddItems(ctx, sourceID, items, f.Now())
-	f.Observe.Added(added)
-	if added > 0 && err == nil && f.Added != nil {
-		f.Added()
-	}
-	return added, err
+	return items
 }
 
 // undatedAtFirst is how many articles without a date a page brings when it is followed: it may list all it ever
@@ -388,7 +398,9 @@ func (f *Fetcher) Wake() {
 	}
 }
 
-func (f *Fetcher) init() { f.once.Do(func() { f.wake = make(chan struct{}, 1) }) }
+func (f *Fetcher) init() {
+	f.once.Do(func() { f.wake, f.archiveWake = make(chan struct{}, 1), make(chan struct{}, 1) })
+}
 
 // Run fetches due sources until ctx ends. Parallel workers fetch; a source goes to the first worker that is free, so
 // a slow feed holds one worker, never the others (rounds that waited for their slowest feed were finding S2 of

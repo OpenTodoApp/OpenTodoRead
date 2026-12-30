@@ -79,6 +79,16 @@ Scegli **Avvisami dei nuovi articoli** dietro i tre puntini della lista di una f
 - Un articolo che una [regola](rules.md) segna letto, o su un argomento che hai silenziato, non ti avvisa.
 - **Impostazioni › Notifiche** elenca le fonti che avvisano, e ne aggiunge una.
 
+## L’archivio completo
+
+Un feed ha solo gli ultimi articoli, e Read tiene i 500 più recenti di ogni fonte. Accendi **Archivio completo** nella scheda di una fonte, in **Fonti**, e Read torna indietro e porta tutti i più vecchi che il sito dà ancora. Per esempio, dieci anni di un blog che hai appena scoperto, da cercare e da leggere.
+
+- Arrivano già letti: non ti avvisano e non si mescolano alle novità. Li trovi nella lista della fonte con **Tutti**, o con la ricerca.
+- Ci mette il suo tempo, per non pesare sul sito: una pagina ogni pochi secondi. Un blog con mille articoli può richiedere un’ora o due. La scheda dice quanti ce ne sono, da quando, e quanti ne restano.
+- Non tutti i siti li danno. Se uno rifiuta, la scheda dice perché, e **Riprendi** riprova da lì. Un articolo senza data resta fuori.
+- Per ogni fonte se ne tengono fino a 20.000. Se lo spegni, la fonte torna ai 500 più recenti, con quelli che hai aperto o conservato.
+- Per una newsletter, una pagina senza feed o un account di Bluesky o Mastodon non c’è niente di più vecchio da chiedere: da quel momento Read tiene tutto ciò che arriva.
+
 ## Quali hanno bisogno di cura
 
 - **Non funzionano**: l’ultimo scaricamento è fallito. La fonte dice perché. Se è `403` e il sito si apre nel tuo browser, forse il sito rifiuta l’indirizzo del tuo server: può aiutare un proxy (vedi sotto).

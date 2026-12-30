@@ -91,6 +91,24 @@ export const Card: StoryObj = {
   ),
 }
 
+/** The whole archive of a source, as it is while it comes in and once it stops. */
+const archived = (archive: Source['archive']) => () => (
+  <div className="bg-canvas p-4 lg:p-8">
+    <Care {...props} sources={sources.map((s) => (s.id === 'quanta' ? { ...s, archive } : s))} opened="quanta" />
+  </div>
+)
+export const ArchiveComing: StoryObj = {
+  render: archived({ state: 'reading', articles: 1240, left: 312, oldest: '2014-03-02T10:00:00Z' }),
+}
+export const ArchiveStopped: StoryObj = {
+  render: archived({
+    state: 'stopped',
+    articles: 730,
+    oldest: '2019-10-20T10:00:00Z',
+    error: 'the server answered 403',
+  }),
+}
+
 const closed = (login: Source['login'], more: Partial<Source> = {}) => [
   source('cantiere', 'Diario del cantiere', 'Lavoro', [1, 2, 1, 1, 2, 1, 1, 2], 0.6, { login, ...more }),
   ...sources,

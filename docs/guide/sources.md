@@ -79,6 +79,16 @@ Choose **Notify new articles** behind the three dots of a source's list, or in i
 - An article that a [rule](rules.md) marks read, or on a subject you muted, does not notify you.
 - **Settings › Notifications** lists the sources that notify, and adds one.
 
+## The whole archive
+
+A feed has only the latest articles, and Read keeps the newest 500 of each source. Turn on **Whole archive** in a source’s card in **Sources**, and Read goes back and brings in all the older ones the site still gives. For example, ten years of a blog you have just found, to search and to read.
+
+- They come in as already read: they do not notify you, and do not crowd what is new. Find them in the source’s list with **All**, or with the search.
+- It takes its time, so as not to weigh on the site: one page every few seconds. A blog with a thousand articles can take an hour or two. The card says how many there are, since when, and how many are left.
+- Not every site gives them. If it refuses, the card says why, and **Go on** tries again from there. An article without a date is left out.
+- Up to 20,000 articles are kept for a source. Turn it off and the source goes back to the newest 500, with those you opened or kept.
+- For a newsletter, a page without a feed, or an account of Bluesky or Mastodon there is nothing older to ask for: from then on Read keeps all that comes.
+
 ## Which ones need care
 
 - **Not working**: the last fetch failed. The source says why. When it is `403` and the site opens in your browser, the site may refuse your server's address: a proxy can help (see below).

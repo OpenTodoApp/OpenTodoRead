@@ -79,6 +79,10 @@ func (s *Server) sourceList(ctx context.Context) ([]sourceView, careSummary, err
 	if err != nil {
 		return nil, sum, err
 	}
+	archives, err := s.Store.Archives(ctx)
+	if err != nil {
+		return nil, sum, err
+	}
 	sum.Groups = map[string]int{careBroken: 0, careQuiet: 0, careNever: 0, careLoved: 0}
 	folders := map[string]bool{}
 	var opens []int
@@ -93,6 +97,9 @@ func (s *Server) sourceList(ctx context.Context) ([]sourceView, careSummary, err
 		v.Articles30, v.Opened30, v.Weight = st.Articles30, st.Opened30, weights[sub.ID].N
 		if !st.Last.IsZero() {
 			v.Last = st.Last.UTC().Format(time.RFC3339)
+		}
+		if a, ok := archives[sub.ID]; ok {
+			v.Archive = archiveOf(a)
 		}
 		v.Care = careOf(sub, st, v.Weight, now)
 		if v.Care != "" {
@@ -115,13 +122,13 @@ func (s *Server) sourceList(ctx context.Context) ([]sourceView, careSummary, err
 }
 
 var (
-	errBulk       = &failure{http.StatusBadRequest, "bulk", "Name from 1 to 500 sources, and one change: a folder, how often, a weight from -2 to 2, when its articles are read whole, through the proxy or not, whether it notifies, or unfollow."}
+	errBulk       = &failure{http.StatusBadRequest, "bulk", "Name from 1 to 500 sources, and one change: a folder, how often, a weight from -2 to 2, when its articles are read whole, through the proxy or not, whether it notifies, its whole archive or not, or unfollow."}
 	errDemoNotify = &failure{http.StatusForbidden, "demo", "The public demo notifies no device."}
 	errDemoChange = &failure{http.StatusForbidden, "demo", "The public demo does not change how sources are fetched."}
 )
 
 // bulkSources makes one change to many sources: their folder, how often they are fetched, their weight in the five,
-// when their articles are read whole, whether they are read through the proxy, whether they notify, or unfollows them. It answers with the list, as GET /api/v1/sources does.
+// when their articles are read whole, whether they are read through the proxy, whether they notify, whether their whole archive is kept, or unfollows them. It answers with the list, as GET /api/v1/sources does.
 func (s *Server) bulkSources(w http.ResponseWriter, r *http.Request, v *visitor) error {
 	var in bulkChange
 	if err := read(r, &in); err != nil {
@@ -142,12 +149,13 @@ type bulkChange struct {
 	Pages    *string  `json:"pages"`
 	Proxy    *bool    `json:"proxy"`
 	Notify   *bool    `json:"notify"`
+	Archive  *bool    `json:"archive"`
 	Unfollow bool     `json:"unfollow"`
 }
 
 func (s *Server) changeSources(ctx context.Context, in bulkChange) error {
 	changes := 0
-	for _, set := range []bool{in.Folder != nil, in.Every != nil, in.Weight != nil, in.Pages != nil, in.Proxy != nil, in.Notify != nil, in.Unfollow} {
+	for _, set := range []bool{in.Folder != nil, in.Every != nil, in.Weight != nil, in.Pages != nil, in.Proxy != nil, in.Notify != nil, in.Archive != nil, in.Unfollow} {
 		if set {
 			changes++
 		}
@@ -187,6 +195,9 @@ func (s *Server) changeSources(ctx context.Context, in bulkChange) error {
 	if in.Notify != nil && s.Demo {
 		return errDemoNotify
 	}
+	if in.Archive != nil && s.Demo {
+		return errDemoChange
+	}
 	for _, id := range in.IDs {
 		if ok, err := s.Store.Follows(ctx, id); err != nil {
 			return err
@@ -209,6 +220,8 @@ func (s *Server) changeSources(ctx context.Context, in bulkChange) error {
 			err = s.Store.ChooseProxy(ctx, id, *in.Proxy, s.Now())
 		case in.Notify != nil:
 			err = s.Store.NotifySource(ctx, id, *in.Notify)
+		case in.Archive != nil:
+			err = s.Store.WantArchive(ctx, id, *in.Archive, s.Now())
 		default:
 			err = s.Store.Unsubscribe(ctx, id)
 		}
@@ -218,6 +231,9 @@ func (s *Server) changeSources(ctx context.Context, in bulkChange) error {
 	}
 	if in.Proxy != nil {
 		s.Fetcher.Wake()
+	}
+	if in.Archive != nil && *in.Archive {
+		s.Fetcher.WakeArchives()
 	}
 	if pages == store.PagesAlways {
 		s.wakePages()

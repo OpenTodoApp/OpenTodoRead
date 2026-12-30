@@ -102,6 +102,17 @@ export type Source = {
   show?: ListShow
   /** Each new article is told to the devices the person allowed. */
   notify?: boolean
+  /** How far its whole archive was read, when the person asked for it. */
+  archive?: Archive
+}
+/** The older articles of a source: still looked for, all those the site gives, as many as are kept, or stopped by an
+ * error. `articles` are all those here, since `oldest`; `left` are those known to be still to read. */
+export type Archive = {
+  state: 'reading' | 'done' | 'full' | 'stopped'
+  error?: string
+  articles: number
+  left?: number
+  oldest?: string
 }
 /** What the list of a source or a folder shows. */
 export type ListShow = 'unread' | 'all' | 'read'
@@ -164,6 +175,7 @@ export type SourcesChange =
   | { pages: Pages }
   | { proxy: boolean }
   | { notify: boolean }
+  | { archive: boolean }
   | { unfollow: true }
 /** proxy says that the server has one, which each source may use. */
 export type Fetching = { every: number; choices: number[]; proxy?: boolean }

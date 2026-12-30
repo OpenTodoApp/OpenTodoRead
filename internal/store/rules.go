@@ -605,7 +605,7 @@ func (s *Store) PreviewRule(ctx context.Context, r *Rule, now time.Time, days, m
 	rows, err := s.rd.QueryContext(ctx, "SELECT "+r.arrivalColumns()+`, coalesce(st.read_at, 0) = 0
 		FROM items i JOIN sources s ON s.id = i.source_id JOIN subscriptions sub ON sub.source_id = i.source_id `+itemPage+`
 		LEFT JOIN item_states st ON st.item_id = i.id
-		WHERE i.fetched_at >= ? ORDER BY i.published DESC, i.id DESC`, now.AddDate(0, 0, -days).Unix())
+		WHERE i.fetched_at >= ? AND i.archive = 0 ORDER BY i.published DESC, i.id DESC`, now.AddDate(0, 0, -days).Unix())
 	if err != nil {
 		return nil, err
 	}
@@ -782,7 +782,7 @@ func (s *Store) Suggestions(ctx context.Context, now time.Time) ([]Suggestion, e
 	rows, err := s.rd.QueryContext(ctx, `SELECT i.id, i.source_id, coalesce(nullif(sub.title, ''), so.title), i.title, st.opened_at > 0
 		FROM item_states st JOIN items i ON i.id = st.item_id JOIN sources so ON so.id = i.source_id
 		JOIN subscriptions sub ON sub.source_id = i.source_id
-		WHERE st.read_at > ? `, now.Add(-30*24*time.Hour).Unix())
+		WHERE st.read_at > ? AND i.archive = 0`, now.Add(-30*24*time.Hour).Unix())
 	if err != nil {
 		return nil, err
 	}

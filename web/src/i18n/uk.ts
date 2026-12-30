@@ -1312,6 +1312,18 @@ export const uk: Words = {
       : asks === 'iphone'
         ? 'Застосунок запитує ваш сервер у фоні, без посередників. Коли саме, вирішує iOS: можуть минути години.'
         : 'Надсилається зашифрованим через розробника вашого браузера (Google, Apple, Mozilla…): він бачить пристрій і час, але не текст.',
+  wholeArchive: 'Увесь архів',
+  archiveOff: 'Read зберігає 500 найновіших статей.',
+  archiveHas: (n, since) =>
+    `${n.toLocaleString('uk-UA')} ${p(n, 'стаття', 'статті', 'статей')}${since && `, найстаріша: ${since}`}.`,
+  archiveReading: (left) => (left ? `Ще переглянути старіших: ${left.toLocaleString('uk-UA')}.` : 'Шукаємо старіші…'),
+  archiveEnd: { done: 'Старіших немає.', full: 'Далі в минуле Read не йде.' },
+  archiveStopped: (why) => `Пошук старіших зупинився: ${why}.`,
+  archiveAgain: 'Продовжити',
+  archiveSure: 'Залишаться лише 500 найновіших і ті, які ви відкрили чи зберегли.',
+  archiveLess: 'Залишити лише 500',
+  archiveNow: (name) => `Read шукає старіші статті: ${name}`,
+  archiveNoMore: (name) => `Read зберігає 500 найновіших статей: ${name}`,
   notifyArticles: 'Сповіщати про нові статті',
   notifyEpisodes: 'Сповіщати про нові випуски',
   notifyNow: (name) => `${name} вас сповіщатиме`,

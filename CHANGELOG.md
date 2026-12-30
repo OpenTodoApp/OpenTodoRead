@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The whole archive of a source.** Turn on **Whole archive** in the card of a source, and Read goes back and brings in the older articles
+  its site still gives, years of them, instead of keeping the newest 500. They come in as already read, a page every few seconds, and the
+  card says how far it is. Not every site gives them.
+- *For scripts and agents:* `archive` in `POST /api/v1/sources/bulk` and on each source; `otr sources ID -archive on`; `archive` in the tool
+  `change_sources`.
 - **A notification for each new article of a source.** Turn on **Notify new articles** behind the three dots of a source, or **Notify new
   episodes** on a podcast’s page, or choose the sources in Settings › Notifications. Touching one opens its article; when more than three
   come together they are one notification. It is off until you turn it on.
