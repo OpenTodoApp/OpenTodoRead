@@ -118,6 +118,7 @@ import { atOnce } from './settings/motion'
 import { go } from './settings/route'
 import { SettingsView } from './settings/SettingsView'
 import { Button, Problem, Resizer, Sheet } from './ui'
+import { WebsiteLink } from './WebsiteLink'
 
 /** The reader: OpenTodo's sidebar (design A), then the list as "Quiete" (search and, on a phone, pills on the canvas),
  * then the article on a quiet page in large type. On a phone the sidebar is a drawer that the logo opens.
@@ -1511,9 +1512,10 @@ export function Reader({
         </p>
       )}
       {demo && (
-        <p role="status" className="bg-warning-soft px-4 py-1.5 text-center text-meta text-on-warning-soft">
-          {words.demo}
-        </p>
+        <div className="flex items-center justify-center gap-3 bg-warning-soft px-4 py-1.5 text-meta text-on-warning-soft">
+          <p role="status">{words.demo}</p>
+          <WebsiteLink className="ui-btn--sm shrink-0" />
+        </div>
       )}
       <div className="flex w-full flex-1 lg:min-h-0">
         {/* As wide as chosen, while the list and the article keep their least. */}

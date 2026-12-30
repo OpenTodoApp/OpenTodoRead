@@ -5,6 +5,9 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The demo leads to the website.** The public demo has a link to read.open-todo.app on its first page and in the line at the top.
+  Your own server does not show it.
+
 ## 0.12.0 - 2026-12-30
 
 - **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no
