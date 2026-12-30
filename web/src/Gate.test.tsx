@@ -30,6 +30,16 @@ describe('Gate', () => {
     )
   })
 
+  it('leads from the demo to the website, and only from the demo', () => {
+    const website = () => screen.queryByRole('link', { name: 'read.open-todo.app' })
+    gate()
+    expect(website()).toBeNull()
+    cleanup()
+    render(<Gate words={en} status={{ ...status, demo: true }} onIn={() => {}} />)
+    expect(website()?.getAttribute('href')).toBe('https://read.open-todo.app')
+    expect(website()?.getAttribute('target')).toBe('_blank')
+  })
+
   it('offers the provider beside the password', () => {
     gate({ name: 'Authentik', only: false })
     expect(link()?.getAttribute('href')).toBe('/api/v1/oidc/start')

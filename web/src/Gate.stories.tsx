@@ -16,6 +16,10 @@ const shown = (only: boolean): StoryObj => ({
   ),
 })
 
+export const Demo: StoryObj = {
+  render: () => <Gate words={words} status={{ version: '1', demo: true, setup: false }} onIn={() => {}} />,
+}
+
 export const Provider = shown(false)
 
 export const OnlyTheProvider = shown(true)

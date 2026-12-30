@@ -5,6 +5,7 @@ import { LINKS } from './links'
 import { FEEDBACK_EMAIL } from './settings/feedback'
 import { canSignIn, START, useEnded } from './signin'
 import { Button, Field, Logo, Problem } from './ui'
+import { WebsiteLink } from './WebsiteLink'
 
 function message(e: unknown, words: Words): string {
   if (e instanceof Refusal) return e.code === 'offline' ? words.offline : e.message
@@ -81,6 +82,7 @@ export function Gate({ words, status, onIn }: { words: Words; status: Status; on
         <Button variant="primary" disabled={busy} onClick={() => run(null, api.demo)}>
           {words.tryDemo}
         </Button>
+        <WebsiteLink className="ui-btn--md" />
       </Frame>
     )
   }
