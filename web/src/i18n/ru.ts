@@ -1279,16 +1279,15 @@ export const ru: Words = {
         ? 'Приложение спрашивает ваш сервер в фоне, без посредников. Когда именно, решает iOS: могут пройти часы.'
         : 'Передаются в зашифрованном виде через создателя вашего браузера (Google, Apple, Mozilla…): он видит устройство и время, но не текст.',
   wholeArchive: 'Весь архив',
-  archiveOff: 'Read хранит 500 самых новых статей.',
+  archiveOff: 'Хранятся 500 самых новых статей.',
   archiveHas: (n, since) =>
     `${n.toLocaleString('ru')} ${p(n, 'статья', 'статьи', 'статей')}${since && `, самая старая: ${since}`}.`,
-  archiveReading: (left) =>
-    left ? `Ещё просмотреть более старых: ${left.toLocaleString('ru')}.` : 'Ищем более старые…',
-  archiveEnd: { done: 'Более старых нет.', full: 'Дальше в прошлое Read не идёт.' },
+  archiveReading: (left) => (left ? `Ещё просмотреть: ${left.toLocaleString('ru')}…` : 'Ищем…'),
+  archiveEnd: { done: 'Более старых не найдено.', full: 'Дальше в прошлое Read не идёт.' },
   archiveStopped: (why) => `Поиск более старых остановился: ${why}.`,
   archiveAgain: 'Продолжить',
-  archiveSure: 'Останутся только 500 самых новых и те, что вы открыли или сохранили.',
-  archiveLess: 'Оставить только 500',
+  archiveSure: 'Останутся 500 самых новых и те, что вы открыли или сохранили.',
+  archiveLess: 'Убрать более старые',
   archiveNow: (name) => `Read ищет более старые статьи: ${name}`,
   archiveNoMore: (name) => `Read хранит 500 самых новых статей: ${name}`,
   notifyArticles: 'Уведомлять о новых статьях',

@@ -145,7 +145,7 @@ func (f *Fetcher) readMaps(ctx context.Context, src *store.Source, a *store.Arch
 		}
 		asked[at] = true
 		pages, more := sitemap.Read(get(at), mapLimit)
-		maps = append(maps, more...)
+		maps = append(maps, more[:min(len(more), mapsMost)]...)
 		take(pages)
 	}
 	if len(urls) == 0 { // no map, or none of its articles: many blogs list them all on a page

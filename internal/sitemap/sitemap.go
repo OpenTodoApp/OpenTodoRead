@@ -22,6 +22,13 @@ import (
 // maxAddresses is the most addresses read from one map: what the format allows.
 const maxAddresses = 50_000
 
+// Bounds for a site that means harm: the longest address, and the rules and maps read of a robots.txt.
+const (
+	maxAddress = 2048
+	maxRules   = 500
+	maxMaps    = 60
+)
+
 // Read reads a site map: the pages it lists, or the other maps when it is an index. limit is the most bytes a
 // compressed one may unpack to.
 func Read(body []byte, limit int64) (pages, maps []string) {
@@ -57,7 +64,10 @@ func Read(body []byte, limit int64) (pages, maps []string) {
 			if d.DecodeElement(&loc, &start) != nil {
 				continue
 			}
-			if loc = strings.TrimSpace(loc); inMap {
+			if loc = strings.TrimSpace(loc); len(loc) > maxAddress {
+				continue
+			}
+			if inMap {
 				maps = append(maps, loc)
 			} else {
 				pages = append(pages, loc)
@@ -89,7 +99,7 @@ func Links(page []byte, base string) (all []string) {
 				if string(key) != "href" {
 					continue
 				}
-				if u, err := at.Parse(strings.TrimSpace(string(value))); err == nil && (u.Scheme == "http" || u.Scheme == "https") {
+				if u, err := at.Parse(strings.TrimSpace(string(value))); err == nil && (u.Scheme == "http" || u.Scheme == "https") && len(value) <= maxAddress {
 					u.Fragment, u.RawFragment = "", ""
 					all = append(all, u.String())
 				}
@@ -132,12 +142,17 @@ func ReadRobots(body []byte, agent string) *Robots {
 		value = strings.TrimSpace(value)
 		switch key = strings.ToLower(strings.TrimSpace(key)); key {
 		case "sitemap":
-			r.Maps = append(r.Maps, value)
+			if len(r.Maps) < maxMaps && len(value) <= maxAddress {
+				r.Maps = append(r.Maps, value)
+			}
 		case "user-agent":
 			if ruled {
 				names, ruled = nil, false
 			}
 			name := strings.ToLower(value)
+			if name != strings.ToLower(agent) && name != "*" || slices.Contains(names, name) {
+				continue
+			}
 			names = append(names, name)
 			if groups[name] == nil {
 				groups[name] = &group{}
@@ -150,7 +165,7 @@ func ReadRobots(body []byte, agent string) *Robots {
 					if secs, err := strconv.ParseFloat(value, 64); err == nil && secs > 0 && secs < 1e6 {
 						g.delay = time.Duration(secs * float64(time.Second))
 					}
-				} else if value != "" { // an empty Disallow forbids nothing
+				} else if value != "" && len(g.rules) < maxRules && len(value) <= maxAddress { // an empty Disallow forbids nothing
 					g.rules = append(g.rules, rule{key == "allow", value})
 				}
 			}

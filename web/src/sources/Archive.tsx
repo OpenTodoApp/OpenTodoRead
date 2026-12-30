@@ -57,7 +57,7 @@ export function Archive({
               }`}
       </p>
       {a && sure && (
-        <div className="flex flex-wrap gap-2">
+        <div className="-ms-2.5 flex flex-wrap gap-2">
           <Button size="sm" variant="danger" disabled={busy} onClick={less}>
             {words.archiveLess}
           </Button>

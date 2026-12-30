@@ -61,6 +61,28 @@ func TestRobots(t *testing.T) {
 	}
 }
 
+// A site that means harm costs a bounded work: other readers' groups are not kept, and rules, maps and addresses end.
+func TestBounds(t *testing.T) {
+	var b strings.Builder
+	for range 200_000 {
+		b.WriteString("User-agent: other\n")
+	}
+	b.WriteString("User-agent: *\n")
+	for range 200_000 {
+		b.WriteString("Disallow: /*a*b\nSitemap: https://a.test/map.xml\n")
+	}
+	if r := ReadRobots([]byte(b.String()), "OpenTodoRead"); len(r.rules) != maxRules || len(r.Maps) != maxMaps {
+		t.Fatalf("%d rules, %d maps", len(r.rules), len(r.Maps))
+	}
+	long := "https://a.test/" + strings.Repeat("a", maxAddress)
+	if pages, _ := Read([]byte("<urlset><url><loc>"+long+"</loc></url><url><loc>https://a.test/b</loc></url></urlset>"), 1<<20); len(pages) != 1 {
+		t.Fatalf("pages %d", len(pages))
+	}
+	if got := Links([]byte(`<a href="`+long+`">x</a>`), "https://a.test/"); len(got) != 0 {
+		t.Fatalf("links %d", len(got))
+	}
+}
+
 func TestLike(t *testing.T) {
 	for _, c := range []struct{ from, yes, no string }{
 		{"https://a.example/2026/12/one https://a.example/2026/11/two https://other.example/x", "https://www.a.example/2009/01/old/", "https://a.example/about https://a.example/tag/2009/x https://b.example/2009/01/old"},
