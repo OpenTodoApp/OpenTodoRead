@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Be told when a page changes, such as a price.** Write the address of a page in **Add a source** and choose **Tell me when this page changes**:
+  its price, the whole page, or the piece with words you write, such as “Sold out”. Each change is an article, `€49 → €39`, with the
+  old words struck through and the new ones underlined, and can notify your devices. Pages are looked at every three hours.
+- *For scripts and agents:* `watch` and `notify` in `POST /api/v1/sources`, `watch` and `words` in its preview; `otr preview URL -watch page`
+  and `otr add URL -watch price`; the same in the tools `preview_source` and `follow_source`.
 - **A notification for each new article of a source.** Turn on **Notify new articles** behind the three dots of a source, or **Notify new
   episodes** on a podcast’s page, or choose the sources in Settings › Notifications. Touching one opens its article; when more than three
   come together they are one notification. It is off until you turn it on.

@@ -22,6 +22,10 @@ type aPage struct {
 	*httptest.Server
 	mu    sync.Mutex
 	pages map[string]string
+	// each, when set, writes the n-th answer; gone answers 404.
+	each  func(n int) string
+	asked int
+	gone  bool
 }
 
 func (p *aPage) write(path, body string) {
@@ -36,7 +40,12 @@ func newPage(t *testing.T) (*aPage, *Fetcher, *store.Store, *time.Time) {
 	p.Server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		p.mu.Lock()
 		defer p.mu.Unlock()
-		if body, ok := p.pages[r.URL.Path]; ok {
+		if p.each != nil && !p.gone {
+			p.asked++
+			_, _ = w.Write([]byte(p.each(p.asked)))
+			return
+		}
+		if body, ok := p.pages[r.URL.Path]; ok && !p.gone {
 			_, _ = w.Write([]byte(body))
 			return
 		}
@@ -83,7 +92,7 @@ func TestAPageWithoutAFeedIsFollowed(t *testing.T) {
 	if err != nil || found.List == "" || len(found.Feed.Items) != 30 {
 		t.Fatalf("%+v %v", found, err)
 	}
-	src, err := st.SubscribePage(t.Context(), found.URL, found.Title, found.SiteURL, "", found.List, *now)
+	src, err := st.SubscribePage(t.Context(), found.URL, found.Title, found.SiteURL, "", store.Way{List: found.List}, *now)
 	if err != nil {
 		t.Fatal(err)
 	}

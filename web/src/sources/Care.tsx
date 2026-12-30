@@ -14,6 +14,7 @@ import type { Words } from '../i18n/words'
 import { allowToo } from '../notify/device'
 import { Button, Icon, Notice, Select, Switch, type IconName } from '../ui'
 import { LoginForm } from './Login'
+import { partName } from './WatchPage'
 import { Meter, SourceAvatar, siteOf, Spark, WeeksChart } from './parts'
 
 const groups: { id: CareGroup; icon: IconName; tone: string }[] = [
@@ -570,16 +571,32 @@ function Card({
           <LoginForm words={words} source={s} onSaved={onChanged} />
         </div>
       )}
-      <p className="rounded-card bg-sunken p-3 text-meta text-default">
-        <b className="text-strong">{words.inShort}: </b>
-        {story} {advice}
-      </p>
+      {s.watch ? (
+        <div className="flex items-center gap-3 rounded-card bg-sunken p-3">
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <p className="text-meta text-muted">
+              {partName(words, s.watch)} · {words.watching.now}
+            </p>
+            <p className="line-clamp-4 text-body font-medium break-words whitespace-pre-line text-strong">{s.says}</p>
+          </div>
+          {!demo && onChoosePart && (
+            <Button size="sm" onClick={() => onChoosePart(s)}>
+              {words.choosePart}
+            </Button>
+          )}
+        </div>
+      ) : (
+        <p className="rounded-card bg-sunken p-3 text-meta text-default">
+          <b className="text-strong">{words.inShort}: </b>
+          {story} {advice}
+        </p>
+      )}
       <div className="flex flex-col gap-2">
         {(s.weeks ?? []).some(Boolean) ? (
           <WeeksChart source={s} label={words.lastWeekN(week)} />
         ) : (
           <p className="rounded-card border border-dashed border-default p-4 text-center text-meta text-muted">
-            {words.nothingInWeeks}
+            {s.watch ? words.watching.nothing : words.nothingInWeeks}
           </p>
         )}
         <p className="text-hint text-muted">{words.weeksLegend}</p>
@@ -616,7 +633,7 @@ function Card({
             />
           </div>
         )}
-        {!demo && s.url.startsWith('http') && (
+        {!demo && s.url.startsWith('http') && !s.watch && (
           <label className={row}>
             <span className={label}>{words.wholeText}</span>
             <Select
@@ -643,7 +660,7 @@ function Card({
               onChange={(e) => onChange({ every: Number(e.target.value) }, words.changedN(1))}
             >
               <option value={0}>
-                {s.list && fetching.every < pageEvery
+                {(s.list || s.watch) && fetching.every < pageEvery
                   ? words.everyPage(words.every(pageEvery))
                   : words.everyDefault(words.every(fetching.every))}
               </option>

@@ -22,7 +22,13 @@ type Source struct {
 	Proxy bool
 	// List is the path of the links followed on a page without a feed; empty for a feed.
 	List string
+	// Watch is the part of a page followed for what changes in it, as feed.CheckWatch takes it; empty for the others.
+	Watch string
 }
+
+// Way is how a page is followed when it is not as a feed: by the links that List selects, or for what changes in the part
+// that Watch names. Never both.
+type Way struct{ List, Watch string }
 
 // Subscription is a source as the person follows it.
 type Subscription struct {
@@ -47,6 +53,8 @@ type Subscription struct {
 	Shows string
 	// Notify says that each new article is told to the devices the person allowed.
 	Notify bool
+	// Says is how the watched part of a page begins, as it is now.
+	Says string
 }
 
 // DefaultEvery is how often a source is fetched when the person did not choose otherwise.
@@ -66,19 +74,19 @@ const PageEvery = 3 * time.Hour
 
 // wanted is, for a subscription sub, how many seconds the person wants between fetches.
 const wanted = `coalesce(nullif(sub.every, 0), max(coalesce(nullif((SELECT fetch_every FROM owner), 0), %d),
-	(SELECT CASE WHEN l.list = '' THEN 0 ELSE %d END FROM sources l WHERE l.id = sub.source_id)))`
+	(SELECT CASE WHEN l.list = '' AND l.watch = '' THEN 0 ELSE %d END FROM sources l WHERE l.id = sub.source_id)))`
 
 func wantedSQL() string {
 	return fmt.Sprintf(wanted, int64(DefaultEvery/time.Second), int64(PageEvery/time.Second))
 }
 
-const sourceColumns = `s.id, s.url, s.title, s.site_url, s.etag, s.last_modified, s.every, s.next_fetch, s.last_fetch, s.failures, s.last_error, s.list,
+const sourceColumns = `s.id, s.url, s.title, s.site_url, s.etag, s.last_modified, s.every, s.next_fetch, s.last_fetch, s.failures, s.last_error, s.list, s.watch,
 	coalesce((SELECT p.proxy FROM subscriptions p WHERE p.source_id = s.id), 0)`
 
 func scanSource(row interface{ Scan(...any) error }, extra ...any) (*Source, error) {
 	var src Source
 	var every, next, last int64
-	err := row.Scan(append([]any{&src.ID, &src.URL, &src.Title, &src.SiteURL, &src.ETag, &src.LastModified, &every, &next, &last, &src.Failures, &src.LastError, &src.List, &src.Proxy}, extra...)...)
+	err := row.Scan(append([]any{&src.ID, &src.URL, &src.Title, &src.SiteURL, &src.ETag, &src.LastModified, &every, &next, &last, &src.Failures, &src.LastError, &src.List, &src.Watch, &src.Proxy}, extra...)...)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -119,12 +127,12 @@ func (s *Store) Following(ctx context.Context) (int, error) {
 
 // Subscribe follows the feed at url, adding the source if it is new. It is fetched at once.
 func (s *Store) Subscribe(ctx context.Context, url, title, siteURL, folder string, now time.Time) (*Source, error) {
-	return s.SubscribePage(ctx, url, title, siteURL, folder, "", now)
+	return s.SubscribePage(ctx, url, title, siteURL, folder, Way{}, now)
 }
 
-// SubscribePage follows the page at url by the links that list selects (empty for a feed). A page followed by another
-// list starts again with this one.
-func (s *Store) SubscribePage(ctx context.Context, url, title, siteURL, folder, list string, now time.Time) (*Source, error) {
+// SubscribePage follows the page at url in a way of its own (none for a feed). A page followed in another way starts again
+// with this one.
+func (s *Store) SubscribePage(ctx context.Context, url, title, siteURL, folder string, way Way, now time.Time) (*Source, error) {
 	var src *Source
 	err := s.inTx(ctx, func(tx *sql.Tx) error {
 		var followed, all int
@@ -144,14 +152,17 @@ func (s *Store) SubscribePage(ctx context.Context, url, title, siteURL, folder, 
 		if src, err = scanSource(tx.QueryRowContext(ctx, "SELECT "+sourceColumns+" FROM sources s WHERE s.url = ?", url)); err != nil {
 			return err
 		}
-		if list != "" && list != src.List {
-			if _, err := tx.ExecContext(ctx, "UPDATE sources SET list = ? WHERE id = ?", list, src.ID); err != nil {
+		if way != (Way{}) && way != (Way{src.List, src.Watch}) || way.Watch != "" && followed == 0 {
+			// The answers it was asked with before say nothing of the other part.
+			if _, err := tx.ExecContext(ctx, "UPDATE sources SET list = ?, watch = ?, etag = '', last_modified = '' WHERE id = ?", way.List, way.Watch, src.ID); err != nil {
 				return err
 			}
-			if _, err := tx.ExecContext(ctx, "DELETE FROM page_links WHERE source_id = ?", src.ID); err != nil {
-				return err
+			for _, q := range []string{"DELETE FROM page_links WHERE source_id = ?", "DELETE FROM watched_pages WHERE source_id = ?"} {
+				if _, err := tx.ExecContext(ctx, q, src.ID); err != nil {
+					return err
+				}
 			}
-			src.List = list
+			src.List, src.Watch, src.ETag, src.LastModified = way.List, way.Watch, "", ""
 		}
 		_, err = tx.ExecContext(ctx, `INSERT INTO subscriptions (source_id, folder, created_at) VALUES (?, ?, ?)
 			ON CONFLICT DO UPDATE SET folder = CASE WHEN excluded.folder != '' THEN excluded.folder ELSE folder END`, src.ID, strings.TrimSpace(folder), now.Unix())
@@ -188,6 +199,35 @@ func (s *Store) SeePageLinks(ctx context.Context, sourceID string, urls []string
 		}
 		return nil
 	})
+}
+
+// WatchedText is what a watched part of a page said at the last look. Doubt says that the look after found so much
+// changed that it is told only if the next one finds it too.
+type WatchedText struct {
+	Text  string
+	Doubt bool
+}
+
+// Watched is what the page of a source said; ErrNotFound before its first look.
+func (s *Store) Watched(ctx context.Context, sourceID string) (w WatchedText, err error) {
+	err = s.rd.QueryRowContext(ctx, "SELECT text, doubt FROM watched_pages WHERE source_id = ?", sourceID).Scan(&w.Text, &w.Doubt)
+	if errors.Is(err, sql.ErrNoRows) {
+		err = ErrNotFound
+	}
+	return w, err
+}
+
+// KeepWatched keeps what the page of a source says at now.
+func (s *Store) KeepWatched(ctx context.Context, sourceID string, w WatchedText, now time.Time) error {
+	_, err := s.db.ExecContext(ctx, `INSERT INTO watched_pages (source_id, text, doubt, looked_at) VALUES (?, ?, ?, ?)
+		ON CONFLICT DO UPDATE SET text = excluded.text, doubt = excluded.doubt, looked_at = excluded.looked_at`, sourceID, w.Text, w.Doubt, now.Unix())
+	return err
+}
+
+// MoveWatch says where the piece watched on a page is now.
+func (s *Store) MoveWatch(ctx context.Context, sourceID, watch string) error {
+	_, err := s.db.ExecContext(ctx, "UPDATE sources SET watch = ? WHERE id = ?", watch, sourceID)
+	return err
 }
 
 // SetFace keeps what a source shows of itself: where the app asks for its picture, and its description.
@@ -328,7 +368,8 @@ func (s *Store) subscriptions(ctx context.Context, now time.Time, listed string)
 		(SELECT count(*) FROM items i LEFT JOIN item_states st ON st.item_id = i.id
 		 WHERE i.source_id = s.id AND `+isAudio+` AND `+listed+`),
 		coalesce((SELECT avg(audio) >= 0.5 FROM (SELECT `+isAudio+` AS audio FROM items i
-		 WHERE i.source_id = s.id ORDER BY i.published DESC LIMIT 10)), 0), s.picture, s.about, sub.shows, sub.notify
+		 WHERE i.source_id = s.id ORDER BY i.published DESC LIMIT 10)), 0), s.picture, s.about, sub.shows, sub.notify,
+		coalesce((SELECT substr(w.text, 1, 300) FROM watched_pages w WHERE w.source_id = s.id), '')
 		FROM subscriptions sub JOIN sources s ON s.id = sub.source_id LEFT JOIN folder_ways w ON w.folder = sub.folder
 		ORDER BY `+arranged, now.Unix(), now.Unix())
 	if err != nil {
@@ -338,7 +379,7 @@ func (s *Store) subscriptions(ctx context.Context, now time.Time, listed string)
 	var all []Subscription
 	for rows.Next() {
 		var sub Subscription
-		src, err := scanSource(rows, &sub.Name, &sub.Folder, &chosen, &sub.Pages, &since, &sub.Unread, &sub.Episodes, &sub.Podcast, &sub.Picture, &sub.About, &sub.Shows, &sub.Notify)
+		src, err := scanSource(rows, &sub.Name, &sub.Folder, &chosen, &sub.Pages, &since, &sub.Unread, &sub.Episodes, &sub.Podcast, &sub.Picture, &sub.About, &sub.Shows, &sub.Notify, &sub.Says)
 		if err != nil {
 			return nil, err
 		}

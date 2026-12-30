@@ -10,6 +10,7 @@ import { LoginFields, loginLine } from './Login'
 import { Follows } from './Follows'
 import { MailSource } from './Mail'
 import { SourceAvatar, siteOf } from './parts'
+import { WatchPage } from './WatchPage'
 
 /** Following a source is a decision, so Read shows it before it is taken: what the source is, how much it writes, its
  * latest articles, where it will land and when it reaches the five, and the sites it cites, to follow next. */
@@ -28,7 +29,10 @@ export function AddSource({
   seen,
   again = false,
   asks = false,
+  watching: watches = false,
 }: {
+  /** The page is followed for what changes in it, or about to be. */
+  watching?: boolean
   /** The address is known to ask for a name and a password (the workbench). */
   asks?: boolean
   /** The address is of a page followed already: only which of its links are its articles is chosen again. */
@@ -62,6 +66,8 @@ export function AddSource({
   // Set once the site asks for a name and a password, and kept for as long as the address stays the same.
   const [login, setLogin] = useState<Login | undefined>(asks ? { name: '', password: '' } : undefined)
   const [others, setOthers] = useState(false)
+  // A page to be told about when it changes: asked for, or all that can be done with one that has no feed.
+  const [watching, setWatching] = useState<false | { noFeed?: Preview }>(watches ? {} : false)
   const [busy, setBusy] = useState(false)
   const [problem, setProblem] = useState('')
   const lang = document.documentElement.lang || 'en'
@@ -80,6 +86,11 @@ export function AddSource({
         // The address that asks, which a redirect may have led to: they go to that site and no other.
         if (err.url) setUrl(err.url)
         setLogin({ name: '', password: '' })
+      } else if (err instanceof Refusal && err.code === 'no_feed' && !demo) {
+        await api.previewSource(address, login, { watch: 'page' }).then(
+          (page) => setWatching({ noFeed: page.preview }),
+          (e: unknown) => setProblem(refused(e instanceof Refusal && e.code === 'no_text' ? err : e, words)),
+        )
       } else setProblem(refused(err, words))
     } finally {
       setBusy(false)
@@ -88,7 +99,7 @@ export function AddSource({
   useEffect(() => {
     // A shared page is looked at as soon as the dialog opens: the external system is the server's preview.
     // oxlint-disable-next-line react/set-state-in-effect
-    if (address && !seen && !asks) void look(address)
+    if (address && !seen && !asks && !watches) void look(address)
     // Once, for the address it opened with.
     // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, [address])
@@ -119,7 +130,7 @@ export function AddSource({
   const name = p?.title || (p ? siteOf(p.siteUrl || p.url) : '')
   return (
     <Dialog
-      title={again ? words.pagePart : words.addSource}
+      title={again ? (watching ? words.watching.what : words.pagePart) : words.addSource}
       onClose={onClose}
       words={words}
       help={
@@ -130,7 +141,7 @@ export function AddSource({
         )
       }
     >
-      {!address && !others && (
+      {!address && !others && !watching && (
         <SegmentedControl
           className="mb-1 w-full"
           label={words.addSource}
@@ -160,6 +171,18 @@ export function AddSource({
           folders={folders}
           onBack={() => setOthers(false)}
           onFollowed={(n) => onManyFollowed?.(n)}
+        />
+      ) : watching ? (
+        <WatchPage
+          words={words}
+          url={url}
+          login={login}
+          folders={folders}
+          seen={watching.noFeed ?? (watches ? seen : undefined)}
+          noFeed={!!watching.noFeed}
+          again={again}
+          onBack={() => (again ? onClose() : setWatching(false))}
+          onAdded={onAdded}
         />
       ) : (
         <form className="flex flex-col gap-5" onSubmit={submit}>
@@ -307,6 +330,12 @@ export function AddSource({
                 <Button variant="ghost" size="sm" className="self-start" onClick={() => setOthers(true)}>
                   <Icon name="users" size="sm" />
                   {words.whomTheyFollow}
+                </Button>
+              )}
+              {!demo && !again && !p.network && (
+                <Button variant="ghost" size="sm" className="self-start" onClick={() => setWatching({})}>
+                  <Icon name="bell" size="sm" />
+                  {words.watching.offer}
                 </Button>
               )}
               {p.cites.length > 0 && (

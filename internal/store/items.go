@@ -405,7 +405,7 @@ var itemColumns = `i.id, i.source_id, ` + sourceName + `, i.url, i.title, i.auth
 	coalesce((SELECT m.title FROM memory_echoes e JOIN memory m ON m.id = e.memory_id
 	 WHERE e.item_id = i.id ORDER BY e.score DESC LIMIT 1), ''), coalesce(st.opened_at, 0),
 	(SELECT f.more FROM pick_feedback f WHERE f.item_id = i.id),
-	coalesce(p.content, '') != '', coalesce(p.said, 0), coalesce(p.said_by, ''), i.transcript_url, coalesce(p.tries, 0), coalesce(p.tried_at, 0), coalesce(p.refused, 0), coalesce(sub.pages, ''), coalesce(sub.proxy, 0),
+	coalesce(p.content, '') != '', coalesce(p.said, 0), coalesce(p.said_by, ''), i.transcript_url, coalesce(p.tries, 0), coalesce(p.tried_at, 0), coalesce(p.refused, 0), iif(s.watch != '', 'never', coalesce(sub.pages, '')), coalesce(sub.proxy, 0),
 	i.enclosure_seconds, coalesce(st.heard, 0), coalesce(st.heard_at, 0), coalesce(st.place, 0), i.fetched_at,
 	CASE WHEN i.picture = '' AND ` + isAudio + ` THEN (SELECT f.picture FROM sources f WHERE f.id = i.source_id) ELSE i.picture END,
 	coalesce((SELECT max(e.until) FROM item_edits e WHERE e.item_id = i.id AND e.page = (coalesce(p.content, '') != '')), 0)`

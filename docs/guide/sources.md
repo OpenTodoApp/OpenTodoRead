@@ -27,6 +27,23 @@ You see the articles it found before you follow it. If they are not the right on
 - When the page changes shape, Read finds the articles again by those it knows. If it cannot, the source is among those **not working**.
 - Read runs no scripts and fills in no sign-in page, so a page that is empty without them cannot be followed.
 
+## A page that changes
+
+Follow a page to know when it changes, such as the price of a lamp, a “Sold out” or the terms of a service. Write its address in **Add a source**, look at it, and choose **Tell me when this page changes**. When the page has nothing else to follow, Read proposes it by itself.
+
+Then pick what to watch. Beside each choice you see what it says now.
+
+- **The price**, when the shop states it for search engines, as many do.
+- **The whole page**: its text, without menus, footers and cookie notices.
+- **A piece of the page**: write some words that are on it, such as `Sold out`, and choose **Find**. Read watches the piece they are in.
+
+Each change is an article: `€49 → €39` in the list, and inside it the old words struck through and the new ones underlined. Tick **Notify my devices** to know at once. To watch something else on the page, open the source here and choose **Change**.
+
+- A page is looked at every three hours, unless you choose otherwise. What came and went in between is not seen.
+- “5 minutes ago”, a new count of views and lines that only moved are not changes. Before telling you, Read looks at the page twice.
+- If the page suddenly says almost nothing, Read waits for the next look: it is often a site being repaired.
+- Read runs no scripts and fills in no sign-in page. Some shops refuse servers, or show another price for another country.
+
 ## A feed with a name and password
 
 A company's blog, a paid podcast or a server of your own may ask for a name and a password. When you add such an address, Read says which site asks and shows where to write them.

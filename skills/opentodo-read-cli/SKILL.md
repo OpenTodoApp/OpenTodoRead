@@ -130,6 +130,8 @@ otr find physics made simple -json   # new sites on the web about a subject, wit
 otr find -refuse https://example.com # never propose a site again, only when they say so
 otr add https://example.com/feed.xml -folder Tech -json
 otr add https://example.com/news -list 'main h2 > a' -json   # a page without a feed, by a part of it from otr preview
+otr preview https://example.com/lamp -watch page -words 'Sold out' -json   # what can be watched of a page: its price, all of it, or the piece with some words
+otr add https://example.com/lamp -watch price -notify on -json   # be told when a page changes: page, price or a piece from otr preview; each change is an article, "€49 → €39"
 otr add https://example.com/private.xml -login ann -json < password.txt   # only when it answers that the site asks for them
 otr follows @ada@mastodon.example -json   # whom an account of Mastodon or Bluesky (@name.bsky.social) follows
 otr follows @ada@mastodon.example -only @bob@mastodon.example -folder People -json   # follow these; -all every one, once they agree

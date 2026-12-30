@@ -1082,6 +1082,18 @@
       }
     }
   }
+  /* What changed in a page that is watched, as in what changed in an article (reader/Edits.tsx). */
+  & del {
+    color: var(--ot-muted);
+    text-decoration-thickness: 1px;
+  }
+  & ins {
+    background: var(--ot-accent-soft);
+    color: var(--ot-text-strong);
+    border-radius: 2px;
+    text-decoration: underline 1px var(--ot-accent);
+    text-underline-offset: 0.25em;
+  }
   & mark[data-mark] {
     background: var(--color-highlight);
     color: var(--ot-highlight-text);
