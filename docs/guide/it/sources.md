@@ -70,6 +70,15 @@ Se un podcast non pubblica la trascrizione, può scriverla un tuo modello che tr
 
 L’audio passa dal tuo server, così chi ospita il podcast non sa chi ascolta. La demo non ne fa sentire.
 
+## Farti avvisare
+
+Scegli **Avvisami dei nuovi articoli** dietro i tre puntini della lista di una fonte, o nella sua scheda in **Fonti**, e ogni suo nuovo articolo è una notifica sui [dispositivi che hai autorizzato](watchers.md). Per esempio, un blog che scrive due volte al mese e che non vuoi mai perdere.
+
+- Comincia da adesso. Toccare una notifica apre il suo articolo.
+- Quando ne arrivano più di tre insieme, la notifica è una sola, con il titolo del più recente e quanti altri ce ne sono.
+- Un articolo che una [regola](rules.md) segna letto, o su un argomento che hai silenziato, non ti avvisa.
+- **Impostazioni › Notifiche** elenca le fonti che avvisano, e ne aggiunge una.
+
 ## Quali hanno bisogno di cura
 
 - **Non funzionano**: l’ultimo scaricamento è fallito. La fonte dice perché. Se è `403` e il sito si apre nel tuo browser, forse il sito rifiuta l’indirizzo del tuo server: può aiutare un proxy (vedi sotto).

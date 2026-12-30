@@ -8,12 +8,15 @@ import WidgetKit
 struct ReadApp: App {
     @StateObject private var model = AppModel()
 
+    init() { News.shared.start() }
+
     var body: some Scene {
         WindowGroup {
             RootView()
                 .environmentObject(model)
                 .onOpenURL { model.open($0) }
         }
+        .backgroundTask(.appRefresh(News.task)) { await News.shared.run() }
     }
 }
 
@@ -27,6 +30,10 @@ final class AppModel: ObservableObject {
     init() {
         ClientIdentity.forget(unlessFor: origin)
         WidgetServer.forget(unlessFor: origin)
+        News.shared.opens = { [weak self] path in
+            guard let self, let origin = self.origin else { return }
+            self.pending = URL(string: origin + path)
+        }
     }
 
     func connected(_ origin: String) {
@@ -38,6 +45,7 @@ final class AppModel: ObservableObject {
 
     func changeServer() {
         Prefs.origin = nil
+        News.shared.off()
         ClientIdentity.forget()
         WidgetServer.end()
         Snapshot.clear()
@@ -75,6 +83,13 @@ struct RootView: View {
             }
         }
         .background(StatusBarInstaller())
-        .onChange(of: phase) { _, now in if now == .active { model.takeShared() } }
+        .onChange(of: phase) { _, now in
+            if now == .active {
+                model.takeShared()
+                Task { await News.shared.ask() }
+            } else if now == .background {
+                News.shared.schedule()
+            }
+        }
     }
 }

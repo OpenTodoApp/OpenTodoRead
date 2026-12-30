@@ -4,6 +4,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Notifications (News): asked of the person when they turn them on; after a restart the app goes on asking the server. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- Which browsers there are, and which have Custom Tabs: signing in with a provider opens in one of them by name. -->
     <queries>
@@ -63,6 +67,10 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/widget_today" />
         </receiver>
+        <service
+            android:name=".NewsJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
         <activity
             android:name=".SetupActivity"
             android:exported="false"

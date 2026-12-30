@@ -1306,12 +1306,21 @@ export const en = {
   viewNothingBody: 'What matches these filters will show here.',
   watcherNothing: 'Nothing found yet',
   watcherNothingBody: 'New articles with these words will show here, and a dot will say so.',
-  // Notifications of watchers
+  // Notifications
   notifications: 'Notifications',
-  notificationsLine: 'Which watchers notify you, and on which devices',
+  notificationsLine: 'What notifies you, and on which devices.',
   watcherNotify: 'Notify my devices',
-  notifyCarried:
-    'Sent encrypted through your browser’s maker (Google, Apple, Mozilla…), which sees the device and the time, never the text.',
+  /** How notifications reach this device: through its browser, or the phone app that asks for them. */
+  notifyWay: (asks?: 'android' | 'iphone'): string =>
+    asks === 'android'
+      ? 'The app asks your server about every 15 minutes, with nobody in between. A phone at rest can make it later.'
+      : asks === 'iphone'
+        ? 'The app asks your server in the background, with nobody in between. iOS decides when: it can be hours.'
+        : 'Sent encrypted through your browser’s maker (Google, Apple, Mozilla…), which sees the device and the time, never the text.',
+  notifyArticles: 'Notify new articles',
+  notifyEpisodes: 'Notify new episodes',
+  notifyNow: (name: string) => `${name} will notify you`,
+  notifyNoMore: (name: string) => `${name} no longer notifies you`,
   notifyHere: 'Allow notifications',
   thisDevice: 'This device',
   otherDevices: 'Other devices',
@@ -1325,6 +1334,18 @@ export const en = {
     refused:
       'The notification service of this browser did not take it. Switch notifications off and on again here, then retry.',
   },
+  notifyTriedApp: {
+    sending: 'Asking your server…',
+    arrived: 'It arrived. If you saw nothing, look at Read in the phone’s notification settings.',
+    lost: 'The test did not arrive. Try again in a moment.',
+    refused: 'The app could not ask your server. Try again in a moment.',
+  },
+  notifyBlockedApp:
+    'This phone does not let Read notify you. Allow notifications for Read in the phone’s settings, then try again.',
+  notifyFailedApp: 'The app could not ask your server. Try again in a moment.',
+  notifySourcesLine: 'A notification for each new article, on the devices you allowed.',
+  notifyAddSource: 'Choose a source',
+  notifyNoSources: 'You follow no source yet.',
   notifyWatchersLine: 'Each one switched on notifies every device you allowed.',
   notifyNoWatchers: 'You have no watchers yet. Search for something and choose Watch.',
   notifyBlocked:
@@ -1335,7 +1356,7 @@ export const en = {
   notifyProblem: 'The last one did not arrive.',
   notifyHurdle: (why: string) =>
     ({
-      app: 'The app from the store cannot be notified. Open Read in this phone’s browser and allow it there.',
+      app: 'This version of the app cannot be notified. Update it, or open Read in this phone’s browser and allow it there.',
       install:
         'On an iPhone or iPad, add Read to the Home Screen first (Share, then Add to Home Screen) and open it from there.',
       https: 'This needs an https address.',
@@ -3163,12 +3184,21 @@ export const it: Words = {
   viewNothingBody: 'Quello che passa questi filtri comparirà qui.',
   watcherNothing: 'Ancora niente',
   watcherNothingBody: 'I nuovi articoli con queste parole compaiono qui, e un punto te lo dice.',
-  // Notifications of watchers
+  // Notifications
   notifications: 'Notifiche',
-  notificationsLine: 'Quali osservatori ti avvisano, e su quali dispositivi',
+  notificationsLine: 'Che cosa ti avvisa, e su quali dispositivi.',
   watcherNotify: 'Avvisa i miei dispositivi',
-  notifyCarried:
-    'Passano cifrate da chi fa il browser (Google, Apple, Mozilla…), che vede il dispositivo e l’ora, mai il testo.',
+  /** How notifications reach this device: through its browser, or the phone app that asks for them. */
+  notifyWay: (asks?: 'android' | 'iphone'): string =>
+    asks === 'android'
+      ? 'L’app chiede al tuo server ogni 15 minuti circa, senza nessuno nel mezzo. Un telefono a riposo può tardare di più.'
+      : asks === 'iphone'
+        ? 'L’app chiede al tuo server in background, senza nessuno nel mezzo. Decide iOS quando: possono passare ore.'
+        : 'Passano cifrate da chi fa il browser (Google, Apple, Mozilla…), che vede il dispositivo e l’ora, mai il testo.',
+  notifyArticles: 'Avvisami dei nuovi articoli',
+  notifyEpisodes: 'Avvisami dei nuovi episodi',
+  notifyNow: (name: string) => `${name} ti avviserà`,
+  notifyNoMore: (name: string) => `${name} non ti avvisa più`,
   notifyHere: 'Permetti le notifiche',
   thisDevice: 'Questo dispositivo',
   otherDevices: 'Altri dispositivi',
@@ -3182,6 +3212,18 @@ export const it: Words = {
     refused:
       'Il servizio di notifiche di questo browser non l’ha presa. Spegni e riaccendi qui le notifiche, poi riprova.',
   },
+  notifyTriedApp: {
+    sending: 'Chiedo al tuo server…',
+    arrived: 'È arrivata. Se non hai visto niente, guarda Read nelle impostazioni delle notifiche del telefono.',
+    lost: 'La prova non è arrivata. Riprova tra poco.',
+    refused: 'L’app non è riuscita a chiedere al tuo server. Riprova tra poco.',
+  },
+  notifyBlockedApp:
+    'Questo telefono non permette a Read di avvisarti. Consenti le notifiche di Read nelle impostazioni del telefono, poi riprova.',
+  notifyFailedApp: 'L’app non è riuscita a chiedere al tuo server. Riprova tra poco.',
+  notifySourcesLine: 'Una notifica per ogni nuovo articolo, sui dispositivi che hai autorizzato.',
+  notifyAddSource: 'Scegli una fonte',
+  notifyNoSources: 'Non segui ancora nessuna fonte.',
   notifyWatchersLine: 'Quelli accesi avvisano tutti i dispositivi che hai autorizzato.',
   notifyNoWatchers: 'Non hai ancora osservatori. Cerca qualcosa e scegli Osserva.',
   notifyBlocked:
@@ -3192,7 +3234,7 @@ export const it: Words = {
   notifyProblem: 'L’ultima non è arrivata.',
   notifyHurdle: (why: string) =>
     ({
-      app: 'L’app dello store non può ricevere notifiche. Apri Read nel browser di questo telefono e consentile lì.',
+      app: 'Questa versione dell’app non può ricevere notifiche. Aggiornala, oppure apri Read nel browser di questo telefono e consentile lì.',
       install:
         'Su iPhone o iPad aggiungi prima Read alla schermata Home (Condividi, poi Aggiungi alla schermata Home) e aprilo da lì.',
       https: 'Serve un indirizzo https.',

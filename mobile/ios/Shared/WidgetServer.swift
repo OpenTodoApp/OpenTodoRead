@@ -1,17 +1,19 @@
 import Foundation
 import Security
 
-/// The widget's own way to the server: a key that opens today's five and nothing else (internal/server/widget.go
-/// there), made when the page is signed in and ended with it. A server without it, such as an older one, leaves the
+/// The app's own way to the server: a key that opens today's five and what to notify (Read/News.swift), and nothing
+/// else (internal/server/widget.go there), made when the page is signed in and ended with it. A server without it, such as an older one, leaves the
 /// widget with what the page told the app. Mirrors mobile/android/app/src/main/java/app/opentodo/read/WidgetServer.kt.
 enum WidgetServer {
     struct Key: Codable, Equatable {
         let origin: String
         let key: String
+        /// The server asks for a certificate, which the widget cannot offer: only the app asks with this key.
+        var appOnly: Bool?
     }
 
     static let prefix = "otw_"
-    private static let path = "/api/v1/widget"
+    static let path = "/api/v1/widget"
 
     // MARK: When
 
@@ -49,7 +51,7 @@ enum WidgetServer {
 
     /// Asks for the five when it is time and keeps them, then says when to ask again; nil without a key.
     static func refresh(done: @escaping (Date?) -> Void) {
-        guard let kept = load() else { return done(nil) }
+        guard let kept = load(), kept.appOnly != true else { return done(nil) }
         guard due(Date(), seen: Today.load()?.seen) else { return done(next(after: Date())) }
         let language = Bundle.main.preferredLocalizations.first ?? "en"
         call("GET", kept.origin + path + "/today?lang=" + language, key: kept.key) { status, body in
@@ -77,18 +79,27 @@ enum WidgetServer {
         call("DELETE", kept.origin + path + "/key", key: kept.key) { _, _ in }
     }
 
-    private static func call(_ method: String, _ address: String, key: String, done: @escaping (Int, Data?) -> Void) {
+    static func call(_ method: String, _ address: String, key: String, credential: @escaping (URLProtectionSpace) -> URLCredential? = { _ in nil },
+                     done: @escaping (Int, Data?) -> Void) {
         guard let url = URL(string: address) else { return done(0, nil) }
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         request.httpMethod = method
         request.setValue("Bearer " + key, forHTTPHeaderField: "Authorization")
-        let session = URLSession(configuration: .ephemeral, delegate: Stay(), delegateQueue: nil)
+        let session = URLSession(configuration: .ephemeral, delegate: Stay(credential: credential), delegateQueue: nil)
         session.dataTask(with: request) { data, response, _ in done((response as? HTTPURLResponse)?.statusCode ?? 0, data) }.resume()
         session.finishTasksAndInvalidate()
     }
 
     /// The key is for this server: a redirect is not followed.
     private final class Stay: NSObject, URLSessionTaskDelegate {
+        let credential: (URLProtectionSpace) -> URLCredential?
+        init(credential: @escaping (URLProtectionSpace) -> URLCredential?) { self.credential = credential }
+
+        func urlSession(_ session: URLSession, task: URLSessionTask, didReceive challenge: URLAuthenticationChallenge,
+                        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+            if let mine = credential(challenge.protectionSpace) { completionHandler(.useCredential, mine) } else { completionHandler(.performDefaultHandling, nil) }
+        }
+
         func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                         newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
             completionHandler(nil)

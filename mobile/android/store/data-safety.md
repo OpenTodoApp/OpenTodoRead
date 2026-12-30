@@ -9,14 +9,16 @@ Kept next to the code, so a change to what the app does changes them in the same
 - **Third-party SDKs:** none; AndroidX only (androidx.activity, androidx.webkit).
 - **Analytics, crash reporting, advertising:** none.
 - **Data stored on the device:** the server's address, the web app's own storage and offline copy, and the widget's
-  last five (titles and sources). In app-private storage, excluded from backup, emptied on sign-out and on "Change
+  last five (titles and sources), and the number of the last notification. In app-private storage, excluded from backup, emptied on sign-out and on "Change
   server".
 - **Encrypted in transit?** Yes, https; plain http only for addresses on the local network, after a warning.
 - **Deletion:** the data lives on the person's own server; "Change server" or uninstalling removes what the app kept.
 
 | Permission | Why |
 | --- | --- |
-| `INTERNET` | load Read from the person's server |
+| `INTERNET`, `ACCESS_NETWORK_STATE` | load Read from the person's server, and ask it for news only with a network |
+| `POST_NOTIFICATIONS` | notify new articles, asked for only when the person turns notifications on |
+| `RECEIVE_BOOT_COMPLETED` | go on asking the server for what to notify after the phone restarts |
 
 ## App access
 

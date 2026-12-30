@@ -31,4 +31,6 @@
     <string name="certificate_needed">This server asks for a certificate. Choose the one installed on this phone. If you have not installed it yet, do so in Android\'s settings: search there for “certificate”.</string>
     <string name="certificate_refused">The server did not accept this certificate. Choose another.</string>
     <string name="certificate_choose">Choose certificate</string>
+    <string name="notice_channel">New articles</string>
+    <string name="notice_test">Notifications arrive on this phone.</string>
 </resources>

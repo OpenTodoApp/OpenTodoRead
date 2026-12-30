@@ -4,4 +4,6 @@
     <color name="widget_surface">#FFFFFF</color>
     <color name="widget_text">#111827</color>
     <color name="widget_muted">#6B7280</color>
+    <!-- Read's green, beside a notification. -->
+    <color name="notice">#0F7A5F</color>
 </resources>

@@ -12,7 +12,7 @@ import kotlin.concurrent.thread
 import org.json.JSONObject
 
 /**
- * The widget's own way to the server: a key that opens today's five and nothing else (internal/server/widget.go there),
+ * The app's own way to the server: a key that opens today's five and what to notify, and nothing else (internal/server/widget.go there),
  * made when the page is signed in and ended with it. A server without it, such as an older one, leaves the widget with
  * what the page told the app.
  */
@@ -56,20 +56,35 @@ object WidgetServer {
 
     /** Has the server make the key, with the page's own sign-in, when there is none. Once at a time, off the main thread. */
     fun want(c: Context) {
-        val origin = Prefs.origin(c) ?: return
         if (Prefs.widgetKey(c) != null || !making.compareAndSet(false, true)) return
         thread {
-            val cookie = CookieManager.getInstance().getCookie(origin)
-            val key = cookie?.let {
-                call(c, "POST", "$origin$PATH/key", {
-                    setRequestProperty("Cookie", it)
-                    setRequestProperty("Origin", origin)
-                }) { status, body -> if (status == 200 && body != null) JSONObject(body).optString("key").takeIf { k -> k.startsWith(PREFIX) } else null }
-            }
-            if (key != null && Prefs.origin(c) == origin) {
-                Prefs.setWidgetKey(c, key)
-                making.set(false)
-            } // else not again until the app starts anew: the demo and older servers give none
+            if (key(c)) making.set(false) // else not again until the app starts anew: the demo and older servers give none
+        }
+    }
+
+    /** Whether there is a key, made now when there was none. Blocking. */
+    @Synchronized
+    fun key(c: Context): Boolean {
+        if (Prefs.widgetKey(c) != null) return true
+        val origin = Prefs.origin(c) ?: return false
+        val cookie = CookieManager.getInstance().getCookie(origin) ?: return false
+        val key = call(c, "POST", "$origin$PATH/key", {
+            setRequestProperty("Cookie", cookie)
+            setRequestProperty("Origin", origin)
+        }) { status, body -> if (status == 200 && body != null) JSONObject(body).optString("key").takeIf { it.startsWith(PREFIX) } else null }
+        if (key == null || Prefs.origin(c) != origin) return false
+        Prefs.setWidgetKey(c, key)
+        return true
+    }
+
+    /** What is to be notified (News) after a number, or without one only where to start from. Blocking. */
+    fun news(c: Context, after: Long?): News.Said? {
+        val origin = Prefs.origin(c) ?: return null
+        val key = Prefs.widgetKey(c) ?: return null
+        val from = if (after == null) "" else "?after=$after"
+        return call(c, "GET", "$origin$PATH/news$from", { setRequestProperty("Authorization", "Bearer $key") }) { status, body ->
+            if (status == HttpURLConnection.HTTP_UNAUTHORIZED && Prefs.widgetKey(c) == key) Prefs.setWidgetKey(c, null)
+            News.read(status, body)
         }
     }
 
@@ -78,10 +93,10 @@ object WidgetServer {
         val origin = Prefs.origin(c) ?: return
         val key = Prefs.widgetKey(c) ?: return
         Prefs.setWidgetKey(c, null)
-        thread { call(c, "DELETE", "$origin$PATH/key", { setRequestProperty("Authorization", "Bearer $key") }) { _, _ -> null } }
+        thread { call(c, "DELETE", "$origin$PATH/key", { setRequestProperty("Authorization", "Bearer $key") }) { _, _ -> } }
     }
 
-    private fun call(c: Context, method: String, url: String, prepare: HttpURLConnection.() -> Unit, read: (Int, String?) -> String?): String? = try {
+    private fun <T> call(c: Context, method: String, url: String, prepare: HttpURLConnection.() -> Unit, read: (Int, String?) -> T?): T? = try {
         val h = URL(url).openConnection() as HttpURLConnection
         ClientCert.secure(c, h)
         h.requestMethod = method

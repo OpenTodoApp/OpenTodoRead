@@ -4,13 +4,14 @@ import android.content.Context
 import java.time.Instant
 
 /** What the app keeps: the server's origin, the last five the page told it for the widget, its canvas's colour,
- * the key its widget asks the server with, and the name of the certificate chosen for the server. */
+ * the key it asks the server with, how far it has notified, and the name of the certificate chosen for the server. */
 object Prefs {
     private const val FILE = "read"
     private const val ORIGIN = "origin"
     private const val TODAY = "today"
     private const val SEEN = "seen"
     private const val WIDGET_KEY = "widgetKey"
+    private const val NEWS = "news"
     private const val BARS = "bars"
     private const val CERTIFICATE = "certificate"
     private const val CERTIFICATE_FOR = "certificateFor"
@@ -23,7 +24,7 @@ object Prefs {
         prefs(c).edit().apply {
             if (origin == null) remove(ORIGIN) else putString(ORIGIN, origin)
             // Another server's five are not this one's.
-            remove(TODAY).remove(SEEN).remove(WIDGET_KEY)
+            remove(TODAY).remove(SEEN).remove(WIDGET_KEY).remove(NEWS)
         }.apply()
     }
 
@@ -42,6 +43,13 @@ object Prefs {
 
     fun setWidgetKey(c: Context, key: String?) {
         prefs(c).edit().apply { if (key == null) remove(WIDGET_KEY) else putString(WIDGET_KEY, key) }.apply()
+    }
+
+    /** The number of the last notification had from the server; null while notifications are off. */
+    fun news(c: Context): Long? = prefs(c).takeIf { it.contains(NEWS) }?.getLong(NEWS, 0)
+
+    fun setNews(c: Context, upTo: Long?) {
+        prefs(c).edit().apply { if (upTo == null) remove(NEWS) else putLong(NEWS, upTo) }.apply()
     }
 
     /** Android's name for the certificate chosen for this server ("host:port"), and for no other. */

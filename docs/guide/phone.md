@@ -31,7 +31,10 @@ Some people put a proxy in front of their server that lets in only the devices w
 
 ## Notifications
 
-- The app is not notified. To be told when a [watcher](watchers.md) finds something, open Read in the phone's browser and allow it there.
+- Turn on **Allow notifications** in **Settings › Notifications**, or on a [watcher](watchers.md) or a [source](sources.md). The phone asks you once.
+- The app asks your server itself, with nobody in between, so a notification can be late. **On Android** it asks about every 15 minutes, and less often while the phone is at rest. **On iPhone** iOS decides when, from how often you open Read: it can be hours. Opening Read asks at once.
+- To be told within minutes, allow Read in the phone's browser instead: the maker of the browser then carries each notification, encrypted.
+- If nothing comes on Android, some phones stop the apps you have not opened for a while: in the phone's settings, let Read run in the background.
 
 ## Zoom
 
@@ -40,4 +43,4 @@ Some people put a proxy in front of their server that lets in only the devices w
 
 ## What the app keeps
 
-Only the server's address, the widget's five, the certificate you chose, and a key with which the widget asks for the five: it opens nothing else, and stops working when you sign out. It is all on the phone. Nothing goes to anyone but your server.
+Only the server's address, the widget's five, the certificate you chose, and a key with which the app asks for the five and for what to notify: it opens nothing else, and stops working when you sign out. It is all on the phone. Nothing goes to anyone but your server.

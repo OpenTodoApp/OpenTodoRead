@@ -30,4 +30,6 @@
     <string name="certificate_needed">Questo server chiede un certificato. Scegli quello installato su questo telefono. Se non l\'hai ancora installato, fallo nelle impostazioni di Android: cerca lì “certificato”.</string>
     <string name="certificate_refused">Il server non ha accettato questo certificato. Scegline un altro.</string>
     <string name="certificate_choose">Scegli certificato</string>
+    <string name="notice_channel">Nuovi articoli</string>
+    <string name="notice_test">Le notifiche arrivano su questo telefono.</string>
 </resources>

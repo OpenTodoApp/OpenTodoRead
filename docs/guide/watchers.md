@@ -25,16 +25,16 @@ A search of [filters](search.md) alone, such as the podcasts under 15 minutes, i
 
 ## Notifications
 
-Tick **Notify my devices** on a watcher and, when it finds something, your phone or computer says so, also with Read closed. It is off until you turn it on, and nothing else in Read notifies you.
+Tick **Notify my devices** on a watcher and, when it finds something, your phone or computer says so, also with Read closed. A [source](sources.md) can notify you of each new article too. It is all off until you turn it on.
 
-- Each device is allowed on its own: ticking the box asks the browser you are using. **Settings › Notifications** has all of them, a switch for each watcher and a test.
+- Each device is allowed on its own: ticking the box asks the browser or the app you are using. **Settings › Notifications** has all of them, a switch for each watcher and for the sources that notify, and a test.
 - Several finds close together make one notification, at most every 5 minutes, and a new one takes the place of the last. Touching it opens what the watcher found.
 - If the test does not arrive, the page says where it stopped. When it did arrive and you saw nothing, the computer or phone is hiding it: on a Mac, look in **System Settings › Notifications** for your browser, and check that no Focus is on.
-- On an iPhone or iPad, first add Read to the Home Screen (**Share**, then **Add to Home Screen**) and open it from there. Read must be at an https address.
-- The apps from the stores cannot be notified: that would need a server of ours in the middle, and there is none. Allow Read in the phone's browser instead.
+- In the browser of an iPhone or iPad, first add Read to the Home Screen (**Share**, then **Add to Home Screen**) and open it from there. Read must be at an https address.
+- In the [phone apps](phone.md) notifications come later than in a browser: there is no server of ours in the middle, so the app asks yours now and then.
 - Signing out on a device, or changing your password on another one, ends its notifications. So does not opening Read there for 90 days.
 
-A notification travels from your server through the service of whoever makes the browser: Google for Chrome, Apple for Safari, Mozilla for Firefox. It is encrypted for your browser. That service knows which device gets one, when, from which server and how long it is, never what it says.
+To a browser, a notification travels from your server through the service of whoever makes the browser: Google for Chrome, Apple for Safari, Mozilla for Firefox. It is encrypted for your browser. That service knows which device gets one, when, from which server and how long it is, never what it says. The phone apps ask your server directly, and nobody else knows.
 
 ## Being told elsewhere
 

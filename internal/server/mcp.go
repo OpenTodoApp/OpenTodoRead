@@ -415,7 +415,7 @@ var mcpTools = []schema{
 		"inputSchema": object([]string{"id"}, schema{"id": str("A source id from source_care or list_sources."), "login": loginSchema,
 			"forget": schema{"type": "boolean", "description": "True, without login, to forget them."}})},
 	{"name": "change_sources", "title": "Change sources", "annotations": changes,
-		"description": "One change to up to 500 sources at once: folder (a name, empty for none), every (minutes between fetches: 15, 30, 60, 180, 360, 720 or 1440, 0 for the person's default), weight (their room in the five, -2 to 2), pages (when their articles are read whole from their own pages: opened, the default, always as soon as they arrive, or never), proxy (true reads them through the proxy named in OTR_PROXY, for sites that refuse the server; false directly), or unfollow. Exactly one change per call. Only when the person asks; tell them what changed.",
+		"description": "One change to up to 500 sources at once: folder (a name, empty for none), every (minutes between fetches: 15, 30, 60, 180, 360, 720 or 1440, 0 for the person's default), weight (their room in the five, -2 to 2), pages (when their articles are read whole from their own pages: opened, the default, always as soon as they arrive, or never), proxy (true reads them through the proxy named in OTR_PROXY, for sites that refuse the server; false directly), notify (true sends the devices the person allowed a notification for every new article; if list_watchers names no device, tell the person to allow one in Settings › Notifications), or unfollow. Exactly one change per call. Only when the person asks; tell them what changed.",
 		"inputSchema": object([]string{"ids"}, schema{
 			"ids":      schema{"type": "array", "items": schema{"type": "string"}, "minItems": 1, "maxItems": 500, "description": "Source ids from source_care or list_sources."},
 			"folder":   str("The folder to move them to."),
@@ -423,6 +423,7 @@ var mcpTools = []schema{
 			"weight":   schema{"type": "integer", "minimum": -2, "maximum": 2},
 			"pages":    schema{"type": "string", "enum": []string{"opened", "always", "never"}},
 			"proxy":    schema{"type": "boolean"},
+			"notify":   schema{"type": "boolean"},
 			"unfollow": schema{"type": "boolean"},
 		})},
 	{"name": "arrange_sources", "title": "The order of folders and sources", "annotations": changes,
@@ -1477,6 +1478,7 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 			Weight   *int
 			Pages    *string
 			Proxy    *bool
+			Notify   *bool
 			Unfollow bool
 		}
 		if err := decode(&in); err != nil {

@@ -56,8 +56,8 @@ for people who run Read and the disclosure policy.
 | Fetched text → browser | Article HTML, letters, titles, summaries | Whoever wrote the feed or the newsletter |
 | Fetched text → AI | Questions, summaries, passages, translations, tags, collections, rules on what articles are about, the five, ordering the memory | Whoever wrote the feed, trying to steer the model |
 | Host → data | `/data` volume | The operator, a backup, a stolen disk |
-| Page → phone app | The bridge (`web/src/appShell.ts`): today's five, sign-out | The saved server's own page only: Android's web message listener and iOS's message handler accept the saved origin's main frame; an article's embedded page of another origin is not heard |
-| Phone widget → server | `/api/v1/widget/today`, with the widget's own key (`internal/server/widget.go`) | Whoever holds the key reads the titles, sources and reading state of today's five, and nothing else |
+| Page → phone app | The bridge (`web/src/appShell.ts`): today's five, sign-out, notifications on and off | The saved server's own page only: Android's web message listener and iOS's message handler accept the saved origin's main frame; an article's embedded page of another origin is not heard |
+| Phone app → server | `/api/v1/widget/today` and `/api/v1/widget/news`, with the widget's own key (`internal/server/widget.go`) | Whoever holds the key reads the titles, sources and reading state of today's five, and the notifications of the last days once the person allowed that phone, and nothing else |
 | Phone app → a server that asks for a certificate | `ClientIdentity.swift`, `ClientCert.kt`: the certificate the person chose, offered to the host and port it was chosen for and to no other (`ClientIdentityTests.testOnlyForItsServerAndForgotten`) | The person's own server or its proxy |
 
 ## Attacker profiles
@@ -452,13 +452,17 @@ A feed, a site, or whoever controls its DNS.
   `<data>/secrets/server.json` (VAPID), the only key that browser accepts (`internal/push`); its address must be https and
   passes the same `outbound` rules, when it is allowed and when it is used; allowing, removing and trying a device are
   `humansOnly()`; a device is a row tied to its session, which goes with it on sign-out, a password change or 90 days
-  unused; the answers never carry a device's address or keys, nor does the log. `demoDenied()` throughout.
+  unused; the answers never carry a device's address or keys, nor does the log. `demoDenied()` throughout. The phone
+  apps have no push service: they ask `/api/v1/widget/news` themselves, over the connection to the saved server alone,
+  and get something only while a device of the same sign-in is allowed. What they show is text, and touching it opens an
+  address of the saved server. The page can turn the app's notifications on only through the phone's own question.
 - **Verified by:** `TestTheExampleOfTheRFC`, `TestWrite` (`internal/push/push_test.go`), `TestWatchersNotifyDevices`,
-  `TestDevicesAreAllowedByThePerson`, `TestTheDemoNotifiesNoOne` (`internal/server/push_test.go`).
+  `TestDevicesAreAllowedByThePerson`, `TestTheDemoNotifiesNoOne` (`internal/server/push_test.go`),
+  `TestTheAppIsToldWhatWatchersFound`, `TestSourcesNotifyEachArticle` (`internal/server/notices_test.go`), `NewsTest.kt`, `ReadTests.testWhatTheServerSaysToNotify`.
 - **Not defended:** the push service (Google, Apple, Mozilla, or whoever the browser names) learns which device is
   notified, when, how long the message is and this server's network address. A notification shows an article's title on
-  a locked screen, as the phone is set to. A token can turn a watcher's notifications on or off, for the devices the
-  person allowed. Whoever has a copy of the data folder can notify those devices.
+  a locked screen, as the phone is set to. A token can turn a watcher's or a source's notifications on or off, for the devices
+  the person allowed. Whoever has a copy of the data folder can notify those devices.
 
 ### The OpenTodo a person links
 
@@ -647,6 +651,6 @@ An operator, a backup, a stolen disk.
 | Rate limit per address only, untested | One account, argon2id | Per-account lockout and a test |
 | A copy of the reading data stays on the device for offline, with the articles kept, put off or of sources read whole, and their images (`web/public/sw.js`, `web/src/offline/copy.ts`) | Reading without a network is the point; it is the person's own device | Deleted on signing out, on any 401 and with the switch in the settings; a shared computer should sign out |
 | The iPhone app keeps a copy of the last page it showed, to open without a network (`mobile/ios/Read/Snapshot.swift`) | The iPhone app has no service worker (no app-bound domain), and reading on a train is the point | In the app's own caches with complete file protection; shown with its scripts off; removed on signing out and on changing server, also when it was still being made (`ReadTests.testWhatTheAppLastShowedIsKeptAndForgotten`, `testAnArchiveThatEndsAfterSigningOutIsNotKept`) |
-| The phone apps keep a key for the widget (`WidgetServer.swift`, `WidgetServer.kt`) | A widget has no session, and a token opens nearly everything | It opens today's five and nothing else, as no other key opens its routes (`TestTheWidgetAsksForTheFiveWithItsOwnKey`); 256 random bits, kept on the server as a hash, tied to the phone's sign-in and gone with it. On the iPhone in the keychain that the app and its extensions share, on Android in the app's private storage, out of backups on both; sent only to the saved server, and no redirect is followed. Asking can make the server choose the five of the day, which with a request of the person's own uses their AI at most once a day |
+| The phone apps keep a key for the widget (`WidgetServer.swift`, `WidgetServer.kt`) | A widget has no session, and a token opens nearly everything | It opens today's five and, on a phone the person allowed to notify, what to notify, as no other key opens its routes (`TestTheWidgetAsksForTheFiveWithItsOwnKey`); 256 random bits, kept on the server as a hash, tied to the phone's sign-in and gone with it. On the iPhone in the keychain that the app and its extensions share, on Android in the app's private storage, out of backups on both; sent only to the saved server, and no redirect is followed. Asking can make the server choose the five of the day, which with a request of the person's own uses their AI at most once a day |
 | The iPhone app keeps the key of the certificate a server asks for (`mobile/ios/Read/ClientIdentity.swift`) | iOS lets no app use the certificates installed in Settings | In the app's keychain, on that device only and out of backups, readable once the phone was unlocked after starting; the `.p12` and its password are not kept; removed on changing server. On Android the key stays in Android's store and the app keeps its name. A stolen, unlocked phone can use it: revoke that certificate at the proxy |
 | `X-Forwarded-For` believed from any private address | Coolify and Docker proxies are on a private network | A trusted-proxy list, as `OPENTODO_TRUSTED_PROXIES` |

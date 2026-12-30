@@ -710,6 +710,20 @@ var migrations = []string{
 	   seen_at INTEGER NOT NULL,
 	   PRIMARY KEY (watcher_id, sum)
 	 ) STRICT, WITHOUT ROWID;`,
+	// 66: sources that notify, phone apps that are notified by asking, and what they are told (notices.go).
+	`ALTER TABLE subscriptions ADD COLUMN notify INTEGER NOT NULL DEFAULT 0;
+	 ALTER TABLE subscriptions ADD COLUMN notify_from INTEGER NOT NULL DEFAULT 0; -- the last item told, or -1 until its first fetch
+	 ALTER TABLE push_devices ADD COLUMN app INTEGER NOT NULL DEFAULT 0; -- a phone app: it asks, and has no address
+	 CREATE TABLE notices (
+	   id INTEGER PRIMARY KEY AUTOINCREMENT, -- counts on, so that a phone asks for what comes after the last it had
+	   watcher TEXT NOT NULL DEFAULT '', -- of a watcher, else of a source
+	   source TEXT NOT NULL DEFAULT '',
+	   item INTEGER NOT NULL, -- the newest article it tells of
+	   more INTEGER NOT NULL DEFAULT 0, -- how many others
+	   title TEXT NOT NULL,
+	   body TEXT NOT NULL,
+	   made_at INTEGER NOT NULL
+	 ) STRICT;`,
 }
 
 const databaseFile = "read.db"

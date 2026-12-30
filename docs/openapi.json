@@ -13105,6 +13105,9 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "app": {
+                            "type": "boolean"
+                          },
                           "here": {
                             "type": "boolean"
                           },
@@ -13182,6 +13185,9 @@
               "schema": {
                 "additionalProperties": false,
                 "properties": {
+                  "app": {
+                    "type": "boolean"
+                  },
                   "auth": {
                     "type": "string"
                   },
@@ -13209,6 +13215,9 @@
                         "allowedAt": {
                           "format": "date-time",
                           "type": "string"
+                        },
+                        "app": {
+                          "type": "boolean"
                         },
                         "here": {
                           "type": "boolean"
@@ -13274,7 +13283,7 @@
             "session": []
           }
         ],
-        "summary": "Allows the browser that asks to be notified, at the address its push service gave it.",
+        "summary": "Allows the browser that asks to be notified, at the address its push service gave it, or with `app` the phone app it is in, which asks for its notifications itself.",
         "tags": [
           "Watchers"
         ]
@@ -17168,6 +17177,9 @@
                     },
                     "type": "array"
                   },
+                  "notify": {
+                    "type": "boolean"
+                  },
                   "pages": {
                     "type": "string"
                   },
@@ -17298,6 +17310,9 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "notify": {
+                            "type": "boolean"
+                          },
                           "opened30": {
                             "type": "integer"
                           },
@@ -17391,6 +17406,16 @@
               }
             },
             "description": "Unauthorized: `signed_out`"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
           },
           "404": {
             "content": {
@@ -19118,6 +19143,9 @@
                           "nextFetch": {
                             "format": "date-time",
                             "type": "string"
+                          },
+                          "notify": {
+                            "type": "boolean"
                           },
                           "opened30": {
                             "type": "integer"
@@ -23129,6 +23157,9 @@
                   "name": {
                     "type": "string"
                   },
+                  "notify": {
+                    "type": "boolean"
+                  },
                   "web": {
                     "type": "boolean"
                   },
@@ -23575,6 +23606,96 @@
           }
         ],
         "summary": "Makes the key of the widget on the phone signed in, in place of the one it had: it opens the five for the widget and nothing else, and ends with the phone's sign-in. In the app: a token cannot.",
+        "tags": [
+          "Your five"
+        ]
+      }
+    },
+    "/api/v1/widget/news": {
+      "get": {
+        "description": "With the key of a phone's widget, `otw_…`, as the bearer, and nothing else.",
+        "operationId": "getWidgetNews",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "after",
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "news": {
+                      "items": {
+                        "properties": {
+                          "body": {
+                            "type": "string"
+                          },
+                          "item": {
+                            "type": "integer"
+                          },
+                          "source": {
+                            "type": "string"
+                          },
+                          "tag": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "watcher": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "body",
+                          "tag",
+                          "title"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "on": {
+                      "type": "boolean"
+                    },
+                    "upTo": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "news",
+                    "on",
+                    "upTo"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `widget_key`"
+          }
+        },
+        "security": [
+          {
+            "widget": []
+          }
+        ],
+        "summary": "What a phone app has to notify, with its widget's key as the bearer: what came after the number `after`, and `upTo`, the number to ask from the next time; without `after`, only that. `on` is false when the app is not among the devices the person allowed.",
         "tags": [
           "Your five"
         ]

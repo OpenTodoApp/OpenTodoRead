@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react'
 import { api, Refusal, type Device } from '../api'
-import { inApp } from '../appShell'
+import { inApp, tellApp } from '../appShell'
+import type { Words } from '../i18n/words'
+import { appNotifies, askApp } from './app'
 
-// Notifications of watchers on this device, with the browser's own Web Push (OpenSpec: watchers, "Allowing a device").
+// Notifications on this device, with the browser's own Web Push (OpenSpec: watchers, "Allowing a device").
 // The browser asks the person, gives an address at its maker's push service, and the server keeps it with the sign-in.
-// The service worker (public/sw.js) shows what comes.
+// The service worker (public/sw.js) shows what comes. In the phone apps the app does it all (app.ts).
 
-/** What keeps this browser from being notified: one of the apps from the stores, an iPhone where Read is not on the
+/** What keeps this device from being notified: an app from the stores too old to do it, an iPhone where Read is not on the
  * home screen, a page without https, or a browser without Web Push. */
 export type Hurdle = 'app' | 'install' | 'https' | 'browser'
 
@@ -25,7 +27,7 @@ const apple = () =>
   /iPhone|iPad/.test(navigator.userAgent) || (/Mac/.test(navigator.userAgent) && navigator.maxTouchPoints > 1)
 
 export function hurdle(): Hurdle | null {
-  if (inApp()) return 'app'
+  if (inApp()) return appNotifies() ? null : 'app'
   if ('PushManager' in window && 'Notification' in window && 'serviceWorker' in navigator) return null
   if (!window.isSecureContext) return 'https'
   return apple() ? 'install' : 'browser'
@@ -44,6 +46,7 @@ const same = (a: ArrayBuffer | null | undefined, b: Uint8Array) => {
 
 /** Asks the browser and tells the server where to notify it. Call it from a click: browsers ask only then. */
 export async function allowHere(): Promise<Device> {
+  if (inApp()) return allowApp()
   if ((await Notification.requestPermission()) !== 'granted') throw new Blocked()
   const [{ key }, registration] = await Promise.all([api.push(), navigator.serviceWorker.ready])
   const want = bytes(key)
@@ -63,6 +66,38 @@ export async function allowHere(): Promise<Device> {
   return device
 }
 
+/** Has the app notify: the phone's question, the server's list of devices, then the app, which starts from now. */
+async function allowApp(): Promise<Device> {
+  if ((await askApp('ask')) !== 'granted') throw new Blocked()
+  const { device } = await api.allowDevice({ app: true })
+  if ((await askApp('on')) === 'on') return device
+  await api.removeDevice(device.id)
+  throw new Error('the app cannot ask the server')
+}
+
+/** For something just set to notify: allows this device too, when it can be. Call it from a click. It gives back what to
+ * tell the person when this device will not notify them, or nothing. */
+export async function allowToo(words: Words): Promise<string> {
+  const stop = hurdle()
+  try {
+    if (!stop) await allowHere()
+    else if ((await api.push()).devices.length === 0) return words.notifyHurdle(stop)
+    return ''
+  } catch (e) {
+    return whyNot(e, words)
+  }
+}
+
+/** Why this device was not allowed, in words. */
+export const whyNot = (e: unknown, words: Words) =>
+  inApp()
+    ? e instanceof Blocked
+      ? words.notifyBlockedApp
+      : words.notifyFailedApp
+    : e instanceof Blocked
+      ? words.notifyBlocked
+      : words.notifyFailed
+
 /** What became of a test: this browser showed it, its service took it and nothing came, or the service refused it. */
 export type Tried = 'arrived' | 'lost' | 'refused'
 
@@ -72,6 +107,11 @@ const ARRIVES = 10_000
 /** Sends this browser a test and waits for it: a service that takes a notification has not delivered it. When it does not
  * come, the address may be an old one the browser no longer listens at, so it is tried once more with a new one. */
 export async function tryHere(): Promise<Tried> {
+  if (inApp()) {
+    const said = await askApp('test')
+    if (said === 'denied') throw new Blocked()
+    return said === 'shown' ? 'arrived' : 'refused'
+  }
   const registration = await navigator.serviceWorker.ready
   await registration.update().catch(() => {}) // an older worker does not say that it came
   let tried = await tryOnce()
@@ -107,6 +147,7 @@ async function tryOnce(): Promise<Tried> {
 /** Ends this browser's own side; the server's goes with the device or the sign-in. */
 export async function forgetHere() {
   remember('')
+  if (inApp()) return tellApp({ v: 1, kind: 'notify', want: 'off' })
   if (hurdle()) return
   const registration = await navigator.serviceWorker.getRegistration()
   await (await registration?.pushManager.getSubscription())?.unsubscribe()
@@ -115,32 +156,41 @@ export async function forgetHere() {
 /** Tells the server when the browser changed the address it is notified at while nobody looked. */
 export async function keepAllowed() {
   const at = localStorage.getItem(AT)
-  if (!at || hurdle() || Notification.permission !== 'granted') return
+  if (!at || inApp() || hurdle() || Notification.permission !== 'granted') return
   const sub = await (await navigator.serviceWorker.ready).pushManager.getSubscription()
   if (sub?.endpoint !== at) await allowHere()
 }
 
-/** Takes away the notification of a watcher the person is looking at. */
-export async function clearShown(watcher: string) {
+/** Takes away the notification of what the person is looking at: a watcher by its id, an article by articleTag. */
+export async function clearShown(tag: string) {
+  if (appNotifies()) return tellApp({ v: 1, kind: 'notify', want: 'seen', tag })
   const registration = await navigator.serviceWorker?.getRegistration()
-  for (const n of (await registration?.getNotifications?.({ tag: watcher })) ?? []) n.close()
+  for (const n of (await registration?.getNotifications?.({ tag })) ?? []) n.close()
 }
+
+/** The name under which an article's notification is shown, as the server gives it. */
+export const articleTag = (id: number) => `item-${id}`
 
 /** The devices allowed, and turning this one on and off; null until the server answers. */
 export function useDevices() {
   const [devices, setDevices] = useState<Device[] | null>(null)
   const [stop] = useState(hurdle)
+  // In an app, whether it asks the server: the phone may have taken its permission back, or it was put there anew.
+  const [app, setApp] = useState(() => !inApp())
   useEffect(() => {
     api.push().then(
       (r) => setDevices(r.devices),
       () => {},
     )
+    if (appNotifies()) void askApp('state').then((s) => setApp(s === 'on'))
   }, [])
   // Forbidden in the browser's own settings since: the server cannot know.
-  const here = stop || Notification.permission === 'denied' ? undefined : devices?.find((d) => d.here)
+  const off = stop || !app || (!inApp() && Notification.permission === 'denied')
+  const here = off ? undefined : devices?.find((d) => d.here)
 
   const allow = useCallback(async () => {
     const d = await allowHere()
+    setApp(true)
     setDevices((list) => [...(list ?? []).filter((x) => !x.here), d])
   }, [])
   const remove = useCallback(async (d: Device) => {

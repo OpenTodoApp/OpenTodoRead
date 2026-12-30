@@ -24,6 +24,7 @@ export function ListHeader({
   onMenu,
   order,
   onAdd,
+  onNotify,
   onQueue,
   onMarkAll,
   onSelect,
@@ -57,6 +58,8 @@ export function ListHeader({
   order?: { oldest: boolean; onTurn: () => void }
   /** Adds a page to what is shown; absent where nothing is added by hand. */
   onAdd?: { label: string; run: () => void }
+  /** Whether the source shown notifies every new article, and changing it; absent for any other place. */
+  onNotify?: { on: boolean; run: () => void }
   /** Lines up what is shown to be heard; absent where nothing can be, or it is not a list somebody made. */
   onQueue?: () => void
   /** Absent when there is nothing to mark read here. */
@@ -97,6 +100,7 @@ export function ListHeader({
   const acts: ListAct[] = [
     ...(onEdit ? [{ icon: 'settings' as const, label: onEdit.label, run: onEdit.run }] : []),
     ...(pin ? [{ icon: 'pin' as const, label: pin.on ? words.unpinIt : words.pinIt, run: pin.run }] : []),
+    ...(onNotify ? [{ icon: 'bell' as const, label: words.notifyArticles, on: onNotify.on, run: onNotify.run }] : []),
     ...(onShare
       ? [
           {

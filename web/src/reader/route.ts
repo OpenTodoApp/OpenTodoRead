@@ -167,6 +167,14 @@ export function takeWatcher(): string {
   return id
 }
 
+/** /?source=ID come to while the reader is open, as a touched notification does, is a source to show. Read once, then
+ * dropped; a step of the history that has its list is not one. */
+export function takeSource(): string {
+  const id = history.state?.place ? '' : (new URLSearchParams(location.search).get('source') ?? '')
+  if (id) history.replaceState(null, '', location.pathname)
+  return id
+}
+
 /** The address that opens an article in Read, as takeItem reads it. */
 export const itemAddress = (id: number) => `${location.origin}/?item=${id}`
 

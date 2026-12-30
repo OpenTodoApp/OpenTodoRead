@@ -71,20 +71,24 @@ self.addEventListener('push', (e) => {
   } catch {
     // Shown as a test: better than the browser's own "updated in the background".
   }
-  e.waitUntil(m.watcher ? found(m) : tried())
+  e.waitUntil(m.watcher || m.item || m.source ? found(m) : tried())
 })
 
+// What a watcher found, a new article of a source, or several of one: each takes the place of its last. The tags are the
+// server's (messageOf in internal/server/push.go) and the reader's (articleTag in src/notify/device.ts).
 async function found(m) {
-  const [last] = await self.registration.getNotifications({ tag: m.watcher }).catch(() => [])
+  const tag = m.watcher || (m.item ? `item-${m.item}` : m.source)
+  const opens = m.watcher ? { watcher: m.watcher } : m.item ? { item: m.item } : { source: m.source }
+  const [last] = await self.registration.getNotifications({ tag }).catch(() => [])
   const at = last?.data?.at
   const quiet = Date.now() - at < QUIET
   await self.registration.showNotification(m.title || 'OpenTodo Read', {
     body: m.body,
-    tag: m.watcher,
+    tag,
     renotify: !quiet,
     icon: '/icon-192.png',
     badge: '/badge-96.png',
-    data: { watcher: m.watcher, at: quiet ? at : Date.now() },
+    data: { opens: `/?${new URLSearchParams(opens)}`, at: quiet ? at : Date.now() },
   })
 }
 
@@ -105,14 +109,16 @@ async function tried() {
   for (const w of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) w.postMessage('tried')
 }
 
-// Touched, it opens what the watcher found: in the window already open, or in a new one.
+// Touched, it opens what it is about: in the window already open, or in a new one.
 self.addEventListener('notificationclick', (e) => {
   e.notification.close()
-  const watcher = e.notification.data?.watcher
+  const { opens, watcher } = e.notification.data ?? {}
+  // One shown before an update of Read names its watcher.
+  const touched = opens ?? (watcher && `/?watcher=${encodeURIComponent(watcher)}`)
   e.waitUntil(
     self.clients.matchAll({ type: 'window' }).then((open) => {
-      if (!open.length) return self.clients.openWindow(watcher ? `/?watcher=${encodeURIComponent(watcher)}` : '/')
-      if (watcher) open[0].postMessage({ watcher })
+      if (!open.length) return self.clients.openWindow(touched ?? '/')
+      if (touched) open[0].postMessage({ touched })
       return open[0].focus()
     }),
   )

@@ -36,11 +36,16 @@ it('shows what a watcher found in place of its last notification', async () => {
   const { say, shown } = worker()
   await say('push', { data: { json: () => ({ watcher: 'w1', title: 'SQLite', body: 'Why SQLite (+2)' }) } })
   expect(shown[0][0]).toBe('SQLite')
-  expect(shown[0][1]).toMatchObject({ body: 'Why SQLite (+2)', tag: 'w1', renotify: true, data: { watcher: 'w1' } })
+  expect(shown[0][1]).toMatchObject({
+    body: 'Why SQLite (+2)',
+    tag: 'w1',
+    renotify: true,
+    data: { opens: '/?watcher=w1' },
+  })
 })
 
 it('replaces a recent one quietly, and one that has been there for an hour as a new one', async () => {
-  const minutesAgo = (n: number) => [{ data: { watcher: 'w1', at: Date.now() - n * 60_000 } }]
+  const minutesAgo = (n: number) => [{ data: { opens: '/?watcher=w1', at: Date.now() - n * 60_000 } }]
   const renotify = async (there: { data: unknown }[]) => {
     const { say, shown } = worker([], there)
     await say('push', { data: { json: () => ({ watcher: 'w1', title: 'SQLite', body: 'Again' }) } })
@@ -70,7 +75,7 @@ it('shows a test, and what it cannot read, in the person’s language', async ()
 })
 
 it('opens what the watcher found, in the window already open if there is one', async () => {
-  const notification = { close: vi.fn(), data: { watcher: 'w1' } }
+  const notification = { close: vi.fn(), data: { opens: '/?watcher=w1' } }
   const closed = worker()
   await closed.say('notificationclick', { notification })
   expect(closed.opened).toEqual(['/?watcher=w1'])
@@ -79,9 +84,25 @@ it('opens what the watcher found, in the window already open if there is one', a
   const page = { postMessage: vi.fn(), focus: vi.fn(async () => undefined) }
   const open = worker([page])
   await open.say('notificationclick', { notification })
-  expect(page.postMessage).toHaveBeenCalledWith({ watcher: 'w1' })
+  expect(page.postMessage).toHaveBeenCalledWith({ touched: '/?watcher=w1' })
   expect(page.focus).toHaveBeenCalled()
   expect(open.opened).toEqual([])
+})
+
+it('opens the article, or the source when several came', async () => {
+  const { say, shown } = worker()
+  await say('push', { data: { json: () => ({ item: 7, title: 'Weekly', body: 'A story' }) } })
+  await say('push', { data: { json: () => ({ source: 's1', title: 'Weekly', body: 'A story (+4)' }) } })
+  expect(shown.map(([, o]) => [o.tag, (o.data as { opens: string }).opens])).toEqual([
+    ['item-7', '/?item=7'],
+    ['s1', '/?source=s1'],
+  ])
+})
+
+it('opens a notification shown by the version before', async () => {
+  const old = worker()
+  await old.say('notificationclick', { notification: { close: vi.fn(), data: { watcher: 'w1' } } })
+  expect(old.opened).toEqual(['/?watcher=w1'])
 })
 
 it('tells the server when the browser changes where it is notified', async () => {

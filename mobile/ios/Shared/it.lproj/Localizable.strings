@@ -31,3 +31,4 @@
 "certificate.use" = "Usa certificato";
 "certificate.cancel" = "Annulla";
 "certificate.ok" = "OK";
+"notice.test" = "Le notifiche arrivano su questo dispositivo.";

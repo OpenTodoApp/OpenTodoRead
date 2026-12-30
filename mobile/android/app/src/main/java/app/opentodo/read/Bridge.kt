@@ -18,8 +18,9 @@ object Bridge {
         }
     }
 
-    /** Signing out or changing server: the widget empties. */
+    /** Signing out or changing server: the widget empties, and nothing is notified any more. */
     fun forget(c: Context) {
+        News.off(c)
         Prefs.setToday(c, null)
         Prefs.setWidgetKey(c, null)
         TodayWidget.refresh(c)

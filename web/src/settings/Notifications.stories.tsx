@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { Device } from '../api'
 import { it as words } from '../i18n/words'
-import { watchers } from '../proposals/api-fixtures'
+import { sources, watchers } from '../proposals/api-fixtures'
 import { NotificationsView } from './Notifications'
 
 const meta: Meta = { title: 'Settings/Notifications' }
@@ -15,7 +15,8 @@ const phone: Device = {
   allowedAt: '2026-12-20T09:00:00Z',
   sentAt: '2026-12-22T09:00:00Z',
 }
-const on = { onTurn: nothing, onTry: nothing, onRemove: nothing, onWatcher: nothing }
+const notifying = sources.map((s, i) => ({ ...s, notify: i < 2 }))
+const on = { onTurn: nothing, onTry: nothing, onRemove: nothing, onWatcher: nothing, onSource: nothing }
 
 // This device allowed, with another: the test, the watchers and the other device, whose last one did not go through.
 export const Allowed: StoryObj = {
@@ -27,6 +28,7 @@ export const Allowed: StoryObj = {
         here={here}
         hurdle={null}
         watchers={watchers}
+        sources={notifying}
         {...on}
       />
     </main>
@@ -43,6 +45,7 @@ export const Lost: StoryObj = {
         here={here}
         hurdle={null}
         watchers={watchers}
+        sources={notifying}
         tried="lost"
         {...on}
       />
@@ -54,7 +57,7 @@ export const Lost: StoryObj = {
 export const Off: StoryObj = {
   render: () => (
     <main className="mx-auto max-w-[49rem] space-y-8 bg-canvas p-4">
-      <NotificationsView words={words} devices={[]} hurdle={null} watchers={[]} {...on} />
+      <NotificationsView words={words} devices={[]} hurdle={null} watchers={[]} sources={sources} {...on} />
     </main>
   ),
 }
@@ -63,7 +66,33 @@ export const Off: StoryObj = {
 export const OnAnIPhone: StoryObj = {
   render: () => (
     <main className="mx-auto max-w-[49rem] space-y-8 bg-canvas p-4">
-      <NotificationsView words={words} devices={[phone]} hurdle="install" watchers={watchers} {...on} />
+      <NotificationsView
+        words={words}
+        devices={[phone]}
+        hurdle="install"
+        watchers={watchers}
+        sources={notifying}
+        {...on}
+      />
+    </main>
+  ),
+}
+
+// In the iPhone app, which asks the server by itself.
+export const InTheApp: StoryObj = {
+  render: () => (
+    <main className="mx-auto max-w-[49rem] space-y-8 bg-canvas p-4">
+      <NotificationsView
+        words={words}
+        devices={[{ ...phone, here: true }]}
+        here={{ ...phone, here: true }}
+        hurdle={null}
+        watchers={watchers}
+        sources={notifying}
+        asks="iphone"
+        tried="arrived"
+        {...on}
+      />
     </main>
   ),
 }

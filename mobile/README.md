@@ -10,10 +10,31 @@ The page tells the app what only an app can show (`web/src/appShell.ts`), as JSO
 | kind | data | the app |
 | --- | --- | --- |
 | `today` | `picks: [{id, title, source, minutes?, read}]` | keeps them for the home-screen widget "Your five" |
-| `signed-out` | | empties the widget |
+| `signed-out` | | empties the widget, ends the notifications |
+| `notify` | `want: state, ask, on, off, test or seen`, `tag?` | turns its notifications on and off (below) |
 
 Android listens as `window.ReadApp` (a web message listener for the saved origin, main frame only); iOS as the
 `readApp` script message handler (same rule). A widget row opens `/?item=ID` in the app.
+
+## Notifications
+
+No push service reaches a web view, and one of the stores' would need a server of ours in the middle. So the app asks the
+person's own server, in the background, with the widget's key: `GET /api/v1/widget/news?after=N` gives what is new after the
+last it had, and `on: false` once the person removed the phone. `News` on both; it is off until the person turns it on.
+
+- Android: a job about every 15 minutes with a network, later while the phone is at rest; it survives a restart.
+- iPhone: a background refresh, not before 15 minutes; iOS decides when, and it can be hours. Also when Read is opened.
+
+An app that can says `Notify/1` in the user agent. The page (`web/src/notify/app.ts`) asks with `notify`, and the app answers
+with an event on the window, `read-notify`, whose `detail` is one word:
+
+| want | answer |
+| --- | --- |
+| `state` | `on`, `off`, or `denied` when the phone's settings say no |
+| `ask` | the phone's own question: `granted` or `denied` |
+| `on` | `on`, from now, once the server answered; else `failed` |
+| `test` | asks the server and shows a notification: `shown`, `denied` or `failed` |
+| `off`, `seen` | none; `seen` takes away the notification with that `tag` |
 
 ## Signing in with the owner's provider
 

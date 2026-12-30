@@ -7,7 +7,7 @@ import (
 	"time"
 )
 
-// Device is a browser the person allowed to be notified (OpenSpec: watchers, "Allowing a device"). It belongs to the
+// Device is a browser or a phone app the person allowed to be notified (OpenSpec: watchers, "Allowing a device"). It belongs to the
 // sign-in that allowed it and goes with it.
 type Device struct {
 	ID        string     `json:"id"`
@@ -16,6 +16,8 @@ type Device struct {
 	SentAt    *time.Time `json:"sentAt,omitempty"`
 	// Problem is why the last notification did not go through; empty when it did.
 	Problem string `json:"problem,omitempty"`
+	// App says that it is one of the phone apps, which asks for its notifications itself (notices.go).
+	App bool `json:"app,omitempty"`
 	// Here says that this is the browser that asks.
 	Here bool `json:"here,omitempty"`
 
@@ -26,12 +28,12 @@ type Device struct {
 	Auth     string `json:"-"`
 }
 
-const deviceColumns = "id, session, name, endpoint, p256dh, auth, allowed_at, sent_at, problem"
+const deviceColumns = "id, session, name, endpoint, p256dh, auth, allowed_at, sent_at, problem, app"
 
 func scanDevice(row interface{ Scan(...any) error }) (*Device, error) {
 	var d Device
 	var allowed, sent int64
-	err := row.Scan(&d.ID, &d.Session, &d.Name, &d.Endpoint, &d.P256DH, &d.Auth, &allowed, &sent, &d.Problem)
+	err := row.Scan(&d.ID, &d.Session, &d.Name, &d.Endpoint, &d.P256DH, &d.Auth, &allowed, &sent, &d.Problem, &d.App)
 	if errors.Is(err, sql.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -69,12 +71,15 @@ func (s *Store) DeviceOf(ctx context.Context, session []byte) (*Device, error) {
 // AllowDevice keeps a device, in place of what its sign-in or its address had.
 func (s *Store) AllowDevice(ctx context.Context, d *Device, now time.Time) error {
 	d.ID, d.AllowedAt = NewID(), time.Unix(now.Unix(), 0).UTC()
+	if d.App {
+		d.Endpoint = "app:" + d.ID
+	}
 	return s.inTx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx, "DELETE FROM push_devices WHERE session = ? OR endpoint = ?", d.Session, d.Endpoint); err != nil {
 			return err
 		}
-		_, err := tx.ExecContext(ctx, `INSERT INTO push_devices (id, session, name, endpoint, p256dh, auth, allowed_at)
-			VALUES (?, ?, ?, ?, ?, ?, ?)`, d.ID, d.Session, d.Name, d.Endpoint, d.P256DH, d.Auth, now.Unix())
+		_, err := tx.ExecContext(ctx, `INSERT INTO push_devices (id, session, name, endpoint, p256dh, auth, allowed_at, app)
+			VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, d.ID, d.Session, d.Name, d.Endpoint, d.P256DH, d.Auth, now.Unix(), d.App)
 		return err
 	})
 }
