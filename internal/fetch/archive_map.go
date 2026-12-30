@@ -106,12 +106,12 @@ func (f *Fetcher) readMaps(ctx context.Context, src *store.Source, a *store.Arch
 		}
 		return a.Body
 	}
-	robots := sitemap.ReadRobots(get(root.JoinPath("robots.txt").String()), robotsName)
+	robots := sitemap.ReadRobots(get(under(root, "robots.txt")), robotsName)
 	a.Delay = min(robots.Delay, delayMost)
 	maps := robots.Maps
 	if len(maps) == 0 {
 		for _, name := range []string{"sitemap.xml", "sitemap_index.xml", "wp-sitemap.xml"} {
-			maps = append(maps, root.JoinPath(name).String())
+			maps = append(maps, under(root, name))
 		}
 	}
 	known, asked := map[string]bool{}, map[string]bool{}
@@ -182,11 +182,16 @@ func listPages(src *store.Source, root *url.URL) []string {
 		all = append(all, src.SiteURL)
 	}
 	for _, name := range []string{"archive/", "archives/", "blog/", "posts/"} {
-		if at := root.JoinPath(name).String(); !slices.ContainsFunc(all, func(a string) bool { return sameAddress(a) == sameAddress(at) }) {
+		if at := under(root, name); !slices.ContainsFunc(all, func(a string) bool { return sameAddress(a) == sameAddress(at) }) {
 			all = append(all, at)
 		}
 	}
 	return all
+}
+
+// under is the address of a file or a folder at the root of a site.
+func under(root *url.URL, name string) string {
+	return (&url.URL{Scheme: root.Scheme, Host: root.Host, Path: "/" + name}).String()
 }
 
 // siteOf is the root of the site the articles are on; nil when like knows none.
