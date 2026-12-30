@@ -5,6 +5,12 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+## 0.12.0 - 2026-12-30
+
+- **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no
+  going back without one.** 0.11.0 does not open data that this version has opened. The backup is in `/data/backups` (without
+  Docker, `opentodoread backup`). To return, [restore it](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md#restoring-and-a-drill)
+  with 0.11.0. Backups made after the update do not open in 0.11.0.
 - **The whole archive of a source.** Turn on **Whole archive** in the card of a source, and Read goes back and brings in the older articles
   its site still gives, years of them, instead of keeping the newest 500. They come in as already read, a page every few seconds, and the
   card says how far it is. Not every site gives them.
@@ -19,7 +25,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
   episodes** on a podcast’s page, or choose the sources in Settings › Notifications. Touching one opens its article; when more than three
   come together they are one notification. It is off until you turn it on.
 - **Notifications in the phone apps,** for watchers and for sources, with no server of ours in between: the app asks yours. On Android that
-  is about every 15 minutes; on an iPhone iOS decides when, and it can be hours. It needs the next version of the apps.
+  is about every 15 minutes; on an iPhone iOS decides when, and it can be hours. It needs version 0.12.0 of the apps.
 - *For scripts and agents:* `notify` in `POST /api/v1/sources/bulk`; `otr sources ID -notify on`; `notify` in the tool `change_sources`.
 - **Follow a subject on the whole web.** A watcher can also find new articles on sites you do not follow: tick **Look on the whole web too**, or
   search a subject in Explore and choose **Follow this subject on the whole web**. It uses the search engine you connected, with your
@@ -96,7 +102,7 @@ until 1.0, a new 0.x may need a step, and it is written here.
   follows the language of your device, and *Settings › Account › Interface language* chooses another one, for each device. It was
   written without a native speaker: tell us what sounds wrong.
 - **The widget has the five of the day before you open Read.** It asks your server about every hour, from 5 in the morning, and shows as
-  read what you read elsewhere. If the server does not answer, the five it has show their day. This needs the next version of the phone
+  read what you read elsewhere. If the server does not answer, the five it has show their day. This needs version 0.12.0 of the phone
   apps. On an iPhone, a server that asks for a certificate leaves the widget as it was.
 - **An address for newsletters.** With your mailbox connected, Read makes an address that only you know. Subscribe with it, and whoever
   writes to it is followed by itself. Change it when you want. A mailbox that is only for newsletters can be connected as such, too, and
@@ -128,10 +134,6 @@ until 1.0, a new 0.x may need a step, and it is written here.
   when one ends, unless you say to stop. It is the same on all your devices. A rule can add the new episodes of a podcast to the end.
 - *For scripts and agents:* `GET`, `POST` and `PUT /api/v1/queue`, `DELETE /api/v1/queue/{id}` and `POST /api/v1/queue/fill`; `otr queue`;
   the tools `list_queue` and `change_queue`; the action `queue` in rules.
-- **Before you update, make a backup of your server, with `docker exec <container> /opentodoread backup`: there is no
-  going back without one.** 0.11.0 does not open data that this version has opened. The backup is in `/data/backups` (without
-  Docker, `opentodoread backup`). To return, [restore it](https://github.com/OpenTodoApp/OpenTodoRead/blob/main/docs/backups.md#restoring-and-a-drill)
-  with 0.11.0. Backups made after the update do not open in 0.11.0.
 - **What you keep goes to Notion by itself.** Connect Notion, a folder of files (Nextcloud, ownCloud, a NAS; Obsidian opens it as
   notes) or an address of yours (n8n, Zapier, Make, a script) in Settings › Other services, with your own token or password. From
   then on the articles you keep, with your highlights and notes, arrive there within a few minutes, and again when they change. You choose
