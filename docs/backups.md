@@ -69,9 +69,9 @@ restore removes nothing from `originals/`. While a `read.db.before-restore-<time
 Try it once before you need it: restore the newest backup into an empty folder with a second container on another port,
 sign in, and look for something you kept last week.
 
-## Coming from 0.9.0 or older: the originals move out of the database
+## Coming from 0.11.0 or older: the originals move out of the database
 
-Until 0.9.0 the originals were in the database, and so in every backup. After the update the server moves them to `originals/` by
+Until 0.11.0 the originals were in the database, and so in every backup. After the update the server moves them to `originals/` by
 itself, one at a time, while it works. Each leaves the database only when its copy has been read back and is the same, so a stop
 halfway loses nothing: the next start goes on. An original moves only when its size and 256 MB more are free on the disk; otherwise
 it stays where it is and opens as before, the log says so, and the server tries again each day. Backups from before still restore.
