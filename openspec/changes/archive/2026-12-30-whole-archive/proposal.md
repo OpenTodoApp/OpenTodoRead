@@ -15,7 +15,7 @@ cannot search what it wrote before they followed it. NewsBlur and others bring t
 
 ## Impact
 
-- Migration 67 (`archives`, `archive_pages`, `items.archive`), `internal/feed`, `internal/sitemap`, `internal/fetch`,
+- Migration 68 (`archives`, `archive_pages`, `items.archive`), `internal/feed`, `internal/sitemap`, `internal/fetch`,
   `internal/store`, `internal/server`, `web/src/sources`, threat model, guide. No new dependency.
 - Left out: archives kept by third parties (the Wayback Machine), sites that make their pages with JavaScript only, and
   the older letters of a newsletter.

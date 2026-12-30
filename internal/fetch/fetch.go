@@ -37,6 +37,8 @@ type Fetcher struct {
 	// Spread, when set, is added to each wait, so that sources added or failing together are not fetched together
 	// for ever (RandomSpread). Tests leave it out.
 	Spread func(every time.Duration) time.Duration
+	// LookWait is how long after a watched page changed it is asked for again; 0 is betweenLooks.
+	LookWait time.Duration
 	// Observe is told of every fetch; nil listens to nothing.
 	Observe *observe.Observer
 	wake    chan struct{}
@@ -331,6 +333,9 @@ func (f *Fetcher) fetch(ctx context.Context, src *store.Source) (wait time.Durat
 	if err != nil {
 		return 0, false, err
 	}
+	if src.Watch != "" {
+		return f.fetchWatched(ctx, src, login)
+	}
 	if chosen, err := f.chosen(ctx, src.URL, src.Proxy); chosen != nil || err != nil {
 		if err != nil {
 			return 0, false, err
@@ -339,26 +344,9 @@ func (f *Fetcher) fetch(ctx context.Context, src *store.Source) (wait time.Durat
 		_, err = f.Keep(ctx, src.ID, chosen, nil)
 		return 0, false, err
 	}
-	a, err := f.Client.Get(ctx, outbound.Request{URL: src.URL, ETag: src.ETag, LastModified: src.LastModified, Accept: accept, Proxy: src.Proxy, Login: login, Limit: feedLimit})
-	if err != nil {
-		return 0, false, err
-	}
-	asks := asksLogin(a, login)
-	if a.Moved && (a.Status < 400 || asks != nil) { // the feed moved for good: ask the new address from now on
-		src.URL = a.URL.String()
-	}
-	if asks != nil {
-		return 0, false, asks
-	}
-	switch {
-	case a.Status == 304:
-		return 0, true, nil
-	case a.Status == 410:
-		return 0, false, errGone
-	case a.Status == 429 || a.Status == 503:
-		return outbound.RetryAfter(a.RetryAfter, f.Now()), false, fmt.Errorf("the server answered %d", a.Status)
-	case a.Status != 200:
-		return 0, false, fmt.Errorf("the server answered %d", a.Status)
+	a, wait, err := f.ask(ctx, src, login, accept, feedLimit)
+	if err != nil || a.Status == 304 {
+		return wait, err == nil, err
 	}
 	var parsed *feed.Feed
 	if src.List == "" {
@@ -387,6 +375,39 @@ func (f *Fetcher) fetch(ctx context.Context, src *store.Source) (wait time.Durat
 		f.Log.Debug("fetched", "source", src.URL, "new", added)
 	}
 	return 0, false, err
+}
+
+// ask asks for the source's address, and follows it where it moved for good. The answer is 200 or 304 when err is nil; wait
+// is how long the server asked to wait, if it did.
+func (f *Fetcher) ask(ctx context.Context, src *store.Source, login *outbound.Login, accept string, limit int64) (a *outbound.Answer, wait time.Duration, err error) {
+	a, err = f.Client.Get(ctx, outbound.Request{URL: src.URL, ETag: src.ETag, LastModified: src.LastModified, Accept: accept, Proxy: src.Proxy, Login: login, Limit: limit})
+	if err != nil {
+		return nil, 0, err
+	}
+	asks := asksLogin(a, login)
+	if a.Moved && (a.Status < 400 || asks != nil) { // it moved for good: ask the new address from now on
+		src.URL = a.URL.String()
+	}
+	if asks != nil {
+		return nil, 0, asks
+	}
+	switch {
+	case a.Status == 200 || a.Status == 304:
+		return a, 0, nil
+	case a.Status == 410:
+		return nil, 0, errGone
+	case a.Status == 429 || a.Status == 503:
+		return nil, outbound.RetryAfter(a.RetryAfter, f.Now()), fmt.Errorf("the server answered %d", a.Status)
+	}
+	return nil, 0, fmt.Errorf("the server answered %d", a.Status)
+}
+
+func (f *Fetcher) fetchWatched(ctx context.Context, src *store.Source, login *outbound.Login) (wait time.Duration, same bool, err error) {
+	a, wait, err := f.ask(ctx, src, login, watchAccept, watchLimit)
+	if err != nil || a.Status == 304 {
+		return wait, err == nil, err
+	}
+	return 0, false, f.watched(ctx, src, a, login)
 }
 
 // Wake asks for a look now, as after a source was added.

@@ -950,9 +950,9 @@ export function Reader({
     setOpen((o) => (o ? none(o) : o))
   }
 
-  /** The ways to an article's whole text and back; the demo does not read pages. */
-  const pageWays = (id: number) => ({
-    onPage: demo ? undefined : () => void article.takePage(id),
+  /** The ways to an article's whole text and back; the demo does not read pages, and what changed in one is whole. */
+  const pageWays = (id: number, source: string) => ({
+    onPage: demo || sources.some((s) => s.id === source && s.watch) ? undefined : () => void article.takePage(id),
     onFeed: () => void article.leavePage(id),
   })
 
@@ -1260,7 +1260,7 @@ export function Reader({
     readOn: () => (open ? mark(open, true) : false),
     unreadOn: () => (open ? mark(open, false) : false),
     whole: () => {
-      const turn = open && pageTurn(open, article.page, pageWays(open.id))
+      const turn = open && pageTurn(open, article.page, pageWays(open.id, open.sourceId))
       return turn ? turn() : false
     },
     keep: () => (open && !open.kept ? keepOpen(open) : false),
@@ -1904,6 +1904,7 @@ export function Reader({
                       words={words}
                       place={place}
                       noSources={sources.length === 0}
+                      source={sources.find((s) => s.id === place.source)}
                       onAdd={() => setAdding('site')}
                       onImport={() => go({ view: 'settings', section: 'sources' })}
                       onAll={
@@ -1957,7 +1958,7 @@ export function Reader({
                         summaryWriting={demo ? undefined : article.summaryWriting}
                         failed={article.problem}
                         page={article.page}
-                        {...pageWays(open.id)}
+                        {...pageWays(open.id, open.sourceId)}
                         readAtEnd={looks?.readAtEnd !== false}
                         onWritten={demo ? undefined : () => void article.fill(open.id).catch(() => {})}
                         similar={article.similar}

@@ -16882,6 +16882,9 @@
                             "format": "date-time",
                             "type": "string"
                           },
+                          "notify": {
+                            "type": "boolean"
+                          },
                           "opened30": {
                             "type": "integer"
                           },
@@ -16903,6 +16906,9 @@
                           "proxy": {
                             "type": "boolean"
                           },
+                          "says": {
+                            "type": "string"
+                          },
                           "show": {
                             "type": "string"
                           },
@@ -16916,6 +16922,9 @@
                             "type": "integer"
                           },
                           "url": {
+                            "type": "string"
+                          },
+                          "watch": {
                             "type": "string"
                           },
                           "weeks": {
@@ -16973,7 +16982,7 @@
             "description": "Unauthorized: `signed_out`, `token`"
           }
         },
-        "summary": "The sources the person follows, with their folder, last fetch and its error. `later` is how many articles are put off and still to read. `podcast` says that a source is one, `episodes` how many of its unread are episodes, and `picture` where its cover is (with `\u0026w=640`, a small one).",
+        "summary": "The sources the person follows, with their folder, last fetch and its error. `later` is how many articles are put off and still to read. `podcast` says that a source is one, `episodes` how many of its unread are episodes, and `picture` where its cover is (with `\u0026w=640`, a small one). For a page followed for what changes in it, `watch` is the part and `says` what it says now.",
         "tags": [
           "Sources"
         ]
@@ -17003,7 +17012,13 @@
                     },
                     "type": "object"
                   },
+                  "notify": {
+                    "type": "boolean"
+                  },
                   "url": {
+                    "type": "string"
+                  },
+                  "watch": {
                     "type": "string"
                   }
                 },
@@ -17059,6 +17074,9 @@
                           "format": "date-time",
                           "type": "string"
                         },
+                        "notify": {
+                          "type": "boolean"
+                        },
                         "opened30": {
                           "type": "integer"
                         },
@@ -17074,6 +17092,9 @@
                         "proxy": {
                           "type": "boolean"
                         },
+                        "says": {
+                          "type": "string"
+                        },
                         "siteUrl": {
                           "type": "string"
                         },
@@ -17084,6 +17105,9 @@
                           "type": "integer"
                         },
                         "url": {
+                          "type": "string"
+                        },
+                        "watch": {
                           "type": "string"
                         },
                         "weight": {
@@ -17157,7 +17181,7 @@
                 }
               }
             },
-            "description": "Unprocessable Entity: `login_wanted`, `no_feed`, `no_list`, `only_page`"
+            "description": "Unprocessable Entity: `login_wanted`, `no_feed`, `no_list`, `no_text`, `no_words`, `only_page`"
           },
           "502": {
             "content": {
@@ -17170,7 +17194,7 @@
             "description": "Bad Gateway: `unreachable`"
           }
         },
-        "summary": "Follows a site or a feed: the feed is found from a site's address, then fetched at once. A page without a feed is followed by one of the lists of links its preview gives: send it as `list`; again with another list, it changes it. A site that wants a name and a password answers 422 `login_wanted`, with the address that asks in `url`: send `login` with that address.",
+        "summary": "Follows a site or a feed: the feed is found from a site's address, then fetched at once. A page without a feed is followed by one of the lists of links its preview gives: send it as `list`; again with another list, it changes it. With `watch`, a page is followed for what changes in it, and each change is an article: `page` for all its text, `price`, or the path of a piece from `parts` of its preview. `notify` has each new article notify the person. A site that wants a name and a password answers 422 `login_wanted`, with the address that asks in `url`: send `login` with that address.",
         "tags": [
           "Sources"
         ]
@@ -17943,11 +17967,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "additionalProperties": false,
                 "properties": {
-                  "list": {
-                    "type": "string"
-                  },
                   "login": {
                     "properties": {
                       "name": {
@@ -17960,6 +17980,12 @@
                     "type": "object"
                   },
                   "url": {
+                    "type": "string"
+                  },
+                  "watch": {
+                    "type": "string"
+                  },
+                  "words": {
                     "type": "string"
                   }
                 },
@@ -18090,6 +18116,24 @@
                         "network": {
                           "type": "string"
                         },
+                        "parts": {
+                          "items": {
+                            "properties": {
+                              "text": {
+                                "type": "string"
+                              },
+                              "watch": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "text",
+                              "watch"
+                            ],
+                            "type": "object"
+                          },
+                          "type": "array"
+                        },
                         "perDay": {
                           "type": "number"
                         },
@@ -18100,6 +18144,9 @@
                           "type": "string"
                         },
                         "url": {
+                          "type": "string"
+                        },
+                        "watch": {
                           "type": "string"
                         }
                       },
@@ -18146,6 +18193,16 @@
             },
             "description": "Unauthorized: `signed_out`"
           },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Forbidden: `demo`"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -18154,10 +18211,10 @@
                 }
               }
             },
-            "description": "Unprocessable Entity: `login_refused`, `login_wanted`, `no_feed`, `no_list`"
+            "description": "Unprocessable Entity: `login_refused`, `login_wanted`, `no_feed`, `no_list`, `no_text`, `no_words`"
           }
         },
-        "summary": "What following an address would bring, without following it: the feed, its pace, its last articles, where it fits. A page without a feed gives `lists`, the parts of it that may be its articles, the most likely first. `login` is the name and password of a site that asks for them (`login_wanted`).",
+        "summary": "What following an address would bring, without following it: the feed, its pace, its last articles, where it fits. A page without a feed gives `lists`, the parts of it that may be its articles, the most likely first. With `watch: page` it says what can be watched of a page for changes, feed or not: `parts` are its price if it states one, all its text and, with `words`, the smallest pieces that have them, each with what it says now; 422 `no_text` when the page has none without its scripts, `no_words` when the words are not on it. `login` is the name and password of a site that asks for them (`login_wanted`).",
         "tags": [
           "Sources"
         ]
@@ -19211,6 +19268,9 @@
                           "proxy": {
                             "type": "boolean"
                           },
+                          "says": {
+                            "type": "string"
+                          },
                           "siteUrl": {
                             "type": "string"
                           },
@@ -19221,6 +19281,9 @@
                             "type": "integer"
                           },
                           "url": {
+                            "type": "string"
+                          },
+                          "watch": {
                             "type": "string"
                           },
                           "weeks": {
@@ -19238,7 +19301,6 @@
                           "every",
                           "folder",
                           "id",
-                          "last",
                           "lastFetch",
                           "name",
                           "nextFetch",

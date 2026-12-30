@@ -27,6 +27,23 @@ Vedi gli articoli trovati prima di seguirla. Se non sono quelli giusti, per esem
 - Quando la pagina cambia forma, Read ritrova gli articoli da quelli che conosce. Se non ci riesce, la fonte è tra quelle che **non funzionano**.
 - Read non esegue script e non compila pagine di accesso: una pagina che senza è vuota non si può seguire.
 
+## Una pagina che cambia
+
+Segui una pagina per sapere quando cambia: il prezzo di una lampada, un “Esaurito”, le condizioni di un servizio. Scrivi il suo indirizzo in **Aggiungi una fonte**, guardala e scegli **Avvisami quando la pagina cambia**. Se la pagina non ha altro da seguire, Read lo propone da solo.
+
+Poi scegli che cosa tenere d’occhio. Accanto a ogni scelta vedi che cosa dice adesso.
+
+- **Il prezzo**, quando il negozio lo dichiara per i motori di ricerca, come fanno in molti.
+- **Tutta la pagina**: il suo testo, senza menu, piè di pagina e avvisi sui cookie.
+- **Un pezzo della pagina**: scrivi delle parole che ci sono, per esempio `Esaurito`, e scegli **Trova**. Read tiene d’occhio il pezzo in cui stanno.
+
+Ogni cambiamento è un articolo: `€49 → €39` nella lista, e dentro le parole vecchie barrate e le nuove sottolineate. Spunta **Avvisa i miei dispositivi** per saperlo subito. Per tenere d’occhio altro nella pagina, apri la fonte qui e scegli **Cambia**.
+
+- Una pagina viene guardata ogni tre ore, se non scegli altro. Quello che è apparso e sparito nel frattempo non si vede.
+- “5 minuti fa”, un nuovo numero di visite e righe solo spostate non sono cambiamenti. Prima di avvisarti, Read guarda la pagina due volte.
+- Se all’improvviso la pagina non dice quasi niente, Read aspetta il controllo dopo: spesso è un sito in riparazione.
+- Read non esegue script e non compila pagine di accesso. Alcuni negozi rifiutano i server, o mostrano un altro prezzo per un altro paese.
+
 ## Un feed con nome e password
 
 Il blog di un’azienda, un podcast a pagamento o un tuo server possono chiedere un nome e una password. Quando aggiungi un indirizzo così, Read dice quale sito li chiede e mostra dove scriverli.

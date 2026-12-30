@@ -32,7 +32,7 @@ export function SourcesPage({
   const [sources, setSources] = useState<Source[] | null>(null)
   const [care, setCare] = useState<CareSummary | null>(null)
   const [fetching, setFetching] = useState<Fetching | null>(null)
-  const [adding, setAdding] = useState<false | 'site' | 'mail' | { address: string }>(false)
+  const [adding, setAdding] = useState<false | 'site' | 'mail' | { address: string; watching: boolean }>(false)
   const [mail, setMail] = useState<Mail | null>(null)
   const [note, setNote] = useState('')
   const [problem, setProblem] = useState('')
@@ -130,7 +130,7 @@ export function SourcesPage({
             }}
             onNote={setNote}
             onFail={fail}
-            onChoosePart={(s) => setAdding({ address: s.url })}
+            onChoosePart={(s) => setAdding({ address: s.url, watching: !!s.watch })}
             onOpenSource={onOpenSource}
           />
         )}
@@ -142,6 +142,7 @@ export function SourcesPage({
           tab={adding === 'mail' ? 'mail' : 'site'}
           again={typeof adding === 'object'}
           address={typeof adding === 'object' ? adding.address : undefined}
+          watching={typeof adding === 'object' && adding.watching}
           folders={[...new Set((sources ?? []).map((s) => s.folder))].filter(Boolean)}
           onClose={() => setAdding(false)}
           onAdded={(s) => {

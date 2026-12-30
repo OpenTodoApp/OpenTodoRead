@@ -255,6 +255,12 @@ A feed, a site, or whoever controls its DNS.
   never run, at most 200,000 nodes, 5,000 links and 200 articles. Only http(s) links without user info become articles, their
   titles and lines are text, escaped, then through `content.Clean`. The part of the page is a path of tags and classes of at
   most 300 characters, without pseudo-classes, also when it comes from an OPML file (`feed.CheckPath`).
+  A page watched for what changes in it (`internal/feed/watch.go`, `internal/fetch/watch.go`) is fetched by the same client and never
+  run: at most 200,000 nodes, 2,000 lines of 2,000 characters and 200 kB of text are kept. A page that differs is asked for once more, two seconds
+  later. What changed is escaped text between marks Read writes, then through `content.Clean`, so a page cannot put markup in the article; the
+  piece watched is a path held to the same check as above, with a number, also from an OPML file (`feed.CheckWatch`). Its price is
+  read from JSON-LD of at most 1 MB, to a limited depth. Closed on the demo. Verified by `internal/feed/watch_test.go`,
+  `internal/fetch/watch_test.go`, `TestAPrivatePageIsNotWatched` and `TestTheDemoWatchesNoPage`. Not defended: a site that shows a server other words than it shows people.
   A page a browser or an agent sends to be read later (`internal/server/save.go`, at most 5 MB) goes through the same reading and
   cleaning as one Read asks for, and nothing is asked of its site. It may be as only the person sees it, behind a sign-in, so it is
   never in the feed of a shared collection.

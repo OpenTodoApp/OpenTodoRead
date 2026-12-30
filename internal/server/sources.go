@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/feed"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/fetch"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/opml"
@@ -59,7 +60,11 @@ type sourceView struct {
 	// Login says how it stands with a name and a password: left out when it needs none, kept, wanted or refused.
 	Login string `json:"login,omitempty"`
 	// List is the path of the links followed on a page without a feed; left out for a feed.
-	List  string `json:"list,omitempty"`
+	List string `json:"list,omitempty"`
+	// Watch is the part of a page followed for what changes in it: page, price or the path of a piece; Says is what it says
+	// now. Both are left out for the others.
+	Watch string `json:"watch,omitempty"`
+	Says  string `json:"says,omitempty"`
 	Error string `json:"error,omitempty"`
 	// Weeks are its articles in each of the last 8 weeks, oldest first, and OpenedWeeks those the person opened;
 	// Articles30 and Opened30 count the last 30 days; Last is when its newest article came out.
@@ -99,7 +104,7 @@ func archiveOf(a store.ArchiveView) *archiveView {
 }
 
 func viewOf(sub store.Subscription) sourceView {
-	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread, Episodes: sub.Episodes, Podcast: sub.Podcast, Picture: sub.Picture, About: sub.About, Pages: pagesName(sub.Pages), Proxy: sub.Proxy, List: sub.List, Login: loginState(sub), Show: sub.Shows, Notify: sub.Notify}
+	v := sourceView{ID: sub.ID, URL: sub.URL, Name: sub.Name, Title: sub.Title, SiteURL: sub.SiteURL, Folder: sub.Folder, Unread: sub.Unread, Episodes: sub.Episodes, Podcast: sub.Podcast, Picture: sub.Picture, About: sub.About, Pages: pagesName(sub.Pages), Proxy: sub.Proxy, List: sub.List, Watch: sub.Watch, Says: content.Shorten(sub.Says, 200), Login: loginState(sub), Show: sub.Shows, Notify: sub.Notify}
 	if !sub.LastFetch.IsZero() {
 		v.LastFetch = sub.LastFetch.UTC().Format("2006-01-02T15:04:05Z")
 		v.NextFetch = sub.NextFetch.UTC().Format("2006-01-02T15:04:05Z")
@@ -129,15 +134,17 @@ func (s *Server) sources(w http.ResponseWriter, r *http.Request, v *visitor) err
 }
 
 var (
-	errNoFeed   = &failure{http.StatusUnprocessableEntity, "no_feed", "This page has no feed. Try the address of its blog or its news."}
-	errOnlyPage = &failure{http.StatusUnprocessableEntity, "only_page", "This page has no feed. Preview it to see the articles it lists, then follow it with the list you choose."}
-	errNoList   = &failure{http.StatusUnprocessableEntity, "no_list", "That part of the page has no articles. Preview the page to see the parts that have some."}
-	errReach    = &failure{http.StatusBadGateway, "unreachable", "That address could not be reached."}
-	errAddress  = &failure{http.StatusBadRequest, "address", "Write the address of a site or a feed, such as https://go.dev/blog."}
-	errProxy    = &failure{http.StatusBadGateway, "unreachable", "The proxy in OTR_PROXY does not answer, or refuses this server."}
-	errNoProxy  = &failure{http.StatusConflict, "no_proxy", "This server has no proxy. Its owner can name one in OTR_PROXY."}
-	errPrivate  = &failure{http.StatusForbidden, "private_address", "This server does not fetch addresses on a private network. Its owner can allow it with OTR_ALLOW_PRIVATE."}
-	errDemoURL  = &failure{http.StatusForbidden, "demo", "On the public demo only the sources it offers can be added."}
+	errNoFeed     = &failure{http.StatusUnprocessableEntity, "no_feed", "This page has no feed. Try the address of its blog or its news."}
+	errOnlyPage   = &failure{http.StatusUnprocessableEntity, "only_page", "This page has no feed. Preview it to see the articles it lists, then follow it with the list you choose."}
+	errNoList     = &failure{http.StatusUnprocessableEntity, "no_list", "That part of the page has no articles. Preview the page to see the parts that have some."}
+	errPageSilent = &failure{http.StatusUnprocessableEntity, "no_text", "This page has no text without its scripts, so Read cannot tell when it changes."}
+	errNoPiece    = &failure{http.StatusUnprocessableEntity, "no_words", "These words are not on the page as this server sees it. Copy them from the page as they are."}
+	errReach      = &failure{http.StatusBadGateway, "unreachable", "That address could not be reached."}
+	errAddress    = &failure{http.StatusBadRequest, "address", "Write the address of a site or a feed, such as https://go.dev/blog."}
+	errProxy      = &failure{http.StatusBadGateway, "unreachable", "The proxy in OTR_PROXY does not answer, or refuses this server."}
+	errNoProxy    = &failure{http.StatusConflict, "no_proxy", "This server has no proxy. Its owner can name one in OTR_PROXY."}
+	errPrivate    = &failure{http.StatusForbidden, "private_address", "This server does not fetch addresses on a private network. Its owner can allow it with OTR_ALLOW_PRIVATE."}
+	errDemoURL    = &failure{http.StatusForbidden, "demo", "On the public demo only the sources it offers can be added."}
 )
 
 func (s *Server) addSource(w http.ResponseWriter, r *http.Request, v *visitor) error {
@@ -159,11 +166,28 @@ type following struct {
 	URL    string `json:"url"`
 	Folder string `json:"folder"`
 	List   string `json:"list"`
+	// Watch follows a page, with a feed or without, for what changes in it: page, price, or a piece as the preview names it.
+	Watch string `json:"watch"`
+	// Notify tells each new article to the devices the person allowed.
+	Notify bool `json:"notify"`
 	// Login is the name and password the site asks for, if it does.
 	Login *login `json:"login"`
 }
 
 func (s *Server) follow(ctx context.Context, in following) (*store.Subscription, error) {
+	if in.Notify && s.Demo {
+		return nil, errDemoNotify
+	}
+	sub, err := s.followOne(ctx, in)
+	if err != nil || !in.Notify || sub.Notify {
+		return sub, err
+	}
+	sub.Notify = true
+	return sub, s.Store.NotifySource(ctx, sub.ID, true)
+}
+
+func (s *Server) followOne(ctx context.Context, in following) (*store.Subscription, error) {
+	in.Watch = strings.TrimSpace(in.Watch)
 	in.URL, in.Folder, in.List = strings.TrimSpace(in.URL), strings.TrimSpace(in.Folder), strings.TrimSpace(in.List)
 	if in.URL == "" || len(in.URL) > 2048 || utf8.RuneCountInString(in.Folder) > 60 {
 		return nil, errAddress
@@ -171,7 +195,10 @@ func (s *Server) follow(ctx context.Context, in following) (*store.Subscription,
 	if in.List != "" && feed.CheckPath(in.List) != nil {
 		return nil, errNoList
 	}
-	if s.Demo && !demoAllows(in.URL) {
+	if in.Watch != "" && (in.List != "" || feed.CheckWatch(in.Watch) != nil) {
+		return nil, errNoPiece
+	}
+	if s.Demo && (in.Watch != "" || !demoAllows(in.URL)) {
 		return nil, errDemoURL
 	}
 	var login *outbound.Login
@@ -183,7 +210,7 @@ func (s *Server) follow(ctx context.Context, in following) (*store.Subscription,
 	given := in.Login != nil || in.URL != written
 	// A source already known needs no fetch, unless to try a name and a password.
 	known, err := s.Store.SourceByURL(ctx, in.URL)
-	if err == nil && in.List == "" && !given {
+	if err == nil && in.List == "" && in.Watch == "" && !given {
 		return s.subscribed(ctx, in.Folder, &fetch.Found{URL: known.URL, Title: known.Title, SiteURL: known.SiteURL}, nil)
 	}
 	// Full already: say so before asking the site.
@@ -191,6 +218,9 @@ func (s *Server) follow(ctx context.Context, in following) (*store.Subscription,
 		return nil, err
 	} else if n >= store.MaxSources && known == nil {
 		return nil, errTooManySources
+	}
+	if in.Watch != "" {
+		return s.watchPage(ctx, in, login)
 	}
 	found, err := s.Fetcher.Find(ctx, in.URL, in.List, login)
 	if err != nil {
@@ -214,6 +244,10 @@ func findError(err error) error {
 		return errNoFeed
 	case errors.Is(err, feed.ErrNoList), errors.Is(err, feed.ErrPath):
 		return errNoList
+	case errors.Is(err, feed.ErrNoText):
+		return errPageSilent
+	case errors.Is(err, feed.ErrNoWords):
+		return errNoPiece
 	case errors.Is(err, outbound.ErrRefused):
 		return errPrivate
 	case errors.Is(err, outbound.ErrProxy):
@@ -240,23 +274,14 @@ func shortError(err error) string {
 // subscribed follows what was found and keeps its articles; without a Feed, it is a source known already. login is what it
 // was found with, if anything: it is kept when it is for the site of what is followed.
 func (s *Server) subscribed(ctx context.Context, folder string, found *fetch.Found, login *outbound.Login) (*store.Subscription, error) {
-	src, err := s.Store.SubscribePage(ctx, found.URL, found.Title, found.SiteURL, folder, found.List, s.Now())
+	src, err := s.Store.SubscribePage(ctx, found.URL, found.Title, found.SiteURL, folder, store.Way{List: found.List}, s.Now())
 	if errors.Is(err, store.ErrTooManySources) {
 		return nil, errTooManySources
 	} else if err != nil {
 		return nil, err
 	}
-	if found.Proxy {
-		if err := s.Store.ChooseProxy(ctx, src.ID, true, s.Now()); err != nil {
-			return nil, err
-		}
-	}
-	if at, err := url.Parse(found.URL); err == nil && login.For(at) {
-		login.Site = outbound.SiteOf(at) // https from now on, when http led there
-		if err := s.Store.SetSourceLogin(ctx, src.ID, login, s.Now()); err != nil {
-			return nil, err
-		}
-		s.Fetcher.Wake() // a source known already may have been failing for it
+	if err := s.reached(ctx, src, found.URL, found.Proxy, login); err != nil {
+		return nil, err
 	}
 	if found.Feed != nil && (src.LastFetch.IsZero() || found.List != "") {
 		u, _ := url.Parse(found.URL)
@@ -267,21 +292,86 @@ func (s *Server) subscribed(ctx context.Context, folder string, found *fetch.Fou
 		if _, err := keep(ctx, src.ID, found.Feed, u); err != nil {
 			return nil, err
 		}
-		if src.Every, err = s.Store.WantedEvery(ctx, src.ID); err != nil {
-			return nil, err
-		}
-		src.LastFetch, src.Failures, src.LastError = s.Now(), 0, ""
-		src.NextFetch = s.Now().Add(src.Every)
-		if err := s.Store.Fetched(ctx, src); err != nil {
+		if err := s.fetchedNow(ctx, src); err != nil {
 			return nil, err
 		}
 	}
+	return s.subscription(ctx, src.ID)
+}
+
+// reached keeps how a source just followed was reached: through the proxy, with a name and a password.
+func (s *Server) reached(ctx context.Context, src *store.Source, address string, proxy bool, login *outbound.Login) error {
+	if proxy {
+		if err := s.Store.ChooseProxy(ctx, src.ID, true, s.Now()); err != nil {
+			return err
+		}
+		src.Proxy = true
+	}
+	if at, err := url.Parse(address); err == nil && login.For(at) {
+		login.Site = outbound.SiteOf(at) // https from now on, when http led there
+		if err := s.Store.SetSourceLogin(ctx, src.ID, login, s.Now()); err != nil {
+			return err
+		}
+		s.Fetcher.Wake() // a source known already may have been failing for it
+	}
+	return nil
+}
+
+// fetchedNow records that a source was just fetched well.
+func (s *Server) fetchedNow(ctx context.Context, src *store.Source) (err error) {
+	if src.Every, err = s.Store.WantedEvery(ctx, src.ID); err != nil {
+		return err
+	}
+	src.LastFetch, src.Failures, src.LastError = s.Now(), 0, ""
+	src.NextFetch = s.Now().Add(src.Every)
+	return s.Store.Fetched(ctx, src)
+}
+
+// watchPage follows a page for what changes in the part in.Watch names. What it says now is what it is compared with: no
+// article is made of it.
+func (s *Server) watchPage(ctx context.Context, in following, login *outbound.Login) (*store.Subscription, error) {
+	look, err := s.Fetcher.LookAt(ctx, in.URL, login)
+	if err != nil {
+		return nil, findError(err)
+	}
+	if look.Page.Text(in.Watch) == "" {
+		if in.Watch == feed.WatchPage {
+			return nil, errPageSilent
+		}
+		return nil, errNoPiece
+	}
+	src, err := s.Store.SubscribePage(ctx, look.URL, look.Title, look.URL, in.Folder, store.Way{Watch: in.Watch}, s.Now())
+	if errors.Is(err, store.ErrTooManySources) {
+		return nil, errTooManySources
+	} else if err != nil {
+		return nil, err
+	}
+	if err := s.reached(ctx, src, look.URL, look.Proxy, login); err != nil {
+		return nil, err
+	}
+	if _, err := s.Store.Watched(ctx, src.ID); errors.Is(err, store.ErrNotFound) {
+		// The person may close the dialog meanwhile: what it said now is kept all the same.
+		ctx := context.WithoutCancel(ctx)
+		if err := s.Fetcher.Watch(ctx, src, look, login); err != nil {
+			return nil, err
+		}
+		if err := s.fetchedNow(ctx, src); err != nil {
+			return nil, err
+		}
+	} else if err != nil {
+		return nil, err
+	}
+	return s.subscription(ctx, src.ID)
+}
+
+// subscription is one source as the person follows it.
+func (s *Server) subscription(ctx context.Context, id string) (*store.Subscription, error) {
 	subs, err := s.Store.Subscriptions(ctx, s.Now())
 	if err != nil {
 		return nil, err
 	}
 	for i := range subs {
-		if subs[i].ID == src.ID {
+		if subs[i].ID == id {
 			return &subs[i], nil
 		}
 	}
@@ -349,7 +439,7 @@ func (s *Server) exportOPML(w http.ResponseWriter, r *http.Request, v *visitor) 
 		if sub.URL == store.SavedSourceURL || sub.URL == store.WebSourceURL { // no other reader can follow it
 			continue
 		}
-		entries = append(entries, opml.Entry{URL: sub.URL, Title: sub.Name, SiteURL: sub.SiteURL, Folder: sub.Folder, List: sub.List})
+		entries = append(entries, opml.Entry{URL: sub.URL, Title: sub.Name, SiteURL: sub.SiteURL, Folder: sub.Folder, List: sub.List, Watch: sub.Watch})
 		if sub.Login {
 			logins++
 		}
@@ -407,7 +497,8 @@ func (s *Server) followAll(ctx context.Context, entries []opml.Entry) (*joined, 
 		u, err := url.Parse(e.URL)
 		// An address the fetcher would refuse (another scheme, or a private one when the local network is not
 		// allowed) is skipped now, not kept as a source that fails for ever.
-		if err != nil || s.Client.Check(u) != nil || e.List != "" && feed.CheckPath(e.List) != nil {
+		if err != nil || s.Client.Check(u) != nil || e.List != "" && feed.CheckPath(e.List) != nil ||
+			e.Watch != "" && (e.List != "" || feed.CheckWatch(e.Watch) != nil) {
 			done.Skipped++
 			continue
 		}
@@ -415,7 +506,7 @@ func (s *Server) followAll(ctx context.Context, entries []opml.Entry) (*joined, 
 		if title == "" {
 			title = u.Hostname()
 		}
-		_, err = s.Store.SubscribePage(ctx, u.String(), title, e.SiteURL, e.Folder, e.List, s.Now())
+		_, err = s.Store.SubscribePage(ctx, u.String(), title, e.SiteURL, e.Folder, store.Way{List: e.List, Watch: e.Watch}, s.Now())
 		if errors.Is(err, store.ErrTooManySources) {
 			done.Skipped += len(entries) - i
 			done.Full = true

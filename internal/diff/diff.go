@@ -60,7 +60,7 @@ func key(line string) string {
 	return b.String()
 }
 
-func lines(text string) (all, keys []string) {
+func lines(text string, key func(string) string) (all, keys []string) {
 	for l := range strings.SplitSeq(text, "\n") {
 		if k := key(l); k != "" {
 			all, keys = append(all, strings.Join(strings.Fields(l), " ")), append(keys, k)
@@ -72,15 +72,18 @@ func lines(text string) (all, keys []string) {
 // Same says whether two texts, with their paragraphs on lines, say the same words. How the words are cut into
 // paragraphs does not count.
 func Same(a, b string) bool {
-	_, ka := lines(a)
-	_, kb := lines(b)
+	_, ka := lines(a, key)
+	_, kb := lines(b, key)
 	return slices.Equal(ka, kb) || strings.Join(strings.Fields(a), " ") == strings.Join(strings.Fields(b), " ")
 }
 
 // Between lists the paragraphs that differ from the text old to the text now, in the order they are read.
-func Between(old, now string) []Paragraph {
-	a, ka := lines(old)
-	b, kb := lines(now)
+func Between(old, now string) []Paragraph { return By(old, now, key) }
+
+// By is Between with another key: what a line is compared as. Two lines with the same key are the same.
+func By(old, now string, key func(string) string) []Paragraph {
+	a, ka := lines(old, key)
+	b, kb := lines(now, key)
 	var out []Paragraph
 	same := 0
 	add := func(parts []Part) {
@@ -278,6 +281,17 @@ func common(a, b []string) (pairs [][2]int) {
 		pairs = append(pairs, [2]int{enda, endb})
 	}
 	return pairs
+}
+
+// Both are the lines that two texts have in common, in order, by key, as b writes them.
+func Both(a, b string, key func(string) string) string {
+	_, ka := lines(a, key)
+	lb, kb := lines(b, key)
+	var out []string
+	for _, m := range common(ka, kb) {
+		out = append(out, lb[m[1]])
+	}
+	return strings.Join(out, "\n")
 }
 
 // Marked writes parts as one line of plain text: what went between [- and -], what came between {+ and +}.

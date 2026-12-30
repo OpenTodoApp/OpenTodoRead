@@ -13,6 +13,7 @@ import (
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/feed"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 )
 
@@ -53,6 +54,8 @@ func careOf(sub store.Subscription, st *store.SourceStats, weight int, now time.
 		return ""
 	case sub.Failures > 0:
 		return careBroken
+	case sub.Watch != "": // a page that does not change is well
+		return ""
 	case st.Last.IsZero() || now.Sub(st.Last) > 30*24*time.Hour:
 		return careQuiet
 	case st.Articles30 >= 3 && st.Opened30 == 0 && now.Sub(sub.Since) >= 7*24*time.Hour:
@@ -265,6 +268,26 @@ type preview struct {
 	Lists    []previewList `json:"lists,omitempty"`
 	// Network is Bluesky or Mastodon when the source is an account there, which may follow others.
 	Network string `json:"network,omitempty"`
+	// Watch is, for a page looked at for what changes in it, the part proposed or the one watched already; Parts are what can
+	// be watched of it, each with what it says now, the likeliest first.
+	Watch string        `json:"watch,omitempty"`
+	Parts []previewPart `json:"parts,omitempty"`
+}
+
+// previewPart is a part of a page that can be watched: page, price, or the path of a piece, and what it says now.
+type previewPart struct {
+	Watch string `json:"watch"`
+	Text  string `json:"text"`
+}
+
+// previewed is what to preview: an address, with the list of a page without a feed or, to watch a page, watch with any of
+// its parts and words to find a piece by.
+type previewed struct {
+	URL   string `json:"url"`
+	List  string `json:"list"`
+	Watch string `json:"watch"`
+	Words string `json:"words"`
+	Login *login `json:"login"`
 }
 
 // previewList is one list of links of a page without a feed. PerDay is 0 when the page gives no dates.
@@ -290,18 +313,14 @@ type cited struct {
 // previewSource reads an address as add would, but follows nothing: what the source is, how much it writes, its last
 // articles, the folder it would fit in and the sites it cites. Its text is data, never sent to an AI.
 func (s *Server) previewSource(w http.ResponseWriter, r *http.Request, v *visitor) error {
-	var in struct {
-		URL   string `json:"url"`
-		List  string `json:"list"`
-		Login *login `json:"login"`
-	}
+	var in previewed
 	if err := read(r, &in); err != nil {
 		return err
 	}
 	if err := s.slow(r); err != nil {
 		return err
 	}
-	p, err := s.preview(r.Context(), in.URL, in.List, in.Login)
+	p, err := s.preview(r.Context(), in)
 	if err != nil {
 		return err
 	}
@@ -309,17 +328,22 @@ func (s *Server) previewSource(w http.ResponseWriter, r *http.Request, v *visito
 	return nil
 }
 
-func (s *Server) preview(ctx context.Context, address, list string, given *login) (*preview, error) {
-	address, list = strings.TrimSpace(address), strings.TrimSpace(list)
+func (s *Server) preview(ctx context.Context, in previewed) (*preview, error) {
+	address, list := strings.TrimSpace(in.URL), strings.TrimSpace(in.List)
+	in.Watch, in.Words = strings.TrimSpace(in.Watch), strings.TrimSpace(in.Words)
 	if address == "" || len(address) > 2048 {
 		return nil, errAddress
 	}
-	if s.Demo && !demoAllows(address) {
+	watching := in.Watch != "" || in.Words != ""
+	if s.Demo && (watching || !demoAllows(address)) {
 		return nil, errDemoURL
 	}
-	address, login, err := s.loginFor(ctx, address, given)
+	address, login, err := s.loginFor(ctx, address, in.Login)
 	if err != nil {
 		return nil, err
+	}
+	if watching {
+		return s.previewWatched(ctx, address, in.Watch, in.Words, login)
 	}
 	found, err := s.Fetcher.Find(ctx, address, list, login)
 	if err != nil {
@@ -389,6 +413,51 @@ func (s *Server) preview(ctx context.Context, address, list string, given *login
 	p.Cites = p.Cites[:min(3, len(p.Cites))]
 	p.Folder, p.Alike = s.fitFolder(ctx, texts)
 	return &p, nil
+}
+
+// previewWatched is what can be watched of the page at address.
+func (s *Server) previewWatched(ctx context.Context, address, watch, words string, login *outbound.Login) (*preview, error) {
+	if watch != "" && feed.CheckWatch(watch) != nil || utf8.RuneCountInString(words) > 300 {
+		return nil, errNoPiece
+	}
+	look, err := s.Fetcher.LookAt(ctx, address, login)
+	if err != nil {
+		return nil, findError(err)
+	}
+	p := &preview{URL: look.URL, Title: look.Title, SiteURL: look.URL, Articles: []previewArticle{}, Alike: []string{}, Cites: []cited{}}
+	parts := look.Page.Parts()
+	add := func(some ...feed.Part) { // before the others, once
+		for _, part := range slices.Backward(some) {
+			parts = slices.DeleteFunc(parts, func(o feed.Part) bool { return o.Watch == part.Watch })
+			parts = slices.Insert(parts, 0, part)
+		}
+	}
+	if known, err := s.Store.SourceByURL(ctx, look.URL); err == nil {
+		if p.Following, _ = s.Store.Follows(ctx, known.ID); p.Following && known.Watch != "" {
+			p.Followed = known.Watch
+			if t := look.Page.Text(known.Watch); t != "" {
+				add(feed.Part{Watch: known.Watch, Text: t})
+			}
+		}
+	}
+	if t := look.Page.Text(watch); watch != "" && watch != feed.WatchPage && t != "" {
+		add(feed.Part{Watch: watch, Text: t})
+	}
+	if words != "" {
+		found, err := look.Page.Find(words)
+		if err != nil {
+			return nil, findError(err)
+		}
+		add(found...)
+	}
+	if len(parts) == 0 {
+		return nil, errPageSilent
+	}
+	p.Watch = parts[0].Watch
+	for _, part := range parts {
+		p.Parts = append(p.Parts, previewPart{part.Watch, content.Shorten(part.Text, 400)})
+	}
+	return p, nil
 }
 
 // latest are the first articles of a feed, as a preview shows them.

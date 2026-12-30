@@ -724,7 +724,15 @@ var migrations = []string{
 	   body TEXT NOT NULL,
 	   made_at INTEGER NOT NULL
 	 ) STRICT;`,
-	// 67: the whole archive of a source (OpenSpec change whole-archive): how far it was read (archive.go), and which
+	// 67: pages followed for what changes in them (OpenSpec change page-changes), and what they said at the last look.
+	`ALTER TABLE sources ADD COLUMN watch TEXT NOT NULL DEFAULT ''; -- the part: page, price or a path; empty: not one of them
+	 CREATE TABLE watched_pages (
+	   source_id TEXT PRIMARY KEY REFERENCES sources(id) ON DELETE CASCADE,
+	   text TEXT NOT NULL, -- plain, a line for each block
+	   doubt INTEGER NOT NULL DEFAULT 0, -- 1: the last look found nearly nothing of it
+	   looked_at INTEGER NOT NULL
+	 ) STRICT;`,
+	// 68: the whole archive of a source (OpenSpec change whole-archive): how far it was read (archive.go), and which
 	// items it brought.
 	`CREATE TABLE archives (
 	   source_id TEXT PRIMARY KEY REFERENCES sources(id) ON DELETE CASCADE,

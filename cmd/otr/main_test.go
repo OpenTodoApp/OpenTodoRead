@@ -153,7 +153,12 @@ func TestCLI(t *testing.T) {
 			patched = append(patched, r.URL.Path+" "+string(raw))
 			_, _ = io.WriteString(w, `{"sites":[{"url":"https://tide.test/feed","title":"Tide","description":"Notes from the quay.","articles":[{"title":"Low water"}],"by":["harbours.test"]}]}`)
 		case r.URL.Path == "/api/v1/sources/preview":
-			if raw, _ := io.ReadAll(r.Body); strings.Contains(string(raw), "page.test") {
+			raw, _ := io.ReadAll(r.Body)
+			if strings.Contains(string(raw), `"watch"`) {
+				_, _ = io.WriteString(w, `{"preview":{"url":"https://shop.test/lamp","title":"Lamp","watch":"price","followed":"price","parts":[{"watch":"price","text":"€49"},{"watch":"page","text":"Lamp\nSold out"}],"following":true}}`)
+				return
+			}
+			if strings.Contains(string(raw), "page.test") {
 				_, _ = io.WriteString(w, `{"preview":{"url":"https://page.test/news","title":"Quay","articles":[{"title":"The first ferry"}],"list":"main h2 > a","lists":[{"list":"main h2 > a","count":3,"articles":[{"title":"The first ferry"}]},{"list":"ol > li > a","count":4,"articles":[{"title":"Season tickets"}]}],"following":false}}`)
 				return
 			}
@@ -504,6 +509,14 @@ func TestCLI(t *testing.T) {
 	// A password comes from standard input, never from the arguments.
 	stdin = strings.NewReader("low tide\n")
 	defer func() { stdin = os.Stdin }()
+	patched = nil
+	if out, err := do("preview", "shop.test/lamp", "-watch", "page"); err != nil || !strings.Contains(out, "price  (watched now)\n  €49") || !strings.Contains(out, "\n  Sold out\n") || !strings.Contains(out, "otr add 'https://shop.test/lamp' -watch 'price'") {
+		t.Fatalf("preview -watch: %q %v", out, err)
+	}
+	patched = nil
+	if _, err := do("add", "shop.test/lamp", "-watch", "price", "-notify", "on", "-json"); err != nil || len(patched) != 1 || !strings.Contains(patched[0], `"notify":true`) || !strings.Contains(patched[0], `"watch":"price"`) {
+		t.Fatalf("add -watch: %v %v", patched, err)
+	}
 	patched = nil
 	if _, err := do("add", "page.test", "-login", "ann", "-json"); err != nil || len(patched) != 1 || !strings.Contains(patched[0], `"login":{"name":"ann","password":"low tide"}`) {
 		t.Fatalf("add with a login: %v %v", err, patched)

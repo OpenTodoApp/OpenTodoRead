@@ -136,7 +136,7 @@ func (f *Fetcher) archive(ctx context.Context, a *store.Archive) error {
 		return f.Store.SetArchive(ctx, a)
 	}
 	read := f.older
-	if a.Way == byMap {
+	if a.Way == byMap && src.Watch == "" {
 		read = f.mapped
 	}
 	asked, err := read(ctx, src, a)
@@ -170,8 +170,8 @@ type storeError struct{ error }
 // storeError; asked is how long the site asked to wait.
 func (f *Fetcher) older(ctx context.Context, src *store.Source, a *store.Archive) (asked time.Duration, err error) {
 	at, err := url.Parse(src.URL)
-	if err != nil || !strings.HasPrefix(at.Scheme, "http") || src.List != "" || social.Network(at) != "" {
-		// Newsletters, pages without a feed and accounts have no older pages to ask for. From now on all of it is kept.
+	if err != nil || !strings.HasPrefix(at.Scheme, "http") || src.List != "" || src.Watch != "" || social.Network(at) != "" {
+		// Newsletters, pages without a feed or watched, and accounts have no older pages to ask for. From now on all of it is kept.
 		a.Pages, a.State = 1, store.ArchiveDone
 		return 0, nil
 	}
