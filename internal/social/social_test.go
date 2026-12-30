@@ -2,8 +2,10 @@ package social
 
 import (
 	"net/url"
+	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/feed"
 )
@@ -138,6 +140,36 @@ func TestPeople(t *testing.T) {
 		}
 		if got != want {
 			t.Errorf("%q is %q, not %q", file, got, want)
+		}
+	}
+}
+
+// Every post of an answer may reply to the same long one.
+func TestManyRepliesToALongPost(t *testing.T) {
+	now := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+	long := strings.Repeat("long ", 40000)
+	for _, before := range []post{
+		{id: "0", name: "Ada", handle: "ada", text: long, words: "<p>" + long + "</p>"},
+		{id: "0", name: "Ada", handle: "ada", text: "x", words: "<p>x</p>", warning: long},
+		{id: "0", name: long, handle: "ada", text: "x", words: "<p>x</p>"},
+	} {
+		posts := []post{before}
+		for i := range 50_000 {
+			posts = append(posts, post{id: "r" + strconv.Itoa(i), parent: "0", handle: "bob", text: "yes", words: "<p>yes</p>", at: now})
+		}
+		size := 0
+		all := items(posts, false)
+		if len(all) != mostPosts {
+			t.Fatalf("%d articles", len(all))
+		}
+		for _, it := range all {
+			size += len(it.Content)
+			if it.GUID != "0" && !strings.HasSuffix(it.Content, "<p>yes</p>") {
+				t.Fatalf("a reply lost its words: %.100s", it.Content)
+			}
+		}
+		if size > 2*len(long) {
+			t.Errorf("%d bytes became %d", len(long), size)
 		}
 	}
 }

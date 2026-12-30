@@ -216,8 +216,8 @@ func tokens(s string) (out []string) {
 		word
 		space
 	)
-	last := other
-	for _, r := range s {
+	last, from := other, 0
+	for at, r := range s {
 		kind := other
 		switch {
 		case unicode.IsSpace(r):
@@ -226,12 +226,14 @@ func tokens(s string) (out []string) {
 		case unicode.IsLetter(r), unicode.IsDigit(r), unicode.IsMark(r), r == '\'', r == '’':
 			kind = word
 		}
-		if kind != other && kind == last {
-			out[len(out)-1] += string(r)
-		} else {
-			out = append(out, string(r))
+		// Cut from s, not added up letter by letter: a word may be as long as the text.
+		if at > from && (kind == other || kind != last) {
+			out, from = append(out, s[from:at]), at
 		}
 		last = kind
+	}
+	if from < len(s) {
+		out = append(out, s[from:])
 	}
 	return out
 }

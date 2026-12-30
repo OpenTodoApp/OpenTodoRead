@@ -23,7 +23,7 @@ func Markdown(safe string, max int) string {
 	}
 	var out []string
 	size := 0
-	for _, b := range markdownBlocks(body) {
+	for _, b := range markdownBlocks(body, 0) {
 		if size += len(b) + 2; size > max {
 			break
 		}
@@ -32,8 +32,12 @@ func Markdown(safe string, max int) string {
 	return strings.Join(out, "\n\n")
 }
 
-// markdownBlocks are the blocks inside n, each without a blank line around it.
-func markdownBlocks(n *html.Node) (out []string) {
+// deepest is how many quotes and lists may be one inside the other. Each writes its marks before every line in it, so a
+// page that nests hundreds would become many times as long; what is deeper stands in the last one.
+const deepest = 8
+
+// markdownBlocks are the blocks inside n, each without a blank line around it. deep counts the quotes and lists around n.
+func markdownBlocks(n *html.Node, deep int) (out []string) {
 	var line strings.Builder
 	end := func() {
 		if s := tidyLine(line.String()); s != "" {
@@ -47,17 +51,21 @@ func markdownBlocks(n *html.Node) (out []string) {
 			continue
 		}
 		end()
-		switch c.Data {
+		kind := c.Data
+		if deep >= deepest && (kind == "ul" || kind == "ol" || kind == "blockquote") {
+			kind = "" // only what is in it
+		}
+		switch kind {
 		case "h1", "h2", "h3", "h4", "h5", "h6":
 			if s := oneLineOf(c); s != "" {
 				out = append(out, strings.Repeat("#", min(int(c.Data[1]-'0'), 4))+" "+s)
 			}
 		case "ul", "ol":
-			if s := markdownList(c); s != "" {
+			if s := markdownList(c, deep+1); s != "" {
 				out = append(out, s)
 			}
 		case "blockquote":
-			if in := markdownBlocks(c); len(in) > 0 {
+			if in := markdownBlocks(c, deep+1); len(in) > 0 {
 				out = append(out, "> "+strings.ReplaceAll(strings.Join(in, "\n\n"), "\n", "\n> "))
 			}
 		case "pre":
@@ -81,21 +89,21 @@ func markdownBlocks(n *html.Node) (out []string) {
 				out = append(out, lineStart(strings.Join(cells, " · ")))
 			}
 		default:
-			out = append(out, markdownBlocks(c)...)
+			out = append(out, markdownBlocks(c, deep)...)
 		}
 	}
 	end()
 	return out
 }
 
-func markdownList(n *html.Node) string {
+func markdownList(n *html.Node, deep int) string {
 	var items []string
 	number := 0
 	for c := n.FirstChild; c != nil; c = c.NextSibling {
 		if c.Type != html.ElementNode {
 			continue
 		}
-		in := markdownBlocks(c)
+		in := markdownBlocks(c, deep)
 		if len(in) == 0 {
 			continue
 		}

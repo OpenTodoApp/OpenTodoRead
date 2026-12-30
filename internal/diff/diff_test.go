@@ -66,6 +66,7 @@ func TestLongTexts(t *testing.T) {
 	start := time.Now()
 	Between(a.String(), b.String())
 	Between(strings.Repeat("a b ", 50000), strings.Repeat("b c a ", 40000))
+	Between(strings.Repeat("a", 400000), strings.Repeat("a", 399999)+"b") // one word
 	if took := time.Since(start); took > 5*time.Second {
 		t.Fatalf("took %s", took)
 	}

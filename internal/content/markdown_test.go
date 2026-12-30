@@ -37,3 +37,21 @@ func TestMarkdown(t *testing.T) {
 		t.Errorf("lines: %q", got)
 	}
 }
+
+func TestMarkdownOfDeepNesting(t *testing.T) {
+	words := strings.Repeat("<p>words</p>", 2000)
+	for _, tag := range []string{"blockquote", "ul><li", "ol><li"} {
+		end := "blockquote"
+		if tag != end {
+			end = "li></" + tag[:2]
+		}
+		in := strings.Repeat("<"+tag+">", 200) + words + strings.Repeat("</"+end+">", 200)
+		got := Markdown(in, 1<<30)
+		if strings.Count(got, "words") != 2000 {
+			t.Errorf("%s: words were lost", tag)
+		}
+		if len(got) > 5*len(in) {
+			t.Errorf("%s: %d bytes became %d", tag, len(in), len(got))
+		}
+	}
+}
