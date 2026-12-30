@@ -386,6 +386,73 @@ describe('SourcesPage', () => {
     )
   })
 
+  it('watches a page for what changes in it, by the piece with some words', async () => {
+    const shop = { url: 'https://shop.test/lamp', title: 'Lamp', siteUrl: 'https://shop.test/lamp', following: false }
+    const none = { articles: [], alike: [], cites: [], perDay: 0, minutes: 0 }
+    const parts = [
+      { watch: 'price', text: '€49' },
+      { watch: 'page', text: 'A lamp of brass\nSold out' },
+    ]
+    const calls = server([{ ...go, url: shop.url, watch: 'price', says: '€49', care: undefined }])
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) => {
+      const r = await answer(url, init)
+      if (url !== '/api/v1/sources/preview') return r
+      const body = String(init.body)
+      const refuse = (code: string) => new Response(JSON.stringify({ error: { code, message: '' } }), { status: 422 })
+      if (body.includes('free')) return refuse('no_words')
+      if (body.includes('words')) {
+        const piece = { watch: 'p.stock', text: 'Sold out' }
+        return new Response(
+          JSON.stringify({ preview: { ...shop, ...none, watch: 'p.stock', parts: [piece, ...parts] } }),
+        )
+      }
+      if (!body.includes('watch')) return refuse('no_feed')
+      return new Response(JSON.stringify({ preview: { ...shop, ...none, watch: 'price', parts } }))
+    })
+    const page = (
+      <SourcesPage
+        words={en}
+        demo={false}
+        onMenu={nothing}
+        onOpenSource={nothing}
+        onSettings={nothing}
+        onChanged={nothing}
+      />
+    )
+    render(page)
+    fireEvent.click(await screen.findByRole('button', { name: en.addSource }))
+    fireEvent.change(screen.getByLabelText(en.address), { target: { value: 'shop.test/lamp' } })
+    fireEvent.click(screen.getByRole('button', { name: en.look }))
+    // A page with nothing to follow is offered for its changes, its price first.
+    expect(await screen.findByText(en.watching.noFeed)).toBeTruthy()
+    expect(screen.getByRole<HTMLInputElement>('radio', { name: /€49/ }).checked).toBe(true)
+    const asked = screen.getByLabelText(en.watching.words)
+    fireEvent.change(asked, { target: { value: 'free' } })
+    fireEvent.click(screen.getByRole('button', { name: en.watching.find }))
+    expect(await screen.findByText(en.sourceRefused.no_words!)).toBeTruthy()
+    fireEvent.change(asked, { target: { value: 'sold out' } })
+    fireEvent.keyDown(asked, { key: 'Enter' })
+    const piece = await screen.findByRole<HTMLInputElement>('radio', { name: new RegExp(en.watching.piece) })
+    expect(piece.checked).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: en.watching.start }))
+    await waitFor(() =>
+      expect(calls).toContain('POST /api/v1/sources {"url":"https://shop.test/lamp","folder":"","watch":"p.stock"}'),
+    )
+
+    // Its card says what is watched and what it says, and opens the same choice again.
+    fireEvent.click((await screen.findByText('Go', { selector: 'span' })).closest('button')!)
+    expect(screen.getByText('€49')).toBeTruthy()
+    expect(screen.queryByRole('combobox', { name: en.wholeText })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.choosePart }))
+    fireEvent.click(await screen.findByRole('radio', { name: /A lamp of brass/ }))
+    expect(screen.queryByLabelText(en.watcherNotify)).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: en.save }))
+    await waitFor(() =>
+      expect(calls).toContain('POST /api/v1/sources {"url":"https://shop.test/lamp","folder":"","watch":"page"}'),
+    )
+  })
+
   it('opens the reader on one source', async () => {
     server([go])
     let got = ''

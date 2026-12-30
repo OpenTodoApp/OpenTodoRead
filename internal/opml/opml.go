@@ -16,19 +16,24 @@ type Entry struct {
 	URL, Title, SiteURL, Folder string
 	// List is the path of the links followed on a page without a feed, as Read writes it: other readers leave it out.
 	List string
+	// Watch is the part of a page followed for what changes in it, written the same way.
+	Watch string
 }
 
 const namespace = "https://read.open-todo.app/opml"
 
 type outline struct {
-	Text     string    `xml:"text,attr"`
-	Title    string    `xml:"title,attr,omitempty"`
-	Type     string    `xml:"type,attr,omitempty"`
-	XMLURL   string    `xml:"xmlUrl,attr,omitempty"`
-	HTMLURL  string    `xml:"htmlUrl,attr,omitempty"`
-	List     string    `xml:"read:list,attr,omitempty"`
-	ListRead string    `xml:"https://read.open-todo.app/opml list,attr,omitempty"`
-	Outlines []outline `xml:"outline"`
+	Text     string `xml:"text,attr"`
+	Title    string `xml:"title,attr,omitempty"`
+	Type     string `xml:"type,attr,omitempty"`
+	XMLURL   string `xml:"xmlUrl,attr,omitempty"`
+	HTMLURL  string `xml:"htmlUrl,attr,omitempty"`
+	List     string `xml:"read:list,attr,omitempty"`
+	ListRead string `xml:"https://read.open-todo.app/opml list,attr,omitempty"`
+	// The same for a watched part.
+	Watch     string    `xml:"read:watch,attr,omitempty"`
+	WatchRead string    `xml:"https://read.open-todo.app/opml watch,attr,omitempty"`
+	Outlines  []outline `xml:"outline"`
 }
 
 type document struct {
@@ -73,7 +78,7 @@ func Parse(body []byte) ([]Entry, error) {
 			if u := strings.TrimSpace(o.XMLURL); u != "" {
 				if !seen[u] {
 					seen[u] = true
-					all = append(all, Entry{URL: u, Title: name, SiteURL: strings.TrimSpace(o.HTMLURL), Folder: folder, List: strings.TrimSpace(o.ListRead)})
+					all = append(all, Entry{URL: u, Title: name, SiteURL: strings.TrimSpace(o.HTMLURL), Folder: folder, List: strings.TrimSpace(o.ListRead), Watch: strings.TrimSpace(o.WatchRead)})
 				}
 				continue
 			}
@@ -111,6 +116,9 @@ func Write(title, note string, entries []Entry, now time.Time) ([]byte, error) {
 		o := outline{Text: e.Title, Title: e.Title, Type: "rss", XMLURL: e.URL, HTMLURL: e.SiteURL}
 		if e.List != "" {
 			o.Type, o.List, doc.Read = "link", e.List, namespace
+		}
+		if e.Watch != "" {
+			o.Type, o.Watch, doc.Read = "link", e.Watch, namespace
 		}
 		if e.Folder == "" {
 			doc.Body.Outlines = append(doc.Body.Outlines, o)

@@ -58,6 +58,42 @@ export const Page: StoryObj = {
   ),
 }
 
+const shop: Preview = {
+  url: 'https://luce.example/lampade/ottone',
+  title: 'Lampada da tavolo in ottone',
+  siteUrl: 'https://luce.example/lampade/ottone',
+  following: false,
+  perDay: 0,
+  minutes: 0,
+  articles: [],
+  alike: [],
+  cites: [],
+  watch: 'p.stock',
+  parts: [
+    { watch: 'p.stock', text: 'Esaurito' },
+    { watch: 'price', text: '€49' },
+    {
+      watch: 'page',
+      text: 'Lampada da tavolo in ottone\n€49\nEsaurito\nOttone spazzolato, paralume di lino, alta 42 centimetri.\nSpedizione in tre giorni',
+    },
+  ],
+}
+
+/** A page watched for what changes in it: its price, a piece of it or all of it. */
+export const Watch: StoryObj = {
+  render: () => (
+    <AddSource
+      words={words}
+      folders={['Casa']}
+      watching
+      address={shop.url}
+      seen={shop}
+      onClose={nothing}
+      onAdded={nothing}
+    />
+  ),
+}
+
 /** A site that asks for a name and a password, here over plain http. */
 export const Password: StoryObj = {
   render: () => (

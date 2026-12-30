@@ -57,6 +57,9 @@ const usage = `otr reads OpenTodo Read from a terminal.
                            Search; -in en, it, uk or ru. otr find -refuse URL never proposes one again
   otr follows ACCOUNT [-only NAME,… | -all] [-folder NAME]   whom an account of Bluesky (@name.bsky.social) or
       Mastodon (@name@server) follows; -only follows these, -all every one
+  otr preview URL -watch page   what can be watched of a page for changes: its price, all its text or, with -words TEXT, the
+                           piece that has the words. otr add URL -watch PART then brings an article for each change
+                           (-notify on tells your devices too)
   otr add URL [-folder NAME] [-list PATH]   follow a site or a feed; -list follows a page without a feed by that part
       -login NAME, here and in preview, when the site asks for a name and a password
   otr list [flags] [words] articles, newest first: unread by default, or those with the words
@@ -633,6 +636,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	})
 	devices := fs.Bool("devices", false, "")
 	part := fs.String("list", "", "")
+	watchPart := fs.String("watch", "", "")
+	piece := fs.String("words", "", "")
 	var login *string
 	fs.Func("login", "", func(v string) error { login = &v; return nil })
 	noLogin := fs.Bool("no-login", false, "")
@@ -920,7 +925,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return t.Flush()
 	case "preview":
 		if len(words) != 1 {
-			return errors.New("otr preview URL [-list PATH] [-login NAME]")
+			return errors.New("otr preview URL [-list PATH] [-watch page] [-words TEXT] [-login NAME]")
 		}
 		body := map[string]any{"url": words[0]}
 		if given, err := withLogin(); err != nil {
@@ -931,8 +936,17 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		if *part != "" {
 			body["list"] = *part
 		}
+		if *watchPart != "" {
+			body["watch"] = *watchPart
+		}
+		if *piece != "" {
+			body["words"] = *piece
+		}
 		if *asJSON {
 			return raw("POST", "/api/v1/sources/preview", body)
+		}
+		if *watchPart != "" || *piece != "" {
+			return previewWatched(ctx, c, body, out)
 		}
 		var r struct {
 			Preview struct {
@@ -2100,7 +2114,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return nil
 	case "add":
 		if len(words) != 1 {
-			return errors.New("otr add URL [-folder NAME] [-list PATH] [-login NAME]")
+			return errors.New("otr add URL [-folder NAME] [-list PATH] [-watch PART] [-notify on] [-login NAME]")
 		}
 		body := map[string]any{"url": words[0]}
 		if given, err := withLogin(); err != nil {
@@ -2113,6 +2127,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		if *part != "" {
 			body["list"] = *part
+		}
+		if *watchPart != "" {
+			body["watch"] = *watchPart
+		}
+		if notify != nil {
+			body["notify"] = *notify
 		}
 		if *asJSON {
 			return raw("POST", "/api/v1/sources", body)

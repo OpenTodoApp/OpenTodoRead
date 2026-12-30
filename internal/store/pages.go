@@ -65,6 +65,7 @@ func (s *Store) WaitingPages(ctx context.Context, now time.Time, limit int) ([]i
 		    WHERE sub.pages = 'always' AND i.published >= ?) w
 		JOIN items i ON i.id = w.id LEFT JOIN subscriptions sub ON sub.source_id = i.source_id `+itemPage+`
 		WHERE (i.url LIKE 'http%' OR i.transcript_url != '') AND coalesce(sub.pages, '') != 'never' AND coalesce(p.content, '') = ''
+		AND NOT EXISTS (SELECT 1 FROM sources o WHERE o.id = i.source_id AND o.watch != '') -- a change of a page is not cut
 		AND coalesce(p.refused, 0) = 0 AND coalesce(p.tries, 0) < ?
 		AND (coalesce(p.tries, 0) = 0 OR p.tried_at + (3600 << (2 * (p.tries - 1))) <= ?)
 		GROUP BY w.id ORDER BY min(w.rank), i.published DESC, w.id DESC LIMIT ?`, wholeSince(now), PageTries, now.Unix(), limit)

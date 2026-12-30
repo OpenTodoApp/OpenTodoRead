@@ -85,6 +85,10 @@ export type Source = {
   proxy?: boolean
   /** For a page without a feed: the part of it whose links are its articles. */
   list?: string
+  /** For a page followed for what changes in it: the part watched, which is page, price or the path of a piece, and what it
+   * says now. */
+  watch?: string
+  says?: string
   error?: string
   /** Its site wants a name and a password: Read has them, needs them, or has some that the site refuses. */
   login?: 'kept' | 'wanted' | 'refused'
@@ -139,6 +143,9 @@ export type Preview = {
   /** The part followed already; it may not be on the page any more. */
   followed?: string
   lists?: PageList[]
+  /** For a page looked at for what changes in it: what can be watched of it, the likeliest first, and the one proposed. */
+  watch?: string
+  parts?: PagePart[]
   /** Bluesky or Mastodon, when it is an account there: it may follow others. */
   network?: string
 }
@@ -149,6 +156,8 @@ export type Follows = {
   left: number
   more: boolean
 }
+/** A part of a page that can be watched, as Source.watch names it, and what it says now. */
+export type PagePart = { watch: string; text: string }
 export type PageList = {
   list: string
   count: number
@@ -1012,13 +1021,21 @@ export const api = {
   mailAddress: (on: boolean) => call<Mail>(on ? 'POST' : 'DELETE', '/api/v1/mail/address'),
   mailSenders: (follow: string[], dismiss: string[], folder: string) =>
     call<Mail>('POST', '/api/v1/mail/senders', { follow, dismiss, folder }),
-  previewSource: (url: string, login?: Login) =>
-    call<{ preview: Preview }>('POST', '/api/v1/sources/preview', { url, login }),
+  /** What an address would bring; with watch or words, what can be watched of a page. */
+  previewSource: (url: string, login?: Login, look?: { watch: 'page' } | { words: string }) =>
+    call<{ preview: Preview }>('POST', '/api/v1/sources/preview', { url, login, ...look }),
   follows: (account: string) => call<Follows>('GET', `/api/v1/sources/follows?account=${encodeURIComponent(account)}`),
   followFollows: (account: string, only: string[], folder: string) =>
     call<{ added: number }>('POST', '/api/v1/sources/follows', { account, only, folder }),
-  addSource: (url: string, folder: string, list?: string, login?: Login) =>
-    call<{ source: Source }>('POST', '/api/v1/sources', { url, folder, list, login }),
+  addSource: (url: string, folder: string, list?: string, login?: Login, watch?: string, notify?: boolean) =>
+    call<{ source: Source }>('POST', '/api/v1/sources', {
+      url,
+      folder,
+      list,
+      login,
+      watch,
+      notify: notify || undefined,
+    }),
   setLogin: (id: string, login: Login) =>
     call<{ sources: Source[]; care: CareSummary }>('PUT', `/api/v1/sources/${encodeURIComponent(id)}/login`, login),
   forgetLogin: (id: string) =>

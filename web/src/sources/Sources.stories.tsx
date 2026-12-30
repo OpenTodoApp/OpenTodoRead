@@ -115,3 +115,18 @@ export const PasswordKept: StoryObj = {
     </div>
   ),
 }
+
+const lamp = source('lampada', 'Lampada da tavolo in ottone', 'Casa', [0, 0, 0, 1, 0, 0, 1, 0], 1, {
+  url: 'https://luce.example/lampade/ottone',
+  watch: 'price',
+  says: '€39',
+  notify: true,
+})
+/** A page followed for what changes in it: the card says what is watched and what it says now. */
+export const Watched: StoryObj = {
+  render: () => (
+    <div className="bg-canvas p-4 lg:p-8">
+      <Care {...props} sources={[lamp, ...sources]} opened="lampada" onChoosePart={nothing} />
+    </div>
+  ),
+}
