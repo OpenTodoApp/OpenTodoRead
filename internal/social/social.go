@@ -33,6 +33,7 @@ const longest = 24 * time.Hour
 // items puts the posts of each thread together, under the first. alone says that all posts are of one account: then a
 // continuation whose beginning is not here is left out, because its beginning came before.
 func items(posts []post, alone bool) []feed.Item {
+	posts = posts[:min(len(posts), mostPosts)]
 	at := make(map[string]int, len(posts))
 	for i, p := range posts {
 		at[p.id] = i
@@ -65,7 +66,7 @@ func items(posts []post, alone bool) []feed.Item {
 		}
 		var b strings.Builder
 		if p.before != nil {
-			b.WriteString(quoted(*p.before))
+			b.WriteString(quotedShort(*p.before))
 		}
 		thread(&b, posts, next, first[n], map[int]bool{})
 		it := feed.Item{GUID: p.id, URL: p.url, Title: title(p), Content: b.String(), Published: p.at, Base: p.url}
@@ -93,6 +94,30 @@ func (p post) body() string {
 		return p.words + p.media
 	}
 	return "<details><summary>" + html.EscapeString(p.warning) + "</summary>" + p.words + p.media + "</details>"
+}
+
+// mostPosts is how many posts of one answer are read, the newest: more than either network is asked for.
+const mostPosts = 200
+
+// longestBefore is the most bytes of a post put above the one that answers it.
+const longestBefore = 32 << 10
+
+// quotedShort is quoted, or only the start of a post that is far longer than posts are: every post of a list may answer
+// the same one, and the articles would become many times what the server sent.
+func quotedShort(p post) string {
+	if len(p.url)+len(p.name)+len(p.handle) > longestBefore {
+		return ""
+	}
+	if len(p.words)+len(p.media)+len(p.warning) > longestBefore {
+		p.text, p.warning = start(p.text), start(p.warning)
+		p.words, p.media, p.warning = "<p>"+html.EscapeString(title(p))+"</p>", "", ""
+	}
+	return quoted(p)
+}
+
+// start is enough of a text for title.
+func start(s string) string {
+	return strings.ToValidUTF8(s[:min(len(s), 1<<10)], "")
 }
 
 func byline(p post) string {

@@ -303,8 +303,9 @@ A feed, a site, or whoever controls its DNS.
   For an account of Bluesky or Mastodon (`internal/social`, `internal/fetch/social.go`) the posts, and whom it follows, are asked of the
   network without any account or key: of `public.api.bsky.app`, only when a source is on Bluesky, and of the account's own server, which
   a next part of a list cannot leave. The answer becomes HTML that is sanitised like any article; each list of accounts is at most
-  thirteen questions, started by the person, closed on the demo, and each address in it is checked as an import's. Verified by
-  `TestBlueskyThreads`, `TestMastodon` (`internal/social`) and `TestFollows` (`internal/server/follows_test.go`).
+  thirteen questions, started by the person, closed on the demo, and each address in it is checked as an import's. At most 200 posts of an
+  answer are read, and a very long post is quoted by its start above those that reply to it, so many replies to one post cannot fill the memory. Verified by
+  `TestBlueskyThreads`, `TestMastodon`, `TestManyRepliesToALongPost` (`internal/social`) and `TestFollows` (`internal/server/follows_test.go`).
   An episode's sound is passed on by `GET /api/v1/items/{id}/audio` (`internal/server/audio.go`), so that its host and the
   counters in front of it see the server and never the listener. The route takes an article's id, not an address; the
   same client checks the address and every redirect; only what says it is sound comes back, with `nosniff` and a policy of
@@ -494,7 +495,7 @@ Notion, a folder on a WebDAV server and an address of their own, which what the 
   (`internal/server/services.go`): a token chooses only how much goes to the place the person chose. The answers carry no token or
   password, and of an address of one's own only its site, for the rest is often its only secret. A saved password is used
   again only for the same address (`sameFolder`). Every request goes through `outbound.Send`: the address rules, and
-  redirects only on the same site. The text sent is Read's sanitised HTML written as Markdown (`internal/content/markdown.go`),
+  redirects only on the same site. The text sent is Read's sanitised HTML written as Markdown (`internal/content/markdown.go`; at most eight quotes and lists one inside the other, so nesting cannot make it many times as long, `TestMarkdownOfDeepNesting`),
   in which what would be markup is escaped and links are http or https. What a service answers is shown as text, and Notion's own
   address becomes a link only when it is https. A page or file that is not as Read left it is never written over, and
   nothing is deleted there. Messages to one's own address are signed as watcher hooks are.
