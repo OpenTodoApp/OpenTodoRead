@@ -1295,6 +1295,18 @@ export const ru: Words = {
       : asks === 'iphone'
         ? 'Приложение спрашивает ваш сервер в фоне, без посредников. Когда именно, решает iOS: могут пройти часы.'
         : 'Передаются в зашифрованном виде через создателя вашего браузера (Google, Apple, Mozilla…): он видит устройство и время, но не текст.',
+  wholeArchive: 'Весь архив',
+  archiveOff: 'Хранятся 500 самых новых статей.',
+  archiveHas: (n, since) =>
+    `${n.toLocaleString('ru')} ${p(n, 'статья', 'статьи', 'статей')}${since && `, самая старая: ${since}`}.`,
+  archiveReading: (left) => (left ? `Ещё просмотреть: ${left.toLocaleString('ru')}…` : 'Ищем…'),
+  archiveEnd: { done: 'Более старых не найдено.', full: 'Дальше в прошлое Read не идёт.' },
+  archiveStopped: (why) => `Поиск более старых остановился: ${why}.`,
+  archiveAgain: 'Продолжить',
+  archiveSure: 'Останутся 500 самых новых и те, что вы открыли или сохранили.',
+  archiveLess: 'Убрать более старые',
+  archiveNow: (name) => `Read ищет более старые статьи: ${name}`,
+  archiveNoMore: (name) => `Read хранит 500 самых новых статей: ${name}`,
   notifyArticles: 'Уведомлять о новых статьях',
   notifyEpisodes: 'Уведомлять о новых выпусках',
   notifyNow: (name) => `${name} будет вас уведомлять`,

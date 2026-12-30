@@ -138,6 +138,7 @@ otr follows @ada@mastodon.example -only @bob@mastodon.example -folder People -js
 otr sources -arrange Tech:3,4 News -json   # their own order: Tech first, with 3 and 4 first in it, then News; alone, by name again
 otr sources 3 -login ann < password.txt   # a source's name and password, tried first; -no-login forgets them
 otr sources 3 4 -folder Tech -json # one change to many: -folder, -every MIN, -weight -2..2, -pages opened|always|never or -unfollow
+otr sources 3 -archive on -json    # brings in all its older articles, as read, in the background; the list says how far it is
 otr sources 3 -notify on -json     # each new article of it notifies the devices they allowed: only when asked
 otr fetch -json                    # fetch now, or one source by id
 otr rules -json

@@ -732,6 +732,29 @@ var migrations = []string{
 	   doubt INTEGER NOT NULL DEFAULT 0, -- 1: the last look found nearly nothing of it
 	   looked_at INTEGER NOT NULL
 	 ) STRICT;`,
+	// 68: the whole archive of a source (OpenSpec change whole-archive): how far it was read (archive.go), and which
+	// items it brought.
+	`CREATE TABLE archives (
+	   source_id TEXT PRIMARY KEY REFERENCES sources(id) ON DELETE CASCADE,
+	   state TEXT NOT NULL DEFAULT 'reading',
+	   next TEXT NOT NULL DEFAULT '',
+	   way INTEGER NOT NULL DEFAULT 0,
+	   last TEXT NOT NULL DEFAULT '',
+	   pages INTEGER NOT NULL DEFAULT 0,
+	   added INTEGER NOT NULL DEFAULT 0,
+	   failures INTEGER NOT NULL DEFAULT 0,
+	   error TEXT NOT NULL DEFAULT '',
+	   delay INTEGER NOT NULL DEFAULT 0, -- seconds between two pages, when the site wants more than usual
+	   next_at INTEGER NOT NULL
+	 ) STRICT, WITHOUT ROWID;
+	 CREATE TABLE archive_pages ( -- articles that a map of the site names, to read one by one
+	   source_id TEXT NOT NULL REFERENCES archives(source_id) ON DELETE CASCADE,
+	   place INTEGER NOT NULL,
+	   url TEXT NOT NULL,
+	   tries INTEGER NOT NULL DEFAULT 0,
+	   PRIMARY KEY (source_id, place)
+	 ) STRICT, WITHOUT ROWID;
+	 ALTER TABLE items ADD COLUMN archive INTEGER NOT NULL DEFAULT 0;`,
 }
 
 const databaseFile = "read.db"

@@ -16820,6 +16820,26 @@
                           "about": {
                             "type": "string"
                           },
+                          "archive": {
+                            "properties": {
+                              "articles": {
+                                "type": "integer"
+                              },
+                              "oldest": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "articles",
+                              "oldest",
+                              "state"
+                            ],
+                            "type": "object"
+                          },
                           "articles30": {
                             "type": "integer"
                           },
@@ -17189,6 +17209,9 @@
             "application/json": {
               "schema": {
                 "properties": {
+                  "archive": {
+                    "type": "boolean"
+                  },
                   "every": {
                     "type": "integer"
                   },
@@ -17300,6 +17323,26 @@
                         "properties": {
                           "about": {
                             "type": "string"
+                          },
+                          "archive": {
+                            "properties": {
+                              "articles": {
+                                "type": "integer"
+                              },
+                              "oldest": {
+                                "format": "date-time",
+                                "type": "string"
+                              },
+                              "state": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "articles",
+                              "oldest",
+                              "state"
+                            ],
+                            "type": "object"
                           },
                           "articles30": {
                             "type": "integer"
@@ -17462,7 +17505,7 @@
             "description": "Conflict: `no_proxy`"
           }
         },
-        "summary": "One change to up to 500 sources at once: folder, interval, weight in the five, when their articles are read whole, or unfollow.",
+        "summary": "One change to up to 500 sources at once: folder, interval, weight in the five, when their articles are read whole, the proxy, notifications, the whole archive, or unfollow.",
         "tags": [
           "Sources"
         ]

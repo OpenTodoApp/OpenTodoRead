@@ -252,5 +252,6 @@ func TestTheDemoNotifiesNoOne(t *testing.T) {
 	b.must(403, "PATCH", "/api/v1/watchers/"+id, map[string]any{"notify": true})
 	src := b.must(200, "GET", "/api/v1/sources", nil)["sources"].([]any)[0].(map[string]any)["id"]
 	b.must(403, "POST", "/api/v1/sources/bulk", map[string]any{"ids": []any{src}, "notify": true})
+	b.must(403, "POST", "/api/v1/sources/bulk", map[string]any{"ids": []any{src}, "archive": true})
 	b.must(403, "PUT", "/api/v1/push/device", map[string]any{"app": true})
 }

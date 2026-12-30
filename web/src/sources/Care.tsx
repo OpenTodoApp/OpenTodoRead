@@ -13,6 +13,7 @@ import {
 import type { Words } from '../i18n/words'
 import { allowToo } from '../notify/device'
 import { Button, Icon, Notice, Select, Switch, type IconName } from '../ui'
+import { Archive } from './Archive'
 import { LoginForm } from './Login'
 import { partName } from './WatchPage'
 import { Meter, SourceAvatar, siteOf, Spark, WeeksChart } from './parts'
@@ -633,6 +634,7 @@ function Card({
             />
           </div>
         )}
+        {!demo && fetched(s) && !s.watch && <Archive words={words} source={s} busy={busy} onChange={onChange} />}
         {!demo && s.url.startsWith('http') && !s.watch && (
           <label className={row}>
             <span className={label}>{words.wholeText}</span>

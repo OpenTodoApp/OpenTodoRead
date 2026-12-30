@@ -80,6 +80,27 @@ type sourceView struct {
 	Show string `json:"show,omitempty"`
 	// Notify says that each new article is told to the devices the person allowed.
 	Notify bool `json:"notify,omitempty"`
+	// Archive is how far its whole archive was read; left out when the person did not ask for it.
+	Archive *archiveView `json:"archive,omitempty"`
+}
+
+// archiveView is the whole archive of a source. State is reading (older articles are still looked for), done (the site
+// gives nothing older), full (as many as are kept) or stopped (Error says why; asking again goes on). Articles are all
+// those of the source here, since Oldest; Left are those known to be still to read.
+type archiveView struct {
+	State    string `json:"state"`
+	Error    string `json:"error,omitempty"`
+	Articles int    `json:"articles"`
+	Left     int    `json:"left,omitempty"`
+	Oldest   string `json:"oldest,omitempty"`
+}
+
+func archiveOf(a store.ArchiveView) *archiveView {
+	v := &archiveView{State: a.State, Error: a.Error, Articles: a.Articles, Left: a.Left}
+	if !a.Oldest.IsZero() {
+		v.Oldest = a.Oldest.UTC().Format(time.RFC3339)
+	}
+	return v
 }
 
 func viewOf(sub store.Subscription) sourceView {

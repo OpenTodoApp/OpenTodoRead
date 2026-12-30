@@ -24,7 +24,10 @@ type Feed struct {
 	Title, SiteURL, Description string
 	// Picture is the address of the feed's own picture: a podcast's cover.
 	Picture string
-	Items   []Item
+	// Next is the address of the page of the feed with the older items, when the feed names one (RFC 5005, JSON Feed's
+	// next_url).
+	Next  string
+	Items []Item
 }
 
 // Item is one article, episode or post.
@@ -278,6 +281,7 @@ func parseXML(body []byte, base *url.URL) (*Feed, error) {
 		f.SiteURL = resolve(base, rssLink(x.Channel.Link))
 		f.Description = clean(x.Channel.Description)
 		f.Picture = resolve(base, cover(x.Channel.Images))
+		f.Next = resolve(base, older(x.Channel.Link))
 		for _, e := range append(x.Channel.Items, x.Items...) {
 			it := Item{URL: resolve(base, rssLink(e.Link)), Title: clean(e.Title.Text), Author: clean(firstOf(e.DCCreator, e.author())),
 				Content: firstOf(e.Encoded, e.Description), Published: ParseTime(firstOf(e.PubDate, e.DCDate)),
@@ -293,6 +297,7 @@ func parseXML(body []byte, base *url.URL) (*Feed, error) {
 		f.SiteURL = resolve(base, atomLink(x.Link, "alternate"))
 		f.Description = clean(x.Subtitle.value())
 		f.Picture = resolve(base, strings.TrimSpace(x.Logo))
+		f.Next = resolve(base, older(x.Link))
 		for _, e := range x.Entries {
 			entry := rebase(base, e.Base)
 			body := e.text()
@@ -326,6 +331,7 @@ type jsonFeed struct {
 	HomePage    string `json:"home_page_url"`
 	Description string `json:"description"`
 	Icon        string `json:"icon"`
+	Next        string `json:"next_url"`
 	Items       []struct {
 		ID            any    `json:"id"`
 		URL           string `json:"url"`
@@ -356,7 +362,7 @@ func parseJSON(body []byte, base *url.URL) (*Feed, error) {
 	if err := json.Unmarshal(body, &j); err != nil || !strings.HasPrefix(j.Version, "https://jsonfeed.org/version/") {
 		return nil, ErrNotAFeed
 	}
-	f := &Feed{Title: clean(j.Title), SiteURL: resolve(base, j.HomePage), Description: clean(j.Description), Picture: resolve(base, j.Icon)}
+	f := &Feed{Title: clean(j.Title), SiteURL: resolve(base, j.HomePage), Description: clean(j.Description), Picture: resolve(base, j.Icon), Next: resolve(base, j.Next)}
 	for _, e := range j.Items {
 		it := Item{URL: resolve(base, e.URL), Title: clean(e.Title), Published: ParseTime(firstOf(e.DatePublished, e.DateModified)), Picture: resolve(base, firstOf(e.Image, e.Banner))}
 		switch {
@@ -439,6 +445,11 @@ func rssLink(links []xmlLink) string {
 		}
 	}
 	return atomLink(links, "alternate")
+}
+
+// older is where the older items are: the archive before this document, or the next page of a feed in pages.
+func older(links []xmlLink) string {
+	return firstOf(atomLink(links, "prev-archive"), atomLink(links, "next"))
 }
 
 func atomLink(links []xmlLink, rel string) string {

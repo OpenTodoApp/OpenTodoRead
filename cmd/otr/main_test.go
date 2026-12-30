@@ -475,6 +475,9 @@ func TestCLI(t *testing.T) {
 	if _, err := do("sources", "s1", "-notify", "on"); err != nil || !strings.Contains(patched[len(patched)-1], `"notify":true`) {
 		t.Fatalf("sources -notify: %v %v", err, patched)
 	}
+	if _, err := do("sources", "s1", "-archive", "on"); err != nil || !strings.Contains(patched[len(patched)-1], `"archive":true`) {
+		t.Fatalf("sources -archive: %v %v", err, patched)
+	}
 	patched = nil
 	if _, err := do("sources", "s1", "s2", "-weight", "-2"); err != nil || patched[0] != `/api/v1/sources/bulk {"every":null,"folder":null,"ids":["s1","s2"],"unfollow":false,"weight":-2}` {
 		t.Fatalf("sources -weight: %v %v", err, patched)

@@ -386,6 +386,46 @@ describe('SourcesPage', () => {
     )
   })
 
+  it('asks for the whole archive, says how far it is, and asks before letting it go', async () => {
+    const page = (source: unknown) => {
+      const calls = server([source])
+      render(
+        <SourcesPage
+          words={en}
+          demo={false}
+          onMenu={nothing}
+          onOpenSource={opened}
+          onSettings={nothing}
+          onChanged={nothing}
+        />,
+      )
+      return calls
+    }
+    const open = async () => fireEvent.click((await screen.findByText('Go', { selector: 'span' })).closest('button')!)
+    let calls = page(go)
+    await open()
+    expect(screen.getByText(en.archiveOff)).toBeTruthy()
+    fireEvent.click(screen.getByRole('switch', { name: new RegExp(en.wholeArchive) }))
+    await waitFor(() => expect(calls).toContain('POST /api/v1/sources/bulk {"ids":["s1"],"archive":true}'))
+    cleanup()
+
+    const archive = {
+      state: 'stopped',
+      articles: 730,
+      oldest: '2019-10-20T10:00:00Z',
+      error: 'the server answered 403',
+    }
+    calls = page({ ...go, archive })
+    await open()
+    expect(screen.getByText(/730 articles, since October 2019/).textContent).toContain('the server answered 403')
+    fireEvent.click(screen.getByRole('button', { name: en.archiveAgain }))
+    await waitFor(() => expect(calls).toContain('POST /api/v1/sources/bulk {"ids":["s1"],"archive":true}'))
+    fireEvent.click(screen.getByRole('switch', { name: new RegExp(en.wholeArchive) }))
+    expect(calls.join()).not.toContain('"archive":false')
+    fireEvent.click(screen.getByRole('button', { name: en.archiveLess }))
+    await waitFor(() => expect(calls).toContain('POST /api/v1/sources/bulk {"ids":["s1"],"archive":false}'))
+  })
+
   it('watches a page for what changes in it, by the piece with some words', async () => {
     const shop = { url: 'https://shop.test/lamp', title: 'Lamp', siteUrl: 'https://shop.test/lamp', following: false }
     const none = { articles: [], alike: [], cites: [], perDay: 0, minutes: 0 }
@@ -444,6 +484,7 @@ describe('SourcesPage', () => {
     fireEvent.click((await screen.findByText('Go', { selector: 'span' })).closest('button')!)
     expect(screen.getByText('€49')).toBeTruthy()
     expect(screen.queryByRole('combobox', { name: en.wholeText })).toBeNull()
+    expect(screen.queryByRole('switch', { name: new RegExp(en.wholeArchive) })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: en.choosePart }))
     fireEvent.click(await screen.findByRole('radio', { name: /A lamp of brass/ }))
     expect(screen.queryByLabelText(en.watcherNotify)).toBeNull()

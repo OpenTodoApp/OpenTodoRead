@@ -5,6 +5,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **The whole archive of a source.** Turn on **Whole archive** in the card of a source, and Read goes back and brings in the older articles
+  its site still gives, years of them, instead of keeping the newest 500. They come in as already read, a page every few seconds, and the
+  card says how far it is. Not every site gives them.
+- *For scripts and agents:* `archive` in `POST /api/v1/sources/bulk` and on each source; `otr sources ID -archive on`; `archive` in the tool
+  `change_sources`.
 - **Be told when a page changes, such as a price.** Write the address of a page in **Add a source** and choose **Tell me when this page changes**:
   its price, the whole page, or the piece with words you write, such as “Sold out”. Each change is an article, `€49 → €39`, with the
   old words struck through and the new ones underlined, and can notify your devices. Pages are looked at every three hours.
