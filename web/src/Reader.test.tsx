@@ -1641,6 +1641,31 @@ describe('Reader', () => {
     await waitFor(() => expect(location.pathname).toBe('/podcasts'))
   })
 
+  const low = { id: 's1', name: 'Low Tide', podcast: true, last: '2026-12-20T10:00:00Z' }
+  it.each([
+    ['a podcast and a source with nothing yet', [low, { id: 's2', name: 'New' }], true],
+    ['a podcast and a blog that is all read', [low, { id: 's2', name: 'Blog', last: '2026-12-20T10:00:00Z' }], false],
+    ['sources with nothing yet', [{ id: 's2', name: 'New' }], false],
+  ])('opens a folder of %s where it belongs', async (_, held, podcasts) => {
+    server()
+    const answer = globalThis.fetch
+    const source = { url: '', title: '', siteUrl: '', folder: 'Shows', unread: 0 }
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (url === '/api/v1/pins')
+        return new Response(JSON.stringify({ pins: [{ kind: 'folder', ref: 'Shows', name: 'Shows' }], chosen: true }))
+      if (url !== '/api/v1/sources') return answer(url, init)
+      return new Response(JSON.stringify({ sources: held.map((s) => ({ ...source, ...s })) }))
+    })
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    // The sources are read, so that the folder is known for what it holds.
+    await waitFor(() => expect(screen.queryAllByText('Shows').length).toBeGreaterThan(0))
+    fireEvent.click(await sidebar().findByRole('button', { name: /^Shows/ }))
+    // The podcasts' place is the page; a folder's articles are a list in it.
+    const place = podcasts ? (['main', en.podcasts] as const) : (['region', 'Shows'] as const)
+    expect(await screen.findByRole(place[0], { name: place[1] })).toBeTruthy()
+    expect(location.pathname).toBe(podcasts ? '/podcasts' : '/')
+  })
+
   it('opens the page of a podcast from the address of its list', async () => {
     server()
     const answer = globalThis.fetch

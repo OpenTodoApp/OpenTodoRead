@@ -438,12 +438,13 @@ export function Reader({
     window.scrollTo({ top: 0 })
   }
 
-  /** The podcast a list would be of; its folder's, when it holds nothing else: the first page of the podcasts. */
+  /** The podcast a list would be of; its folder's, when it holds nothing else: the first page of the podcasts. A source
+   * with no item yet (no last) says nothing of what its folder holds. */
   function podcastOf(p: Place): string | undefined {
     if (p.q) return
     if (p.source) return shows.find((s) => s.id === p.source)?.id
-    const inside = p.folder && sources.filter((s) => s.folder === p.folder)
-    return inside && inside.length > 0 && inside.every((s) => s.podcast) ? '' : undefined
+    const inside = p.folder ? sources.filter((s) => s.folder === p.folder && (s.podcast || s.last)) : []
+    return inside.length > 0 && inside.every((s) => s.podcast) ? '' : undefined
   }
 
   // A podcast just followed, or named in the address, is known to be one only once the sources are read.

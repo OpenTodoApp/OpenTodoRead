@@ -29,6 +29,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **A podcast’s page has one menu,** with its actions by name, as lists have, and an episode you heard can be played again from its row. An
   episode no longer ends by proposing an article to read.
 - **Sources start with the search,** and the card of a source that wrote next to nothing has no empty chart.
+- **A folder of podcasts opens the podcasts' place** also when one of its sources has no article or episode yet. It opened an empty list
+  that said everything was read. Thanks to giba0 (@giba0).
 
 ## 0.12.0 - 2026-12-30
 
