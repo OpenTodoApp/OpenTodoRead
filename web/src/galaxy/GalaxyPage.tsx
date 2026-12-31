@@ -144,9 +144,9 @@ export function GalaxyPage({
     return (
       <main
         aria-label={words.galaxy.title}
-        className="flex min-h-[70dvh] min-w-0 flex-1 flex-col px-4 pt-4 lg:px-(--page-side) lg:pt-14"
+        className="flex min-h-[70dvh] min-w-0 flex-1 flex-col px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] lg:px-(--page-side) lg:pt-14"
       >
-        <header className="flex items-center gap-3">
+        <header className="flex items-center gap-1">
           <h1 className="page-title">{words.galaxy.title}</h1>
           <HelpLink words={words} page="galaxy" topic={words.galaxy.title} className="mr-auto" />
           <MenuButton words={words} onMenu={onMenu} />

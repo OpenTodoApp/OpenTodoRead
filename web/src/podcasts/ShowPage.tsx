@@ -3,6 +3,8 @@ import type { Words } from '../i18n/words'
 import { daysAgo, dayName } from '../library/when'
 import { useQueueAll } from '../player/useQueueActions'
 import { isEpisode } from '../reader/episodes'
+import { ListMenu, type ListAct } from '../reader/ListMenu'
+import { MenuButton } from '../reader/MenuButton'
 import { putOff, shortDay } from '../reader/place'
 import { Button, Icon, Problem } from '../ui'
 import { Cover, Glow } from './Cover'
@@ -23,7 +25,8 @@ export function ShowPage({
   onNotify,
   onMarkAll,
   onListen,
-  ...acts
+  onMenu,
+  ...rest
 }: Acts & {
   source: Source
   podcasts: Podcasts
@@ -39,6 +42,8 @@ export function ShowPage({
   onNotify?: () => void
   /** Absent when everything was heard. */
   onMarkAll?: () => void
+  /** Opens the sidebar on a phone. */
+  onMenu: () => void
 }) {
   const hears = useHears(onListen)
   const { show } = podcasts
@@ -47,38 +52,22 @@ export function ShowPage({
   const lineUp = useQueueAll(items)
   const next = items.find((i) => i.position && !i.read) ?? items.find((i) => isEpisode(i) && !i.read && !putOff(i))
   const play = next && hears(next)
-  const oldest = show?.order === 'oldest'
   const day = (iso: string) => (daysAgo(iso, now) < 2 ? dayName(iso, lang, now) : shortDay(new Date(iso), lang, now))
+  const acts: ListAct[] = [
+    { icon: 'pin', label: pin.on ? words.unpinIt : words.pinIt, run: pin.run },
+    ...(onNotify ? [{ icon: 'bell' as const, label: words.notifyEpisodes, on: !!source.notify, run: onNotify }] : []),
+    ...(onMarkAll ? [{ icon: 'list-checks' as const, label: words.markAllHeard, run: onMarkAll }] : []),
+    ...(lineUp ? [{ icon: 'list-end' as const, label: words.allToQueue, run: lineUp }] : []),
+    { icon: 'arrow-up-down', label: words.oldestFirst, on: show?.order === 'oldest', run: onTurn },
+  ]
   return (
     <Page label={source.name} glow={<Glow of={source} />}>
       <div className="flex items-center gap-1">
         <Button variant="ghost" className="-ms-3 me-auto max-lg:min-h-11" onClick={onBack}>
           <Icon name="arrow-left" /> {words.podcasts}
         </Button>
-        <Button
-          variant="ghost"
-          className={`ui-btn--icon size-11 ${oldest ? 'text-accent' : ''}`}
-          aria-label={words.oldestFirst}
-          aria-pressed={oldest}
-          onClick={onTurn}
-        >
-          <Icon name="arrow-up-down" />
-        </Button>
-        {lineUp && (
-          <Button variant="ghost" className="ui-btn--icon size-11" aria-label={words.allToQueue} onClick={lineUp}>
-            <Icon name="list-end" />
-          </Button>
-        )}
-        {onMarkAll && (
-          <Button
-            variant="ghost"
-            className="ui-btn--icon -me-2 size-11"
-            aria-label={words.markAllHeard}
-            onClick={onMarkAll}
-          >
-            <Icon name="list-checks" />
-          </Button>
-        )}
+        <ListMenu words={words} title={source.name} acts={acts} />
+        <MenuButton words={words} onMenu={onMenu} />
       </div>
       <section className="mt-4 grid items-end gap-6 lg:mt-6 lg:grid-cols-[15rem_1fr] lg:gap-10">
         <Cover eager of={source} className="w-44 rounded-surface shadow-3 lg:w-full" />
@@ -87,34 +76,23 @@ export function ShowPage({
             {source.name}
           </h1>
           {source.about && <p className="mt-3 line-clamp-4 max-w-[56ch] text-prose text-default">{source.about}</p>}
-          <div className="mt-5 flex flex-wrap gap-2">
-            {next && play?.press && (
-              <Button
-                variant="primary"
-                className="max-lg:min-h-11"
-                aria-label={`${play.on ? words.pause : next.position ? words.pickUp : words.listen}: ${next.title}`}
-                onClick={play.press}
-              >
-                <Icon name={play.on ? 'pause' : 'play'} className="fill-current" />{' '}
-                {play.on ? words.pause : next.position ? words.pickUp : words.listen}
-              </Button>
-            )}
-            <Button variant="ghost" className="max-lg:min-h-11" aria-pressed={pin.on} onClick={pin.run}>
-              <Icon name="pin" className={pin.on ? 'fill-current text-accent' : ''} />{' '}
-              {pin.on ? words.podcastPinned : words.pinPodcast}
+          {next && play?.press && (
+            <Button
+              variant="primary"
+              className="mt-5 rounded-full px-5 max-lg:min-h-11"
+              aria-label={`${play.on ? words.pause : next.position ? words.pickUp : words.listen}: ${next.title}`}
+              onClick={play.press}
+            >
+              <Icon name={play.on ? 'pause' : 'play'} className="fill-current" />{' '}
+              {play.on ? words.pause : next.position ? words.pickUp : words.listen}
             </Button>
-            {onNotify && (
-              <Button variant="ghost" className="max-lg:min-h-11" aria-pressed={!!source.notify} onClick={onNotify}>
-                <Icon name="bell" className={source.notify ? 'fill-current text-accent' : ''} /> {words.notifyEpisodes}
-              </Button>
-            )}
-          </div>
+          )}
         </div>
       </section>
       <Problem>{podcasts.problem || (source.error && `${words.sourceError}: ${source.error}`)}</Problem>
       <ul className="mt-12 flex flex-col gap-7 lg:mt-14">
         {items.map((it) => (
-          <EpisodeRow key={it.id} item={it} words={words} lang={lang} day={day(it.published)} hears={hears} {...acts} />
+          <EpisodeRow key={it.id} item={it} words={words} lang={lang} day={day(it.published)} hears={hears} {...rest} />
         ))}
       </ul>
       {podcasts.moreOfShow && (

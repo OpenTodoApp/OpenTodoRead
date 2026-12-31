@@ -9,7 +9,8 @@ import { KeepPage } from './KeepPage'
 import { KeptView } from './KeptView'
 import { SharePage } from './SharePage'
 import { QuotePicture } from './QuotePicture'
-import { CategoryTree, KeptRow } from './MemoryList'
+import { KeptLine } from '../library/LibraryRow'
+import { CategoryTree } from './MemoryList'
 import { Sitting } from './Sitting'
 
 // The memory as "Biblioteca", the design the maintainer chose (Proposals/memory, A), piece by piece.
@@ -100,9 +101,19 @@ export const List: StoryObj = {
           onCategory={nothing}
         />
       </nav>
-      <ul className="flex max-w-[44rem] flex-1 flex-col gap-1 px-2 pt-4">
+      <ul className="flex max-w-[44rem] flex-1 flex-col px-6 pt-4">
         {kept.map((k, i) => (
-          <KeptRow key={k.id} words={words} kept={k} lang="it" now={NOW} active={i === 0} onOpen={nothing} />
+          <KeptLine
+            key={k.id}
+            words={words}
+            kept={k}
+            lang="it"
+            now={NOW}
+            active={i === 0}
+            marked
+            onOpen={nothing}
+            onChanged={nothing}
+          />
         ))}
       </ul>
     </div>

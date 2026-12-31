@@ -56,7 +56,7 @@ The `.csv` alone works too: the texts are then read from their pages, and what h
 
 ## Finding its place
 
-Each kept article has a category, with levels such as `Technology/Databases`. You choose it, or Read puts the article beside similar ones; with [the AI](ai.md) set up it can also find a place for something new. In the list, **Order** does it now for what is still **To place**. What you placed yourself is never moved.
+Each kept article has a category, with levels such as `Technology/Databases`. You choose it, or Read puts the article beside similar ones; with [the AI](ai.md) set up it can also find a place for something new. **Put what is new in its place**, behind the three dots above the list, does it now for what is still **To place**. What you placed yourself is never moved.
 
 ## Finding it again
 

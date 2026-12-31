@@ -11,6 +11,8 @@ export type ListAct = {
   on?: boolean
   /** Only beside a computer's sidebar. */
   wide?: boolean
+  /** Only on a phone: a computer has a button for it. */
+  narrow?: boolean
   keys?: string
   run: () => void
 }
@@ -24,7 +26,7 @@ export function ListMenu({ words, title, acts }: { words: Words; title: string; 
       <Button
         variant="ghost"
         size="sm"
-        className={`ui-btn--icon max-lg:size-11 ${acts.every((a) => a.wide) ? 'max-lg:hidden' : ''}`}
+        className={`ui-btn--icon max-lg:size-11 ${acts.every((a) => a.wide) ? 'max-lg:hidden' : ''} ${acts.every((a) => a.narrow) ? 'lg:hidden' : ''}`}
         aria-label={words.listOptions}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
@@ -35,7 +37,7 @@ export function ListMenu({ words, title, acts }: { words: Words; title: string; 
         <Dialog title={title} words={words} onClose={() => setOpen(false)} menu>
           <ul className="-mx-2">
             {acts.map((a) => (
-              <li key={a.label} className={a.wide ? 'max-lg:hidden' : ''}>
+              <li key={a.label} className={a.wide ? 'max-lg:hidden' : a.narrow ? 'lg:hidden' : ''}>
                 <button
                   type="button"
                   aria-pressed={a.on}

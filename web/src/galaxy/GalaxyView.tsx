@@ -90,13 +90,13 @@ export function GalaxyView({
   const found = lit?.map((id) => byId.get(id)).filter((s): s is GalaxyStar => !!s && isShown(s, shown))
 
   const list = (stars: GalaxyStar[]) => (
-    <ul className="row-list flex flex-col">
+    <ul className="row-list flex flex-col max-lg:mx-2">
       {stars.slice(0, LISTED).map((s) => (
         <li key={s.id}>
           <button
             type="button"
             onClick={() => goTo(s)}
-            className="flex min-h-11 w-full cursor-pointer items-start gap-2.5 rounded-control px-2 py-2 text-start max-lg:px-4 hover:bg-hover"
+            className="flex min-h-11 w-full cursor-pointer items-start gap-2.5 rounded-control px-2 py-2 text-start max-lg:px-3 hover:bg-hover"
           >
             <Mark star={s} hue={hues.get(s.theme) ?? 'slate'} />
             <span className="min-w-0 flex-1">
@@ -117,7 +117,7 @@ export function GalaxyView({
         <Head words={words} onBack={back} title={star.title}>
           <p className="text-meta text-muted">{where(star, lang)}</p>
         </Head>
-        <div className="flex flex-wrap gap-2 px-4 pb-4">
+        <div className="flex flex-wrap gap-2 px-5 pb-4 lg:px-4">
           <Button variant="primary" className="max-lg:min-h-11" onClick={() => onOpen(star)}>
             {w.open}
           </Button>
@@ -144,7 +144,7 @@ export function GalaxyView({
               .join(' · ')}
           </p>
         </Head>
-        <div className="flex flex-col gap-4 px-4 pb-4">
+        <div className="flex flex-col gap-4 px-5 pb-4 lg:px-4">
           <Weeks label={w.weeks} weeks={theme.weeks} hue={hueOfTheme(theme)} lang={lang} articles={w.articles} />
           {unread.length > 0 && (
             <Button className="self-start max-lg:min-h-11" onClick={() => onMarkRead(unread)}>
@@ -175,13 +175,13 @@ export function GalaxyView({
     const first = [...large].sort((a, b) => b.articles - a.articles)
     panel = (
       <Section title={w.themes}>
-        <ul className="row-list">
+        <ul className="row-list max-lg:mx-2">
           {first.map((t) => (
             <li key={t.id}>
               <button
                 type="button"
                 onClick={() => chooseTheme(t.id)}
-                className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-control px-2 py-1.5 text-start text-body max-lg:px-4 hover:bg-hover max-lg:min-h-11"
+                className="flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-control px-2 py-1.5 text-start text-body max-lg:px-3 hover:bg-hover max-lg:min-h-11"
               >
                 <span
                   aria-hidden="true"
@@ -211,10 +211,10 @@ export function GalaxyView({
       aria-label={w.title}
       className="flex min-w-0 flex-1 flex-col bg-surface max-lg:mb-[calc(-6.5rem-env(safe-area-inset-bottom))] max-lg:h-[calc(100dvh-var(--player-room,0px))] lg:min-h-0"
     >
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 pt-4 pb-3 lg:px-(--page-side) lg:pt-14 lg:pb-5">
+      <header className="flex flex-wrap items-center gap-x-1 gap-y-3 px-5 pt-[calc(1.5rem+env(safe-area-inset-top))] pb-3 lg:px-(--page-side) lg:pt-14 lg:pb-5">
         <h1 className="page-title">{w.title}</h1>
-        <HelpLink words={words} page="galaxy" topic={w.title} className="sm:mr-auto" />
-        <label className="search-box max-sm:w-0 max-sm:flex-1 sm:w-60">
+        <HelpLink words={words} page="galaxy" topic={w.title} className="me-auto" />
+        <label className="search-box max-lg:order-1 max-lg:w-full lg:me-2 lg:w-60">
           <Icon name="search" size="sm" />
           <input
             type="search"
@@ -229,7 +229,7 @@ export function GalaxyView({
         <MenuButton words={words} onMenu={onMenu} />
         <SegmentedControl
           label={w.show}
-          className="max-sm:w-full max-sm:*:min-h-11"
+          className="max-lg:order-2 max-sm:w-full max-sm:*:min-h-11"
           value={shown}
           onChange={setShown}
           options={(['all', 'unread', 'kept'] as const).map((id) => ({ id, label: w.shown[id] }))}
@@ -319,7 +319,7 @@ function Head({
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className="pb-3 lg:px-2">
-      <h2 className="px-4 lg:px-2 pt-4 pb-1.5 text-h3 text-strong">{title}</h2>
+      <h2 className="px-5 lg:px-2 pt-4 pb-1.5 text-h3 text-strong">{title}</h2>
       {children}
     </section>
   )

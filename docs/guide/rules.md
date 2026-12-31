@@ -53,7 +53,7 @@ When you skip many articles of one source with the same word in the title and ne
 
 ## Muting a subject for a while
 
-Sometimes one subject is everywhere: an election, a tournament, a launch. Search for it and choose the crossed speaker beside the field, or choose **Mute a subject** in **Settings › Rules**. Say for how long: **1 day**, **1 week**, **1 month** or **Always**. Before you mute, you see which unread articles would leave.
+Sometimes one subject is everywhere: an election, a tournament, a launch. Search for it and choose **Mute** under the field, or choose **Mute a subject** in **Settings › Rules**. Say for how long: **1 day**, **1 week**, **1 month** or **Always**. Before you mute, you see which unread articles would leave.
 
 - It is written as a [search](search.md): every word must be there, anywhere in the article. `title:election` counts only titles, and `"AI"` in quotes does not take “aim”.
 - Muted articles leave your lists and your [five](five.md), and so do new ones. Nothing is deleted or marked read: a search finds them, and a [watcher](watchers.md) still counts them.

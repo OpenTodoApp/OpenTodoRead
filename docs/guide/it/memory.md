@@ -56,7 +56,7 @@ Va bene anche il `.csv` da solo: i testi si leggono allora dalle loro pagine, e 
 
 ## Il suo posto
 
-Ogni articolo conservato ha una categoria, a livelli, come `Tecnologia/Database`. La scegli tu, oppure Read mette l’articolo accanto a quelli simili; con [la AI](ai.md) configurata può trovare un posto anche a qualcosa di nuovo. Nella lista, **Ordina** lo fa subito per ciò che è ancora **Da sistemare**. Quello che hai messo a posto tu non viene mai spostato.
+Ogni articolo conservato ha una categoria, a livelli, come `Tecnologia/Database`. La scegli tu, oppure Read mette l’articolo accanto a quelli simili; con [la AI](ai.md) configurata può trovare un posto anche a qualcosa di nuovo. **Metti al suo posto ciò che è nuovo**, dietro i tre puntini sopra la lista, lo fa subito per ciò che è ancora **Da sistemare**. Quello che hai messo a posto tu non viene mai spostato.
 
 ## Ritrovare
 

@@ -16,11 +16,11 @@ The first episode has the whole player: drag the line, go back or ahead, change 
 
 ## The page of a podcast
 
-It has what the podcast says of itself and all its episodes. **Listen** plays the first you have not heard. For a story told in order, the arrows at the top start from the oldest. **Pin** puts it in the sidebar.
+It has what the podcast says of itself and all its episodes. **Listen** plays the first you have not heard. The rest is behind the three dots at the top: **Oldest first**, for a story told in order, **Pin to the sidebar**, **Notify new episodes**, **Mark all heard**.
 
 ## Up next
 
-For a commute, a walk or a workout, line up what to hear before you leave. **Play next** and **Add to Up next** are among the actions of every episode and article: the dots, or a finger held on it. The arrow at the top of a podcast, a collection or a search lines up everything there you have not heard.
+For a commute, a walk or a workout, line up what to hear before you leave. **Play next** and **Add to Up next** are among the actions of every episode and article: the dots, or a finger held on it. **Add these to Up next**, behind the three dots at the top of a podcast, a collection or a search, lines up everything there you have not heard.
 
 The page opens from the player and from the top of the podcasts. Drag a row by its handle to move it, or press the arrow keys on it. **Episodes that fit in** adds what fills 15, 30 or 60 minutes at your speed, those half heard first. When one ends, the next begins; **Stop after this one** makes it the last. What you hear to the end leaves the queue, and what you take out stays unheard. Articles are said by the voice of your device, or by [the better one](deciding.md) you made.
 

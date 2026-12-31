@@ -37,7 +37,7 @@ export function DossierView({
   onOpenItem?: (id: number) => void
   onCategory: (path: string) => void
 }) {
-  const [typed, setTyped] = useState(subject)
+  const [typed, setTyped] = useState('')
   const submit = (e: FormEvent) => {
     e.preventDefault()
     if (typed.trim()) onAsk(typed.trim())
@@ -50,7 +50,7 @@ export function DossierView({
   const mostly = d?.categories[0]?.path
   const quotes = d && d.quotes.length > 0
   const keptList = d && !empty && (
-    <Section title={words.dossierKept} count={d.kept.length}>
+    <Section title={words.dossierKept}>
       <ul className="flex flex-col">
         {d.kept.map((k) => (
           <Row
@@ -83,29 +83,32 @@ export function DossierView({
   )
 
   return (
-    <div className="flex min-w-0 flex-col gap-8 bg-surface pb-16 max-lg:flex-1 max-lg:px-5 max-lg:pt-4">
-      <p className="flex items-center gap-1 text-meta text-muted">
-        <Button variant="ghost" size="sm" className="-ml-2" onClick={onBack}>
-          <Icon name="arrow-left" size="sm" />
-          {words.library.tabs.kept}
-        </Button>
-        <MenuButton words={words} onMenu={onMenu} className="ms-auto" />
-      </p>
-      <form onSubmit={submit} role="search">
-        <label className="flex items-center gap-3 rounded-card bg-sunken px-4 py-4 focus-within:ring-2 focus-within:ring-focus/30">
-          <Icon name="library" className="shrink-0 text-accent" />
-          <input
-            type="search"
-            enterKeyHint="search"
-            value={typed}
-            onChange={(e) => setTyped(e.target.value)}
-            aria-label={words.askMemory}
-            placeholder={words.askMemoryHint}
-            maxLength={200}
-            className="min-w-0 flex-1 bg-transparent font-serif text-[1.5rem] text-strong outline-none placeholder:text-faint"
-          />
-        </label>
-      </form>
+    <div className="flex min-w-0 flex-col gap-8 bg-surface pb-16 max-lg:flex-1 max-lg:px-5 max-lg:pt-[calc(1.5rem+env(safe-area-inset-top))]">
+      <header className="flex flex-col">
+        <div className="flex items-center">
+          <Button variant="ghost" className="-ms-3 me-auto max-lg:min-h-11" onClick={onBack}>
+            <Icon name="arrow-left" /> {words.library.tabs.kept}
+          </Button>
+          <MenuButton words={words} onMenu={onMenu} />
+        </div>
+        <div className="mt-2 flex min-h-11 items-center">
+          <h1 className="min-w-0 page-title break-words first-letter:uppercase">{subject}</h1>
+        </div>
+        <form onSubmit={submit} role="search" className="mt-3">
+          <label className="search-box">
+            <Icon name="library" size="sm" />
+            <input
+              type="search"
+              enterKeyHint="search"
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              aria-label={words.askMemory}
+              placeholder={words.askMemory}
+              maxLength={200}
+            />
+          </label>
+        </form>
+      </header>
       <Problem>{problem}</Problem>
       {d && empty && <p className="text-body text-default">{words.dossierNothing(d.subject)}</p>}
       {d && !empty && (
@@ -146,8 +149,8 @@ export function DossierView({
         <div className="grid grid-cols-[minmax(0,1fr)] gap-8 xl:grid-cols-[minmax(0,1fr)_18rem]">
           <div className="flex min-w-0 flex-col gap-8">
             {quotes ? (
-              <Section title={words.dossierYourWords} count={d.quotes.length}>
-                <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-3 sm:max-lg:grid-cols-2">
+              <Section title={words.dossierYourWords}>
+                <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-7 sm:max-lg:grid-cols-2">
                   {d.quotes.map((q) => (
                     <QuoteCard
                       key={q.id}
@@ -191,34 +194,27 @@ function Row({
   onOpen?: () => void
 }) {
   return (
-    <li>
+    <li className="border-b border-soft last:border-b-0">
       <button
         type="button"
         disabled={!onOpen}
         onClick={onOpen}
-        className="flex min-h-11 w-full cursor-pointer items-start gap-3 rounded-control px-2 py-2 text-left hover:bg-hover"
+        className="group/row flex min-h-11 w-full cursor-pointer flex-col-reverse gap-1 rounded-control py-2.5 text-start"
       >
-        <span className="flex h-5 w-4 shrink-0 items-center justify-center">
-          {n ? (
-            <span className="font-sans text-[0.6875rem] font-semibold text-accent tabular-nums">{n}</span>
-          ) : (
-            <Dot name={source} />
-          )}
+        <span className="line-clamp-2 font-serif text-[1.0625rem] leading-snug text-strong max-lg:text-[1.1875rem] group-hover/row:underline">
+          {title}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="line-clamp-2 text-body text-strong">{title}</span>
-          <span className="flex min-w-0 items-center gap-1.5 text-meta text-muted">
-            <span className="truncate">{source}</span>
-            <span aria-hidden="true">·</span>
-            <span className="shrink-0">{when}</span>
-            {marks > 0 && (
-              <span className="flex shrink-0 items-center gap-1">
-                <span aria-hidden="true">·</span>
-                <Icon name="highlighter" size="xs" />
-                {marks}
-              </span>
-            )}
-          </span>
+        <span className="flex w-full min-w-0 items-center gap-1 text-meta text-muted">
+          {n ? <span className="shrink-0 font-semibold text-accent tabular-nums">{n}</span> : <Dot name={source} />}
+          <span className="truncate">{source}</span>
+          <span className="shrink-0">· {when}</span>
+          {marks > 0 && (
+            <span className="flex shrink-0 items-center gap-1">
+              <span aria-hidden="true">·</span>
+              <Icon name="highlighter" size="xs" />
+              {marks}
+            </span>
+          )}
         </span>
       </button>
     </li>
@@ -226,7 +222,13 @@ function Row({
 }
 
 function Dot({ name }: { name: string }) {
-  return <span aria-hidden="true" data-hue={hueOf(name)} className="size-2 shrink-0 rounded-full bg-hue-solid" />
+  return (
+    <span
+      aria-hidden="true"
+      data-hue={hueOf(name)}
+      className="size-2 shrink-0 rounded-full bg-hue-solid max-lg:hidden"
+    />
+  )
 }
 
 function Cite({ n, title, onOpen }: { n: number; title?: string; onOpen?: () => void }) {
@@ -277,45 +279,35 @@ function QuoteCard({
   onOpen: () => void
 }) {
   return (
-    <figure className="flex flex-col gap-2 rounded-card border border-soft bg-surface p-4">
-      <span className="flex min-w-0 items-center gap-2 text-meta text-muted">
-        <Dot name={source} />
-        <span className="truncate">{source}</span>
-        <span aria-hidden="true">·</span>
-        <span className="shrink-0">
-          {new Date(q.createdAt).toLocaleDateString(lang, { month: 'long', year: 'numeric' })}
+    <figure className="relative flex min-w-0 flex-col gap-2 border-s-2 border-accent ps-4">
+      <blockquote className="font-serif text-[1.125rem] leading-[1.45] text-strong">{q.quote}</blockquote>
+      <figcaption className="flex flex-col gap-1 text-meta text-muted">
+        {q.note && (
+          <span className="flex items-start gap-1.5 text-default">
+            <Icon name="pencil" size="xs" className="mt-0.5 shrink-0" />
+            {q.note}
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={onOpen}
+          className="block max-w-full cursor-pointer truncate text-start outline-none after:absolute after:inset-0 after:rounded-chip hover:text-strong focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-focus"
+        >
+          {q.title}
+        </button>
+        <span className="truncate">
+          {source} · {new Date(q.createdAt).toLocaleDateString(lang, { month: 'long', year: 'numeric' })}
         </span>
-      </span>
-      <blockquote className="border-l-2 border-accent pl-3 font-serif text-[1.0625rem] leading-[1.6] text-strong">
-        {q.quote}
-      </blockquote>
-      {q.note && (
-        <figcaption className="flex items-start gap-1.5 text-meta text-default">
-          <Icon name="pencil" size="xs" className="mt-0.5 shrink-0" />
-          {q.note}
-        </figcaption>
-      )}
-      <button
-        type="button"
-        onClick={onOpen}
-        className="cursor-pointer truncate text-left text-meta text-muted hover:text-accent"
-      >
-        {q.title}
-      </button>
+      </figcaption>
     </figure>
   )
 }
 
-/** A group heading as OpenTodo draws one: sentence case, medium weight, the count in a pill after the label. */
-function Section({ title, count, children }: { title: string; count?: number; children: ReactNode }) {
+/** A group of the page under its name. */
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-2">
-      <h2 className="flex items-center gap-2 text-meta font-medium text-default">
-        {title}
-        {count !== undefined && (
-          <span className="rounded-full bg-selected px-1.5 text-hint text-muted tabular-nums">{count}</span>
-        )}
-      </h2>
+    <section className="flex flex-col gap-3">
+      <h2 className="part-title">{title}</h2>
       {children}
     </section>
   )

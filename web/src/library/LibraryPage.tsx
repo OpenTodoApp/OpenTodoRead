@@ -144,6 +144,7 @@ export function LibraryPage({
             onAsk={() => void asker.ask(typed)}
             onWatch={() => onWatch(typed)}
             onMute={() => onMute(typed)}
+            onAskMemory={() => onAskMemory(typed)}
           />
         </div>
         {/* A search looks everywhere: the parts are back once it is over. */}
@@ -200,13 +201,6 @@ export function LibraryPage({
         )}
         {typed ? (
           <>
-            <Button
-              variant="ghost"
-              className="mt-2 -ms-3 max-w-full max-lg:min-h-11"
-              onClick={() => onAskMemory(typed)}
-            >
-              <Icon name="library" /> <span className="truncate">{words.askAbout(typed)}</span>
-            </Button>
             {lib.q && lib.loaded && (
               <>
                 {articles.length > 0 && <ul className="mt-3">{articles.map(row)}</ul>}

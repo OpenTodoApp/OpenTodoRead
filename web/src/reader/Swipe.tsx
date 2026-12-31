@@ -86,7 +86,7 @@ export function Swipe({
         </div>
       )}
       <div
-        className={`relative touch-pan-y ${className} ${dragging ? '' : 'transition-transform duration-(--duration-emphasis) ease-spring'}`}
+        className={`relative touch-pan-y ${className} ${offset ? 'bg-surface' : ''} ${dragging ? '' : 'transition-transform duration-(--duration-emphasis) ease-spring'}`}
         style={offset ? { transform: `translateX(${offset}px)` } : undefined}
         onPointerDown={down}
         onPointerMove={move}

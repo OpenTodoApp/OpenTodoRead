@@ -14,6 +14,14 @@ until 1.0, a new 0.x may need a step, and it is written here.
   One made for it could take half a minute at each look, or more than an hour for an archive.
 - **The demo leads to the website.** The public demo has a link to read.open-todo.app on its first page and in the line at the top.
   Your own server does not show it.
+- **What you kept looks like the rest of the library.** A category, and what you know about a subject, have the same title, rows and menu as
+  every other page, on a computer and on a phone, where the menu button was missing. **Order** is now **Put what is new in its place**,
+  behind the three dots.
+- **What to do with a search has its name.** **Watch**, **Mute** and **What do I know about…** are together under the field, instead of
+  icons beside it, and the search for new sites in Explore looks like every other search.
+- **A podcast’s page has one menu,** with its actions by name, as lists have, and an episode you heard can be played again from its row. An
+  episode no longer ends by proposing an article to read.
+- **Sources start with the search,** and the card of a source that wrote next to nothing has no empty chart.
 
 ## 0.12.0 - 2026-12-30
 

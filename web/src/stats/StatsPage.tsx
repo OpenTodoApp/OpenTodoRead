@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { api, type Stats, type StatsPeriod } from '../api'
 import type { Words } from '../i18n/words'
 import { Problem } from '../ui'
+import { HelpLink } from '../help/HelpLink'
+import { MenuButton } from '../reader/MenuButton'
 import { StatsView, type StatsGoal } from './StatsView'
 
 /** The statistics at /statistics: loads a period, and keeps the one on screen until the next has come. */
@@ -41,8 +43,15 @@ export function StatsPage({
 
   if (!stats)
     return (
-      <main aria-label={words.stats.title} className="min-w-0 flex-1 p-4 lg:p-10">
-        <Problem>{problem}</Problem>
+      <main aria-label={words.stats.title} className="min-w-0 flex-1 overflow-y-auto lg:min-h-0">
+        <div className="page">
+          <header className="flex items-center gap-1">
+            <h1 className="page-title">{words.stats.title}</h1>
+            <HelpLink words={words} page="statistics" topic={words.stats.title} className="me-auto" />
+            <MenuButton words={words} onMenu={onMenu} />
+          </header>
+          <Problem>{problem}</Problem>
+        </div>
       </main>
     )
   return (

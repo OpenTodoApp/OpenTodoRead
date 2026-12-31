@@ -1,4 +1,4 @@
-import { useState, type ComponentProps, type ReactNode } from 'react'
+import { useState, type ComponentProps, type PointerEvent, type ReactNode } from 'react'
 import type { Item, Kept } from '../api'
 import type { Words } from '../i18n/words'
 import { isEpisode, minutesOf } from '../reader/episodes'
@@ -97,34 +97,68 @@ export function LibraryRow({
   )
 }
 
-/** Something kept, as a row like an article's: it says when it was kept. */
+/** Something kept, as a row like an article's, wherever it is listed: it says when it was kept, and in the list of a
+ * category what the person marked in it. */
 export function KeptLine({
   kept: k,
   words,
   lang,
   now,
   demo,
+  active = false,
+  placed = true,
+  marked = false,
   onOpen,
   onChanged,
+  onGrab,
 }: {
   kept: Kept
   words: Words
   lang: string
   now?: number
   demo?: boolean
+  /** It is open beside the list. */
+  active?: boolean
+  /** Whether it says its category: not in the list of that one. */
+  placed?: boolean
+  /** With its first highlight and the note on it. */
+  marked?: boolean
   onOpen: (id: number) => void
   /** Its category changed, or it was taken out. */
   onChanged: () => void
+  /** A press on it, which may become a drag to a category. */
+  onGrab?: (e: PointerEvent<HTMLElement>) => void
 }) {
+  const mark = marked ? k.marks[0] : undefined
   return (
     <Row
       title={k.title}
       source={k.source}
+      open={active}
       press={{ onClick: () => onOpen(k.id) }}
+      onGrab={onGrab}
       beside
+      under={
+        mark && (
+          <span className="mt-1 flex flex-col gap-1 border-s-2 border-accent ps-3">
+            <span className="line-clamp-3 font-serif text-[0.9375rem] leading-[1.5] text-default">{mark.quote}</span>
+            {mark.note && (
+              <span className="flex items-start gap-1.5 text-meta text-default">
+                <Icon name="pencil" size="xs" className="mt-0.5 shrink-0" />
+                <span className="line-clamp-2">{mark.note}</span>
+              </span>
+            )}
+          </span>
+        )
+      }
       end={<KeptAct kept={k} words={words} demo={demo} onOpen={() => onOpen(k.id)} onChanged={onChanged} />}
     >
-      {k.category && <span className="min-w-0 truncate">· {k.category.split('/').join(' › ')}</span>}
+      {k.category && placed && <span className="min-w-0 truncate">· {k.category.split('/').join(' › ')}</span>}
+      {k.placedBy === 'ai' && placed && (
+        <span data-tip={words.placedByAi} className="shrink-0">
+          <Icon name="sparkles" size="xs" label={words.placedByAi} />
+        </span>
+      )}
       <span className="shrink-0">· {since(k.keptAt, words, lang, now)}</span>
     </Row>
   )
@@ -136,11 +170,14 @@ function Row({
   source,
   quiet = false,
   selected = false,
+  open = false,
   press,
+  onGrab,
   tick,
   picture,
   end,
   beside = false,
+  under,
   children,
 }: {
   id?: number
@@ -148,7 +185,10 @@ function Row({
   source: string
   quiet?: boolean
   selected?: boolean
+  /** It is the one open beside the list. */
+  open?: boolean
   press: ComponentProps<'button'>
+  onGrab?: (e: PointerEvent<HTMLElement>) => void
   /** The person is choosing: whether this one is chosen. */
   tick?: { on?: boolean }
   /** Its picture, with the look it has in a narrow row or in a wide one. */
@@ -156,41 +196,58 @@ function Row({
   end?: ReactNode
   /** The end is one button: beside the text on a phone too. */
   beside?: boolean
+  /** What stands under the title. */
+  under?: ReactNode
   children?: ReactNode
 }) {
   return (
     <li
       data-id={id}
-      className={`group/row @container relative min-w-0 border-b has-aria-expanded:z-overlay border-soft py-1 last:border-b-0 ${tick?.on ? 'rounded-card bg-accent-soft' : selected ? 'rounded-card bg-selected-row' : ''} ${tick ? '-mx-3 ps-11 pe-3 select-none' : ''}`}
+      onPointerDown={onGrab}
+      className={`group/row @container relative min-w-0 data-dragging:opacity-50 border-b has-aria-expanded:z-overlay border-soft py-1 last:border-b-0 ${tick?.on ? 'rounded-card bg-accent-soft' : selected ? 'rounded-card bg-selected-row' : open ? '-mx-3 rounded-card bg-selected px-3' : ''} ${tick ? '-mx-3 ps-11 pe-3 select-none' : ''}`}
     >
       {tick && <Tick on={tick.on} className="start-3 top-3.5" />}
-      <div className={beside ? 'flex items-center gap-3' : 'flex flex-col @2xl:flex-row @2xl:items-center @2xl:gap-6'}>
+      <div
+        className={
+          beside
+            ? `flex gap-3 ${under ? 'items-start' : 'items-center'}`
+            : 'flex flex-col @2xl:flex-row @2xl:items-center @2xl:gap-6'
+        }
+      >
         <div className="flex min-w-0 flex-1 items-start gap-4">
           <button
             type="button"
             {...press}
-            className={`flex min-w-0 flex-1 cursor-pointer flex-col-reverse gap-1 rounded-control py-2.5 text-start ${tick ? 'after:absolute after:inset-0' : ''}`}
+            aria-current={open || undefined}
+            className={`flex min-w-0 flex-1 cursor-pointer flex-col gap-1 rounded-control py-2.5 text-start ${tick ? 'after:absolute after:inset-0' : ''}`}
           >
-            {/* Said first, though it stands under where it is from. */}
-            <span
-              className={`line-clamp-2 font-serif text-[1.0625rem] leading-snug max-lg:text-[1.1875rem] ${tick ? '' : 'group-hover/row:underline'} ${quiet ? 'text-muted' : 'text-strong'}`}
-            >
-              {title}
-            </span>
-            <span className="flex h-5 min-w-0 items-center gap-1.5 text-meta text-muted">
+            <span className="flex min-w-0 flex-col-reverse gap-1">
+              {/* Said first, though it stands under where it is from. */}
               <span
-                aria-hidden="true"
-                data-hue={hueOf(source)}
-                className="mx-0.5 size-2 shrink-0 rounded-full bg-hue-solid max-lg:hidden"
-              />
-              <span className="truncate">{source}</span>
-              {children}
+                className={`line-clamp-2 font-serif text-[1.0625rem] leading-snug max-lg:text-[1.1875rem] ${tick ? '' : 'group-hover/row:underline'} ${quiet ? 'text-muted' : 'text-strong'}`}
+              >
+                {title}
+              </span>
+              <span className="flex h-5 min-w-0 items-center gap-1 text-meta text-muted">
+                <span
+                  aria-hidden="true"
+                  data-hue={hueOf(source)}
+                  className="mx-0.5 size-2 shrink-0 rounded-full bg-hue-solid max-lg:hidden"
+                />
+                <span className="truncate">{source}</span>
+                {children}
+              </span>
             </span>
+            {under}
           </button>
           {picture?.(`mt-3 ${narrowThumb}`)}
         </div>
         {picture?.(wideThumb)}
-        {end && <div className="shrink-0 max-lg:pb-1">{end}</div>}
+        {end && (
+          <div className={`shrink-0 max-lg:pb-1 ${beside ? 'pointer-coarse:-me-1.5' : ''} ${under ? 'pt-2.5' : ''}`}>
+            {end}
+          </div>
+        )}
       </div>
     </li>
   )

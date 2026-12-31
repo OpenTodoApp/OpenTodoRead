@@ -37,7 +37,7 @@ export function NotifyField({
         />
         {words.watcherNotify}
       </label>
-      <p id={id} className="text-meta text-muted">
+      <p id={id} className="text-meta text-muted max-lg:-mt-2.5">
         {checked && hurdle ? words.notifyHurdle(hurdle) : words.notifyWay(asksFrom())}
       </p>
       <Problem>{problem}</Problem>

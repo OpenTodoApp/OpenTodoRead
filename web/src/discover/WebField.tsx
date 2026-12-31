@@ -29,7 +29,7 @@ export function WebField({
         />
         {words.watcherWeb}
       </label>
-      <p id={id} className="text-meta text-muted">
+      <p id={id} className="text-meta text-muted max-lg:-mt-2.5">
         {words.watcherWebHint}
       </p>
       {checked && problem && <Problem>{problemOf(words, problem)}</Problem>}

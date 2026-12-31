@@ -127,7 +127,12 @@ export function QueuePage({
           <div role="group" aria-label={words.queueFit} className="mt-8 flex flex-wrap items-center gap-2">
             <span className="me-1 text-meta text-muted">{words.queueFit}</span>
             {fits.map((n) => (
-              <Button key={n} size="sm" className="max-lg:min-h-11" onClick={() => queue?.fill(Math.round(n * speed))}>
+              <Button
+                key={n}
+                size="sm"
+                className="rounded-full px-3.5 max-lg:min-h-11"
+                onClick={() => queue?.fill(Math.round(n * speed))}
+              >
                 {words.minutes(n)}
               </Button>
             ))}

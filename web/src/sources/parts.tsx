@@ -56,7 +56,7 @@ export function WeeksChart({ source: s, label }: { source: Source; label: string
   const opened = s.openedWeeks ?? []
   const top = Math.max(1, ...weeks)
   return (
-    <div role="img" aria-label={label} className="flex h-24 items-end gap-1.5">
+    <div role="img" aria-label={label} className="flex h-16 items-end gap-1.5">
       {weeks.map((w, i) => (
         <span key={i} className="flex h-full flex-1 flex-col justify-end">
           <span

@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import type { Category, Echo, Kept } from '../api'
+import { shortDay } from '../reader/place'
 import type { Words } from '../i18n/words'
 import { FollowedText } from '../reader/FollowedText'
 import { bringMark } from '../reader/places'
@@ -78,10 +79,8 @@ export function KeptView({
         {k.source}
         {k.published && (
           <>
-            {' — '}
-            <time dateTime={k.published}>
-              {new Date(k.published).toLocaleDateString(lang, { day: 'numeric', month: 'long', year: 'numeric' })}
-            </time>
+            {' · '}
+            <time dateTime={k.published}>{shortDay(new Date(k.published), lang)}</time>
           </>
         )}
         {k.author ? ` · ${k.author}` : ''}

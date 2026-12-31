@@ -3,9 +3,12 @@ import { api, Refusal, type Category, type Dossier, type Echo, type Kept } from 
 import { HelpLink } from '../help/HelpLink'
 import type { Words } from '../i18n/words'
 import { Button, Icon, Problem, SIDEBAR_HEADING } from '../ui'
+import { KeptLine } from '../library/LibraryRow'
 import { startDrag } from '../reader/drag'
+import { ListMenu, type ListAct } from '../reader/ListMenu'
+import { MenuButton } from '../reader/MenuButton'
 import { memoryAddress, stepBack, type MemoryAt } from '../reader/route'
-import { CategoryTree, KeptRow } from './MemoryList'
+import { CategoryTree } from './MemoryList'
 import { DossierView } from './Dossier'
 import { GoBackOver } from './GoBackOver'
 import { KeepPage } from './KeepPage'
@@ -293,8 +296,13 @@ export function Memory({
     }
   }
 
-  // How many are in what is shown, as beside it in the tree.
-  const shown = category === '' ? total : category === '-' ? unplaced : categories.find((c) => c.path === category)?.n
+  const name = category === '-' ? words.unplaced : category.split('/').at(-1) || words.memoryAll
+  const acts: ListAct[] = [
+    ...(category !== '-' && list.some((k) => k.markCount > 0)
+      ? [{ icon: 'rotate-cw' as const, label: words.goBackOver, run: () => setSitting(category) }]
+      : []),
+    ...(total && !ordering ? [{ icon: 'sparkles' as const, label: words.orderMemory, run: () => void order() }] : []),
+  ]
   const tops = categories.filter((c) => !c.path.includes('/'))
   const pill = (key: string, label: string) => (
     <button
@@ -310,14 +318,29 @@ export function Memory({
     </button>
   )
 
+  const tools = (
+    <>
+      <Button
+        variant="ghost"
+        className="ui-btn--icon shrink-0 max-lg:size-11"
+        aria-label={words.keepPage}
+        onClick={() => setKeeping(true)}
+      >
+        <Icon name="plus" />
+      </Button>
+      <ListMenu words={words} title={name} acts={acts} />
+      <MenuButton words={words} onMenu={onMenu} />
+    </>
+  )
   const rows = list.map((k) => (
-    <KeptRow
+    <KeptLine
       key={k.id}
       words={words}
       kept={k}
       lang={lang}
       active={at.kept === k.id}
       placed={at.category !== k.category}
+      marked
       demo={demo}
       onOpen={() => void show(k.id, !!at.kept)}
       onChanged={() => void Promise.all([load(), loadCategories()]).catch(failed)}
@@ -402,77 +425,25 @@ export function Memory({
             <>
               <section
                 aria-label={words.memory}
-                className={`w-full min-w-0 flex-col ${at.kept ? 'hidden lg:flex lg:min-h-0 lg:w-[24rem] lg:flex-none lg:overflow-y-auto lg:border-r lg:border-default' : 'flex'}`}
+                className={`w-full min-w-0 flex-col ${at.kept ? 'hidden lg:flex lg:min-h-0 lg:w-[24rem] lg:flex-none lg:overflow-y-auto lg:border-r lg:border-default lg:px-6' : 'flex max-lg:px-5 max-lg:pt-[calc(1.5rem+env(safe-area-inset-top))]'}`}
               >
                 {!at.kept && (
-                  <Button variant="ghost" className="-ms-3 self-start max-lg:hidden" onClick={toFront}>
-                    <Icon name="arrow-left" /> {words.library.tabs.kept}
-                  </Button>
-                )}
-                <header
-                  className={`flex flex-col gap-3 pb-3 max-lg:px-5 max-lg:pt-[env(safe-area-inset-top)] ${at.kept ? 'lg:px-6 lg:pt-14' : 'lg:pt-4'}`}
-                >
-                  {/* On a phone: the bar with the menu, the actions and the help, then the title large (phone-look). */}
-                  <div className="flex items-center gap-2 max-lg:flex-wrap max-lg:gap-x-1 max-lg:gap-y-0">
-                    <Button
-                      variant="ghost"
-                      className="ui-btn--icon -ml-2 size-11 lg:hidden"
-                      aria-label={words.back}
-                      onClick={toFront}
-                    >
-                      <Icon name="arrow-left" />
+                  <div className="flex items-center gap-1">
+                    <Button variant="ghost" className="-ms-3 me-auto max-lg:min-h-11" onClick={toFront}>
+                      <Icon name="arrow-left" /> {words.library.tabs.kept}
                     </Button>
-                    <h1 className="page-title max-lg:order-10 max-lg:mt-1 max-lg:basis-full">
-                      {category === '-' ? words.unplaced : category.split('/').at(-1) || words.memoryAll}
-                    </h1>
-                    {shown !== undefined && shown > 0 && (
-                      <span className="mt-1 text-meta text-muted tabular-nums max-lg:hidden">{shown}</span>
-                    )}
-                    <HelpLink
-                      words={words}
-                      page="memory"
-                      topic={words.memory}
-                      className="max-lg:order-2 max-lg:-me-2"
-                    />
-                    <span className="ml-auto flex items-center gap-1 max-lg:order-1">
-                      {total !== undefined && total > 0 && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          data-tip={words.orderMemoryHint}
-                          disabled={ordering}
-                          onClick={() => void order()}
-                        >
-                          <Icon name="sparkles" size="sm" />
-                          <span className="max-lg:sr-only">{words.orderMemory}</span>
-                        </Button>
-                      )}
-                      {category !== '-' && list.some((k) => k.markCount > 0) && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="ui-btn--icon"
-                          aria-label={words.goBackOver}
-                          onClick={() => setSitting(category)}
-                        >
-                          <Icon name="rotate-cw" />
-                        </Button>
-                      )}
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className="ui-btn--icon"
-                        aria-label={words.keepPage}
-
-                        onClick={() => setKeeping(true)}
-                      >
-                        <Icon name="plus" />
-                      </Button>
-                    </span>
+                    {tools}
                   </div>
-                  {ordered && (
+                )}
+                <header className={`flex flex-col gap-3 ${at.kept ? 'pt-14' : 'pt-2'}`}>
+                  <div className="flex min-h-11 items-center gap-1">
+                    <h1 className="min-w-0 page-title max-lg:line-clamp-2 max-lg:break-words lg:truncate">{name}</h1>
+                    <HelpLink words={words} page="memory" topic={words.memory} className="me-auto" />
+                    {at.kept && tools}
+                  </div>
+                  {(ordering || ordered) && (
                     <p role="status" className="text-meta text-muted">
-                      {ordered}
+                      {ordering ? words.orderingMemory : ordered}
                     </p>
                   )}
                   {waiting > 0 && (
@@ -492,19 +463,18 @@ export function Memory({
                     />
                   </label>
                   {typed.trim() && (
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      className="-mt-1 -ms-3 max-w-full self-start max-lg:min-h-11"
                       onClick={() => ask(typed.trim())}
-                      className="-mt-1 flex min-h-11 cursor-pointer items-center gap-2 rounded-control px-3 text-left text-body text-accent hover:bg-hover"
                     >
-                      <Icon name="library" size="sm" className="shrink-0" />
-                      <span className="min-w-0 truncate">{words.askAbout(typed.trim())}</span>
-                    </button>
+                      <Icon name="library" /> <span className="truncate">{words.askAbout(typed.trim())}</span>
+                    </Button>
                   )}
                   {tops.length > 0 && (
                     <nav
                       aria-label={words.category}
-                      className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 lg:hidden"
+                      className="-mx-5 mt-1 flex gap-1.5 overflow-x-auto px-5 py-0.5 [scrollbar-width:none] lg:hidden"
                     >
                       {pill('', words.memoryAll)}
                       {tops.map((c) => pill(c.path, c.path))}
@@ -513,12 +483,12 @@ export function Memory({
                   )}
                 </header>
                 <Problem>{problem}</Problem>
-                <ul className={`row-list flex flex-col px-2 pb-10 ${at.kept ? 'lg:px-3' : 'lg:-mx-3 lg:px-0'}`}>
-                  {rows}
-                </ul>
+                <ul className="mt-3 pb-10">{rows}</ul>
                 {next && (
-                  <div className="px-6 pb-10 lg:px-0">
-                    <Button onClick={() => void load(next)}>{words.more}</Button>
+                  <div className="pb-10">
+                    <Button className="max-lg:min-h-11" onClick={() => void load(next)}>
+                      {words.more}
+                    </Button>
                   </div>
                 )}
                 {loaded && list.length === 0 && (

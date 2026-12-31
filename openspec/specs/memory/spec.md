@@ -503,7 +503,7 @@ part of the text that is highlighted, copied or heard.
 
 The memory SHALL be Kept in the library. It SHALL open on its categories at the top and the collections by name, three
 highlights given back, one on a phone, others every day, and what was kept last. The whole list,
-what has no category and the galaxy SHALL be at its end. A category SHALL open the list, named after it, from which one action leads back, and choosing the library again SHALL open it at its first page. Something kept, or a subject to ask about,
+what has no category and the galaxy SHALL be at its end. A category SHALL open the list, named after it, with the rows of the library and, under each, the first highlight in it, from which one action leads back, and choosing the library again SHALL open it at its first page. Something kept, or a subject to ask about,
 opened from elsewhere SHALL be shown at once. The API SHALL say what came last in each category at the top.
 
 #### Scenario: A shelf
