@@ -38,6 +38,7 @@ export type AppearanceChange = Partial<
     | 'readAtEnd'
     | 'fiveFirst'
     | 'newsOnce'
+    | 'welcomeBack'
     | 'keys'
     | Side
   >
@@ -57,6 +58,8 @@ export type Appearance = {
   fiveFirst?: boolean
   /** Several articles on the same news are one row; else each has its own. */
   newsOnce?: boolean
+  /** After days away, the five are chosen from all of them. */
+  welcomeBack?: boolean
   /** The keyboard shortcuts the person changed (keys/shortcuts.ts). */
   keys?: Record<string, string[]>
   themes: Theme[]
@@ -190,7 +193,11 @@ export type SourcesChange =
 export type Fetching = { every: number; choices: number[]; proxy?: boolean }
 /** The five of today: what chose them, and why the AI did not when it was asked to. */
 /** One reason an article is a candidate for the five, said in words, with its weight in the choice. */
-export type Signal = { kind: 'covered' | 'echo' | 'taste' | 'rule' | 'recent' | 'source'; text: string; weight: number }
+export type Signal = {
+  kind: 'covered' | 'echo' | 'taste' | 'rule' | 'recent' | 'source' | 'only'
+  text: string
+  weight: number
+}
 /** An article of the five; skipped when it was marked read without being opened. */
 export type Chosen = Item & { why: string; said?: boolean; skipped?: boolean; signals: Signal[] }
 export type Today = {
@@ -202,8 +209,10 @@ export type Today = {
   upcoming: Chosen[]
   /** When there are fewer than five: what the person put off or left before its end. */
   waiting?: Item[]
-  /** Unread articles of the last day, and from how many sources. */
+  /** Articles of the last day, or of the days away, and from how many sources. */
   fresh: { articles: number; sources: number }
+  /** The person is back after days away: the five are of all of them, and rest is how many others came in meanwhile. */
+  away?: { since: string; until: string; days: number; rest: number }
 }
 /** How the five are chosen: each signal's weight (0 off, 1 usual, 2 twice), what the corrections taught, the prompt. */
 export type How = {
@@ -1191,6 +1200,13 @@ export const api = {
     again
       ? patient<Today>('POST', `/api/v1/today/again?lang=${document.documentElement.lang || 'en'}`)
       : call<Today>('GET', `/api/v1/today?lang=${document.documentElement.lang || 'en'}`),
+  /** The five fetched ahead, to read them offline: nobody opened Today. */
+  todayAhead: () =>
+    call<Today>('GET', `/api/v1/today?lang=${document.documentElement.lang || 'en'}`, undefined, undefined, {
+      Purpose: 'prefetch',
+    }),
+  /** Skips what came in while the person was away, but the five. */
+  skipRest: () => call<{ changed: number; undo?: string }>('POST', '/api/v1/today/skip-rest'),
   correct: (id: number, more: boolean) =>
     call<Today>('POST', `/api/v1/today/feedback/${id}?lang=${document.documentElement.lang || 'en'}`, { more }),
   uncorrect: (id: number) => call<void>('DELETE', `/api/v1/today/feedback/${id}`),

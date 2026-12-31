@@ -1438,7 +1438,7 @@ const marks: Mark[] = [
   { id: 2, quote: 'Un ripristino è la prova.', at: 0, createdAt: '2026-08-02T10:00:00Z', keptId: 5, title: 'Le copie' },
 ]
 
-const todayPage = (picks: Item[], more: boolean, waiting: Item[] = []) => (
+const todayPage = (picks: Item[], more: boolean, waiting: Item[] = [], away?: number) => (
   <main className="min-h-dvh bg-surface">
     <TodayPage
       words={words}
@@ -1449,6 +1449,8 @@ const todayPage = (picks: Item[], more: boolean, waiting: Item[] = []) => (
       waiting={waiting}
       halfway={picks.some((p) => !p.read) ? { ...items[1], title: 'Le case in cui siamo cresciuti' } : undefined}
       more={more}
+      away={away}
+      onSkipRest={away ? nothing : undefined}
       decide={(it) => deciding(it.id === picks[2]?.id && !it.read)}
       onOpen={nothing}
       onListen={() => nothing}
@@ -1487,6 +1489,17 @@ export const TodayThin: StoryObj = {
       { ...items[2], id: 801 },
       { ...items[3], id: 802 },
     ]),
+}
+
+// Back after nine days: five from all of them, and the rest can be skipped at the end.
+export const TodayBack: StoryObj = {
+  render: () =>
+    todayPage(
+      today.picks.map((p) => ({ ...p, read: false })),
+      true,
+      [],
+      9,
+    ),
 }
 
 // All read, and nothing else to read: the page ends all the same.

@@ -48,7 +48,9 @@ export function Day({
         <p className="text-body text-muted">
           {today.by === 'ai' && `${words.chosenByAI}. `}
           {today.by === 'agent' && `${words.chosenByAgent}. `}
-          {today.fresh.articles > 0 ? words.arrived(today.fresh.articles, today.fresh.sources) : words.nothingArrived}
+          {today.fresh.articles > 0
+            ? words.arrived(today.fresh.articles, today.fresh.sources, today.away?.days)
+            : words.nothingArrived}
           {today.note && ` ${today.note}`}
         </p>
         <div className="-ms-3 flex flex-wrap gap-1">

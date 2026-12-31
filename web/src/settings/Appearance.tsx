@@ -112,6 +112,18 @@ export function Appearance({ words, onNote, onFail }: PageProps) {
           inline
         />
         <SettingRow
+          label={words.welcomeBackSetting}
+          control={
+            <Switch
+              checked={looks.welcomeBack !== false}
+              onChange={(welcomeBack) => change({ welcomeBack })}
+              label={words.welcomeBackSetting}
+              hideLabel
+            />
+          }
+          inline
+        />
+        <SettingRow
           label={words.fiveAtATime}
           control={
             <Switch

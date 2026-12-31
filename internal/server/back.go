@@ -29,7 +29,14 @@ const (
 
 func (s *Server) halfwayItems(ctx context.Context) ([]store.Item, error) {
 	now := s.Now()
-	return s.Store.Halfway(ctx, now.AddDate(0, 0, -halfwayDays), now, halfwayMost)
+	// Back after days away, what they were reading before they left is still offered.
+	left := now
+	if gone, err := s.away(ctx); err != nil {
+		return nil, err
+	} else if gone != nil {
+		left = gone.from
+	}
+	return s.Store.Halfway(ctx, left.AddDate(0, 0, -halfwayDays), now, halfwayMost)
 }
 
 func (s *Server) halfway(w http.ResponseWriter, r *http.Request, v *visitor) error {

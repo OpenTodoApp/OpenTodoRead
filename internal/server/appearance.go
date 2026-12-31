@@ -94,6 +94,8 @@ type appearanceView struct {
 	FiveFirst bool `json:"fiveFirst"`
 	// NewsOnce is whether a list has one row for each piece of news, with what other sources say of it as its versions.
 	NewsOnce bool `json:"newsOnce"`
+	// WelcomeBack is whether, after days away, the five are chosen from all of them.
+	WelcomeBack bool `json:"welcomeBack"`
 	// Keys are the keyboard shortcuts the person changed, by what they do, each with the keys that do it: none turns it
 	// off. The app has the others.
 	Keys   ownKeys     `json:"keys"`
@@ -122,6 +124,9 @@ func (s *Server) appearanceOf(ctx context.Context) (appearanceView, error) {
 		return appearanceView{}, err
 	}
 	if out.NewsOnce, err = s.newsOnce(ctx); err != nil {
+		return appearanceView{}, err
+	}
+	if out.WelcomeBack, err = s.shows(ctx, welcomeBackSetting, true); err != nil {
 		return appearanceView{}, err
 	}
 	if out.Keys, err = s.ownKeys(ctx); err != nil {
@@ -164,6 +169,7 @@ type look struct {
 	ReadAtEnd      *bool `json:"readAtEnd"`
 	FiveFirst      *bool `json:"fiveFirst"`
 	NewsOnce       *bool `json:"newsOnce"`
+	WelcomeBack    *bool `json:"welcomeBack"`
 	// Keys replaces the shortcuts the person changed; empty goes back to the app's own.
 	Keys *ownKeys `json:"keys"`
 }
@@ -188,7 +194,7 @@ func (s *Server) change(ctx context.Context, in look) (appearanceView, error) {
 	} else if err != nil {
 		return appearanceView{}, err
 	}
-	for setting, on := range map[string]*bool{sidebarFoldersSetting: in.SidebarFolders, fiveAtATimeSetting: in.FiveAtATime, suggestionsSetting: in.Suggestions, readAtEndSetting: in.ReadAtEnd, fiveFirstSetting: in.FiveFirst, newsOnceSetting: in.NewsOnce} {
+	for setting, on := range map[string]*bool{sidebarFoldersSetting: in.SidebarFolders, fiveAtATimeSetting: in.FiveAtATime, suggestionsSetting: in.Suggestions, readAtEndSetting: in.ReadAtEnd, fiveFirstSetting: in.FiveFirst, newsOnceSetting: in.NewsOnce, welcomeBackSetting: in.WelcomeBack} {
 		if on == nil {
 			continue
 		}

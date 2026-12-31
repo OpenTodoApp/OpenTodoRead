@@ -111,10 +111,7 @@ func (s *Server) changeItems(ctx context.Context, in itemsChange) (out itemsChan
 	}
 	n, kept, undo, err := s.Store.ChangeItems(ctx, b, now)
 	if undo != nil && n > 0 {
-		out = itemsChanged{Changed: n, Kept: kept, Undo: rand.Text()}
-		s.lastBulk.Lock()
-		s.lastBulk.name, s.lastBulk.undo = out.Undo, undo
-		s.lastBulk.Unlock()
+		out = itemsChanged{Changed: n, Kept: kept, Undo: s.canUndo(undo)}
 	}
 	switch {
 	case errors.Is(err, store.ErrState):
@@ -126,6 +123,14 @@ func (s *Server) changeItems(ctx context.Context, in itemsChange) (out itemsChan
 		s.changedMany(in.Do)
 	}
 	return out, nil
+}
+
+// canUndo keeps how to take the last change back, and gives the name that does it.
+func (s *Server) canUndo(undo *store.Undo) string {
+	s.lastBulk.Lock()
+	defer s.lastBulk.Unlock()
+	s.lastBulk.name, s.lastBulk.undo = rand.Text(), undo
+	return s.lastBulk.name
 }
 
 // changedMany has done what follows a change of many articles, as after one.

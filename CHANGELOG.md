@@ -12,6 +12,11 @@ until 1.0, a new 0.x may need a step, and it is written here.
 - **One article that Notion, your folder or your own address refuses no longer holds back the ones after it.**
 - **Faster with many sources.** On a server with 200 sources and 70,000 articles, watchers are counted about ten times faster, **Later**
   opens in 7 thousandths of a second instead of 330, and the unread counts and Explore take less than half the time.
+- **Back after days away.** When you were away for more than three days, Today chooses its five from all of them, not only from the last
+  three days: the news most of your sources wrote about, and what came from sources that seldom write. At the end of the page **Skip the rest**
+  clears what else came in meanwhile, except what you put off, began or kept, and can be undone. Turn it off in Settings › Appearance.
+- *For scripts and agents:* `away` in `GET /api/v1/today`, `days` in `POST /api/v1/today/again`, `POST /api/v1/today/skip-rest`, `welcomeBack` in the
+  appearance; `otr today -days 10`, `otr today -skip-rest`, `otr theme -welcome-back off`; `days` in the tool `get_today`, and the tool `skip_rest`.
 - **Security: a page you watch, or the `robots.txt` of a site whose whole archive you read, can no longer keep the server busy for a long time.**
   One made for it could take half a minute at each look, or more than an hour for an archive.
 - **The demo leads to the website.** The public demo has a link to read.open-todo.app on its first page and in the line at the top.

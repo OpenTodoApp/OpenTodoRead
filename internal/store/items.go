@@ -348,6 +348,8 @@ type Query struct {
 	// Before lists the items that come after this one in the list, by its Cursor, for the next page.
 	Before *Cursor
 	Limit  int
+	// IDs, when there are any, lists only these.
+	IDs []int64
 }
 
 // apart says that the list is of articles alone: podcasts have a place of their own (OpenSpec change podcast-area). Their
@@ -419,6 +421,10 @@ const (
 
 const isMail = "(s.url LIKE '" + MailSourcePrefix + "%')"
 
+// coveredBy is how many other sources write about the news of item i.
+const coveredBy = `(SELECT count(DISTINCT o.source_id) FROM story_items a JOIN story_items b ON b.story_id = a.story_id
+	JOIN items o ON o.id = b.item_id WHERE a.item_id = i.id AND o.source_id != i.source_id)`
+
 // itemPage joins the page of item i.
 const itemPage = "LEFT JOIN item_pages p ON p.item_id = i.id"
 
@@ -431,8 +437,7 @@ var itemColumns = `i.id, i.source_id, ` + sourceName + `, i.url, i.title, i.auth
 	coalesce((SELECT json_group_array(json_object('label', label, 'temporary', json(iif(temporary, 'true', 'false')))) FROM
 	 (SELECT l.label, ` + temporary("l.label") + ` AS temporary FROM item_labels l WHERE l.item_id = i.id AND l.by_ai = 1 ORDER BY l.label)), '[]'),
 	coalesce(st.later_at, 0), coalesce(st.later_until, 0), length(` + itemContent + `),
-	(SELECT count(DISTINCT o.source_id) FROM story_items a JOIN story_items b ON b.story_id = a.story_id
-	 JOIN items o ON o.id = b.item_id WHERE a.item_id = i.id AND o.source_id != i.source_id),
+	` + coveredBy + `,
 	coalesce((SELECT l.label FROM item_labels l WHERE l.item_id = i.id
 	 AND l.rule_id != '' ORDER BY l.label LIMIT 1), ''),
 	coalesce((SELECT m.id FROM memory m WHERE m.item_id = i.id AND m.item_id > 0), 0),
@@ -568,6 +573,10 @@ func (q Query) where() (string, []any) {
 	if q.After != 0 {
 		where = append(where, "i.id > ? AND i.archive = 0")
 		args = append(args, q.After)
+	}
+	if len(q.IDs) > 0 {
+		where = append(where, "i.id IN (SELECT value FROM json_each(?))")
+		args = append(args, idList(q.IDs))
 	}
 	if q.Before != nil {
 		key, keyArgs, way := q.key()
