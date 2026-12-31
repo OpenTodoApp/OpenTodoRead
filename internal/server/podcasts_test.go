@@ -44,6 +44,8 @@ func TestPodcastsApart(t *testing.T) {
 				<description>&lt;p&gt;Voices from the sea.&lt;/p&gt;</description><image><url>/small.png</url></image><itunes:image href="/cover.png"/>%s%s</channel></rss>`, episode(1), episode(2))
 		case "/blog":
 			fmt.Fprint(w, `<rss version="2.0"><channel><title>Blog</title><item><title>Article</title><guid>a</guid><description>About the sea.</description></item></channel></rss>`)
+		case "/empty":
+			fmt.Fprint(w, `<rss version="2.0"><channel><title>Empty</title></channel></rss>`)
 		case "/cover.png":
 			w.Header().Set("Content-Type", "image/png")
 			_, _ = w.Write(cover)
@@ -55,7 +57,7 @@ func TestPodcastsApart(t *testing.T) {
 	s := newServer(t, "http://localhost:8080", false)
 	b := &browser{t: t, s: s}
 	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "A", "password": "a long password"})
-	for _, path := range []string{"/pod", "/blog"} {
+	for _, path := range []string{"/pod", "/blog", "/empty"} {
 		id := b.must(201, "POST", "/api/v1/sources", map[string]string{"url": srv.URL + path})["source"].(map[string]any)["id"].(string)
 		b.must(200, "POST", "/api/v1/sources/"+id+"/refresh", nil)
 	}
@@ -65,6 +67,10 @@ func TestPodcastsApart(t *testing.T) {
 	}
 	pod := sources["Pod"]
 	if pod["podcast"] != true || pod["episodes"] != 2.0 || pod["unread"] != 2.0 || pod["about"] != "Voices from the sea." || sources["Blog"]["podcast"] != nil {
+		t.Errorf("sources: %v", sources)
+	}
+	// The app tells a source with nothing yet, which says nothing of its folder, by it having no last item.
+	if empty := sources["Empty"]; empty["podcast"] != nil || empty["last"] != nil || sources["Blog"]["last"] == nil {
 		t.Errorf("sources: %v", sources)
 	}
 
