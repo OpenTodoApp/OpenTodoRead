@@ -2,6 +2,7 @@ import { useState, type ComponentProps, type PointerEvent, type ReactNode } from
 import type { Item, Kept } from '../api'
 import type { Words } from '../i18n/words'
 import { isEpisode, minutesOf } from '../reader/episodes'
+import { shortDay } from '../reader/place'
 import { stateOf } from '../reader/state'
 import { hueOf, Icon } from '../ui'
 import { CardSheet } from '../reader/CardSheet'
@@ -22,6 +23,7 @@ export function LibraryRow({
   now,
   selected = false,
   dated = true,
+  searched = false,
   decide,
   onOpen,
 }: {
@@ -33,6 +35,8 @@ export function LibraryRow({
   selected?: boolean
   /** Whether it says the day it was read: not under that day. */
   dated?: boolean
+  /** Found by a search, which is under no day: it says when it came out, and the buttons where it is. */
+  searched?: boolean
   decide: Decide
   onOpen: (item: Item) => void
 }) {
@@ -77,8 +81,11 @@ export function LibraryRow({
         )}
         {editedSince(item) && <span className="shrink-0 font-medium text-default">· {words.editedShort}</span>}
         {item.keptIn && <span className="min-w-0 truncate max-lg:hidden">· {item.keptIn.split('/').join(' › ')}</span>}
+        {searched && <span className="shrink-0">· {shortDay(new Date(item.published), lang, now)}</span>}
         {/* The clock that is lit says that it is put off, and a day over the row when it was read. */}
-        <span className={`shrink-0 ${state === 'later' || (over && !dated) ? 'sr-only' : ''}`}>
+        <span
+          className={`shrink-0 ${state === 'later' || (over && !dated) || (searched && state !== 'started') ? 'sr-only' : ''}`}
+        >
           · {whereIs(item, words, lang, now, dated)}
         </span>
       </Row>

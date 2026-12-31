@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { inSettings, push } from '../settings/route'
 import type { Shelf } from '../api'
+import type { Narrow } from './Narrow'
 import type { Place } from './place'
 
 // The reader's addresses, in one place: the pages beside the list (/library, /sources, /statistics, /galaxy, /explore, /podcasts) and what is kept (/memory), the place it opens on
@@ -36,8 +37,23 @@ export type Tab = Shelf | 'kept'
 export const tabs: Tab[] = ['recent', 'toread', 'read', 'kept', 'new']
 
 /** What is kept is the first page of the memory, and has its address; the last things touched are the library's own. */
-export const tabAddress = (tab: Tab) =>
-  tab === 'kept' ? '/memory' : tab === 'recent' ? '/library' : `/library?show=${tab}`
+export function tabAddress(tab: Tab, narrow: Narrow = {}): string {
+  if (tab === 'kept') return '/memory'
+  const q = new URLSearchParams(tab === 'recent' ? {} : { show: tab })
+  for (const by of filters) if (narrow[by]) q.set(by, narrow[by])
+  return q.size ? `/library?${q}` : '/library'
+}
+const filters = ['source', 'folder', 'label', 'month'] as const
+
+/** What the library is narrowed to. */
+function narrowAt(): Narrow {
+  if (location.pathname !== '/library') return {}
+  const q = new URLSearchParams(location.search)
+  const narrow: Narrow = {}
+  for (const by of filters) if (q.get(by)) narrow[by] = q.get(by)!
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(narrow.month ?? '')) delete narrow.month
+  return narrow
+}
 
 const memoryFront = () => location.pathname === '/memory' && !memoryAt()
 
@@ -84,8 +100,8 @@ export function stepBack(otherwise: () => void, only?: string) {
   else otherwise()
 }
 
-type At = { page: Page | null; tab: Tab; memory?: MemoryAt; podcast?: string }
-const at = (): At => ({ page: pageAt(), tab: tabAt(), memory: memoryAt(), podcast: podcastAt() })
+type At = { page: Page | null; tab: Tab; narrow: Narrow; memory?: MemoryAt; podcast?: string }
+const at = (): At => ({ page: pageAt(), tab: tabAt(), narrow: narrowAt(), memory: memoryAt(), podcast: podcastAt() })
 
 /** What is in place of the list and the article, following the address: a page and, in the library, which part, or the
  * memory. Back and Forward change it, and choosing one makes a step. onPlace gives back the list of a step come to
@@ -107,8 +123,8 @@ export function usePage(onPlace: (place: Place) => void) {
   }, [])
 
   /** Shows what an address is of; instead takes the place of the step the person is on. */
-  function show(to: Omit<At, 'tab'> & { tab?: Tab }, address: string, instead = false) {
-    setShown({ tab: 'recent', ...to })
+  function show(to: Omit<At, 'tab' | 'narrow'> & { tab?: Tab; narrow?: Narrow }, address: string, instead = false) {
+    setShown({ tab: 'recent', narrow: {}, ...to })
     if (inSettings()) return push(address)
     if (instead) history.replaceState(history.state, '', address)
     else if (here() !== address) step(address)
@@ -116,13 +132,14 @@ export function usePage(onPlace: (place: Place) => void) {
   function go(to: Page | null) {
     if (to === '/podcasts') return goPodcast('')
     if (to) return show({ page: to }, to)
-    setShown({ page: null, tab: 'recent' })
+    setShown({ page: null, tab: 'recent', narrow: {} })
     if (inSettings()) return push('/')
     // A list chosen from an article takes its step, so that Back is not on an article already left.
     if (history.state?.article) history.replaceState(null, '', '/')
     else if (location.pathname !== '/') step('/')
   }
-  const goLibrary = (tab: Tab, instead?: boolean) => show({ page: '/library', tab }, tabAddress(tab), instead)
+  const goLibrary = (tab: Tab, instead?: boolean, narrow: Narrow = {}) =>
+    show({ page: '/library', tab, narrow }, tabAddress(tab, narrow), instead)
   const goPodcast = (id: string, instead?: boolean) =>
     show({ page: '/podcasts', podcast: id }, podcastAddress(id), instead)
   const goMemory = (to: MemoryAt, instead?: boolean) =>
@@ -134,7 +151,7 @@ export function usePage(onPlace: (place: Place) => void) {
       if (history.state?.article) history.replaceState({ article: id }, '', '/')
       else history.pushState({ article: id }, '', '/')
     }
-    setShown({ page: null, tab: 'recent' })
+    setShown({ page: null, tab: 'recent', narrow: {} })
   }
   return { ...shown, go, goLibrary, goMemory, goPodcast, goArticle }
 }

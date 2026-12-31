@@ -47,6 +47,7 @@ otr later https://youtu.be/ID -transcript said.vtt  # a video with what is said 
 otr later book.epub               # a file to read later: EPUB, PDF, Word (.docx), Markdown, text, HTML or a picture
 otr read 42 -o book.epub          # the original of what came from a file
 otr later -json                    # what was put off, and when it comes back
+otr list -all -months -json        # the months with articles, and how many; -month 2026-03 lists from there back
 otr listen -json                   # podcast episodes half heard: position and duration in seconds; -unread for the new ones
 otr list kind:podcast -all -json   # every episode: they are in no other list, only here, in their -source and in searches
 otr listen 42 -at 31:20 -json      # where to go on from (0 starts over); -done when heard to the end, which marks it read

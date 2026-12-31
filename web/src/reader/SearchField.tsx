@@ -6,12 +6,11 @@ import { SearchFilters } from './SearchFilters'
 
 const act = 'max-w-full max-lg:min-h-11 max-lg:max-w-none max-lg:shrink-0'
 
-/** The search over a list or in the library, with its filters; under it, by name, what can be done with the words: gather
+/** The one search, in the library, with its filters; under it, by name, what can be done with the words: gather
  * what is known of them, watch them, mute them for a while. The AI is asked beside it. */
 export function SearchField({
   words,
   name = words.search,
-  hint = words.searchHint,
   fieldRef,
   typed,
   canAsk,
@@ -21,13 +20,11 @@ export function SearchField({
   onWatch,
   onMute,
   onAskMemory,
-  onDone,
   filtersOpen = false,
   className = '',
 }: {
   words: Words
   name?: string
-  hint?: string
   fieldRef?: RefObject<HTMLInputElement | null>
   typed: string
   canAsk: boolean
@@ -40,8 +37,6 @@ export function SearchField({
   onMute?: () => void
   /** Gathers what the person knows of the subject; absent where that is not offered. */
   onAskMemory?: () => void
-  /** On a phone, "Cancel" beside the field ends the search. */
-  onDone?: () => void
   filtersOpen?: boolean
   className?: string
 }) {
@@ -68,12 +63,8 @@ export function SearchField({
             type="search"
             value={typed}
             onChange={(e) => onTyped(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key !== 'Escape') return
-              onTyped('')
-              onDone?.()
-            }}
-            placeholder={hint}
+            onKeyDown={(e) => e.key === 'Escape' && onTyped('')}
+            placeholder={name}
             aria-label={name}
             maxLength={200}
             className="min-w-0 flex-1 bg-transparent text-body text-default outline-none placeholder:text-faint"
@@ -93,11 +84,6 @@ export function SearchField({
         {canAsk && typed.trim() && !view && (
           <Button variant="primary" size="sm" type="submit" data-tip={words.askHint} disabled={asking}>
             <Icon name="sparkles" /> {words.ask}
-          </Button>
-        )}
-        {onDone && (
-          <Button variant="ghost" size="sm" className="-me-2 min-h-11 text-body text-accent lg:hidden" onClick={onDone}>
-            {words.cancel}
           </Button>
         )}
       </form>

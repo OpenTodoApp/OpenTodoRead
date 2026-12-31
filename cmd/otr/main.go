@@ -67,6 +67,7 @@ const usage = `otr reads OpenTodo Read from a terminal.
       -all -source ID -folder NAME -label NAME -n 20
       -show recent|toread|read|new   the lists of your library: what you touched, the last first; what you put off or left
             before its end; what you read; what you never opened. Each says where the article is
+      -months the months it has articles of, with how many; -month 2026-03 begins there and goes back
       -order oldest from the first one, to read a blog or a series as it was written; chosen as the app lists it
       -order oldest|newest and -show unread|all|read, with -remember and -source or -folder: the app lists it so from now on
       a search, here and in otr watch and otr memory, goes in single quotes when it says more than words:
@@ -672,6 +673,8 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	action := fs.String("action", "", "")
 	var except []string // nil: as they are
 	fs.Func("not", "", func(v string) error { except = append(except, v); return nil })
+	month := fs.String("month", "", "")
+	months := fs.Bool("months", false, "")
 	preview := fs.Bool("preview", false, "")
 	say := fs.String("say", "", "")
 	change := fs.String("change", "", "")
@@ -1065,6 +1068,15 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		}
 		if len(words) > 0 {
 			q.Set("q", strings.Join(words, " "))
+		}
+		if z := zone(); z != "" && (*month != "" || *months) {
+			q.Set("timezone", z)
+		}
+		if *months {
+			return c.months(ctx, out, q, *asJSON)
+		}
+		if *month != "" {
+			q.Set("month", *month)
 		}
 		path := "/api/v1/items?" + q.Encode()
 		if *asJSON {

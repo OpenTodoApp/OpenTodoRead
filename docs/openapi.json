@@ -4023,6 +4023,13 @@
           },
           {
             "in": "query",
+            "name": "month",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
             "name": "order",
             "schema": {
               "type": "string"
@@ -4045,6 +4052,13 @@
           {
             "in": "query",
             "name": "source",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "timezone",
             "schema": {
               "type": "string"
             }
@@ -4271,7 +4285,7 @@
                 }
               }
             },
-            "description": "Bad Request: `order`, `saved`, `unclear`"
+            "description": "Bad Request: `month`, `order`, `saved`, `timezone`, `unclear`"
           },
           "401": {
             "content": {
@@ -4294,7 +4308,7 @@
             "description": "Not Found: `not_found`"
           }
         },
-        "summary": "Articles, newest first: unread by default, or all, later, listening (episodes half heard), episodes (unread and not started), of a source, a folder, a label or with words; by pages. `show` also gives the lists of the library: recent, what the person did something with, the last touched first; toread, what they put off or opened and did not finish; read; and new, what they never opened. Episodes of podcasts are apart: a list over several sources has none, unless it is one of episodes, a label, or a search (`q=kind:podcast` finds them all). `order` is newest, oldest, or chosen: the one remembered for the source or folder, or a collection's own (own). The answer says the order, and `upTo` for marking all of them read.",
+        "summary": "Articles, newest first: unread by default, or all, later, listening (episodes half heard), episodes (unread and not started), of a source, a folder, a label or with words; by pages. `show` also gives the lists of the library: recent, what the person did something with, the last touched first; toread, what they put off or opened and did not finish; read; and new, what they never opened. Episodes of podcasts are apart: a list over several sources has none, unless it is one of episodes, a label, or a search (`q=kind:podcast` finds them all). `order` is newest, oldest, or chosen: the one remembered for the source or folder, or a collection's own (own). `month`, such as 2026-03 in a `timezone`, has the list begin there. The answer says the order, and `upTo` for marking all of them read.",
         "tags": [
           "Articles"
         ]
@@ -4509,6 +4523,94 @@
           }
         },
         "summary": "The ids of everything in a list, up to 5000, with the filters and the order of `GET /api/v1/items` and without its pages: to change them together.",
+        "tags": [
+          "Articles"
+        ]
+      }
+    },
+    "/api/v1/items/months": {
+      "get": {
+        "description": "Signed in, with a session or a token.",
+        "operationId": "getItemsMonths",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "show",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "timezone",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "properties": {
+                    "months": {
+                      "items": {
+                        "properties": {
+                          "articles": {
+                            "type": "integer"
+                          },
+                          "month": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "articles",
+                          "month"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "months"
+                  ],
+                  "type": "object"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Bad Request: `timezone`"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            },
+            "description": "Unauthorized: `signed_out`"
+          }
+        },
+        "summary": "The months a list has articles of, the last first, with how many: it takes the filters of `GET /api/v1/items`, and a `timezone`. Recent, toread and read go by when the person touched each article, the others by when it was published.",
         "tags": [
           "Articles"
         ]

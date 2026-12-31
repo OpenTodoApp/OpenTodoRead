@@ -174,14 +174,26 @@ var mcpTools = []schema{
 	{"name": "list_articles", "title": "Articles", "annotations": readOnly,
 		"description": "Articles, newest first unless order says otherwise, with their summary but not their text. Filter by what is unread, put off, touched lately, read, never opened or all, a source, a folder, a label, who or what they are about, or words to search. Articles on a subject the person muted (list_muted) are only found by query or about. Podcast episodes are apart: with show listening or episodes, with the source of a podcast, or found by query (kind:podcast is all of them), about or label. News that several sources carry is listed once: versions are the articles of the others, each with its id to read it. Of the unread, news the person read, opened, skipped or put off in one version is not listed again. set_appearance with newsOnce false lists every article.",
 		"inputSchema": object(nil, schema{
-			"show":   schema{"type": "string", "enum": []string{"unread", "all", "later", "listening", "episodes", store.ShelfRecent, store.ShelfToRead, store.ShelfRead, store.ShelfNew}, "description": "Default unread: what is unread and not put off until later, also when it was opened and left. later: what was put off. recent: what the person opened, read, skipped, put off, kept or put in a collection, the last touched first: for the article they saw the other day. toread: put off, or opened and not finished. read: what they read, the last first. new: what they never opened, skipped or not. listening: podcast episodes half heard, with position (where they continue) and duration, in seconds. episodes: unread podcast episodes nobody started."},
-			"source": str("A source id from list_sources."),
-			"folder": str("A folder name."),
-			"label":  str("A label."),
-			"about":  str("A person, organisation, place or topic, by its name in list_entities: only articles about it."),
-			"query":  str("Words to find in titles and texts, all of them; the last one may be the start of a word. \"exact words\" in quotes; -word leaves out what has it; title:, author: and source: before a word or a quote look only there (author:doctorow -\"press release\"). Filters go with words or alone: kind:article|podcast|newsletter|book|pdf|video, is:unread|read|later|kept|started|new, collection:shortlist or collection:\"to cite\" (its whole name), site:arxiv.org, minutes:<10, minutes:>20 or minutes:5-15, before:2026-12-01, after:2026-12-01 or after:7d (the last 7 days); a dash before one turns it around, and commas ask for any of a few (kind:book,pdf)."),
-			"order":  schema{"type": "string", "enum": []string{orderNewest, orderOldest, orderChosen}, "description": "Default newest. oldest: from the first one, to read a blog or a series as it was written. chosen: the one the person chose for the source or folder. A label may have an order of its own (own), which it is listed in when order is left out. recent, toread and read are by when the person last touched each, whatever order says. The answer says which it is."},
-			"limit":  schema{"type": "integer", "minimum": 1, "maximum": 50, "description": "Default 20."},
+			"show":     schema{"type": "string", "enum": []string{"unread", "all", "later", "listening", "episodes", store.ShelfRecent, store.ShelfToRead, store.ShelfRead, store.ShelfNew}, "description": "Default unread: what is unread and not put off until later, also when it was opened and left. later: what was put off. recent: what the person opened, read, skipped, put off, kept or put in a collection, the last touched first: for the article they saw the other day. toread: put off, or opened and not finished. read: what they read, the last first. new: what they never opened, skipped or not. listening: podcast episodes half heard, with position (where they continue) and duration, in seconds. episodes: unread podcast episodes nobody started."},
+			"source":   str("A source id from list_sources."),
+			"folder":   str("A folder name."),
+			"label":    str("A label."),
+			"about":    str("A person, organisation, place or topic, by its name in list_entities: only articles about it."),
+			"query":    str("Words to find in titles and texts, all of them; the last one may be the start of a word. \"exact words\" in quotes; -word leaves out what has it; title:, author: and source: before a word or a quote look only there (author:doctorow -\"press release\"). Filters go with words or alone: kind:article|podcast|newsletter|book|pdf|video, is:unread|read|later|kept|started|new, collection:shortlist or collection:\"to cite\" (its whole name), site:arxiv.org, minutes:<10, minutes:>20 or minutes:5-15, before:2026-12-01, after:2026-12-01 or after:7d (the last 7 days); a dash before one turns it around, and commas ask for any of a few (kind:book,pdf)."),
+			"order":    schema{"type": "string", "enum": []string{orderNewest, orderOldest, orderChosen}, "description": "Default newest. oldest: from the first one, to read a blog or a series as it was written. chosen: the one the person chose for the source or folder. A label may have an order of its own (own), which it is listed in when order is left out. recent, toread and read are by when the person last touched each, whatever order says. The answer says which it is."},
+			"month":    str("A month such as 2026-03: the list begins there and goes back, or on with order oldest. list_months has those there are."),
+			"timezone": str("For month, such as Europe/Rome; UTC without it."),
+			"limit":    schema{"type": "integer", "minimum": 1, "maximum": 50, "description": "Default 20."},
+		})},
+	{"name": "list_months", "title": "The months of a list", "annotations": readOnly,
+		"description": "The months a list of articles has something of, the last first, each with how many: to go to one with the month of list_articles. The lists recent, toread and read go by when the person touched each article, the others by when it was published.",
+		"inputSchema": object(nil, schema{
+			"show":     schema{"type": "string", "enum": []string{"unread", "all", "later", "listening", "episodes", store.ShelfRecent, store.ShelfToRead, store.ShelfRead, store.ShelfNew}, "description": "As in list_articles. Default unread."},
+			"source":   str("A source id from list_sources."),
+			"folder":   str("A folder name."),
+			"label":    str("A label."),
+			"query":    str("Words to find, as in list_articles."),
+			"timezone": str("Such as Europe/Rome; UTC without it."),
 		})},
 	{"name": "set_list_order", "title": "The order of a list", "annotations": changes,
 		"description": "Remembers how the app lists the articles of a source or of a folder, one of the two, on every device: oldest first or newest first (order), and only the unread, all, or only the read (show). Give one or both. Only when the person asks.",
@@ -707,8 +719,8 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		return map[string]any{"sources": out}, nil
 	case "list_articles":
 		var in struct {
-			Show, Source, Folder, Label, About, Query, Order string
-			Limit                                            int
+			Show, Source, Folder, Label, About, Query, Order, Month, Timezone string
+			Limit                                                             int
 		}
 		if err := decode(&in); err != nil {
 			return nil, err
@@ -734,12 +746,35 @@ func (s *Server) mcpCall(ctx context.Context, v *visitor, name string, raw json.
 		if err != nil {
 			return nil, err
 		}
+		if in.Month != "" {
+			if err := startAt(&q, in.Month, in.Timezone); err != nil {
+				return nil, err
+			}
+		}
 		list, err := s.listOnce(ctx, q)
 		if err != nil {
 			return nil, err
 		}
 		s.noteSearch(ctx, in.Query, "mcp")
 		return map[string]any{"articles": articles(list), "order": order}, nil
+	case "list_months":
+		var in struct{ Show, Source, Folder, Label, Query, Timezone string }
+		if err := decode(&in); err != nil {
+			return nil, err
+		}
+		q, err := toolQuery(listArgs{in.Show, in.Source, in.Folder, in.Label, in.Query}, s.Now())
+		if err != nil {
+			return nil, err
+		}
+		zone, err := zoneOf(in.Timezone)
+		if err != nil {
+			return nil, err
+		}
+		months, err := s.Store.Months(ctx, q, zone)
+		if err != nil {
+			return nil, err
+		}
+		return map[string]any{"months": months}, nil
 	case "set_list_order":
 		var in remembered
 		if err := decode(&in); err != nil {

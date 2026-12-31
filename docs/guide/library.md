@@ -26,6 +26,12 @@ A lit bookmark says that you kept the article; its category is under the title. 
 
 The field looks through all the articles, also those you read or skipped, and through your highlights and notes. Its filters narrow it: `is:new`, for one, are those you never opened. [How search works](search.md).
 
+**Source**, **Collection** and **Date** narrow what you see, in every part and in a search. Date goes to a month: the list begins there and goes back. Press the cross to take a filter away.
+
+Every list of articles leads here too: its search opens this one, on that source, folder or collection.
+
+On a computer each article takes one line, to see many at once. **One line each**, behind the three dots, turns the rows with pictures back on.
+
 On a phone the round button brings you here from anywhere, ready to write.
 
 ## Adding one
@@ -38,4 +44,4 @@ On a phone the round button brings you here from anywhere, ready to write.
 
 ## From elsewhere
 
-`otr list -show recent`, or `toread`, `read` and `new`, gives the same lists, `otr mark` moves an article, and so do the API and an agent over MCP.
+`otr list -show recent`, or `toread`, `read` and `new`, gives the same lists, `-months` says which months have articles, `-month 2026-03` begins there, `otr mark` moves an article, and so do the API and an agent over MCP.

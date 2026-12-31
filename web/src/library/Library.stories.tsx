@@ -1,8 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import type { ReactNode } from 'react'
-import type { Item, Kept, State } from '../api'
+import { api, type Item, type Kept, type Source, type State } from '../api'
 import { it as words } from '../i18n/words'
 import { NOW } from '../proposals/api-fixtures'
+import { MonthPick, type Narrow } from '../reader/Narrow'
 import type { Tab } from '../reader/route'
 import { KeptFront } from './KeptPane'
 import { LibraryPage } from './LibraryPage'
@@ -87,6 +88,12 @@ const kept: Kept[] = [
   },
 ]
 
+const sources = ['Doppiozero', 'Il Post', 'Quanta Magazine'].map((name, i) => ({
+  id: name,
+  name,
+  folder: i < 2 ? 'Cultura' : 'Scienza',
+})) as Source[]
+
 const deciding = (): Decide => ({
   selected: false,
   collections: ['Le cose semplici durano?'],
@@ -96,7 +103,7 @@ const deciding = (): Decide => ({
   onSkip: nothing,
   onCollect: async () => true,
 })
-const page = (tab: Tab, items: Item[], q = '', pane: ReactNode = null, found: Kept[] = []) => (
+const page = (tab: Tab, items: Item[], q = '', pane: ReactNode = null, found: Kept[] = [], narrow: Narrow = {}) => (
   <div className="flex min-h-dvh bg-surface">
     <LibraryPage
       words={words}
@@ -107,6 +114,8 @@ const page = (tab: Tab, items: Item[], q = '', pane: ReactNode = null, found: Ke
         typed: q,
         setTyped: nothing,
         q,
+        of: { show: q || tab === 'kept' ? 'all' : tab, q },
+        narrow,
         items,
         kept: found,
         loaded: true,
@@ -117,6 +126,9 @@ const page = (tab: Tab, items: Item[], q = '', pane: ReactNode = null, found: Ke
         setItems: nothing,
       }}
       canAsk
+      sources={sources}
+      collections={['Le cose semplici durano?']}
+      onNarrow={nothing}
       kept={pane}
       onTab={nothing}
       onOpen={nothing}
@@ -165,6 +177,34 @@ export const KeptEmpty: StoryObj = { name: 'Conservati, vuota', render: () => pa
 export const Search: StoryObj = {
   name: 'Una ricerca',
   render: () => page('recent', [some[3]], 'database', null, kept.slice(1)),
+}
+export const Narrowed: StoryObj = {
+  name: 'Di una fonte, da un mese',
+  render: () => page('read', [some[3], some[6]], '', null, [], { source: 'Quanta Magazine', month: '2026-03' }),
+}
+/** The months to go to: each in its place in the year, those with nothing left out. */
+export const Months: StoryObj = {
+  name: 'I mesi',
+  beforeEach: () => {
+    const was = api.months
+    api.months = () =>
+      Promise.resolve({
+        months: ['2026-12', '2026-11', '2026-10', '2026-08', '2026-03', '2025-12', '2025-10'].map((month) => ({
+          month,
+          articles: 3,
+        })),
+      })
+    return () => {
+      api.months = was
+    }
+  },
+  render: () => (
+    <div className="min-h-dvh bg-surface p-4">
+      <div className="w-72 rounded-card border border-default bg-pop px-4 py-3">
+        <MonthPick words={words} lang="it" of={{ show: 'all' }} at="2026-08" onPick={nothing} />
+      </div>
+    </div>
+  ),
 }
 export const NotFound: StoryObj = { name: 'Una ricerca senza esito', render: () => page('recent', [], 'maratona') }
 

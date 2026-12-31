@@ -278,13 +278,23 @@ func dayOf(t time.Time, zone *time.Location) time.Time {
 	return time.Date(y, m, d, 0, 0, 0, 0, zone)
 }
 
+// zoneOf is the time zone a name such as Europe/Rome says; UTC without one.
+func zoneOf(name string) (*time.Location, error) {
+	if name == "" {
+		return time.UTC, nil
+	}
+	zone, err := time.LoadLocation(name)
+	if err != nil || len(name) > 60 || name == "Local" {
+		return time.UTC, errZone
+	}
+	return zone, nil
+}
+
 func (s *Server) spanOf(ctx context.Context, period, zone string) (span, error) {
-	sp := span{name: period, zone: time.UTC}
-	if zone != "" {
-		var err error
-		if sp.zone, err = time.LoadLocation(zone); err != nil || len(zone) > 60 || zone == "Local" {
-			return sp, errZone
-		}
+	at, err := zoneOf(zone)
+	sp := span{name: period, zone: at}
+	if err != nil {
+		return sp, err
 	}
 	today := dayOf(s.Now(), sp.zone)
 	first, err := s.Store.Count(ctx, today)

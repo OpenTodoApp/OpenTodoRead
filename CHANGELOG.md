@@ -5,6 +5,14 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Find an article among thousands.** The library can be narrowed by source or folder, by collection and by date, also while you search, and
+  every list by date can go to a month.
+- **One search.** The search of a list now opens the one of the library, which looks through every article, on that source, folder or
+  collection.
+- **One line for each article,** on a computer, to see many at once: the library starts so. **One line each**, behind the three dots, turns it off,
+  and on in any other list.
+- *For scripts and agents:* `GET /api/v1/items/months`, `month` on `GET /api/v1/items` and `/items/ids`; `otr list -months` and `-month 2026-03`; the tool
+  `list_months`, and `month` in `list_articles`.
 - **Articles you already read no longer come back as new** from sources with more than 500 articles in their feed, or whose dates Read
   could not read. Each check brought back what the one before had left out
   ([#323](https://github.com/OpenTodoApp/OpenTodoRead/issues/323)). Dates such as `07.10.2026` are read now.

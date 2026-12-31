@@ -724,14 +724,60 @@ describe('Reader', () => {
     await waitFor(() => expect(asked()).toBe(2))
   })
 
-  it('keeps a search of filters as a view, by the names of its filters', async () => {
+  it('narrows the library to a source and a month, in its address, and takes them away', async () => {
+    const calls = server()
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+      if (!url.startsWith('/api/v1/items/months')) return answer(url, init)
+      calls.push({ method: 'GET', url })
+      return new Response(JSON.stringify({ months: [{ month: '2026-03', articles: 4 }] }))
+    })
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await openLibrary('read')
+    fireEvent.click(await screen.findByRole('button', { name: en.narrow.source }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Go' }))
+    expect(location.search).toBe('?show=read&source=s1')
+    fireEvent.click(screen.getByRole('button', { name: en.narrow.date }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Mar 2026' }))
+    expect(calls.find((c) => c.url.includes('/months'))!.url).toMatch(/months\?show=read&source=s1&timezone=/)
+    expect(location.search).toBe('?show=read&source=s1&month=2026-03')
+    await waitFor(() =>
+      expect(calls.at(-1)!.url).toMatch(/items\?show=read&source=s1&order=newest&month=2026-03&timezone=/),
+    )
+    fireEvent.click(screen.getByRole('button', { name: en.narrow.clear('Go') }))
+    expect(location.search).toBe('?show=read&month=2026-03')
+  })
+
+  it('searches from a list in the library, on that source, and Back is on the list', async () => {
     const calls = server()
     render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
     await inList()
+    fireEvent.click(screen.getByRole('button', { name: en.narrow.searchIn('Go') }))
+    const field = await screen.findByRole('searchbox', { name: en.library.find })
+    expect(document.activeElement).toBe(field)
+    expect(location.search).toBe('?source=s1')
+    fireEvent.change(field, { target: { value: 'gopher' } })
+    await waitFor(() =>
+      expect(calls.some((c) => c.url === '/api/v1/items?show=all&source=s1&q=gopher&order=newest')).toBe(true),
+    )
+    // What is kept has no source, so it is not looked for here.
+    expect(calls.some((c) => c.url.startsWith('/api/v1/memory?q='))).toBe(false)
+    history.back()
+    expect(await screen.findByRole('heading', { name: 'Go' })).toBeTruthy()
+  })
+
+  it('keeps a search of filters as a view, by the names of its filters', async () => {
+    const calls = server()
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await openSearch()
     fireEvent.click(await screen.findByRole('button', { name: en.filters }))
-    fireEvent.click(screen.getAllByRole('button', { name: 'Podcasts' })[1])
+    fireEvent.click(
+      within(screen.getByRole('group', { name: en.filterGroups[0].name })).getByRole('button', { name: 'Podcasts' }),
+    )
     fireEvent.click(screen.getByRole('button', { name: 'Under 15 min' }))
-    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: en.search }).value).toBe('kind:podcast minutes:<15')
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: en.library.find }).value).toBe(
+      'kind:podcast minutes:<15',
+    )
     expect(screen.queryByRole('button', { name: en.mute })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: en.saveView }))
     await waitFor(() =>
@@ -768,7 +814,7 @@ describe('Reader', () => {
       for: 'week',
     })
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.queryByRole('searchbox', { name: en.search })).toBeNull()
+    expect(screen.queryByRole('searchbox', { name: en.library.find })).toHaveProperty('value', '')
     expect(screen.getByText(en.mutedNow(1))).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: en.undo }))
     await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.url === '/api/v1/mutes/m1')).toBe(true))
@@ -2223,6 +2269,23 @@ describe('the cards view', () => {
   const reader = () => render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
   const row = () => document.querySelector('li[data-id="1"]')!
 
+  it('shows one line for each article on a computer, with every decision, and remembers it', async () => {
+    localStorage.clear()
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
+    server(3)
+    render(<Reader words={en} me={ada} demo={false} onOut={() => {}} />)
+    await inList()
+    await screen.findByRole('button', { name: /^Article 3/ })
+    expect(document.querySelector('.compact-row')).toBeNull()
+    fireEvent.click(await option(en.compactView))
+    expect(document.querySelectorAll('.compact-row')).toHaveLength(3)
+    expect(await inBar('Article 3', en.skip)).toBeTruthy()
+    expect(localStorage.getItem('otr.look')).toBe('compact')
+    // The library starts so.
+    await openLibrary()
+    await waitFor(() => expect(document.querySelectorAll('.compact-row')).toHaveLength(3))
+  })
+
   it('turns a list into cards, decides from a card, and remembers the choice', async () => {
     const calls = server(3)
     reader()
@@ -2234,7 +2297,7 @@ describe('the cards view', () => {
     fireEvent.click(await toggle())
     expect((await toggle()).getAttribute('aria-pressed')).toBe('true')
     expect(row().querySelector('article time')).toBeTruthy()
-    expect(localStorage.getItem('otr.cards')).toBe('true')
+    expect(localStorage.getItem('otr.look')).toBe('cards')
     // The dots of a card open its reasons and actions; skip marks it read without opening it.
     act('Go 2', en.skip)
     await waitFor(() =>
@@ -2249,6 +2312,6 @@ describe('the cards view', () => {
     expect(row().querySelector('article')).toBeTruthy()
     fireEvent.click(await toggle())
     expect(row().querySelector('article')).toBeNull()
-    expect(localStorage.getItem('otr.cards')).toBe('false')
+    expect(localStorage.getItem('otr.look')).toBe('rows')
   })
 })

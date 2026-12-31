@@ -26,6 +26,12 @@ Il segnalibro acceso dice che hai conservato l’articolo; la categoria è sotto
 
 Il campo cerca in tutti gli articoli, anche letti o saltati, e nelle tue sottolineature e note. I filtri restringono: `stato:maiaperto`, per esempio, sono quelli mai aperti. [Come funziona la ricerca](search.md).
 
+**Fonte**, **Raccolta** e **Data** restringono quello che vedi, in ogni parte e in una ricerca. Data va a un mese: l’elenco comincia da lì e prosegue all’indietro. Premi la croce per togliere un filtro.
+
+Anche ogni lista di articoli porta qui: la sua ricerca apre questa, su quella fonte, cartella o raccolta.
+
+Sul computer ogni articolo sta su una riga, per vederne molti insieme. **Una riga ciascuno**, dietro i tre puntini, fa tornare le righe con le immagini.
+
 Sul telefono il pulsante rotondo ti porta qui da ogni posto, pronto a scrivere.
 
 ## Aggiungerne uno
@@ -38,4 +44,4 @@ Sul telefono il pulsante rotondo ti porta qui da ogni posto, pronto a scrivere.
 
 ## Da altre parti
 
-`otr list -show recent`, oppure `toread`, `read` e `new`, dà gli stessi elenchi, `otr mark` sposta un articolo, e così l’API e un agente via MCP.
+`otr list -show recent`, oppure `toread`, `read` e `new`, dà gli stessi elenchi, `-months` dice quali mesi hanno articoli, `-month 2026-03` comincia da lì, `otr mark` sposta un articolo, e così l’API e un agente via MCP.
