@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **OpenTodo Wall among your other apps.** When Wall is on the list in your OpenTodo, its icon is at the foot of the sidebar, beside the
+  others.
 - **Find an article among thousands.** The library can be narrowed by source or folder, by collection and by date, also while you search, and
   every list by date can go to a month.
 - **One search.** The search of a list now opens the one of the library, which looks through every article, on that source, folder or

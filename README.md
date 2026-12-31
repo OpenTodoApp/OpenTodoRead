@@ -145,11 +145,12 @@ app does is also in the API, the MCP server and the CLI.
 
 ## The OpenTodo ecosystem
 
-Three apps you host yourself. Family needs an OpenTodo server; Read runs on its own.
+Four apps you host yourself. Family needs an OpenTodo server; Read and Wall run on their own.
 
 - **[OpenTodo](https://github.com/OpenTodoApp/OpenTodo)**: tasks, notes and a calendar for your day, your home and your team.
 - **[OpenTodo Family](https://github.com/OpenTodoApp/OpenTodoFamily)**: chores, shopping and meals for the people you live with, on your OpenTodo.
 - **OpenTodo Read**: what you follow, and what you keep of it.
+- **[OpenTodo Wall](https://github.com/OpenTodoApp/OpenTodoWall)**: everything that belongs together, side by side. The newest, with no release yet.
 
 Talk to us on [Discord](https://discord.gg/mmSsuCRduD).
 
