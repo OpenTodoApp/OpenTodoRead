@@ -26,6 +26,7 @@ const maxAddresses = 50_000
 const (
 	maxAddress = 2048
 	maxRules   = 500
+	maxRuled   = 32 << 10 // bytes of the rules together: each address of a map is held to all of them
 	maxMaps    = 60
 )
 
@@ -127,6 +128,7 @@ func ReadRobots(body []byte, agent string) *Robots {
 	r := &Robots{}
 	type group struct {
 		rules []rule
+		size  int
 		delay time.Duration
 	}
 	groups := map[string]*group{}
@@ -165,7 +167,8 @@ func ReadRobots(body []byte, agent string) *Robots {
 					if secs, err := strconv.ParseFloat(value, 64); err == nil && secs > 0 && secs < 1e6 {
 						g.delay = time.Duration(secs * float64(time.Second))
 					}
-				} else if value != "" && len(g.rules) < maxRules && len(value) <= maxAddress { // an empty Disallow forbids nothing
+				} else if value != "" && len(g.rules) < maxRules && len(value) <= maxAddress && g.size+len(value) <= maxRuled { // an empty Disallow forbids nothing
+					g.size += len(value)
 					g.rules = append(g.rules, rule{key == "allow", value})
 				}
 			}

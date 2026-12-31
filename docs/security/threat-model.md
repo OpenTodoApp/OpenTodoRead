@@ -256,7 +256,8 @@ A feed, a site, or whoever controls its DNS.
   titles and lines are text, escaped, then through `content.Clean`. The part of the page is a path of tags and classes of at
   most 300 characters, without pseudo-classes, also when it comes from an OPML file (`feed.CheckPath`).
   A page watched for what changes in it (`internal/feed/watch.go`, `internal/fetch/watch.go`) is fetched by the same client and never
-  run: at most 200,000 nodes, 2,000 lines of 2,000 characters and 200 kB of text are kept. A page that differs is asked for once more, two seconds
+  run: at most 200,000 nodes, 2,000 lines of 2,000 characters and 200 kB of text are kept, and looking for a
+  piece ends after 400,000 nodes, or 40 MB of text, however deep the page (`TestDeepPages`). A page that differs is asked for once more, two seconds
   later. What changed is escaped text between marks Read writes, then through `content.Clean`, so a page cannot put markup in the article; the
   piece watched is a path held to the same check as above, with a number, also from an OPML file (`feed.CheckWatch`). Its price is
   read from JSON-LD of at most 1 MB, to a limited depth. Closed on the demo. Verified by `internal/feed/watch_test.go`,
@@ -579,12 +580,12 @@ The site of a source, and whoever writes its feed, its `robots.txt` or its map, 
 - **Mechanism:** only for a source the person asked it for, off at first and on the demo. Every page goes through `internal/outbound`, as any
   source. One page at a time for the whole server, 5 seconds apart or the `Crawl-delay` of the site up to 5 minutes, `Retry-After` honoured, and
   seven failures in a row stop it (`internal/fetch/archive.go`). At most 3,000 pages of a feed, 60 maps of 16 MB, also once unpacked, with 50,000
-  addresses each, 20,000 articles, 4 MB a page, three tries each; it stops with less than 512 MB free on the disk. A map is only a list to
+  addresses each, 500 rules of 32 kB together in `robots.txt`, 20,000 articles, 4 MB a page, three tries each; it stops with less than 512 MB free on the disk. A map is only a list to
   choose from: an address is asked for when it is on the host most of the source's articles are on, has the shape of theirs, and `robots.txt`
   allows it (`internal/sitemap`). The name and password go to their own site only, as when it is fetched. An article is read as one saved by its
   address, through `internal/content`; it comes in as read and marked, and watchers, notices and the five leave it out.
 - **Tested by:** `TestTheWholeArchive`, `TestAnArchiveIsPolite`, `TestAnArchiveByTheMapOfTheSite`, `TestAnArchiveStaysOffThePrivateNetwork`
-  (`internal/fetch/archive_test.go`), `TestRead`, `TestRobots`, `TestLike` (`internal/sitemap/sitemap_test.go`), `TestWholeArchive`
+  (`internal/fetch/archive_test.go`), `TestRead`, `TestRobots`, `TestBounds`, `TestLike` (`internal/sitemap/sitemap_test.go`), `TestWholeArchive`
   (`internal/server/archive_test.go`), `TestTheDemoNotifiesNoOne`.
 - **Not defended:** a feed whose articles are all on somebody else's site has that site read, at the same slow pace. An agent with a token can
   ask for the archive of every source, which fills the disk up to the limits above. Old articles reach the owner's AI as any article does.
