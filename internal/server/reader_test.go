@@ -90,8 +90,8 @@ func feedServer(t *testing.T) *httptest.Server {
 		case "/feed.xml":
 			w.Header().Set("Content-Type", "application/rss+xml")
 			_, _ = fmt.Fprint(w, strings.ReplaceAll(`<rss version="2.0"><channel><title>Test feed</title><link>http://site/</link>
-<item><title>One</title><guid>1</guid><link>http://site/1</link><description>&lt;p&gt;First &lt;img src="/a.png"&gt;&lt;/p&gt;</description><pubDate>Fri, 18 Dec 2026 10:00:00 +0000</pubDate></item>
 <item><title>Two</title><guid>2</guid><link>http://site/2</link><description>Second</description><pubDate>Sat, 19 Dec 2026 10:00:00 +0000</pubDate></item>
+<item><title>One</title><guid>1</guid><link>http://site/1</link><description>&lt;p&gt;First &lt;img src="/a.png"&gt;&lt;/p&gt;</description><pubDate>Fri, 18 Dec 2026 10:00:00 +0000</pubDate></item>
 </channel></rss>`, "http://site", srv.URL))
 		case "/a.png":
 			w.Header().Set("Content-Type", "image/png")

@@ -203,9 +203,9 @@ func TestAnAppReads(t *testing.T) {
 	}
 
 	// Whole articles, by any way of writing an id, and with images an app can load by itself.
-	hex := fmt.Sprintf("tag:google.com,2005:reader/item/%016x", appItemBase+2)
+	hex := fmt.Sprintf("tag:google.com,2005:reader/item/%016x", appItemBase+1)
 	out := map[string]any{}
-	body := app.must(200, "POST", "/reader/api/0/stream/items/contents", url.Values{"i": {hex, all[1], all[1], "0", "nope"}})
+	body := app.must(200, "POST", "/reader/api/0/stream/items/contents", url.Values{"i": {hex, all[0], all[0], "0", "nope"}})
 	if err := json.Unmarshal([]byte(body), &out); err != nil {
 		t.Fatal(err)
 	}
@@ -252,7 +252,7 @@ func TestAnAppReads(t *testing.T) {
 	}
 
 	// What is put off is not among the unread here either, and marking it unread brings it back.
-	b.must(204, "PATCH", "/api/v1/items/2", map[string]any{"later": "someday"})
+	b.must(204, "PATCH", "/api/v1/items/1", map[string]any{"later": "someday"})
 	if got := app.ids("s=" + gAll + "&xt=" + gRead); len(got) != 1 {
 		t.Errorf("unread %v", got)
 	}
@@ -263,7 +263,7 @@ func TestAnAppReads(t *testing.T) {
 		t.Errorf("count %v", n)
 	}
 	app.must(200, "POST", "/reader/api/0/edit-tag", url.Values{"i": {hex}, "r": {gRead}, "T": {"x"}})
-	if it, err := s.Store.Item(t.Context(), 2); err != nil || !it.UnreadAt(now) {
+	if it, err := s.Store.Item(t.Context(), 1); err != nil || !it.UnreadAt(now) {
 		t.Errorf("still put off: %v %v", it, err)
 	}
 }
