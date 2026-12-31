@@ -74,6 +74,14 @@ func TestBounds(t *testing.T) {
 	if r := ReadRobots([]byte(b.String()), "OpenTodoRead"); len(r.rules) != maxRules || len(r.Maps) != maxMaps {
 		t.Fatalf("%d rules, %d maps", len(r.rules), len(r.Maps))
 	}
+	stars := ReadRobots([]byte("User-agent: *\n"+strings.Repeat("Disallow: /"+strings.Repeat("*a", 1000)+"b\n", maxRules)), "OpenTodoRead")
+	size := 0
+	for _, rule := range stars.rules {
+		size += len(rule.path)
+	}
+	if size == 0 || size > maxRuled {
+		t.Fatalf("rules of %d bytes", size)
+	}
 	long := "https://a.test/" + strings.Repeat("a", maxAddress)
 	if pages, _ := Read([]byte("<urlset><url><loc>"+long+"</loc></url><url><loc>https://a.test/b</loc></url></urlset>"), 1<<20); len(pages) != 1 {
 		t.Fatalf("pages %d", len(pages))

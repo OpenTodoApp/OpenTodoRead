@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/andybalholm/cascadia"
@@ -33,11 +34,14 @@ var (
 
 const (
 	maxWatchLines = 2_000
-	maxWatchLine  = 2_000   // characters
-	maxWatchText  = 200_000 // bytes
-	leastWatched  = 20      // characters of a page worth watching
-	maxPieces     = 3       // offered for the words of a person
-	maxPiece      = 2_000   // characters of a piece offered
+	maxWatchLine  = 2_000            // characters
+	maxWatchText  = 200_000          // bytes
+	leastWatched  = 20               // characters of a page worth watching
+	maxPieces     = 3                // offered for the words of a person
+	maxPiece      = 2_000            // characters of a piece offered
+	maxLooked     = 2 * maxPageNodes // nodes gone through to find a piece: a page may put all it has in elements one in the other
+	maxUp         = 100              // elements around a piece looked at
+	maxStyle      = 2_000            // bytes of an element's style that are looked at
 )
 
 // Part is what can be watched of a page: its name, as CheckWatch takes it, and what it says now, a line for each block.
@@ -165,13 +169,14 @@ func (w *Watched) Find(words string) ([]Part, error) {
 	if want == "" {
 		return nil, ErrNoWords
 	}
-	has := func(n *html.Node) bool { return strings.Contains(flat(said(n, false)), want) }
+	looked := 0
+	has := func(n *html.Node) bool { return strings.Contains(flat(read(n, false, &looked)), want) }
 	at := child(child(w.doc, "html"), "body")
 	if at == nil || !has(at) {
 		return nil, ErrNoWords
 	}
 down:
-	for {
+	for looked < maxLooked {
 		for c := range at.ChildNodes() {
 			if c.Type == html.ElementNode && has(c) {
 				at = c
@@ -182,7 +187,8 @@ down:
 	}
 	var all []Part
 	whole := w.Text(WatchPage)
-	for n := at; n != nil && n.Type == html.ElementNode && n.Data != "body" && n.Data != "html" && len(all) < maxPieces; n = n.Parent {
+	up := 0
+	for n := at; up < maxUp && n != nil && n.Type == html.ElementNode && n.Data != "body" && n.Data != "html" && len(all) < maxPieces; n, up = n.Parent, up+1 {
 		t := said(n, false)
 		if len(all) > 0 && (utf8.RuneCountInString(t) > maxPiece || t == whole) {
 			break
@@ -294,35 +300,56 @@ var (
 
 // said is the text of n as a person reads it, a line for each block. Of a whole page, what is around its content on
 // every page of the site, and what a screen reader is told to skip, are left out.
-func said(n *html.Node, whole bool) string {
+func said(n *html.Node, whole bool) string { return read(n, whole, new(int)) }
+
+// read is said, and adds to looked how much it went through: a node, and one more for each hundred bytes of text.
+func read(n *html.Node, whole bool, looked *int) string {
 	var lines []string
 	var b strings.Builder
-	size := 0
+	size, chars, space := 0, 0, false
+	full := func() bool { return len(lines) >= maxWatchLines || size >= maxWatchText }
+	write := func(text string) {
+		for _, r := range text {
+			switch {
+			case chars >= maxWatchLine:
+				return
+			case unicode.IsSpace(r):
+				space = chars > 0
+				continue
+			case space:
+				b.WriteByte(' ')
+				chars++
+			}
+			b.WriteRune(r)
+			chars++
+			space = false
+		}
+	}
 	end := func() {
-		s := strings.Join(strings.Fields(b.String()), " ")
+		if chars > 0 && !full() {
+			size += b.Len()
+			lines = append(lines, b.String())
+		}
 		b.Reset()
-		if s == "" || len(lines) >= maxWatchLines || size >= maxWatchText {
-			return
-		}
-		if r := []rune(s); len(r) > maxWatchLine {
-			s = string(r[:maxWatchLine])
-		}
-		size += len(s)
-		lines = append(lines, s)
+		chars, space = 0, false
 	}
 	var walk func(*html.Node)
 	walk = func(e *html.Node) {
 		for c := range e.ChildNodes() {
+			if *looked++; full() {
+				return
+			}
 			switch {
 			case c.Type == html.TextNode:
-				b.WriteString(c.Data)
+				*looked += len(c.Data) / 100
+				write(c.Data)
 			case c.Type != html.ElementNode || unsaid[c.Data] || hidden(c) || whole && (around[c.Data] || apart(c)):
 			case inLine[c.Data]:
 				walk(c)
 			case c.Data == "button" || c.Data == "input":
-				b.WriteByte(' ')
+				write(" ")
 				walk(c)
-				b.WriteByte(' ')
+				write(" ")
 			default:
 				end()
 				walk(c)
@@ -337,7 +364,7 @@ func said(n *html.Node, whole bool) string {
 
 func hidden(n *html.Node) bool {
 	return slices.ContainsFunc(n.Attr, func(a html.Attribute) bool {
-		return a.Key == "hidden" && a.Val != "until-found" || a.Key == "style" && notDisplay.MatchString(a.Val)
+		return a.Key == "hidden" && a.Val != "until-found" || a.Key == "style" && notDisplay.MatchString(a.Val[:min(len(a.Val), maxStyle)])
 	})
 }
 

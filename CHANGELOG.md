@@ -5,6 +5,8 @@ until 1.0, a new 0.x may need a step, and it is written here.
 
 ## Unreleased
 
+- **Security: a page you watch, or the `robots.txt` of a site whose whole archive you read, can no longer keep the server busy for a long time.**
+  One made for it could take half a minute at each look, or more than an hour for an archive.
 - **The demo leads to the website.** The public demo has a link to read.open-todo.app on its first page and in the line at the top.
   Your own server does not show it.
 

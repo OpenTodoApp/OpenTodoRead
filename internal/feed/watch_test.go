@@ -4,6 +4,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 )
 
 const shop = `<html><head><title>Lamp | Shop</title>
@@ -68,6 +69,29 @@ func TestPieces(t *testing.T) {
 		if CheckWatch(bad) == nil {
 			t.Errorf("%q names a part", bad)
 		}
+	}
+}
+
+// A page that means harm costs a bounded work: one that puts all it says in hundreds of elements, one in the other.
+func TestDeepPages(t *testing.T) {
+	deep := strings.Repeat("<div>", 480)
+	for name, body := range map[string]string{
+		"text":     deep + "<p>Sold out</p>" + strings.Repeat("a b ", 1<<20),
+		"space":    deep + "<p>Sold out</p>" + strings.Repeat(" ", 4<<20),
+		"elements": deep + "<p>Sold out</p>" + strings.Repeat("<i style='color:red'></i>", 150_000),
+	} {
+		w := watched(t, body)
+		start := time.Now()
+		found, err := w.Find("sold out")
+		if err != nil || !strings.HasPrefix(found[0].Text, "Sold out") {
+			t.Errorf("%s: %v", name, err)
+		}
+		if took := time.Since(start); took > 10*time.Second { // it was minutes
+			t.Errorf("%s: %s", name, took)
+		}
+	}
+	if got := watched(t, "<p>"+strings.Repeat("ab  ", maxWatchLine)+"</p>").Text("p"); len(got) > maxWatchLine {
+		t.Errorf("a line of %d characters", len(got))
 	}
 }
 
