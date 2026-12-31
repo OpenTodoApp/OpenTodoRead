@@ -46,6 +46,11 @@ type Refused struct{ Why string }
 
 func (r *Refused) Error() string { return "refused: " + r.Why }
 
+// Failed says that the service answered with an error of its own: it is down, or it trips on that one thing.
+type Failed struct{ Status int }
+
+func (f *Failed) Error() string { return fmt.Sprintf("answered %d", f.Status) }
+
 // Highlight is a passage and the note beside it.
 type Highlight struct {
 	ID    int64  `json:"id"`

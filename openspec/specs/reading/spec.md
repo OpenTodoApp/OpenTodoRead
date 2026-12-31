@@ -279,6 +279,11 @@ followed SHALL not be fetched, SHALL keep only its chosen articles, and SHALL go
 - **WHEN** a person puts an article in the collection "Weekend" and its source then brings 500 newer ones
 - **THEN** the article is still in "Weekend", and an article no one chose or opened from before them is gone
 
+#### Scenario: A feed longer than what is kept
+
+- **WHEN** a source's feed lists 800 articles and is fetched again
+- **THEN** its newest 500 are listed, and none of the 300 left out comes back as new
+
 #### Scenario: Unfollowing a source with a kept article
 
 - **WHEN** a person unfollows a source with a kept article and the server's sweep has run

@@ -527,7 +527,8 @@ func StripTags(s string) string {
 
 var layouts = []string{time.RFC3339Nano, time.RFC3339, time.RFC1123Z, time.RFC1123, time.RFC850, time.ANSIC,
 	"Mon, 2 Jan 2006 15:04:05 -0700", "Mon, 2 Jan 2006 15:04:05 MST", "Mon, 02 Jan 2006 15:04 -0700", "2 Jan 2006 15:04:05 -0700",
-	"Mon, 2 January 2006 15:04:05 MST", "2006-01-02T15:04:05", "2006-01-02 15:04:05", "2006-01-02T15:04:05-0700", "2006-01-02"}
+	"Mon, 2 January 2006 15:04:05 MST", "2006-01-02T15:04:05", "2006-01-02 15:04:05", "2006-01-02T15:04:05-0700", "2006-01-02",
+	"2.1.2006", "2.1.2006 15:04", "2.1.2006 - 15:04"}
 
 // zones are the abbreviations feeds write for a time zone (RFC 822 names them), with their offset in hours. Go reads
 // an abbreviation it does not know as UTC; these are corrected.
@@ -536,6 +537,9 @@ var zones = map[string]int{"UT": 0, "GMT": 0, "Z": 0, "EST": -5, "EDT": -4, "CST
 
 // ParseTime reads a moment written as feeds and programs write it; zero for anything else.
 func ParseTime(s string) time.Time {
+	if strings.Contains(s, "<") { // some sites write the markup of their page around it
+		s = StripTags(s)
+	}
 	s = strings.TrimSpace(s)
 	for _, l := range layouts {
 		t, err := time.Parse(l, s)

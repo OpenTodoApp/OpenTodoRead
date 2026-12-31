@@ -95,7 +95,7 @@ func TestMemory(t *testing.T) {
 	if out, _ = tool(t, agent, "read_kept", map[string]any{"id": id}); out["text"] == "" {
 		t.Fatalf("read_kept %v", out)
 	}
-	if out, _ = tool(t, agent, "list_categories", map[string]any{}); strings.ReplaceAll(fmt.Sprint(out["categories"]), "last:Startup 5 raises funding round ", "") != "[map[n:1 path:Scienza] map[n:1 path:Scienza/Animali]]" {
+	if out, _ = tool(t, agent, "list_categories", map[string]any{}); strings.ReplaceAll(fmt.Sprint(out["categories"]), "last:Why SQLite is enough ", "") != "[map[n:1 path:Scienza] map[n:1 path:Scienza/Animali]]" {
 		t.Fatalf("list_categories %v", out)
 	}
 

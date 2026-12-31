@@ -118,3 +118,69 @@ func TestRetentionKeepsWhatAPersonChose(t *testing.T) {
 		t.Fatalf("%d sources left, want none", sources)
 	}
 }
+
+// A feed with more articles than are kept gives each of them once: what was read does not come back as new, whether its
+// articles have a date or not (issue 323).
+func TestALongFeedGivesEachArticleOnce(t *testing.T) {
+	for _, dated := range []bool{false, true} {
+		t.Run(fmt.Sprintf("dated %v", dated), func(t *testing.T) {
+			ctx := t.Context()
+			s, err := Open(ctx, t.TempDir())
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = s.Close() })
+			now := time.Unix(1_800_000_000, 0)
+			src, err := s.Subscribe(ctx, "https://long.example/feed", "Long", "", "", now)
+			if err != nil {
+				t.Fatal(err)
+			}
+			const inFeed = KeepItems + 300
+			fetch := func(newest int) int {
+				t.Helper()
+				var items []NewItem
+				for i := newest - inFeed + 1; i <= newest; i++ {
+					it := NewItem{GUID: fmt.Sprint(i), URL: fmt.Sprintf("https://long.example/%d", i), Title: fmt.Sprint("post ", i)}
+					if dated {
+						it.Published = now.Add(time.Duration(i-10_000) * time.Hour)
+					}
+					items = append(items, it)
+				}
+				now = now.Add(time.Hour)
+				added, err := s.AddItems(ctx, src.ID, items, now)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return added
+			}
+			unread := func() (n int) {
+				t.Helper()
+				n, err := s.CountItems(ctx, Query{Unread: true, Now: now})
+				if err != nil {
+					t.Fatal(err)
+				}
+				return n
+			}
+			if added := fetch(1000); added != KeepItems {
+				t.Fatalf("%d came at first, want the newest %d", added, KeepItems)
+			}
+			if _, err := s.ItemOf(ctx, src.ID, "1000"); err != nil {
+				t.Fatal("the newest is not among them:", err)
+			}
+			if _, err := s.MarkAllRead(ctx, Query{}, 1<<40, now); err != nil {
+				t.Fatal(err)
+			}
+			for range 3 {
+				if added := fetch(1000); added != 0 || unread() != 0 {
+					t.Fatalf("the same feed again: %d came, %d unread", added, unread())
+				}
+			}
+			if added := fetch(1002); added != 2 || unread() != 2 {
+				t.Fatalf("two new ones: %d came, %d unread", added, unread())
+			}
+			if added := fetch(1002); added != 0 || unread() != 2 {
+				t.Fatalf("again: %d came, %d unread", added, unread())
+			}
+		})
+	}
+}

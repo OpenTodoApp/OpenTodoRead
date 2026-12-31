@@ -11,6 +11,7 @@ import (
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/content"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/discover"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/observe"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/store"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/words"
 )
@@ -164,7 +165,12 @@ func (s *Server) bringFromWeb(ctx context.Context, w *store.Watcher, asked words
 		wg.Go(func() {
 			turn <- struct{}{}
 			defer func() { <-turn }()
-			p, sure, err := s.readWebPage(ctx, r.URL, r.Title)
+			var p store.Page
+			sure := true // a page Read trips on is not read again
+			err := observe.Safely(func() (err error) {
+				p, sure, err = s.readWebPage(ctx, r.URL, r.Title)
+				return err
+			})
 			if err != nil {
 				settled[i] = sure
 				return
@@ -231,5 +237,9 @@ func (s *Server) addFromWeb(ctx context.Context, p store.Page, lang string, now 
 		Summary: content.Shorten(p.Text, 280), Text: p.Text, Published: p.Published, Picture: content.Picture(p.Content)}}, now); err != nil {
 		return 0, err
 	}
-	return s.Store.ItemOf(ctx, src.ID, p.URL)
+	id, err := s.Store.ItemOf(ctx, src.ID, p.URL)
+	if errors.Is(err, store.ErrNotFound) { // older than all that the source keeps: there was no room for it
+		return 0, nil
+	}
+	return id, err
 }

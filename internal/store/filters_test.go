@@ -137,3 +137,37 @@ func TestFilters(t *testing.T) {
 		}
 	}
 }
+
+// What a watcher found since then is what a search finds, of what came after it.
+func TestASearchAfterAnArticle(t *testing.T) {
+	ctx := t.Context()
+	s := opened(t)
+	now := time.Date(2026, 12, 24, 10, 0, 0, 0, time.UTC)
+	followed, err := s.Subscribe(ctx, "https://s.example/feed", "S", "", "", now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := followed.ID
+	add := func(titles ...string) {
+		for _, title := range titles {
+			if _, err := s.AddItems(ctx, src, []NewItem{{GUID: title, Title: title, Published: now}}, now); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	add("old whale", "old whale harbour")
+	from, err := s.newest(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	add("new whale", "new whale harbour", "new harbour")
+	for typed, want := range map[string]int{"whale": 2, "whale -harbour": 1, "-whale": 1, "title:harbour": 2, "old": 0} {
+		list, err := s.Items(ctx, Query{Search: typed, After: from, Now: now})
+		if err != nil || len(list) != want {
+			t.Errorf("%q lists %d, want %d (%v)", typed, len(list), want, err)
+		}
+		if n, err := s.CountItems(ctx, Query{Search: typed, After: from, Now: now}); err != nil || n != want {
+			t.Errorf("%q counts %d, want %d (%v)", typed, n, want, err)
+		}
+	}
+}

@@ -14,6 +14,7 @@ import (
 	"github.com/OpenTodoApp/OpenTodoRead/internal/embed"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/feed"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/fetch"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/observe"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 )
 
@@ -81,7 +82,8 @@ func (l Look) Sites(ctx context.Context, each func(Site)) error {
 	for range atOnce {
 		wg.Go(func() {
 			for c := range next {
-				site := l.try(ctx, c)
+				var site *Site
+				_ = observe.Safely(func() error { site = l.try(ctx, c); return nil }) // a site Read trips on is not proposed
 				if site == nil {
 					continue
 				}
@@ -158,7 +160,9 @@ func (l Look) candidates(ctx context.Context) ([]*candidate, error) {
 	pages = pages[:min(mostLists, len(pages))]
 	links := make([][]string, len(pages))
 	for i, p := range pages {
-		wg.Go(func() { links[i] = l.recommended(ctx, p.URL) })
+		wg.Go(func() {
+			_ = observe.Safely(func() error { links[i] = l.recommended(ctx, p.URL); return nil })
+		})
 	}
 	wg.Wait()
 	for i, p := range pages {

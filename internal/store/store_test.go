@@ -1,6 +1,8 @@
 package store
 
 import (
+	"context"
+	"database/sql"
 	"errors"
 	"os"
 	"path/filepath"
@@ -157,5 +159,23 @@ func TestMailboxPasswordIsASecret(t *testing.T) {
 	}
 	if raw, _ := os.ReadFile(filepath.Join(dir, "secrets", "mail.json")); strings.Contains(string(raw), "app-password-1") {
 		t.Fatal("left in the secrets file")
+	}
+}
+
+// A fault inside a transaction gives the one connection that writes back.
+func TestAFaultInATransaction(t *testing.T) {
+	s, err := Open(t.Context(), t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	func() {
+		defer func() { _ = recover() }()
+		_ = s.inTx(t.Context(), func(*sql.Tx) error { panic("a fault") })
+	}()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	if err := s.SetSetting(ctx, "x", []byte("{}")); err != nil {
+		t.Fatal(err)
 	}
 }

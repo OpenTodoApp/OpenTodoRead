@@ -2,6 +2,9 @@ package server
 
 import (
 	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -160,5 +163,43 @@ func TestARuleOnTheDemoReadsAtOnce(t *testing.T) {
 	r := store.Rule{When: []store.Condition{{Field: "about", Values: []string{"telescope news"}}}, Then: []store.Action{{Do: "keep"}}}
 	if n, err := s.addedRule(t.Context(), &r); n != 1 || err != nil || r.Waiting != 0 || r.Hits != 1 {
 		t.Fatalf("%d %v %+v", n, err, r)
+	}
+}
+
+// Articles the model trips on do not hold the others: they are asked about again at the next pass.
+func TestARuleGoesOnPastWhatTheModelTripsOn(t *testing.T) {
+	s := newServer(t, "http://localhost:8080", false)
+	b := &browser{t: t, s: s}
+	b.must(200, "POST", "/api/v1/setup", map[string]string{"code": "ABCD-EFGH-JKMN", "email": "a@example.com", "name": "A", "password": "a long password"})
+	calls := 0
+	model := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked, _ := io.ReadAll(r.Body)
+		if calls++; strings.Contains(string(asked), "Trips") {
+			http.Error(w, "no", http.StatusBadRequest)
+			return
+		}
+		_, _ = io.WriteString(w, `{"choices":[{"message":{"content":"[1]"}}]}`)
+	}))
+	defer model.Close()
+	b.must(200, "PUT", "/api/v1/ai", map[string]any{"provider": "compatible", "baseUrl": model.URL + "/v1", "model": "tiny"})
+	src, err := s.Store.Subscribe(t.Context(), "https://s.example/feed", "S", "", "", s.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var items []store.NewItem
+	for i := range 3 * aboutBatch {
+		title := fmt.Sprint("Article ", i)
+		if i == aboutBatch+3 {
+			title = "Trips"
+		}
+		items = append(items, store.NewItem{GUID: title, Title: title, Published: s.Now().Add(-time.Duration(i) * time.Minute)})
+	}
+	if _, err := s.Store.AddItems(t.Context(), src.ID, items, s.Now()); err != nil {
+		t.Fatal(err)
+	}
+	b.must(201, "POST", "/api/v1/rules", map[string]any{"when": []any{map[string]any{"field": "about", "values": []string{"storage"}}},
+		"then": []map[string]any{{"do": "label", "label": "Databases"}}})
+	if n, err := s.rulesPass(t.Context()); n != 2*aboutBatch || err == nil || calls != 3 {
+		t.Fatalf("%d read, %v, %d calls", n, err, calls)
 	}
 }

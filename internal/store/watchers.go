@@ -78,7 +78,7 @@ func scanWatcher(row interface{ Scan(...any) error }) (*Watcher, error) {
 // Watchers lists a person's watchers, oldest first, each with how many matches are new.
 // One of filters alone, such as the unread under 10 minutes, is a view and looks for nothing: none is new there.
 func (s *Store) Watchers(ctx context.Context, now time.Time) ([]Watcher, error) {
-	all, err := s.watchers(ctx, "ORDER BY created_at, rowid")
+	all, err := s.WatcherNames(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -91,6 +91,11 @@ func (s *Store) Watchers(ctx context.Context, now time.Time) ([]Watcher, error) 
 		}
 	}
 	return all, nil
+}
+
+// WatcherNames lists the watchers without looking for what they found: New is 0.
+func (s *Store) WatcherNames(ctx context.Context) ([]Watcher, error) {
+	return s.watchers(ctx, "ORDER BY created_at, rowid")
 }
 
 // NewQuery is what the watcher found since the person last looked.

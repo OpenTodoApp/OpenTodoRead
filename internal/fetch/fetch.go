@@ -123,7 +123,9 @@ func (f *Fetcher) Keep(ctx context.Context, sourceID string, parsed *feed.Feed, 
 	if err := f.Store.SetFace(ctx, sourceID, face, content.Shorten(content.Text(parsed.Description, aboutLimit), 600)); err != nil {
 		return 0, err
 	}
-	added, err := f.Store.AddItems(ctx, sourceID, newItems(parsed, base, signer), f.Now())
+	items := newItems(parsed, base, signer)
+	slices.Reverse(items) // the newest comes first in a feed or a page, and of those without a date the last stored is the newest
+	added, err := f.Store.AddItems(ctx, sourceID, items, f.Now())
 	f.Observe.Added(added)
 	if added > 0 && err == nil && f.Added != nil {
 		f.Added()
@@ -178,7 +180,6 @@ func (f *Fetcher) KeepPage(ctx context.Context, sourceID string, parsed *feed.Fe
 		}
 		fresh.Items = append(fresh.Items, it)
 	}
-	slices.Reverse(fresh.Items) // the last stored is the newest of a day
 	added, err := f.Keep(ctx, sourceID, &fresh, base)
 	if err != nil {
 		return added, err
@@ -266,7 +267,12 @@ func (f *Fetcher) one(ctx context.Context, src store.Source) error {
 	} else if src.Every <= 0 {
 		src.Every = store.DefaultEvery
 	}
-	asked, same, err := f.fetch(ctx, &src)
+	var asked time.Duration
+	var same bool
+	err := observe.Safely(func() (err error) {
+		asked, same, err = f.fetch(ctx, &src)
+		return err
+	})
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}

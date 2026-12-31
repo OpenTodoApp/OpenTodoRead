@@ -886,7 +886,15 @@ func (s *Store) inTx(ctx context.Context, do func(*sql.Tx) error) error {
 	if err != nil {
 		return err
 	}
-	if err := do(tx); err != nil {
+	done := false
+	defer func() {
+		if !done { // do panicked: the one connection that writes must not stay in this transaction
+			_ = tx.Rollback()
+		}
+	}()
+	err = do(tx)
+	done = true
+	if err != nil {
 		return errors.Join(err, tx.Rollback())
 	}
 	return tx.Commit()

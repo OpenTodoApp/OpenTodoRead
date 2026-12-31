@@ -162,6 +162,6 @@ func (f *Folder) status(a *outbound.Answer) error {
 	case s >= 300 && s < 400:
 		return ErrAddress
 	default:
-		return fmt.Errorf("answered %d", s)
+		return &Failed{s}
 	}
 }

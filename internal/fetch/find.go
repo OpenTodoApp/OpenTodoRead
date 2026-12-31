@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/OpenTodoApp/OpenTodoRead/internal/feed"
+	"github.com/OpenTodoApp/OpenTodoRead/internal/observe"
 	"github.com/OpenTodoApp/OpenTodoRead/internal/outbound"
 )
 
@@ -325,7 +326,9 @@ func (s *search) usual(ctx context.Context, u *url.URL, root bool) *Found {
 		all := make([]*Found, len(some))
 		var wg sync.WaitGroup
 		for i, address := range some {
-			wg.Go(func() { all[i], _ = s.try(ctx, address, false) })
+			wg.Go(func() {
+				_ = observe.Safely(func() error { all[i], _ = s.try(ctx, address, false); return nil })
+			})
 		}
 		wg.Wait()
 		for _, found := range all {

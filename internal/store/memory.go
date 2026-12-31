@@ -378,7 +378,7 @@ func (s *Store) Memory(ctx context.Context, q MemoryQuery) ([]Kept, error) {
 		where = append(where, "m.id IN (SELECT rowid FROM memory_fts WHERE memory_fts MATCH ?)")
 		args = append(args, m)
 	}
-	found, foundArgs := memorySearch.where(q.Terms, q.Now)
+	found, foundArgs := memorySearch.where(q.Terms, q.Now, 0)
 	where, args = append(where, found...), append(args, foundArgs...)
 	switch q.Category {
 	case "":

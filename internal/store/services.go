@@ -61,12 +61,15 @@ func (s *Store) Services(ctx context.Context) (out []Service, err error) {
 // Service is one connected service, or ErrNotFound.
 func (s *Store) Service(ctx context.Context, name string) (*Service, error) {
 	list, err := s.Services(ctx)
+	if err != nil {
+		return nil, err // not that there is none: it would be connected again, and everything sent twice
+	}
 	for i := range list {
 		if list[i].Name == name {
 			return &list[i], nil
 		}
 	}
-	return nil, errors.Join(err, ErrNotFound)
+	return nil, ErrNotFound
 }
 
 // ConnectService saves a service, its secret first. fresh forgets what went before: it is another place.
