@@ -13,7 +13,10 @@ func TestWelcomeBack(t *testing.T) {
 	s := newServer(t, "http://localhost:8080", false)
 	left := time.Now().Add(-9 * 24 * time.Hour).Truncate(time.Second)
 	at := func(days float64) time.Time { return left.Add(time.Duration(days * 24 * float64(time.Hour))) }
-	be := func(days float64) { s.Now = func() time.Time { return at(days) } }
+	be := func(days float64) {
+		s.Now = func() time.Time { return at(days) }
+		s.Fetcher.Now = s.Now // or the feeds arrive when the test runs, a second after the person is back
+	}
 
 	// They open Today and leave. Three papers carry one piece of news on
 	// the first day, and a busy source writes ten times a day.
